@@ -861,6 +861,16 @@ The Logbook reaches you three ways:
 Push and in-app notices are added on top of email. Turning one off never leaves
 you without the notice itself.
 
+**Emails in dark mode** _(2026-12-13)_. If your phone or mail app is set to
+dark mode, The Logbook's emails show dark too, unless your department chose to
+send them **Always light** (an administrator's setting under **Email Templates
+→ Footers**; see
+[Light and dark mode](./08-admin-reports.md#light-and-dark-mode-2026-12-13)).
+Gmail's apps and older Outlook change the colours of mail themselves, so
+there an email can look different from what the department chose. The text
+version of a store email now carries the whole notice, items and pay links
+included, for a mail app that shows only text.
+
 Push goes only to current members _(2026-11-30)_. Once a member's account is
 no longer active or probationary, their phone stops receiving The Logbook's
 pushes, even if they never turned them off.

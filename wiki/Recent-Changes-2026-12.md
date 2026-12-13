@@ -5,6 +5,44 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 12 – 13, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-12--13-2026).
+
+- **Outreach reminders.** Three days before an outreach event, the organizers
+  and Community Outreach Managers are emailed if essential volunteer roles are
+  still open. The morning after, one close-out reminder asks for whatever is
+  missing: the headcount, "How it went", or both. Both are under **Manage
+  Events → Settings → Outreach Reminders**. See [Events](Module-Events).
+- **Outreach requests and volunteers.** **Email status link** on a request's
+  page sends the requester their private status page, with an optional note. A
+  volunteer can **Offer to someone…** to hand their seat to a named colleague; a
+  full role has a waiting list; and an event whose photos were taken without
+  consent shows **Do not publish photos**. The Community Outreach Manager can
+  fill signup sheets but no longer duty shifts, and a sheet's time moves only
+  with its event.
+- **Training.** An officer can withdraw a qualification that came from
+  training; it stays on the profile marked **Withdrawn** until restored. A
+  waiver series can be approved at once with **Approve all**. Hours
+  requirements are graded on the hours shown (training programs still need the
+  full hours), and **Required** on the monthly training emails now saves with
+  **Save Configuration**. See [Training](Module-Training).
+- **Email.** **Email Templates → Footers** can make every email always light,
+  and the preview has a Light/Dark switch. Store emails carry the whole order
+  in plain text. See [Communications](Module-Communications).
+- **Administration.** The Audit Log has an **Export** button for officers
+  allowed to export it, and downloads of applicant documents and training
+  attachments are logged. A report can be sent to **Google Sheets** in a
+  department Shared Drive. A ranked-choice race whose final two finish level
+  is now a tie.
+- **Smaller changes.** An apparatus night's crew card has **Message crew**. A
+  store window can be cancelled (**Cancel window**) or, with no orders,
+  deleted. Grant compliance tasks and mistaken campaigns can be deleted; grant
+  opportunities and applications cannot. Apparatus custom fields, which no
+  screen showed, are gone. On Unraid, the backend's folders and the new audit
+  archive folder are owned correctly.
+
 ## Recent changes: December 11 – 12, 2026
 
 The engineering audit is

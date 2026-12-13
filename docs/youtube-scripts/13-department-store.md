@@ -343,6 +343,20 @@ time" ticked. Then the Order Windows list with the window reading Scheduled.]**
 W67b-16). Before 2026-11-22 a draft given an opening time later never opened,
 and members could keep ordering for up to 15 minutes past the closing time.]**
 
+**[SCREEN: The Order Windows list. A window with orders showing **Cancel
+window**; a never-used draft showing **Delete**. The "Cancel …?" confirmation
+with **Keep window** and **Cancel window**.]**
+
+> "Plans change. A window that's taken orders gets Cancel window — every open
+> order is cancelled and each member gets an email. If somebody's already paid,
+> it stops and tells you whose money to refund first. A window nobody ordered
+> from just gets Delete."
+
+**[PRODUCTION NOTE — 2026-12-13 PASS. New beat, about 15 seconds (#5180).
+Before 2026-12-12 the console had no way to call a window off. Any Order
+Windows footage of a window with orders now also shows a **Cancel window**
+button.]**
+
 **[TRANSITION: The member's side]**
 
 ---

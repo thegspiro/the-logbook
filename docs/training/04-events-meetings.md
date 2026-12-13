@@ -2238,6 +2238,20 @@ off, and it is never a text. The card then shows when the crew was last
 messaged and what was said. The button appears once someone holds a seat, and
 stays after the night so you can send a thank-you.
 
+The **Message crew** box says how many members it goes to. Type the message
+(up to 2,000 characters) and select **Send to crew**; it stays greyed out until
+there is text. A confirmation such as "Messaged 4 crew members." follows. If
+email is not set up, the notices still go and the confirmation says no email
+went out. A night switched back to a draft is refused with "This night is a
+draft. Publish it before messaging the crew.", because members cannot open a
+draft. A member who has left the department is skipped even if they still hold
+a seat, and is not counted. Sending again is allowed; check the "Crew last
+messaged" line first.
+
+> **Screenshot needed** (`04-175-apparatus-night-message-crew.png`): an
+> apparatus night's crew card with the **Message crew** box open and the "Crew last
+> messaged" line below (#5198)
+
 ### Emailing members about open seats
 
 On a night's event page, **Email members** on the **Apparatus & Crew** card
@@ -2743,16 +2757,17 @@ and who may see the list, is covered in
 
 **The Event settings sections:**
 
-| Section              | What it holds                                                                   |
-| -------------------- | ------------------------------------------------------------------------------- |
-| **Visibility**       | Which event types and categories appear as filters (**Event Type Visibility**)  |
-| **Categories**       | Your **Custom Event Categories** and their colours                              |
-| **Attendance**       | _"Who sees who's going; who takes requests"_, and **Mandatory event responses** |
-| **Hour Tracking**    | Mapping events to admin hours                                                   |
-| **Public Requests**  | Everything about outreach events the public asks for — see below                |
-| **CRR Catalogue**    | Community risk reduction activities, their counts and tags                      |
-| **Outreach Goals**   | Yearly targets for outreach figures and CRR counts                              |
-| **Headline Metrics** | The four numbers at the top of the page                                         |
+| Section                | What it holds                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Visibility**         | Which event types and categories appear as filters (**Event Type Visibility**)                                                                               |
+| **Categories**         | Your **Custom Event Categories** and their colours                                                                                                           |
+| **Attendance**         | _"Who sees who's going; who takes requests"_, and **Mandatory event responses**                                                                              |
+| **Hour Tracking**      | Mapping events to admin hours                                                                                                                                |
+| **Public Requests**    | Everything about outreach events the public asks for — see below                                                                                             |
+| **Outreach Reminders** | _(2026-12-13)_ The **Roles still open** and **Close-out** reminders: on or off, and how many days — see [Outreach reminders](#outreach-reminders-2026-12-13) |
+| **CRR Catalogue**      | Community risk reduction activities, their counts and tags                                                                                                   |
+| **Outreach Goals**     | Yearly targets for outreach figures and CRR counts                                                                                                           |
+| **Headline Metrics**   | The four numbers at the top of the page                                                                                                                      |
 
 **Mandatory event responses** _(2026-11-17)_, at the foot of **Attendance**,
 sets **Ask for a response … days before the event**: how close a mandatory
@@ -3885,6 +3900,15 @@ email, as for one you complete by hand, and the request's activity reads
 **Mark completed** is offered only once the event's date has passed; before
 then it is refused with "This event has not happened yet".
 
+**The completion email is the thank-you** _(2026-12-13)_. The built-in
+**Event Request Status** email now ends, for a completed request, with "Thank
+you for having _your department_. We hope everyone enjoyed the visit, and we
+would be glad to come back." Every other status still ends "Thank you for
+your request." There is no separate thank-you email. If your department
+edited the **Event Request Status** template before this change, its wording
+was left as you wrote it; add the `{{closing}}` fill-in field where the last
+line should go to get the new ending, or reset the template.
+
 Beside it, **Email requester** sends one of your email templates or opens your
 own email app. **More** holds the rest:
 
@@ -3926,7 +3950,10 @@ On the request's page you can also:
    and **Location / Room** (or "Off-site or none"), then select **Confirm &
    Create Calendar Event**. This creates a **Public Education** event on the
    department calendar. A room that is already booked at that time is
-   refused. _(2026-11-22)_ Under the two dates, **Quick Duration** buttons —
+   refused. Selecting the button twice, or a second officer scheduling the
+   same request at the same moment, creates one event: the second attempt
+   is refused, because the request is already scheduled _(2026-12-13)_.
+   _(2026-11-22)_ Under the two dates, **Quick Duration** buttons —
    **1 hour**, **2 hours**, **4 hours**, **8 hours** — set the end from the
    start, as on the event form. They are greyed out until a start is set.
 
@@ -3970,19 +3997,35 @@ On the request's page you can also:
    **Apparatus Crew** as well, or instead — see
    [Staffing a public request with an apparatus](#staffing-a-public-request-with-an-apparatus).
 5. **Add comments** for internal notes. The requester never sees them.
-6. **Copy status link**, under **Contact**, to send to the requester. A
+6. **Email status link** or **Copy status link**, under **Contact**, to give
+   the requester their private status page. _(2026-12-13)_ **Email status
+   link** is shown only when the requester gave an email address. It asks
+   **Email the status link?**, naming who gets it and at which address, with
+   an optional **Note** (for example "We look forward to seeing your
+   group."). Select **Send link** to send it, or **Not now**. The requester
+   gets one email, **Your _type_ request**, with the link and your note.
+   Afterwards the page reads "Status link emailed _date and time_", and the
+   request's activity records who sent it. You can send it again later. A
    request entered by a coordinator also says **Came in by:** Phone call,
    Email, In person or Other, and the activity log says who entered it. When
-   the requester gave no email, **Contact** reads **No email given**, and
-   **Email requester** offers their phone number instead.
+   the requester gave no email, **Contact** reads **No email given**,
+   **Email status link** is not offered, and **Email requester** offers their
+   phone number instead.
+
+   > **Screenshot needed** (`04-170-email-status-link-dialog.png`): a
+   > request's page with **Email status link** and **Copy status link** under
+   > **Contact**, and the **Email the status link?** dialog open, naming the
+   > requester and their address, with the **Note (optional)** box, **Send
+   > link** and **Not now**. (#5193)
 
 ![An outreach request on its own page: the breadcrumb back to Outreach Requests, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist](./images/04-102-event-request-page.png)
 
 > **Send the requester their status link yourself.** Neither the confirmation
 > screen nor the default acknowledgement email gives the requester the status
-> page. Copying it from here is the only way they get it. This is deliberate
-> (reaffirmed 2026-11-21): you decide whether and when a group gets the link,
-> for example not before you know you can take the request on. The one
+> page. Emailing it or copying it from here is the only way they get it. This
+> is deliberate (reaffirmed 2026-11-21 and 2026-12-12): you decide whether and
+> when a group gets the link, for example not before you know you can take
+> the request on. Nothing sends it automatically. The one
 > exception comes at the end: once the request is **Completed**, the built-in
 > **Completed** email links to the status page to ask for feedback, if your
 > department has set a feedback form (see
@@ -4078,11 +4121,17 @@ open and red while none is, and how many seats are still open.
 
 - **Assign someone**, on an open seat, seats a member you choose in that
   seat's role. It is shown to officers who can assign shifts (the same
-  permission the crew board uses). The built-in **Community Outreach
-  Manager** position has that permission _(2026-12-12)_; it covers duty
-  shifts as well as signup sheets.
+  permission the crew board uses), and to anyone holding **Assign members
+  to community outreach signup sheets**, which the built-in **Community
+  Outreach Manager** position has _(2026-12-12)_. That permission seats and
+  removes members on community outreach signup sheets only, not on duty
+  shifts: on a duty shift its holder is treated like any other member. A department that wants them to assign duty shifts too adds
+  **Assign members to shifts** to the position on the positions screen.
 - **Give up my spot**, on your own seat, asks first (**Give up your spot?**,
   with **Keep it**) and then opens the seat again.
+- **Offer to someone…** (on a phone, **Offer**), on your own seat, hands it
+  to a named colleague instead, and keeps it until they accept. See
+  [Signing up to volunteer at an outreach event](#signing-up-to-volunteer-at-an-outreach-event-2026-11-22).
 
 Members sign up on the event's page or from **Scheduling → Open Shifts**
 (see [Signing up to volunteer at an outreach event](#signing-up-to-volunteer-at-an-outreach-event-2026-11-22)),
@@ -4122,7 +4171,16 @@ until then.
   2026-11-23 the card said "This event came from a public request, so its
   volunteers are arranged there.")_
 - **Moving the event**, by editing its time or with **Postpone**, moves its
-  sheet with it. **Cancelling or deleting the
+  sheet with it, and anyone on the sheet's waiting list who is free at the
+  new time can be signed up. _(2026-12-12)_ The sheet's date and times always
+  follow the event: changing them on the sheet in **Scheduling** is refused
+  with "This signup sheet follows its event. Change the date and time on the
+  event and the sheet moves with it." (A request's sheet follows the event
+  the request was scheduled as; before the request is on the calendar the
+  message names the event request, whose confirmed date you change
+  instead.) Other changes to the sheet, such as its notes or lead, still
+  save. To give volunteers setup
+  time, say so in the event's description or the sheet's notes. **Cancelling or deleting the
   event** stands the sheet down and tells the members who had signed up.
   **Cancel Entire Series** and deleting a series do the same for every
   occurrence that had a sheet _(2026-11-21)_.
@@ -4373,8 +4431,9 @@ _(2026-12-11)_, and selecting it opens the event on its signup sheet.
 
 > **Screenshot needed** (`04-169-events-list-volunteers-needed.png`): an
 > Events list card for an upcoming outreach event with the **Volunteers
-> needed · 3 open** badge. There
-> are three places to sign up, and they all work the same way:
+> needed · 3 open** badge.
+
+There are three places to sign up, and they all work the same way:
 
 - **On the event's page.** An outreach event with an open sheet shows a
   **Volunteer staffing** card with one row per seat _(2026-11-23)_, on the
@@ -4437,6 +4496,40 @@ example "You are number 2 in line for Tour Guide."
 - The waiting list is on the event's page only, not on the schedule. On the
   schedule, an open seat held for the line is not offered for signup; the
   signup box says to join the waiting list from the event page.
+
+> **Screenshot needed** (`04-171-volunteer-waiting-list.png`): the
+> **Volunteer staffing** card on an outreach event whose Tour Guide seats are
+> all taken, with the **Waiting list** box under the seats listing two
+> members in order, "You are number 2 in line for Tour Guide." and **Leave
+> the waiting list**. (#5173)
+
+**Offering your spot to a colleague** _(2026-12-12)_. If you can no longer
+come but know who could take your place, your own seat
+on the event's page has **Offer to someone…** (on a phone, **Offer**) beside
+**Give up my spot**. It opens the same window the schedule board uses,
+**Give up this event**, with **Offer it to someone specific** already
+chosen:
+
+1. Select **Continue**. The window lists the members who are available and
+   qualified that day.
+2. Choose a colleague and select **Send offer to _name_**.
+3. The window reads "Offer sent to _name_" and "You are still on the roster
+   until _name_ accepts."
+
+You keep the seat until they accept, so it is never left empty. When they
+accept, they take your seat and are marked **Going**, and you go back to
+**Not going**. If nobody accepts, the seat stays yours. An offer can be made
+only while member signups are open, because the colleague accepts it as if
+signing up; after that, selecting the button says signups have closed and
+to ask a duty officer to reassign your seat. To drop the seat without naming anyone, use
+**Give up my spot**. The offer needs the swap permission every member holds
+by default; a member without it does not see the button.
+
+> **Screenshot needed** (`04-172-offer-spot-from-event.png`): an outreach
+> event's **Volunteer staffing** card with the member's own seat showing
+> **Offer to someone…** beside **Give up my spot**, and the **Give up this
+> event** window open on its list of available members with one chosen and
+> **Send offer to Lee Park**. (#5195)
 
 Officers who can manage events see the organizer's **Volunteer staffing** card
 on the event instead, with the same seat rows. An officer seating someone else from the shift's **Assign someone to this shift**
@@ -4637,18 +4730,51 @@ has started and is not cancelled. A headcount can be recorded or changed after
 the event's attendance is finalized: it is a count of the public, not members'
 credited time.
 
-If an outreach event ends without a headcount, the next morning its organizer
-and alternate are emailed and sent a notification asking for one, with a link
-to the event. Only those who can manage events are asked; when neither of them
-can, the officer who created the event is asked instead, and when nobody can,
-nobody is. Each event is reminded about once, and only events that ended in
-the last 14 days. Postponing an event lets it be reminded about again after
-its new date.
+#### Outreach reminders _(2026-12-13)_
 
-The email is the **Guest Headcount Reminder** template under **Communications →
-Email Templates → Events & Scheduling**, where a department can reword it or
-switch it off. A member
-can stop receiving it by turning off **Event officer duties** in their email
+Two reminders keep an outreach event from being short of people beforehand
+or left without its record afterwards. Both are an email and a bell
+notification with a link to the event, and both go to the event's organizer
+and alternate, and to every **Community Outreach Manager**. Only those who can
+manage events are asked; when neither the organizer nor the alternate can,
+the officer who created the event is asked instead. Each event is reminded
+about once by each.
+
+- **Roles still open**, before the event. Three days before an outreach event
+  (by default), if its volunteer signup sheet still has open seats in a role
+  marked **Essential**, the email **_Event_ still needs volunteers** lists
+  them, for example "Still needed: 2 x Educator, 1 x Greeter". From the event
+  page you can then **Email the Membership** or **Assign someone**. Optional
+  roles never trigger it, and an event with no sheet, a draft or a cancelled
+  event is not reminded about. Postponing the event, or editing it to a new
+  start, lets it be reminded about again before the new date.
+- **Close-out**, after the event. The morning after an outreach event ends
+  (by default), if its guest headcount or **How it went** is still not
+  recorded, the email **Close out _event_** says which is missing ("Still to
+  record: The guest headcount and how it went"). Only events that ended in
+  the last 14 days are reminded about. Postponing an event lets it be
+  reminded about again after its new date. _(Before 2026-12-13 this was the
+  guest headcount reminder: it asked only for the headcount and went only to
+  the organizer and alternate.)_
+
+**Switching them and choosing the day.** **Manage Events → Settings →
+Outreach Reminders** has a switch for each, **Roles still open** and
+**Close-out**, both on to start with. With a reminder on, **When** sets how
+many days before (or after) the event it goes, a whole number from 1 to 30;
+it saves when you leave the box or press Enter.
+
+> **Screenshot needed** (`04-173-outreach-reminders-settings.png`): Event
+> settings, **Outreach Reminders**, with **Roles still open** on and **When**
+> set to 3 "days before the event", and **Close-out** on with 1 "days after
+> the event", with the hints "Default 3 days." and "Default 1 day." (#5208)
+
+The wording is the **Outreach Roles Still Open** and **Outreach Close-out
+Reminder** templates (the second was called **Guest Headcount Reminder**)
+under **Communications → Email Templates → Events & Scheduling**, where a
+department can reword either or switch its email off. A close-out template
+your department edited before the change keeps its wording; add
+`{{still_missing}}` to name what is missing. A member can stop receiving
+either email by turning off **Event officer duties** in their email
 preferences; the notification still arrives.
 
 #### Recording how it went _(2026-11-21)_
@@ -4673,6 +4799,25 @@ attendance is finalized included.
 you chose, in its own card under the figures, and **Export CSV** gains three
 columns: **Materials handed out**, **Photos** and **Outcome**. The printed
 summary does not include them.
+
+**Do not publish photos** _(2026-12-12)_. When the close-out records **Photos
+taken, without consent — do not publish**, an amber **Do not publish photos**
+badge (with a crossed-out camera) appears wherever someone might pick out
+pictures for a newsletter or a post:
+
+- in the event page's header, for everyone who can see the event;
+- on the event's row under **Recent outreach events** in Outreach Impact;
+- beside the event in the **Print summary** list, as "Do not publish photos";
+- in **Export CSV**, where the **Photos** column reads "Without consent — do
+  not publish" (it read "Without consent" before).
+
+It is a warning, not a block: nothing in The Logbook publishes photos, so
+whoever runs the department's social media still has to act on it.
+
+> **Screenshot needed** (`04-174-no-photo-consent-badge.png`): an outreach
+> event's page header with the amber **Do not publish photos** badge among
+> its status badges, after its close-out recorded photos taken
+> without consent. (#5197)
 
 ![The How it went card on the pre-K station tour: the outcome note, Engine 1 ticked under Apparatus that attended, two materials handed out with their counts, and Photos taken, with the host's consent chosen](./images/04-106-outreach-closeout.png)
 
@@ -4938,8 +5083,8 @@ She fills it in:
 
 She selects **Submit** and the form thanks her.
 
-Lt. Chen copies the request's status link from the request and emails it to
-Maria (see [Managing Requests](#managing-requests)). Maria's status page
+Lt. Chen selects **Email status link** on the request, so Maria gets her
+status link by email (see [Managing Requests](#managing-requests)). Maria's status page
 shows:
 
 ```
@@ -5191,6 +5336,11 @@ have moved, been renamed or work differently.
     Request** on the public status page (was "Never mind").
 - **NFC tags** are written from **Set up an NFC tag → Write tag** on the QR
   code page.
+- **The Guest Headcount Reminder email is the Outreach Close-out Reminder**
+  _(2026-12-13)_. It also asks for **How it went**, also goes to the
+  Community Outreach Managers, and is switched and timed under **Event
+  settings → Outreach Reminders**. See
+  [Outreach reminders](#outreach-reminders-2026-12-13).
 - **Event types:** there are no "Community" or "Work Detail" types. The list
   is Business Meeting, Public Education, Training, Social, Fundraiser,
   Ceremony, Recruitment and Other.
@@ -5228,6 +5378,11 @@ have moved, been renamed or work differently.
   **Review Request**, **Assign Coordinator**, **Confirm Date** and **Arrange
   Volunteers** — and cannot be ticked by hand. A tick you made by hand on one
   of them before is replaced by what the request's state says.
+- **The Community Outreach Manager assigns on signup sheets only**
+  _(2026-12-12)_. For a few days the position could assign duty shifts too;
+  it now seats members on community outreach signup sheets and nowhere else.
+- **A signup sheet's date and time are changed on its event** _(2026-12-12)_,
+  not in Scheduling, which refuses the change.
 - **The Minutes page links to the minutes** under each meeting, and the
   meeting's book icon opens existing minutes rather than starting another
   draft.

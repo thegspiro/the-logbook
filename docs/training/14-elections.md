@@ -1539,6 +1539,25 @@ you create it:
 With any option except co-winners, the results flag the tie clearly, no
 winner is declared, and the close records the tie in the audit log.
 
+**Ranked-choice races tie too** _(2026-12-13)_. When the last two candidates
+in a **Ranked Choice Voting** race finish the final round level, the race is
+a tie and the tie rule decides it, as in any other race: under **Declare all
+tied candidates winners** both win, and under the other three rules no winner
+is declared. Before, the count quietly dropped one of the two, the other won,
+and the results read 10–0 for a 5–5 race. A ranked race nobody voted in now
+elects nobody; before, it named a winner.
+
+> **Screenshot needed** (`14-38-ranked-choice-final-round-tie.png`): a closed
+> test election's **Results** for a ranked-choice race whose final round ended
+> 5–5, with both candidates marked tied and the tie line naming the tie rule
+> (for example "Tie — runoff round"), instead of one 10–0 winner.
+
+> **Check it yourself (open, owner decision pending): a tie for last place
+> in an earlier round.** When two candidates tie for fewest votes in an
+> earlier round of a ranked race, the count drops one of them in an order
+> that has nothing to do with the votes. If your race could come down to
+> that, check the round counts by hand and settle it under your bylaws.
+
 _(2026-12-05)_ When the election's quorum was not met, no winner is declared
 whatever the tie rule, and the results say so for a tied race: _"Tie for
 (race) — quorum was not met, so no winner is declared and the tie is not
@@ -1643,11 +1662,12 @@ close (including an early close):
 
 ### What if …?
 
-| What happened                     | What it means                                                |
-| --------------------------------- | ------------------------------------------------------------ |
-| The runoff ties too               | Another runoff is created, up to the maximum rounds          |
-| Every candidate is below the rule | The runoff includes every candidate                          |
-| Runoffs are off                   | The election closes with no winner. The secretary handles it |
+| What happened                               | What it means                                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| The runoff ties too                         | Another runoff is created, up to the maximum rounds                                                        |
+| Every candidate is below the rule           | **Top Two** takes the two with the most votes; **Eliminate Lowest** drops only the last                    |
+| The race was left without a winner by a tie | The runoff is between the tied candidates and anyone who finished above them, whatever the **Runoff Type** |
+| Runoffs are off                             | The election closes with no winner. The secretary handles it                                               |
 
 ---
 

@@ -114,7 +114,7 @@ frontend/src/modules/apparatus/          (39 files)
 > `apparatusId` or `apparatus_id`. Until 2026-10-09 only the main apparatus,
 > status-change, archive, EVOC, driver-exception and NFPA schemas did; the
 > sub-resource Create/Update schemas (operators, equipment, maintenance, fuel
-> logs, types, statuses, custom fields, maintenance types, photos, documents,
+> logs, types, statuses, custom fields (removed 2026-12-12), maintenance types, photos, documents,
 > report configs, service providers, components, component notes) were
 > snake_case only, so the modals' creates were 422s and their updates dropped
 > every multi-word key. They now share `_REQUEST_CONFIG` (`loc_by_alias=False`,

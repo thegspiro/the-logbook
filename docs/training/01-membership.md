@@ -2128,7 +2128,8 @@ holds.
 4. Save.
 
 To fix the dates, select the pencil. To remove a qualification, select the bin
-and confirm. Each entry shows whether the scheduler counts it today: **In
+and confirm. On an entry **From a training record** the bin withdraws it
+instead (see **Withdrawing a qualification training earned** below). Each entry shows whether the scheduler counts it today: **In
 force** or **Not in force**. An expired card, or one with a granted date in
 the future, shows **Not in force**.
 
@@ -2151,6 +2152,23 @@ how a course grants and takes back a qualification.
 > that has an expiry date, a note and **Also supported by completed training
 > until …**, and one **From a training record** entry, each with **In force**
 > and the edit and remove buttons on the right of the first line.
+
+**Withdrawing a qualification training earned** _(2026-12-12)_. On a **From a
+training record** entry the remove button is **Withdraw**. The confirmation,
+**Withdraw qualification?**, has an optional **Reason**. The entry stays on the
+card with a **Withdrawn** badge and a line reading "Withdrawn _date_ by _name_:
+_reason_", and the member is no longer cleared for the shift seats it unlocks.
+Completing the course again, or a qualification import, does not bring it
+back. **Restore** (the circular-arrow button) counts it again if completed
+training still supports it, and removes it otherwise; editing and saving it
+brings it back as your own entry. An entry you **Entered directly** is still
+removed outright. See
+[02 — Training](./02-training.md#department-qualifications-2026-12-11).
+
+> **Screenshot needed** (`01-97-qualification-withdrawn.png`): a member
+> profile's **Qualifications** card with one **From a training record** entry
+> marked **Withdrawn**, the line "Withdrawn _date_ by _officer_: _reason_"
+> beneath it, and the **Restore** button in place of **Withdraw** (#5186).
 
 **Your department's own qualifications** _(2026-12-11)_. A qualification your
 department defined (see
@@ -4310,14 +4328,14 @@ One action in one place often fills in another:
 
 ### Cross-Module Edge Cases
 
-| What happened                                           | What it means / what to do                                                                                                                                             |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The membership vote fails                               | The package reads Not Elected and the applicant cannot be made a member. There is no built-in waiting period before applying again.                                    |
-| Gear is out of stock during onboarding                  | Items in stock are issued; the rest are skipped with a reason. The quartermaster raises purchase requests or draft purchase orders from the planner results.           |
-| The drug screen fails                                   | The record shows Failed and the requirement counts as not met. Nothing is flagged or sent automatically.                                                               |
-| A training phase needs a certification Alex already has | Alex uploads the certificate; an officer approves it; the requirement is credited automatically.                                                                       |
-| Alex goes on leave during probation                     | Record the leave on the Waivers page. While it lasts, the training, meeting and shift requirements it covers are adjusted, so Alex is not marked behind for time away. |
-| Dues are not paid by the due date                       | Unpaid dues are marked Overdue after the due date passes. Part-paid dues stay Partial. Late fees are not added automatically.                                          |
+| What happened                                           | What it means / what to do                                                                                                                                                                                                       |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The membership vote fails                               | The package reads Not Elected and the applicant cannot be made a member. There is no built-in waiting period before applying again.                                                                                              |
+| Gear is out of stock during onboarding                  | Items in stock are issued; the rest are skipped with a reason. The quartermaster raises purchase requests or draft purchase orders from the planner results.                                                                     |
+| The drug screen fails                                   | The record shows Failed and the requirement counts as not met. Nothing is flagged or sent automatically.                                                                                                                         |
+| A training phase needs a certification Alex already has | Alex uploads the certificate; an officer approves it; the requirement is credited automatically.                                                                                                                                 |
+| Alex goes on leave during probation                     | Record the leave on the Waivers page. While it lasts, the training, meeting and shift requirements it covers are adjusted, so Alex is not marked behind for time away.                                                           |
+| Dues are not paid by the due date                       | Unpaid dues are marked Overdue after the due date passes. Part-paid dues stay Partial. A schedule's late fee is added once, by a daily check, when the grace period ends (see [Dues Schedules](./11-finance.md#dues-schedules)). |
 
 ---
 

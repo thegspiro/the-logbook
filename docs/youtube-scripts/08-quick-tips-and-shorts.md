@@ -1029,6 +1029,11 @@ same footer text]**
 
 **[SCREEN: Communications → Email Templates → the Footers tab]**
 
+**[PRODUCTION NOTE — 2026-12-13. Since #5214 the Footers tab opens with a
+**Light and dark mode** card above the footer library ("Follow the reader's
+device" / "Always light"). Footage of the tab without it is out of date;
+frame the shot on the footer list or re-shoot.]**
+
 > "It's a library now. Edit it once, here."
 
 **[SCREEN: The three seeded footers listed, Internal marked as default]**

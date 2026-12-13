@@ -1,6 +1,7 @@
 # Training Compliance Calculations
 
 > The full reference is [docs/training-compliance-calculations.md](https://github.com/thegspiro/the-logbook/blob/main/docs/training-compliance-calculations.md).
+> The calculations of every other module (quorum, elections, hours, grades, tests, finance, inventory) are in [docs/CALCULATIONS.md](https://github.com/thegspiro/the-logbook/blob/main/docs/CALCULATIONS.md).
 
 This page explains, in plain language, how The Logbook decides whether a member
 is **Compliant**, **At Risk** or **Non-Compliant**, and where the percentage
@@ -163,7 +164,11 @@ certificate **"expiring soon" look-ahead always uses the real date**.
 _(2026-11-26)_ A shift-credited Hours or Shifts requirement can be limited to
 one seat (**Only time in this seat**). It then counts only the shifts the
 member held that seat on. Shifts with no seat recorded and external shifts
-carry no seat and do not count toward one.
+carry no seat and do not count toward one. _(2026-12-12)_ A seat-limited
+Shifts requirement says so on My Training and the officer's member view ("Only
+time as Driver/Operator counts") and in the compliance matrix ("as
+Driver/Operator"), so a member with many shifts but few in that seat can see
+why the count is low.
 
 A certification record matches when its course is linked on the requirement,
 its training type matches, or its certificate number begins with the
@@ -201,6 +206,19 @@ and since 2026-11-23 a partly excused month counts for the share not excused,
 with all of its hours (half excused is half a month). The pace is the
 unadjusted target over the window's months. It is display only: the table
 above, on the total, decides whether the requirement is met.
+
+**Hours are graded on the figure shown** _(2026-12-12, #5204)_. Hours appear
+rounded to the nearest quarter hour, and an hours requirement (training hours,
+or admin hours on a compliance profile) is now met when that shown total
+reaches the target. 7 hours 53 minutes shows as 8 and meets an 8-hour
+requirement; before, it was graded on the raw minutes and read "8 / 8 hrs"
+beside "not met". A member can therefore be met while up to 7½ minutes short,
+which the department accepted. The target is compared as entered (a prorated
+target such as 1.83 is not rounded), and a total that met it as recorded still
+does. **Training programs are the exception** _(2026-12-13)_: a program's
+hours requirement is complete only once the recorded hours reach the target,
+because completing a program can certify someone (an EVOC driver). Until then
+the program shows it in progress while compliance screens show it met.
 
 **Optional requirements** on a member's profile are not in this table at all:
 they are listed, never graded _(2026-11-21)_.

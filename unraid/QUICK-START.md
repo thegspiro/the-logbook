@@ -127,7 +127,7 @@ The setup script automatically:
 
 - Generates unique `SECRET_KEY` and `ENCRYPTION_KEY`
 - Creates strong database passwords
-- Sets proper Unraid permissions (nobody:users)
+- Sets folder ownership: `data/`, `uploads/` and `logs/` to uid 1000, which the backend runs as; `mysql/`, `redis/` and backups to `nobody:users` (99:100)
 
 ### 📦 Containers
 
