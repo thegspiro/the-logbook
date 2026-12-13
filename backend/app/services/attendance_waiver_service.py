@@ -92,7 +92,9 @@ from typing import (
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import and_, false, func, or_, select
+from sqlalchemy import and_, false, func
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -150,7 +152,7 @@ from app.schemas.attendance_waiver import (
 from app.services.attendance_waiver_email_service import (
     REQUEST_PATHS,
     AttendanceWaiverEmails,
-    series_listing,
+    series_what,
     user_key,
 )
 from app.services.email_policy import (
@@ -227,6 +229,15 @@ _ACTION_ORDER = {
 
 class AttendanceWaiverNotFound(LookupError):
     """The event or request does not exist for this caller in their organization."""
+
+
+@dataclass
+class SeriesApproval:
+    """What one "Approve all" did: the requests it approved, earliest first,
+    and those it left pending, each with the reason it could not approve it."""
+
+    approved: List["AttendanceWaiverRequest"]
+    left: List[Tuple["AttendanceWaiverRequest", str]]
 
 
 @dataclass(frozen=True)
@@ -1525,6 +1536,10 @@ class AttendanceWaiverService:
             planned.append((event, assessment, given[index], files[index]))
 
         made: List[Tuple[AttendanceWaiverRequest, AttendanceWaiverRequestAction]] = []
+        # One submission, one moment: the queue sorts by it and then by session
+        # date, so a series reaches each page earliest first. Stamped one at a
+        # time, the last session was the newest and was listed first.
+        submitted_at = _now()
         try:
             # One savepoint for every insert, so a lost race on any live_key
             # writes none of them.
@@ -1534,6 +1549,7 @@ class AttendanceWaiverService:
                         org_id, member, event, assessment, category, reason, request_id
                     )
                     request.series_batch_id = batch_id
+                    request.submitted_at = submitted_at
                     submitted = self._action(
                         request, AttendanceWaiverAction.SUBMITTED, member
                     )
@@ -1701,6 +1717,20 @@ class AttendanceWaiverService:
         policy = await self.get_policy(org_id)
         request = await self._locked_request(org_id, request_id, grant=True)
         await self._require_decider(org_id, actor, request, policy)
+        await self._refuse_approval(org_id, request, policy)
+        return await self._decide(
+            org_id, actor, request, AttendanceWaiverStatus.APPROVED, note
+        )
+
+    async def _refuse_approval(
+        self,
+        org_id: str,
+        request: AttendanceWaiverRequest,
+        policy: AttendanceWaiverPolicy,
+    ) -> None:
+        """Raise ValueError, with the reason, when a locked ``request`` cannot
+        be approved now; one decider's approval of it otherwise may proceed.
+        The same checks for one request and for each of a series."""
         if request.status != AttendanceWaiverStatus.PENDING:
             raise ValueError(self._settled_message(request))
         await self._refuse_if_overdue(org_id, request)
@@ -1721,9 +1751,157 @@ class AttendanceWaiverService:
                     f"member has already had {used} of {policy.cap} waivers "
                     f"approved {where}."
                 )
-        return await self._decide(
-            org_id, actor, request, AttendanceWaiverStatus.APPROVED, note
+
+    async def approve_series(
+        self,
+        organization_id: str,
+        actor: User,
+        batch_id: str,
+        note: Optional[str] = None,
+        *,
+        request_ids: Sequence[str],
+    ) -> "SeriesApproval":
+        """Approve every pending request of one series submission (owner
+        decisions 2026-12-10 and 2026-12-12).
+
+        Earliest session first, each locked and checked exactly as ``approve``
+        checks one and each logged and audited on its own, so a cap fills in
+        date order. A request that cannot be approved stays pending and is
+        returned with the reason; one already settled is neither approved nor
+        reported. The member is told once for the batch, in-app and by email,
+        and each CC position holder gets one copy, instead of a notice per
+        request. Denials stay one request at a time.
+
+        Only ``request_ids`` are approved: the requests the decider was shown
+        when they confirmed. The queue pages by request, so a series can run
+        past what is on screen, and confirming what was seen must not approve
+        what was not. An id outside the series is ignored.
+
+        A second call finds nothing pending and is refused, so it sends
+        nothing more (#36): the email is also claimed against the earliest
+        approval's log row.
+        """
+        org_id = str(organization_id)
+        policy = await self.get_policy(org_id)
+        rows = (
+            await self.db.execute(
+                select(AttendanceWaiverRequest.id, AttendanceWaiverRequest.status)
+                .where(
+                    AttendanceWaiverRequest.organization_id == org_id,
+                    AttendanceWaiverRequest.workflow == self.workflow,
+                    AttendanceWaiverRequest.series_batch_id == str(batch_id),
+                )
+                .order_by(
+                    AttendanceWaiverRequest.session_date,
+                    AttendanceWaiverRequest.event_start_snapshot,
+                    AttendanceWaiverRequest.id,
+                )
+            )
+        ).all()
+        if not rows:
+            raise AttendanceWaiverNotFound("Series not found")
+        # Every request of a series has one member and so one route: whoever
+        # may decide the first may decide them all. Checked before anything
+        # else is said about the series.
+        first = await self._find(org_id, str(rows[0].id))
+        if first is None:
+            raise AttendanceWaiverNotFound("Series not found")
+        await self._require_decider(org_id, actor, first, policy)
+        reviewed = {str(i) for i in request_ids}
+        pending = [
+            str(row.id)
+            for row in rows
+            if row.status == AttendanceWaiverStatus.PENDING and str(row.id) in reviewed
+        ]
+        if not pending:
+            raise ValueError("Nothing in this series is waiting for a decision.")
+
+        approved: List[AttendanceWaiverRequest] = []
+        decisions: List[str] = []
+        left: List[Tuple[AttendanceWaiverRequest, str]] = []
+        try:
+            for request_id in pending:
+                # Read again for each: each approval commits on its own, so a
+                # routing or cap change saved mid-batch applies to the rest.
+                policy = await self.get_policy(org_id)
+                request = await self._locked_request(org_id, request_id, grant=True)
+                if request.status != AttendanceWaiverStatus.PENDING:
+                    # Settled by someone else since the list was read.
+                    await self._release()
+                    continue
+                try:
+                    await self._require_decider(org_id, actor, request, policy)
+                    await self._refuse_approval(org_id, request, policy)
+                except (ValueError, PermissionError) as refusal:
+                    await self._release()
+                    left.append((request, str(refusal)))
+                    continue
+                decisions.append(
+                    await self._record_decision(
+                        org_id,
+                        actor,
+                        request,
+                        AttendanceWaiverStatus.APPROVED,
+                        note,
+                        AttendanceWaiverAction.APPROVED,
+                    )
+                )
+                approved.append(request)
+        finally:
+            # Whatever stopped the loop, what was approved is committed and
+            # the member is told about it.
+            if approved:
+                await self._tell_series_approved(
+                    org_id,
+                    actor,
+                    approved,
+                    await self._series_pending(org_id, str(batch_id)),
+                    decisions,
+                )
+                # A failed notice or email rolls the session back, which
+                # expires every loaded instance: the officer and the requests
+                # left pending as well as those approved. The caller still
+                # describes them all, and an expired attribute raises in an
+                # async session rather than loading.
+                await self._reload(actor, *approved, *(r for r, _ in left))
+        return SeriesApproval(approved=approved, left=left)
+
+    async def _reload(self, *instances: Any) -> None:
+        for instance in instances:
+            try:
+                await self.db.refresh(instance)
+            except Exception:
+                # The identity, not ``instance.id``: reading an attribute of
+                # an instance that failed to reload raises again.
+                logger.exception(
+                    "Failed to reload {} {}",
+                    type(instance).__name__,
+                    sa_inspect(instance).identity,
+                )
+
+    async def _series_pending(self, org_id: str, batch_id: str) -> int:
+        """How many of the series are still waiting, whether left by this
+        approval, not shown to the decider, or anything else."""
+        return int(
+            (
+                await self.db.execute(
+                    select(func.count(AttendanceWaiverRequest.id)).where(
+                        AttendanceWaiverRequest.organization_id == org_id,
+                        AttendanceWaiverRequest.workflow == self.workflow,
+                        AttendanceWaiverRequest.series_batch_id == batch_id,
+                        AttendanceWaiverRequest.status
+                        == AttendanceWaiverStatus.PENDING,
+                    )
+                )
+            ).scalar_one()
         )
+
+    async def _release(self) -> None:
+        """End the transaction that locked a request left unchanged, so the
+        next request of a series is not decided under its locks. A commit,
+        not a rollback: nothing was written, and a rollback would expire every
+        loaded instance, the deciding officer's included."""
+        await self.db.commit()
 
     async def deny(
         self,
@@ -1818,17 +1996,37 @@ class AttendanceWaiverService:
         *,
         action: Optional[AttendanceWaiverAction] = None,
     ) -> AttendanceWaiverRequest:
+        chosen = action or (
+            AttendanceWaiverAction.APPROVED
+            if status == AttendanceWaiverStatus.APPROVED
+            else AttendanceWaiverAction.DENIED
+        )
+        decision_id = await self._record_decision(
+            org_id, actor, request, status, note, chosen
+        )
+        await self._notify_member(org_id, request, chosen)
+        await self._copy_decision(org_id, request, actor, chosen)
+        await self._email(org_id, request, decision_id)
+        return request
+
+    async def _record_decision(
+        self,
+        org_id: str,
+        actor: User,
+        request: AttendanceWaiverRequest,
+        status: AttendanceWaiverStatus,
+        note: Optional[str],
+        chosen: AttendanceWaiverAction,
+    ) -> str:
+        """Settle a locked request, log, audit and commit it, and archive the
+        deciders' prompts; the decision's log row id. Telling the member is
+        the caller's: one notice per request, or one for a series."""
         request.status = status
         request.decided_at = _now()
         request.decided_by = str(actor.id)
         # A decider may decide without waiting for the answer; the question
         # stays in the log, but nothing waits on the member any more.
         request.info_requested_at = None
-        chosen = action or (
-            AttendanceWaiverAction.APPROVED
-            if status == AttendanceWaiverStatus.APPROVED
-            else AttendanceWaiverAction.DENIED
-        )
         decision = self._action(request, chosen, actor, note)
         decision_id = str(decision.id)
         self.db.add(decision)
@@ -1848,10 +2046,7 @@ class AttendanceWaiverService:
         await self.db.commit()
         await self.db.refresh(request)
         await self._archive_prompts(org_id, request)
-        await self._notify_member(org_id, request, chosen)
-        await self._copy_decision(org_id, request, actor, chosen)
-        await self._email(org_id, request, decision_id)
-        return request
+        return decision_id
 
     async def _require_decider(
         self,
@@ -2459,6 +2654,12 @@ class AttendanceWaiverService:
             .where(*conditions)
             .order_by(
                 AttendanceWaiverRequest.submitted_at.desc(),
+                # A series shares one submitted_at; keep it together and in
+                # session order, so a page that splits it shows its earliest
+                # sessions and "Approve all" spends the limit on them first.
+                AttendanceWaiverRequest.series_batch_id,
+                AttendanceWaiverRequest.session_date,
+                AttendanceWaiverRequest.event_start_snapshot,
                 AttendanceWaiverRequest.id.desc(),
             )
             .offset(skip)
@@ -2617,6 +2818,7 @@ class AttendanceWaiverService:
                     "user_id": str(r.user_id),
                     "member_name": names.get(str(r.user_id)),
                     "event_id": str(r.event_id) if r.event_id else None,
+                    "series_batch_id": r.series_batch_id,
                     "event_title": r.event_title_snapshot,
                     "event_start": r.event_start_snapshot,
                     "session_date": r.session_date,
@@ -3093,11 +3295,9 @@ class AttendanceWaiverService:
             )
             title = first.event_title_snapshot
             count = len(requests)
-            listing = series_listing(
+            what = series_what(
                 [(r.event_title_snapshot, r.session_date) for r in requests]
             )
-            one_title = len({r.event_title_snapshot for r in requests}) == 1
-            what = f"{count} sessions{' of' if one_title else ':'} {listing}"
             for recipient in recipients:
                 self.db.add(
                     NotificationLog(
@@ -3179,6 +3379,130 @@ class AttendanceWaiverService:
             await self._recover(request)
         # No email here: the decision is emailed from its log row by the
         # department's editable template (``AttendanceWaiverEmails``).
+
+    async def _tell_series_approved(
+        self,
+        org_id: str,
+        actor: User,
+        approved: Sequence[AttendanceWaiverRequest],
+        waiting: int,
+        decision_ids: Sequence[str],
+    ) -> None:
+        """One notice for the requests one "Approve all" approved (owner
+        decision 2026-12-12): the member's in-app notice, one copy for each CC
+        position holder, and the member's email. Each request keeps its own
+        log row and audit entry; only the telling is batched. After the
+        commits, and never allowed to fail the approvals.
+        """
+        first = approved[0]
+        # Read before anything can fail: a rollback expires every instance.
+        batch_id = first.series_batch_id
+        member_id = str(first.user_id)
+        workflow = first.workflow
+        sessions = [(r.event_title_snapshot, r.session_date) for r in approved]
+        several = len(approved) > 1
+        noun = "requests" if several else "request"
+        verb = "were" if several else "was"
+        what = series_what(sessions)
+        titles = {title for title, _ in sessions}
+        title = first.event_title_snapshot if len(titles) == 1 else "several sessions"
+        still = (
+            f" {waiting} other {'is' if waiting == 1 else 'are'} still waiting "
+            "for a decision."
+            if waiting
+            else ""
+        )
+        member_path = SPECS[workflow].member_fallback_url
+        try:
+            self.db.add(
+                NotificationLog(
+                    id=generate_uuid(),
+                    organization_id=org_id,
+                    recipient_id=member_id,
+                    channel=NotificationChannel.IN_APP,
+                    category=MEMBER_UPDATE_CATEGORY,
+                    subject=f"Waiver {noun} approved — {title}",
+                    # As for one decision, the note stays on the requests.
+                    message=(
+                        f"Your {noun} to be excused from {what} {verb} approved."
+                        f"{still}"
+                    ),
+                    # The member's list, not one session: it shows every
+                    # request of the series and what is still waiting.
+                    action_url=member_path,
+                    notification_metadata={SERIES_PROMPT_METADATA_KEY: batch_id},
+                    delivered=True,
+                )
+            )
+            await self._add_series_copies(
+                org_id, actor, member_id, sessions, batch_id, noun, verb
+            )
+            await self.db.commit()
+        except Exception:
+            logger.exception(
+                "Failed to tell the member of approvals in waiver series {}", batch_id
+            )
+            await self.db.rollback()
+        sent = await AttendanceWaiverEmails(self.db).send_for_series_decision(
+            org_id, decision_ids, member_path
+        )
+        logger.info("Waiver series {}: {} decision email(s) sent", batch_id, sent)
+
+    async def _add_series_copies(
+        self,
+        org_id: str,
+        actor: User,
+        member_id: str,
+        sessions: Sequence[Tuple[str, date]],
+        batch_id: Optional[str],
+        noun: str,
+        verb: str,
+    ) -> None:
+        """Stage one copy for each CC position holder of a batch approval, as
+        ``_copy_decision`` does for one request and with what it leaves out
+        (the member's reason and category, the decider's note)."""
+        policy = await self.get_policy(org_id)
+        if not policy.cc_position_ids:
+            return
+        ids = await self._holder_ids(
+            org_id, Position.id.in_(list(policy.cc_position_ids))
+        ) - {member_id, str(actor.id)}
+        if not ids:
+            return
+        recipients = (
+            (
+                await self.db.execute(
+                    select(User.id).where(
+                        User.id.in_(sorted(ids)), User.organization_id == org_id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        name = (await self._names(org_id, [member_id])).get(member_id, "A member")
+        titles = {title for title, _ in sessions}
+        title = next(iter(titles)) if len(titles) == 1 else "several sessions"
+        for recipient_id in recipients:
+            self.db.add(
+                NotificationLog(
+                    id=generate_uuid(),
+                    organization_id=org_id,
+                    recipient_id=str(recipient_id),
+                    channel=NotificationChannel.IN_APP,
+                    category=CC_NOTICE_CATEGORY,
+                    subject=f"Waiver {noun} approved — {name}, {title}",
+                    message=(
+                        f"{name}'s {noun} to be excused from "
+                        f"{series_what(sessions)} {verb} approved."
+                    ),
+                    # The holders cannot open the requests, and a series has
+                    # no one session to lead to.
+                    action_url=None,
+                    notification_metadata={SERIES_PROMPT_METADATA_KEY: batch_id},
+                    delivered=True,
+                )
+            )
 
     async def _copy_decision(
         self,
