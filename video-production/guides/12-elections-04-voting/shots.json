@@ -1,0 +1,109 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTER 8",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapter 8",
+  "title": "The Voting Experience",
+  "callout": "Answer every item, review, cast once, and keep your receipts.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "The ballot email",
+      "say": "Voting is open, and nine members have a ballot in their inbox. This part is the member's side, starting with Drew Vance, a life member. The subject reads Ballot Available and the election's title, unless the secretary typed another one."
+    },
+    {
+      "id": "email",
+      "say": "The email gives the times voting opens and closes, the meeting, and only the ballot items Drew may vote on, each saying what he will do: choose a candidate, or approve or deny. Then comes the secretary's message, and a Vote Now button."
+    },
+    {
+      "id": "link",
+      "say": "The card at the foot says the link is his alone: anyone holding it can vote as him. The code in the link follows a hash mark, which a browser never sends to a server. It works once, and stops working when voting closes."
+    },
+    {
+      "id": "ballot",
+      "section": "The ballot page",
+      "say": "Vote Now opens the ballot in the browser, with no sign-in. The page clears the code from the address bar and checks it with the server. The header shows the election, its description and the meeting date."
+    },
+    {
+      "id": "items",
+      "say": "Drew may vote on all five items, and Treasurer, an office with no item of its own, comes last. A member who may not vote on an item never sees it here. Nothing starts selected, and Submit Ballot stays greyed out. The line under it names each item still waiting for a choice or Abstain."
+    },
+    {
+      "id": "candidates",
+      "say": "An office lists its accepted candidates, each with any statement they wrote. Drew picks Dana Morales for president, and Priya Nandakumar, the only candidate, for vice president."
+    },
+    {
+      "id": "questions",
+      "say": "A question offers Approve or Deny. He approves the camera purchase and denies the bylaw amendment."
+    },
+    {
+      "id": "abstain",
+      "say": "Treasurer has no candidate, so Abstain is the only choice. Abstain records no vote on that item. Write-ins are off in this election. Where they are on, an office also offers Write-in, with a box for the name that must be filled in. A question never offers one."
+    },
+    {
+      "id": "review",
+      "section": "Review and submit",
+      "say": "With every item answered, the line says he can review first. Submit Ballot opens Confirm Your Ballot, with each item and his choice. Once cast, a ballot can't be changed, and Change Ballot goes back to it."
+    },
+    {
+      "id": "cast",
+      "say": "Cast Ballot sends the whole ballot at once: every vote is recorded, or none is. Ballot Submitted counts four votes and one abstention."
+    },
+    {
+      "id": "receipt",
+      "say": "Under Vote Receipt is one code for each vote, and none for an abstention. Save them. A receipt shows that a vote was recorded, but it can't reveal how anyone voted."
+    },
+    {
+      "id": "verify",
+      "say": "To check one, paste it into Verify a vote receipt. Vote counted shows when the vote was recorded, and for which office. In an anonymous election the time is kept only to the hour, so it reads seven o'clock."
+    },
+    {
+      "id": "anonymous",
+      "say": "The vote itself holds no name. It carries a one way code made from the member and a secret kept for this election, which is how a second vote is caught. The secret is destroyed at close, but a backup taken while voting was open still holds it, so keep backups locked down."
+    },
+    {
+      "id": "used",
+      "section": "What a link refuses",
+      "say": "Opening the link again shows You've already voted, because each link works once. From here, a saved receipt can be checked only by signing in and opening the election."
+    },
+    {
+      "id": "dead-links",
+      "say": "A link opened after voting closes says so. An expired link says it has expired, and a link replaced by a newer ballot email points to the newest one. A member who is not on the voter roll frozen at opening is turned away too."
+    },
+    {
+      "id": "signed-in",
+      "section": "Voting in the app",
+      "say": "Members can also vote signed in. Casey Lindqvist, a probationary firefighter with no election permissions, opens the election. A member sees no section links: her ballot is on the page, under Cast Your Vote."
+    },
+    {
+      "id": "ineligible",
+      "say": "This ballot lists every item. Those she can't vote on say why: the purchase and the bylaw amendment are for regular and life members, and her membership type is probationary."
+    },
+    {
+      "id": "in-app-choose",
+      "say": "She picks Luis Ortega and Priya Nandakumar, and abstains on Treasurer. In the app, an abstained item stays open to vote on later, and a ballot of nothing but abstentions is refused. Cast Ballot asks first, with each choice spelled out."
+    },
+    {
+      "id": "in-app-cast",
+      "say": "Cast ballot records two votes and leaves Treasurer open. The offices she voted on now read You have already voted on this item. Her two receipts stay on screen, with the same form to verify them."
+    },
+    {
+      "id": "twice",
+      "section": "One vote per item",
+      "say": "One vote per item holds across both ways in. Casey's emailed link still opens, but casting it is refused: You have already voted on, Election for President. Nothing from that ballot is recorded."
+    },
+    {
+      "id": "outro",
+      "say": "Drew voted by email, Casey in the app, and each kept receipts. Next in this guide: proxy voting."
+    }
+  ]
+}
