@@ -17,15 +17,117 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **None, pending this pass's own PR.** Step 0 (`gh api
-repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`,
-filtered to `claude/security-review-*`) returned zero results (19 open PRs
-in total, none with a `claude/security-review-` head), run fresh at the
-start of this iteration (2026-12-13). PR #5207 (Feature 17, Training core,
-pass 20) was confirmed merged via `gh api .../pulls/5207` →
-`merged: true`, `merged_at: 2026-12-13T02:03:28Z`. Row 18 (Training
-extended) was confirmed the next `⬜` row on a freshly fetched `origin/main`
-(`3bdfac0f1`, the merge commit of #5207) and flipped to `🔄`, now
-`✅ (pending this PR's merge)`.
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`)
+returned 5 open PRs, none with a `claude/security-review-` head, run fresh
+at the start of this iteration (2026-12-13). PR #5209 (Feature 18, Training
+extended, pass 20) was confirmed merged via `gh api .../pulls/5209` →
+`merged: true`, `merged_at: 2026-12-13T13:35:03Z`, `merge_commit_sha`
+`5c8717239c` — `origin/main`'s exact tip at the start of this iteration, so
+no commit landed between #5209's merge and this pass starting. Row 19
+(Skills testing) was confirmed the next `⬜` row on that freshly fetched
+`origin/main` and flipped to `🔄`, now `✅ (pending this PR's merge)`.
+
+**Migration chain, checked fresh per standing routine:**
+`validate_migrations.py --strict` found the chain forked
+(`b7d2f4a91c35`/`f162a6a51a9c`) — an unrelated pair of in-flight feature PRs,
+the same recurring failure mode this rotation has hit several times before.
+PR **#5217** ("Rejoin migration heads: b7d2f4a91c35 f162a6a51a9c") was
+already open to fix it, so no merge of the two heads was attempted here, per
+the standing instruction not to resolve a fork found already claimed.
+**Mid-pass:** before this pass's own branch/commit, `origin/main` was
+re-fetched to merge in before pushing (per Step 7's own re-check) and had
+moved to `81bd11b82` — PR #5208 (Feature 16's own scope, Outreach reminder
+emails) had merged, carrying the rejoin revision (`a22d4694b4c6`) in its own
+history. `origin/main` merged cleanly into this pass's tree (no conflict —
+none of #5208's 36 files touch this feature's declared scope or either of
+the two files this pass edited) and `validate_migrations.py --strict`
+re-run: **single head `c4e81a6f2d93`, 902 revisions** — the fork is
+resolved, confirmed directly rather than assumed from #5217's own (closed,
+not "merged"-flagged — its commits landed via #5208's merge chain instead)
+state.
+
+This iteration worked **19 (Skills testing), pass 20** — 0 fixed, 0 flagged.
+Prior art loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s
+own pass 22 section, `docs/module-audit/compliance-skills.md` (all CS-1
+through CS-9 findings FIXED or deferred to the compliance half of that
+module, none open against `skills_testing.py`/`skills_testing_service.py`),
+`docs/app-review/compliance-skills.md`'s pass 9 (2026-12-11) and this
+feature's own `SKT-19-skills-testing.md` — specifically its **Pass 17**
+section (the one real finding in the last several passes, SKT17-1, a
+disclosure gap in `list_tests`' hand-built response, fixed and re-confirmed
+present every pass since) and **Pass 19** (0 fixed, 0 findings, CS7-11
+re-confirmed open) — all read in full before touching code.
+
+Pass 19's own baseline was PR #4985 (`9288d6cc3325`, merged 2026-12-06),
+confirmed an ancestor of `origin/main` via `git merge-base --is-ancestor`.
+1,426 commits between it and this iteration's start. Real delta confined to
+this feature's declared backend files (`skills_testing.py` +169 lines,
+`schemas/skills_testing.py` +28; `skills_testing_service.py` and
+`models/skills_testing.py` byte-identical) and 13 frontend files (998
+insertions, 72 deletions) — every commit in the range read directly rather
+than summarized from its own message. The real security content: (1)
+`search_candidates`' new `member_reference` field (a membership number),
+gated correctly behind `training.manage` via the real permission check, and
+`username` dropped as a `display_name` fallback, closing an incidental
+login-name exposure; (2) `SkillTemplateCreate`/`Update.visibility` now
+validated against the existing `SkillTemplateVisibility` enum via the
+shared `validate_enum_value` helper, closing a silent-miscategorization/500
+gap; (3) `assigned_only` template visibility — previously inert, treated
+identically to `officers_only` — now enforced via two new helpers
+(`_assigned_template_ids`, `_member_may_see_template`), both read in full
+and confirmed org-scoped. **This third change's own PR history (#5161)
+already caught and fixed, before merge, the escalation path it first
+opened:** its first commit let any member who could see an `assigned_only`
+sheet start a test on it naming _any other member_ as candidate — and since
+a test naming a member as candidate is what grants them read access to an
+`assigned_only` template, this would have let one officer assignment spread
+itself through the department. Codex's review on #5161 caught it; a second
+commit added `create_test`'s own below-officer self-only restriction, and a
+third (Devin's review, same PR) mirrored it into the frontend's Start Skill
+Test page. Independently re-traced here against the checklist's
+authorization/tenant-isolation dimensions rather than accepted on the
+strength of the automated reviews alone — found sound. The remaining delta
+(a release-notification dedup, a department-timezone month boundary for the
+testing summary, a `# type: ignore` removal with an equivalent-output
+`isinstance` guard, and several frontend failed-load/retry states) is
+correctness/UX polish with no tenant-isolation or exposure content, each
+read and confirmed. **0 findings.** Route inventory re-enumerated by AST:
+**29/29**, unchanged paths/methods/auth dependencies.
+`check_route_permissions.py --strict`: 355 routes repo-wide, 0
+errors/warnings (up from 351 at pass 19, by other features' growth). CS7-11
+(app-review, LOW — `POST /tests`'s candidate lookup has no
+`ACTIVE_ACCOUNT_STATUSES` filter) re-confirmed still open as an owner
+decision, unchanged by this delta. Full write-up:
+[`SKT-19-skills-testing.md`](./SKT-19-skills-testing.md)'s **Pass 20**
+section.
+
+Completion gate: `flake8` clean (0 violations, already on `PATH` at the
+pinned `7.4.1`); `black --check`/`isort --check-only` clean via
+`python3.13 -m black`/`-m isort` (bare `black` on `PATH` resolved a stray
+`uv`-installed `26.5.1`, the same shadow every recent pass has noted —
+`python3.13 -m black` resolves the pinned `26.10.1`); `generate_schema_docs.py
+--check` up to date; `check_route_permissions.py --strict` 355 routes, 0
+errors/warnings; `validate_migrations.py --strict` initially **forked**
+(`b7d2f4a91c35`/`f162a6a51a9c`, pre-existing, PR #5217 already open to fix
+it — not touched here), **resolved mid-pass** (see above) and re-run clean,
+single head `c4e81a6f2d93`, 902 revisions. `npm ci` from `frontend/` (this worktree had no
+`frontend/node_modules/`) installed clean with the lockfile untouched;
+frontend typecheck clean (0 errors); frontend lint clean (exit 0,
+`--max-warnings 10`). Scoped backend tests
+(`DB_NAME=intranet_test pytest tests/ -q -k "skills_testing or skill_test"`,
+passed explicitly since this worktree's shell already exported
+`DB_NAME=intranet_db`): **238 passed**, 1 pre-existing environment-only skip
+(`py_vapid`) — this worktree's long-lived local `intranet_test` database was
+first missing three columns a recent, unrelated migration
+(`3e5a91c7d2b4`, member-qualification withdrawal) added; closed with three
+additive `ALTER TABLE … ADD COLUMN … NULL` statements matching that
+migration's own declared nullable types exactly, then the suite passed
+clean.
+
+**Next feature:** 20 (Compliance) — ⬜, once this PR merges.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 18, Training extended, pass 20, PR #5209, including its two watchdog CI/migration-fork tends), preserved for history</summary>
 
 This iteration worked **18 (Training extended), pass 20** — 1 fixed
 (TRX20-1, MEDIUM), 0 flagged. Prior art loaded first: `CHECKLIST.md`,
@@ -150,7 +252,7 @@ no action taken here.
 **Watchdog tend, 2026-12-13 (later the same day).** PR #5209's CI had gone
 red again since the note above: `Migration Chain`, `Backend Unit Tests`,
 `Backend API Contract Tests (MySQL 8.0)` and `Backend Integration Tests
-(MySQL 8.0)` all `failure` on the current head. Cause: a *second*,
+(MySQL 8.0)` all `failure` on the current head. Cause: a _second_,
 unrelated fork on `main` — two Claude sessions each re-pointed their own
 migration (`719128e18512`, `f3c81d27a6e4`) onto the same parent
 (`d2161cb618c1`, #5215's own rejoin revision) while merging within five
@@ -174,6 +276,8 @@ whichever session or maintainer handles the merge, rather than doing it
 here, since this pass made no other change to this PR's own content. No
 feature work started this iteration, per "never start a new feature while
 a security-review PR is open."
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 17, Training core, pass 20; Feature 16, Events & requests, pass 20; and Feature 15, Scheduling, pass 20, which this same block already held uncollapsed), preserved for history</summary>
@@ -2929,7 +3033,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 16  | Events & requests         | EV     | `events.py` (74 routes, up from 71 pass 20 — export-record, template starters), `event_requests.py` (32 routes, +1 pass 20 — feedback follow-up note editing), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 117 total, re-enumerated by AST pass 20; `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training), `event_staffing_service.py` (outreach signup waiting list, pass 20)                                                                                                                                                                                                                                                                                                                                                                                                              | ✅ (pending this PR's merge) |
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated by AST pass 20 (unchanged since pass 18); `services/requirement_seat.py` (added pass 17, credited-seat rule); `services/qualification_service.py`/`department_qualification_service.py`/`qualification_import_service.py`, `api/v1/endpoints/qualifications.py`/`member_qualifications.py`, `models/qualification.py` and both their schema files (absorbed pass 20 — load-bearing for `training.py`'s course-qualification gate; previously only spot-checked by Scheduling's own pass 20)                                                                                                                                                                      | ✅ (pending this PR's merge) |
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (26, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19; `GET /series-eligibility`/`POST /series`/`POST /series/with-attachments`/`POST /series/{batch_id}/approve` added pass 20) — 135 total, re-enumerated by AST pass 20                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅ (pending this PR's merge) |
-| 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,361 L, re-enumerated by AST pass 19, unchanged from pass 17/18), `services/skills_testing_service.py` (1,618 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                           |
+| 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,474 L, re-enumerated by AST pass 20, unchanged route count from pass 17/18/19 — `assigned_only` template visibility enforcement, the candidate-picker membership-number field, and a viewer-grant race fix added +169 L), `services/skills_testing_service.py` (1,618 L, byte-identical since pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅ (pending this PR's merge) |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                           |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 19, unchanged from pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 19 — unchanged from pass 18); `services/public_site_fundraising.py` (added pass 19 — feeds Feature 03's `site.py` `/support` route; no new route of its own); frontend `modules/grants-fundraising`                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜                           |
@@ -3133,6 +3237,8 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-13 — Feature 18 (Training extended, pass 20) merged (PR #5209, after two watchdog tends resolving an unrelated migration-chain fork); Feature 19 (Skills testing, pass 20): 0 fixed, 0 new findings; real delta since pass 19 (1,426 commits, this feature's own files +169/+28 lines plus 13 frontend files) already independently reviewed and fixed pre-merge — `assigned_only` template visibility enforcement (PR #5161) had its own self-escalation path (a member passing the sheet to a colleague via `create_test`) caught by Codex's review and fixed before merge, re-traced here and found sound; a candidate-picker membership-number field is correctly gated behind `training.manage`; CS7-11 re-confirmed still open as an owner decision; migration chain found forked again at this pass's start on an unrelated pair of in-flight PRs (PR #5217 already open to fix it, so left untouched per standing instruction), resolved mid-pass when the rejoin landed on `origin/main` via PR #5208's merge chain, re-confirmed single-headed
 
 ### 2026-12-13 — Feature 17 (Training core, pass 20) merged (PR #5207); Feature 18 (Training extended, pass 20): 1 fixed (TRX20-1, MEDIUM — a series waiver submission with attachments re-ran the malware scan and HEIC decode once per occurrence instead of once, holding the app-wide HEIC conversion slot and the malware scanner for every other member's upload), 0 flagged; the series-submission feature and the generalized HEIC/WebP/GIF metadata stripping (already independently fuzzed before this pass) both re-verified sound; a mid-pass `origin/main` merge picked up PR #5192 ("approve a whole series from the queue"), landed directly in this feature's scope by the normal dev flow, and gave it its own full review (0 findings) before this pass's own PR
 
