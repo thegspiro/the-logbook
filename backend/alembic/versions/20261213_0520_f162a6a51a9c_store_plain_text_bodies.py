@@ -1,7 +1,7 @@
 """Give unedited store email templates a plain-text body that says it all.
 
 Revision ID: f162a6a51a9c
-Revises: 719128e18512
+Revises: c83cfcc20b84
 Create Date: 2026-12-13 05:20:00
 
 The ten store notices' plain-text bodies were one sentence each. A payment
@@ -43,7 +43,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "f162a6a51a9c"
-down_revision: Union[str, None] = "719128e18512"
+down_revision: Union[str, None] = "c83cfcc20b84"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

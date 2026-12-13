@@ -215,6 +215,12 @@ class EventRequest(Base):
     volunteer_call_sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # When an organizer last emailed the requester their status link (owner
+    # decision, 2026-12-12). Never set automatically: the requester hears from
+    # the department when an organizer chooses.
+    status_link_sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     # Public status token, protected as the applicant status token is (PP-6).
     # It is a bearer credential — whoever holds it can read the request and

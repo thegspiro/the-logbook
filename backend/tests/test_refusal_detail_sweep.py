@@ -1538,6 +1538,10 @@ BOUNDED_JOINS = {
         "BudgetRequestIncompleteError: at most two fixed sentences, one each "
         "for requested_amount and justification"
     ),
+    ("app/services/email_template_service.py", "fields.values()"): (
+        "TemplateFieldsRefusedError: at most three fixed sentences, one each for "
+        "subject, html_body and text_body (175 characters together)"
+    ),
     ("app/models/grant.py", "allowed"): (
         "allowed_next_statuses(): a subset of the ApplicationStatus enum"
     ),

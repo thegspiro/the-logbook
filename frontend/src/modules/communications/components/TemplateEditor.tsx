@@ -22,7 +22,7 @@ import { COLOURWAYS, EMAIL_LAYOUTS, FALLBACK_COLOURWAY } from '../constants/bloc
 import { FIELD_ERROR_CLASS } from '../../../components/ux/FormField';
 
 /** The editor fields a save can refuse, by the request key they write. */
-export type TemplateEditorField = 'subject' | 'html_body' | 'status_chip' | 'default_cc' | 'default_bcc';
+export type TemplateEditorField = 'subject' | 'html_body' | 'text_body' | 'status_chip' | 'default_cc' | 'default_bcc';
 
 interface TemplateEditorProps {
   template: EmailTemplate;
@@ -95,6 +95,11 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
   useEffect(() => {
     if (copiesRefused) setShowRecipients(true);
   }, [copiesRefused]);
+  // Likewise a refused plain-text body, which is collapsed by default.
+  const textBodyRefused = Boolean(errors.text_body);
+  useEffect(() => {
+    if (textBodyRefused) setShowTextBody(true);
+  }, [textBodyRefused]);
   /** Error text and its id, for a hand-built field. */
   const errorFor = (field: TemplateEditorField, id: string) =>
     errors[field] ? (
@@ -510,11 +515,18 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
             id="template-text"
             rows={8}
             value={textBody}
-            onChange={(e) => setTextBody(e.target.value)}
+            onChange={(e) => {
+              setTextBody(e.target.value);
+              edited('text_body');
+            }}
             className={`${inputClass} mt-2`}
             placeholder="Plain text version for email clients that don't support HTML..."
+            aria-label="Plain-text body"
+            aria-invalid={errors.text_body ? true : undefined}
+            aria-describedby={errors.text_body ? 'template-text-error' : undefined}
           />
         )}
+        {showTextBody && errorFor('text_body', 'template-text-error')}
       </div>
     </div>
   );
