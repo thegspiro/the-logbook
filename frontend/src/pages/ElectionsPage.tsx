@@ -293,6 +293,14 @@ export const ElectionsPage: React.FC = () => {
     return { start_date: win.start, end_date: win.end ?? endOfDepartmentDay(win.start) };
   };
 
+  // A linked meeting can fill the dates a failed submit asked for, so an error
+  // under a date it filled no longer applies.
+  const applyLinkedDates = (dates: { start_date: string; end_date: string }) => {
+    if (dates.start_date) clearFieldError('start_date');
+    if (dates.end_date) clearFieldError('end_date');
+    return dates;
+  };
+
   const handleMeetingChange = (value: string) => {
     if (!value) {
       setFormData({ ...formData, meeting_id: undefined, event_id: undefined });
@@ -305,7 +313,7 @@ export const ElectionsPage: React.FC = () => {
       if (meeting) {
         setFormData({
           ...formData,
-          ...datesFromWindow(meetingWindow(meeting)),
+          ...applyLinkedDates(datesFromWindow(meetingWindow(meeting))),
           meeting_id: id,
           event_id: undefined,
           meeting_date: meeting.meeting_date,
@@ -325,7 +333,7 @@ export const ElectionsPage: React.FC = () => {
       if (event) {
         setFormData({
           ...formData,
-          ...datesFromWindow(eventWindow(event, tz)),
+          ...applyLinkedDates(datesFromWindow(eventWindow(event, tz))),
           meeting_id: undefined,
           event_id: id,
           meeting_date: event.start_datetime,
@@ -1395,8 +1403,8 @@ export const ElectionsPage: React.FC = () => {
                           <span className="text-theme-text-primary ml-2 text-sm">Open Automatically at Start Time</span>
                         </label>
                         <p id="election-auto-open-help" className="text-theme-text-muted mb-2 ml-6 text-xs">
-                          Voting opens at the start time without anyone selecting Open Election. Ballot emails are still
-                          sent separately.
+                          Voting opens at the start time without anyone selecting Open Election, and the ballots are
+                          emailed when it opens.
                         </p>
                       </>
                     )}
