@@ -5609,7 +5609,7 @@ class VoteReceiptVerifyRequest(BaseModel):
 
 
 def _receipt_contest_label(
-    election: Optional[Election], position: Optional[str]
+    ballot_items: Optional[List[Any]], position: Optional[str]
 ) -> Optional[str]:
     """The contest a receipt's vote was cast in, as the ballot named it.
 
@@ -5617,7 +5617,7 @@ def _receipt_contest_label(
     without ``position``) is stored under the item's id, which means nothing
     to the member checking their receipt; show the item's title instead.
     """
-    for item in getattr(election, "ballot_items", None) or []:
+    for item in ballot_items or []:
         if (
             isinstance(item, dict)
             and item.get("id") == position
@@ -5631,24 +5631,26 @@ async def _verify_receipt(db: AsyncSession, election_id: UUID, receipt: str) -> 
     # Voided rows are fetched too: a voter whose ballot an officer voided
     # was otherwise told no such vote existed, which reads as a bogus
     # receipt rather than the sanctioned action it was (W50-54).
+    # The election is reached through the matched vote, so the receipt is
+    # what gates the read of its ballot items (a public endpoint has no
+    # caller organization to scope by).
     result = await db.execute(
-        select(Vote)
+        select(Vote, Election.ballot_items)
+        .join(Election, Election.id == Vote.election_id)
         .where(Vote.election_id == str(election_id))
         .where(Vote.receipt_hash == receipt)
     )
-    vote = result.scalar_one_or_none()
+    row = result.one_or_none()
 
-    if not vote:
+    if not row:
         return {
             "verified": False,
             "counted": False,
             "message": "No matching vote found for this receipt",
         }
 
-    election = (
-        await db.execute(select(Election).where(Election.id == str(election_id)))
-    ).scalar_one_or_none()
-    contest = _receipt_contest_label(election, vote.position)
+    vote, ballot_items = row
+    contest = _receipt_contest_label(ballot_items, vote.position)
 
     if vote.deleted_at is not None:
         return {

@@ -32,14 +32,11 @@ BALLOT_ITEMS = [
 ]
 
 
-def _db(vote, election):
-    results = []
-    for row in (vote, election):
-        result = MagicMock()
-        result.scalar_one_or_none.return_value = row
-        results.append(result)
+def _db(vote, ballot_items):
+    result = MagicMock()
+    result.one_or_none.return_value = (vote, ballot_items)
     db = MagicMock()
-    db.execute = AsyncMock(side_effect=results)
+    db.execute = AsyncMock(return_value=result)
     return db
 
 
@@ -53,17 +50,15 @@ def _vote(position):
 
 
 async def test_a_question_vote_is_named_by_its_title():
-    election = SimpleNamespace(ballot_items=BALLOT_ITEMS)
     verdict = await _verify_receipt(
-        _db(_vote("item_3_camera"), election), uuid.uuid4(), "r" * 64
+        _db(_vote("item_3_camera"), BALLOT_ITEMS), uuid.uuid4(), "r" * 64
     )
     assert verdict["verified"] is True
     assert verdict["position"] == "Purchase a thermal imaging camera"
 
 
 async def test_an_office_vote_keeps_the_office_name():
-    election = SimpleNamespace(ballot_items=BALLOT_ITEMS)
     verdict = await _verify_receipt(
-        _db(_vote("President"), election), uuid.uuid4(), "r" * 64
+        _db(_vote("President"), BALLOT_ITEMS), uuid.uuid4(), "r" * 64
     )
     assert verdict["position"] == "President"
