@@ -924,7 +924,8 @@ test('capture 04-chief-07-reports', async ({ page }) => {
       await tap(page, main.getByRole('button', { name: 'Generate Report' }));
       await memberRow('Riley Park').waitFor({ timeout: 15_000 });
       await settle(page);
-      await expect(hours.getByRole('columnheader', { name: 'Outside Hours' })).toBeVisible();
+      // At tablet width the table reflows to cards and hides its header row;
+      // each cell keeps its column in data-label.
       await expect(memberRow('Riley Park').locator('td[data-label="Outside Hours"]')).toHaveText('24');
       await expect(memberRow(TERRY).locator('td[data-label="Outside Hours"]')).toHaveText('12');
       await centre(page, hours);
