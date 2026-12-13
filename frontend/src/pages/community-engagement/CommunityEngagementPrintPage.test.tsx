@@ -111,6 +111,13 @@ describe('CommunityEngagementPrintPage', () => {
     vi.mocked(window.print).mockClear();
   });
 
+  it('marks an event whose photos must not be published', async () => {
+    getCommunityEngagementEvents.mockResolvedValue([event({ photos: 'not_consented' }), event({ event_id: 'e2' })]);
+    renderPage();
+
+    expect(await screen.findAllByText('Do not publish photos')).toHaveLength(1);
+  });
+
   it('heads the page with the department, the period and its dates', async () => {
     renderPage();
 
