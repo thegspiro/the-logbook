@@ -41,6 +41,8 @@ from fastapi import (
     UploadFile,
     status,
 )
+from loguru import logger
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -144,6 +146,11 @@ from app.services.documents_service import DocumentsService
 from app.services.facilities_service import FacilitiesService
 from app.services.location_service import LocationInUseError
 from app.services.module_documents import IMAGE_FILE_RULES
+from app.utils.db_retry import (
+    DEADLOCK_ATTEMPTS,
+    is_deadlock_error,
+    reload_user_after_deadlock,
+)
 
 router = APIRouter()
 
@@ -981,6 +988,19 @@ async def list_facility_photos(
     return photos
 
 
+# _PRIMARY_DEADLOCK_NOTE: making a photo primary locks the facility row, then
+# reads the facility's primaries with a locking read. Through the non-unique
+# idx_facility_photos_facility that read also locks the index gap past the
+# facility's entries, which the next facility in id order shares (facilities
+# with no photos all share one), so primaries chosen for two facilities at
+# once can each hold a gap the other must insert into, and InnoDB rolls one
+# back (1213). The facility row lock alone cannot replace the locking read:
+# a plain SELECT answers from the request's snapshot, which predates the
+# lock (pitfall #27). So the endpoints that can make a photo primary run
+# their transaction again on a deadlock, up to DEADLOCK_ATTEMPTS times. The
+# one-step upload never makes a photo primary and has no such retry.
+
+
 @router.post(
     "/photos",
     response_model=FacilityPhotoResponse,
@@ -1004,29 +1024,42 @@ async def create_facility_photo(
     Use the file upload endpoint first, then call this with the file path.
     """
     service = FacilitiesService(db)
-
-    try:
-        document = await _validate_shared_document_reference(
-            db,
-            photo_data.file_path,
-            current_user,
-            str(photo_data.facility_id),
-            FACILITY_PHOTOS_SUB_FOLDER,
-            allowed_types=IMAGE_FILE_RULES.allowed_types,
-        )
-        photo = await service.create_photo(
-            photo_data=photo_data.model_copy(
-                update=_file_identity(document, photo_data.file_name)
-            ),
-            organization_id=current_user.organization_id,
-            uploaded_by=current_user.id,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-
-    return photo
+    user_id = str(current_user.id)
+    org_id = str(current_user.organization_id)
+    # A primary can deadlock with one chosen for another facility and be
+    # rolled back; see _PRIMARY_DEADLOCK_NOTE. The attempt files nothing
+    # outside its transaction, so running it again leaves one photo.
+    for attempt in range(1, DEADLOCK_ATTEMPTS + 1):
+        try:
+            document = await _validate_shared_document_reference(
+                db,
+                photo_data.file_path,
+                current_user,
+                str(photo_data.facility_id),
+                FACILITY_PHOTOS_SUB_FOLDER,
+                allowed_types=IMAGE_FILE_RULES.allowed_types,
+            )
+            return await service.create_photo(
+                photo_data=photo_data.model_copy(
+                    update=_file_identity(document, photo_data.file_name)
+                ),
+                organization_id=org_id,
+                uploaded_by=user_id,
+            )
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+            )
+        except OperationalError as exc:
+            if attempt == DEADLOCK_ATTEMPTS or not is_deadlock_error(exc):
+                raise
+            logger.warning(
+                "Deadlock linking a photo for facility {} (attempt {}); retrying",
+                photo_data.facility_id,
+                attempt,
+            )
+            await reload_user_after_deadlock(db, user_id, org_id)
+    raise AssertionError("unreachable")  # pragma: no cover
 
 
 @router.post(
@@ -1124,22 +1157,35 @@ async def update_facility_photo(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-
-    try:
-        photo = await service.update_photo(
-            photo_id=photo_id,
-            photo_data=photo_data,
-            organization_id=current_user.organization_id,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=safe_error_detail(e),
-        )
+    user_id = str(current_user.id)
+    org_id = str(current_user.organization_id)
+    # Making a photo primary can deadlock the same way as linking one as
+    # primary; see _PRIMARY_DEADLOCK_NOTE.
+    for attempt in range(1, DEADLOCK_ATTEMPTS + 1):
+        try:
+            photo = await service.update_photo(
+                photo_id=photo_id,
+                photo_data=photo_data,
+                organization_id=org_id,
+            )
+            break
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+            )
+        except Exception as e:
+            if attempt < DEADLOCK_ATTEMPTS and is_deadlock_error(e):
+                logger.warning(
+                    "Deadlock updating facility photo {} (attempt {}); retrying",
+                    photo_id,
+                    attempt,
+                )
+                await reload_user_after_deadlock(db, user_id, org_id)
+                continue
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=safe_error_detail(e),
+            )
 
     if not photo:
         raise HTTPException(
