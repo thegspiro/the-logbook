@@ -171,6 +171,7 @@ class EmailTemplateType(str, enum.Enum):
     # The morning of a medical screening that missed its day-before reminder
     # (booked after that day's run); see email_templates_medical_screening.py.
     SCREENING_APPOINTMENT_DAY_OF = "screening_appointment_day_of"
+    EVENT_REQUEST_STATUS_LINK = "event_request_status_link"
     CUSTOM = "custom"
 
 

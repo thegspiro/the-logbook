@@ -74,6 +74,29 @@ describe('saveExceptRefused', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it('throws a refusal that leaves nothing to save, without resending', async () => {
+    // An empty resend wrote nothing yet still recorded an edit: the template
+    // service stamped the editor and the audit log logged a save (Devin
+    // review on #5193).
+    const err = refusal('name');
+    const send = vi.fn().mockRejectedValueOnce(err).mockResolvedValueOnce('ok');
+
+    const thrown: unknown = await saveExceptRefused<Field, string>({
+      payload: { name: 'A', notes: '' },
+      refused: { notes: 'Add a note.' },
+      send,
+      place,
+    }).catch((e: unknown) => e);
+
+    expect(send).toHaveBeenCalledTimes(1);
+    // The thrown refusal names the field refused before sending too, so a
+    // form that places it flags both (Devin review on #5193).
+    expect(place(thrown)?.fieldErrors).toEqual({
+      name: 'Name is too long — keep it to 10 characters.',
+      notes: 'Add a note.',
+    });
+  });
+
   it('throws a failure that is not a 422', async () => {
     const err = new Error('offline');
     const send = vi.fn().mockRejectedValueOnce(err);

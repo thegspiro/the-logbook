@@ -216,6 +216,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
   const [showMore, setShowMore] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
   const [showDecline, setShowDecline] = useState(false);
+  const [showStatusLink, setShowStatusLink] = useState(false);
   // The Outreach Overview's "Log a request" lands here with ?new=1, so request
   // entry stays in the one dialog that owns it rather than being copied there.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -655,6 +656,20 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
     }
   };
 
+  const handleEmailStatusLink = async (requestId: string, note: string) => {
+    setActionLoading(true);
+    try {
+      const result = await eventRequestService.emailStatusLink(requestId, { message: note.trim() || undefined });
+      toast.success(result.message);
+      setShowStatusLink(false);
+      await refreshDetail(requestId);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not email the status link.'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const copyStatusLink = (token: string) => {
     const url = `${window.location.origin}/event-request/status/${token}`;
     void navigator.clipboard.writeText(url);
@@ -828,6 +843,31 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
       confirmLabel="Decline request"
       cancelLabel="Keep it"
       confirmVariant="warning"
+      loading={actionLoading}
+    />
+  );
+
+  // Owner decision, 2026-12-12: the requester hears from the department when
+  // an organizer chooses, so the link is only ever emailed from here.
+  const statusLinkDialog = (
+    <PromptDialog
+      isOpen={showStatusLink && !!detail}
+      onClose={() => setShowStatusLink(false)}
+      onSubmit={(note) => {
+        if (detail) void handleEmailStatusLink(detail.id, note);
+      }}
+      title="Email the status link?"
+      message={
+        detail?.contact_email
+          ? `${detail.contact_name} will get a link to follow this request at ${detail.contact_email}, and can cancel it from there.`
+          : undefined
+      }
+      label="Note (optional)"
+      placeholder="e.g. We look forward to seeing your group."
+      required={false}
+      multiline
+      confirmLabel="Send link"
+      cancelLabel="Not now"
       loading={actionLoading}
     />
   );
@@ -1571,17 +1611,35 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-theme-text-muted text-xs font-semibold tracking-wider uppercase">Contact</h3>
                     {detail.status_token && (
-                      <button
-                        type="button"
-                        onClick={() => copyStatusLink(detail.status_token ?? '')}
-                        className="text-theme-text-muted hover:text-theme-text-primary flex min-h-11 items-center gap-1 text-xs"
-                        title="The requester can follow progress at this link"
-                      >
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        Copy status link
-                      </button>
+                      <div className="flex flex-wrap items-center gap-x-3">
+                        {detail.contact_email && (
+                          <button
+                            type="button"
+                            onClick={() => setShowStatusLink(true)}
+                            disabled={actionLoading}
+                            className="text-theme-text-muted hover:text-theme-text-primary flex min-h-11 items-center gap-1 text-xs"
+                          >
+                            <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                            Email status link
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => copyStatusLink(detail.status_token ?? '')}
+                          className="text-theme-text-muted hover:text-theme-text-primary flex min-h-11 items-center gap-1 text-xs"
+                          title="The requester can follow progress at this link"
+                        >
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          Copy status link
+                        </button>
+                      </div>
                     )}
                   </div>
+                  {detail.status_link_sent_at && (
+                    <p className="text-theme-text-muted text-xs">
+                      Status link emailed {formatShortDateTime(detail.status_link_sent_at, tz)}
+                    </p>
+                  )}
                   <p className="text-theme-text-primary text-sm font-medium">{detail.contact_name}</p>
                   {detail.organization_name && (
                     <p className="text-theme-text-secondary text-sm">{detail.organization_name}</p>
@@ -1738,6 +1796,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
           )}
         </article>
         {declineDialog}
+        {statusLinkDialog}
       </div>
     );
   }
@@ -1902,6 +1961,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
       </div>
 
       {declineDialog}
+      {statusLinkDialog}
 
       {showNewRequest && (
         <NewRequestDialog
