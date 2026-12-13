@@ -8100,6 +8100,22 @@ class SchedulingService:
                 if target_user.scalar_one_or_none() is None:
                     return None, "Target user not found"
 
+            # A one-way offer to a named colleague is accepted by that colleague
+            # alone (respond_to_swap_offer), and accepting is bounded by the
+            # member signup deadline. Refused here once that deadline has
+            # passed, or the offerer is told it went out and the colleague
+            # meets a refusal neither of them can do anything about.
+            if target_user_id and not requesting_shift_id:
+                if await self.signup_closed_reason(
+                    offering_shift, organization_id, SignupActor.MEMBER
+                ):
+                    return None, (
+                        "Signups for this "
+                        f"{'event' if offering_shift.is_outreach else 'shift'} "
+                        "have closed, so a colleague could no longer accept it. "
+                        "Ask a duty officer to reassign your seat."
+                    )
+
             # A two-way exchange is refused here, not left to fail at review:
             # a member must not be able to put an exchange with someone who
             # cannot work their seat in front of the duty officer at all.

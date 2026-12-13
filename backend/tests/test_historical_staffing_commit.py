@@ -798,3 +798,57 @@ class TestTheLeftovers:
             (bob, "Bob Diaz")
         }
         assert alice in {mem["id"] for mem in on_the_third["members"]}
+
+    async def test_marking_the_shown_seats_reviewed_marks_only_those(self, db_session):
+        org, _, import_id, alice, bob, _ = await self._alice_logged_the_wrong_hours(
+            db_session
+        )
+        service = HistoricalStaffingCommitService(db_session)
+        before = await service.leftovers_view(org, import_id, kind="signups")
+        bobs = {i["key"] for i in before["items"] if i["member_id"] == bob}
+        others = {i["key"] for i in before["items"]} - bobs
+        assert bobs
+        assert others
+
+        marked = await service.review_shown_leftovers(
+            org, import_id, kind="signups", member_id=bob
+        )
+
+        assert marked == len(bobs)
+        after = await service.leftovers_view(org, import_id, kind="signups")
+        assert {i["key"] for i in after["items"]} == others
+        shown = await service.leftovers_view(
+            org, import_id, kind="signups", member_id=bob, show_resolved=True
+        )
+        assert {i["state"] for i in shown["items"]} == {"reviewed"}
+
+    async def test_marking_twice_marks_nothing_more(self, db_session):
+        org, _, import_id, _, _, _ = await self._alice_logged_the_wrong_hours(
+            db_session
+        )
+        service = HistoricalStaffingCommitService(db_session)
+
+        first = await service.review_shown_leftovers(org, import_id, kind="hours")
+        second = await service.review_shown_leftovers(org, import_id, kind="hours")
+
+        assert (first, second) == (1, 0)
+        preview = (await service.preview(org, import_id))["hours_match"]
+        assert preview["hours_reviewed"] == 1
+
+    async def test_a_hand_paired_seat_is_not_marked_reviewed(self, db_session):
+        org, _, import_id, alice, _, _ = await self._alice_logged_the_wrong_hours(
+            db_session
+        )
+        service = HistoricalStaffingCommitService(db_session)
+        seat = await self._signup_key(service, org, import_id, alice, "Driver")
+        await service.update_leftovers(
+            org, import_id, {seat["key"]: seat["candidates"][0]["attendance_id"]}, {}
+        )
+
+        await service.review_shown_leftovers(org, import_id, kind="signups")
+
+        shown = await service.leftovers_view(
+            org, import_id, kind="signups", show_resolved=True
+        )
+        (paired,) = [i for i in shown["items"] if i["key"] == seat["key"]]
+        assert paired["state"] == "paired"

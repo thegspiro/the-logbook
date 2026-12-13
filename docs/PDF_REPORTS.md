@@ -266,6 +266,38 @@ and the browser's time zone, and neither left an audit row.
     workbook's equivalent of `SafeCsvWriter`. Headline figures are not
     included, as in the CSV. Audited as `report_exported` with `format: "xlsx"`.
     `tests/test_report_xlsx.py` checks it.
+- _(2026-12-12)_ **Google Sheets.** When the department's Google Workspace
+  integration names a reports folder (`sheets_folder_id`), the page also shows
+  a **Google Sheets** button. `POST /reports/export/google-sheets` re-runs the
+  report through the same `_run_for_export` as a download (the same gates, the
+  RPT-3 source permission included), builds the Excel workbook above, and
+  uploads it into that folder with Drive converting it to a native Google
+  Sheet (`app/services/google_sheets_export.py`). The page gets back the
+  sheet's link; nothing is downloaded. `GET /reports/google-sheets/status`
+  answers only whether the button should show.
+  - The integration's service account signs in **as itself, with no
+    delegation subject**, and reaches the folder only because an administrator
+    added it to that Shared Drive as a Contributor. The same bounding as
+    Decision 32's file store. No domain-wide delegation scope is added: Google
+    grants a delegated scope to the key, so a Drive scope there would let a
+    leaked key read every user's Drive.
+  - The folder must be in a Shared Drive: a service account cannot own files,
+    so a My Drive folder refuses every upload. **Test** on the integration
+    checks the folder (exists, is a folder, is in a Shared Drive, the account
+    can add to it) and fails if a configured folder does not work, saying that
+    account creation itself is still connected.
+  - A create is **never retried**. Drive documents its pre-generated-id
+    idempotency as unsupported for an upload that converts to a Google type,
+    so a retry after a lost answer could make a second sheet. The officer sees
+    the error and decides; each sheet made is audited.
+  - Rate limited to 10 per minute per officer
+    (`report_google_sheets_export` scope).
+  - Audited as `report_exported` with `format: "google_sheets"` and the
+    sheet's `drive_file_id`, after Drive has accepted it. A refused or failed
+    export writes no row.
+  - `tests/test_google_sheets_export.py` (the Drive calls, against a recorded
+    stand-in) and `tests/test_report_google_sheets_export.py` (the endpoint)
+    check it. No test reaches Google.
 - **Headline figures** above the PDF table carry the page's tile labels and
   values. _(2026-12-06)_ A tile the page totals from its displayed rows is
   printed too, totalled from the same rows the PDF prints: **Members Tracked**

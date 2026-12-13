@@ -1847,6 +1847,7 @@ class SecurityMonitoringMiddleware:
         "/api/v1/nfc-tags/taps/export",
         "/api/v1/organization/template/export",
         "/api/v1/reports/export",
+        "/api/v1/reports/export/google-sheets",
         "/api/v1/security/audit-log/export",
         "/api/v1/security/audit-log/export/file",
         "/api/v1/store/orders/export",
