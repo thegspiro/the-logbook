@@ -91,18 +91,32 @@ async def _load_config(db: AsyncSession, org_id: str) -> Optional[ComplianceConf
 
 
 async def _position_holders(
-    db: AsyncSession, org_id: str, positions: Iterable[str]
+    db: AsyncSession, org_id: str, positions: Iterable[str], kind: str
 ) -> list[User]:
-    """Current members holding any of *positions*, once each, with an email."""
+    """Current members holding any of *positions*, once each, with an email.
+
+    None is logged: the email then reaches nobody, which is a setting to fix
+    rather than a quiet month, and nothing else would say so.
+    """
+    positions = list(positions)
     ids = await current_holder_ids(db, org_id, positions)
-    if not ids:
-        return []
-    result = await db.execute(
-        select(User)
-        .where(User.organization_id == org_id, User.id.in_(sorted(ids)))
-        .order_by(User.last_name, User.first_name, User.id)
-    )
-    return [user for user in result.scalars().all() if user.email]
+    holders: list[User] = []
+    if ids:
+        result = await db.execute(
+            select(User)
+            .where(User.organization_id == org_id, User.id.in_(sorted(ids)))
+            .order_by(User.last_name, User.first_name, User.id)
+        )
+        holders = [user for user in result.scalars().all() if user.email]
+    if not holders:
+        logger.warning(
+            "monthly_training_emails: {} for org {} has no current holder "
+            "with an email in positions {}",
+            kind,
+            org_id,
+            sorted(positions),
+        )
+    return holders
 
 
 async def _already_claimed(db: AsyncSession, org_id: str, period: str) -> set:
@@ -252,7 +266,7 @@ async def send_monthly_training_emails(db: AsyncSession, org: Organization) -> i
         out_ids = sorted(str(row.member.id) for row in sections.out_of_compliance)
         rendered = render_officer_report(org, sections, report, link_base)
         for user in await _position_holders(
-            db, org_id, stored[KIND_OFFICER]["positions"]
+            db, org_id, stored[KIND_OFFICER]["positions"], KIND_OFFICER
         ):
             if (KIND_OFFICER, str(user.id)) in claimed:
                 continue
@@ -277,7 +291,7 @@ async def send_monthly_training_emails(db: AsyncSession, org: Organization) -> i
         )
         if chief_email is not None:
             for user in await _position_holders(
-                db, org_id, stored[KIND_CHIEF]["positions"]
+                db, org_id, stored[KIND_CHIEF]["positions"], KIND_CHIEF
             ):
                 if (KIND_CHIEF, str(user.id)) in claimed:
                     continue
