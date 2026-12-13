@@ -74,7 +74,7 @@
     },
     {
       "id": "anon-kept",
-      "say": "It keeps the operational record. Training, attendance, hours, equipment custody and dues, linked to a placeholder named Former Member. A medical screening keeps its status and dates, so you can still show it happened."
+      "say": "It keeps the operational record. Training, attendance, hours, equipment custody and dues, linked to a placeholder named Former Member, followed by a short code. A medical screening keeps its status and dates, so you can still show it happened."
     },
     {
       "id": "anon-files",

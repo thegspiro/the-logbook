@@ -258,7 +258,9 @@ const JESSE_RECORD = {
   membership_type: 'active',
   member_status: 'regular',
   hire_date: JESSE_SINCE,
-  service_since: JESSE_CREDITED_START,
+  // service_since() measures a separated member's credit to their last day,
+  // so one unbroken stint reads its own start date.
+  service_since: JESSE_SINCE,
   station: 'Station 1',
   platoon: null,
   date_of_birth: '1990-05-14',
