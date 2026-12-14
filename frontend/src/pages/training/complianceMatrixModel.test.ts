@@ -5,8 +5,8 @@ import {
   cellFor,
   daysUntilExpiry,
   evaluateCell,
+  evaluateMatrix,
   evaluateMember,
-  evaluationBasis,
   isGradedTone,
   isMetTone,
   rankMembers,
@@ -23,9 +23,8 @@ import type {
 } from '@/services/communicationsServices';
 
 /**
- * The evaluation cutoff every comparison is made against — what the backend
- * reports as `as_of`. Defaults to today so the existing cases keep their
- * meaning; the cutoff-specific cases pass an explicit date.
+ * The day expiry is measured from: the department's today. The cases that pin
+ * a calendar pass an explicit date.
  */
 const AS_OF = new Date().toISOString().slice(0, 10);
 
@@ -461,71 +460,58 @@ describe('labels that must not contradict the row beside them', () => {
   });
 });
 
-describe('the evaluation cutoff', () => {
+describe('expiry against the real day', () => {
   const reqs = new Map([['r1', requirement()]]);
 
-  it("measures expiry from as_of, not from the viewer's today", () => {
-    // When the org excludes the in-progress month the backend evaluates
-    // through the previous month-end and reports it as as_of. A certificate
-    // that lapsed after that cutoff was still valid when the backend graded
-    // the cell, so calling it lapsed here puts an open item on a member the
-    // same response reports as compliant.
-    const cutoff = '2026-08-31';
-    const lapsedAfterCutoff = cell({ status: 'completed', expiry_date: '2026-09-03' });
-
-    // Three days out from the cutoff: a renewal coming up, still met.
-    expect(toneOf(lapsedAfterCutoff, cutoff)).toBe(CellTone.SOON);
-    // From a later basis the date has passed, but met stays the backend's
-    // call: only `expired` reads lapsed.
-    expect(toneOf(lapsedAfterCutoff, '2026-09-30')).toBe(CellTone.MET);
+  it('measures expiry from today, not from the cut-off the counts are graded through', () => {
+    // With the current month excluded the backend grades counts through the
+    // previous month-end and reports it as as_of. Expiry is a calendar fact
+    // read against today (owner decision 2026-12-14), so a cell's own as_of
+    // does not move its renewal warning.
+    const own = cell({ status: 'completed', expiry_date: '2026-10-05', as_of: '2026-08-31' });
+    const result = evaluateCell(own, requirement(), '2026-09-05');
+    expect(result.tone).toBe(CellTone.SOON);
+    expect(result.progressLabel).toBe('Expires in 30 days');
   });
 
-  it('keeps the member tally consistent with the backend standing', () => {
-    const evaluated = evaluateMember(
-      member({
-        standing: 'compliant',
-        completion_pct: 100,
-        requirements: [cell({ status: 'completed', expiry_date: '2026-09-03' })],
-      }),
-      reqs,
-      '2026-08-31'
-    );
-    expect(evaluated.open).toBe(0);
-    expect(evaluated.met).toBe(1);
-  });
-
-  it('counts remaining days from the cutoff', () => {
+  it('counts remaining days from today', () => {
     const result = evaluateCell(cell({ status: 'completed', expiry_date: '2026-09-30' }), requirement(), '2026-08-31');
     expect(daysUntilExpiry(result.cell, '2026-08-31')).toBe(30);
     expect(result.progressLabel).toBe('Expires in 30 days');
   });
 
-  it('falls back to today when the server reports no cutoff', () => {
-    const today = new Date().toISOString().slice(0, 10);
-    expect(evaluationBasis({}, 'UTC')).toBe(today);
-    expect(evaluationBasis({ as_of: '2026-08-31' }, 'UTC')).toBe('2026-08-31');
-  });
-});
-
-describe('a cell with its own cutoff', () => {
-  it('measures its renewal warning from its own date, not the matrix-wide one', () => {
-    // Requirements each override include_current_month, so the matrix-level
-    // as_of is the earliest across all of them. A certificate on a
-    // requirement that counts the current month sits 61 days out from that
-    // earliest date but 30 from its own — measuring from the earliest read it
-    // as comfortably valid when it is inside the renewal window.
-    const own = cell({
-      status: 'completed',
-      expiry_date: '2026-10-05',
-      as_of: '2026-09-05',
-    });
-    expect(evaluateCell(own, requirement(), '2026-07-31').tone).toBe(CellTone.SOON);
+  it("reads a lapse from the backend's status, not from a passed date", () => {
+    // Met is the backend's decision; only `expired` reads lapsed.
+    const met = cell({ status: 'completed', expiry_date: '2026-09-03' });
+    expect(toneOf(met, '2026-09-30')).toBe(CellTone.MET);
+    expect(toneOf(cell({ status: 'expired', expiry_date: '2026-09-03' }), '2026-09-30')).toBe(CellTone.LAPSED);
   });
 
-  it('falls back to the matrix cutoff when the cell carries none', () => {
-    const shared = cell({ status: 'completed', expiry_date: '2026-10-05' });
-    expect(evaluateCell(shared, requirement(), '2026-09-05').tone).toBe(CellTone.SOON);
-    expect(evaluateCell(shared, requirement(), '2026-01-01').tone).toBe(CellTone.MET);
+  it('keeps the member tally consistent with the backend standing', () => {
+    const evaluated = evaluateMember(
+      member({
+        standing: 'non_compliant',
+        completion_pct: 0,
+        requirements: [cell({ status: 'expired', expiry_date: '2026-09-03', as_of: '2026-08-31' })],
+      }),
+      reqs,
+      '2026-09-14'
+    );
+    expect(evaluated.open).toBe(1);
+    expect(evaluated.met).toBe(0);
+  });
+
+  it("measures the whole matrix from the department's today", () => {
+    const [evaluated] = evaluateMatrix(
+      {
+        as_of: '2000-01-31',
+        requirements: [requirement()],
+        members: [member({ requirements: [cell({ status: 'completed', expiry_date: dateOffset(10) })] })],
+      },
+      'UTC'
+    );
+    expect(evaluated?.cells[0]?.tone).toBe(CellTone.SOON);
+    expect(evaluated?.cells[0]?.progressLabel).toBe('Expires in 10 days');
   });
 });
 

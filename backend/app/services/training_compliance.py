@@ -374,7 +374,8 @@ def lapsed_biannual_certificate(req, counted, as_of: date):
     the requirement's own branch counts: the hours records
     :func:`hours_record_counts` accepts in the window, or a courses
     requirement's windowed completions. It is returned when its expiration
-    date is before ``as_of``.
+    date is before ``as_of``, which callers pass as the real day: an expiry is
+    a calendar fact, not a period boundary (owner decision 2026-12-14).
 
     This is the one definition. The compliance grader, My Training
     (``TrainingService.evaluate_requirement_detail``) and
@@ -1352,6 +1353,10 @@ def _grade_member_requirement(
     # Resolve the effective evaluation date for this requirement (per-requirement
     # override inherits the org default). Everything below — window, proration,
     # and expiry/overdue checks — keys off this date.
+    # Expiry is a calendar fact, read against the real day: a certificate
+    # that lapsed this month is lapsed now, whatever cut-off the counts are
+    # graded through (owner decision 2026-12-14).
+    real_today = today
     today = requirement_as_of(req, today, org_include_current_month)
     start_date, end_date = get_requirement_date_window(req, today)
     # What a waiver or leave prorates the target over; the window itself is
@@ -1481,7 +1486,7 @@ def _grade_member_requirement(
             else None
         )
 
-        lapsed = lapsed_biannual_certificate(req, type_matched, today)
+        lapsed = lapsed_biannual_certificate(req, type_matched, real_today)
         if lapsed is not None:
             exp_comp = (
                 lapsed.completion_date.isoformat()
@@ -1531,7 +1536,7 @@ def _grade_member_requirement(
             else None
         )
 
-        lapsed = lapsed_biannual_certificate(req, windowed, today)
+        lapsed = lapsed_biannual_certificate(req, windowed, real_today)
         if lapsed is not None:
             exp_comp = (
                 lapsed.completion_date.isoformat()
@@ -1561,7 +1566,7 @@ def _grade_member_requirement(
             latest_exp = (
                 latest.expiration_date.isoformat() if latest.expiration_date else None
             )
-            if latest.expiration_date and latest.expiration_date < today:
+            if latest.expiration_date and latest.expiration_date < real_today:
                 return _ev("expired", latest_comp, latest_exp)
             return _ev("completed", latest_comp, latest_exp)
         return _ev("not_started", None, None)
@@ -1795,7 +1800,7 @@ def _grade_member_requirement(
         latest_exp = (
             latest.expiration_date.isoformat() if latest.expiration_date else None
         )
-        if latest.expiration_date and latest.expiration_date < today:
+        if latest.expiration_date and latest.expiration_date < real_today:
             return _ev("expired", latest_comp, latest_exp)
         return _ev("completed", latest_comp, latest_exp)
     else:
