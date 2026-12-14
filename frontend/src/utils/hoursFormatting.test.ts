@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { QUARTER_HOUR, roundHoursToQuarter, sumHoursToQuarter, formatHours, formatHoursExact } from './hoursFormatting';
+import {
+  QUARTER_HOUR,
+  roundHoursToQuarter,
+  sumHoursToQuarter,
+  formatHours,
+  formatHoursExact,
+  formatHoursTowardTarget,
+} from './hoursFormatting';
 
 describe('roundHoursToQuarter', () => {
   it('leaves values already on a quarter untouched', () => {
@@ -101,5 +108,23 @@ describe('QUARTER_HOUR', () => {
   it('is the increment the rounding is built on', () => {
     expect(QUARTER_HOUR).toBe(0.25);
     expect(roundHoursToQuarter(QUARTER_HOUR)).toBe(QUARTER_HOUR);
+  });
+});
+
+describe('formatHoursTowardTarget', () => {
+  it('prints a total on the quarter hour it is graded on', () => {
+    expect(formatHoursTowardTarget(7.9, 8)).toBe('8');
+    expect(formatHoursTowardTarget(7.85, 8)).toBe('7.75');
+  });
+
+  // A prorated target is off the quarter. A total that meets it as recorded
+  // is met (meets_required_hours), so it must not print below the target.
+  it('keeps a recorded total that meets an off-quarter target', () => {
+    expect(formatHoursTowardTarget(1.83, 1.83)).toBe('1.83');
+    expect(formatHoursTowardTarget(1.8, 1.83)).toBe('1.75');
+  });
+
+  it('prints nothing owed as zero', () => {
+    expect(formatHoursTowardTarget(null, 8)).toBe('0');
   });
 });

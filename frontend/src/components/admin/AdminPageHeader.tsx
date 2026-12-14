@@ -35,7 +35,10 @@ interface AdminPageHeaderProps {
    * under it (`/members/scan` belongs to `/members/admin`). See `Breadcrumbs`.
    */
   underHub?: string | undefined;
-  /** The page's controls, right-aligned beside the title; drop beneath it when both do not fit. */
+  /**
+   * The page's controls, right-aligned beside the title; drop beneath it when
+   * both do not fit. On a phone they fill their own row (`page-header-actions`).
+   */
   actions?: React.ReactNode;
   /** Extra classes on the outer column — spacing below the header, chiefly. */
   className?: string;
@@ -79,13 +82,23 @@ export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
         53px wide and the actions sat over the eyebrow. Now the actions drop
         beneath the title as soon as both cannot fit. */}
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0 grow basis-64">
+      <div className="min-w-0 grow-[999] basis-64">
         <p className="text-theme-text-muted text-[11px] font-bold tracking-[0.16em] uppercase">{eyebrow}</p>
         <h1 className="text-theme-text-primary mt-0.5 text-2xl font-bold break-words">{title}</h1>
         {description ? <div className="text-theme-text-muted mt-1 text-sm">{description}</div> : null}
       </div>
 
-      {actions ? <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {/* `page-header-actions` is every page header's phone rule: text buttons
+          share their row equally, so they read as one block rather than a
+          ragged stack. On a phone the actions grow, so once they wrap beneath
+          the title they fill that row; the title's far larger grow keeps them
+          at their own width when they still fit beside it, which is where a
+          lone icon button belongs. From 640px they keep their own widths. */}
+      {actions ? (
+        <div className="page-header-actions flex max-w-full grow flex-wrap items-center gap-2 sm:shrink-0 sm:grow-0 sm:justify-end">
+          {actions}
+        </div>
+      ) : null}
     </div>
   </div>
 );

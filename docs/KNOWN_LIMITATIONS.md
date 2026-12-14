@@ -7208,7 +7208,21 @@ package per prospect is a behavior change that could break an intended
 a response-envelope/frontend-contract change, not a drop-in. (Security review
 MP-10, `docs/security-review/MP-08-membership-pipeline.md`.)
 
-## Membership Pipeline — A Document Delete Can Lose the File If the Commit Fails After `os.remove` Succeeds (2026-09-02)
+## Membership Pipeline — A Document Delete Can Lose the File If the Commit Fails After `os.remove` Succeeds (2026-09-02, narrowed 2026-12-14)
+
+**✅ `delete_prospect_document` resolved 2026-12-14 (PR #5243, owner-approved
+that day).** The document's file is now queued on `pending_file_deletions` in
+the delete's own commit and removed after that commit. A failed commit
+changes nothing (row, file, no queue row); a removal that fails after the
+commit leaves the queued row, and the hourly `PendingFileDeletionSweep`
+finishes it. This does not reopen MP-18: the reason below for rejecting
+commit-first was "an untracked orphaned PII file with no row left to explain
+it", and the committed queue row is that record now.
+`tests/test_delete_file_after_commit.py` holds both directions. The same PR
+moved the email template attachment delete (`delete_attachment`, MAIL-21) to
+the same order. **`purge_inactive_prospects` is the one site left** under the
+2026-10-05 acceptance below; the rest of this entry describes the original
+gap and still applies to it.
 
 `delete_prospect_document` (`membership_pipeline_service.py`) removes the
 prospect document's file from disk, then deletes the `ProspectDocument` row

@@ -4069,6 +4069,18 @@ succeeding immediately followed by a DB commit failing) justifies as a
 same-day fix on an already-twice-reviewed, election-adjacent surface.
 Mirrored to `docs/KNOWN_LIMITATIONS.md`.
 
+**Disposition update (2026-12-14) — partially resolved:
+`delete_prospect_document`, PR #5243; `purge_inactive_prospects` remains.**
+With owner approval that day, `delete_prospect_document` now queues the
+document's file on `pending_file_deletions` in the delete's own commit and
+removes it after the commit; a removal that fails after the commit is
+finished by the hourly `PendingFileDeletionSweep`. A failed commit leaves the
+row, the file and no queue row. This does not reopen MP-18: the committed
+queue row is the record of the file that the "untracked orphaned PII file"
+objection above asked for. Guarded by `tests/test_delete_file_after_commit.py`.
+`purge_inactive_prospects` keeps the file-first order under the 2026-10-05
+acceptance, so later passes re-confirm only that path.
+
 ### Completion gate (pass 4)
 
 | Check                                                                                    | Result                                                                                                                                                        |
