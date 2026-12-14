@@ -118,6 +118,37 @@ pre-existing environment-only skip (`py_vapid`).
 
 **PR (this pass, pass 20):** [#5233](https://github.com/thegspiro/the-logbook/pull/5233).
 
+**Watchdog tend, 2026-12-14 (08:42 UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`, run
+fresh) found exactly one open `claude/security-review-*` PR (#5233, this
+one) among 5 open PRs total. The dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents), consistent with every prior watchdog pickup in this log.
+CI on the current head (`f8ad49640`): `CI Success`, `Backend Lint`,
+`Backend Unit Tests`, `Migration Chain`, `Changed Areas`, `Docs Link Check`,
+both `Frontend Tests` shards, `Gitleaks`, `Trivy`, SBOM, docs-site build and
+image publish all `success`; `Backend Type Check`, `Backend Security Scan`,
+both integration/contract-test legs and every frontend lint/build/E2E job
+correctly `skipped` — this PR's diff touches only `docs/security-review/`
+files, no `backend/**` or `frontend/**`. `mergeable_state`: `clean`. Review
+activity: `pulls/5233/ccr/review_threads` empty (no unresolved threads);
+Copilot's two reviews are both quota-exhaustion notices (could not review),
+Devin found no issues — neither requested changes. No migration fork on
+`main` (`validate_migrations.py` context above already confirmed a single
+head at review start; no open Rejoin Migration Heads PR). Per Step 0 bullet
+5, attempted to arm GitHub's native auto-merge
+(`pulls/5233/ccr/auto_merge -X PUT -f merge_method=squash`); this time the
+call failed with an explicit `422` — `{"message":"Pull request is in clean
+status"}` — rather than the auto-mode permission classifier's denial seen on
+prior PRs (#5126, #5168, #5209, #5218). Repo-level `allow_auto_merge` is
+confirmed `true`, so this reads as the documented GitHub edge case the skill
+already anticipates: nothing left for auto-merge to wait for once a PR is
+already fully mergeable. Per the skill's own instruction not to retry that
+call in a loop, no further attempt was made. **PR #5233 is fully green and
+needs a maintainer's direct merge.** No feature work started this
+iteration, per "never start a new feature while a security-review PR is
+open."
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 19, Skills testing, pass 20, PR #5218, including its watchdog CI/review tend), preserved for history</summary>
 
