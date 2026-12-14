@@ -155,10 +155,10 @@ async def test_a_different_orgs_event_cannot_keep_the_victims_file_on_disk(
     removed = []
 
     async def record(ref):
-        if ref:
-            removed.append(ref)
+        removed.append(ref)
+        return True
 
-    monkeypatch.setattr(events.file_storage, "delete_quietly", record)
+    monkeypatch.setattr(events.file_storage, "delete", record)
 
     await events.delete_event_attachment(
         event_id=uuid.UUID(victim_event),
