@@ -102,6 +102,23 @@ requirement editor (Training Admin requirements page, or the Requirements tab
 on `/training/programs`): **Use department default**, include, or exclude.
 Registry-imported requirements are read-only there.
 
+### Training done in an excluded month
+
+With the current month left out, by the checkbox above or by one
+requirement's own setting, the department chooses what happens to training
+dated in that month (owner decision 2026-12-14):
+
+| Option                                 | Training, shifts, sessions and tests dated this month                    |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| Waits until the month closes (default) | Do not count until the month is over; everything stops at last month-end |
+| Counts now                             | Count as soon as they are recorded. Only the deadline moves back         |
+
+Every kind of credit follows the same choice. Before 2026-12-14 they did not
+agree: a training record dated this month counted while a session attended
+this month did not. Anything dated after today never counts, whichever option
+is chosen, so a record entered with a future date cannot meet a requirement
+early.
+
 The **"expiring soon"** warning for certifications ignores this setting and
 always looks ahead from the department's actual date, so turning the current
 month off never hides a card that is about to lapse.

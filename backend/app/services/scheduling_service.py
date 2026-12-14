@@ -13057,6 +13057,7 @@ class SchedulingService:
                     reference_date,
                     waivers=waivers_by_user.get(str(user.id), []),
                     org_include_current_month=include_current_month,
+                    count_excluded_month=grading.count_excluded_month,
                     join_date=member_join_date(user),
                     shift_dates=shifts_by_user.get(str(user.id), []),
                     credited_hours=(

@@ -318,14 +318,15 @@ class TrainingService:
             )
             today = graded_through or await resolve_org_today(self.db, organization_id)
             from app.services.training_compliance import (
-                get_org_include_current_month,
+                get_org_month_rules,
                 load_credited_shift_dates,
                 load_held_sessions,
             )
 
-            org_include_current_month = await get_org_include_current_month(
-                self.db, str(organization_id)
-            )
+            (
+                org_include_current_month,
+                count_excluded_month,
+            ) = await get_org_month_rules(self.db, str(organization_id))
             shift_dates = (
                 await load_credited_shift_dates(
                     self.db,
@@ -421,6 +422,7 @@ class TrainingService:
                     completed_records=completed_records,
                     evaluation_credits=evaluation_credits,
                     knowledge_test_attempts=knowledge_test_attempts,
+                    count_excluded_month=count_excluded_month,
                 )
                 if progress.is_complete:
                     requirements_met.append(req.id)
@@ -574,6 +576,7 @@ class TrainingService:
         knowledge_test_attempts: Optional[
             Mapping[str, Sequence[Tuple[date, bool, bool]]]
         ] = None,
+        count_excluded_month: bool = False,
     ) -> Dict:
         """Evaluate a member's progress on a single requirement (in-memory).
 
@@ -584,6 +587,9 @@ class TrainingService:
         ``today`` is the real current date; the effective evaluation date is
         resolved per requirement from its ``include_current_month`` override
         (falling back to ``org_include_current_month``).
+        *count_excluded_month* is the department's choice of whether training
+        dated in an excluded current month still counts
+        (``training_compliance.counted_through``).
 
         This handles every ``requirement_type``: hours, courses,
         certification, shifts, calls, and fallback.
@@ -621,6 +627,7 @@ class TrainingService:
             apply_recency,
             catch_up_deadline,
             certification_record_matches,
+            counted_through,
             counts_shift_attendance,
             credited_shifts_in_window,
             evaluation_credits_in_window,
@@ -675,22 +682,29 @@ class TrainingService:
         prorate_start, prorate_end = proration_window(req, start_date, end_date)
         _waivers = waivers or []
 
+        # The grader's last counted day (training_compliance.counted_through).
+        through = counted_through(real_today, today, count_excluded_month)
+
         # Filter completed records in the date window
-        completed = [r for r in member_records if r.status == TrainingStatus.COMPLETED]
+        completed = [
+            r
+            for r in member_records
+            if r.status == TrainingStatus.COMPLETED
+            and (r.completion_date is None or r.completion_date <= through)
+        ]
         # Freshness window narrows the pool first, so a stale completion can't
         # satisfy a requirement whose frequency window is unbounded (one_time).
         completed = apply_recency(req, completed, today)
         if start_date and end_date:
             # Annual, quarterly and biannual windows run past the evaluation date.
-            # A record after it is not counted: with the current month excluded
-            # the month is out of the grade, and the month rows (which stop at
-            # the evaluation date) must add up to the total shown.
-            counted_through = min(end_date, today)
+            # Nothing after ``through`` counts: with the current month excluded,
+            # its records count only where the department chose to count them.
+            window_through = min(end_date, through)
             windowed = [
                 r
                 for r in completed
                 if r.completion_date
-                and start_date <= r.completion_date <= counted_through
+                and start_date <= r.completion_date <= window_through
             ]
         else:
             windowed = completed
@@ -728,7 +742,7 @@ class TrainingService:
                 month_breakdown = monthly_hours(
                     type_matched,
                     start_date,
-                    min(end_date, today),
+                    min(end_date, through),
                     month_waivers(_waivers, prorate_start, prorate_end, str(req.id)),
                 )
             base_required = req.required_hours or 0
@@ -789,7 +803,7 @@ class TrainingService:
         elif req_type == RequirementType.SHIFTS.value:
             if counts_shift_attendance(req):
                 counted_dates = credited_shifts_in_window(
-                    req, _require_shift_dates(req, shift_dates), today
+                    req, _require_shift_dates(req, shift_dates), today, through
                 )
                 completed_value = float(len(counted_dates))
             else:
@@ -840,7 +854,9 @@ class TrainingService:
         # ---- Evaluated shifts, transports, refusals: training_compliance's
         # count of visible shift evaluations, never records ----
         elif is_evaluation_credited(req):
-            evaluated = evaluation_credits_in_window(req, evaluation_credits, today)
+            evaluated = evaluation_credits_in_window(
+                req, evaluation_credits, today, through
+            )
             completed_value = float(sum(units for _, units in evaluated))
             # One date per unit, so the monthly breakdown counts transports
             # and refusals, not evaluations.
@@ -868,6 +884,7 @@ class TrainingService:
                 today,
                 waivers=_waivers,
                 join_date=join_date,
+                counts_through=through,
             )
             completed_value = float(tally.attended)
             adjusted_required = float(tally.needed)
@@ -902,7 +919,7 @@ class TrainingService:
             count_breakdown = monthly_counts(
                 counted_dates,
                 start_date,
-                min(end_date, today),
+                min(end_date, through),
                 month_waivers(_waivers, prorate_start, prorate_end, str(req.id)),
             )
 
@@ -946,6 +963,7 @@ class TrainingService:
             real_today,
             waivers=_waivers,
             org_include_current_month=org_include_current_month,
+            count_excluded_month=count_excluded_month,
             shift_dates=shift_dates,
             held_sessions=held_sessions,
             join_date=join_date,
@@ -1180,6 +1198,7 @@ class TrainingService:
         knowledge_test_attempts: Optional[
             Mapping[str, Sequence[Tuple[date, bool, bool]]]
         ] = None,
+        count_excluded_month: Optional[bool] = None,
     ) -> RequirementProgress:
         """
         Check a user's progress towards a specific requirement.
@@ -1188,7 +1207,9 @@ class TrainingService:
         window and the due date are the ones My Training and the compliance
         matrix report. *org_include_current_month* is the department's
         setting; a caller checking several requirements loads it once and
-        passes it, and without it the check reads it.
+        passes it, and without it the check reads it. *count_excluded_month*
+        is its companion (``training_compliance.counted_through``), loaded
+        the same way.
 
         When *waivers* is provided the required hours/shifts/calls are
         adjusted proportionally for waived months.  If *waivers* is None
@@ -1214,7 +1235,7 @@ class TrainingService:
         """
         from app.services.training_compliance import (
             counts_shift_attendance,
-            get_org_include_current_month,
+            get_org_month_rules,
             is_evaluation_credited,
             is_session_attendance,
             load_credited_shift_dates,
@@ -1255,10 +1276,15 @@ class TrainingService:
                 str(organization_id),
                 str(user_id),
             )
-        if org_include_current_month is None:
-            org_include_current_month = await get_org_include_current_month(
+        if org_include_current_month is None or count_excluded_month is None:
+            # One config read for both; a value the caller preloaded wins.
+            include_rule, count_rule = await get_org_month_rules(
                 self.db, str(organization_id)
             )
+            if org_include_current_month is None:
+                org_include_current_month = include_rule
+            if count_excluded_month is None:
+                count_excluded_month = count_rule
         if completed_records is None:
             result = await self.db.execute(
                 select(*_PROGRESS_RECORD_COLUMNS).where(
@@ -1314,6 +1340,7 @@ class TrainingService:
             today,
             waivers=waivers,
             org_include_current_month=org_include_current_month,
+            count_excluded_month=count_excluded_month,
             join_date=join_date,
             shift_dates=shift_dates,
             held_sessions=held_sessions,
@@ -1352,7 +1379,7 @@ class TrainingService:
         and the compliance matrix cannot disagree (CLAUDE.md pitfall 29).
         """
         from app.services.training_compliance import (
-            get_org_include_current_month,
+            get_org_month_rules,
             load_held_sessions,
         )
 
@@ -1372,14 +1399,14 @@ class TrainingService:
                 )
             )
             completed_records = result.scalars().all()
+        include_rule, count_rule = await get_org_month_rules(self.db, organization_id)
         detail = self.evaluate_requirement_detail(
             requirement,
             completed_records,
             today,
             waivers=waivers,
-            org_include_current_month=await get_org_include_current_month(
-                self.db, organization_id
-            ),
+            org_include_current_month=include_rule,
+            count_excluded_month=count_rule,
             join_date=join_date,
             held_sessions=held_sessions,
         )
@@ -1449,9 +1476,9 @@ class TrainingService:
         # per check could straddle midnight and grade half the page against
         # a window the preload never read.
         today = await resolve_org_today(self.db, organization_id)
-        from app.services.training_compliance import get_org_include_current_month
+        from app.services.training_compliance import get_org_month_rules
 
-        org_include_current_month = await get_org_include_current_month(
+        org_include_current_month, count_excluded_month = await get_org_month_rules(
             self.db, str(organization_id)
         )
         window = self._preload_window(requirements, today, org_include_current_month)
@@ -1523,6 +1550,7 @@ class TrainingService:
                 held_sessions=held_sessions,
                 evaluation_credits=evaluation_credits,
                 org_include_current_month=org_include_current_month,
+                count_excluded_month=count_excluded_month,
                 knowledge_test_attempts=knowledge_test_attempts,
             )
             progress_list.append(progress)

@@ -266,21 +266,22 @@ The daily `compliance_auto_reports` task generates a period's report on its conf
 
 ### `compliance_configs` Table
 
-| Column                         | Type                      | Description                                                                                                           |
-| ------------------------------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `id`                           | `String(36)`              | UUID primary key                                                                                                      |
-| `organization_id`              | `String(36)`              | FK to organizations (unique)                                                                                          |
-| `threshold_type`               | `ComplianceThresholdType` | `percentage` or `all_required`                                                                                        |
-| `compliant_threshold`          | `Float`                   | Default: 100.0                                                                                                        |
-| `at_risk_threshold`            | `Float`                   | Default: 75.0                                                                                                         |
-| `grace_period_days`            | `Integer`                 | Default: 0                                                                                                            |
-| `include_current_month`        | `Boolean`                 | NOT NULL, default `true`. When `false`, evaluation stops at the end of the previous month (migration `20260503_0001`) |
-| `auto_report_frequency`        | `ReportFrequency`         | `monthly`, `quarterly`, `yearly`, `none`                                                                              |
-| `report_email_recipients`      | `JSON`                    | Array of email addresses                                                                                              |
-| `report_day_of_month`          | `Integer`                 | 1-28                                                                                                                  |
-| `notify_non_compliant_members` | `Boolean`                 | Default: false                                                                                                        |
-| `notify_days_before_deadline`  | `JSON`                    | Array of day counts                                                                                                   |
-| `updated_by`                   | `String(36)`              | FK to users                                                                                                           |
+| Column                         | Type                      | Description                                                                                                                                                                                                   |
+| ------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                           | `String(36)`              | UUID primary key                                                                                                                                                                                              |
+| `organization_id`              | `String(36)`              | FK to organizations (unique)                                                                                                                                                                                  |
+| `threshold_type`               | `ComplianceThresholdType` | `percentage` or `all_required`                                                                                                                                                                                |
+| `compliant_threshold`          | `Float`                   | Default: 100.0                                                                                                                                                                                                |
+| `at_risk_threshold`            | `Float`                   | Default: 75.0                                                                                                                                                                                                 |
+| `grace_period_days`            | `Integer`                 | Default: 0                                                                                                                                                                                                    |
+| `include_current_month`        | `Boolean`                 | NOT NULL, default `true`. When `false`, evaluation stops at the end of the previous month (migration `20260503_0001`)                                                                                         |
+| `count_excluded_month`         | `Boolean`                 | NOT NULL, default `false`. With the current month excluded, whether credit dated in it counts now (`true`) or waits for month-end (`false`); nothing after today counts either way (migration `952e0f6eb47e`) |
+| `auto_report_frequency`        | `ReportFrequency`         | `monthly`, `quarterly`, `yearly`, `none`                                                                                                                                                                      |
+| `report_email_recipients`      | `JSON`                    | Array of email addresses                                                                                                                                                                                      |
+| `report_day_of_month`          | `Integer`                 | 1-28                                                                                                                                                                                                          |
+| `notify_non_compliant_members` | `Boolean`                 | Default: false                                                                                                                                                                                                |
+| `notify_days_before_deadline`  | `JSON`                    | Array of day counts                                                                                                                                                                                           |
+| `updated_by`                   | `String(36)`              | FK to users                                                                                                                                                                                                   |
 
 ### `compliance_profiles` Table
 
@@ -327,6 +328,9 @@ The daily `compliance_auto_reports` task generates a period's report on its conf
 | `notify_days_before_deadline` empty array                                 | No pre-deadline notifications sent                                                                                                                |
 | Organization has no compliance config                                     | Compliance calculations use hardcoded defaults until config is created; the in-progress current month **is** included (legacy behavior preserved) |
 | `include_current_month = false` mid-month                                 | Compliance evaluates as of the last day of the previous month; the in-progress month does not count against members                               |
+| `include_current_month = false`, `count_excluded_month = true`            | Deadlines read as of last month-end; training, shifts, sessions and tests dated this month through today still count (`counted_through`)          |
+| `include_current_month = false`, `count_excluded_month = false`           | Every kind of credit stops at last month-end until the month closes                                                                               |
+| Record dated after today                                                  | Never counts, under any setting                                                                                                                   |
 | Requirement `include_current_month = NULL`                                | Inherits the org-level `include_current_month` default                                                                                            |
 | Certificate expiring within 90 days while `include_current_month = false` | Still surfaces as "expiring soon" — the lookahead uses the department's actual date, not the resolved as-of date                                  |
 

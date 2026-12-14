@@ -584,7 +584,9 @@ class TestLinkedDepartmentRequirement:
             name="Annual Exam",
         )
         # Graded on May 15 with current month excluded -> cutoff is April 30.
-        # A May 10 pass must not be counted yet.
+        # Whether a May 10 pass counts yet is the department's choice
+        # (count_excluded_month, owner decision 2026-12-14): not when it
+        # holds the month back...
         ev = evaluate_member_requirement_detail(
             req,
             [],
@@ -593,8 +595,22 @@ class TestLinkedDepartmentRequirement:
             knowledge_test_attempts={
                 "req-kt-annual": [(date(2026, 5, 10), True, True)]
             },
+            count_excluded_month=False,
         )
         assert ev.status == "not_started"
+
+        # ...and yes when it counts the month's training through today.
+        ev_counted = evaluate_member_requirement_detail(
+            req,
+            [],
+            date(2026, 5, 15),
+            org_include_current_month=False,
+            knowledge_test_attempts={
+                "req-kt-annual": [(date(2026, 5, 10), True, True)]
+            },
+            count_excluded_month=True,
+        )
+        assert ev_counted.status == "completed"
 
         # A pass on or before April 30 is credited.
         ev_prior = evaluate_member_requirement_detail(
