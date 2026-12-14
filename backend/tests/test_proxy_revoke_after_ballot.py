@@ -57,6 +57,7 @@ async def test_revoke_is_refused_once_the_proxy_has_voted(vote_count):
     )
 
     assert ok is False
-    assert error is not None and "already cast a vote" in error
+    assert error is not None
+    assert "already cast a vote" in error
     assert election.proxy_authorizations[0]["revoked_at"] is None
     db.commit.assert_not_called()
