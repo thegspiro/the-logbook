@@ -116,7 +116,7 @@ pre-existing environment-only skip (`py_vapid`).
 
 **Next feature:** 21 (Admin hours) — ⬜, once this PR merges.
 
-**PR (this pass, pass 20):** _to be filled in after this PR is opened._
+**PR (this pass, pass 20):** [#5233](https://github.com/thegspiro/the-logbook/pull/5233).
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 19, Skills testing, pass 20, PR #5218, including its watchdog CI/review tend), preserved for history</summary>
