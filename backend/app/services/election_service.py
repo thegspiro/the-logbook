@@ -175,6 +175,43 @@ def _stage_label(status: str) -> str:
 _RUNOFF_SUFFIX = re.compile(r"\s*-\s*Runoff Round\s+\d+\s*$", re.IGNORECASE)
 
 
+def _runoff_field(
+    ranked: List[Any],
+    tied: Optional[set],
+    seats: int,
+    runoff_type: Optional[str],
+) -> List[Any]:
+    """The candidates who advance to a runoff for one unresolved race.
+
+    ``ranked`` is the race's field in vote order; ``tied`` holds the ids the
+    tally flagged as tied.
+    """
+    # A race left without a winner by a tie re-runs between the tied
+    # candidates and everyone who finished above them, whatever the
+    # runoff type: eliminate_lowest on a two-way tie would put one of
+    # them on the ballot unopposed, and on a ranked race it would
+    # bring back candidates the instant runoff already eliminated.
+    # Those above the tie stay on: a failed quorum clears the winners
+    # but not a last-seat tie, and the leader must not drop off.
+    # ``ranked`` is in vote order, so the field is its head.
+    tied_at = [i for i, c in enumerate(ranked) if str(c.id) in (tied or set())]
+    if tied_at and tied_at[-1] + 1 > seats:
+        return ranked[: tied_at[-1] + 1]
+    # A runoff needs more candidates than seats, or every one of
+    # them would be elected unopposed.
+    if len(ranked) <= seats:
+        return []
+    # Eliminate Lowest drops the last candidate only while a contest is
+    # left. A race the tally did not flag as tied can still lack a winner
+    # (3-3 under a majority, 4-2 short of two thirds), and dropping one of
+    # two would put the other on the ballot unopposed.
+    if runoff_type == "eliminate_lowest" and len(ranked) - 1 > seats:
+        return ranked[:-1]
+    # top_two, and the default; a multi-seat race keeps one more
+    # candidate than it has seats, so the runoff is still a contest.
+    return ranked[: max(2, seats + 1)]
+
+
 def _runoff_base_title(election) -> str:
     """The original race's title, with any runoff suffix stripped.
 
@@ -7460,26 +7497,7 @@ class ElectionService:
         def _advancing(
             ranked: List[Candidate], tied: Optional[set] = None
         ) -> List[Candidate]:
-            # A race left without a winner by a tie re-runs between the tied
-            # candidates and everyone who finished above them, whatever the
-            # runoff type: eliminate_lowest on a two-way tie would put one of
-            # them on the ballot unopposed, and on a ranked race it would
-            # bring back candidates the instant runoff already eliminated.
-            # Those above the tie stay on: a failed quorum clears the winners
-            # but not a last-seat tie, and the leader must not drop off.
-            # ``ranked`` is in vote order, so the field is its head.
-            tied_at = [i for i, c in enumerate(ranked) if str(c.id) in (tied or set())]
-            if tied_at and tied_at[-1] + 1 > seats:
-                return ranked[: tied_at[-1] + 1]
-            # A runoff needs more candidates than seats, or every one of
-            # them would be elected unopposed.
-            if len(ranked) <= seats:
-                return []
-            if election.runoff_type == "eliminate_lowest":
-                return ranked[:-1]
-            # top_two, and the default; a multi-seat race keeps one more
-            # candidate than it has seats, so the runoff is still a contest.
-            return ranked[: max(2, seats + 1)]
+            return _runoff_field(ranked, tied, seats, election.runoff_type)
 
         advancing_candidates: List[Candidate] = []
         runoff_positions: List[str] = []
