@@ -57,6 +57,18 @@ const APPARATUS_LIST = {
     hasDeficiency: true,
     deficiencySince: '2026-10-03T00:00:00Z',
     requiredEvocLevelId: null,
+    registrationExpiration: '2026-12-31',
+    inspectionExpiration: '2026-11-30',
+    insuranceExpiration: '2027-02-28',
+    warrantyExpiration: '2029-09-30',
+    // Three dates needing attention is the most the column ever stacks
+    // that are this long; the fourth, current one is not shown.
+    expirations: [
+      { kind: 'inspection', expiresOn: '2026-11-30', standing: 'expired', daysRemaining: -365 },
+      { kind: 'registration', expiresOn: '2026-12-31', standing: 'expiring_soon', daysRemaining: 59 },
+      { kind: 'insurance', expiresOn: '2027-02-28', standing: 'expiring_soon', daysRemaining: 60 },
+      { kind: 'warranty', expiresOn: '2029-09-30', standing: 'current', daysRemaining: 1000 },
+    ],
     apparatusType: APPARATUS_TYPE,
     statusRecord: APPARATUS_STATUS,
   })),
@@ -67,7 +79,8 @@ const APPARATUS_LIST = {
 };
 
 // The fleet list: unit with its name, type badge, vehicle, a long status with
-// a deficiency flag, crew, mileage, hours and up to four row actions. Wider
+// a deficiency flag, crew, mileage, hours, three graded expiration dates and
+// up to four row actions. Wider
 // than a laptop's card before its free-text cells could wrap.
 test.describe('Apparatus list table fits its card', () => {
   for (const viewport of [{ name: 'iPhone 390x844', width: 390, height: 844 }, ...TABLE_FIT_VIEWPORTS]) {
