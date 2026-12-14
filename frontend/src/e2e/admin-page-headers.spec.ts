@@ -44,6 +44,12 @@ const ADMIN_PERMISSIONS = [
   'history.manage',
   'compliance.manage',
   'integrations.historical_import',
+  'finance.view',
+  'finance.approve',
+  'finance.budget_review',
+  'youth_firesetter.manage',
+  'evaluations.configure',
+  'evaluations.manage',
 ];
 
 /** [path, the <h1> the page must carry] */
@@ -106,6 +112,36 @@ const PAGES: [string, string][] = [
   [`/scheduling/admin/history-import/${RECORD_ID}`, 'Scheduling Administration'],
   ['/admin/public-website', 'Public Website'],
   ['/admin/public-website/news', 'Website News'],
+  // Officer pages inside member sections keep their section strip and draw the
+  // admin title beneath it (owner decision, 2026-12-14).
+  ['/inventory', 'Inventory Items'],
+  ['/inventory/items', 'Inventory Items'],
+  ['/inventory/checkouts', 'Temporary Loans'],
+  ['/inventory/storage-areas', 'Storage Areas'],
+  ['/inventory/import', 'Import Inventory from CSV'],
+  ['/inventory/put-away', 'Put Away by NFC'],
+  ['/inventory/shelf-audit', 'Shelf Audit'],
+  ['/training/cohorts', 'Course Cohorts'],
+  [`/training/approve/${RECORD_ID}`, 'Approve training credit'],
+  ['/training/log-shift', 'Log Shift Report'],
+  ['/training/skills-testing/templates/new', 'New Template'],
+  [`/training/skills-testing/templates/${RECORD_ID}`, 'View Template'],
+  [`/training/skills-testing/templates/${RECORD_ID}/edit`, 'Edit Template'],
+  ['/events/templates', 'Event Templates'],
+  ['/events/analytics', 'Attendance Trends'],
+  ['/events/youth-firesetter', 'Youth Firesetter Cases'],
+  [`/events/${RECORD_ID}/edit`, 'Edit Event'],
+  [`/events/${RECORD_ID}/monitoring`, 'Check-In Monitoring'],
+  [`/events/${RECORD_ID}/analytics`, 'QR Code Analytics'],
+  ['/reports/evaluations', 'Templates & periods'],
+  [`/reports/evaluations/templates/${RECORD_ID}`, 'Evaluation template'],
+  ['/finance', 'Finance'],
+  ['/finance/budgets', 'Budgets'],
+  ['/finance/budget-requests/review', 'Budget requests'],
+  ['/finance/budget-amendments', 'Budget amendments awaiting confirmation'],
+  ['/finance/approvals', 'Approvals'],
+  ['/finance/reports', 'Finance reports'],
+  ['/finance/dues', 'Dues'],
 ];
 
 const shotDir = process.env.ADMIN_HEADER_SHOTS;
@@ -165,6 +201,9 @@ const NOT_FOUND_PATHS = new Set([
   `/api/v1/inventory/clearances/${RECORD_ID}`,
   `/api/v1/integrations/historical-imports/${RECORD_ID}`,
   `/api/v1/scheduling/history-import/${RECORD_ID}`,
+  `/api/v1/events/${RECORD_ID}`,
+  `/api/v1/training/sessions/approve/${RECORD_ID}`,
+  `/api/v1/training/skills-testing/templates/${RECORD_ID}`,
 ]);
 
 async function mockUncoveredPages(page: Page) {

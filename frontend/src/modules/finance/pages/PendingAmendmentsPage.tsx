@@ -26,7 +26,7 @@ import { useConfirm } from '@/contexts/ConfirmContext';
 import { PromptDialog } from '@/components/ux/PromptDialog';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
-import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { formatDate, formatDateTime } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
@@ -103,14 +103,10 @@ const PendingAmendmentsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
-      <div>
-        <h1 className="text-theme-text-primary text-2xl font-bold">Budget amendments awaiting confirmation</h1>
-        <p className="text-theme-text-secondary mt-1 text-sm">
-          Amendments and reversals move a line&apos;s budget only once a second officer confirms them. Every one still
-          waiting is listed here, oldest first.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Budget amendments awaiting confirmation"
+        description="Amendments and reversals move a line's budget only once a second officer confirms them. Every one still waiting is listed here, oldest first."
+      />
 
       {error && (
         <div

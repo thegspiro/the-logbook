@@ -38,7 +38,7 @@ import { getErrorMessage } from '@/utils/errorHandling';
 import { useTimezone } from '@/hooks/useTimezone';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
-import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const HEADER_CELL = 'text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase';
 const CELL = 'text-theme-text-primary px-4 py-3 text-sm';
@@ -127,21 +127,22 @@ const BudgetRequestReviewPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
-      <div>
-        <h1 className="text-theme-text-primary text-2xl font-bold">Budget requests</h1>
-        <p className="text-theme-text-secondary mt-1 text-sm">
-          What line owners are asking for next year. Approving or adjusting a request writes the amount into the draft
-          year&apos;s line; in leadership review, senior leadership can change the amounts the Treasurer decided.
-          {isTreasurer && (
-            <>
-              {' '}
-              Set the deadline, copy last year&apos;s lines in and move the year between stages in{' '}
-              <Link to="/finance/settings">Finance Settings</Link>.
-            </>
-          )}
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Budget requests"
+        description={
+          <>
+            What line owners are asking for next year. Approving or adjusting a request writes the amount into the draft
+            year&apos;s line; in leadership review, senior leadership can change the amounts the Treasurer decided.
+            {isTreasurer && (
+              <>
+                {' '}
+                Set the deadline, copy last year&apos;s lines in and move the year between stages in{' '}
+                <Link to="/finance/settings">Finance Settings</Link>.
+              </>
+            )}
+          </>
+        }
+      />
 
       {error && (
         <div

@@ -60,6 +60,48 @@ const ADMIN_ROOTS = [
 ];
 
 /**
+ * Officer pages that sit inside a member-facing section — Inventory, Training,
+ * Events, Evaluations, Finance — rather than under an administration root.
+ * Only an officer can open one: each is gated on a manage, configure, approve
+ * or review grant, or on the finance.view a treasurer holds. They keep their
+ * section strip and draw the admin title beneath it (owner decision,
+ * 2026-12-14). Listed one by one rather than by prefix, because the same
+ * sections hold member pages — My dues, a member's own evaluations, attendance
+ * requests any organizer opens, purchase requests any requester files, CRR
+ * activities a recorder logs, equipment checks a crew submits — that keep the
+ * section's own header. Print and kiosk pages keep their own layouts, as the
+ * administration ones do.
+ */
+const OFFICER_PAGES = [
+  '/inventory',
+  '/inventory/items',
+  '/inventory/checkouts',
+  '/inventory/storage-areas',
+  '/inventory/import',
+  '/inventory/put-away',
+  '/inventory/shelf-audit',
+  '/training/cohorts',
+  '/training/approve/:token',
+  '/training/log-shift',
+  '/training/skills-testing/templates/new',
+  '/training/skills-testing/templates/:id',
+  '/training/skills-testing/templates/:id/edit',
+  '/events/templates',
+  '/events/analytics',
+  '/events/youth-firesetter',
+  '/events/:id/edit',
+  '/events/:id/monitoring',
+  '/events/:id/analytics',
+  '/finance',
+  '/finance/budgets',
+  '/finance/budget-requests/review',
+  '/finance/budget-amendments',
+  '/finance/approvals',
+  '/finance/reports',
+  '/finance/dues',
+];
+
+/**
  * Routes under an administration root that keep a layout of their own. A key
  * ending in `/*` exempts that path and everything below it.
  */
@@ -78,8 +120,11 @@ const EXEMPT: Record<string, string> = {
     'Opened by assigned case managers and interviewers who hold no administrative grant; not an administration page.',
   '/prospective-members/:applicantId/interview':
     'Opened by assigned interviewers who hold no administrative grant; not an administration page.',
-  '/reports/evaluations/*':
-    "A section group shared with members (My evaluations), drawn with that group's own section header.",
+  '/reports/evaluations/conduct':
+    'Opened by evaluators who hold no administrative grant; drawn with the Evaluations section header.',
+  '/reports/evaluations/mine': "A member's own evaluations; drawn with the Evaluations section header.",
+  '/reports/evaluations/:evaluationId':
+    'Opened by the member evaluated and by their evaluators; drawn with the Evaluations section header.',
 };
 
 /** Route-file elements that wrap a page rather than draw one. */
@@ -145,7 +190,28 @@ const routeFiles = [
 ];
 
 const inScope = (routePath: string): boolean =>
+  OFFICER_PAGES.includes(routePath) ||
   ADMIN_ROOTS.some((root) => routePath === root || routePath.startsWith(`${root}/`));
+
+/**
+ * Every section header a page draws, each with whether it was given
+ * `adminHeader`. A tag ends at the first `>` outside braces, since its props
+ * (`icon={X}`, `subtitle={<>…</>}`) hold `>` of their own.
+ */
+const sectionHeaderTags = (source: string): { name: string; admin: boolean }[] =>
+  [...source.matchAll(/<(\w+PageHeader)\b/g)]
+    .filter((match) => match[1] !== 'AdminPageHeader')
+    .map((match) => {
+      let depth = 0;
+      let end = match.index;
+      for (; end < source.length; end += 1) {
+        const char = source[end];
+        if (char === '{') depth += 1;
+        else if (char === '}') depth -= 1;
+        else if (char === '>' && depth === 0) break;
+      }
+      return { name: match[1] ?? '', admin: /\badminHeader\b/.test(source.slice(match.index, end)) };
+    });
 
 const exemptionFor = (routePath: string): string | undefined => {
   for (const [key, reason] of Object.entries(EXEMPT)) {
@@ -217,6 +283,15 @@ describe('administration header integrity', () => {
     }
   });
 
+  it('finds every officer page it names', () => {
+    for (const page of OFFICER_PAGES) {
+      expect(
+        adminRoutes.some((route) => route.path === page),
+        `${page} matches no declared route — remove it from OFFICER_PAGES`
+      ).toBe(true);
+    }
+  });
+
   it('names only exemptions that still exist', () => {
     for (const key of Object.keys(EXEMPT)) {
       const matched = key.endsWith('/*')
@@ -259,6 +334,11 @@ describe('administration header integrity', () => {
         const code = stripComments(source);
         for (const { pattern, what } of OWN_HEADER) {
           if (pattern.test(code)) violations.push(`${route.path} (${file}): draws ${what}`);
+        }
+        // A loading or error state drawn with the section's own header is a
+        // second, different header on the same page.
+        for (const tag of sectionHeaderTags(code)) {
+          if (!tag.admin) violations.push(`${route.path} (${file}): draws <${tag.name}> without adminHeader`);
         }
       }
     }

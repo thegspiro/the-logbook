@@ -354,6 +354,7 @@ export const ManualShiftReportPage: React.FC = () => {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Opened from the hub's Shift Reports tab, which the trail leads back to. */}
       <TrainingPageHeader
+        adminHeader
         icon={FileText}
         title="Log Shift Report"
         subtitle="Manually log hours, calls, and evaluations for your crew."

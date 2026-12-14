@@ -22,7 +22,7 @@ import toast from 'react-hot-toast';
 import { AlertTriangle, CheckCircle2, ClipboardCheck, ShieldAlert } from 'lucide-react';
 import { trainingSessionService } from '../../services/api';
 import type { TrainingApprovalAttendee, TrainingApprovalData } from '../../services/api';
-import { Breadcrumbs } from '../../components/ux/Breadcrumbs';
+import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
 import { TrainingPageHeader } from '../../components/training/TrainingPageHeader';
 import { SkeletonCard, SkeletonRow } from '../../components/ux/Skeleton';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -39,7 +39,12 @@ import { getErrorDetail, getErrorMessage, toAppError } from '../../utils/errorHa
 
 const TRAINING_DASHBOARD = '/training/admin';
 
-const TRAIL = [{ label: 'Training Administration', path: TRAINING_DASHBOARD }, { label: 'Approve training credit' }];
+// The loading and error states have no event to name, so their header names
+// the task; the trail matches the loaded page's, which comes from `underHub`.
+const TRAIL = [
+  { label: 'Training', path: '/training' },
+  { label: 'Training Administration', path: TRAINING_DASHBOARD },
+];
 
 /** Mirrors the backend's `ApprovalStatus`; an unknown value is shown as sent. */
 const STATUS_LABELS: Record<string, string> = {
@@ -280,8 +285,8 @@ export const TrainingApprovalPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <Breadcrumbs items={TRAIL} />
+      <div className="max-w-6xl px-4 pb-8 sm:px-6 lg:px-8">
+        <AdminPageHeader title="Approve training credit" breadcrumbs={TRAIL} className="mb-6" />
         <div className="space-y-6" role="status" aria-live="polite">
           <span className="sr-only">Loading approval…</span>
           <SkeletonCard />
@@ -300,8 +305,8 @@ export const TrainingApprovalPage: React.FC = () => {
   if (loadError || !data) {
     const error: LoadError = loadError ?? { kind: 'failed', message: 'Could not load this approval.' };
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-        <Breadcrumbs items={TRAIL} />
+      <div className="max-w-3xl px-4 pb-8 sm:px-6 lg:px-8">
+        <AdminPageHeader title="Approve training credit" breadcrumbs={TRAIL} className="mb-6" />
         <div className="card p-6" role="alert">
           <div className="flex items-start gap-3">
             {error.kind === 'forbidden' ? (
@@ -313,7 +318,6 @@ export const TrainingApprovalPage: React.FC = () => {
               />
             )}
             <div className="space-y-2">
-              <h1 className="text-theme-text-primary text-xl font-semibold">Training approval</h1>
               {error.kind === 'forbidden' ? (
                 <p className="text-theme-text-primary">
                   You are not authorized to approve training credit. Approving needs the Training management permission
@@ -358,14 +362,11 @@ export const TrainingApprovalPage: React.FC = () => {
   const count = data.attendees.length;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
       <TrainingPageHeader
+        adminHeader
         icon={ClipboardCheck}
-        title={
-          <Link to={`/events/${data.event_id}`} className="break-words underline-offset-2 hover:underline">
-            {data.event_title}
-          </Link>
-        }
+        title={data.event_title}
         // Beside the heading, not in it: the route announcer reads the h1
         // aloud, and the status is not part of the page's name.
         actions={
@@ -375,8 +376,14 @@ export const TrainingApprovalPage: React.FC = () => {
             {statusLabel(data.status)}
           </span>
         }
-        breadcrumbLabel="Approve training credit"
-        subtitle="Approve training credit"
+        subtitle={
+          <>
+            Approve training credit ·{' '}
+            <Link to={`/events/${data.event_id}`} className="underline-offset-2 hover:underline">
+              Open the event
+            </Link>
+          </>
+        }
         underHub="/training/admin"
       />
 

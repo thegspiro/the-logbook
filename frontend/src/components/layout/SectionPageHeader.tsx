@@ -208,18 +208,26 @@ export const SectionPageHeader: React.FC<SectionPageHeaderProps> = ({
   const hideTitle = titleInStrip && items.length >= 2 && active !== undefined && isSectionPage(active, pathname);
 
   if (adminHeader && typeof title === 'string') {
+    // A page opened from an admin hub, or one below a record, already names
+    // where it sits (`underHub`, `parentCrumbs`); the URL cannot — it reads
+    // /inventory/storage-areas, not Inventory › Inventory Administration. The
+    // trail stops at the parent either way: the <h1> below names this page.
+    const adminTrail = underHub || parentCrumbs ? [...leading, ...(parentCrumbs ?? [])] : undefined;
     return (
       <div>
-        {/* The URL-generated trail, ending at the parent as on every admin
-            page: the <h1> below already names this one. An explicit trail
-            cannot do that (its last crumb is always the current page), and
-            these settings screens sit directly under their module's registered
-            route, so the generated trail links back to it.
+        {/* Without a hub or a parent, the URL-generated trail, ending at the
+            parent as on every admin page: these settings and officer screens
+            sit directly under their module's registered route, so the
+            generated trail links back to it.
 
             Drawn here, above the section strip, rather than by AdminPageHeader
             below it: every other admin page opens with its trail, and between
             the strip and the title it read as part of the module's own nav. */}
-        <Breadcrumbs omitCurrentPage rootCrumb={ADMINISTRATION_CRUMB} />
+        {adminTrail && adminTrail.length > 0 ? (
+          <Breadcrumbs items={adminTrail} rootCrumb={ADMINISTRATION_CRUMB} />
+        ) : (
+          <Breadcrumbs omitCurrentPage rootCrumb={ADMINISTRATION_CRUMB} />
+        )}
         <SectionNav items={items} active={active} label={stripLabel} accent={accent} />
         <AdminPageHeader title={title} description={subtitle} actions={actions} trailDrawnAbove className="mb-8" />
       </div>

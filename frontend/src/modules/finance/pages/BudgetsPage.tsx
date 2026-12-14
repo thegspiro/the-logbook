@@ -18,7 +18,7 @@ import { formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
 import type { Budget } from '../types';
-import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { StatGrid } from '@/components/ux/StatGrid';
 
 /** Station filter value for lines with no station. */
@@ -202,11 +202,7 @@ const BudgetsPage: React.FC = () => {
   if (isLoading && budgets.length === 0) {
     return (
       <div className="space-y-6">
-        <Breadcrumbs />
-        <div>
-          <h1 className="text-theme-text-primary text-2xl font-bold">Budgets</h1>
-          <p className="text-theme-text-secondary mt-1 text-sm">Budgeted, spent, and encumbered amounts by category</p>
-        </div>
+        <AdminPageHeader title="Budgets" description="Budgeted, spent, and encumbered amounts by category" />
         <SkeletonPage rows={6} />
       </div>
     );
@@ -214,57 +210,54 @@ const BudgetsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
-
-      {/* Header */}
-      <div className="page-header gap-4 sm:items-center">
-        <div className="page-header-title">
-          <h1 className="text-theme-text-primary text-2xl font-bold">Budgets</h1>
-          <p className="text-theme-text-secondary mt-1 text-sm">Budgeted, spent, and encumbered amounts by category</p>
-        </div>
-        <div className="page-header-actions flex flex-col flex-wrap gap-2 sm:flex-row sm:items-center">
-          <select
-            value={selectedFiscalYear}
-            onChange={(e) => {
-              setSelectedFiscalYear(e.target.value);
-              setStationFilter('');
-            }}
-            aria-label="Fiscal year"
-            className="form-input px-3 text-sm focus:border-red-500"
-          >
-            <option value="">Select Fiscal Year</option>
-            {fiscalYears.map((fy) => (
-              <option key={fy.id} value={fy.id}>
-                {fy.name} {fy.status === 'active' ? '(Active)' : ''}
-              </option>
-            ))}
-          </select>
-          <select
-            value={stationFilter}
-            onChange={(e) => setStationFilter(e.target.value)}
-            aria-label="Station"
-            className="form-input px-3 text-sm focus:border-red-500"
-          >
-            <option value="">All stations</option>
-            {hasDepartmentWide && <option value={DEPARTMENT_WIDE}>Department-wide</option>}
-            {stationChoices.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-          {canManage && (
-            <button
-              type="button"
-              onClick={() => setShowAddDialog(true)}
-              className="btn-primary inline-flex items-center justify-center gap-2"
+      <AdminPageHeader
+        title="Budgets"
+        description="Budgeted, spent, and encumbered amounts by category"
+        actions={
+          <div className="flex flex-col flex-wrap gap-2 sm:flex-row sm:items-center">
+            <select
+              value={selectedFiscalYear}
+              onChange={(e) => {
+                setSelectedFiscalYear(e.target.value);
+                setStationFilter('');
+              }}
+              aria-label="Fiscal year"
+              className="form-input px-3 text-sm focus:border-red-500"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add budget line
-            </button>
-          )}
-        </div>
-      </div>
+              <option value="">Select Fiscal Year</option>
+              {fiscalYears.map((fy) => (
+                <option key={fy.id} value={fy.id}>
+                  {fy.name} {fy.status === 'active' ? '(Active)' : ''}
+                </option>
+              ))}
+            </select>
+            <select
+              value={stationFilter}
+              onChange={(e) => setStationFilter(e.target.value)}
+              aria-label="Station"
+              className="form-input px-3 text-sm focus:border-red-500"
+            >
+              <option value="">All stations</option>
+              {hasDepartmentWide && <option value={DEPARTMENT_WIDE}>Department-wide</option>}
+              {stationChoices.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => setShowAddDialog(true)}
+                className="btn-primary inline-flex items-center justify-center gap-2"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add budget line
+              </button>
+            )}
+          </div>
+        }
+      />
 
       {/* Error */}
       {error && (

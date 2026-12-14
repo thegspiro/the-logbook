@@ -126,9 +126,10 @@ describe('EvaluationsPage', () => {
 
     const strip = await screen.findByRole('navigation', { name: 'Evaluations sections' });
     expect(within(strip).getByRole('link', { name: 'Templates & periods' })).toHaveAttribute('aria-current', 'page');
-    // The strip already names the page, so from sm up the heading is for
-    // screen readers only; on a phone the strip scrolls, so it stays visible.
-    expect(screen.getByRole('heading', { level: 1, name: 'Templates & periods' })).toHaveClass('sm:sr-only');
+    // An officer page: the admin title shows under the strip at every width,
+    // as on every administration page (owner decision, 2026-12-14).
+    expect(screen.getByRole('heading', { level: 1, name: 'Templates & periods' })).not.toHaveClass('sm:sr-only');
+    expect(screen.getByText('Administration', { selector: 'p' })).toBeInTheDocument();
     expect(screen.queryByText(/Where evaluations happen/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Email Templates' })).toHaveAttribute(
       'href',

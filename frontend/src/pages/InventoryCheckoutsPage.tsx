@@ -178,6 +178,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
     <div className="min-h-screen">
       <div className="mx-auto max-w-7xl">
         <OperationsPageHeader
+          adminHeader
           underHub="/inventory/admin"
           icon={Package}
           title="Temporary Loans"

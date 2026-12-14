@@ -1985,6 +1985,7 @@ const InventoryItemsPage: React.FC = () => {
         </div>
       ) : (
         <OperationsPageHeader
+          adminHeader
           icon={Package}
           title="Inventory Items"
           subtitle={headerSubtitle}

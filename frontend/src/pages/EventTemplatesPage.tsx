@@ -157,6 +157,7 @@ export const EventTemplatesPage: React.FC = () => {
   // disappear while templates load or when they cannot.
   const header = (
     <EventsPageHeader
+      adminHeader
       icon={FileText}
       title="Event Templates"
       subtitle="Save common event settings to reuse when you create an event."

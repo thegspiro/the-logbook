@@ -10,10 +10,12 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, Info, Save, Send, Trash2 } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router';
+import { Info, Save, Send, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 import { EVALUATION_SETUP_LABEL } from '../../../components/layout/evaluationsNavigation';
+import type { BreadcrumbItem } from '../../../components/ux/Breadcrumbs';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
@@ -35,6 +37,11 @@ import {
   type TemplateWorkflow,
 } from '../types/evaluations';
 import { describeMatching } from '../utils/evaluationTemplate';
+
+const TEMPLATE_TRAIL: BreadcrumbItem[] = [
+  { label: 'Reports', path: '/reports' },
+  { label: EVALUATION_SETUP_LABEL, path: '/reports/evaluations' },
+];
 
 type Tab = 'sections' | 'workflow' | 'preview' | 'details';
 
@@ -265,20 +272,19 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
 
   if (loadError) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
+        <AdminPageHeader title="Evaluation template" breadcrumbs={TEMPLATE_TRAIL} className="mb-6" />
         <div className="alert-danger" role="alert">
           <p className="text-theme-alert-danger-text text-sm">{loadError}</p>
         </div>
-        <Link to="/reports/evaluations" className="btn-secondary mt-4 inline-flex">
-          Back to evaluations
-        </Link>
       </div>
     );
   }
 
   if (!template || !definition || !workflow || !details) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
+        <AdminPageHeader title="Evaluation template" breadcrumbs={TEMPLATE_TRAIL} className="mb-6" />
         <p className="text-theme-text-secondary text-sm">Loading template…</p>
       </div>
     );
@@ -286,53 +292,50 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div data-page-main className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
-        <Link
-          to="/reports/evaluations"
-          className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 mb-4 inline-flex items-center gap-1 text-sm"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {EVALUATION_SETUP_LABEL}
-        </Link>
-        <div className="page-header mb-4 gap-3 sm:items-start">
-          <div className="page-header-title">
-            <h1 className="text-theme-text-primary text-3xl font-bold">{template.name}</h1>
-            <p className="text-theme-text-secondary mt-1">
+      <div data-page-main className="max-w-screen-2xl px-4 pb-8 sm:px-6 lg:px-8">
+        <AdminPageHeader
+          title={template.name}
+          breadcrumbs={TEMPLATE_TRAIL}
+          description={
+            <>
               {describeMatching(template.member_class, template.member_status)} ·{' '}
               {template.kind === EvaluationTemplateKind.INTERIM ? 'Check-in' : 'Annual evaluation'} · {versionNote}
-            </p>
-          </div>
-          <div className="page-header-actions flex flex-wrap gap-2">
-            {template.draft && template.published && (
+            </>
+          }
+          actions={
+            <div className="flex flex-wrap gap-2">
+              {template.draft && template.published && (
+                <button
+                  type="button"
+                  className="btn-secondary inline-flex items-center gap-2 text-sm"
+                  disabled={busy}
+                  onClick={() => void discardDraft()}
+                >
+                  Discard changes
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-secondary inline-flex items-center gap-2 text-sm"
-                disabled={busy}
-                onClick={() => void discardDraft()}
+                disabled={busy || !dirty}
+                onClick={() => void saveDraft()}
               >
-                Discard changes
+                <Save className="h-4 w-4" aria-hidden="true" />
+                Save draft
               </button>
-            )}
-            <button
-              type="button"
-              className="btn-secondary inline-flex items-center gap-2 text-sm"
-              disabled={busy || !dirty}
-              onClick={() => void saveDraft()}
-            >
-              <Save className="h-4 w-4" aria-hidden="true" />
-              Save draft
-            </button>
-            <button
-              type="button"
-              className="btn-primary inline-flex items-center gap-2 text-sm"
-              disabled={busy || (!template.draft && !dirty)}
-              onClick={() => void publish()}
-            >
-              <Send className="h-4 w-4" aria-hidden="true" />
-              Publish
-            </button>
-          </div>
-        </div>
+              <button
+                type="button"
+                className="btn-primary inline-flex items-center gap-2 text-sm"
+                disabled={busy || (!template.draft && !dirty)}
+                onClick={() => void publish()}
+              >
+                <Send className="h-4 w-4" aria-hidden="true" />
+                Publish
+              </button>
+            </div>
+          }
+          className="mb-4"
+        />
 
         {dirty && (
           <p className="text-theme-text-muted mb-4 text-xs" role="status">
