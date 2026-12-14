@@ -140,7 +140,7 @@ describe('EventTemplatesPage header', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Event Templates' })).toBeInTheDocument();
   });
 
-  it('draws no trail through Events Administration: the strip says it is a section of Events', async () => {
+  it('draws the administration trail, not one through Events Administration: the strip says it is a section of Events', async () => {
     mockGetTemplates.mockResolvedValue([]);
     window.history.pushState({}, '', '/events/templates');
     renderWithRouter(<EventTemplatesPage />);
@@ -148,7 +148,12 @@ describe('EventTemplatesPage header', () => {
     expect(await screen.findByText('No templates yet')).toBeInTheDocument();
     const sections = screen.getByRole('navigation', { name: 'Events sections' });
     expect(within(sections).getByRole('link', { name: 'Event Templates' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument();
+    // An officer page: the trail opens at Administration like every admin page
+    // (owner decision, 2026-12-14), and runs through Events, not its hub.
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(trail).getByText('Administration')).toBeInTheDocument();
+    expect(within(trail).getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
+    expect(within(trail).queryByRole('link', { name: 'Events Administration' })).not.toBeInTheDocument();
   });
 });
 

@@ -103,7 +103,8 @@ describe('EventCheckInMonitoringPage early check-ins', () => {
     );
     renderWithRouter(<EventCheckInMonitoringPage />);
 
-    await screen.findByText('Monthly Drill');
+    // The event's name is both the trail's parent crumb and the body's title.
+    await screen.findAllByText('Monthly Drill');
     expect(screen.queryByText(/checked in before the event started/i)).not.toBeInTheDocument();
   });
 
@@ -162,7 +163,7 @@ describe('EventCheckInMonitoringPage organizer', () => {
     mockGetCheckInMonitoring.mockResolvedValue(stats());
     renderWithRouter(<EventCheckInMonitoringPage />);
 
-    await screen.findByText('Monthly Drill');
+    await screen.findAllByText('Monthly Drill');
     expect(screen.queryByText(/Organized by/)).not.toBeInTheDocument();
     // Specifically not the string "undefined" or "null" rendered as text.
     expect(screen.queryByText(/Organized by (undefined|null)/)).not.toBeInTheDocument();

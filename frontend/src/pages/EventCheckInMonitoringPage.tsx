@@ -150,7 +150,7 @@ const EventCheckInMonitoringPage: React.FC = () => {
   // way back never vanish.
   const eventCrumb = { label: stats?.event_name || 'Event', path: `/events/${eventId ?? ''}` };
   const placeholderHeader = (
-    <EventsPageHeader icon={Activity} title="Check-In Monitoring" parentCrumbs={[eventCrumb]} />
+    <EventsPageHeader adminHeader icon={Activity} title="Check-In Monitoring" parentCrumbs={[eventCrumb]} />
   );
 
   // Loading draws the page it will become — the header and the four metric
@@ -160,6 +160,7 @@ const EventCheckInMonitoringPage: React.FC = () => {
     return (
       <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <EventsPageHeader
+          adminHeader
           icon={Activity}
           title="Check-In Monitoring"
           parentCrumbs={[eventCrumb]}
@@ -227,6 +228,7 @@ const EventCheckInMonitoringPage: React.FC = () => {
   return (
     <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <EventsPageHeader
+        adminHeader
         icon={Activity}
         title="Check-In Monitoring"
         parentCrumbs={[{ label: stats.event_name, path: `/events/${eventId ?? ''}` }]}

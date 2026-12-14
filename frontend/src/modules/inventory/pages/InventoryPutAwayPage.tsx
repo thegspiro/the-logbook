@@ -371,6 +371,7 @@ export const InventoryPutAwayPage: React.FC = () => {
     <div className="mx-auto max-w-7xl space-y-4">
       <ScanSuccessFlash active={flashing} />
       <OperationsPageHeader
+        adminHeader
         underHub="/inventory/admin"
         icon={Nfc}
         title="Put Away by NFC"
