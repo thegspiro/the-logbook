@@ -56,6 +56,44 @@ Full write-up: [`GF-22-grants-fundraising.md`](./GF-22-grants-fundraising.md)'s
 
 **PR (this pass, pass 20):** [#5245](https://github.com/thegspiro/the-logbook/pull/5245).
 
+**Watchdog tend, 2026-12-14 (19:47 UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=50`, run
+fresh) found exactly one open `claude/security-review-*` PR (#5245, this
+one) among 7 open PRs total. The dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents), consistent with every prior watchdog pickup in this log.
+CI on the current head (`1bb39d661`): `CI Success`, `Backend Lint`,
+`Backend Unit Tests`, `Migration Chain`, `Changed Areas`, `Docs Link Check`,
+both `Frontend Tests` shards, `Gitleaks`, `Trivy`, SBOM, docs-site build,
+`Claude review` and image publish all `success`; `Backend Type Check`,
+`Backend Security Scan`, both integration/contract-test legs and every
+frontend lint/build/E2E job correctly `skipped` — this PR's diff touches
+only `docs/security-review/` files, no `backend/**` or `frontend/**`.
+`pulls/5245/ccr/review_threads` is empty (no unresolved threads); Copilot's
+two reviews are both quota-exhaustion notices (could not review), Devin's
+PR comment found no issues — neither requested changes.
+
+Unlike prior tends, `mergeable_state` reads `unstable`, not `clean`: the
+commit-status API (`repos/.../commits/1bb39d661/status`) shows one context,
+`Devin Review`, still `pending` — stuck there despite Devin having already
+posted its "No Issues Found" comment on this PR. That context is not among
+the ruleset's required checks (only `Migration Chain` and `CI Success` are,
+confirmed via `repos/thegspiro/the-logbook/rulesets/27329321`), so it does
+not block a maintainer's own merge, but it is enough for GitHub's mergeable
+computation to call the PR `unstable` rather than `clean`. Attempting to
+arm auto-merge (`pulls/5245/ccr/auto_merge -X PUT -f merge_method=squash`)
+was refused with an explicit `422` — `{"message":"Pull request Pull request
+is in unstable status"}` — a different reason than the "clean status" 422
+seen on #5233/#5168/etc. (nothing left to wait for), but the same outcome:
+nothing this session can do resolves a third-party bot's stuck status
+check, and a direct `pulls/5245/merge` call is denied unconditionally by
+the permission classifier. Per the skill's instruction not to retry that
+call in a loop, no further attempt was made. **PR #5245 is green on every
+required check and needs a maintainer's direct merge** (GitHub's merge
+button honors only the two required contexts, so a stuck non-required
+status does not block it there). No feature work started this iteration,
+per "never start a new feature while a security-review PR is open."
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 21, Admin hours, pass 20, PR #5236), preserved for history</summary>
 
