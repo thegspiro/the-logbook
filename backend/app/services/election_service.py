@@ -633,6 +633,17 @@ def round_percentage(value: float) -> float:
     return round(float(value), 2)
 
 
+def _clears_bar(result: Any, bar_pct: float, total_votes: int) -> bool:
+    """Whether ``result``'s votes reach ``bar_pct`` percent of ``total_votes``.
+
+    Compared on the counts, never on ``result.percentage``: that figure is
+    rounded to two decimals for display, so 136 of 203 (66.995%) showed as
+    67.0 and cleared a 67% bar it falls short of. Meeting quorum draws the
+    same line by rounding its head-count up (``QuorumService``).
+    """
+    return total_votes > 0 and result.vote_count * 100 >= bar_pct * total_votes
+
+
 def _member_tier(user: Any, org: Any) -> Optional[Dict[str, Any]]:
     """The rung of ``org``'s ladder ``user`` stands on, judged by their status.
 
@@ -4330,14 +4341,18 @@ class ElectionService:
             qualifying = [r for r in results if r.vote_count >= required]
         elif victory_condition == "supermajority":
             bar = victory_percentage or 67
-            qualifying = [r for r in results if r.percentage >= bar]
+            qualifying = [r for r in results if _clears_bar(r, bar, total_votes)]
         elif victory_condition == "threshold":
             if election.victory_threshold:
                 qualifying = [
                     r for r in results if r.vote_count >= election.victory_threshold
                 ]
             elif victory_percentage:
-                qualifying = [r for r in results if r.percentage >= victory_percentage]
+                qualifying = [
+                    r
+                    for r in results
+                    if _clears_bar(r, victory_percentage, total_votes)
+                ]
             else:
                 qualifying = []
         else:
