@@ -34,6 +34,10 @@ class PendingDeletionReason(str, Enum):
     EVENT_DELETED = "event_deleted"
     # Backing files of a deleted document or deleted folder subtree.
     DOCUMENT_DELETED = "document_deleted"
+    # The file of one applicant document, or of one email template
+    # attachment, an officer deleted.
+    PROSPECT_DOCUMENT_DELETED = "prospect_document_deleted"
+    EMAIL_ATTACHMENT_DELETED = "email_attachment_deleted"
 
 
 class PendingFileDeletion(Base):

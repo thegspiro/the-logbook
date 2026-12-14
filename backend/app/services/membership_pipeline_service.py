@@ -64,6 +64,7 @@ from app.models.membership_pipeline import (
     RecruitmentPauseMode,
     StepProgressStatus,
 )
+from app.models.pending_file_deletion import PendingDeletionReason
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
     Organization,
@@ -74,6 +75,7 @@ from app.models.user import (
 )
 from app.schemas.membership_pipeline import resolve_conversion_outcome
 from app.services import file_storage_service as file_storage
+from app.services import pending_file_deletions
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -81,6 +83,9 @@ from app.services.email_policy import (
 )
 from app.services.file_storage_service import StorageArea
 from app.services.integration_services.directory_common import DirectoryProviderInfo
+from app.services.pending_file_deletions import (
+    enqueue as enqueue_pending_file_deletions,
+)
 from app.services.prospect_assignment_service import ProspectAssignmentService
 from app.utils.membership import (
     ADMINISTRATIVE_RANK_MESSAGE,
@@ -7876,27 +7881,39 @@ class MembershipPipelineService:
         if not doc:
             return False
 
-        # Remove the stored file from disk *before* dropping the DB row and
-        # committing. A missing file (already cleaned up, e.g. by a prior
-        # partial failure) is not an error — nothing to remove. A file that
-        # exists but can't be removed (permissions, transient FS error) must
-        # raise rather than be swallowed: the DB row is the only record that
-        # this PII-carrying file still needs cleaning up, so it must survive
-        # a failed removal for a retry instead of being deleted alongside it.
+        # The file goes only after the row's delete has committed, and the
+        # commit carries a pending_file_deletions row naming it.
         #
-        # A stored path outside this organization's subtree is never unlinked:
-        # the row goes, the foreign file stays where it is.
+        # Removing the file first, as this did, kept the row as the record of
+        # a PII file still to remove when the removal failed, but a COMMIT
+        # that failed after the removal (a connection or server lost
+        # mid-commit, or the process killed) left the row naming a file that
+        # was gone. The queued row now does the recording: it commits with the
+        # delete, so a failed commit leaves the row, the file and no queue
+        # entry, and a removal that fails after the commit leaves the queued
+        # row for the hourly PendingFileDeletionSweep instead of a file
+        # nothing records. A file another row still names is kept.
+        #
+        # A stored path outside this organization's subtree is never queued
+        # or unlinked: the row goes, the foreign file stays where it is.
+        queued: List[str] = []
         stored_path = doc.file_path
         if stored_path:
             confined = prospect_document_path(stored_path, organization_id)
             if confined is None:
                 logger.warning(
-                    f"Not removing prospect document {document_id}: stored path "
-                    f"is outside organization {organization_id}'s storage"
+                    "Not removing prospect document {}: stored path is outside "
+                    "organization {}'s storage",
+                    document_id,
+                    organization_id,
                 )
-            elif not await file_storage.delete(confined):
-                logger.error(f"Failed to remove prospect document file {confined}")
-                raise ValueError("Could not delete the document file; please try again")
+            else:
+                queued = enqueue_pending_file_deletions(
+                    self.db,
+                    str(organization_id),
+                    {confined: StorageArea.APPLICANTS},
+                    PendingDeletionReason.PROSPECT_DOCUMENT_DELETED,
+                )
 
         await self._log_activity(
             prospect_id=prospect_id,
@@ -7907,7 +7924,38 @@ class MembershipPipelineService:
         await self.db.delete(doc)
         await self.db.commit()
 
+        await self._remove_queued_document_file(queued, organization_id, document_id)
         return True
+
+    async def _remove_queued_document_file(
+        self, ids: List[str], organization_id: str, document_id: str
+    ) -> None:
+        """Remove the file *ids* queued, once the document's delete committed.
+
+        Never raises: what cannot be removed stays queued for the hourly
+        sweep, and a failure here must not turn a completed delete into an
+        error response.
+        """
+        if not ids:
+            return
+        removal = await pending_file_deletions.process(
+            self.db, str(organization_id), ids, areas=(StorageArea.APPLICANTS,)
+        )
+        try:
+            await self.db.commit()
+        except Exception:
+            await self.db.rollback()
+            logger.exception(
+                "Could not record the file removal after deleting prospect "
+                "document {}",
+                document_id,
+            )
+            return
+        if removal.not_deleted:
+            logger.warning(
+                "File of deleted prospect document {} left queued for the sweep",
+                document_id,
+            )
 
     # =========================================================================
     # Election Package Management
