@@ -342,9 +342,20 @@ demo department and restore it in their `cleanup`:
 - **`05-156`** types an out-of-range hours value, which saves the clamped value,
   and its cleanup types the old value back.
 
-A run that stops part way can leave one of these behind. Re-run the seeder
-before the next capture: each step puts its own state right, and the import
-step commits whatever an interrupted undo left undone.
+A run that stops part way, before a shot's cleanup runs, can leave its change
+behind, and only the first of these is repaired by re-running the seeder:
+
+- **The historical import.** Re-run the seeder: its import step commits
+  whichever step an interrupted undo left undone.
+- **Leave requests.** The seeder touches neither the setting nor requests. As
+  the member who filed a request still shown as pending, open **Leave
+  Requests** and withdraw it, then as the administrator open
+  `/members/admin/settings/leave` and untick **Members may ask for leave**. A
+  pending request keeps **Leave Requests** in the sidebars until it is
+  withdrawn, whatever the setting says.
+- **`05-156`.** The seeder does not set checklist timing. Open
+  `/inventory/admin/checklists/settings` and put **Opens before the start**
+  back to 2, the demo department's value.
 
 ### Answering a request instead of seeding
 
