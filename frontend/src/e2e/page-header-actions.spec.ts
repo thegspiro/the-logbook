@@ -89,9 +89,6 @@ test.describe('page header buttons on a phone', () => {
   });
 
   test('an icon-only button keeps its square beside a text button that fills the rest', async ({ page }) => {
-    // My IP Exceptions, not Inventory: Inventory's list became an officer page
-    // under the Administration header (2026-12-14), whose actions keep their
-    // own widths like every admin page's.
     await open(page, '/ip-security/my-requests', 390);
     const refresh = page.locator('.page-header-actions > .btn-icon-sm').first();
     const [request, icon] = await boxes(page, named(page, 'New Request'), refresh);
@@ -99,6 +96,55 @@ test.describe('page header buttons on a phone', () => {
     expect(icon.width).toBe(44);
     expect(icon.y).toBe(request.y);
     expect(request.width).toBeGreaterThan(200);
+  });
+
+  test('a label just past half the row still moves its partner to a row of its own', async ({ page }) => {
+    // The window the rule used to miss: a label wider than half the row by
+    // less than the slack the basis left. Both buttons fit on one row, so they
+    // shared it at unequal widths. WebKit's wider text put "Saved reports |
+    // Member evaluations" and "Print 3 labels | Add Storage Area" in it on a
+    // 390px iPhone. Built here at a fixed width so Chromium lands in it too.
+    await open(page, '/ip-security/my-requests', 390);
+    await expect(named(page, 'New Request')).toBeVisible();
+    const widths = await page.evaluate(() => {
+      const row = document.createElement('div');
+      row.className = 'page-header-actions flex flex-wrap items-center gap-2';
+      row.style.width = '300px';
+      for (const label of [147, 50]) {
+        const button = document.createElement('button');
+        button.style.cssText = 'padding:0;border:0';
+        const text = document.createElement('span');
+        text.style.cssText = `display:inline-block;width:${label}px`;
+        button.append(text);
+        row.append(button);
+      }
+      document.querySelector('main')?.append(row);
+      return [...row.children].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: Math.round(r.top), width: r.width };
+      });
+    });
+    const [first, second] = widths;
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    if (first?.top === second?.top) {
+      expect(Math.abs((first?.width ?? 0) - (second?.width ?? 0))).toBeLessThanOrEqual(1);
+    } else {
+      expect(second?.width).toBe(first?.width);
+    }
+  });
+
+  test('the Administration header lays its buttons out the same way', async ({ page }) => {
+    // Inventory's list is an officer page drawn by AdminPageHeader. Before
+    // 2026-12-14 its actions kept their own widths on a phone, unlike every
+    // other page header's.
+    await open(page, '/inventory', 390);
+    const more = page.locator('.page-header-actions > .btn-icon-sm').first();
+    const [admin, icon] = await boxes(page, named(page, 'Administration'), more);
+
+    expect(icon.width).toBe(44);
+    expect(icon.y).toBe(admin.y);
+    expect(admin.width).toBeGreaterThan(200);
   });
 
   test("a manager's Elections header keeps Create Election beside help, with the pages in their own row", async ({
