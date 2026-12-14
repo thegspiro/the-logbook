@@ -1,11 +1,13 @@
 """Deleting an event attachment removes its file only once the delete commits.
 
 ``delete_event_attachment`` removed the stored file and then rewrote
-``Event.attachments`` and committed. When that commit failed (a deadlock or
-lock wait on the locked event row, a dropped connection), the transaction
-rolled back and the event still listed the attachment while its file was
-already gone, so every download answered 404 until somebody deleted the
-entry again. The file now goes after the commit. A crash or a failed removal
+``Event.attachments`` and committed. When that commit failed (the connection
+or the server lost at COMMIT), or the process was killed between the removal
+and the commit, the transaction rolled back and the event still listed the
+attachment while its file was already gone, so every download answered 404
+until somebody deleted the entry again. A lock wait or deadlock on the event
+row cannot open this window: it is raised at the ``FOR UPDATE`` read, before
+any removal. The file now goes after the commit. A crash or a failed removal
 between the two leaves an orphaned file, the safe direction: no row names a
 file that is missing.
 
@@ -170,6 +172,8 @@ async def _delete(db, event_id: str, manager: User, attachment_id: str = "att-1"
 
 
 def _commit_fails(monkeypatch, session) -> None:
+    # Any error raised by the COMMIT will do; this error code is a stand-in
+    # for the lost connection or server that can actually raise one here.
     async def commit():
         raise OperationalError(
             "COMMIT", {}, Exception(1213, "Deadlock found when trying to get lock")
