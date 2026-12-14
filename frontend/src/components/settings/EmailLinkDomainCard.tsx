@@ -33,7 +33,7 @@ const sourceDescription = (domain: EmailLinkDomain): React.ReactNode => {
           Picked automatically from <code>ALLOWED_ORIGINS</code>, because <code>FRONTEND_URL</code>{' '}
           {domain.configured_url ? (
             <>
-              is <code>{domain.configured_url}</code>, which only the server itself can open.
+              is <code className="break-all">{domain.configured_url}</code>, which only the server itself can open.
             </>
           ) : (
             'is not set.'
@@ -45,7 +45,8 @@ const sourceDescription = (domain: EmailLinkDomain): React.ReactNode => {
       return (
         <>
           Set on this screen by an IT administrator. Without it, links would use{' '}
-          <code>{domain.deployment_url || '(not set)'}</code> from the server&apos;s configuration.
+          <code className="break-all">{domain.deployment_url || '(not set)'}</code> from the server&apos;s
+          configuration.
         </>
       );
     case EmailLinkDomainSource.UNRESOLVED_LOOPBACK:
@@ -116,8 +117,8 @@ const LinkDomainEditor: React.FC<LinkDomainEditorProps> = ({ domain, viewingOrig
       title: 'Go back to the server setting?',
       message: (
         <>
-          Emails will link to <code>{domain.deployment_url || '(not set)'}</code>, the address in the server&apos;s
-          configuration.
+          Emails will link to <code className="break-all">{domain.deployment_url || '(not set)'}</code>, the address in
+          the server&apos;s configuration.
         </>
       ),
       confirmLabel: 'Use server setting',
