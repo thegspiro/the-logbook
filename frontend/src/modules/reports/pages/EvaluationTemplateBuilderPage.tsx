@@ -16,6 +16,8 @@ import toast from 'react-hot-toast';
 import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 import { EVALUATION_SETUP_LABEL } from '../../../components/layout/evaluationsNavigation';
 import type { BreadcrumbItem } from '../../../components/ux/Breadcrumbs';
+import { canLinkCrumb } from '../../../components/ux/breadcrumbRoutes';
+import { useSectionPermission } from '../../../components/layout/useSectionPermission';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
@@ -38,8 +40,11 @@ import {
 } from '../types/evaluations';
 import { describeMatching } from '../utils/evaluationTemplate';
 
-const TEMPLATE_TRAIL: BreadcrumbItem[] = [
-  { label: 'Reports', path: '/reports' },
+// The builder opens on evaluations.configure alone, while /reports needs
+// reports.view: an explicit trail skips Breadcrumbs' own permission check, so
+// the Reports crumb is a link only for a viewer whose grant opens it.
+const templateTrail = (checkPermission: (permission: string) => boolean): BreadcrumbItem[] => [
+  canLinkCrumb('/reports', checkPermission) ? { label: 'Reports', path: '/reports' } : { label: 'Reports' },
   { label: EVALUATION_SETUP_LABEL, path: '/reports/evaluations' },
 ];
 
@@ -70,6 +75,8 @@ const detailsFrom = (template: EvaluationTemplateDetail): DetailsForm => ({
 
 const EvaluationTemplateBuilderPage: React.FC = () => {
   const { templateId = '' } = useParams<{ templateId: string }>();
+  const checkPermission = useSectionPermission();
+  const templateCrumbs = useMemo(() => templateTrail(checkPermission), [checkPermission]);
   const navigate = useNavigate();
   const { confirm } = useConfirm();
   const tz = useTimezone();
@@ -273,7 +280,7 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
   if (loadError) {
     return (
       <div className="max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
-        <AdminPageHeader title="Evaluation template" breadcrumbs={TEMPLATE_TRAIL} className="mb-6" />
+        <AdminPageHeader title="Evaluation template" breadcrumbs={templateCrumbs} className="mb-6" />
         <div className="alert-danger" role="alert">
           <p className="text-theme-alert-danger-text text-sm">{loadError}</p>
         </div>
@@ -284,7 +291,7 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
   if (!template || !definition || !workflow || !details) {
     return (
       <div className="max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
-        <AdminPageHeader title="Evaluation template" breadcrumbs={TEMPLATE_TRAIL} className="mb-6" />
+        <AdminPageHeader title="Evaluation template" breadcrumbs={templateCrumbs} className="mb-6" />
         <p className="text-theme-text-secondary text-sm">Loading template…</p>
       </div>
     );
@@ -295,7 +302,7 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
       <div data-page-main className="max-w-screen-2xl px-4 pb-8 sm:px-6 lg:px-8">
         <AdminPageHeader
           title={template.name}
-          breadcrumbs={TEMPLATE_TRAIL}
+          breadcrumbs={templateCrumbs}
           description={
             <>
               {describeMatching(template.member_class, template.member_status)} ·{' '}
