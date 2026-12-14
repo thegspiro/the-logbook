@@ -74,13 +74,13 @@ echo "REDIS_PASSWORD=$(openssl rand -base64 32 | tr -d '=+/' | cut -c1-25)"
 
 ## Application Settings
 
-| Variable       | Description                                                | Default                 |
-| -------------- | ---------------------------------------------------------- | ----------------------- |
-| `ENVIRONMENT`  | Runtime environment                                        | `development`           |
-| `DEBUG`        | Enable debug mode                                          | `false`                 |
-| `TZ`           | Timezone                                                   | `America/New_York`      |
-| `LOG_LEVEL`    | Logging verbosity                                          | `INFO`                  |
-| `FRONTEND_URL` | Public site URL used to build every link in outgoing email | `http://localhost:3000` |
+| Variable       | Description                                                                                                   | Default                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `ENVIRONMENT`  | Runtime environment                                                                                           | `development`                        |
+| `DEBUG`        | Enable debug mode                                                                                             | `false`                              |
+| `TZ`           | The bundled MySQL container's clock only (Compose default `UTC`); the department's timezone is set in the app | `America/New_York` in `.env.example` |
+| `LOG_LEVEL`    | Logging verbosity                                                                                             | `INFO`                               |
+| `FRONTEND_URL` | Public site URL used to build every link in outgoing email                                                    | `http://localhost:3000`              |
 
 > **`FRONTEND_URL`** _(2026-09-24)_: password resets, ballots, approvals,
 > reminders and applicant status links are all built from this value — never

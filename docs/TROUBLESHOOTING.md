@@ -9405,14 +9405,15 @@ redis:
 ### Port Conflicts
 
 ```bash
-# Check what's using a port
+# Check what's using a port The Logbook publishes: 3000 (FRONTEND_PORT),
+# 3002 (PUBLIC_SITE_PORT), and 3001 (BACKEND_PORT) only when
+# docker-compose.prod.yml is not in use
 lsof -i :3000
-lsof -i :3001
-lsof -i :3306
+lsof -i :3002
 
-# Change ports in .env
+# Change ports in .env, then run: docker compose up -d
 FRONTEND_PORT=3100
-BACKEND_PORT=3101
+PUBLIC_SITE_PORT=3102
 ```
 
 ---
@@ -10285,9 +10286,16 @@ post-event and post-shift validation, end-of-shift summary, trainee escalation,
 compliance auto-report, event request reminders, officer directory sync,
 prospect attendance advance, Salesforce sync, and the others run through the
 per-organization loop) are written to **Admin → Error Monitoring**, labelled
-**Scheduled task**, with the task name and traceback. Before this they reached
+**Scheduled task**, with the task name. Before this they reached
 only the backend log and Sentry. A task that fails for one organization does not
 stop the others.
+
+_(2026-12-13)_ A production server (`ENVIRONMENT=production`) leaves the
+traceback off the entry. The backend log keeps it: look for
+`Scheduled task '<name>' failed for organization <id>` at the entry's time
+(`docker compose logs backend`). The entry's **Page & Action** reads
+"Scheduled task: <name>"; an entry that ran no request at all reads "Not
+recorded".
 
 ### Problem: Skills-testing CSV export is refused with 400 _(2026-10-05)_
 

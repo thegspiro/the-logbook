@@ -100,7 +100,8 @@ that changes its flag changes this screen with it.
 - Mailing and physical address, department identifiers (FDID / State ID / Dept ID)
 - Whether members carry numbers, and where the sequence starts — asked here so
   the accounts this wizard creates are numbered too
-- Logo (optional)
+- Logo (optional): PNG or JPG, up to 5 MB. WebP is refused, as the server's
+  logo check takes PNG and JPEG only _(2026-12-13)_
 - Commits the organization, and creates the headquarters facility and location
   from the department address
 
@@ -243,6 +244,12 @@ tap targets on a phone.
 - IT contacts become user accounts at completion, each required to change its
   password on first sign-in
 
+> **No screen edits these contacts after setup** (ONB2-31, open; see
+> `docs/KNOWN_LIMITATIONS.md`). They are emailed whenever a member asks for a
+> password reset, but once setup is finished nothing in the app reads or edits
+> the saved list. A contact who leaves keeps receiving reset notices until the
+> organization's settings are edited by hand.
+
 #### Step 8: Email
 
 - Select email platform for notifications:
@@ -266,6 +273,10 @@ tap targets on a phone.
   - Amazon S3
   - Local storage
   - Configure Later
+- _(2026-12-13, #5151)_ **Recommended** follows the email step. Gmail
+  recommends Google Drive, with a banner saying so. Microsoft 365, SMTP and
+  other platforms recommend **Local storage**, because OneDrive is not
+  connected yet and every file stays on the server anyway.
 - Enter the platform's credentials on the following screen
   (`/onboarding/file-storage-config`, not a step of its own). Skipping stores
   the choice without credentials rather than discarding the step
@@ -281,8 +292,8 @@ tap targets on a phone.
 - Choose how users will authenticate:
   - **Google OAuth** - Sign in with Google accounts (recommended for Google Workspace users)
   - **Microsoft Azure AD** - Sign in with Microsoft accounts (recommended for Microsoft 365 users)
-  - **Authentik SSO** - Self-hosted authentication platform (for complete control).
-    **Not usable yet — see the warning below**
+  - **Authentik SSO** - Self-hosted authentication platform, connected over
+    OpenID Connect
   - **Local Passwords** - Secure password-based authentication with Argon2id hashing (no external services required)
 
 > **OAuth sign-in (2026-05-29):** "Sign in with Google" and "Sign in with
@@ -292,13 +303,20 @@ tap targets on a phone.
 > `AZURE_AD_*` environment variables and optionally restrict by email domain.
 > See [Authentication > OAuth](Security-Authentication#oauth).
 
-> **Do not choose Authentik yet (2026-09-10):** unlike the two above, it has no
-> sign-in flow — there is no Authentik authorization or callback route, and the
-> login page renders Google and Microsoft only, so the SSO you selected is not
-> there. Passwords still work, but selecting it switches the organization off
-> self-service password resets: a member who forgets theirs needs an
-> administrator to reset it. Choose Local unless you are setting up Google or
-> Microsoft.
+> **Authentik (corrected 2026-12-14):** Authentik sign-in works; the old
+> "do not choose Authentik yet" warning here was out of date.
+> The Logbook connects to it over OpenID Connect, and since #5151 the card
+> says so instead of claiming "Support for LDAP, SAML, OAuth". Set the
+> `AUTHENTIK_*` settings on
+> the server and give the Authentik provider a signing key. See
+> [Authentication > OAuth](Security-Authentication#oauth). Until the server is
+> configured, members keep signing in with passwords and keep self-service
+> password reset.
+>
+> **Google and Microsoft need their redirect address too.** The cards now
+> list `GOOGLE_REDIRECT_URI` and `AZURE_AD_REDIRECT_URI` beside the other
+> settings. Without it the provider stays off and members sign in with
+> passwords.
 
 #### Step 11: Navigation Layout
 

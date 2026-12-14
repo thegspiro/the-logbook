@@ -422,6 +422,17 @@ per-ballot-item eligibility. Rows are colour-coded: green (eligible), red
 (**All Members**, **Eligible**, **Ineligible**, **Already Voted**, **Has
 Override**) and expandable per-member detail rows (Enter/Space).
 
+_(2026-12-13, #5151)_ In an election with both ballot items and plain
+positions, a plain position that no item claims counts as a race of its own on
+the roster (`position_ballot_items`), decided by `_eligible_plain_positions`,
+the same rule the ballot send snapshots onto the token. Before, the roster
+counted only the stored items, so a member eligible only for such a position
+read "will not receive a ballot", was left off the roll frozen at open, and
+was skipped by the send. In an election with no separate ballot items (offices
+only) the **Items** cell shows a dash labelled "No separate ballot items"
+instead of a green or red "0/0". **Preview Ballot** lists those unclaimed
+positions after the items too, as voters see them.
+
 ### Eligibility Edge Cases
 
 | Scenario                                                         | Behavior                                                                                                                                                                               |
@@ -647,6 +658,14 @@ When enabled in Election Settings, officers authorize a proxy for an absent
 member (`POST /elections/{id}/proxy-authorizations`). The proxy votes through
 the proxy ballot or `POST /elections/{id}/proxy-vote`. **Max Proxies Per
 Person** (1–10) is enforced.
+
+_(2026-12-13, #5151)_ The **New Proxy Authorization** form picks both members
+by name from lists filled from the election's eligibility roster
+(`GET /elections/{id}/eligibility-roster`), which needs `elections.manage`,
+the same grant the authorization needs. Before, the secretary had to type
+each member's user ID, which no screen shows. Each list leaves out the member
+chosen in the other, and members who share a name show their email beside it.
+The request still sends the ids.
 
 ### Test Ballots
 
@@ -1218,9 +1237,6 @@ no meeting, and prints the time zone. An edited template keeps its own text.
 
 ## Known Limitations
 
-- **Emailed ballots cover ballot items only.** An election built from plain
-  positions alone cannot email ballots; members vote in the app. Opening such
-  an election shows a warning.
 - **Emailed links use the eligibility frozen at send time** (ELEC2-30). The
   app judges a vote live against the item's rules; a link uses the token's
   `eligible_item_ids`, so a member checked in after the send cannot vote an

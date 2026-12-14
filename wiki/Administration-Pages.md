@@ -125,6 +125,44 @@ Three rules the trail follows, each because the naive version was wrong:
 its own, and is reached from Scheduling Administration as well as Inventory
 Administration.
 
+## One header on every administration page _(2026-12-14)_
+
+Every page reached from the Administration menu, and every page beneath one,
+now draws the same header through `AdminPageHeader`: a trail that starts
+**⌂ › Administration**, the **Administration** eyebrow, the title, description
+and actions. Before, about a dozen pages drew their own: titles in three sizes,
+some with an icon, three with a back-arrow link, five with no trail.
+
+- **The trail always leads with Administration.** `Breadcrumbs` takes a
+  `rootCrumb` (`ADMINISTRATION_CRUMB` in `components/admin/administrationCrumb.ts`),
+  prepended unless the trail already starts with it, so `/admin/*` does not read
+  "Administration › Administration". The crumb is plain text: there is no
+  `/admin` page.
+- **Record pages name the record in the title** and show the linked trail
+  instead of a back link: Edit Member, Member Audit History (the trail ends at
+  the member's edit page), Departure Clearance, Integration detail, Historical
+  Import detail. Admin Hours QR Code, Saved Reports, Historical Import and
+  Member Email Opt-Outs moved onto the shared header too.
+- **A URL ending in a record id keeps its parent crumb** under
+  `omitCurrentPage` (`/integrations/:id` used to lose its whole trail), and an
+  explicit trail whose last crumb is a link no longer marks that link
+  `aria-current`.
+- **The shift history import review** (`/scheduling/admin/history-import/:importId`)
+  now opens inside the Scheduling Administration header, with **Shift History
+  Import** marked in the strip.
+- **Ten narrow pages lost `mx-auto`** (Member Emails, Messages, Suggestion
+  Boxes, Pipeline Settings, Department Setup, History Settings, Member Scan,
+  Check-In Station, Public Website settings and news), so their titles sit on
+  the same left edge as every other admin page.
+- **Exempt, by owner decision:** the full-screen checklist builders, print
+  pages, medical screening info, the prospective-member sign-offs /
+  my-applicants / interview pages, and the evaluations section.
+
+`src/adminHeaderIntegrity.test.ts` walks the route files and fails on an admin
+route that draws no shared header or draws its own `<h1>` or `<Breadcrumbs>`;
+exemptions are named in its `EXEMPT` map with a reason. On a phone a deep
+trail wraps to two lines — a known trade-off.
+
 ## The Administration section opens for more grants _(2026-09-05)_
 
 `scheduling.manage` was added to `ADMIN_NAVIGATION_PERMISSIONS`. Without it, a

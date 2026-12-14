@@ -87,7 +87,10 @@ beside the built-in types.
 **Finding an event:**
 
 - **Upcoming** and **Past** switch between events still to come and events
-  that have ended. Every member can see past events.
+  that have ended. Every member can see past events. A past event's card
+  shows how many members answered **Going** as "_N_ replied going". It is the
+  RSVP count, not attendance _(2026-12-13; it used to read "N attended")_. Open
+  the event to see who checked in.
 - The **Search events...** box matches an event's title, location or
   category.
 - **My Events** shows events you have responded to, plus any that still need
@@ -343,6 +346,19 @@ after it ends."
 > **What does "Required" mean?** A **Required** badge means a response is
 > expected. It drives the deadline and the reminders sent to people who have
 > not answered. You can still respond to an event that does not require it.
+
+**A training session ahead of your phase** _(2026-12-13)_. When you tap
+**Going** on a card in the events list for a training-program session in a phase ahead of
+yours, The Logbook asks **RSVP anyway?** with the reason. **RSVP** answers
+Going; **Not now** saves nothing. This is the same warning the RSVP form gives.
+Before, the card's **Going** only said "Could not save your RSVP". If you
+agree while offline, your answer is queued with that agreement and is not
+refused again when it is sent.
+
+> **Screenshot needed** (`04-176-quick-going-phase-gate.png`): the events list
+> as a member enrolled in a training program, after tapping **Going** on a
+> program session in a later phase: the **RSVP anyway?** dialog with the
+> server's reason, **RSVP** and **Not now**. Demo data only.
 
 **Series RSVP.** On a recurring event you can answer for **every event in the
 series** at once. Each occurrence is checked on its own: its capacity, guests
@@ -1181,6 +1197,13 @@ An applicant who signs in this way has the event linked to their card. The pipel
 card's **Linked Events** panel names the open house, its date and its type,
 so at the next pipeline review you can see where each lead came from.
 
+The event's **Prospective Members** card lists the applicants linked this way.
+While it is empty it says "No applicants have signed in at this event yet.
+Applicants already in the pipeline who sign in with the email they applied with
+will appear here." The kiosk adds nobody to the pipeline: only **Add guest**
+opens a new card _(2026-12-13; the empty card used to say any guest who signed
+in with an email would appear)_.
+
 ![The prospect opened by a guest sign-in, its Linked Events panel naming the open house](./images/04-34-guest-prospect-card.png)
 
 ### Edge cases
@@ -1201,7 +1224,10 @@ so at the next pipeline review you can see where each lead came from.
 > three things, in this order: the event has **Allow guest (non-member)
 > sign-in** ticked; the event is assigned to **that room**; and the display is
 > showing the event you think it is. The guest code belongs to the event, not
-> the room, so an event without the setting shows the member code alone.
+> the room, so an event without the setting shows the member code alone. The
+> event's **Guest Check-In** card names the same switch when it is off
+> _(2026-12-13; it used to call it "Allow guest check-in", which is not on the
+> form)_.
 
 ---
 
@@ -1690,9 +1716,11 @@ whatever you did.
 3. otherwise from their check-in to the event's end.
 
 A member with no time to credit — added after the event with no times set,
-say — gets no record, and the finalize message names them so you can set their
-times. Reopen, correct and finalize again: the record is updated in place,
-never duplicated.
+say — gets no record, and the finalize message names them: "No time to credit
+for: _names_ — reopen attendance, set their times with Edit Times, then finalize
+again". Do it in that order, because **Edit Times** is hidden while attendance
+is finalized _(2026-12-13; the message used to put setting times first)_. The
+record is updated in place, never duplicated.
 
 If the event's training session needs a training officer's confirmation,
 finalizing sends the attendance to training officers instead. Members see the
@@ -2862,6 +2890,10 @@ opening its own dialog.
 ### Creating Minutes
 
 1. Select **Record Minutes** (**Record First Minutes** on an empty page).
+   While a search or meeting-type filter is applied and nothing matches, the
+   list says "No meetings match this search or filter." instead of the
+   empty-page card _(2026-12-13)_. Clear the search or choose all types to see
+   every meeting.
 2. Fill in **Meeting Title** and **Meeting Date** — both required; **Start
    Recording** stays disabled until there is a date. Optionally add **Meeting
    Type**, **Called By**, **Meeting Time**, **Location** and **Initial
@@ -3200,7 +3232,11 @@ and adopt them at the next meeting. The screen now follows that order:
   suggestions, a count of open ones on each section, and **Accept** or
   **Decline** (with a note). To work accepted changes in, click **Recall to
   Draft** (suggestions are kept), edit, and circulate again, which emails
-  members again. **Return for Changes** sends the minutes back as rejected.
+  members again. **Return for Changes** opens **Return Minutes for Changes**;
+  give a reason and select **Send back**. The minutes then read **Returned for
+  changes**, on their own page as on the list, with your reason under **What
+  needs to change:** _(2026-12-13; the minutes page used to badge them
+  "Rejected", head the reason "Rejection Reason:" and confirm with "Reject")_.
 - **Adopting.** **Adopt Minutes** opens **Adopt these minutes**: the date the
   body voted (**When the body voted**), the minutes of the meeting at which it
   voted, and whether they were adopted **as amended** (ticked for you when any
@@ -3229,7 +3265,10 @@ bold, italic, underline, two heading levels, bulleted and numbered lists, block
 quotes and links. Nothing else (no tables, pictures or colours) is accepted, and
 that is what the printed copy and the copy published to Documents can show.
 Sections written before the editor stay plain text, exactly as typed, until
-someone edits them.
+someone edits them. Selecting a toolbar button with the mouse leaves the
+cursor in the text, so you can keep typing straight away _(2026-12-13; before,
+the first keys after a click could be lost, and a lone letter such as `e` could
+trigger a page shortcut and leave the minutes unsaved)_.
 
 **Keeping the record.** Under the minutes themselves, these panels start folded
 and show their count ("Motions (3)"); open one to add to it. Attendance, the
@@ -4014,7 +4053,7 @@ On the request's page you can also:
    **Email status link** is not offered, and **Email requester** offers their
    phone number instead.
 
-   > **Screenshot needed** (`04-170-email-status-link-dialog.png`): a
+   > **Screenshot needed** (`04-186-email-status-link-dialog.png`): a
    > request's page with **Email status link** and **Copy status link** under
    > **Contact**, and the **Email the status link?** dialog open, naming the
    > requester and their address, with the **Note (optional)** box, **Send
@@ -4989,6 +5028,13 @@ The form collects:
 - special requests.
 
 Every field on the form is announced by its label to screen readers.
+
+**A request sent twice opens one request** _(2026-12-13)_. A double tap on
+**Submit**, or the same answers sent again after a dropped connection, gets the
+same confirmation and status link as the first and files nothing new: one
+request, one confirmation email. This holds even for a form you built with
+both a membership-interest and an **Event Request** integration. Changed
+answers count as a new request.
 
 ### Public Status Page
 

@@ -134,6 +134,12 @@ real email — logo, order table, Venmo button. Toggling to phone width.]**
 
 **[CALLOUT: "Preview shows YOUR settings, not a mock-up."]**
 
+**[PRODUCTION NOTE — 2026-12-14. Until 2026-12-13 (#5151) every store email
+preview opened blank: the frame never received the email. This shot could not
+have been filmed on an earlier build. Film it on a build from 2026-12-13 or
+later, and check the email is actually showing in the modal before rolling. The
+same fix applies to Short 13k.]**
+
 > "And you don't have to guess. Every one of them has a **Preview** — that's the
 > actual email, with your logo, your handle, your wording, on a sample order.
 > Flip it to phone width, because that's where it'll be read."

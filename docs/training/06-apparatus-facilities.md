@@ -79,8 +79,32 @@ Service**, **Out of Service**, **In Maintenance**, **Reserve** and
 - **Vehicle** (year, make and model)
 - **Status**
 - **Min Crew**, **Mileage** and **Hours**
+- **Expirations** _(2026-12-13)_: the unit's registration, inspection,
+  insurance and warranty dates (see below)
 - **Actions**: view, edit, print a label, and a wrench that opens the unit's
   **Maintenance** tab
+
+**The Expirations column** lists every date that has passed or falls within
+the next 60 days, soonest first:
+
+- A date that has passed is red and reads, for example, **Expired 12 days
+  ago**.
+- A date within 60 days is amber and reads **Expires in 9 days**, or
+  **Expires today**.
+- When no date needs attention, the column shows only the next date due, with
+  no countdown.
+- A unit with none of these dates recorded reads **None recorded**. An
+  archived unit's column is blank.
+
+The dates are counted against your department's own calendar day. The fleet's
+"expiring soon" counts use the same 60 days (they used 30 before
+2026-12-13). The dates themselves are entered on the unit's **Edit** form.
+
+> **Screenshot needed** (`06-47-apparatus-list-expirations.png`): the
+> apparatus list on a laptop with the **Expirations** column showing one unit
+> with an **Expired _n_ days ago** inspection in red, one with an **Expires in
+> _n_ days** registration in amber, one showing just its next date, and one
+> reading **None recorded**. (#5231)
 
 The statuses your department starts with are **In Service**, **Out of
 Service**, **In Maintenance**, **Reserve**, **On Order**, **Sold** and

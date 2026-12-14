@@ -362,6 +362,14 @@ this row is still current.]**
 > "This kills the number-one election headache: 'why can't I vote?' The
 > answer is right here, before it becomes a meeting-night argument."
 
+**[PRODUCTION NOTE — 2026-12-14 (#5151). The roster now counts an office that
+no ballot item covers as a race of its own, so a member who may vote only for
+that office reads as receiving a ballot. Before, such a member was shown as
+not receiving one, was left off the roll frozen at open, and never got a
+ballot. An election with offices only shows a dash in the Items column, not
+"0/0". Footage of a mixed election's roster taken before 2026-12-13 may show
+the old count; check the Items column before using it.]**
+
 **[SCREEN: A member's profile → Voting eligibility card: Member type, Became
 this type, the outcome for each kind of meeting; then Override for this member
 with Count the wait from and Waive the waiting period]**
@@ -381,10 +389,18 @@ with Count the wait from and Waive the waiting period]**
 > this preview runs the _same_ eligibility code as the real ballot — it can't
 > drift from what the member actually receives."
 
+**[PRODUCTION NOTE — 2026-12-14. There is no per-member ballot preview on any
+screen (the backend's preview endpoint has none); **Preview Ballot** shows the
+ballot once, for everyone, and the produced chapter (video-production/guides/
+12-elections-03-voters) says so. Since #5151 it also lists each office no
+ballot item covers, after the items, as voters see it. Re-record this beat and
+the "Ballot preview for that member" cue in the troubleshooting chapter as the
+roster's per-member reasons instead.]**
+
 ### OVERRIDES (16:00 – 17:00)
 
-**[SCREEN: The Overrides tab — click "+ Add Override", paste the ineligible
-member's user ID into "Member User ID", type a reason (ten characters minimum), click "Add Override". Back on the
+**[SCREEN: The Overrides tab — click "+ Add Override", pick the ineligible
+member from the list, type a reason (ten characters minimum), click "Add Override". Back on the
 roster, their row turns blue and the "Voter Overrides" count goes up by one.]**
 
 > "Overrides are the escape hatch. A member whose standing was set wrong, an
@@ -582,6 +598,15 @@ Proxies tab.]**
 > vote. And every authorization, revocation, and proxy vote is audit-logged."
 
 **[CALLOUT: "Proxy votes carry full metadata: who voted, for whom, under which authorization"]**
+
+**[PRODUCTION NOTE — 2026-12-14. Two corrections. (1) Since #5151 the
+**New Proxy Authorization** form picks **Delegating Member (Absent)** and
+**Proxy Member (Voting on behalf)** by name from lists; before, it asked for
+user IDs, so footage of two ID boxes is out of date. (2) "The proxy holder
+gets notified" is not what happens at authorization: the absent member is
+emailed, and the proxy holder is copied on the absent member's ballot email
+when ballots go out (guide 14, Proxy Voting). Say "the absent member is told,
+and the proxy holder is copied on their ballot email".]**
 
 ---
 
@@ -931,6 +956,13 @@ Auto-Remind Non-Voters window select]**
 > the system won't leave one. Auto-_open_ is opt-in per election: flag a
 > draft and it opens itself at start time — through the real open path, so
 > an invalid draft is skipped and retried, never force-opened."
+
+**[PRODUCTION NOTE — 2026-12-14 (#5151). The hint under **Open Automatically at
+Start Time** used to say ballot emails are "still sent separately", which was
+wrong: the scheduled open emails the ballots. It now says the ballots are
+emailed when it opens. Footage of the toggle from before 2026-12-13 shows the
+old hint; re-shoot the cue, and it is worth saying aloud that the ballots go
+out by themselves.]**
 
 ### REMINDERS THAT DON'T DOUBLE-SEND (50:30 – 51:30)
 

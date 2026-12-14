@@ -99,6 +99,18 @@ Sub-resources follow the same pattern: `/types`, `/statuses`,
 table, with each endpoint's permission, is in
 [docs/APPARATUS_MODULE.md](https://github.com/thegspiro/the-logbook/blob/main/docs/APPARATUS_MODULE.md).
 
+**Expirations on the list** _(2026-12-13)_. Each item from `GET /apparatus`
+and `GET /apparatus/archived` carries its registration, inspection, insurance
+and warranty dates plus `expirations`: one entry per recorded date, soonest
+first, each with `kind`, `expiresOn`, `standing` (`expired`,
+`expiring_soon`, `current`) and `daysRemaining`, graded on the server as of
+the department's today (`grade_apparatus_expirations`). A date due today is
+expiring soon; it is expired the day after. Archived units get no entries.
+`APPARATUS_EXPIRING_SOON_DAYS = 60` is the one window, and the fleet summary's
+`*_expiring_soon` counts moved from 30 to 60 days to match. The list's
+**Expirations** column shows every non-current entry, or the next date due
+when none needs attention.
+
 ### Basic (Scheduling Integration)
 
 ```

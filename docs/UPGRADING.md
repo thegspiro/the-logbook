@@ -148,6 +148,45 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Backups: a failed restore drill fails the run, and administrators are told (2026-12-13)
+
+Nothing blocks a restart.
+
+- **Behaviour.** `scripts/backup-sidecar.sh` now records a run as failed when
+  its restore drill fails; before, the drill's failure was logged and the run
+  recorded as a success. Administrators (`settings.manage`) see a red **The
+  last backup failed** banner until a run succeeds, and **No backup has run for
+  two days** when the sidecar has recorded no finished run in 48 hours. See
+  [BACKUP.md](BACKUP.md).
+- **If your drill was already failing quietly**, the banner appears after the
+  first nightly run on the new image. Read `docker compose logs backup`.
+- **Scripts.** A one-off `RUN_ONCE=1` run now exits non-zero when its drill
+  fails. A cron job or monitor that treated exit 0 as success will now report
+  that failure.
+- **Rolling back.** The previous image ignores the failed status and shows
+  neither notice.
+
+### Public forms: a repeated submission is answered, not stored twice (2026-12-13)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `5c467f71e7e0` adds a nullable `submission_key` to
+  `form_submissions` and `event_requests`, each with a unique key (per form,
+  and per organization). Existing rows get NULL, which the unique keys allow,
+  so nothing is settled first. Its downgrade drops the keys and columns.
+- **One event request per form submission.** Migration `af7ce2cdcae0` adds a
+  unique key on `event_requests.form_submission_id`. Where several requests
+  already point at the same submission, the earliest keeps the link and the
+  others have it set to NULL; no request is deleted. Its downgrade restores
+  the plain index and drops the key, but does not re-link the requests it
+  unlinked.
+- **Behaviour.** The public form page and the outreach request endpoint send
+  a random key with each submission. A repeat of the same answers (a double
+  tap, a retry after a lost reply) gets the first submission's reply and
+  stores nothing, runs no integration and sends no email. Nothing to
+  configure.
+- **Rolling back.** The previous image ignores both columns and both keys.
+
 ### Outreach reminders: roles still open, and one close-out reminder (2026-12-13)
 
 Nothing blocks a restart.

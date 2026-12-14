@@ -282,6 +282,12 @@ make-up; classes the member already holds an RSVP for don't count. The old
 narration said a late member simply isn't on the earlier classes and offered no
 way to credit them.]**
 
+**[PRODUCTION NOTE — 2026-12-14. Footage check. "Credit as completed" asks
+**Credit this class?** first (**Credit as completed** / **Keep deciding**).
+Until 2026-12-13 (#5151) that dialog used the red delete style with a trash
+can; it is now drawn as information. Re-film the click if the red dialog is in
+shot.]**
+
 **[TRANSITION: The gotchas]**
 
 ---

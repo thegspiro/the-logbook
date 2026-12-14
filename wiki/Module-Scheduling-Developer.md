@@ -767,7 +767,11 @@ task loop.
   `SCHEDULING_ADMIN_SHELL_PATHS` wraps its page in the layout, inside its
   `ProtectedRoute`; `schedulingAdminAreas.test.ts` fails if the routes and the
   list drift. The wrapped pages draw no title, back arrow or trail of their
-  own (an `sr-only` `<h2>` keeps heading navigation). The header's
+  own (an `sr-only` `<h2>` keeps heading navigation). Since 2026-12-14 the
+  history-import review route (`/scheduling/admin/history-import/:importId`)
+  is wrapped too, with a visible `<h2>` naming it and the file; no strip entry
+  opens it, so `resolveSchedulingAdminLocation` marks **Shift History Import**
+  by a longest-prefix fallback for a record page below a destination. The header's
   **Create Shift** links to `/scheduling?create=shift`, which `SchedulingPage`
   reads once to open its Create Shift dialog.
   `SchedulingSettingsPage` does not use `SettingsLayout`: the header's

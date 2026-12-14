@@ -352,6 +352,9 @@ Three things to know:
 > changes** row with **Preview** and **Cancellation** under it, and the
 > cancellation email open in the preview.
 
+_(2026-12-13)_ The preview now shows the email. Before this fix every store
+email preview opened blank; **Send this to me** was the only way to see one.
+
 Previewing sends nothing and records nothing. It does not create an order,
 touch a window or email anybody, including you.
 
@@ -494,15 +497,15 @@ alphabetically.
 
 For items with a name embroidered or engraved on them. On the item:
 
-| Setting                                                   | Effect                                                                                                                                                           |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Members can personalize this item (name, callsign, …)** | Adds a text box to the member's order                                                                                                                            |
-| **Prompt shown to the member**                            | What the box says, such as "Name to embroider". Left blank, it reads "Add name embroidery" or "Add name engraving"                                               |
-| **Upcharge per unit**                                     | Extra charge for each personalized item                                                                                                                          |
-| **How is it applied?**                                    | **Embroidered** (stitched into cloth: shirts, polos, caps) or **Engraved** (cut into metal: coins, badges, plaques). This decides what the vendor sheet asks for |
-| **Thread color**                                          | Embroidered items only. The colour the vendor stitches in, and the colour members see their name previewed in. Engraved items do not offer it                    |
-| **Maximum characters**                                    | The vendor's limit. Starts at 30                                                                                                                                 |
-| **Required — the member must enter text**                 | Members cannot order without filling it in                                                                                                                       |
+| Setting                                                   | Effect                                                                                                                                                                                       |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Members can personalize this item (name, callsign, …)** | Adds a text box to the member's order                                                                                                                                                        |
+| **Prompt shown to the member**                            | What the box says, such as "Name to embroider". Left blank, it reads "Add name embroidery" or "Add name engraving", and the empty box shows that prompt for the method chosen _(2026-12-13)_ |
+| **Upcharge per unit**                                     | Extra charge for each personalized item                                                                                                                                                      |
+| **How is it applied?**                                    | **Embroidered** (stitched into cloth: shirts, polos, caps) or **Engraved** (cut into metal: coins, badges, plaques). This decides what the vendor sheet asks for                             |
+| **Thread color**                                          | Embroidered items only. The colour the vendor stitches in, and the colour members see their name previewed in. Engraved items do not offer it                                                |
+| **Maximum characters**                                    | The vendor's limit. Starts at 30                                                                                                                                                             |
+| **Required — the member must enter text**                 | Members cannot order without filling it in                                                                                                                                                   |
 
 Embroidery and engraving are separate jobs. An engraved item asks only what
 engraving needs; it never asks for a thread colour.

@@ -62,8 +62,11 @@ not found.
 
 ## The life of a set of minutes
 
-The screens use **Circulated for review** and **Adopted**; the API's statuses
-are `submitted` and `approved`.
+The screens use **Circulated for review**, **Adopted** and **Returned for
+changes**; the API's statuses are `submitted`, `approved` and `rejected`. Since
+2026-12-13 the minutes page says **Returned for changes** too (it badged them
+"Rejected"), heads the officer's reason **What needs to change:**, and the
+**Return Minutes for Changes** dialog confirms with **Send back**.
 
 ```
 Draft ──Circulate for Review──> Circulated ──Adopt Minutes──> Adopted ──Reopen for Correction──> Draft

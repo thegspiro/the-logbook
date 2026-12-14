@@ -302,7 +302,10 @@ The Logbook includes security features designed with HIPAA requirements in mind 
 
 - ✅ **TLS 1.2+**: Encrypted data in transit (the bundled nginx accepts TLS 1.2 and 1.3)
 - ✅ **Integrity Controls**: Hash verification for transmitted data
-- ✅ **End-to-End Encryption**: For sensitive communications
+- **No end-to-end encryption.** The server decrypts what it stores, so data
+  is protected in transit (TLS) and its sensitive fields at rest (AES-256), not
+  end to end. The app footer said "End-to-end encrypted" until 2026-12-13; it
+  now reads "Encrypted in transit · Sensitive fields encrypted at rest"
 
 ### HIPAA Security Rule - Administrative Safeguards
 

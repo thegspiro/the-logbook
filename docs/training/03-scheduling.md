@@ -1777,7 +1777,11 @@ Everything else in this section applies to both.
 
 - **Equipment checks.** How many end-of-shift checks are done, or a warning
   that some are not. If your account cannot read equipment checks, it says
-  so.
+  so. "No end-of-shift equipment checklist applies to this shift" appears only
+  when the shift has no end-of-shift check at all. When a required check is
+  still open, it is listed once, under **Must be resolved first**, and nothing
+  here contradicts it _(2026-12-13; before, this group could say no checklist
+  applied while a required one was pending)_.
 - **Attendance.** For example, "3 of 4 checked in, 2 checked out". It names
   how many never checked in.
 - **Anyone still checked in.** They are checked out automatically at the
@@ -4613,9 +4617,11 @@ beside the close-out settings.
 
 Every page in Scheduling Admin opens under the hub's header, with the area
 cards and page strip above it, in place of the back arrow and page title each
-one used to carry. The one exception is the review screen for a history
-import, which you reach from an import in the list and which keeps its own
-trail back to it.
+one used to carry. That includes the review screen for a history import
+_(2026-12-14)_: you still reach it from an import in the list, and it now
+opens under the same header, with **Shift History Import** marked in the page
+strip and **Review Shift History Import** and the file name above the review.
+Before, it had its own title and trail.
 
 ![A scheduling admin page under the hub's header: the area cards with its area chosen, and the strip naming the open page](./images/03-51-admin-subpage-header.png)
 

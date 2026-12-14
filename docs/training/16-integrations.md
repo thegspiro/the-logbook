@@ -67,7 +67,8 @@ These are the names the Role Management screen shows.
 
 The page shows:
 
-- **Available Integrations** — how many entries the catalog has
+- **Available Integrations** — how many entries the catalog has, leaving out
+  those marked **Coming Soon** _(2026-12-13; before, they were counted too)_
 - **Active** — how many are connected or turned on
 - **Ready to Set Up** — how many you could connect today
 - A card for each integration. A connected one carries a green **Connected**
@@ -103,7 +104,7 @@ search", as if none existed.
 | **Messaging**      | Slack              | Posts new events, shifts and training records to a channel                                       |
 | **Messaging**      | Discord            | The same, to a Discord channel                                                                   |
 | **Messaging**      | Microsoft Teams    | The same, to a Teams channel                                                                     |
-| **CRM**            | Salesforce         | Sends members, training and events to Salesforce; can update contact details                     |
+| **CRM**            | Salesforce         | Sends members, events and training to Salesforce; brings contacts edited there back to members   |
 | **Documents**      | Documenso          | Sends documents for e-signature (an open-source DocuSign alternative)                            |
 | **Scheduling**     | Cal.com            | Shows bookings and moves applicants on after a meeting                                           |
 | **Payments**       | PayPal             | Matches incoming store payments to Department Store orders                                       |
@@ -170,9 +171,10 @@ webhooks, Cal.com and Documenso. Use the service's public web address.
 
 **Keys are needed before it connects** _(2026-10-28)_. PayPal, Documenso,
 Cal.com and Salesforce refuse to connect until their keys are filled in, with a
-message naming what is missing, such as "PayPal needs: `client_id`,
-`client_secret`". Before, they connected with blank keys and showed as connected
-until a test failed. Slack, Discord, Microsoft Teams and the generic webhook
+message naming what is missing by the box's label on the form, such as
+"PayPal needs: Client ID, Client Secret" _(2026-12-13; before, it named
+internal keys such as `client_id`)_. Before 2026-10-28, they connected with
+blank keys and showed as connected until a test failed. Slack, Discord, Microsoft Teams and the generic webhook
 likewise refuse to connect without the address to post to, with "Enter the
 webhook URL for {name}" _(2026-10-16)_.
 
@@ -1094,6 +1096,11 @@ the system the department used before The Logbook: shifts on a unit, on-call
 6. **5. Training** _(2026-11-04)_. See [Importing training](#importing-training)
    below.
 7. **Download log**: one line per row saying what became of it.
+
+An opened import is titled with its file name, with the source system, row
+count, time zone and upload time beneath. The trail above leads back to
+**Integrations** and **Historical Data Import** _(2026-12-14; the **All
+integrations** and **All historical imports** links are gone)_.
 
 _(2026-12-06)_ If the list of imports cannot be loaded, the page says _"The
 imports could not be loaded."_ with **Try again**, instead of "No imports
@@ -2036,7 +2043,9 @@ Full setup detail, including Claude Code and Claude Desktop clients, is on the
 
 On the Integrations page, each card shows only whether it is **Connected**. To
 see how an integration is doing, select **Details** on its card. The health
-page shows:
+page is titled with the integration's name and its category, with its status
+badge on the right; the trail above leads back to **Integrations**
+_(2026-12-14; it replaces the **All integrations** link)_. It shows:
 
 - **Last sync** and **Last success**
 - **Failures in a row**

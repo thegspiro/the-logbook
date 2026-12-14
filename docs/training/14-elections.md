@@ -225,10 +225,12 @@ member sees, look the same on a phone as before.
   in the minutes with the result. See
   [Voter Rules by Member Type](#voter-rules-by-member-type-2026-11-13).
 
-> **What if the hint says ballots are sent separately?** The hint under **Open
-> Automatically at Start Time** says ballot emails are still sent separately.
-> In fact, a scheduled opening does email the ballots. See
-> [Opening an Election](#opening-an-election).
+The hint under **Open Automatically at Start Time** says that voting opens
+without anyone selecting **Open Election**, and that the ballots are emailed
+when it opens. See [Opening an Election](#opening-an-election).
+
+If you pick a **Linked Meeting** after a save was refused for missing dates,
+the dates it fills clear their own error messages.
 
 ### How is the Winner Determined?
 
@@ -317,7 +319,8 @@ An item's own rules replace the election's rules for that item, on the
 roster, the ballot send and the vote check alike.
 
 You can drag items to change their order. Select **Preview Ballot** to see the
-ballot as a voter will.
+ballot as a voter will. An office on the election that no ballot item covers
+is its own race: the preview lists it after the items, as the ballot does.
 
 ![Ballot item configuration with its position and candidate settings](./images/14-04-ballot-configuration.png)
 
@@ -781,6 +784,10 @@ The override is listed by name.
 
 The **Eligibility** section shows who needs one. Each member who will not get a
 ballot is explained row by row, and the panel points you to **Overrides**.
+The **Items** column counts each office that no ballot item covers as a race of
+its own, so a member who may vote only for that office is shown as getting a
+ballot. An election with offices only and no separate ballot items shows a
+dash there instead of a count.
 
 **An override extends a specific voter list.** On an election limited to a
 named list, an override for someone not on it lets them in as if they were.
@@ -1313,18 +1320,24 @@ it on in **Election Settings → Proxy Voting** first.
 2. Select **+ Add Authorization**.
 3. Fill in the **New Proxy Authorization** form:
 
-| Field                               | What to enter                                    |
-| ----------------------------------- | ------------------------------------------------ |
-| **Delegating Member (Absent)**      | The absent member's user ID                      |
-| **Proxy Member (Voting on behalf)** | The user ID of the member who will vote for them |
-| **Type**                            | **Single Election** or **Regular (Ongoing)**     |
-| **Reason**                          | Why, for example medical leave or out of town    |
+| Field                               | What to enter                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| **Delegating Member (Absent)**      | Choose the absent member by name (**Select the absent member…**)          |
+| **Proxy Member (Voting on behalf)** | Choose the member who will vote for them (**Select who votes for them…**) |
+| **Type**                            | **Single Election** or **Regular (Ongoing)**                              |
+| **Reason**                          | Why, for example medical leave or out of town                             |
 
 4. Select **Add Authorization**.
 
-> **What if I do not know a member's user ID?** These two boxes ask for the
-> member's user ID rather than offering a list, and no screen shows user IDs.
-> Ask your administrator to look them up.
+Both lists show the department's active members by name. The member you pick
+in one list is left out of the other. Two members who share a name show their
+email beside it, so you can tell them apart.
+
+> **Screenshot needed** (`14-39-proxy-authorization-form.png`): the **New
+> Proxy Authorization** form open on an election's **Proxy Voting** section,
+> with **Delegating Member (Absent)** and **Proxy Member (Voting on behalf)**
+> as name lists, one member chosen in each, then **Type** and **Reason**
+> (#5151).
 
 Nothing is sent to the proxy holder at this point. When ballots go out, the
 proxy holder is copied on the absent member's ballot email (their own ballot

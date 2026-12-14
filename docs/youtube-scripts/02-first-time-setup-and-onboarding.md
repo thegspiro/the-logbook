@@ -186,9 +186,15 @@ department's date instead of the server's UTC date.]**
 **[CALLOUT: "All times are stored as UTC, displayed in your local timezone"]**
 
 > "**Department Logo** — you can upload your department's logo here. This appears
-> on the login page, the dashboard header, member ID cards, and reports. PNG or
-> SVG format works best. If you don't have one ready, you can always add it
-> later in Organization Settings."
+> on the login page, the dashboard header, member ID cards, and reports. Use a
+> PNG or a JPG. If you don't have one ready, you can always add it later in
+> Organization Settings."
+
+**[PRODUCTION NOTE — 2026-12-14 (#5151). The server takes PNG and JPEG logos
+only. The setup picker used to offer and advertise WebP, which passed the
+screen's check and was then refused; it now reads "PNG or JPG (max 5MB)".
+Organization Settings reads "PNG or JPG. Max 2 MB." Narration corrected; re-shoot
+the picker if the footage shows "PNG, JPG or WebP".]**
 
 > "**Member numbers.** This one is easy to skim past and it's the reason this
 > question sits in step one rather than on a members screen later."
@@ -425,6 +431,11 @@ tier controls on 2026-11-13 for Election Settings' per-member-type rows. The
 ladder's own warning box still says it "decides who votes"; film the stage
 controls, not that box, until the screen's copy is corrected. Re-shoot this
 cue.]**
+
+**[PRODUCTION NOTE — 2026-12-14. The copy is corrected (#5151): setup's ladder
+now says it "decides who may hold office and who is graded for training", and
+Membership Tiers' box is headed "Check this ladder against your bylaws". The
+box can be filmed again.]**
 
 > "This is the one to check against your bylaws, and I'd stop the video and go
 > and get them. Departments that leave the shipped arrangement alone usually
@@ -767,6 +778,12 @@ Password]**
 
 **[SCREEN: Select local storage or appropriate option]**
 
+**[PRODUCTION NOTE — 2026-12-14 (#5151). The **Recommended** badge follows the
+email step. A department that chose Microsoft 365 is now recommended Local
+storage, not OneDrive (which is not connected), and the "so OneDrive is
+recommended" banner is gone; only Gmail gets a banner, for Google Drive. Footage
+filmed with Microsoft 365 chosen is out of date.]**
+
 **[EDITOR NOTE (2026-09-10): the file-storage choice is recorded but not yet
 acted on.** Uploads write to the server's own filesystem whatever is selected
 here — nothing outside the settings screen reads the stored credentials. **Do
@@ -828,6 +845,15 @@ accounts"]**
 > off self-service password resets**, so a member who forgets theirs needs an
 > administrator to do it for them. Pick Local unless you're setting up Google
 > or Microsoft."
+
+**[PRODUCTION NOTE — 2026-12-14. The Authentik beat above is out of date:
+Authentik sign-in now works over OpenID Connect (wiki Security-Authentication →
+OAuth), and the forgot-password refusal applies only once the server can
+actually sign members in through the chosen provider. Since #5151 the card
+reads "Connects to The Logbook over OpenID Connect", and the Google and
+Microsoft cards also name `GOOGLE_REDIRECT_URI` / `AZURE_AD_REDIRECT_URI`,
+without which the provider stays off. Rewrite the Authentik line and drop the
+"not yet usable" callout before release.]**
 
 > "And you can add methods later from Settings without disrupting any existing
 > account."

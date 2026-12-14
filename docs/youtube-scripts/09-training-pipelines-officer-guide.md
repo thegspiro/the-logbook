@@ -335,6 +335,12 @@ on-screen route.]**
 > applied comes back off, and the requirement math fixes itself. If part of it
 > should still count, ask the member to submit it again with corrected hours."
 
+**[PRODUCTION NOTE — 2026-12-14. Narration unchanged, now accurate. Until
+2026-12-13 (#5151) a credit the officer applied to a pipeline requirement while
+approving (feed five, above) survived the void: only the record's own credit
+came off. Voiding now reverses that credit too. If this beat shows the
+requirement dropping back, film it on a build from 2026-12-13 or later.]**
+
 ### WHEN THE PIPELINE CAN'T FINISH A MEMBER (about 0:30)
 
 **[SCREEN: The program's Enrollments tab; an Active enrollment with a "Mark

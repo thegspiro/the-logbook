@@ -1204,7 +1204,7 @@ A: MySQL 8.0 is the supported database. MariaDB is used as a lightweight alterna
 A: Yes, stop container, edit template, change ports, restart.
 
 **Q: How much RAM does it need?**
-A: Minimum 2GB per container, 8GB total system. 16GB recommended.
+A: The stack as a whole needs about 3 GB at minimum (ClamAV alone uses 1.5–3 GB) and 4 GB or more is recommended; the per-container figures are in [Memory Profiles](../wiki/Deployment-Docker.md#memory-profiles). There is no 2 GB-per-container requirement.
 
 **Q: Can I run multiple instances?**
 A: Yes, use different ports and database names for each instance.

@@ -411,6 +411,22 @@ or **Send back to examiner** on a test in which they are the candidate. The
 message reads _"You cannot validate your own skills test"_ (or _void_, or
 _return_). Another officer has to act on it.
 
+Since 2026-12-13 the screens no longer offer what would be refused. On your own
+result, **Officer actions** says **This is your own result. Another training
+officer has to accept, send back or void it: nobody decides their own
+evaluation.**, and shows no **Accept**, **Send back to examiner** or **Void
+result**. In **Skills Test Records** your own row reads **Another officer
+decides this one**, with no validate or void icon and no checkbox for bulk
+**Accept**. **Release** is still offered: releasing your own accepted result is
+allowed.
+
+> **Screenshot needed** (`09-42-own-result-officer-actions.png`): a training
+> officer's own official result, examined by a peer and awaiting validation,
+> opened by that officer: **Officer actions** with the line "This is your own
+> result. Another training officer has to accept, send back or void it: nobody
+> decides their own evaluation." and no Accept, Send back or Void result
+> buttons. Demo data only.
+
 ![Start skill test form with its template and candidate fields](./images/09-06-new-test-form.png)
 
 ### Test Statuses
@@ -868,6 +884,13 @@ before anyone validated it was never a result, so on the candidate's own
 lists and result page it keeps reading **Awaiting validation**, as on the day
 it was submitted _(2026-11-30; before, the list rows showed it as **Voided**)_.
 Tell the candidate yourself if they should test again.
+
+The **Void result** dialog and the help under the button say the same thing
+for a submission nobody has accepted _(2026-12-13)_: "It was never accepted, so
+it stops here and counts toward nothing", and under the reason box that the
+candidate is not shown it, because on their side the test still reads
+**Awaiting validation**. Before, they warned that the member could read the
+reason, which is true only for a result that had been accepted.
 
 ![Officer review queue — completed results awaiting validation, each row with its accept, notify and void controls and a bulk Accept above them](./images/09-11-validation-queue.png)
 
@@ -1483,12 +1506,15 @@ which is usually where you find that a result should not stand.
 | Action     | Use it for                                            | What happens                                                                                                                                                                                                                   |
 | ---------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Delete** | A **practice** run                                    | The record is removed. Done from the candidate's result page, or as **Discard** on the examiner's screen, not from the Records list                                                                                            |
-| **Void**   | A completed **official** result that should not stand | The record is **kept**, with your reason (at least 10 characters) and your name. It drops out of the totals, pass rate and average score, and **any requirement the pass completed is given back**. The member sees the reason |
+| **Void**   | A completed **official** result that should not stand | The record is **kept**, with your reason (at least 10 characters) and your name. It drops out of the totals, pass rate and average score, and **any requirement the pass completed is given back**. The member sees the reason (not for a submission nobody accepted: see below) |
 | **Cancel** | A test **abandoned part-way**, never scored           | Any partial marks are kept and the test is closed out. No reason is required                                                                                                                                                   |
 
 Choosing **Void result** opens a dialog that names the candidate and the test
 and asks for the reason. The confirm button stays greyed out until the reason
-is at least 10 characters, and the member can read what you write.
+is at least 10 characters. For a result that was accepted, the dialog says the
+member can read what you write. For a submission still awaiting validation it
+says the opposite: the member is not shown the reason, and the test still reads
+**Awaiting validation** to them _(2026-12-13)_.
 
 ![The Void test result dialog, saying the record stays in the member's history marked as voided, with an example reason typed in and the amber Void result button enabled](./images/09-28-void-result-dialog.png)
 
