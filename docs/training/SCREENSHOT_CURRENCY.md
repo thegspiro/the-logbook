@@ -1,5 +1,48 @@
 # Screenshot currency
 
+## Queued by the December 12 – 13 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-12--13-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; the ids were allocated in reserved ranges
+per reviewer and checked against `images/`, every guide and this file, and none
+collide.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 01 | A Qualifications card with a **Withdrawn** entry, its "Withdrawn _date_ by _name_: _reason_" line and **Restore** (#5186) | Create `01-97-qualification-withdrawn` |
+| 02 | My Training requirement card reading "Only time as Driver/Operator counts" (#5200) | Create `02-210-requirement-seat-named` |
+| 02 | **Withdraw qualification?** with the optional **Reason** (#5186) | Create `02-211-qualification-withdraw-dialog` |
+| 02 | Waiver queue with a series grouped under one line and **Approve all** (#5192) | Create `02-212-waiver-series-approve-all` |
+| 02 | The queue after **Approve all**, with the "1 request is still waiting…" note (#5192) | Create `02-213-waiver-series-left-waiting` |
+| 04 | An outreach request with the **Email the status link?** dialog (#5193) | Create `04-170-email-status-link-dialog` |
+| 04 | Volunteer staffing card with a **Waiting list** box (#5173) | Create `04-171-volunteer-waiting-list` |
+| 04 | A member's own seat with **Offer to someone…** and the offer list (#5195) | Create `04-172-offer-spot-from-event` |
+| 04 | Event settings → **Outreach Reminders** (#5208) | Create `04-173-outreach-reminders-settings` |
+| 04 | Event header with the **Do not publish photos** badge (#5197) | Create `04-174-no-photo-consent-badge` |
+| 04 | An apparatus night's crew card with **Message crew** open and "Crew last messaged" (#5198) | Create `04-175-apparatus-night-message-crew` |
+| 08 | Template preview with **Appearance:** Dark (#5211) | Create `08-185-email-preview-appearance-dark` |
+| 08 | Footers tab, **Light and dark mode** card (#5214) | Create `08-186-email-appearance-card` |
+| 08 | Audit Log with **Export** and its toast (#5181) | Create `08-187-audit-log-export-button` |
+| 08 | A report with **Google Sheets** and the **Open the sheet** link (#5201) | Create `08-188-report-google-sheets-button` |
+| 12 | Compliance tab bin button and "Delete this compliance task?" (#5179) | Create `12-27-compliance-task-delete` |
+| 12 | Campaign card bin and the remove confirmation (#5179) | Create `12-28-campaign-remove` |
+| 14 | Ranked-choice results with a level final round shown as a tie (#5189) | Create `14-38-ranked-choice-final-round-tie` |
+| 16 | Google Workspace settings with the reports folder field (#5201) | Create `16-37-google-workspace-reports-folder` |
+| 16 | Google Workspace **Test** failing on a My Drive folder (#5201) | Create `16-38-google-workspace-test-folder-failed` |
+| 18 | Order Windows with **Cancel window** on one row and **Delete** on another (#5180) | Create `18-12-window-cancel-delete` |
+| 18 | The "Cancel _name_?" confirmation, **Cancel window** / **Keep window** (#5180) | Create `18-13-window-cancel-confirm` |
+| 08 | `08-64-email-footers-tab`: the appearance card now heads the tab (#5214) | Replace |
+| 12 | `12-07-application-compliance-tab`: rows now carry a bin button (#5179) | Replace |
+| 16 | `16-30-google-workspace-settings`: no reports folder field (#5201) | Replace |
+| 18 | `18-03-order-windows`: an open window with orders now shows **Cancel window** (#5180) | Replace |
+| 08 | `08-58-template-send-test`, `08-67-email-preview-design`: the **Appearance:** switch above the subject (#5211) | Check |
+| 08 | `08-19-audit-log`: **Export** for `audit.export` holders (#5181) | Check |
+| 12 | `12-09-campaign-detail`: a bin beside the pencil (#5179) | Check |
+| 04 | `04-105-event-volunteer-staffing`, `04-102-event-request-page`, `04-109-event-volunteer-signup` (#5195, #5193, #5173) | Check |
+| 02 | Placeholder `02-203`: **Required** now saves with **Save Configuration**; shoot with a held position (#5194) | Check |
+| 01 | Placeholder `01-96`: a training-record entry's bin is now **Withdraw** (#5186) | Check |
+
 ## Queued by the December 11 – 12 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-11--12-2026).
@@ -986,8 +1029,8 @@ of this pass; check them against `images/` before saving.
 | 14    | Certified results and pre-meeting package captures footed "Page N"                                                                                                                                                               | Optional: now "Page X of Y"                                                                                                                                                                                                                            |
 
 **Made wrong by this range:** `04-99`, `01-49`, `01-08`, `02-108`, `02-66`,
-`02-41`. All but `04-99` (still to be renamed) and `01-49` (still failing) were
-re-shot on 2026-11-21.
+`02-41`. All but `04-99` and `01-49` were re-shot on 2026-11-21. `04-99` was
+renamed `04-102-event-request-page` on 2026-11-23; `01-49` is still failing.
 
 ## Queued by the November 19 – 20 documentation pass
 

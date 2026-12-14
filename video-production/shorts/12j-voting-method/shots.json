@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12j",
+  "title": "Choosing a Voting Method",
+  "callout": "Two candidates: plurality. Three or more: ranked. Bylaws: two thirds.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "plurality",
+      "say": "Pick the winning rule for the race, not out of habit. Most votes wins: one mark each, and the top count wins, even without a majority.",
+      "caption": "Most votes wins"
+    },
+    {
+      "id": "majority",
+      "say": "Majority required: the winner needs more than half. If nobody gets there, a runoff decides it.",
+      "caption": "More than half"
+    },
+    {
+      "id": "ranked",
+      "say": "Ranked choice: voters rank the candidates, and last place drops out until someone has a majority. Three or more candidates, and usually no runoff night.",
+      "caption": "Ranked choice"
+    },
+    {
+      "id": "approval",
+      "say": "Approval: a yes or no on each candidate, and the most approvals wins. Good when any of them would do.",
+      "caption": "Approval"
+    },
+    {
+      "id": "supermajority",
+      "say": "Supermajority: one choice each, but the winner needs two thirds. That's the rule for amending your bylaws.",
+      "caption": "Two thirds"
+    }
+  ]
+}

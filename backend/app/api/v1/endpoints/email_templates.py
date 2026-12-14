@@ -825,10 +825,11 @@ async def update_email_template(
     )
     protected = is_always_sent(existing.template_type)
     if protected:
-        # settings.manage is held by the Secretary. Rewriting the welcome or
-        # reset email reaches every new member's temporary password and every
-        # reset token, which is a takeover path settings.manage was never
-        # meant to carry.
+        # settings.manage is routinely delegated (a chief may add it to the
+        # Secretary position so the secretary can edit templates). Rewriting
+        # the welcome or reset email reaches every new member's temporary
+        # password and every reset token, which is a takeover path
+        # settings.manage was never meant to carry.
         if not user_has_permission(current_user, "*"):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

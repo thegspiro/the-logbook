@@ -1271,6 +1271,7 @@ no meeting, and prints the time zone. An edited template keeps its own text.
 
 ## Related Documentation
 
+- [Calculations Reference](https://github.com/thegspiro/the-logbook/blob/main/docs/CALCULATIONS.md#elections) — turnout, candidate percentages, victory conditions, ties, ranked choice and runoffs, with their formulas and exceptions
 - [Prospective Members](https://github.com/thegspiro/the-logbook/blob/main/docs/PROSPECTIVE_MEMBERS_MODULE.md)
 - [Role System](Role-System)
 - `docs/module-audit/elections.md` — module security audit

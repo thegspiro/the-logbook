@@ -1,0 +1,68 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — CHAPTER 7",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Chapter 7",
+  "title": "Suggestion Boxes",
+  "callout": "Setting up a box is not reading it",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "boxes",
+      "section": "Who sets them up",
+      "say": "Suggestion boxes are under Administration, in Forms and Comms. A department can run as many as it likes, and each one has its own reviewers and its own rule about anonymity."
+    },
+    {
+      "id": "permission",
+      "say": "Setting them up takes the permission to manage suggestion boxes. Out of the box, that's the chiefs, the President and the Communications Officer, not the Secretary. Your chief can add it to your position, or set the boxes up and name you as a reviewer, as here."
+    },
+    {
+      "id": "new",
+      "section": "Creating a box",
+      "say": "Press New box. Give it a name, and a description members will actually read. Say what the box is for and who reads it."
+    },
+    {
+      "id": "anonymity",
+      "say": "Anonymity has three settings. Submitter chooses lets the member decide each time. Always anonymous never records a name, which suits a concerns box. Always named puts a name on every submission."
+    },
+    {
+      "id": "follow-up",
+      "say": "Allow follow-up turns on a reply thread, and lets the member see what happened to their idea. Leave it off and the box is one way."
+    },
+    {
+      "id": "reviewers",
+      "say": "Then the reviewers, positions or members. Only they can read the box. Managing boxes lets you read nothing, which is how a complaints box stays closed to the people it may be about. Pick a position where you can, so whoever holds that seat reviews the box."
+    },
+    {
+      "id": "save",
+      "say": "Save the box, and it joins the list. One box was there from day one: Compliance, switched on, and reviewed by the Compliance Officer position."
+    },
+    {
+      "id": "compliance",
+      "say": "Until somebody holds that position, a report filed there waits, unread. So appoint your Compliance Officer, or untick Accepting submissions until you have one."
+    },
+    {
+      "id": "review",
+      "section": "Reviewing",
+      "say": "Reviewers work from Suggestions in the sidebar. The Review tab counts what's open. When something new arrives, the email carries only a link, never the content."
+    },
+    {
+      "id": "disposition",
+      "say": "This one came in anonymously, so no name was stored, and only the day it arrived. Set its disposition, from New through Under review, Accepted, Implemented, Declined or Duplicate. Add an internal note, which the submitter never sees, and save."
+    },
+    {
+      "id": "reply",
+      "say": "In a follow-up box, answer in the thread. An anonymous member reads it with their follow-up key, and stays anonymous."
+    },
+    {
+      "id": "forward",
+      "section": "Forwarding",
+      "say": "If the right person to answer isn't a reviewer, Forward sends this one suggestion to a member or a position. They can read it, set its status and reply, but see nothing else in the box and can't pass it on. You can withdraw it later."
+    }
+  ]
+}

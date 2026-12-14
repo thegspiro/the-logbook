@@ -590,6 +590,14 @@ the browser console for CSP, not the server log."]**
 > "This is your paper trail for compliance. If anyone asks 'who accessed this
 > record' or 'when was this permission changed,' the audit log has the answer."
 
+**[PRODUCTION NOTE — 2026-12-13. Since #5181 an officer holding Export audit
+logs sees **Export** beside **Refresh** on the Audit Log; it confirms it's you,
+then saves the whole sealed log as a JSON file for offline verification
+(severity and category filters apply, the search box does not). Optional beat:
+"Need to hand the log to an auditor? Export saves every entry with its
+tamper-check values, so they can verify nothing was changed." Since #5176,
+downloads of applicant documents and training attachments are logged too.]**
+
 **[TRANSITION: Module deep dive]**
 
 ---
@@ -728,7 +736,7 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 
 **[SCREEN: Show the integrations dashboard with available/connected services]**
 
-**[SCREEN: Try to connect PayPal with the key fields empty — the message "PayPal needs: client_id, client_secret"]**
+**[SCREEN: Try to connect PayPal with the key fields empty — the message "PayPal needs: Client ID, Client Secret"]**
 
 > "One change to know when you connect things. **PayPal, Documenso, Cal.com and
 > Salesforce** now ask for their keys first. Leave them blank and it refuses,

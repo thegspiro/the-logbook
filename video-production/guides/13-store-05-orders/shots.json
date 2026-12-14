@@ -1,0 +1,138 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/13-department-store.md — CHAPTER 6",
+  "series": "The Department Store",
+  "chapter": "Chapter 6",
+  "title": "Working the Orders",
+  "callout": "Paid but not ordered. Ready but not paid. Both normal.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Two statuses",
+      "say": "Every order here carries two badges, and they move on their own. One says where the item is. The other says where the money is."
+    },
+    {
+      "id": "two",
+      "say": "Sam has paid for a shirt you haven't ordered from the vendor yet. That's normal."
+    },
+    {
+      "id": "apart",
+      "say": "Riley's hoodie is on the shelf, ready for pickup, and still unpaid. Also normal. Both happen all the time, which is why they're kept apart."
+    },
+    {
+      "id": "rule",
+      "section": "Unpaid orders",
+      "say": "So what happens to somebody who orders and doesn't pay? Departments really do disagree, so you choose, in store settings."
+    },
+    {
+      "id": "none",
+      "say": "No payment gate. Their item is ordered, they can collect it, and you chase the money separately."
+    },
+    {
+      "id": "pickup",
+      "say": "Payment before pickup. The item is ordered like everyone else's, but it stays on your shelf until they pay."
+    },
+    {
+      "id": "vendor",
+      "say": "Payment before the vendor order. They're held out entirely. No payment, no item, and the order can't be marked as sent to the vendor."
+    },
+    {
+      "id": "compare",
+      "say": "Each card spells out what happens to the vendor order, what happens at pickup, and which kind of department it suits, because you pick this before there's anything to try it on."
+    },
+    {
+      "id": "anytime",
+      "say": "And it isn't a one way door. Change it whenever your practice changes. It governs what happens next, and never undoes a step already taken."
+    },
+    {
+      "id": "paidby",
+      "section": "How they actually paid",
+      "say": "Casey picked Venmo at checkout, then handed you cash at drill. The paid by box is where you say so."
+    },
+    {
+      "id": "treasurer",
+      "say": "Leave it on Venmo and your treasurer comes up one payment short on the Venmo statement, with nothing to go on. A few seconds here saves an evening later."
+    },
+    {
+      "id": "filter",
+      "say": "That's what makes the method filter worth having. Each app pays out on its own, so when you're reading a Zelle statement, you want the Zelle orders and nothing else."
+    },
+    {
+      "id": "markpaid",
+      "section": "Recording money",
+      "say": "Mark paid is the one you'll use most. It reads the balance off the order, so there's no amount to mistype."
+    },
+    {
+      "id": "balance",
+      "say": "Morgan paid part of this one already and owes the rest."
+    },
+    {
+      "id": "partial",
+      "say": "Record payment takes a specific amount, for the partial payments. Type more than the balance, though,"
+    },
+    {
+      "id": "refused",
+      "say": "and it's turned down, with what's actually owed. If somebody sent too much, record what they owed and give back the rest."
+    },
+    {
+      "id": "owed",
+      "say": "Record the balance and the order is paid in full."
+    },
+    {
+      "id": "waive",
+      "say": "Waive payment clears a balance with no money at all, for a replacement or a gift. It's kept as a waiver, not a payment, so your totals still tell the truth."
+    },
+    {
+      "id": "refund",
+      "section": "Refunds",
+      "say": "Taylor bought two hoodies and brought one back. A refund takes the amount, and a reason the member will see."
+    },
+    {
+      "id": "asks",
+      "say": "And it asks before it records anything."
+    },
+    {
+      "id": "wayin",
+      "say": "Send the money itself back the way it came in. The app only keeps the record."
+    },
+    {
+      "id": "reported",
+      "section": "Not received",
+      "say": "Alex reported a Cash App payment, but nothing has arrived in the department account."
+    },
+    {
+      "id": "notreceived",
+      "say": "Not received sends it back to owing. The member is emailed that it couldn't be verified,"
+    },
+    {
+      "id": "owing",
+      "say": "and the reminders start again, with the option to pay another way."
+    },
+    {
+      "id": "bulk",
+      "section": "In bulk",
+      "say": "For a batch, tick the orders and mark them all paid together."
+    },
+    {
+      "id": "bulkpaid",
+      "say": "Everyone in the batch gets their receipt."
+    },
+    {
+      "id": "ready",
+      "say": "When the shipment lands, select the orders and set them ready for pickup. One click, and everybody gets an email, not forty clicks and a group text."
+    },
+    {
+      "id": "outro",
+      "say": "Next, letting PayPal match the payments for you."
+    }
+  ]
+}

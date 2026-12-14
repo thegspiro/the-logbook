@@ -49,6 +49,16 @@ describe('AnonymizeMemberModal', () => {
     expect(screen.getByText('Training, attendance and hours')).toBeInTheDocument();
   });
 
+  it('names the placeholder the way the profile will show it', () => {
+    renderModal();
+
+    // member_anonymization_service sets "Former" / "Member-<8 characters>",
+    // so the record does not read plain "Former Member" anywhere it is listed.
+    expect(
+      screen.getByText('These stay linked to a placeholder named “Former Member” followed by a short code.')
+    ).toBeInTheDocument();
+  });
+
   it('names both kinds of uploaded training file it removes', () => {
     renderModal();
 

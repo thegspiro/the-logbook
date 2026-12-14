@@ -262,10 +262,15 @@ export const defaultsForKind = (settings: ElectionSettings, kind: MeetingKind): 
 export const ITEM_RULES_SAME = 'same';
 export const ITEM_RULES_CUSTOM = 'custom';
 
-/** What a ballot item follows: the election, one kind's defaults, or its own rules. */
+/**
+ * What a ballot item follows: the election, one kind's defaults, or its own
+ * rules. A kind is read before the rules because choosing one sends no rules:
+ * the server copies that kind's defaults (`_settle_ballot_item_rules`), and
+ * until the ballot is read again the item carries only the kind.
+ */
 export const itemRulesChoice = (item: BallotItem): string => {
-  if (!item.eligibility_rules) return ITEM_RULES_SAME;
   if (item.eligibility_kind && !item.eligibility_override_reason) return item.eligibility_kind;
+  if (!item.eligibility_rules) return ITEM_RULES_SAME;
   return ITEM_RULES_CUSTOM;
 };
 

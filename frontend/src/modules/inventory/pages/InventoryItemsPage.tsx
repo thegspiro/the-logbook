@@ -1754,6 +1754,16 @@ const InventoryItemsPage: React.FC = () => {
         onClick: () => setMemberPickerOpen(true),
         color: 'bg-blue-600',
       });
+    // The header's Receive Stock is hidden under sm, so without this a
+    // quartermaster checking a delivery in on a phone had no way to log it.
+    if (canManage)
+      a.push({
+        id: 'receive',
+        label: 'Receive Stock',
+        icon: <PackagePlus className="h-5 w-5" />,
+        onClick: () => setReceiveOpen(true),
+        color: 'bg-amber-700',
+      });
     return a;
   }, [canManage]);
 

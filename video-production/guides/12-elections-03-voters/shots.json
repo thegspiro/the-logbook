@@ -1,0 +1,118 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTERS 6–7",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapters 6–7",
+  "title": "Who Can Vote, Test Ballots and Opening the Election",
+  "callout": "Check the roster, override with a reason, test it yourself, then open and send.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Who can vote",
+      "say": "It's the night of the annual meeting, and the ballot from the last part is ready. Members are checked in on the Attendance tab as they arrive. Before voting opens, check who will receive a ballot."
+    },
+    {
+      "id": "rules",
+      "say": "The Eligibility tab starts with this election's voter rules, one set per member type, copied from Election Settings for its kind of vote, the annual meeting. Regular members need three of the last six meetings, and probationary members wait twelve months after joining."
+    },
+    {
+      "id": "layers",
+      "say": "Honorary members may not vote, and an administrative member must also pass the rules for their status. These rules can change until voting opens. A member gets an item only by passing the rules for their type, the voter types the item allows, and its attendance requirement."
+    },
+    {
+      "id": "roster",
+      "section": "The eligibility roster",
+      "say": "Below is the Voter Eligibility Roster: every active member, and whether they will receive a ballot. Seven of eleven will. Four will not, and there are no overrides and no votes yet."
+    },
+    {
+      "id": "colors",
+      "say": "Green means a ballot, red means none, blue marks an override, and grey means the member has already voted. Present marks a check-in, Items counts the ballot items each member gets, and Reason says why a member gets nothing."
+    },
+    {
+      "id": "partial",
+      "say": "Riley is an administrative member. He gets the two officer races, but not the purchase or the bylaw amendment, which are for regular and life members. Open a member to see every item and the reason for each one."
+    },
+    {
+      "id": "ineligible",
+      "say": "Filter to Ineligible. Jordan is honorary, and honorary members may not vote. Casey is still in her probationary wait. Sam attended one of the last six meetings, and Avery is not checked in yet. Check him in before you open the vote: a check-in after opening does not add a voter."
+    },
+    {
+      "id": "search",
+      "say": "Search finds a member by name, email or type. Sam went to two meetings that were never entered, so the attendance rule turns him away on every item."
+    },
+    {
+      "id": "profile",
+      "section": "Waiting periods",
+      "say": "Casey joined after six years as a regular member in another department. On her profile, the Voting eligibility card shows her member type, when she became it, and where she stands at each kind of meeting."
+    },
+    {
+      "id": "waive",
+      "say": "Count the wait from corrects the date the wait starts, and Waive the waiting period lifts it for her alone. Either one needs a reason, and it applies to every election that has not opened. A waiver never lifts a type that may not vote, or an attendance rule."
+    },
+    {
+      "id": "override-form",
+      "section": "Voter overrides",
+      "say": "For one election, use a voter override. On the Overrides tab, press Add Override, choose the member, and give a reason of at least ten characters. Add Override stays greyed out until both are there."
+    },
+    {
+      "id": "override-added",
+      "say": "An override lets Sam vote on every item, past the rules, the item voter types and attendance. It's kept with the reason, your name and the time, and the audit log records it."
+    },
+    {
+      "id": "remove",
+      "say": "Remove asks you to confirm and needs no reason, and removing is logged too. No override lets anyone vote twice."
+    },
+    {
+      "id": "roster-after",
+      "say": "Back on the roster, Sam is marked Override, and Casey now gets the two officer races. Nine of eleven members will receive a ballot."
+    },
+    {
+      "id": "test-ballot",
+      "section": "Test ballot",
+      "say": "Before voting opens, send yourself a test ballot. In Election Settings, under Test Ballot, choose a draft election and press Send Test Ballot. You must be eligible for something on it yourself."
+    },
+    {
+      "id": "test-explained",
+      "say": "It's a real ballot email, with the word test at the start of the subject. Votes cast with it are marked as tests, left out of every result, count and roster, and they never use up your real vote."
+    },
+    {
+      "id": "preview",
+      "section": "Opening the election",
+      "say": "On the Overview, Preview Ballot shows the ballot items as voters see them, with their choices and an abstain option. It's the same for everyone, not one member's ballot."
+    },
+    {
+      "id": "open-confirm",
+      "say": "Open Election asks first. Opening moves the seven o'clock start to now, freezes the voter roll, and locks the ballot. It sends no email."
+    },
+    {
+      "id": "opened",
+      "say": "The server opens only a draft with an accepted candidate or a ballot item, and whose end time hasn't passed. From now on, only a voter override adds a member to the roll."
+    },
+    {
+      "id": "send-modal",
+      "section": "Sending ballots",
+      "say": "Send Ballot Emails sends to every active member and skips anyone who isn't eligible. The subject defaults to Vote Now and the election's title. You can add a message, and a summary of who was sent a ballot is emailed to you."
+    },
+    {
+      "id": "sent",
+      "say": "Each voter gets a link of their own, good until voting closes, or thirty days at most. Nine ballots went out. Jordan and Avery were skipped, each with the reason, and an override is how to let one of them vote."
+    },
+    {
+      "id": "links",
+      "say": "Ballot links use the installation's public address, shown in Settings, under Email, on the Email link address card. Sending again issues new links."
+    },
+    {
+      "id": "outro",
+      "say": "The roll is frozen and the ballots are out. Next in this guide: the voting experience."
+    }
+  ]
+}

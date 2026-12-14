@@ -1,0 +1,95 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/02-first-time-setup-and-onboarding.md — CHAPTERS 9–11",
+  "series": "First-Time Setup",
+  "chapter": "Chapters 9–11",
+  "title": "Sign-In, Layout and Finishing Setup",
+  "callout": "How members sign in, where the menu goes, and what comes next.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "signin",
+      "section": "Sign-in method",
+      "say": "Step eleven of setup is the Sign-In Method: how your members sign in. There are four choices. Local Passwords is already selected, and marked recommended, because Oakville sends its email through its own mail server rather than Gmail or Microsoft 365."
+    },
+    {
+      "id": "local",
+      "say": "Local Passwords keeps sign-in inside The Logbook. Passwords are hashed with Argon2id and never stored as plain text, the password rules are enforced, and there's no outside service to set up. Administrators manage the accounts themselves.",
+      "speak": "Local Passwords keeps sign-in inside The Logbook. Passwords are hashed with Argon two I D and never stored as plain text, the password rules are enforced, and there's no outside service to set up. Administrators manage the accounts themselves."
+    },
+    {
+      "id": "providers",
+      "say": "Google and Microsoft Entra ID let members sign in with the work accounts they already have. Each needs a sign-in client registered with Google or Microsoft, with its settings, including the callback address, in the server's .env file. Until those are in place, members keep signing in with passwords.",
+      "speak": "Google and Microsoft Entra I.D. let members sign in with the work accounts they already have. Each needs a sign-in client registered with Google or Microsoft, with its settings, including the callback address, in the server's dot env file. Until those are in place, members keep signing in with passwords."
+    },
+    {
+      "id": "authentik",
+      "say": "Authentik is a sign-in server you host yourself: deploy it, create a provider for The Logbook, and put its settings on this server. None of the three creates accounts. The verified email that comes back has to match a member already in The Logbook."
+    },
+    {
+      "id": "save-signin",
+      "say": "Once a provider is working, Forgot password sends members to that provider instead. Oakville keeps Local Passwords. Select Continue. The method can be changed later, under Settings, Authentication. Set up the new provider first, because switching changes how every member signs in."
+    },
+    {
+      "id": "layout",
+      "section": "Navigation layout",
+      "say": "Step twelve is the last one: Choose Your Navigation Style. Where should the main menu go? Top Navigation puts it across the top of the page, and it starts selected. Left Sidebar runs it down the left side."
+    },
+    {
+      "id": "everyone",
+      "say": "This choice is for the whole department, not just your browser. Every member sees the menu where you put it. On a narrower screen, the top bar keeps the groups that fit, and puts the rest under More."
+    },
+    {
+      "id": "finish",
+      "say": "Oakville picks Left Sidebar. It can be changed later under Settings, General, Profile. Select Finish setup. It saves the layout, then finishes setup: the choices from every step become the department's settings, and each IT contact without an account gets one.",
+      "speak": "Oakville picks Left Sidebar. It can be changed later under Settings, General, Profile. Select Finish setup. It saves the layout, then finishes setup: the choices from every step become the department's settings, and each I.T. contact without an account gets one."
+    },
+    {
+      "id": "complete",
+      "section": "Setup complete",
+      "say": "Oakville Fire Department is set up, and your administrator account is active. What you configured sums it up: ten modules, thirty-six positions, sign-in with a username and password, email through SMTP, local file storage, and two IT contacts.",
+      "speak": "Oakville Fire Department is set up, and your administrator account is active. What you configured sums it up: ten modules, thirty-six positions, sign-in with a username and password, email through S M T P, local file storage, and two I.T. contacts."
+    },
+    {
+      "id": "whats-left",
+      "say": "Below that is What's left: the department's real data still to add, read from the Department Setup checklist. Each item opens the page it needs. Select Go to Department Setup to see the whole list."
+    },
+    {
+      "id": "checklist",
+      "say": "Department Setup ticks off each step from the records themselves. Four of fifteen are done: roles, stations and apparatus came from the wizard. Add Department Members counts as done too, because Marcus's new account makes two members. Your roster still has to be added."
+    },
+    {
+      "id": "first-steps",
+      "say": "So start with the roster. Under Members, add people one at a time, or import them from a file. Then Get Members Signed In: being on the roster doesn't give anyone access until they sign in. Then upload your policies, and schedule the first drill or meeting."
+    },
+    {
+      "id": "reviewed",
+      "say": "Two steps have nothing to count, so you confirm them yourself. Once you've looked over the organization settings, select Mark as reviewed, and that step is ticked. Five of fifteen."
+    },
+    {
+      "id": "mfa",
+      "say": "Enable Multi-Factor Authentication is on the list for a reason: your account holds every permission. Open My Account, then the Security tab, and add a passkey or an authenticator app."
+    },
+    {
+      "id": "modules-config",
+      "say": "Module Configuration covers the modules you turned on: shift templates, training courses and requirements, inventory categories, and forms. These are optional, but each module works better with them."
+    },
+    {
+      "id": "dashboard",
+      "say": "Then the dashboard, with the menu down the left side, as chosen. A new department's dashboard is mostly empty: no shifts, events or training yet. The prompt at the top opens a fifteen-minute walkthrough in the Learning Center."
+    },
+    {
+      "id": "outro",
+      "say": "Department Setup stays in the menu, under Administration. That's setup finished. The rest of this series has a guide for each role: the IT manager, the fire chief, the training officer, the secretary, and members. Start with the one that matches yours.",
+      "speak": "Department Setup stays in the menu, under Administration. That's setup finished. The rest of this series has a guide for each role: the I.T. manager, the fire chief, the training officer, the secretary, and members. Start with the one that matches yours."
+    }
+  ]
+}

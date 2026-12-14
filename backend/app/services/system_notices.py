@@ -7,7 +7,7 @@ does, which is what keeps a deliberate opt-out from becoming a forgotten one.
 """
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from cryptography import x509
@@ -20,6 +20,8 @@ from app.services import upload_encryption
 MALWARE_SCANNING_DISABLED = "malware_scanning_disabled"
 FILES_NOT_ENCRYPTED = "files_not_encrypted"
 BACKUPS_NOT_ENCRYPTED = "backups_not_encrypted"
+BACKUP_FAILED = "backup_failed"
+BACKUP_OVERDUE = "backup_overdue"
 TLS_CERTIFICATES_EXPIRING = "tls_certificates_expiring"
 # Needs the database, so the endpoint adds it (see endpoints/system_notices.py).
 KEY_CUSTODY_UNCONFIRMED = "encryption_key_custody_unconfirmed"
@@ -30,27 +32,62 @@ KEY_CUSTODY_UNCONFIRMED = "encryption_key_custody_unconfirmed"
 BACKUP_STATUS_PATH = Path("/backups/.backup_status")
 
 
-def backups_are_unencrypted() -> bool:
-    """True when the last backup run says its archive was written as plaintext.
+def _backup_status() -> dict | None:
+    """The last backup run as the sidecar recorded it, or None.
 
     No status file means no backup job reports here (backups handled outside
-    the sidecar, or none yet), which this cannot judge, so it is not a notice.
+    the sidecar, or none yet), which this cannot judge, so it raises nothing.
     An unreadable file is logged and treated the same way: a notice that cannot
     be trusted would only teach administrators to ignore the banner.
     """
     try:
         raw = BACKUP_STATUS_PATH.read_text(encoding="utf-8")
     except FileNotFoundError:
-        return False
+        return None
     except OSError as exc:
         logger.warning("Cannot read the backup status file: {}", exc)
-        return False
+        return None
     try:
         status = json.loads(raw)
     except ValueError:
         logger.warning("The backup status file is not valid JSON")
+        return None
+    return status if isinstance(status, dict) else None
+
+
+def backups_are_unencrypted() -> bool:
+    """True when the last backup run says its archive was written as plaintext."""
+    status = _backup_status()
+    return status is not None and status.get("encrypted") is False
+
+
+def last_backup_failed() -> bool:
+    """True when the last backup run recorded a failure."""
+    status = _backup_status()
+    return status is not None and status.get("ok") is False
+
+
+#: Backups run nightly, so two days without a run means at least one was
+#: missed outright, while a single late run does not raise an alarm.
+BACKUP_OVERDUE_AFTER = timedelta(hours=48)
+
+
+def backup_is_overdue() -> bool:
+    """True when the last recorded run is older than ``BACKUP_OVERDUE_AFTER``.
+
+    A missing or malformed time cannot be judged, so it raises nothing.
+    """
+    status = _backup_status()
+    last_run = status.get("last_run") if status else None
+    if not isinstance(last_run, str):
         return False
-    return isinstance(status, dict) and status.get("encrypted") is False
+    try:
+        ran_at = datetime.strptime(last_run, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=timezone.utc
+        )
+    except ValueError:
+        return False
+    return datetime.now(timezone.utc) - ran_at > BACKUP_OVERDUE_AFTER
 
 
 #: The backend's mount from scripts/tls-setup.sh: its own CA and client
@@ -138,6 +175,37 @@ def current_notices() -> list[SystemNotice]:
                     "key it prints somewhere other than the server (see "
                     "docs/BACKUP.md). Backups encrypt from the next run, and "
                     "existing ones are converted."
+                ),
+            )
+        )
+    if last_backup_failed():
+        notices.append(
+            SystemNotice(
+                key=BACKUP_FAILED,
+                severity="critical",
+                title="The last backup failed",
+                detail=(
+                    "The nightly backup did not finish, or its restore drill "
+                    "could not load it back, so the newest copy of the "
+                    "department's records may not be usable. Ask "
+                    "whoever runs the server to read docker compose logs backup "
+                    "and fix the cause (see docs/BACKUP.md). This clears after "
+                    "the next successful run."
+                ),
+            )
+        )
+    if backup_is_overdue():
+        notices.append(
+            SystemNotice(
+                key=BACKUP_OVERDUE,
+                severity="critical",
+                title="No backup has run for two days",
+                detail=(
+                    "The nightly backup has not recorded a run in over 48 "
+                    "hours, so the backup service may have stopped. Ask "
+                    "whoever runs the server to check that it is running "
+                    "(docker compose ps backup) and read its log (see "
+                    "docs/BACKUP.md)."
                 ),
             )
         )

@@ -1,0 +1,42 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — CHAPTER 4",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 4",
+  "title": "Batch Review of Shift Reports",
+  "callout": "Up to 100 reports at a time",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "pile",
+      "say": "When you have a pile of pending reports, say after a busy weekend, review them together. Scheduling, Shift Reports, then the Review Queue."
+    },
+    {
+      "id": "summary",
+      "say": "The top card counts what's waiting, how long the oldest has waited, and who wrote them."
+    },
+    {
+      "id": "pick",
+      "section": "Flagging",
+      "say": "Tick the reports you want. Two of these need a word with the officer who wrote them."
+    },
+    {
+      "id": "flag",
+      "say": "To flag reports for follow-up, add a comment saying why. Flagging won't go without one. Then Flag Selected."
+    },
+    {
+      "id": "all",
+      "section": "Approving",
+      "say": "The rest are fine. Select all, then Approve Selected. Up to a hundred at a time."
+    },
+    {
+      "id": "flagged",
+      "say": "Flagged reports wait in their own tab, with your comment on them, for when you come back to them."
+    }
+  ]
+}

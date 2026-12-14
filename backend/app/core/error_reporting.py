@@ -292,6 +292,11 @@ async def persist_task_error_log(
     when a row was written; never raises, for the same reason as
     :func:`persist_error_log`.
     """
+    # The task loops log only the exception's message, and production leaves
+    # the traceback off the entry below, so this is the one place it is kept.
+    logger.opt(exception=exc).error(
+        "Scheduled task {!r} failed for organization {}", task_name, organization_id
+    )
     if not organization_id:
         return False
 
@@ -299,6 +304,15 @@ async def persist_task_error_log(
     traceback_text = format_traceback(exc)
     if traceback_text:
         context["traceback"] = traceback_text
+        traceback_step = (
+            "If it keeps failing, the traceback in this entry's context names "
+            "the cause."
+        )
+    else:
+        traceback_step = (
+            "If it keeps failing, the server log has the traceback, under "
+            "this task's name and the time of this entry."
+        )
     if extra_context:
         context.update(extra_context)
 
@@ -319,8 +333,7 @@ async def persist_task_error_log(
                     troubleshooting_steps=[
                         "The task runs again on its next schedule; check whether "
                         "the next run succeeds.",
-                        "If it keeps failing, the traceback in this entry's "
-                        "context names the cause.",
+                        traceback_step,
                     ],
                     context=context,
                     user_id=None,

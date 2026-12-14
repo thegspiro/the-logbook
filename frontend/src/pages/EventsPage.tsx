@@ -43,7 +43,8 @@ import { useAuthStore } from '../stores/authStore';
 import { useTimezone } from '../hooks/useTimezone';
 import { useDeclineWithWaiver } from '../hooks/useDeclineWithWaiver';
 import { addCalendarDays, formatShortDateTime, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
-import { getErrorMessage } from '../utils/errorHandling';
+import { getErrorMessage, getPhaseGateWarning } from '../utils/errorHandling';
+import { useConfirm } from '../contexts/ConfirmContext';
 import { errorTracker } from '../services/errorTracking';
 import { buildCsv, downloadCsv } from '../utils/csv';
 import { SkeletonCardGrid, EmptyState, Pagination } from '../components/ux';
@@ -291,6 +292,7 @@ export const EventsPage: React.FC = () => {
   // which, draft_visibility.py).
   const seesDrafts = canManage || checkPermission('training.manage');
   const tz = useTimezone();
+  const { confirm } = useConfirm();
 
   // Fetch event templates on mount for quick-create dropdown
   useEffect(() => {
@@ -454,7 +456,24 @@ export const EventsPage: React.FC = () => {
         // left out, and an explicit 0 released a member's guests' seats to
         // the waitlist when they tapped Going again.
         const rsvpData: RSVPCreate = { status };
-        const saved = await eventService.createOrUpdateRSVP(eventId, rsvpData);
+        let saved;
+        try {
+          saved = await eventService.createOrUpdateRSVP(eventId, rsvpData);
+        } catch (err: unknown) {
+          // The same soft training-phase gate the RSVP form confirms; without
+          // this, a quick Going on a later-phase session read as a failure.
+          const warning = getPhaseGateWarning(err);
+          if (!warning) throw err;
+          const agreed = await confirm({
+            title: 'RSVP anyway?',
+            message: warning,
+            confirmLabel: 'RSVP',
+            cancelLabel: 'Not now',
+            variant: 'warning',
+          });
+          if (!agreed) return;
+          saved = await eventService.createOrUpdateRSVP(eventId, rsvpData, true);
+        }
         // The server's status, not the requested one. Asking to go to a full
         // event returns `waitlisted`, and echoing the request back would show
         // the member a confident "Going" for a seat they did not get.
@@ -483,7 +502,7 @@ export const EventsPage: React.FC = () => {
         setRsvpLoading((prev) => ({ ...prev, [eventId]: false }));
       }
     },
-    [fetchEvents, events, pastMandatoryEvents, startDeclineWithWaiver]
+    [fetchEvents, events, pastMandatoryEvents, startDeclineWithWaiver, confirm]
   );
 
   const handleStartChangeRsvp = useCallback((eventId: string) => {

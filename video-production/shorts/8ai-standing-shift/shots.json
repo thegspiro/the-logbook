@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AI",
+  "title": "Every Tuesday Night, Once",
+  "callout": "A standing shift claims the same seat on a schedule.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "If you always take Tuesday nights, stop signing up for them one at a time.",
+      "caption": "Every Tuesday night"
+    },
+    {
+      "id": "standing",
+      "say": "Make it a standing shift, and pick how far out it runs.",
+      "caption": "Make it a standing shift"
+    },
+    {
+      "id": "fortnight",
+      "say": "Every other week counts from the shift you started from, not from today.",
+      "caption": "Counts from this shift"
+    },
+    {
+      "id": "save",
+      "say": "Save it, and you're on the Tuesdays already scheduled. Later ones are claimed as soon as they're scheduled.",
+      "caption": "Now, and once scheduled"
+    },
+    {
+      "id": "give-up",
+      "say": "Something comes up? Give up that one Tuesday, and leave this box unticked.",
+      "caption": "Give up one date"
+    },
+    {
+      "id": "kept",
+      "say": "The rest of the series is still yours.",
+      "caption": "The rest stays yours"
+    }
+  ]
+}

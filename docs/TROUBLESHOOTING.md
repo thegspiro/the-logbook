@@ -1014,12 +1014,15 @@ docker-compose restart backend
 **Port Conflicts**:
 
 ```bash
-# Check if port 3001 is in use
-lsof -i :3001
+# Check whether something else holds a port The Logbook publishes:
+# 3000 (FRONTEND_PORT), 3002 (PUBLIC_SITE_PORT), and 3001 (BACKEND_PORT)
+# only when docker-compose.prod.yml is not in use
+lsof -i :3000
 
 # If another process is using it:
 # Option 1: Stop the other process
-# Option 2: Change port in docker-compose.yml
+# Option 2: Set FRONTEND_PORT, PUBLIC_SITE_PORT or BACKEND_PORT in .env,
+#           then run: docker compose up -d
 ```
 
 **CORS Errors**:
@@ -3819,7 +3822,7 @@ The Public Outreach Request Pipeline allows community members to submit event re
 
 2. **Incorrect URL**
    - The status link must include the full token — partial tokens won't match
-   - Use the "Copy Status Link" button in the admin tab to get the correct URL
+   - Use **Copy status link** on the request page to get the correct URL, or **Email status link** to send it to the requester (2026-12-13)
 
 3. **Request was hard-deleted**
    - Soft-deleted or cancelled requests should still be viewable on the status page

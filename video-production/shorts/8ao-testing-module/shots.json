@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AO",
+  "title": "Where Did the Testing Checklist Go?",
+  "callout": "Off by default. Not gone.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "gone",
+      "say": "You were halfway through walking every screen before go-live. You upgrade, and the testing checklist is gone. Your permissions haven't changed.",
+      "caption": "The checklist is gone"
+    },
+    {
+      "id": "module",
+      "say": "It's a module now, and the upgrade leaves it off. Settings, Modules, Additional Modules, Testing Checklist.",
+      "caption": "Settings → Modules"
+    },
+    {
+      "id": "back",
+      "say": "Anything on the server is still there. Every mark and every note is back the moment you switch it on.",
+      "caption": "Every mark, back"
+    },
+    {
+      "id": "catch",
+      "say": "One catch. Builds from before the checklist moved to the server kept your marks in the browser, and nothing imports them. Export that run before you upgrade.",
+      "caption": "Older builds: export first"
+    }
+  ]
+}

@@ -432,8 +432,9 @@ const SuggestionBoxFormModal: React.FC<SuggestionBoxFormModalProps> = ({
 
         <div className="alert-info text-sm">
           <p className="text-theme-text-primary">
-            Only reviewers can read this box&apos;s submissions and set their disposition. They get a notification and
-            an email when something new arrives. Managing boxes does not by itself let you read them.
+            Only reviewers can read this box&apos;s submissions and set their disposition. They get a notification when
+            something new arrives, and an email too unless they have switched that email off. Managing boxes does not by
+            itself let you read them.
           </p>
         </div>
         {/* Focus target for the reviewer error: the two checklists below

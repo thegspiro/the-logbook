@@ -324,6 +324,7 @@ returns 403. See the [Training Module](Module-Training#member--officer-exports).
 ## Related Documentation
 
 - **[Training Compliance Calculations](https://github.com/thegspiro/the-logbook/blob/main/docs/training-compliance-calculations.md)** — Complete formula reference
+- **[Calculations Reference](https://github.com/thegspiro/the-logbook/blob/main/docs/CALCULATIONS.md)** — Every calculation across the app, compliance included, on one page
 - **[Training Waivers](https://github.com/thegspiro/the-logbook/blob/main/backend/app/docs/TRAINING_WAIVERS.md)** — Waiver system details
 - **[Training Module](Module-Training)** — Full training documentation
 

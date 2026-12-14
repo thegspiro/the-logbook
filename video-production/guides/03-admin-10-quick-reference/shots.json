@@ -1,0 +1,95 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 11",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 11",
+  "title": "Common Admin Tasks Quick Reference",
+  "callout": "Six everyday tasks: passwords, status, positions, who can do what, system health, and reports.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Member accounts",
+      "say": "This last chapter is a quick reference. Six tasks you will do often, each shown once, starting with a forgotten password."
+    },
+    {
+      "id": "reset-open",
+      "say": "Riley Park can't sign in. Under Administration, open Members, and select Member Management. Beside Riley's name, open the More actions menu, and select Reset Password."
+    },
+    {
+      "id": "reset-type",
+      "say": "Type a new password twice. Each rule is ticked off as it is met. Leave Require the member to change this password at next sign in ticked, so Riley chooses the one they keep."
+    },
+    {
+      "id": "reset-confirm",
+      "say": "Select Reset Password, and confirm it's you with your authenticator code. Riley's open sessions are signed out, and any lockout is cleared. Nothing is emailed, so give Riley the password yourself."
+    },
+    {
+      "id": "status-open",
+      "say": "When a member leaves, change their status. Jordan Reyes has moved away. Open his profile, and on the Membership card, select the pencil beside Status, labelled Change status."
+    },
+    {
+      "id": "status-rule",
+      "say": "Only Active and Probationary members can sign in. Every other status stops sign in, and keeps the member's history."
+    },
+    {
+      "id": "status-drop",
+      "say": "For someone who has left, choose Dropped, voluntary. The effective date is the day they left. Add a reason, and select Update Status. A drop also creates a property return report, and emails it to the member."
+    },
+    {
+      "id": "status-done",
+      "say": "Jordan's records stay where they are. A drop made by mistake can be undone for a week."
+    },
+    {
+      "id": "role-create",
+      "section": "Positions and permissions",
+      "say": "To add a position, open Role Management under Organization Settings, and select Create Custom Role. Oakville needs a Records Clerk."
+    },
+    {
+      "id": "role-perms",
+      "say": "Name it, tick the permissions it needs, and select Create Role. Here that's both documents permissions: view documents, and manage documents and folders."
+    },
+    {
+      "id": "role-view",
+      "say": "To see who can do what, start here. Each position's card shows up to five of its permissions, and Edit shows them all."
+    },
+    {
+      "id": "by-position",
+      "say": "In Member Management, View by Position lists each position, how many permissions it carries, and who holds it."
+    },
+    {
+      "id": "by-member",
+      "say": "No screen adds up one member's permissions. Manage Positions shows the positions a member holds. They get every permission from each one, plus their rank's own."
+    },
+    {
+      "id": "health",
+      "section": "Health and reports",
+      "say": "For the system's health, open Platform Analytics under Organization Settings. System Health counts error reports from the last seven days."
+    },
+    {
+      "id": "health-colour",
+      "say": "The count is green when there are none, yellow under ten, and red at ten or more. Oakville had two this week. The Error Monitor, in the same menu, lists each one."
+    },
+    {
+      "id": "report-generate",
+      "say": "For a report, open Reports under Administration. Choose a category, set the reporting period, and select Generate Report. Here, Event Attendance for the last ninety days."
+    },
+    {
+      "id": "report-export",
+      "say": "Download it as a comma-separated file, an Excel workbook or a PDF. The server builds each file from live data, and records the download in the audit log.",
+      "speak": "Download it as a comma-separated file, an Excel workbook or a P D F. The server builds each file from live data, and records the download in the audit log."
+    },
+    {
+      "id": "outro",
+      "say": "That's the end of the IT Manager guide. The next video in the series looks at The Logbook from the Fire Chief's perspective."
+    }
+  ]
+}

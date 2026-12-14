@@ -37,7 +37,7 @@ import { SortableHeader } from '../components/ux/SortableHeader';
 import { sortItems } from '../utils/sortItems';
 import type { SortDirection } from '../components/ux/SortableHeader';
 import type { MemberStats } from '../types/member';
-import { MEMBER_CLASS_LABELS, MemberClass, UserStatus, isActiveAccount } from '../constants/enums';
+import { MEMBER_CLASS_LABELS, MemberClass, UserStatus, isActiveAccount, userStatusLabel } from '../constants/enums';
 import { canonicalMemberStatus, effectiveMemberClass, statusOptionsFor } from '../utils/membership';
 import { useMembershipTierOptions } from '../hooks/useMembershipTierOptions';
 import { buildCsv, downloadCsv } from '../utils/csv';
@@ -474,6 +474,7 @@ const Members: React.FC = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case UserStatus.ACTIVE:
+      case UserStatus.PROBATIONARY:
         return 'bg-green-500/10 text-green-800 dark:text-green-400 border-green-500/30';
       case UserStatus.INACTIVE:
         return 'bg-theme-surface-secondary text-theme-text-muted border-theme-surface-border';
@@ -737,9 +738,9 @@ const Members: React.FC = () => {
                       </div>
                     </div>
                     <span
-                      className={`ml-2 shrink-0 rounded-sm border px-2 py-1 text-xs font-semibold ${getStatusColor(member.status)}`}
+                      className={`ml-2 shrink-0 rounded-sm border px-2 py-1 text-xs font-semibold uppercase ${getStatusColor(member.status)}`}
                     >
-                      {member.status.replace('_', ' ').toUpperCase()}
+                      {userStatusLabel(member.status)}
                     </span>
                   </div>
                   <div className="mt-3 flex items-center justify-between text-sm">
@@ -1021,11 +1022,11 @@ const Members: React.FC = () => {
                         )}
                         <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                           <span
-                            className={`rounded border px-2 py-1 text-xs font-semibold ${getStatusColor(
+                            className={`rounded border px-2 py-1 text-xs font-semibold uppercase ${getStatusColor(
                               member.status
                             )}`}
                           >
-                            {member.status.replace('_', ' ').toUpperCase()}
+                            {userStatusLabel(member.status)}
                           </span>
                         </td>
                         {seatHours && (

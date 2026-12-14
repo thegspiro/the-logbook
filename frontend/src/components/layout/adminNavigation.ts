@@ -51,3 +51,19 @@ export const canOpenAdministrationSection = (
   checkPermission('users.view') ||
   (checkInStationOn && checkPermission('members.check_in')) ||
   hasAdministrationAccess(checkPermission);
+
+/**
+ * Pages under `/members` that have their own navigation entry. The member
+ * directory's entry is not also current on them, or two entries light up at
+ * once. Each covers its sub-pages (`/members/admin/waivers`).
+ */
+export const MEMBERS_OWNED_ELSEWHERE = [
+  '/members/admin',
+  '/members/scan',
+  '/members/check-in-station',
+  '/members/my-crew',
+  '/members/leave-requests',
+];
+
+/** Pages under `/events` that have their own navigation entry. */
+export const EVENTS_OWNED_ELSEWHERE = ['/events/admin'];

@@ -150,6 +150,7 @@ async def _org(db, **config):
             require_approval=config.get("require_approval", False),
             auto_approve_under_hours=None,
             max_hours_per_submission=config.get("max_hours_per_submission"),
+            notify_officer_on_submit=config.get("notify_officer_on_submit", True),
         )
     )
     db.add_all(
@@ -364,6 +365,28 @@ class TestRecordingCrewTraining:
         assert str(prompts[0].recipient_id) == str(officer.id)
         assert prompts[0].notification_metadata["crew_batch_id"] == str(batch_id)
         assert "2 members" in prompts[0].message
+
+    async def test_no_crew_prompt_when_the_department_turned_it_off(self, db_session):
+        org = await _org(db_session, notify_officer_on_submit=False)
+        await _training_officer(db_session, org)
+        lieutenant = await _member(db_session, org, "Lee", rank="lieutenant")
+        crew = [await _member(db_session, org, n) for n in ("Ana", "Ben")]
+
+        await _record(db_session, org, lieutenant, crew)
+
+        prompts = (
+            (
+                await db_session.execute(
+                    select(NotificationLog).where(
+                        NotificationLog.organization_id == org.id,
+                        NotificationLog.category == REVIEW_PROMPT_CATEGORY,
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert prompts == []
 
     async def test_member_cannot_edit_or_delete_their_crew_entry(self, db_session):
         org = await _org(db_session)

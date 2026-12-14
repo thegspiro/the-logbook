@@ -157,3 +157,48 @@ describe('EligibilityRoster on first view', () => {
     expect(screen.queryByRole('table', { name: /voter eligibility roster/i })).not.toBeInTheDocument();
   });
 });
+
+// An election that votes only on positions has no separate ballot items, so
+// the backend reports total_item_count 0. The Items cell printed a green
+// "0/0" for an eligible member and a red "0/0" for an ineligible one, which
+// reads as a count of nothing and colours it as a verdict.
+describe('EligibilityRoster Items column with no separate ballot items', () => {
+  beforeEach(() => {
+    mockGetEligibilityRoster.mockReset();
+    mockGetEligibilityRoster.mockResolvedValue(
+      rosterResponse({
+        roster: [
+          member({ user_id: 'u1', full_name: 'Ada Lovelace', eligible_item_count: 0, total_item_count: 0 }),
+          member({
+            user_id: 'u2',
+            full_name: 'Grace Hopper',
+            will_receive_ballot: false,
+            eligible_item_count: 0,
+            total_item_count: 0,
+            ineligibility_reason: 'Membership type not eligible',
+          }),
+        ],
+      })
+    );
+  });
+
+  it('shows a dash rather than "0/0" for eligible and ineligible members', async () => {
+    await openRoster();
+
+    for (const name of [/Ada Lovelace/, /Grace Hopper/]) {
+      const row = screen.getByRole('row', { name });
+      expect(within(row).queryByText('0/0')).not.toBeInTheDocument();
+      expect(within(row).getByLabelText('No separate ballot items')).toHaveTextContent('—');
+    }
+  });
+
+  it('still counts items when the election has them', async () => {
+    mockGetEligibilityRoster.mockResolvedValue(
+      rosterResponse({ roster: [member({ user_id: 'u1', full_name: 'Ada Lovelace', eligible_item_count: 1 })] })
+    );
+    await openRoster();
+    const row = screen.getByRole('row', { name: /Ada Lovelace/ });
+    expect(within(row).getByText('1/2')).toBeInTheDocument();
+    expect(within(row).queryByLabelText('No separate ballot items')).not.toBeInTheDocument();
+  });
+});

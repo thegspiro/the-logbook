@@ -437,6 +437,41 @@ def test_no_gate_label_carries_its_own_article():
     assert not doubled, f"labels that would read 'The The ...': {doubled}"
 
 
+def test_a_gate_label_uses_the_words_the_settings_screen_uses():
+    """The refusal tells a member which module to ask an administrator to
+    switch on, and the administrator looks for it on Settings → Modules. A
+    shortened name is fine ("Training" for "Training & Certification"); a
+    different one is not: "Link Shortener" named a module the screen and the
+    menus call "Short Links"."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    api_py = root / "backend" / "app" / "api" / "v1" / "api.py"
+    settings_page = root / "frontend" / "src" / "pages" / "SettingsPage.tsx"
+    gates = dict(
+        re.findall(r'module_gate\(\s*"(\w+)",\s*"([^"]+)"', api_py.read_text())
+    )
+    names = dict(
+        re.findall(
+            r"key:\s*'(\w+)',\s*\n\s*name:\s*'([^']+)'", settings_page.read_text()
+        )
+    )
+    assert gates, "no module_gate labels found; the pattern no longer matches api.py"
+    assert names, "no module names found; the pattern no longer matches SettingsPage"
+    words = re.compile(r"[a-z]+")
+    strays = {
+        key: (label, names[key])
+        for key, label in gates.items()
+        if key in names
+        and not set(words.findall(label.lower()))
+        <= set(words.findall(names[key].lower()))
+    }
+    assert (
+        not strays
+    ), f"gate labels naming a module differently from Settings: {strays}"
+
+
 # ── Cross-stack parity ──────────────────────────────────────────────────────
 
 

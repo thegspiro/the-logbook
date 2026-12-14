@@ -1,0 +1,87 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/13-department-store.md — CHAPTER 4",
+  "series": "The Department Store",
+  "chapter": "Chapter 4",
+  "title": "Order Windows",
+  "callout": "Collect demand first, then place one order",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "What a window is",
+      "say": "An order window is an ordering period. You open it, members order, you close it, and you place one order with the vendor."
+    },
+    {
+      "id": "model",
+      "say": "That's the whole economics of a department store. You don't buy shirts hoping they sell. You collect the demand first."
+    },
+    {
+      "id": "new",
+      "say": "New order window. Give it a name your members will recognise."
+    },
+    {
+      "id": "dates",
+      "say": "Set when it closes. Opening can wait until you press the button."
+    },
+    {
+      "id": "delivery",
+      "say": "The delivery date and pickup instructions go into the emails. That way members know what happens next."
+    },
+    {
+      "id": "all",
+      "say": "This one offers your whole active catalog."
+    },
+    {
+      "id": "save",
+      "say": "Save it, and it waits as a draft until you open it."
+    },
+    {
+      "id": "open",
+      "section": "Opening it",
+      "say": "Open ordering, tick email the membership, and everybody hears about it."
+    },
+    {
+      "id": "opened",
+      "say": "It's open. A last call goes out before it closes, because the orders you don't get are the ones from people who forgot."
+    },
+    {
+      "id": "subset",
+      "section": "A window for some items",
+      "say": "A window can also offer a specific list. That's how you run a Class B uniform window without archiving everything else."
+    },
+    {
+      "id": "auto",
+      "say": "Or let it run itself. Give it an opening time, a closing time, and leave both boxes ticked."
+    },
+    {
+      "id": "scheduled",
+      "say": "It opens on time. And at the closing time it's gone from the member store, not a quarter of an hour later."
+    },
+    {
+      "id": "past",
+      "say": "If the closing time has already passed, it won't let you open the window until you move the date."
+    },
+    {
+      "id": "member",
+      "section": "Several at once",
+      "say": "More than one window can run at once. Members land on whichever closes soonest, and can switch to the others."
+    },
+    {
+      "id": "switch",
+      "say": "So apparel and Class B uniforms run side by side, without either one hiding the other."
+    },
+    {
+      "id": "outro",
+      "say": "Next, ordering and paying, from the member's side."
+    }
+  ]
+}

@@ -27,4 +27,14 @@ describe('error context formatting', () => {
     expect(errorPage(context)).toBe('/admin/members');
     expect(errorAction(context)).toBe('Importing members');
   });
+
+  // A scheduled task, an uncaught exception or a throttle notice ran no
+  // request, so "Requesting data" described something that never happened.
+  it('names the scheduled task when an entry ran no request', () => {
+    expect(errorAction({ source: 'scheduled_task', task: 'Event reminders' })).toBe('Scheduled task: Event reminders');
+  });
+
+  it('says the action was not recorded when there was no request and no task', () => {
+    expect(errorAction({ source: 'backend' })).toBe('Not recorded');
+  });
 });

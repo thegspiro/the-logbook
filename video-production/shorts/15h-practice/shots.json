@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — SHORT 15h",
+  "title": "Any Member Can Run a Practice Test",
+  "callout": "Practice is the member's notes. Official is the department's record.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You don't need to be an officer to run a practice skill sheet on somebody. Two probies can drill each other on a Saturday.",
+      "caption": "No officer needed"
+    },
+    {
+      "id": "pick",
+      "say": "Open a sheet. It starts on a practice run. Swap in the person you're evaluating.",
+      "caption": "Practice run, pick a peer"
+    },
+    {
+      "id": "begin",
+      "say": "Begin, and score it like any other test.",
+      "caption": "Score it as usual"
+    },
+    {
+      "id": "theirs",
+      "say": "The candidate can see the result, and delete it. It's their notes. Never recorded, never counted, and removed after a year.",
+      "caption": "Their notes, theirs to delete"
+    },
+    {
+      "id": "official",
+      "say": "Any member can run an official test too. But an officer still has to sign that one off.",
+      "caption": "Official needs an officer's sign-off"
+    }
+  ]
+}

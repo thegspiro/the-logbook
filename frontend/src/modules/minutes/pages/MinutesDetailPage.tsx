@@ -88,7 +88,7 @@ const STATUS_LABELS: Record<string, string> = {
   draft: 'Draft',
   submitted: 'Circulated for review',
   approved: 'Adopted',
-  rejected: 'Rejected',
+  rejected: 'Returned for changes',
 };
 
 const MOTION_STATUS_BADGES: Record<string, string> = {
@@ -611,7 +611,7 @@ const MinutesDetail: React.FC = () => {
         setRejectReason('');
         toast.success('Minutes returned for changes');
       } catch (err: unknown) {
-        toast.error(getErrorMessage(err, 'Failed to reject minutes'));
+        toast.error(getErrorMessage(err, 'Failed to return the minutes for changes'));
       }
     });
 
@@ -889,10 +889,10 @@ const MinutesDetail: React.FC = () => {
           }
         />
 
-        {/* Rejection notice */}
+        {/* What the officer who returned them asked for */}
         {minutes.status === 'rejected' && minutes.rejection_reason && (
           <div className="mb-6 border-l-4 border-red-500 bg-red-500/10 p-4">
-            <p className="text-sm font-medium text-red-700 dark:text-red-300">Rejection Reason:</p>
+            <p className="text-sm font-medium text-red-700 dark:text-red-300">What needs to change:</p>
             <p className="mt-1 text-sm text-red-700 dark:text-red-300">{minutes.rejection_reason}</p>
           </div>
         )}
@@ -2049,7 +2049,7 @@ const MinutesDetail: React.FC = () => {
                     disabled={rejectBusy || rejectReason.trim().length < 10}
                     className="btn-primary rounded-md"
                   >
-                    Reject
+                    Send back
                   </button>
                 </div>
               </div>

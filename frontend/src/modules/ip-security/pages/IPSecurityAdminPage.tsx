@@ -81,7 +81,7 @@ const IPSecurityAdminPage: React.FC = () => {
       <dl className="bg-theme-surface-secondary space-y-1 rounded-lg p-3 text-sm">
         <div className="flex gap-2">
           <dt className="text-theme-text-muted w-24 shrink-0">Address</dt>
-          <dd className="text-theme-text-primary font-mono">{exc.ipAddress}</dd>
+          <dd className="text-theme-text-primary min-w-0 font-mono break-all">{exc.ipAddress}</dd>
         </div>
         {exc.userName && (
           <div className="flex gap-2">

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8S",
+  "title": "Everything's Within Thumb Reach",
+  "callout": "Pick your two tabs in My Account → Appearance.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "On a phone, the top corner is the hardest place to reach with one thumb.",
+      "caption": "One thumb, top corner?"
+    },
+    {
+      "id": "bar",
+      "say": "So there's a bar at the bottom. Home, two tabs you choose, Add in the middle, and More.",
+      "caption": "Home · two tabs · Add · More"
+    },
+    {
+      "id": "more",
+      "say": "More opens everything else.",
+      "caption": "More opens everything"
+    },
+    {
+      "id": "appearance",
+      "say": "The two beside Add are yours. Open My Account, then Appearance, and find Phone navigation bar.",
+      "caption": "My Account → Appearance"
+    },
+    {
+      "id": "choose",
+      "say": "Pick what goes left of Add, and right of Add. Here, Training instead of Schedule.",
+      "caption": "Pick your two tabs"
+    },
+    {
+      "id": "saved",
+      "say": "It saves to your account, so it follows you to every phone.",
+      "caption": "Follows you to every phone"
+    },
+    {
+      "id": "outro",
+      "say": "That's phones only. On a tablet or a computer, the side menu is already there.",
+      "caption": "Phones only"
+    }
+  ]
+}

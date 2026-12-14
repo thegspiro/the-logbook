@@ -1,0 +1,87 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/14-multi-class-courses-and-cohorts.md — CHAPTER 4",
+  "series": "Multi-Class Courses & Cohorts",
+  "chapter": "Chapter 4",
+  "title": "When Plans Change",
+  "callout": "Cancelled, not deleted — people see the change",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Four things that always happen",
+      "say": "No recruit school in history has run exactly as scheduled. An instructor calls out. Weather kills a night. Somebody joins late, and somebody else drops. Here's each one."
+    },
+    {
+      "id": "counts",
+      "say": "Each class shows who signed up and who attended. The first five have already run."
+    },
+    {
+      "id": "resched",
+      "section": "Reschedule and cancel",
+      "say": "The forcible entry instructor can't make Thursday night. Reschedule the class to Saturday morning."
+    },
+    {
+      "id": "moved",
+      "say": "The class and its calendar event move together, and everybody who signed up stays signed up."
+    },
+    {
+      "id": "cancel",
+      "say": "Cancel is worth understanding. It cancels the event. It doesn't delete it."
+    },
+    {
+      "id": "cancelled",
+      "say": "Anyone signed up sees a cancellation, instead of a class quietly vanishing from their calendar. And the class stays listed here, for the record."
+    },
+    {
+      "id": "shift",
+      "section": "Shift remaining",
+      "say": "Weather took out a week? Shift remaining, by seven days. It goes up to fourteen days either way, forward or back."
+    },
+    {
+      "id": "shifted",
+      "say": "Everything that hasn't happened yet moves. Classes that already ran stay put, because their attendance is tied to those dates."
+    },
+    {
+      "id": "dst",
+      "say": "A seven o'clock class stays at seven o'clock, even across the clock change. And if any class it would move already has its attendance finalized, nothing moves at all, and it tells you why."
+    },
+    {
+      "id": "roster",
+      "section": "The roster",
+      "say": "On the roster, each recruit's progress through the pipeline is right there."
+    },
+    {
+      "id": "add",
+      "say": "Add somebody late, and they're put on the classes still to come, not the ones they already missed."
+    },
+    {
+      "id": "missed",
+      "say": "Instead, it lists the classes held before they joined, and you decide each one."
+    },
+    {
+      "id": "credit",
+      "say": "Credit one as completed, and the member gets a completed training record for that class, and the pipeline progress too."
+    },
+    {
+      "id": "makeup",
+      "say": "Or schedule a make-up. It copies the class to the time you pick, invites that member alone, and credits them once its attendance is finalized."
+    },
+    {
+      "id": "remove",
+      "say": "Remove somebody, and the upcoming classes come off their calendar. Their records, and anything they already attended, stay exactly where they are."
+    },
+    {
+      "id": "outro",
+      "say": "Next, three things that trip people up."
+    }
+  ]
+}

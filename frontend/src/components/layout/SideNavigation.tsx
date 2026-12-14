@@ -58,7 +58,7 @@ import { offersSkillsTesting, usePracticalSkillsMethod } from '../../stores/prac
 import { useConnectedIntegrations } from '../../hooks/useConnectedIntegrations';
 import { NFC_ID_CARDS_INTEGRATION } from '../../modules/membership/constants/idCards';
 import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
-import { canOpenAdministrationSection } from './adminNavigation';
+import { EVENTS_OWNED_ELSEWHERE, MEMBERS_OWNED_ELSEWHERE, canOpenAdministrationSection } from './adminNavigation';
 import { prefetchRoute } from '../../utils/routePrefetch';
 import { useNotificationCountStore } from '../../hooks/useNotificationCount';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
@@ -265,8 +265,10 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     // ── Member-facing pages ──
     { label: 'Dashboard', path: '/dashboard', icon: Home },
     { label: 'Learning Center', path: '/learning', icon: BookOpen },
-    { label: 'Members', path: '/members', icon: Users },
-    { label: 'Events', path: '/events', icon: Calendar },
+    // The administration and personal pages listed below live under these
+    // two URLs, and each has its own entry; only that entry is current there.
+    { label: 'Members', path: '/members', icon: Users, excludePrefixes: MEMBERS_OWNED_ELSEWHERE },
+    { label: 'Events', path: '/events', icon: Calendar, excludePrefixes: EVENTS_OWNED_ELSEWHERE },
     { label: 'Documents', path: '/documents', icon: FileText },
     // Offered only to a member assigned to an applicant: the assignment, not a
     // permission, is what opens the page (modules/prospective-members).

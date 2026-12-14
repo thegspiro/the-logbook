@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AM",
+  "title": "Who Do I Ask About This?",
+  "callout": "No permission needed. That's the point.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Six weeks in, something's wrong with your gear, and you have no idea who to take it to.",
+      "caption": "Who do I ask?"
+    },
+    {
+      "id": "open",
+      "say": "Open Governance, then Organizational Chart.",
+      "caption": "Governance → Org Chart"
+    },
+    {
+      "id": "chain",
+      "say": "It's your department's chain of command, drawn out: who runs training, who runs the trucks, who owns uniforms.",
+      "caption": "Who runs what"
+    },
+    {
+      "id": "card",
+      "say": "Each card says what that seat is responsible for, and how to reach whoever holds it. No tapping. It's right there.",
+      "caption": "Responsibility and contact"
+    },
+    {
+      "id": "shared",
+      "say": "One seat can hold more than one person, so two deputy chiefs share one box.",
+      "caption": "One seat, two people"
+    },
+    {
+      "id": "everyone",
+      "say": "Every member can open it. If it's empty, nobody has drawn it yet, so nudge your officers.",
+      "caption": "Every member can open it"
+    }
+  ]
+}

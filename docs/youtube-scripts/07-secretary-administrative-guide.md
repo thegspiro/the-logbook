@@ -251,6 +251,15 @@ it's completed, the Completed email asks them for feedback, and their answers
 show on the request." Optional; the current take is not wrong for a
 department without a feedback form.]**
 
+> **Production note:** (2026-12-13) The status-link line is now wrong as
+> narrated. The request page has **Email status link** beside **Copy status
+> link** (shown when the requester gave an email address): it asks **Email
+> the status link?**, takes an optional note, and sends the link when you
+> choose **Send link**. Still nothing sends it automatically. Re-record the
+> line as: "their status link isn't in any of those emails. If you want them
+> to follow along, press **Email status link**, or copy it and send it
+> yourself." Also show the button in the **[SCREEN]** pass under Contact.
+
 > "For an open house or any event outside a room with a kiosk, the event has its
 > own guest code. Open the event's QR page and the **Guest Check-In** card shows
 > it once check-in opens; **Reset code** issues a new one and stops every

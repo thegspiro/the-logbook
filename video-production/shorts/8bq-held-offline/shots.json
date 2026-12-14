@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BQ",
+  "title": "Offline Items On Hold: Send As Me or Discard",
+  "callout": "Only from before the upgrade. New saves carry their owner.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "banner",
+      "say": "Saved something with no signal, and now a banner says it's on hold? Offline saves are tagged to the member who saved them, and only that member's session sends them.",
+      "caption": "Offline items on hold"
+    },
+    {
+      "id": "older",
+      "say": "Older ones, saved before the tagging, are held until somebody decides.",
+      "caption": "Saved before the tagging"
+    },
+    {
+      "id": "send",
+      "say": "If they're yours, Send as me. It warns you first: they go out under your name.",
+      "caption": "Send as me"
+    },
+    {
+      "id": "discard",
+      "say": "If they aren't, Discard. That deletes them from this device for good, and nobody is told.",
+      "caption": "Discard"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12g",
+  "title": "Quorum: Making Elections Count",
+  "callout": "Quorum missed: numbers shown, no winners declared",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A vote with ten of your seventy-two members isn't much of a mandate. So set a quorum in Election Settings: a share of the eligible voters, or a set number.",
+      "caption": "Set a quorum"
+    },
+    {
+      "id": "met",
+      "say": "Meet it, and the results stand as normal.",
+      "caption": "Met: winners declared"
+    },
+    {
+      "id": "missed",
+      "say": "Miss it, and you still see the numbers, but every winner is cleared and the outcome is advisory only.",
+      "caption": "Missed: no winners"
+    },
+    {
+      "id": "fair",
+      "say": "And only members allowed to vote count toward it, so members who can't vote can't sink your quorum.",
+      "caption": "Only eligible voters count"
+    }
+  ]
+}

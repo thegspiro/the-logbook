@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — SHORT 15c",
+  "title": "Deliver a Failure in Person",
+  "callout": "Set it per department or per sheet",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "By default, the moment you submit a skills test, the candidate can read all of it, including every note you wrote. That's not always how you want a failure to land.",
+      "caption": "Shown the moment you submit"
+    },
+    {
+      "id": "set",
+      "say": "My Training, then Member Visibility Settings. Set when they see it to only after an officer releases the result, and save.",
+      "caption": "Only after an officer releases it"
+    },
+    {
+      "id": "held",
+      "say": "Now a finished result stays hidden until an officer releases it. Talk to them first.",
+      "caption": "Talk to them first"
+    },
+    {
+      "id": "release",
+      "say": "Then release it from the test records.",
+      "caption": "Release it after"
+    },
+    {
+      "id": "scope",
+      "say": "Set it for the whole department, or only on the sheets that need it, like a promotional evaluation.",
+      "caption": "Department or sheet"
+    }
+  ]
+}

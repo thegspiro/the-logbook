@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AK",
+  "title": "The Seal Says Nothing Was Touched — Not That It's Full",
+  "callout": "A seal proves unchanged. It does not prove full.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "If a bag on your truck is closed with a numbered tamper seal, you don't have to count what's inside it every shift.",
+      "caption": "A numbered seal"
+    },
+    {
+      "id": "short",
+      "say": "At its last count, this bag was missing three doses of morphine.",
+      "caption": "Three short last time"
+    },
+    {
+      "id": "clear",
+      "say": "The tag matches, so one tap clears the counts. But three short stays three short, and the check still fails. A seal proves nothing was touched, not that the bag is full.",
+      "caption": "Unchanged is not full"
+    },
+    {
+      "id": "still-asked",
+      "say": "It never clears expiry dates or pressure readings. Those change on their own while the bag sits shut.",
+      "caption": "Expiry and pressure still asked"
+    },
+    {
+      "id": "broken",
+      "say": "Number different, or the seal broken? The seal still gets recorded, and you count the bag.",
+      "caption": "Different number: count it"
+    }
+  ]
+}

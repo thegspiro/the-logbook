@@ -118,6 +118,29 @@ describe('RunoffChain', () => {
     });
   });
 
+  // An election with automatic runoffs on may never need one. Until the list
+  // says whether a runoff exists, a "Loading election chain..." box appeared
+  // and then vanished on every such election.
+  it('shows nothing while it learns whether an original election has a runoff', async () => {
+    let resolve: (rounds: Round[]) => void = () => undefined;
+    mockGetElections.mockReturnValue(new Promise<Round[]>((r) => (resolve = r)));
+
+    const { container } = renderWithRouter(<RunoffChain election={ORIGINAL as never} />);
+
+    expect(screen.queryByText('Multi-Stage Election Chain')).not.toBeInTheDocument();
+    resolve([ORIGINAL]);
+    await waitFor(() => expect(mockGetElections).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('still shows the loading state on a runoff, which is always part of a chain', () => {
+    mockGetElections.mockReturnValue(new Promise<Round[]>(() => undefined));
+
+    renderWithRouter(<RunoffChain election={ROUND_1 as never} />);
+
+    expect(screen.getByText('Loading election chain...')).toBeInTheDocument();
+  });
+
   it('does not hang on a cycle in the parent links', async () => {
     const a = { ...ORIGINAL, id: 'a', parent_election_id: 'b', is_runoff: true };
     const b = { ...ROUND_1, id: 'b', parent_election_id: 'a' };

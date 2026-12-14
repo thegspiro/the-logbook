@@ -1,0 +1,53 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8R",
+  "title": "Department Alerts on Your Lock Screen",
+  "callout": "No switch on iPhone? Add it to your Home Screen first.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want department alerts to reach you, even with the app closed?",
+      "caption": "Alerts with the app closed"
+    },
+    {
+      "id": "bell",
+      "say": "Everything that lands in your notification bell, event reminders, training coming due, schedule changes, can also land on your lock screen.",
+      "caption": "Everything in your bell"
+    },
+    {
+      "id": "find",
+      "say": "Open My Account, then Notifications.",
+      "caption": "My Account → Notifications"
+    },
+    {
+      "id": "toggle",
+      "say": "Switch on Push Notifications on This Device, and allow notifications when your phone asks. You don't choose them one category at a time.",
+      "speak": "Switch on, Push Notifications on This Device, and allow notifications when your phone asks. You don't choose them one category at a time.",
+      "caption": "One switch, then Allow"
+    },
+    {
+      "id": "iphone",
+      "say": "On an iPhone, add the app to your Home Screen first, from the Share button in Safari. Open it from there, and the switch appears.",
+      "caption": "iPhone? Home Screen first"
+    },
+    {
+      "id": "missing",
+      "say": "Still no switch? Your department may not have turned push on yet. Ask your I T manager.",
+      "caption": "No switch? Ask your IT manager"
+    },
+    {
+      "id": "device",
+      "say": "It's set one device at a time. Phone and station tablet? Turn it on in both.",
+      "caption": "Per device, not per account"
+    },
+    {
+      "id": "outro",
+      "say": "Your email still arrives either way. Push just gets to you sooner.",
+      "caption": "Email still arrives"
+    }
+  ]
+}

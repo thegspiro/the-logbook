@@ -103,6 +103,9 @@ export const RunoffChain: React.FC<RunoffChainProps> = ({ election }) => {
   // Only show if this is part of a multi-stage election
   if (!election.is_runoff && !election.enable_runoffs) return null;
   if (!loading && chain.length <= 1) return null;
+  // An original election with runoffs enabled usually never has one, so a
+  // loading box there would appear and vanish. A runoff is always in a chain.
+  if (loading && !election.is_runoff) return null;
 
   return (
     <div className="bg-theme-surface mb-6 rounded-lg p-4 shadow-sm backdrop-blur-xs">

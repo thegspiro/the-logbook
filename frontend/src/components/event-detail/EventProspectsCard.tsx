@@ -94,8 +94,8 @@ export const EventProspectsCard: React.FC<EventProspectsCardProps> = ({ eventId,
 
       {total === 0 ? (
         <p className="text-theme-text-muted text-sm">
-          Nobody has been added to the pipeline from this event yet. Guests who sign in with an email address will
-          appear here.
+          No applicants have signed in at this event yet. Applicants already in the pipeline who sign in with the email
+          they applied with will appear here.
         </p>
       ) : (
         <>

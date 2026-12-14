@@ -390,8 +390,12 @@ _"The request page tells you how many the member has already had, before you
 decide."_ Since 2026-12-11 (#5146) a member excusing a whole recurring series
 sends it as one submission, and the deciding officer gets one notice and one
 email for the series with a single **Review requests** button, not one per
-session. Footage of a bell full of per-session waiver notices is out of date;
-each request is still decided on its own.]**
+session. Footage of a bell full of per-session waiver notices is out of date.
+Since 2026-12-12 (#5192) the Waiver Requests queue groups a series' waiting
+requests under one line with **Approve all**, which approves them earliest
+first up to the member's limit and tells the member once; denials are still
+one at a time. Do not narrate "each request is decided on its own" over the
+queue.]**
 
 **[PRODUCTION NOTE — 2026-11-05. New beat, about 45 seconds; re-time Chapter 3
 and record the requirement form and the create-session checklist. The override

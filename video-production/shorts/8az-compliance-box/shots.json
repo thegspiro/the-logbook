@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AZ",
+  "title": "Your Department Already Has a Compliance Box",
+  "callout": "The position also carries training management. Choose accordingly.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "box",
+      "say": "Every department starts with a suggestion box you didn't create: Compliance. Members can report a policy, safety or training-record concern in it from day one.",
+      "caption": "Already there: Compliance"
+    },
+    {
+      "id": "assign",
+      "say": "Only the Compliance Officer position reviews it. So fill the seat. Until somebody holds it, those reports sit in a box nobody reads.",
+      "caption": "Fill the seat"
+    },
+    {
+      "id": "review",
+      "say": "The moment they hold the position, the Review tab appears for them.",
+      "caption": "The Review tab appears"
+    }
+  ]
+}

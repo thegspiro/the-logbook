@@ -143,6 +143,9 @@ describe('ShiftDetailPanel close-out equipment checks', () => {
 
     expect(screen.getByText(/1 end-of-shift checklist still pending/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close out shift' })).toBeDisabled();
+    // The blocking row above already reports the pending checklist; the
+    // "Noted on the record" group must not then claim none applies.
+    expect(screen.queryByText('No end-of-shift equipment checklist applies to this shift')).not.toBeInTheDocument();
   });
 
   it('says when no end-of-shift checklist applies, rather than leaving the row out', async () => {

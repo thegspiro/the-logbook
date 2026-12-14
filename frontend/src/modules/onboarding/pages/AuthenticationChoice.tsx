@@ -117,7 +117,7 @@ const AuthenticationChoice: React.FC = () => {
       // do until they are there. Choosing a provider the server is not
       // configured for leaves the password form in place (sso_provider_is_live).
       setupInfo:
-        "You'll need a Google Cloud OAuth client, set as GOOGLE_OAUTH_ENABLED, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in this server's .env. Until then members sign in with passwords.",
+        "You'll need a Google Cloud OAuth client, set as GOOGLE_OAUTH_ENABLED, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in this server's .env, plus GOOGLE_REDIRECT_URI set to this server's Google callback address. Until then members sign in with passwords.",
       recommended: emailPlatform === 'gmail',
     },
     {
@@ -132,7 +132,7 @@ const AuthenticationChoice: React.FC = () => {
         'Best for Microsoft 365 departments',
       ],
       setupInfo:
-        "You'll need an Entra ID app registration, set as AZURE_AD_ENABLED, AZURE_AD_TENANT_ID, AZURE_AD_CLIENT_ID and AZURE_AD_CLIENT_SECRET in this server's .env. Until then members sign in with passwords.",
+        "You'll need an Entra ID app registration, set as AZURE_AD_ENABLED, AZURE_AD_TENANT_ID, AZURE_AD_CLIENT_ID and AZURE_AD_CLIENT_SECRET in this server's .env, plus AZURE_AD_REDIRECT_URI set to this server's Microsoft callback address. Until then members sign in with passwords.",
       recommended: emailPlatform === 'microsoft',
     },
     {
@@ -144,7 +144,7 @@ const AuthenticationChoice: React.FC = () => {
       features: [
         'Self-hosted, open-source SSO',
         'Complete control over user data',
-        'Support for LDAP, SAML, OAuth',
+        'Connects to The Logbook over OpenID Connect',
         'Advanced authentication flows',
       ],
       setupInfo:

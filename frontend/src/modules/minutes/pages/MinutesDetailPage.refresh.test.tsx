@@ -147,9 +147,24 @@ describe('MinutesDetailPage after a change, and across records', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Return for Changes' }));
     await user.type(screen.getByLabelText(/What needs to change/), 'The treasurer report figures are wrong');
-    const reject = screen.getByRole('button', { name: 'Reject' });
+    const reject = screen.getByRole('button', { name: 'Send back' });
     await user.dblClick(reject);
 
     expect(mockReject).toHaveBeenCalledTimes(1);
+  });
+
+  // The list page calls this status "Returned for changes"; the detail page
+  // called the same minutes "Rejected", and the confirm button of a dialog
+  // titled Return Minutes for Changes read "Reject".
+  it('calls returned minutes returned, not rejected, on the detail page', async () => {
+    mockGetMinutes.mockResolvedValue(
+      record({ status: 'rejected', rejection_reason: 'The treasurer report figures are wrong' })
+    );
+    renderWithRouter(<MinutesDetailPage />);
+
+    expect(await screen.findByText('Returned for changes')).toBeInTheDocument();
+    expect(screen.getByText('What needs to change:')).toBeInTheDocument();
+    expect(screen.queryByText('Rejected')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Rejection Reason/)).not.toBeInTheDocument();
   });
 });

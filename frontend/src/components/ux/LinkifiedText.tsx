@@ -21,9 +21,7 @@ interface LinkifiedTextProps {
   linkClassName?: string;
 }
 
-// break-all: a pasted URL has no break opportunities, so it would run out of
-// a phone-width message bubble or feed card instead of wrapping.
-const DEFAULT_LINK_CLASS = 'text-theme-alert-info-text break-all underline underline-offset-2 hover:no-underline';
+const DEFAULT_LINK_CLASS = 'text-theme-alert-info-text underline underline-offset-2 hover:no-underline';
 
 export const LinkifiedText: React.FC<LinkifiedTextProps> = ({ text, linkClassName }) => {
   const nodes: React.ReactNode[] = [];
@@ -59,7 +57,10 @@ export const LinkifiedText: React.FC<LinkifiedTextProps> = ({ text, linkClassNam
         // click stops here unconditionally — a link opens in a new tab and has
         // no legitimate reason to bubble into an ancestor handler.
         onClick={(e) => e.stopPropagation()}
-        className={linkClassName ?? DEFAULT_LINK_CLASS}
+        // break-all whatever class a caller passes: a pasted URL has no break
+        // opportunities, so it would run out of a phone-width message bubble
+        // or feed card instead of wrapping.
+        className={`break-all ${linkClassName ?? DEFAULT_LINK_CLASS}`}
       >
         {url}
       </a>

@@ -19,6 +19,7 @@ import {
   DEFAULT_PERSONALIZATION_METHOD,
   EMBROIDERY_THREAD_COLORS,
   PERSONALIZATION_METHODS,
+  personalizationPrompt,
   usesThreadColor,
   StoreProductStatus,
   type EmbroideryThreadColor,
@@ -642,7 +643,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
                       {...field}
                       className="form-input"
                       type="text"
-                      placeholder="Name to embroider"
+                      // Left blank, the member sees this method's own prompt
+                      // (StoreProductCard falls back to it), so that is the hint.
+                      placeholder={personalizationPrompt(form.personalizationMethod)}
                       value={form.personalizationLabel}
                       onChange={(e) => update('personalizationLabel', e.target.value)}
                     />

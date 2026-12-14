@@ -73,6 +73,12 @@ def _member(email="m@x.org", email_enabled=True, **kw):
 @pytest.fixture(autouse=True)
 def _stub_integrations(monkeypatch):
     """Replace the notification + email integrations with no-op mocks."""
+    # These tests script the database lookups in order; the Training module
+    # switch is read through its own service, so report it on.
+    monkeypatch.setattr(
+        "app.services.organization_service.OrganizationService.get_enabled_modules",
+        AsyncMock(return_value=SimpleNamespace(enabled_modules=["training"])),
+    )
     monkeypatch.setattr(
         "app.services.cert_alert_service.NotificationsService",
         lambda db: SimpleNamespace(log_notification=AsyncMock()),

@@ -64,6 +64,13 @@ describe('TypeRulesEditor', () => {
     expect(row('Administrative')).toHaveAccessibleDescription(/must meet both/);
   });
 
+  it('gives a class row a grammatical note whatever the type is called', () => {
+    // The note was "a {label} member", which read "a administrative member".
+    render(<Harness initial={RULES} />);
+    expect(row('Administrative')).not.toHaveAccessibleDescription(/\ba administrative\b/i);
+    expect(row('Administrative')).toHaveAccessibleDescription(/administrative members must meet both/i);
+  });
+
   it('says which row judges a tier that has none of its own', () => {
     render(<Harness initial={RULES} />);
     expect(row('Senior')).toHaveAccessibleDescription(/judged by the Regular row/);

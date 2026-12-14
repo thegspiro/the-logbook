@@ -635,6 +635,16 @@ own page. See the events guide,
 The role list puts the roles the event cannot run without first, and shows an
 optional role as, for example, **Greeter (1 open, optional)** _(2026-11-23)_.
 
+**An outreach sheet's waiting list, time and assigning** _(2026-12-12)_. A
+full role on a sheet has a waiting list, joined from the event's page, not
+from here: an open seat held for the line is not offered for signup on the
+schedule. The sheet's date and times follow its event, so **Edit Event** on
+the sheet refuses a new date or time with "This signup sheet follows its
+event. Change the date and time on the event and the sheet moves with it."
+The **Community Outreach Manager** can assign and remove members on a sheet,
+but not on a duty shift. See
+[Signing up to volunteer at an outreach event](./04-events-meetings.md#signing-up-to-volunteer-at-an-outreach-event-2026-11-22).
+
 **An outreach sheet is named by its event, not as a shift** _(2026-11-24)_. A
 station tour or school visit is staffed from the schedule but is not duty
 coverage. Everywhere in Scheduling — the Open Shifts card, the board's day
@@ -4816,7 +4826,9 @@ then your department's own.
 > training or an open position.
 
 **Which seats a qualification clears.** A qualification on a member's profile
-clears these seats while it is in force on the day of the shift:
+clears these seats while it is in force on the day of the shift. One an
+officer has withdrawn _(2026-12-12)_ clears nothing until it is restored; see
+[01 — Membership](./01-membership.md#entering-qualifications-directly).
 
 | Qualification               | Seats it clears                |
 | --------------------------- | ------------------------------ |

@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AS",
+  "title": "Label a Whole Storeroom in One Go",
+  "callout": "Change a barcode later and the item needs a label again.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "filter",
+      "say": "Labelling a whole storeroom used to mean ticking rows fifty at a time. Now pick the room, and show only what needs a label.",
+      "caption": "Pick the room, then Needs a Label"
+    },
+    {
+      "id": "select",
+      "say": "Check the box on one item, then press Select all matching. It takes up to five hundred items.",
+      "caption": "Select all matching"
+    },
+    {
+      "id": "print",
+      "say": "Print opens every one of them. Half a sheet of labels left? Start at label picks up where the last run stopped.",
+      "caption": "Start at label"
+    },
+    {
+      "id": "confirm",
+      "say": "After it prints, it asks whether the labels came out. Say yes, and those items come off the needs a label list.",
+      "caption": "Did the labels print?"
+    }
+  ]
+}

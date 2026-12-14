@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AW",
+  "title": "Your Emailed Links Open Localhost",
+  "callout": "Links already sent keep the old address. Send them again.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member taps the link in their password reset email and gets can't reach this site. Every link The Logbook emails starts with one address.",
+      "caption": "Can't reach this site"
+    },
+    {
+      "id": "red",
+      "say": "Settings, Email. If that address only works on the server itself, this card says so in red.",
+      "caption": "Only works on the server"
+    },
+    {
+      "id": "change",
+      "say": "Type the address your members actually use, or tap the one you're on now. Save, and confirm. No restart.",
+      "caption": "Change address"
+    },
+    {
+      "id": "owner",
+      "say": "Out of the box, only the System Owner can change it, because it decides where every password reset and ballot sends people.",
+      "caption": "System Owner only"
+    },
+    {
+      "id": "revert",
+      "say": "Changed your mind? Go back to the server setting undoes it.",
+      "caption": "Go back to the server setting"
+    }
+  ]
+}

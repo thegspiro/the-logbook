@@ -212,3 +212,30 @@ describe('TopNavigation overflow into More', () => {
     expect(within(mainNav()).getAllByRole('link', { name: 'Members' })).toHaveLength(1);
   });
 });
+
+// The member directory's URL is a prefix of the administration pages; on one
+// of those only the administration entry is current, not the directory too.
+describe('TopNavigation — the directory entry on administration pages', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const membersLinks = () => screen.getAllByRole('link', { name: 'Members' });
+
+  it('does not mark Members current on Member Management, in the bar or the menu', () => {
+    window.history.pushState({}, '', '/members/admin');
+    renderNav();
+    fireMoreEvent();
+
+    expect(membersLinks().length).toBeGreaterThanOrEqual(2);
+    for (const link of membersLinks()) expect(link).not.toHaveAttribute('aria-current', 'page');
+  });
+
+  it('still marks Members current on a member profile', () => {
+    window.history.pushState({}, '', '/members/u-123');
+    renderNav();
+    fireMoreEvent();
+
+    for (const link of membersLinks()) expect(link).toHaveAttribute('aria-current', 'page');
+  });
+});

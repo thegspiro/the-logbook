@@ -1,0 +1,115 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTER 3",
+  "series": "Skills Testing",
+  "chapter": "Chapter 3",
+  "title": "Running an Evaluation",
+  "callout": "Anyone can examine · Only an officer can validate",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "who",
+      "section": "Who can run one",
+      "say": "Before starting a test, who is allowed to run one? Until recently, only a training officer. But the person holding the clipboard is very often a senior member, with fifteen years on the nozzle and no wish to be an officer."
+    },
+    {
+      "id": "anyone",
+      "say": "So that has changed. This member holds no training permission at all, and can still run an official skills test. Not just practice, the real thing."
+    },
+    {
+      "id": "validate",
+      "say": "What a member can't do is decide the result stands. That's a separate step for an officer, and it's the next video."
+    },
+    {
+      "id": "pick",
+      "section": "Starting a test",
+      "say": "Pick the sheet, and it's carried across to the start screen."
+    },
+    {
+      "id": "official",
+      "say": "Choose Official evaluation. It's recorded, then sent to a training officer to check."
+    },
+    {
+      "id": "self",
+      "say": "Your own name is already filled in, which makes a practice run for yourself one tap. For an official test, take it out. The examiner and the candidate have to be different people."
+    },
+    {
+      "id": "search",
+      "say": "The candidate box is a search, not a list of everybody. Type two letters of a name, and the matches appear. There's no way to browse the whole roster from here."
+    },
+    {
+      "id": "more",
+      "say": "First name, last name, or both. It shows the first fifteen matches without saying it stopped, so if you don't see who you want, type more of the name."
+    },
+    {
+      "id": "begin",
+      "say": "Begin the evaluation."
+    },
+    {
+      "id": "screen",
+      "section": "Scoring",
+      "say": "This screen is built for one hand, outdoors, while you watch somebody. The candidate's name is at the top, so you know you have the right person open."
+    },
+    {
+      "id": "chips",
+      "say": "The section buttons are big enough to hit with a glove on. Beside them is a count of steps scored, and a line saying it saves as you go."
+    },
+    {
+      "id": "tap",
+      "say": "Tap through the steps. It saves itself, so a locked phone or a closed tab doesn't lose what you've scored."
+    },
+    {
+      "id": "mistap",
+      "say": "Tapped the wrong one? Tap it again and it clears. The only way out of a mis-tap used to be recording the opposite verdict."
+    },
+    {
+      "id": "next",
+      "say": "The big button at the bottom is Next. It used to be Finish, so the biggest button on every section ended the evaluation."
+    },
+    {
+      "id": "dash",
+      "say": "An unscored step reads a neutral dash, not a red zero. A red zero looks like a fail you never recorded."
+    },
+    {
+      "id": "score",
+      "say": "This one is scored out of three, and it's critical, so it needs at least a two to pass. This candidate earns all three."
+    },
+    {
+      "id": "none",
+      "say": "Checklists have a button for when the candidate did none of the items. Doing none of it and forgetting to mark the step used to look the same on the scorecard."
+    },
+    {
+      "id": "clock",
+      "section": "The timer",
+      "say": "Time limits are pass or fail on most sheets, so the clock matters. Start the stopwatch when the candidate starts."
+    },
+    {
+      "id": "seven",
+      "say": "The stopwatch reading is what gets recorded. It used to record the gap between starting the test and submitting it, so a test begun at nine and sent after lunch said seven hours."
+    },
+    {
+      "id": "leave",
+      "say": "And the reading used to be lost if you moved on without pressing Stop. Now it's kept the moment you leave the step."
+    },
+    {
+      "id": "review",
+      "say": "Finish, and check the scorecard. The time is there, inside the limit."
+    },
+    {
+      "id": "submit",
+      "say": "Submit the test. Because a member ran it, it now waits for an officer."
+    },
+    {
+      "id": "outro",
+      "say": "Next, the officer's signature, and what validating a result actually means."
+    }
+  ]
+}

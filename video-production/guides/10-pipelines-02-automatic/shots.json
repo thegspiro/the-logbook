@@ -1,0 +1,76 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/10-training-pipelines-member-guide.md — CHAPTERS 3 and 4",
+  "series": "Training Pipelines, Member's Guide",
+  "chapter": "Chapters 3 & 4",
+  "title": "What Moves Your Progress",
+  "callout": "You submit, an officer approves",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "auto",
+      "section": "What updates on its own",
+      "say": "Most of your progress fills itself in. When a training session you checked in to has its attendance finalized, the time you actually attended lands on your hours requirement."
+    },
+    {
+      "id": "shifts",
+      "say": "When a shift officer files a report on your shift, your shift, call and hour requirements move."
+    },
+    {
+      "id": "skills",
+      "say": "Pass a skills test that's tied to a requirement, and that requirement completes. A course you took elsewhere can count too, once it's imported."
+    },
+    {
+      "id": "sessions",
+      "section": "Sessions that count",
+      "say": "Some requirements are graded on turning up rather than on hours. Your department may ask you to attend a share of its drills."
+    },
+    {
+      "id": "badge",
+      "say": "The sessions that count carry a Counts toward attendance badge, on the events list, the calendar and the event page. A drill without the badge doesn't count against you, and a missed one that a leave or waiver covers is excused."
+    },
+    {
+      "id": "waiting",
+      "section": "Waiting on an officer",
+      "say": "Some steps need an officer first. When you report a step done, it reads awaiting officer validation until they sign it off."
+    },
+    {
+      "id": "patience",
+      "say": "A self-report has to be reviewed too. So if you did the training and your bar hasn't moved, it may just be waiting on that approval."
+    },
+    {
+      "id": "submit",
+      "section": "Training you did on your own",
+      "say": "Took a class on your own, like a CPR refresher or a course at the academy? Open Submit Training to log it."
+    },
+    {
+      "id": "form",
+      "say": "Type the course name and pick the type. Enter the date, the start time and how long it ran, then who taught it and what it covered."
+    },
+    {
+      "id": "attach",
+      "say": "Most important, attach your certificate. That's the proof your training officer needs. Then submit."
+    },
+    {
+      "id": "pending",
+      "section": "What happens next",
+      "say": "It goes to a training officer for review. You'll get a notification when it's approved, or if they need more from you."
+    },
+    {
+      "id": "rule",
+      "say": "You submit, an officer approves. You can't check off your own requirement to a hundred percent, and that's on purpose. It keeps everyone's record trustworthy."
+    },
+    {
+      "id": "outro",
+      "say": "Next: staying on pace, and what happens near a deadline."
+    }
+  ]
+}

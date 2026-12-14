@@ -466,6 +466,25 @@ class TestSidecarRun:
         assert not list(backups.glob("*.enc"))
         assert _status(backups)["encrypted"] is False
 
+    def test_a_failed_restore_drill_is_recorded_as_a_failed_run(self, sidecar):
+        """The drill proves the archive can be restored. Its failure went only
+        to the service log, and the status file still said the run was ok,
+        so the application could not tell an administrator."""
+        base, env = sidecar
+        # Drill on every run, against a mysql client that always fails: an
+        # unreachable host would instead wait out the TCP connect timeout,
+        # which on CI is longer than the test's own.
+        mysql = base / "bin" / "mysql"
+        mysql.write_text("#!/bin/sh\necho 'ERROR 2003: refused' >&2\nexit 1\n")
+        mysql.chmod(0o755)
+        env = {**env, "VERIFY_EVERY_N_BACKUPS": "1"}
+
+        result = _run(["bash", str(SIDECAR)], env=env)
+
+        assert "RESTORE VERIFICATION FAILED" in result.stderr
+        assert next((base / "backups").glob("*.tar.gz"))
+        assert _status(base / "backups")["ok"] is False
+
     def test_sidecar_keeps_session_schema_but_not_credentials(self, sidecar):
         base, env = sidecar
 

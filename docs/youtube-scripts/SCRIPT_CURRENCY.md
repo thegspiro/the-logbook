@@ -1,5 +1,38 @@
 # Script currency
 
+## 2026-12-13 pass
+
+**Edited:**
+
+- **03 IT manager, Audit Logs.** Production note: the **Export** button
+  (#5181) and the new download events (#5176).
+- **04 Fire Chief, report export shot.** Production note: a fourth button,
+  **Google Sheets**, appears when a reports folder is set (#5201).
+- **05 Training officer.** The waiver note now says the queue groups a series
+  under **Approve all**; do not narrate "decided on its own" over the queue
+  (#5192).
+- **07 Secretary.** Production note with a re-record line: "press **Copy status
+  link** and send it yourself" is incomplete now that **Email status link**
+  exists (#5193).
+- **08 Quick tips, footer-library short.** The Footers tab now opens with the
+  **Light and dark mode** card, so old footage is out of date (#5214).
+- **12 Elections.** Production note and optional beat: a level ranked-choice
+  final round is a tie; footage of a lopsided result from a tied count is wrong
+  (#5189).
+- **13 Department store, Chapter 4.** A beat of about 15 seconds on **Cancel
+  window** and **Delete**, with a production note (#5180).
+- **16 Training officer part 2.** Two production notes: **Required** on the
+  monthly emails takes effect only on **Save Configuration**, with the
+  nobody-holds warning (#5194); a training-record qualification's button is
+  now **Withdraw** (#5186).
+
+**Flagged, not edited:**
+
+- **16.** Chapter timings still need re-timing if the optional inserts are
+  used (as for the 2026-12-11 and 2026-12-12 passes).
+- `docs/training/video-scripts/apparatus-events.md` was already updated by
+  #5198 for **Message crew**.
+
 ## 2026-12-12 pass
 
 **Edited:**

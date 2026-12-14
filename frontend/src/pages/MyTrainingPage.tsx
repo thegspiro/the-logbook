@@ -273,6 +273,21 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
 
   const groups = [...new Set(VISIBILITY_FIELDS.map((f) => f.group))];
 
+  // A draft holds only real differences from the saved config, so the save
+  // bar's count is of changes, and a setting put back to its saved value stops
+  // counting. An unset boolean reads as off, which is how its checkbox shows it.
+  const edit = (patch: Partial<TMConfig>) => {
+    const next: Partial<TMConfig> = { ...draft, ...patch };
+    for (const key of Object.keys(patch) as (keyof TMConfig)[]) {
+      const saved = config[key];
+      const value = next[key];
+      if (JSON.stringify(value) === JSON.stringify(saved) || (saved === undefined && value === false)) {
+        delete next[key];
+      }
+    }
+    setDraft(next);
+  };
+
   const getCurrentValue = (key: keyof TMConfig) => {
     return draft[key] !== undefined ? (draft[key] as boolean) : (config[key] as boolean);
   };
@@ -321,7 +336,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
             <input
               type="checkbox"
               checked={getCurrentValue(field.key)}
-              onChange={(e) => setDraft({ ...draft, [field.key]: e.target.checked })}
+              onChange={(e) => edit({ [field.key]: e.target.checked })}
               className="form-checkbox shrink-0"
             />
           </label>
@@ -366,8 +381,9 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                     the member to read. Officers always see everything.
                   </p>
                   <select
+                    aria-label="What the member sees"
                     value={getStringValue('skills_result_disclosure') || 'full'}
-                    onChange={(e) => setDraft({ ...draft, skills_result_disclosure: e.target.value })}
+                    onChange={(e) => edit({ skills_result_disclosure: e.target.value })}
                     className="form-input text-sm"
                   >
                     {SKILLS_DISCLOSURE_OPTIONS.map((opt) => (
@@ -386,8 +402,9 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                       the member reads it. Practice attempts are never held back.
                     </p>
                     <select
+                      aria-label="When they see it"
                       value={getStringValue('skills_result_release') || 'on_completion'}
-                      onChange={(e) => setDraft({ ...draft, skills_result_release: e.target.value })}
+                      onChange={(e) => edit({ skills_result_release: e.target.value })}
                       className="form-input text-sm"
                     >
                       {SKILLS_RELEASE_OPTIONS.map((opt) => (
@@ -439,7 +456,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                   <input
                     type="checkbox"
                     checked={getCurrentValue('report_review_required')}
-                    onChange={(e) => setDraft({ ...draft, report_review_required: e.target.checked })}
+                    onChange={(e) => edit({ report_review_required: e.target.checked })}
                     className="form-checkbox shrink-0"
                   />
                 </label>
@@ -451,8 +468,9 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                       Who should review reports before they are visible to trainees?
                     </p>
                     <select
+                      aria-label="Review Role"
                       value={getStringValue('report_review_role') || 'training_officer'}
-                      onChange={(e) => setDraft({ ...draft, report_review_role: e.target.value })}
+                      onChange={(e) => edit({ report_review_role: e.target.value })}
                       className="form-input text-sm"
                     >
                       {REVIEW_ROLE_OPTIONS.map((opt) => (
@@ -480,8 +498,9 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                   </p>
                   <input
                     type="text"
+                    aria-label="Rating Label"
                     value={getStringValue('rating_label') || 'Performance Rating'}
-                    onChange={(e) => setDraft({ ...draft, rating_label: e.target.value })}
+                    onChange={(e) => edit({ rating_label: e.target.value })}
                     placeholder="Performance Rating"
                     className="form-input text-sm"
                   />
@@ -491,14 +510,15 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                   <p className="text-theme-text-primary mb-1 text-sm font-medium">Scale Type</p>
                   <p className="text-theme-text-muted mb-2 text-xs">How the rating is displayed</p>
                   <select
+                    aria-label="Scale Type"
                     value={currentScaleType}
                     onChange={(e) => {
-                      const newDraft: Partial<TMConfig> = { ...draft, rating_scale_type: e.target.value };
+                      const patch: Partial<TMConfig> = { rating_scale_type: e.target.value };
                       // Set default labels when switching to competency
                       if (e.target.value === 'competency') {
-                        newDraft.rating_scale_labels = DEFAULT_COMPETENCY_LABELS;
+                        patch.rating_scale_labels = DEFAULT_COMPETENCY_LABELS;
                       }
-                      setDraft(newDraft);
+                      edit(patch);
                     }}
                     className="form-input text-sm"
                   >
@@ -522,10 +542,11 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                             <span className="text-theme-text-muted w-6 text-center font-mono text-sm">{level}</span>
                             <input
                               type="text"
+                              aria-label={`Scale label for level ${level}`}
                               value={labels[String(level)] || ''}
                               onChange={(e) => {
                                 const updated = { ...getLabelsValue(), [String(level)]: e.target.value };
-                                setDraft({ ...draft, rating_scale_labels: updated });
+                                edit({ rating_scale_labels: updated });
                               }}
                               placeholder={DEFAULT_COMPETENCY_LABELS[String(level)]}
                               className="form-input-sm flex-1"
@@ -575,10 +596,12 @@ const MyTrainingPage: React.FC = () => {
   const { user } = useAuthStore();
   const practicalSkillsMethod = usePracticalSkillsMethod();
   const showsSkillsTesting = offersSkillsTesting(practicalSkillsMethod);
-  // Under shift-report sign-offs the Skills Tests section is replaced by a
-  // read-only one, drawn only for a member who has results on file: switching
-  // deleted nothing, and this page is where a member reads their own results.
-  const [hasPastSkillTests, setHasPastSkillTests] = useState(false);
+  // Whether the member has any skills-test results on file. Under shift-report
+  // sign-offs it decides whether the read-only results section is drawn at all
+  // (switching deleted nothing, and this page is where a member reads their
+  // own results); under either method it keeps the empty-record card from
+  // telling a member with results that nothing is on file.
+  const [hasSkillTests, setHasSkillTests] = useState(false);
   // The cohorts this member is on the roster for — their recruit school or
   // other multi-class course. Empty hides the section.
   const [myCohorts, setMyCohorts] = useState<CourseCohort[]>([]);
@@ -639,24 +662,24 @@ const MyTrainingPage: React.FC = () => {
 
   const userId = user?.id;
   useEffect(() => {
-    if (showsSkillsTesting || !userId) return undefined;
+    if (!userId) return undefined;
     let cancelled = false;
     // candidate_id is required: for a training.manage holder the endpoint
     // otherwise answers for the whole department.
     skillsTestingService
       .getTests({ candidate_id: userId, include_practice: true, limit: 1 })
       .then((page) => {
-        if (!cancelled) setHasPastSkillTests(page.total > 0);
+        if (!cancelled) setHasSkillTests(page.total > 0);
       })
       .catch(() => {
         // Supplementary: a failed lookup leaves the section out rather than
         // putting an error on the member's training overview.
-        if (!cancelled) setHasPastSkillTests(false);
+        if (!cancelled) setHasSkillTests(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [showsSkillsTesting, userId]);
+  }, [userId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1035,7 +1058,7 @@ const MyTrainingPage: React.FC = () => {
               <MySkillTestsList userId={user.id} />
             </Section>
           )}
-          {user?.id && !showsSkillsTesting && hasPastSkillTests && (
+          {user?.id && !showsSkillsTesting && hasSkillTests && (
             <Section title="Past skills test results" icon={ClipboardCheck} defaultOpen={false}>
               <p className="text-theme-text-muted mb-3 text-sm">
                 Your department now records practical skills as sign-offs on shift reports, so no new skills tests are
@@ -1304,7 +1327,8 @@ const MyTrainingPage: React.FC = () => {
             !data.shift_reports?.length &&
             !shiftEvaluations.length &&
             !data.submissions?.length &&
-            !data.certifications?.length && (
+            !data.certifications?.length &&
+            !hasSkillTests && (
               <section className="card-secondary p-6" aria-labelledby="training-getting-started">
                 <h2 id="training-getting-started" className="text-theme-text-primary text-lg font-semibold">
                   Nothing is on your training record yet

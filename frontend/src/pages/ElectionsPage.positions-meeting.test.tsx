@@ -130,6 +130,28 @@ describe('ElectionsPage create form: positions and linked meeting', () => {
     expect(screen.getByRole('combobox', { name: 'End time AM/PM' })).toHaveDisplayValue('PM');
   });
 
+  it('clears the missing-date errors once a linked meeting fills the dates', async () => {
+    mockGetMeetings.mockResolvedValue({
+      meetings: [
+        {
+          id: 'm1',
+          title: 'Annual Meeting',
+          meeting_date: '2099-12-10',
+          start_time: '19:00:00',
+          end_time: '21:30:00',
+        },
+      ],
+    });
+    await openCreateDialog();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create Election' }));
+    expect(await screen.findByText('Choose when voting opens.')).toBeInTheDocument();
+
+    await userEvent.selectOptions(await screen.findByLabelText(/Linked Meeting/), 'meeting:m1');
+
+    expect(screen.queryByText('Choose when voting opens.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Choose when voting closes.')).not.toBeInTheDocument();
+  });
+
   it('leaves the dates alone when the meeting has no start time', async () => {
     mockGetMeetings.mockResolvedValue({
       meetings: [{ id: 'm1', title: 'Annual Meeting', meeting_date: '2099-12-10' }],

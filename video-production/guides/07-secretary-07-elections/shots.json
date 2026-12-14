@@ -1,0 +1,67 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — CHAPTER 6",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Chapter 6",
+  "title": "Elections, Messages and the Public Portal",
+  "callout": "Closing an election is what releases its results",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "settings",
+      "section": "Election administration",
+      "say": "As secretary, you often run elections; the elections series covers them in full. Election Settings, Voter Eligibility, sets who may vote, one row per kind of member. Here, regular members must attend three of the last six meetings, and probationary members also wait twelve months after joining."
+    },
+    {
+      "id": "copied",
+      "say": "Honorary members don't vote. A new election copies these rules, and you can still change them on its Eligibility tab until voting opens."
+    },
+    {
+      "id": "test-ballot",
+      "say": "Before ballots go out, send yourself a test ballot: choose the draft election and press Send Test Ballot. A test vote is marked as a test and never counts."
+    },
+    {
+      "id": "roster",
+      "say": "On the election, the Eligibility tab ends with the Voter Eligibility Roster: who will receive a ballot, who won't, and why. Filter to Ineligible and open a row for the reason on each ballot item."
+    },
+    {
+      "id": "override",
+      "say": "If a member should vote but was filtered out, say their attendance was never entered, open Overrides and press Add Override. Choose the member and give a reason; it's kept with your name and the time."
+    },
+    {
+      "id": "package",
+      "say": "Before the meeting, Pre-Meeting Package emails a printable package with the ballot preview and the eligible voters. Leadership fills in the officers, and their copy also lists who is ineligible and why."
+    },
+    {
+      "id": "results",
+      "say": "There's no publish button: closing the election shows members the results, even if you close voting early. The report goes to the election's creator and leadership, Send Me a Copy sends you another, and Certified Results is the copy to sign and file with the minutes."
+    },
+    {
+      "id": "compose",
+      "section": "Communications",
+      "say": "Department Messages, under Forms and Comms, posts announcements. It needs the permission to manage notifications, which the Secretary position doesn't hold by default, so your chief may need to add it. Write a title and the message, set a priority, and choose the audience: everyone, roles, statuses, or specific members."
+    },
+    {
+      "id": "acknowledge",
+      "say": "Tick Require acknowledgment for anything members must confirm. Set Schedule for later to send it later. Every member it reaches gets it in the app and by email, and an urgent one also texts members who agreed to texts."
+    },
+    {
+      "id": "report",
+      "say": "The report button shows who has read the message and who has acknowledged it. Edit and Delete sit beside it."
+    },
+    {
+      "id": "portal",
+      "section": "Public portal",
+      "say": "Two settings face the public, under Organization Settings; both need the permission to manage settings, which an administrator may need to grant. The Public Portal is a data feed that your own website reads with a key. On Data Control, nothing is shared until you turn a field on."
+    },
+    {
+      "id": "website",
+      "say": "The Public Website is a site The Logbook serves for you: home, About, history, public events, news, public minutes, Join, Support with PayPal, Venmo or Zeffy buttons, and Contact, in one of three looks. It's off until you publish it, and whoever runs your server points your address at it."
+    }
+  ]
+}

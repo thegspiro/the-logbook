@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — SHORT 15a",
+  "title": "Your Skills Test Results Are on My Training Now",
+  "callout": "My Training, then Skills Tests",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Took a skills test? You can read your own scorecard now. You used to have to ask the examiner to turn their phone around.",
+      "caption": "Your own scorecard"
+    },
+    {
+      "id": "where",
+      "say": "Training, then My Training, and scroll down to Skills Tests. Official results and your own practice attempts.",
+      "caption": "My Training, Skills Tests"
+    },
+    {
+      "id": "open",
+      "say": "Tap one for the full breakdown, including how the score was worked out.",
+      "caption": "The full breakdown"
+    },
+    {
+      "id": "empty",
+      "say": "Nothing there? Either you haven't taken one, or your department doesn't share them. Both look the same, on purpose.",
+      "caption": "Empty, on purpose"
+    }
+  ]
+}

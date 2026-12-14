@@ -1,0 +1,75 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTER 7",
+  "series": "Skills Testing",
+  "chapter": "Chapter 7",
+  "title": "What the Member Sees",
+  "callout": "Withheld reads as absent, not as forbidden",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "other",
+      "say": "Here's the other side. My Training has a Skills Tests section for every member."
+    },
+    {
+      "id": "list",
+      "say": "Their official results and their practice attempts, each opening a read-only scorecard."
+    },
+    {
+      "id": "open",
+      "say": "Open one."
+    },
+    {
+      "id": "working",
+      "say": "The percentage shows its working. What each section contributed, and the passing mark it was judged against."
+    },
+    {
+      "id": "flag",
+      "section": "The flag",
+      "say": "This flag is the one worth understanding. Scene size-up contributed no points."
+    },
+    {
+      "id": "why",
+      "say": "Not every step feeds the percentage. Scored steps do. Checklists and timed steps don't, and pass or fail steps only if the sheet opts in. So one step here was failed, and the score still reads one hundred percent. Now the page says why."
+    },
+    {
+      "id": "optin",
+      "say": "If you'd rather those steps counted, a setting on the sheet makes pass or fail steps carry points. Turning it on never re-scores an old result. The rule is frozen into each test when it starts."
+    },
+    {
+      "id": "small",
+      "say": "It sounds small. It replaces someone asking, can I see that, and you turning your phone around."
+    },
+    {
+      "id": "voided",
+      "section": "Voided and pending",
+      "say": "If you void a result they could already see, they see the reason, not just that it's gone."
+    },
+    {
+      "id": "pending",
+      "say": "This is a test a fellow member ran on them, waiting on an officer. It's listed, so they know it happened. But there's no score and no pass or fail, because nobody has signed it yet."
+    },
+    {
+      "id": "honest",
+      "say": "Hiding it would make them wonder if it got lost. Showing a pass before an officer agreed would tell them something that isn't true yet."
+    },
+    {
+      "id": "withheld",
+      "section": "Withheld",
+      "say": "And if your department withholds results, a withheld one simply isn't in the list. Not greyed out, and not a message saying you don't have permission."
+    },
+    {
+      "id": "silence",
+      "say": "A message saying you may not see this would announce that you were evaluated and aren't allowed to know how it went. So the empty list says results the department doesn't share won't appear, without claiming one is being held back."
+    },
+    {
+      "id": "outro",
+      "say": "Next, the bug worth knowing about."
+    }
+  ]
+}

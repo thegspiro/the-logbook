@@ -18,6 +18,9 @@ export default defineConfig({
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
     trace: 'off',
+    // A wrong locator otherwise waits out the whole capture (ten minutes)
+    // before it fails; nothing on these mocked screens takes this long.
+    actionTimeout: 30_000,
     launchOptions: {
       // Without this the screencast hands back CSS-pixel frames whatever the
       // context's deviceScaleFactor. See SCALE in lib/recorder.ts.

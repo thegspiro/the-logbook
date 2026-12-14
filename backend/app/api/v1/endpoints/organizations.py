@@ -46,7 +46,7 @@ from app.core.database import get_db
 from app.core.security_middleware import check_rate_limit, get_client_ip
 from app.core.utils import ensure_found, handle_service_errors, safe_error_detail
 from app.models.passkey import UserPasskey
-from app.models.user import Role, User
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Role, User
 from app.schemas.organization import (
     AppearanceSettings,
     AuthSettings,
@@ -628,7 +628,7 @@ async def check_email_settings(
             success=False,
             message=(
                 "No email platform selected. Choose Gmail, Microsoft 365, "
-                "Self-Hosted SMTP or Cloudflare before testing."
+                "SMTP (any provider) or Cloudflare before testing."
             ),
         )
 
@@ -1230,10 +1230,16 @@ async def get_setup_checklist(
     org_id = str(current_user.organization_id)
 
     # Run all counts in parallel-ish (sequential awaits, but fast DB queries)
+    # Current members only, as Platform Analytics counts them: a retired,
+    # dropped or deleted account is not on the roster, and counting it could
+    # mark the sign-in step done on the strength of people who have left.
+    current_member = (
+        User.organization_id == org_id,
+        User.deleted_at.is_(None),
+        User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+    )
     member_count = (
-        await db.execute(
-            select(func.count()).select_from(User).where(User.organization_id == org_id)
-        )
+        await db.execute(select(func.count()).select_from(User).where(*current_member))
     ).scalar() or 0
 
     # Members who have actually signed in at least once. Adding a member row is
@@ -1243,10 +1249,7 @@ async def get_setup_checklist(
         await db.execute(
             select(func.count())
             .select_from(User)
-            .where(
-                User.organization_id == org_id,
-                User.last_login_at.isnot(None),
-            )
+            .where(*current_member, User.last_login_at.isnot(None))
         )
     ).scalar() or 0
 
@@ -1256,10 +1259,7 @@ async def get_setup_checklist(
         await db.execute(
             select(func.count())
             .select_from(User)
-            .where(
-                User.organization_id == org_id,
-                or_(User.mfa_enabled.is_(True), has_passkey),
-            )
+            .where(*current_member, or_(User.mfa_enabled.is_(True), has_passkey))
         )
     ).scalar() or 0
 
@@ -1735,15 +1735,37 @@ async def get_setup_checklist(
         )
 
     if "integrations" in enabled_modules:
+        from app.api.v1.endpoints.integrations import (
+            _effective_enabled,
+            _effective_status,
+        )
+        from app.models.integration import Integration
+
+        # The same reading as the Integrations page's Active tile, through the
+        # same helpers, so the two screens cannot disagree about a department.
+        integration_rows = (
+            (
+                await db.execute(
+                    select(Integration).where(Integration.organization_id == org_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        active_integration_count = sum(
+            1
+            for row in integration_rows
+            if _effective_status(row) == "connected" and _effective_enabled(row)
+        )
         items.append(
             SetupChecklistItem(
                 key="integrations",
                 title="Set Up Integrations",
-                description="Connect external services like Google Calendar, Slack, or other tools your department uses.",
+                description="Connect the outside services your department uses, such as a calendar feed, Slack or a webhook.",
                 path="/integrations",
                 category="integrations",
-                is_complete=False,
-                count=0,
+                is_complete=active_integration_count > 0,
+                count=active_integration_count,
                 required=False,
             )
         )

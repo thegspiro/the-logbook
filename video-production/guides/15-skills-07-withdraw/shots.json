@@ -1,0 +1,70 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTER 6",
+  "series": "Skills Testing",
+  "chapter": "Chapter 6",
+  "title": "When a Result Shouldn't Stand",
+  "callout": "Delete for practice, void for scored, cancel for unscored",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Three things can go wrong with a test, and they are three different actions."
+    },
+    {
+      "id": "three",
+      "say": "The test records only ever offer you the right one for each row. A practice attempt, an accepted result, and a test nobody finished."
+    },
+    {
+      "id": "delete",
+      "section": "Delete",
+      "say": "Delete is for a practice attempt."
+    },
+    {
+      "id": "deleted",
+      "say": "Gone, no trace, and that's fine. Practice was never part of anyone's record."
+    },
+    {
+      "id": "void",
+      "section": "Void",
+      "say": "Void is for a completed official result that shouldn't stand. The wrong candidate, the wrong sheet, or an evaluation that was compromised."
+    },
+    {
+      "id": "keeps",
+      "say": "It keeps the record. The result comes out of your pass rate and your average score, and if that pass had completed a training requirement, the requirement goes back to incomplete."
+    },
+    {
+      "id": "reason",
+      "say": "A reason is required, and your name goes on it. Because this result was already accepted, the member can read the reason too."
+    },
+    {
+      "id": "voided",
+      "say": "Now confirm, and the result is voided."
+    },
+    {
+      "id": "erase",
+      "say": "You can't delete an official result anymore. A scored evaluation is a record of what an examiner saw. You withdraw it. You don't erase it."
+    },
+    {
+      "id": "cancel",
+      "section": "Cancel",
+      "say": "Cancel is for an evaluation you abandoned partway. The candidate got called out, or the pump failed. Partial scoring is kept, and the test is closed out."
+    },
+    {
+      "id": "cancelled",
+      "say": "No reason required, and nothing to undo, because nothing was ever credited."
+    },
+    {
+      "id": "outro",
+      "say": "Next, practice tests, and who can run one."
+    }
+  ]
+}

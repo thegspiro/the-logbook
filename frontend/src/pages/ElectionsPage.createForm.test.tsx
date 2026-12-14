@@ -109,7 +109,7 @@ describe('ElectionsPage create form', () => {
       /cannot be changed after voting opens/
     );
     expect(screen.getByLabelText('Open Automatically at Start Time')).toHaveAccessibleDescription(
-      /Ballot emails are still sent separately/
+      /the ballots are emailed when it opens/
     );
   });
 

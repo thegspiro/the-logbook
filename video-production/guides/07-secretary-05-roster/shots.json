@@ -1,0 +1,77 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — CHAPTER 4",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Chapter 4",
+  "title": "Member Roster Administration",
+  "callout": "Nobody approves their own hours",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "hub",
+      "section": "Managing the roster",
+      "say": "Keeping the roster current often falls to the secretary. Member Management, under Administration, opens Members Administration. Its pages sit in three areas: Roster, Add and Import, and Settings."
+    },
+    {
+      "id": "management",
+      "say": "Roster opens on Member Management: each member's rank, membership and positions, with Edit and Manage Positions on every row."
+    },
+    {
+      "id": "roster",
+      "say": "Members, in the sidebar, is the roster itself, with counts by status. Filter by status: active, inactive, on leave, retired, or archived for members who have left. Search finds a name, a membership number, or an email address."
+    },
+    {
+      "id": "add",
+      "section": "Adding a new member",
+      "say": "To add someone, press Add Member. Fill in their name, home address, phone and email. All of them are required. Leave the membership number blank if your department numbers members automatically."
+    },
+    {
+      "id": "standing",
+      "say": "Under Department Information, member class is Operational, Administrative or Social. Membership status starts at Probationary for a new joiner. Pick a rank, and a position if they hold one."
+    },
+    {
+      "id": "password",
+      "say": "Leave Set initial password unchecked, and they're emailed a temporary password. If email isn't set up for your department, the box is ticked and required: set a password here and hand it to them."
+    },
+    {
+      "id": "save",
+      "say": "Add one emergency contact, which is required, and press Save Member. The new member is on the roster, as a probationary member."
+    },
+    {
+      "id": "edit",
+      "section": "Editing member records",
+      "say": "To update a record, press Edit beside the member on Member Management. Class and status are separate questions, so coming off probation changes only Membership status: here, Probationary to Regular."
+    },
+    {
+      "id": "edit-save",
+      "say": "Press Save Changes. Moving off Probationary also sets the account from probationary to active. Other account changes, like on leave or retired, are made with Change status on the member's profile. Positions are set with Manage Positions."
+    },
+    {
+      "id": "scan",
+      "section": "Member scanning",
+      "say": "Scan a member ID, at the top of Members Administration, opens the scanner. Start Scanning reads the QR code or barcode on a member's ID card with the camera. Without a camera, type the code from the card instead."
+    },
+    {
+      "id": "scanned",
+      "say": "Press Look up member, and their profile opens. Badges carry a random code from the server, not the membership number, and it only matches in your own department. Older badges keep working until an administrator turns off Accept old badges."
+    },
+    {
+      "id": "log",
+      "section": "Admin hours tracking",
+      "say": "Admin Hours records time spent on paperwork, meetings and outreach. Press Log Hours Manually. Choose a category, set a start and an end time, and say what you worked on."
+    },
+    {
+      "id": "submitted",
+      "say": "Press Submit for review. Typed-in hours always go to an officer, whatever the category. Until they're approved they're still yours: Edit a pending entry, Edit and resubmit a rejected one, or Withdraw either."
+    },
+    {
+      "id": "own",
+      "say": "If you approve hours, Pending Review is on Admin Hours under Administration. You can't approve your own: somebody else has to. You can still reject or withdraw your own entry."
+    }
+  ]
+}

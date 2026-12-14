@@ -1,0 +1,86 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/02-first-time-setup-and-onboarding.md — CHAPTER 4",
+  "series": "First-Time Setup",
+  "chapter": "Chapter 4",
+  "title": "The Encryption Key and Your Modules",
+  "callout": "Keep the key safe. Turn on what you'll use.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "key",
+      "section": "Encryption key",
+      "say": "Step three is the Encryption Key. Every document, attachment and sensitive field The Logbook stores is encrypted with a key that lives only on the server: the ENCRYPTION_KEY and ENCRYPTION_SALT values in its .env file.",
+      "speak": "Step three is the Encryption Key. Every document, attachment and sensitive field The Logbook stores is encrypted with a key that lives only on the server: the encryption key and encryption salt values in its dot env file."
+    },
+    {
+      "id": "safe",
+      "say": "If those two values are lost, nothing brings your data back: not a database backup, not a copy of the uploads, not support. If they're kept with your backups, anyone who gets a backup can read all of it. So keep a copy somewhere else, such as a password manager, or a sealed record the chief holds."
+    },
+    {
+      "id": "confirm",
+      "say": "The fingerprint names the key without revealing it, and changes if the key is ever replaced. There's no skip here. Tick the box to say a copy is stored away from the server and its backups. The app can't see where the key is kept; it records that you confirmed it."
+    },
+    {
+      "id": "modules",
+      "section": "Modules",
+      "say": "Select Confirm and Continue. Step four is Choose Your Modules. The Logbook is modular: you turn on the features your department will use, and a module that's off stays out of the menus."
+    },
+    {
+      "id": "buttons",
+      "say": "Most cards have two buttons, Enable and Skip. A module is on once its button reads Enabled, and the count at the top keeps track. It starts at four."
+    },
+    {
+      "id": "essential",
+      "say": "Essential modules come first. Member Management, Events and RSVP, and Documents and Files are always on, because every department uses them. Custom Forms is on by default too, but it can be skipped."
+    },
+    {
+      "id": "recommended",
+      "say": "Next are the recommended modules: training, inventory, medical supplies, shift scheduling, apparatus, facilities and elections. These start off. Turn on the ones that fit how your department works."
+    },
+    {
+      "id": "size",
+      "say": "Size is a fair guide. A small volunteer department might add training and elections, and keep it simple. A mid-size one adds scheduling, inventory and apparatus. A large or multi-station department may want nearly everything."
+    },
+    {
+      "id": "enable",
+      "say": "Oakville is mid-size. Enable Training and Certifications, Inventory, Shift Scheduling, Apparatus and Fleet, and Elections and Voting. The count climbs to nine."
+    },
+    {
+      "id": "skip",
+      "say": "Pressing Enabled again doesn't turn a module off; Skip does. Say Facilities Management gets enabled by mistake. Select Skip, and it's off again. The count is back to nine."
+    },
+    {
+      "id": "optional",
+      "say": "Then the optional modules: the department store, meeting minutes, reports, in-app notifications, public information, external integrations, and the prospective members pipeline."
+    },
+    {
+      "id": "public",
+      "say": "Two are worth reading closely. In-App Notifications is the bell, the inbox and phone push; notices are emailed whether it's on or not. Public Information is the department's public pages, and it stays off unless you enable it here."
+    },
+    {
+      "id": "minutes",
+      "say": "Oakville takes Meeting Minutes from this list, which makes ten modules enabled."
+    },
+    {
+      "id": "later",
+      "say": "None of this is final. Members, Events and Documents stay on, and an administrator can turn any other module on or off later, under Settings, then Modules. A few, such as finance, grants and incidents, are offered only there."
+    },
+    {
+      "id": "positions",
+      "say": "Enabling is the whole step; there's no questionnaire for each module. Who can manage each one is decided next, on Ranks and Positions, and that step shows permission rows only for the modules you turned on."
+    },
+    {
+      "id": "continue",
+      "say": "Select Continue to Ranks and Positions. The choices are saved with your setup, and they take effect for the department when setup is finished."
+    }
+  ]
+}

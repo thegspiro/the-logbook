@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8K",
+  "title": "Download Your Whole Record",
+  "callout": "Applying somewhere else? Your whole training history, in one file.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want a copy of your whole department record? It takes one tap.",
+      "caption": "Your whole record, in one file"
+    },
+    {
+      "id": "privacy",
+      "say": "Open My Account, then Privacy.",
+      "caption": "My Account → Privacy"
+    },
+    {
+      "id": "scroll",
+      "say": "Scroll down to Your Data.",
+      "caption": "Your Data"
+    },
+    {
+      "id": "download",
+      "say": "Tap Download my data.",
+      "caption": "Download my data"
+    },
+    {
+      "id": "file",
+      "say": "That one file holds your profile, your training records, the shifts and events you attended, your hours, your equipment and your screening records.",
+      "caption": "Profile, training, shifts, hours, gear"
+    },
+    {
+      "id": "only",
+      "say": "It only ever holds your own record. Never anyone else's, and never your password.",
+      "caption": "Only ever your own record"
+    },
+    {
+      "id": "outro",
+      "say": "Leaving the department, or applying somewhere else? Grab your copy first.",
+      "caption": "Get your copy before you go"
+    }
+  ]
+}

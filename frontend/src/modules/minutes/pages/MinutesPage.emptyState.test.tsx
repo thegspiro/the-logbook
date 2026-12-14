@@ -43,6 +43,7 @@ vi.mock('../services/api', () => ({
     // every test here, and nothing can leak an implementation forward.
     listAllMinutes: () => Promise.resolve([]),
     getStats: () => Promise.resolve({ total: 0, this_month: 0, open_action_items: 0, pending_approval: 0 }),
+    searchArchive: () => Promise.resolve({ terms: [], hits: [], searched: 0, truncated: false }),
   },
 }));
 
@@ -109,5 +110,34 @@ describe('MinutesPage — empty state', () => {
     rerender(<MinutesPage />);
 
     await waitFor(() => expect(screen.queryByText('Record Meeting Minutes')).not.toBeInTheDocument());
+  });
+
+  // A search or type filter that no meeting matches is not an empty
+  // department. Words found only inside minutes are listed by the archive
+  // search, and a "No Meetings Recorded" card with its pitch beneath them
+  // told an officer with years of minutes to record their first.
+  it('says nothing matched, rather than that nothing exists, while a search is applied', async () => {
+    mockCheckPermission.mockReturnValue(true);
+    const user = userEvent.setup();
+    renderWithRouter(<MinutesPage />);
+    await screen.findByText('No Meetings Recorded');
+
+    await user.type(screen.getByLabelText('Search meetings'), 'hose');
+
+    expect(await screen.findByText('No meetings match this search or filter.')).toBeInTheDocument();
+    expect(screen.queryByText('No Meetings Recorded')).not.toBeInTheDocument();
+    expect(screen.queryByText(PITCH)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Record First Minutes/i })).not.toBeInTheDocument();
+  });
+
+  it('says nothing matched while a meeting type is chosen', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MinutesPage />);
+    await screen.findByText('No Meetings Recorded');
+
+    await user.selectOptions(screen.getByLabelText('Filter by meeting type'), 'special');
+
+    expect(await screen.findByText('No meetings match this search or filter.')).toBeInTheDocument();
+    expect(screen.queryByText('No Meetings Recorded')).not.toBeInTheDocument();
   });
 });

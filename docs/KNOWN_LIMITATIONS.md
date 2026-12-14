@@ -471,7 +471,9 @@ on 2026-11-30.)
 None of these is a regression, and none was changed by the documentation
 pass, which records them so they are decided rather than rediscovered.
 
-- **A store window cannot be cancelled from the console.** #4513 rebuilt
+- ~~**A store window cannot be cancelled from the console.**~~ ✅ **Built
+  2026-12-12 (#5180):** the Windows tab has **Cancel window** and, for a
+  window that never took an order, **Delete**. #4513 rebuilt
   `POST /store/windows/{id}/cancel` so cancelling a window cancels its
   orders, but `StoreWindowsTab.tsx` has no Cancel control. The uncalled
   client method `storefrontService.cancelWindow` was removed on 2026-12-12
@@ -12631,6 +12633,19 @@ so the error banner's Retry can only report "Password is required".
 **The decision:** keep the passwords until the next submit, or hide Retry on that
 page so the owner re-enters them.
 
+### ONB2-31 (LOW) — IT and backup contacts cannot be changed after setup
+
+Setup's IT & Backup Contacts step asks the department to "keep them current", and
+the contacts it saves are emailed whenever a member asks for a password reset. But
+no screen reads or edits `it_team` once setup is finished: the organization
+settings API accepts it, and nothing in the frontend sends it. A contact who
+leaves the department keeps receiving reset notices until someone edits the
+organization's settings by hand. Found while filming the setup guides
+(2026-12-13).
+
+**The decision:** add an IT contacts section to Settings, or drop the step's
+"keep them current" wording and say where the list lives.
+
 ## Onboarding — Decisions From App Review B25 Pass 6 (2026-11-30)
 
 Details in `docs/app-review/onboarding.md` → Pass 6.
@@ -13344,7 +13359,11 @@ stores nothing, runs no integration, sends no email and spends none of the
 daily allowance, with one exception: a form submission whose integrations
 never finished (the first attempt failed after storing it) has them finished
 by the repeat, under the same row lock the first attempt takes, so only one of
-the two files the event request. That run keeps the public gates, so closed
+the two files the event request. A form that also runs a membership-interest
+integration releases that lock partway, when the prospect is committed, so
+there a unique key on `event_requests.form_submission_id` (revision
+`af7ce2cdcae0`, 2026-12-13) decides: whichever run is second files nothing
+and returns the request the other filed. That run keeps the public gates, so closed
 intake stays closed, but the daily allowance is charged once per submission:
 a repeat of an attempt that already took a slot is not charged again. Two
 copies landing within milliseconds of each other are settled by the unique
@@ -14045,6 +14064,12 @@ under about 150 days, they go straight onto the chief's "past the limit" list.
 **The decision:** whether a spell without grading ends a lapse, so that the
 next one starts a new clock (clear the row whenever the requirement is not
 graded unmet), or whether only being met does.
+
+**Resolved 2026-12-12 (#5194):** a spell ends the lapse. The row is cleared in
+the first month its lapse is not reported, so a later lapse starts a new clock.
+A new `last_reported_on` stamp keeps a retried send later in the same window
+from clearing a date the month's report already counted. A preview still
+writes and clears nothing.
 
 ### TR2-55 (LOW) — A lapse from an expiry or a catch-up deadline is dated a day early
 

@@ -1,0 +1,91 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — CHAPTER 4",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 4",
+  "title": "Member Oversight",
+  "callout": "Read the whole record. Decide leave. Close out a departure. Draw the chain of command.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "A member's profile",
+      "say": "Open anyone from the roster and their profile comes up. Here is Firefighter Jordan Reyes: rank and standing, the committee they serve on, and their account status. Because your position manages members, that status is a button you can change."
+    },
+    {
+      "id": "training",
+      "say": "Training comes first. Jordan is At Risk: four of five requirements met, and one certificate expiring soon. The certifications show what is on file and when it expires, and View Full History opens every record."
+    },
+    {
+      "id": "hours",
+      "say": "Below that, shift and call history for the year, and the gear Jordan has signed for. Each part shows only to a viewer whose position covers it: scheduling reports for the hours, inventory management for the gear."
+    },
+    {
+      "id": "private",
+      "say": "Emergency contacts show only to the member and to positions that manage members. Nobody else gets the section at all. And each time leadership opens a profile like this, the audit log records that those details were shown."
+    },
+    {
+      "id": "standing",
+      "say": "Membership counts Member since from credited service, so a break is left out. Then service history, who Jordan reports to, the qualifications that clear them for shift seats, and their voting eligibility."
+    },
+    {
+      "id": "leave",
+      "section": "Leave requests",
+      "say": "Leave Requests in the menu shows a count when something is waiting on you. Jordan has asked for six weeks of medical leave. The reason is shown only to approvers, and never goes into an email. One of two approvals is in, from Captain Casey Morgan."
+    },
+    {
+      "id": "approve",
+      "say": "You can ask Jordan a question, or approve different dates. These dates work, so add a note and approve. That settles it: the leave is recorded, Jordan's shifts in those dates are freed, and Jordan gets the notice."
+    },
+    {
+      "id": "calendar",
+      "say": "Decided requests are a tick away. Calendar shows the department's leave by month: Jordan, and Lieutenant Dana Whitfield, already away. Export gives a spreadsheet for any dates, and it never includes the reasons members gave."
+    },
+    {
+      "id": "property",
+      "section": "When someone leaves",
+      "say": "When a member leaves, start with what they still hold. Firefighter Lee Harlan is moving away. Preview property return lists what a drop would ask Lee to hand back. Nothing is saved or sent from here."
+    },
+    {
+      "id": "change",
+      "say": "Change the status to Dropped, voluntary. The effective date is the day they left, and it closes their service history. The reason is optional, and stays on the record."
+    },
+    {
+      "id": "dropped",
+      "say": "Update Status. The app files the property return letter in Documents, opens a departure clearance, emails Lee the letter with fourteen days to return everything, and hands back any shifts Lee had ahead. Dropped someone by mistake? You have a week to undo it."
+    },
+    {
+      "id": "orgchart",
+      "section": "Who runs what",
+      "say": "Governance, then Org Chart: the department's real chain of command, drawn as a diagram. Leadership keeps it by hand, and it has nothing to do with anyone's permissions in the app."
+    },
+    {
+      "id": "seats",
+      "say": "One position can hold several people, like the two deputy chiefs sharing one box. It can also name people who are not members here, like the Board of Fire Commissioners."
+    },
+    {
+      "id": "outline",
+      "say": "The list button turns it into an outline, easier to read down. Every member can read the chart. Only positions that manage the chart or the department's settings can change it."
+    },
+    {
+      "id": "link",
+      "say": "Quartermaster is vacant. Edit it, and choose which role in the app it is. The chart then shows who holds that role: Riley Park."
+    },
+    {
+      "id": "linked",
+      "say": "Save. The chart now lists Riley, and keeps up on its own when the role changes hands. Clear the link later and the linked names go with it; anyone you typed in stays."
+    },
+    {
+      "id": "outro",
+      "say": "Search finds a person, a position or an area, along with the chain above it. That is member oversight: the whole record, leave decided in one place, departures closed out properly, and a chart everyone can read."
+    }
+  ]
+}

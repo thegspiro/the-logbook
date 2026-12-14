@@ -589,6 +589,47 @@ reminder (hours before close)** before closing, if that notice is switched on.
 
 Closing times in these emails use your department's time zone.
 
+### Cancelling or deleting a window _(2026-12-12)_
+
+A window you no longer want can be called off from its row. Which button you
+get depends on whether the window ever took an order:
+
+| Window                                                                  | Button            | What it does                                        |
+| ----------------------------------------------------------------------- | ----------------- | --------------------------------------------------- |
+| Has taken at least one order, and is not already Cancelled or Fulfilled | **Cancel window** | Cancels the window and every order still open in it |
+| Has never taken an order                                                | **Delete**        | Removes the window entirely                         |
+
+A window whose orders were all cancelled still counts as having taken
+orders, so it gets **Cancel window**, not **Delete**.
+
+**Cancel window** asks "Cancel _window name_?" first. Select **Cancel window**
+to go ahead, or **Keep window** to back out. When you go ahead:
+
+- Every order in the window that is not already fulfilled or cancelled is
+  cancelled, with the reason "The order window was cancelled", and each
+  member is emailed (the cancellation notice under **Status changes**).
+- The window reads **Cancelled** and cannot be reopened.
+- Orders already fulfilled are left as they are.
+
+Nothing is cancelled if any open order in the window has a payment recorded,
+or a payment report waiting for you to check. The message names those orders:
+"These orders have money recorded or a payment report waiting: ORD-…. Refund
+or settle them before cancelling the window." Record a refund, confirm or turn
+down the payment report, then cancel the window again. Cancelling a window
+never refunds money on its own.
+
+**Delete** asks "Delete _window name_?" with **Delete window** and **Keep
+window**. Use it for a window created by mistake or never opened. If an order
+arrived in the meantime, the delete is refused with "This window already has
+orders — cancel it instead of deleting".
+
+> **Screenshot needed** (`18-12-window-cancel-delete.png`): the Order Windows list
+> with a window that has orders showing **Cancel window** and a draft window
+> with no orders showing **Delete** (#5180)
+
+> **Screenshot needed** (`18-13-window-cancel-confirm.png`): the "Cancel _window
+> name_?" confirmation with **Keep window** and **Cancel window** (#5180)
+
 ![The Department Store console on Order Windows, under the Selling area card: New order window, and the open Fall 2026 Order Window with its dates, order totals and Record vendor order, Close ordering, Tally and Edit](./images/18-03-order-windows.png)
 
 ---
@@ -1175,6 +1216,10 @@ have moved, been renamed or work differently.
 - **Members find the store under Department Store** in the sidebar, not
   "Store".
 - **Window buttons read Open ordering and Close ordering**, not Open and Close.
+- **A window can be cancelled or deleted from its row** _(2026-12-12)_. Older
+  notes may say a window could only run through to fulfilled. **Cancel
+  window** cancels it and its open orders; **Delete** removes a window that
+  never took an order.
 - **The cart buttons read Add to cart · $… and Review order**, not "Add $…" and
   "Review". Checkout is its own page, and its button reads **Submit order**.
 - **Embroidery and engraving are separate.** Older notes describe one

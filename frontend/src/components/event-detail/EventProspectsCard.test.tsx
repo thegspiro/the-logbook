@@ -95,7 +95,11 @@ describe('EventProspectsCard', () => {
   it('says so when a pipeline-enabled event has produced nobody', async () => {
     renderWithRouter(<EventProspectsCard eventId="evt-1" createsProspects />);
 
-    expect(await screen.findByText(/nobody has been added to the pipeline/i)).toBeInTheDocument();
+    // The kiosk signs in only applicants already in the pipeline, by the email
+    // they applied with (guest_check_in_service); it adds nobody new.
+    expect(await screen.findByText(/no applicants have signed in at this event yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/already in the pipeline/i)).toBeInTheDocument();
+    expect(screen.queryByText(/added to the pipeline/i)).not.toBeInTheDocument();
   });
 
   it('renders nothing for an event that neither feeds the pipeline nor has applicants', async () => {

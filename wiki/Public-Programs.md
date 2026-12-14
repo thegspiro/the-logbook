@@ -399,9 +399,10 @@ Below are ready-to-use email templates. Copy these into **Events Admin > Setting
 > the plain-text part reached the requester with its placeholders unreplaced,
 > and an officer's per-send additions skipped it). Nothing else is filled in —
 > an unknown variable reaches the requester literally. In particular there is **no status-link variable**, and
-> no email sends the requester their status page. To give them one, press
-> **Copy status link** on the request (Events Admin > Community Outreach > Outreach Requests) and paste the address
-> into your message yourself.
+> no automatic email sends the requester their status page. To give them one, press
+> **Email status link** on the request (Events Admin > Community Outreach > Outreach Requests), which sends
+> the department's **Event Request Status Link** email with an optional note _(2026-12-13)_, or press
+> **Copy status link** and paste the address into your message yourself.
 
 ### Template: Request Received Confirmation
 
@@ -582,7 +583,7 @@ Thank you for your commitment to safety!
 - **Use comments for coordination** — Keep internal notes in the comment thread so anyone who takes over can see the full context.
 - **Front-load approvals** — Put "Chief Approval" early in the pipeline so you don't do prep work that gets blocked later.
 - **Batch similar requests** — If you get multiple school visit requests, try to schedule them in the same week to reduce setup time.
-- **Copy the status link** — No email sends the requester their status page. Press **Copy status link** on the request and paste it into a message to them so they can self-serve.
+- **Send the status link** — No automatic email sends the requester their status page. Press **Email status link** on the request to email it to them, with an optional note (2026-12-13), or **Copy status link** and paste it into a message, so they can self-serve.
 
 ### For Department Administrators
 

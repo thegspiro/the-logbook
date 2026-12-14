@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { SkillTestOfficerActions } from './SkillTestOfficerActions';
 import type { SkillTest } from '../../types/skillsTesting';
+import { useAuthStore } from '../../stores/authStore';
 
 const mockValidateTest = vi.fn();
 const mockReleaseTest = vi.fn();
@@ -241,6 +242,69 @@ describe('SkillTestOfficerActions', () => {
 
       expect(screen.getByText(/The member can see this reason/)).toBeInTheDocument();
     });
+
+    // A submission voided before anyone accepted it was never a result, so the
+    // candidate keeps reading "Awaiting validation" and is never shown the
+    // reason (SKT4-6, SKT17-1). Promising otherwise misleads the officer about
+    // what the member will learn, and from whom.
+    it('does not promise the candidate the reason when rejecting an unaccepted submission', async () => {
+      const user = userEvent.setup();
+      render(
+        <SkillTestOfficerActions
+          test={buildTest({ pending_validation: true, validated_at: undefined, validated_by_name: undefined })}
+        />
+      );
+
+      expect(screen.queryByText(/they can read it/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /void result/i }));
+
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).queryByText(/can see this reason/)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/marked as voided/)).not.toBeInTheDocument();
+      expect(within(dialog).getByText(/Maria Garcia is not shown this reason/)).toBeInTheDocument();
+    });
+  });
+
+  // The backend refuses an officer accepting, returning or voiding a result in
+  // which they are the candidate (separation of duties). Buttons that can only
+  // fail read as a broken screen, so the panel says who has to act instead.
+  describe("The officer's own result", () => {
+    beforeEach(() => {
+      useAuthStore.setState({ user: { id: 'user-1', permissions: ['training.manage'] } as never });
+    });
+    afterEach(() => {
+      useAuthStore.setState({ user: null });
+    });
+
+    it('offers no accept, send-back or void, and says another officer must decide', () => {
+      render(
+        <SkillTestOfficerActions
+          test={buildTest({ pending_validation: true, validated_at: undefined, validated_by_name: undefined })}
+        />
+      );
+
+      expect(screen.queryByRole('button', { name: /accept result/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /send back to examiner/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /void result/i })).not.toBeInTheDocument();
+      expect(screen.getByText(/This is your own result/)).toBeInTheDocument();
+    });
+
+    it("still offers every action on somebody else's result", () => {
+      render(
+        <SkillTestOfficerActions
+          test={buildTest({
+            candidate_id: 'user-9',
+            pending_validation: true,
+            validated_at: undefined,
+            validated_by_name: undefined,
+          })}
+        />
+      );
+
+      expect(screen.getByRole('button', { name: /accept result/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /void result/i })).toBeInTheDocument();
+    });
   });
 
   describe('An already-voided result', () => {
@@ -260,6 +324,24 @@ describe('SkillTestOfficerActions', () => {
       expect(screen.queryByRole('button', { name: /accept result/i })).not.toBeInTheDocument();
       expect(screen.getByText(/Chief Adams/)).toBeInTheDocument();
       expect(screen.getByText(/Scored against the wrong candidate/)).toBeInTheDocument();
+    });
+
+    it('says a submission rejected before acceptance never reached the candidate', () => {
+      render(
+        <SkillTestOfficerActions
+          test={buildTest({
+            status: 'voided',
+            validated_at: undefined,
+            validated_by_name: undefined,
+            voided_at: '2026-08-08T21:00:00Z',
+            voided_by_name: 'Chief Adams',
+            void_reason: 'Scored against the wrong candidate',
+          })}
+        />
+      );
+
+      expect(screen.queryByText(/marked as voided/)).not.toBeInTheDocument();
+      expect(screen.getByText(/Awaiting validation/)).toBeInTheDocument();
     });
   });
 

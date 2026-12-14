@@ -199,10 +199,10 @@ describe('IntegrationsPage', () => {
   it('shows correct stats', async () => {
     renderPage();
     await screen.findByText('Slack');
-    // 4 total, 1 connected, 2 available
-    expect(screen.getByText('4')).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
+    // 4 listed: 1 connected, 2 ready, 1 coming soon. A Coming Soon entry
+    // cannot be used, so it is not counted as available.
+    const stats = screen.getByRole('region', { name: 'Integration statistics' });
+    expect(stats).toHaveTextContent(/^Available Integrations3Active1Ready to Set Up2$/);
   });
 
   it('labels the totals with wording that covers activations as well as connections', async () => {

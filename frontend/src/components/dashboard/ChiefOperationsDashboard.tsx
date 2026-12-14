@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import type { OperationsDashboard, OperationsItem } from '../../services/api';
+import { formatCalendarDate } from '../../utils/dateFormatting';
 
 // What a zero means depends on the section: no shifts today is "none
 // scheduled", a trend with nothing in it is "none this period". The single
@@ -17,6 +18,12 @@ const ZERO_TEXT: Record<string, string> = {
 // single "All clear" line. Membership health and trends are not here: zero
 // active members or zero training records is not a clean bill of health.
 const FOLD_WHEN_CLEAR = new Set(['critical_exceptions', 'pending_approvals']);
+
+// Most rows send a phrase as most_urgent, but the command-dates row sends the
+// next event's calendar day in the department's timezone ("2026-12-16"). It
+// is already a local day, so it is re-spelled rather than converted.
+const urgentText = (value: string | undefined): string | undefined =>
+  value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? `Next: ${formatCalendarDate(value)}` : value;
 
 export default function ChiefOperationsDashboard({ data }: { data: OperationsDashboard }) {
   const navigate = useNavigate();
@@ -35,7 +42,7 @@ export default function ChiefOperationsDashboard({ data }: { data: OperationsDas
               <span className="text-theme-text-muted block text-xs">
                 {item.count === 0
                   ? (ZERO_TEXT[sectionKey] ?? 'None')
-                  : [item.most_urgent, item.oldest_age_days != null && `${item.oldest_age_days} days old`]
+                  : [urgentText(item.most_urgent), item.oldest_age_days != null && `${item.oldest_age_days} days old`]
                       .filter(Boolean)
                       .join(' · ')}
               </span>

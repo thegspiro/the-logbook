@@ -85,3 +85,17 @@ describe('OrganizationSetup — field errors', () => {
     expect(screen.getByLabelText(/^street address/i)).toHaveFocus();
   });
 });
+
+describe('OrganizationSetup — logo', () => {
+  it('offers only the PNG and JPEG files the server accepts', () => {
+    render(
+      <ThemeProvider>
+        <OrganizationSetup />
+      </ThemeProvider>
+    );
+
+    expect(screen.getByText('PNG or JPG (max 5MB)')).toBeInTheDocument();
+    expect(screen.queryByText(/WebP/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Logo file')).toHaveAttribute('accept', 'image/png,image/jpeg,image/jpg');
+  });
+});

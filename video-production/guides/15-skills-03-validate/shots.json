@@ -1,0 +1,102 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTER 3.5",
+  "series": "Skills Testing",
+  "chapter": "Chapter 3.5",
+  "title": "The Officer's Signature",
+  "callout": "Until an officer validates it, it's a submission, not a record",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member just ran a real evaluation and submitted it. Here is what did not happen, and the step that makes it count."
+    },
+    {
+      "id": "tile",
+      "say": "Officers see a Needs Validation card beside Pass Rate. It is always there, even at zero, so an empty queue is something you can see at a glance."
+    },
+    {
+      "id": "queue",
+      "section": "Validating one",
+      "say": "Tapping it opens Test Records, already filtered to the results waiting on you. So you are not hunting."
+    },
+    {
+      "id": "open",
+      "say": "Open one. Until an officer accepts it, this is a submission, not a record. It doesn't count toward the candidate's record, credit a program requirement, or use one of their attempts."
+    },
+    {
+      "id": "candidate",
+      "say": "The candidate can see the test is under review, but no score and no outcome. Nobody has decided yet that this result stands, so it says the honest thing instead."
+    },
+    {
+      "id": "read",
+      "say": "You get the whole evaluation. Every step, the examiner's notes, the measured time. You are reading it, not rubber stamping a number."
+    },
+    {
+      "id": "accept",
+      "say": "Accept result. That is the signature."
+    },
+    {
+      "id": "counts",
+      "say": "Now the requirement is credited, the attempt is spent, the statistics move, and the candidate can see the result, under whatever rule the sheet carries."
+    },
+    {
+      "id": "officer",
+      "say": "And when a training officer runs the test, their submission is accepted in the same step. There is no queue of your own tests waiting on you."
+    },
+    {
+      "id": "disagree",
+      "section": "Rejecting one",
+      "say": "What if you read one and you don't agree? There is no reject button, and that's on purpose."
+    },
+    {
+      "id": "sendback",
+      "say": "If it only needs correcting, send it back. The examiner gets every mark back, fixes the step, and submits it again."
+    },
+    {
+      "id": "void",
+      "say": "If it should not stand at all, void it, and say why. Somebody actually sat for this, so deleting it and pretending it never happened is the wrong answer."
+    },
+    {
+      "id": "hidden",
+      "say": "Your reason is not shown to the candidate. It was never a result, so on their side it still reads awaiting validation. If they should test again, tell them yourself."
+    },
+    {
+      "id": "kept",
+      "say": "The evaluation is kept, with your reason on it, and it counts toward nothing."
+    },
+    {
+      "id": "self",
+      "section": "Your own test",
+      "say": "One more. Say another member examined you. That result sits in your queue, but the row says another officer decides it."
+    },
+    {
+      "id": "own",
+      "say": "Open it, and there is no accept, send back, or void. Nobody decides their own evaluation, and the system would refuse it anyway."
+    },
+    {
+      "id": "why",
+      "say": "Without that rule, an officer gets a friend to examine them, then signs off their own pass. A member can't examine themselves, and an officer can't validate themselves. Both ends are closed."
+    },
+    {
+      "id": "housekeeping",
+      "say": "A few more refusals, so they don't surprise you. A practice run has nothing to record. A test that was voided, or one still in progress, can't be accepted. And accepting twice does nothing the second time, so two officers can share a queue."
+    },
+    {
+      "id": "history",
+      "say": "Nothing old landed in your queue when this shipped. Results from before were all run by officers, so they were already accepted."
+    },
+    {
+      "id": "outro",
+      "say": "Next, two examiners running one test."
+    }
+  ]
+}

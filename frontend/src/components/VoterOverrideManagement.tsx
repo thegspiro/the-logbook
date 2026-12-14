@@ -238,9 +238,6 @@ export const VoterOverrideManagement: React.FC<VoterOverrideManagementProps> = (
                     <span className="text-theme-text-primary truncate font-medium">
                       {override.member_name || override.user_id}
                     </span>
-                    {override.member_name && (
-                      <span className="text-theme-text-muted shrink-0 text-xs">{override.user_id}</span>
-                    )}
                   </div>
                   <p className="text-theme-text-muted mt-1 text-sm">{override.reason}</p>
                   <p className="text-theme-text-muted mt-1 text-xs">

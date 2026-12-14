@@ -100,11 +100,11 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
         <div className="flex items-start">
           <AlertTriangle className="text-theme-alert-warning-icon mt-0.5 mr-3 h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
-            <p className="text-theme-alert-warning-title mb-1 font-semibold">This ladder decides who votes</p>
+            <p className="text-theme-alert-warning-title mb-1 font-semibold">Check this ladder against your bylaws</p>
             <p className="text-theme-text-secondary text-sm">
-              A tier&apos;s settings decide whether its members can vote in elections, whether they may hold office,
-              whether they must meet a meeting-attendance threshold to vote, and whether they are graded for training.
-              Set these to match your bylaws — the values we ship are a common arrangement, not a recommendation.
+              A tier&apos;s settings decide whether its members may hold office and whether they are graded for
+              training. Who may vote, and the meeting attendance it takes, is set for each member type in Election
+              Settings. The values we ship are a common arrangement, not a recommendation.
             </p>
           </div>
         </div>

@@ -126,6 +126,10 @@ describe('ImportMembers', () => {
     expect(screen.getByText('Import Members from CSV')).toBeInTheDocument();
     expect(screen.getByText('How to Import Members')).toBeInTheDocument();
     expect(screen.getByText('Download CSV Template')).toBeInTheDocument();
+    // The importer rejects the template's example row; the instructions used
+    // to say it was imported like any other.
+    expect(screen.getByText(/Delete the sample row — if it is left in, that row is rejected/)).toBeInTheDocument();
+    expect(screen.queryByText(/imported like any other row/)).not.toBeInTheDocument();
   });
 
   // Regression: the template used to ship `membershipNumber` while the
@@ -471,6 +475,21 @@ describe('ImportMembers', () => {
 
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('The status column is ignored'), { icon: '⚠️' });
+    });
+  });
+
+  // A probationary membership makes the account Probationary
+  // (account_status_for_membership), so "every member is created Active" was
+  // untrue for exactly the rows a status column is most likely to carry.
+  it('does not claim every member is created Active', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,status\nJohn,Doe,john@example.com,probationary');
+
+    await waitFor(() => {
+      expect(mockToast).toHaveBeenCalledWith(
+        'The status column is ignored. Members are created Active, or Probationary when their membership status is probationary. Change a status on the member record after importing.',
+        { icon: '⚠️' }
+      );
     });
   });
 

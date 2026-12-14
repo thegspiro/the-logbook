@@ -4203,3 +4203,353 @@ other features' growth) unchanged in shape. CS7-11 (app-review, LOW,
 unauthenticated-status candidate on `POST /tests`) re-confirmed still open as
 an owner decision. No open `SKT-*` findings remain in this feature after this
 pass.
+
+## Pass 20 (2026-12-13) — real delta since pass 19, already independently reviewed and fixed pre-merge, 0 new findings
+
+**Prefix:** `SKT20` · **PR:** see `PROGRESS.md`'s **Open PR** row.
+
+**Pre-start checks.** `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` → 5 open PRs, none with a `claude/security-review-`
+head, confirmed fresh against `origin/main` (`5c8717239c`) before starting.
+Row 19 (Skills testing) confirmed the next `⬜` row.
+
+**Migration chain, checked fresh per this rotation's standing routine:**
+`validate_migrations.py --strict` reported two heads (`b7d2f4a91c35`,
+`f162a6a51a9c`) — forked, by an unrelated in-flight pair of feature PRs,
+exactly the recurring failure mode CLAUDE.md's rotation notes describe. PR
+**#5217** ("Rejoin migration heads: b7d2f4a91c35 f162a6a51a9c") was already
+open to fix it at the time this pass started. Per this rotation's standing
+instruction, no merge of the two heads was attempted here; the fork is
+unrelated to this feature's own files and is left to #5217.
+
+### Scope check — real backend + frontend delta since pass 19, confirmed by diff
+
+Pass 19's own baseline merge was PR **#4985** (`9288d6cc3325`, merged
+2026-12-06), confirmed an ancestor of `origin/main` via `git merge-base
+--is-ancestor` before diffing against it.
+
+```
+git diff 9288d6cc3325..origin/main --stat -- \
+  backend/app/api/v1/endpoints/skills_testing.py \
+  backend/app/services/skills_testing_service.py \
+  backend/app/schemas/skills_testing.py \
+  backend/app/models/skills_testing.py
+```
+
+1,426 commits total between the two points. `skills_testing_service.py` and
+`models/skills_testing.py` are byte-identical to pass 19 (confirmed by empty
+diff and `git log` over the range). `skills_testing.py` (endpoint) gained 169
+lines and `schemas/skills_testing.py` gained 28, both read in full rather
+than taken from the commit messages. No migration in the range touches a
+skills-testing table (`git log … -- backend/alembic/versions/`, filtered for
+"skill", empty).
+
+Frontend: a real, in-scope delta across 13 files (998 insertions, 72
+deletions) — `StartSkillTestPage.tsx` (+ 3 new test files),
+`SkillTemplateBuilderPage.tsx` (+ its own test file), `ActiveSkillTestPage.tsx`
+(+ test), `MySkillTestResultPage.tsx` (+ a load-failure test),
+`MySkillTestsList.tsx`, `SkillsTestingPage.tsx`, `types/skillsTesting.ts`.
+
+Every commit in the range touching these files was read directly rather than
+summarized from its message:
+
+- `6def4688c` / `86f30df81` — **candidate-picker disambiguation.**
+  `SkillTestCandidateResponse` gained `member_reference` (the member's
+  `membership_number`, formatted `#1234`), returned only when the caller
+  holds `training.manage` (`can_manage = user_has_permission(current_user,
+"training.manage")`, checked immediately before the list comprehension at
+  `skills_testing.py:1171`) — a member without that permission gets `id`/
+  `name` only, as before. `username` was dropped as a `display_name`
+  fallback (now `u.display_name or "Unknown"`), closing an incidental
+  exposure of the account's login name through a response meant to carry
+  none. `response_model_exclude_none=True` added so the omitted field drops
+  from the JSON instead of serializing as an explicit `null`. Verified the
+  gate sits on the real permission (`user_has_permission`), not a role-name
+  heuristic, so a legacy-role officer who lacks the actual grant does not get
+  the field either — consistent with `_can_manage_tests`'s own docstring
+  rationale for preferring the real check.
+- `d0657a659` — **`SkillTemplateCreate`/`SkillTemplateUpdate.visibility` now
+  validated against the `SkillTemplateVisibility` enum** via the existing
+  shared `validate_enum_value` helper (`app/schemas/enum_validation.py`,
+  unchanged, reused rather than reimplemented). Before this, an invalid or
+  mis-cased value saved cleanly and either hid a template from every member
+  (dimension 5 — an over-restrictive default is a correctness bug here, not
+  an exposure one) or overflowed the column at flush as a 500. Now rejected
+  at the schema boundary as a 422. A guard test
+  (`test_skill_template_visibility_validation.py`, 60 lines, landed with the
+  fix) covers both the create and update schema.
+- `7ce0ec445` — **`assigned_only` template visibility, previously inert,
+  now enforced, with the escalation path it opened caught and closed inside
+  the same PR.** `SkillTemplateVisibility.ASSIGNED_ONLY` existed on the model
+  before this delta but `get_template`/`list_templates`/`create_test` all
+  compared visibility to `all_members` alone, so `assigned_only` behaved
+  exactly like `officers_only` and the member actually tested on such a
+  sheet could never open it. The fix adds `_assigned_template_ids` (a
+  `SkillTest.candidate_id`-scoped, `organization_id`-scoped subquery — read
+  in full, confirmed org-scoped twice over: once directly and once through
+  the already-org-scoped `template`/`current_user` it is always compared
+  against) and `_member_may_see_template` (the by-id form of the same rule),
+  used identically by `list_templates`' SQL filter and `get_template`'s
+  404 check. **The PR's own history records a real escalation path found and
+  fixed before merge, not after:** the first commit let any member who could
+  see an `assigned_only` sheet (i.e., anyone it had ever been run on) start a
+  new test on that sheet naming _any other member_ as candidate — and since a
+  test naming a member as candidate is exactly what grants them read access
+  to an `assigned_only` template, this let one officer assignment spread
+  itself through the department one member at a time. Codex's review on
+  #5161 caught it before merge; the second commit added `create_test`'s own
+  check (`skills_testing.py:1734-1742`): below officer, the only candidate
+  permitted on an `assigned_only` template is the caller themselves. A third
+  commit (Devin's review, same PR) mirrored the restriction into
+  `StartSkillTestPage.tsx` (`assignedPeerBlocked`) so the UI disables Begin
+  and explains why, rather than letting an offline-queued create score a
+  colleague and lose the work to a 403 at sync — client-side convenience
+  only; the server's own check is what actually enforces it, confirmed by
+  reading `create_test` directly rather than trusting the frontend guard's
+  presence as proof. An integration test
+  (`test_skill_template_assigned_only_integration.py`, 197 lines) covers the
+  grant-by-test-assignment path, the by-id/list visibility split, and the
+  peer-assignment refusal, independently re-run as part of this pass's own
+  scoped suite (below) rather than re-derived.
+- `c09dada2e` (CS8-1) — `release_test_results` now computes
+  `already_readable` (whether `candidate_result_view` already resolves to
+  `SCORES`/`FULL` before the release write) and skips
+  `notify_candidate_result_available` when it does — avoids telling a
+  candidate a second time that a result they could already read is newly
+  readable. Correctness/notification-volume, not a disclosure fix: the
+  read-availability decision itself is untouched.
+- `ffbe77202` (CS8-2) — `get_testing_summary`'s "tests this month" count now
+  resolves the department's own month boundary (`resolve_scheduling_timezone`
+  - `local_day_start_utc`) instead of comparing against
+    `datetime.now(timezone.utc).replace(day=1, ...)`. Correctness only
+    (a UTC-behind department's last evening of the month was miscounted into
+    next month's tally); no tenant-isolation or exposure content.
+- `e7fc97be1` (CS8-3) — `add_test_viewer`'s insert now runs inside
+  `db.begin_nested()` and catches `IntegrityError` against
+  `uq_skill_test_viewer`, re-reading the winner with `.with_for_update()` +
+  `populate_existing=True` on a lost race rather than either erroring or
+  double-committing. Matches this rotation's own Pitfall #27/#36 shapes
+  (locking read under REPEATABLE READ, idempotent-on-replay); confirmed
+  `IntegrityError` is imported from `sqlalchemy.exc` and the savepoint only
+  unwinds the one insert, not the whole request, by reading the
+  `async with`/`except` block directly rather than assuming the pattern from
+  its docstring.
+- `daa376776` (CS8-4) — `_csv_points` replaced
+  `float(value)  # type: ignore[arg-type]` / `except (TypeError, ValueError)`
+  with an `isinstance(value, (SupportsFloat, str))` guard and a narrower
+  `except ValueError` — CLAUDE.md does not accept `# type: ignore` as a fix,
+  and this is the correct shape rather than a suppression: every input the
+  export already passed through (`None`, numbers, numeric strings, junk
+  strings) still resolves to the same output, confirmed by tracing each
+  branch rather than only checking the type annotation disappeared.
+- `298fa5c1c` / `7bde50e78` — `StartSkillTestPage.tsx` distinguishes a failed
+  template load (`templatesError`, shown via the shared `LoadFailedNotice`
+  with a retry) from "no published templates" (an empty list is not an
+  error), and the `SkillTemplateBuilderPage`/`ActiveSkillTestPage`/
+  `MySkillTestResultPage` diffs in this same window do the equivalent for
+  their own loads. UX/availability correctness; none change what data a
+  given caller can read.
+
+None of the above was accepted on the strength of its own PR's description —
+every cited line was read against the current file, and the three
+security-relevant ones (`member_reference`'s permission gate, the visibility
+enum validator, and the `assigned_only` enforcement plus its own
+self-correcting escalation history) were independently re-derived against
+the checklist's authorization, tenant-isolation and data-exposure dimensions
+rather than taken as already-settled because Codex/Devin had looked at #5161
+before it merged.
+
+**Route surface.** Fresh AST walk (script written this pass, not reused from
+any prior pass's file) over every `@router.get/post/put/patch/delete`
+decorator and its function's `current_user`-argument default: **29/29
+routes**, identical paths, methods and auth dependencies to every prior pass
+— reproduced in full in the table below rather than asserted from pass 19's
+citation.
+
+| Method | Path                                 | Handler                      | Auth dependency                                          |
+| ------ | ------------------------------------ | ---------------------------- | -------------------------------------------------------- |
+| GET    | `/candidates`                        | `search_candidates`          | `require_permission('training.view', 'training.manage')` |
+| GET    | `/library`                           | `list_library_sheets`        | `require_permission('training.manage')`                  |
+| POST   | `/library/{slug}/import`             | `import_library_sheet`       | `require_permission('training.manage')`                  |
+| GET    | `/summary`                           | `get_testing_summary`        | `get_current_user`                                       |
+| GET    | `/templates`                         | `list_templates`             | `get_current_user`                                       |
+| POST   | `/templates`                         | `create_template`            | `require_permission('training.manage')`                  |
+| GET    | `/templates/{template_id}`           | `get_template`               | `get_current_user`                                       |
+| PUT    | `/templates/{template_id}`           | `update_template`            | `require_permission('training.manage')`                  |
+| DELETE | `/templates/{template_id}`           | `delete_template`            | `require_permission('training.manage')`                  |
+| POST   | `/templates/{template_id}/duplicate` | `duplicate_template`         | `require_permission('training.manage')`                  |
+| POST   | `/templates/{template_id}/publish`   | `publish_template`           | `require_permission('training.manage')`                  |
+| GET    | `/tests`                             | `list_tests`                 | `get_current_user`                                       |
+| POST   | `/tests`                             | `create_test`                | `get_current_user`                                       |
+| POST   | `/tests/bulk-validate`               | `bulk_validate_tests`        | `require_permission('training.manage')`                  |
+| GET    | `/tests/export/csv`                  | `export_tests_csv`           | `require_permission('training.manage')`                  |
+| GET    | `/tests/{test_id}`                   | `get_test`                   | `get_current_user`                                       |
+| PUT    | `/tests/{test_id}`                   | `update_test`                | `get_current_user`                                       |
+| DELETE | `/tests/{test_id}`                   | `delete_test`                | `require_permission('training.manage')`                  |
+| POST   | `/tests/{test_id}/cancel`            | `cancel_test`                | `get_current_user`                                       |
+| POST   | `/tests/{test_id}/complete`          | `complete_test`              | `get_current_user`                                       |
+| DELETE | `/tests/{test_id}/discard`           | `discard_practice_test`      | `get_current_user`                                       |
+| POST   | `/tests/{test_id}/email-results`     | `email_test_results`         | `require_permission('training.manage')`                  |
+| POST   | `/tests/{test_id}/release`           | `release_test_results`       | `require_permission('training.manage')`                  |
+| POST   | `/tests/{test_id}/return`            | `return_test_for_correction` | `require_permission('training.manage')`                  |
+| POST   | `/tests/{test_id}/validate`          | `validate_test`              | `require_permission('training.manage')`                  |
+| GET    | `/tests/{test_id}/viewers`           | `list_test_viewers`          | `require_permission('training.manage')`                  |
+| POST   | `/tests/{test_id}/viewers`           | `add_test_viewer`            | `require_permission('training.manage')`                  |
+| DELETE | `/tests/{test_id}/viewers/{user_id}` | `remove_test_viewer`         | `require_permission('training.manage')`                  |
+| POST   | `/tests/{test_id}/void`              | `void_test`                  | `require_permission('training.manage')`                  |
+
+`python3 scripts/check_route_permissions.py --strict` (repo root): **355
+total application routes, 0 errors, 0 warnings** (up from pass 19's 351 by
+other features merging in the interim — no new top-level page from this
+feature, Pitfall #30a n/a).
+
+### Re-verification, by direct read against current code (not re-cited from any prior pass)
+
+Every standing fix re-confirmed present at its current line (the endpoint
+file's line numbers moved by this pass's +169 lines, so each was re-grepped
+rather than assumed at pass 19's cited offset):
+
+- **SKT-1** — `update_template` still routes through `apply_updates`
+  (`:851`).
+- **SKT-2/SKT-3/create's+validate's SoD** — all four
+  `assert_different_person(...)` call sites: `create_test:1788`,
+  `validate_test:2676`, `void_test:3358`, `return_test_for_correction:3528`.
+- **SKT-4** — `lock_attempt_capacity` and the capacity count both still carry
+  `.with_for_update()` (`service.py:796`, `service.py:902`); the endpoint
+  file's own three `.with_for_update()` sites (`:1860`, `:2210`, the new
+  `:3104` added by CS8-3's race fix) read in full.
+- **SKT2-1** — `grep -c "is_practice =="` over both files: 0.
+- **SKT3-1** — `add_test_viewer` still rejects the examiner and the
+  candidate as viewer-grant targets, both checks immediately before the
+  existing-grant lookup, now at `:3052-3068` (unchanged logic, moved by this
+  pass's own CS8-3 insertion below it).
+- **SKT3-2** — `list_tests`/`export_tests_csv` still take bounded
+  `limit`/`offset` (`Query(..., le=TEST_LIST_MAX_LIMIT)`).
+- **SKT4-1/SKT4-2** — every `max_length=` in `schemas/skills_testing.py`
+  re-read directly: unchanged, still present on sections/criteria/checklist
+  items/result/criteria results/result-viewer positions.
+- **SKT4-7** — `update_test`'s refusal of a direct
+  `result`/`overall_score`/non-`in_progress` `status` write, re-read in full,
+  unchanged.
+- **SKT17-1** — `list_tests`' hand-built `SkillTestListResponse` still
+  disguises a voided-before-validation row for a non-officer reader; this
+  pass's delta does not touch `list_tests`' response-construction block at
+  all (confirmed by diffing the function's own byte range), so the fix is
+  unaffected. `tests/test_skill_test_list_paging.py` still present and
+  passing.
+- **Pitfall #32** — `search_candidates` still filters
+  `User.status.in_(ACTIVE_ACCOUNT_STATUSES)` (`:1160`); `create_test`'s own
+  candidate lookup (`:1767-1770`) still does **not** — see CS7-11 below.
+- **Pitfall #15 (CSV injection)** — `export_tests_csv` still uses
+  `SafeCsvWriter` (`:3949`/`:4034`), not raw `csv.writer`; `_csv_points`
+  (CS8-4 above) still neutralizes a leading `-` the same way.
+- **Pitfall #25 (LIKE escaping)** — both `like_pattern()` call sites
+  (`search_candidates:1145`, `_apply_test_filters:1244`) still pass
+  `escape=LIKE_ESCAPE_CHAR` on every `.like()`/`.ilike()` built from it
+  (4 call sites total, all re-grepped directly).
+- **Pitfall #2 (SET NULL ⇒ nullable=True)** — `models/skills_testing.py` is
+  byte-identical to pass 19; every `ondelete="SET NULL"` column re-confirmed
+  `nullable=True` (file unchanged, re-read rather than skipped on that
+  basis).
+
+**Org-scoping re-swept for this pass's own new code specifically** (rather
+than re-deriving the full 85-site sweep pass 19 already did on an unchanged
+file): `_assigned_template_ids` filters both `SkillTest.organization_id` and
+`SkillTest.candidate_id`; `_member_may_see_template` only ever calls it with
+a `template`/`user` pair already resolved from an org-scoped fetch one frame
+up (`get_template`'s initial lookup, `create_test`'s initial lookup, or
+`list_templates`' own outer `organization_id` filter that the visibility
+`or_()` sits inside). No new bare by-id query reachable from a client-
+supplied id; no new client-supplied FK stored anywhere in this delta (the
+only new persisted value, `visibility`, is validated against a closed enum,
+not a foreign id).
+
+**CS7-11 re-confirmed still open, read directly rather than cited.**
+`create_test`'s candidate lookup (`skills_testing.py:1767-1770`) still
+filters only `User.id` and `User.organization_id` — no
+`ACTIVE_ACCOUNT_STATUSES` filter, unlike `search_candidates`'s own query
+~600 lines above it in the same file, and unchanged by this delta (confirmed
+these exact lines fall outside every hunk in the diff). A direct `POST
+/tests` for a candidate who has left the department still succeeds and,
+once validated, still credits their pipeline. Unchanged since flagged by
+app-review (`docs/app-review/compliance-skills.md` pass 7, CS7-11) and
+mirrored into `docs/KNOWN_LIMITATIONS.md`; carried forward as still open
+because the owner decision it names has not been made, not because this pass
+re-derived it independently.
+
+### Findings
+
+None. Every real change in this pass's delta was independently re-verified
+sound: the one escalation path the delta's own history shows (passing an
+`assigned_only` sheet to another member via `create_test`) was already found
+and fixed inside its own PR, before merge, by Codex's review — re-traced here
+against the checklist's authorization and tenant-isolation dimensions rather
+than accepted because an automated reviewer had already signed off. The
+`member_reference` field is permission-gated correctly, CSV safety is
+preserved without a type-ignore, and the new visibility-validation and
+race-fix code match this rotation's own established patterns (Pitfall
+#25/#27/#36 shapes) rather than inventing new ones.
+
+### Corrections to prior write-ups
+
+None.
+
+### Guard tests added
+
+None this pass — the delta's own guard tests
+(`test_skill_template_visibility_validation.py`,
+`test_skill_template_assigned_only_integration.py`, plus the three new
+frontend test files for `StartSkillTestPage`/`SkillTemplateBuilderPage`/
+`ActiveSkillTestPage`/`MySkillTestResultPage`) were written by the changes
+that introduced them (outside this rotation) and re-run here rather than
+duplicated.
+
+### Completion gate (pass 20)
+
+| Check                                                                                                                                                                    | Result                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin, already on `PATH`)                                                                                             | ✅ 0 violations                                                                                                                                                                                                                                                                                 |
+| `black --check app/ tests/ alembic/` (`python3.13 -m black`, `26.10.1` — bare `black` on `PATH` resolved a stray `uv`-installed `26.5.1`, same gap passes 17–19 flagged) | ✅ 3904 files unchanged                                                                                                                                                                                                                                                                         |
+| `isort --check-only app/ tests/ alembic/` (`python3.13 -m isort`, `9.0.2`)                                                                                               | ✅ clean                                                                                                                                                                                                                                                                                        |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                        | ✅ single head `c4e81a6f2d93`, 902 revisions — found forked (`b7d2f4a91c35`/`f162a6a51a9c`) at this pass's start with #5217 already open to fix it (not touched here, per standing instruction); resolved mid-pass when `origin/main` was re-fetched and merged in before pushing, re-run clean |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                        | ✅ `DATABASE_SCHEMA.md` up to date                                                                                                                                                                                                                                                              |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                        | ✅ 355 routes, 0 errors, 0 warnings                                                                                                                                                                                                                                                             |
+| `DB_NAME=intranet_test pytest tests/ -q -k "skills_testing or skill_test"`                                                                                               | ✅ 238 passed, 1 skipped (pre-existing `pywebpush` skip)                                                                                                                                                                                                                                        |
+| `cd frontend && npm ci` (worktree had no `frontend/node_modules/`)                                                                                                       | ✅ installed clean, lockfile untouched                                                                                                                                                                                                                                                          |
+| `cd frontend && npm run typecheck`                                                                                                                                       | ✅ 0 errors                                                                                                                                                                                                                                                                                     |
+| `cd frontend && npm run lint`                                                                                                                                            | ✅ exit 0 (`--max-warnings 10`)                                                                                                                                                                                                                                                                 |
+
+**Sandbox note, same gap passes 17–19 each independently flagged:** this
+worktree's `PATH` resolves `black` first to a stray `uv`-installed `26.5.1`,
+shadowing CI's pinned `26.10.1`; `flake8` and `isort` both already resolved
+correctly. Used `python3.13 -m black` explicitly (resolves the pinned
+version, confirmed via `pip show black`) rather than trusting the bare
+command, per the same workaround this file's own prior passes record. Worth
+fixing at the sandbox-image level so a sixth pass does not have to
+rediscover it.
+
+**DB note:** this worktree's long-lived local `intranet_test` database was
+missing three columns (`member_qualifications.withdrawn_at`/`withdrawn_by`/
+`withdrawn_reason`) added by a recent, unrelated migration
+(`3e5a91c7d2b4`, 2026-12-12) that this feature's own tests transitively hit
+through a shared fixture. Closed the gap with three additive `ALTER TABLE …
+ADD COLUMN … NULL` statements matching that migration's own declared types
+exactly (`DATETIME`/`VARCHAR(36)`/`TEXT`, all nullable) rather than guessing,
+per this rotation's standing note on this exact failure mode; this is a local
+test-database gap, not a finding about the migration or this feature.
+
+**Final disposition: 0 fixes needed, 0 newly flagged, 0 findings closed.**
+Real backend + frontend delta since pass 19 (1,426 commits in the window,
+197 lines of this feature's own backend files, 998/72 of its frontend
+files), every line read directly and independently re-verified against all
+seven checklist dimensions rather than accepted on the strength of the
+commits' own messages or their prior Codex/Devin review. Route surface
+(29/29) and the route-permission registry (355, 0 errors, up from 351 by
+other features' growth) unchanged in shape. CS7-11 (app-review, LOW,
+unauthenticated-status candidate on `POST /tests`) re-confirmed still open
+as an owner decision, unchanged by this delta. No open `SKT-*` findings
+remain in this feature after this pass. The migration chain's fork, found at
+this pass's start and pre-existing/unrelated to this feature, resolved
+mid-pass when the merge carrying #5217's rejoin revision landed on
+`origin/main`; re-confirmed single-headed after merging it into this pass's
+own tree.

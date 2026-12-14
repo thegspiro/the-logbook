@@ -50,6 +50,7 @@ const alert = (id: string, description: string): SecurityAlert => ({
   description,
   source_ip: '198.51.100.4',
   user_id: null,
+  username: null,
   details: {},
   acknowledged: false,
   acknowledged_by: null,

@@ -1,0 +1,114 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 5",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 5",
+  "title": "Security Configuration",
+  "callout": "Two-factor is required for anyone who can change security or read health records, whatever the switch says.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Two-factor sign-in",
+      "say": "Last chapter decided what Oakville's members can do. This one is about who gets in, and what's recorded when they do. First, two-factor sign-in."
+    },
+    {
+      "id": "mfa-open",
+      "say": "Open Organization Settings, select Authentication, then MFA Policy. Require two-factor authentication is one switch for the whole department. There's no setting by position."
+    },
+    {
+      "id": "mfa-floor",
+      "say": "You don't need one. Anyone whose positions can manage settings, security, integrations or member accounts, export the audit log, or see medical screenings must use two-factor anyway. They get fourteen days, an email and a banner, and after that only the setup screens."
+    },
+    {
+      "id": "mfa-switch",
+      "say": "Turning the switch on gives everyone else no grace period. Members without two-factor go straight to setup, so ask the department to enroll first. Oakville leaves it off for now."
+    },
+    {
+      "id": "passkeys",
+      "say": "Allow passkeys is on by default. A passkey is Face ID, a fingerprint or a device PIN, in place of a code. Turn it off, and members can't add new ones, but existing ones keep working."
+    },
+    {
+      "id": "my-security",
+      "section": "A member's own two-factor",
+      "say": "Each member sets up their own, under My Account, Security: up to three passkeys, an authenticator app, or both. Dana's authenticator app is on, with ten recovery codes left."
+    },
+    {
+      "id": "recovery",
+      "say": "Each recovery code signs in once if the phone is lost. Dana holds every permission, so those codes are her way back in. She keeps them away from the phone."
+    },
+    {
+      "id": "password",
+      "section": "Passwords and sessions",
+      "say": "Password rules aren't on a screen. They're in the server's environment file, for the whole installation. By default, a password needs twelve characters, upper and lower case, a number and a symbol. It can't repeat the last twelve, and it expires after ninety days."
+    },
+    {
+      "id": "sessions",
+      "say": "Sessions are set there too: fifteen minutes idle, or twelve hours however busy. The checklist on this page is fixed in the app, so if you change the rules on the server, tell your members."
+    },
+    {
+      "id": "ip-open",
+      "section": "IP Security",
+      "say": "IP Security has no menu entry, so bookmark its address, which ends in IP dash security. It handles country blocking, and the exceptions to it. There are no lists of addresses to allow or block.",
+      "speak": "I P Security has no menu entry, so bookmark its address, which ends in I P dash security. It handles country blocking, and the exceptions to it. There are no lists of addresses to allow or block."
+    },
+    {
+      "id": "ip-pending",
+      "say": "Members file their own requests, from a page that has no menu entry either. Jordan Reyes is away on a training course, and asked for his hotel's address for fourteen days."
+    },
+    {
+      "id": "ip-approve",
+      "say": "Select Approve. You can shorten the duration, up to ninety days, and add a note. Approving is a sensitive action, so Dana confirms it's her with an authenticator code."
+    },
+    {
+      "id": "ip-approved",
+      "say": "It's now approved, with an expiry. Until then, it lets that one address past the country block, unless someone revokes it. Neither the member nor whoever filed it may approve it, so a one-administrator department needs a second person who can."
+    },
+    {
+      "id": "ip-countries",
+      "say": "Blocked Attempts lists what was turned away. Blocked Countries lists only countries added here, if your server allows that. The default blocked countries are set on the server and aren't listed, so an empty tab doesn't mean nothing is blocked."
+    },
+    {
+      "id": "alerts",
+      "section": "Security alerts",
+      "say": "Under Organization Settings, Security Alerts shows what the security monitor flagged. Ten failed sign-ins from one address within an hour raise a brute-force alert."
+    },
+    {
+      "id": "lockout",
+      "say": "Behind it, five failures in a row, wrong passwords and wrong codes alike, lock an account for fifteen minutes. The sign-in page doesn't say so, which hides whether the account exists. And fifty failures from one address, across any accounts, block that address for fifteen minutes."
+    },
+    {
+      "id": "resolve",
+      "say": "Acknowledge says someone is looking into it. Resolve closes it, with a note of what you found. Both are recorded with your name."
+    },
+    {
+      "id": "weekly",
+      "say": "Back in Authentication, Security Report emails the IT Manager each week, with counts but no member names. A quiet week still sends an all-clear, so a missing email means something's wrong. Oakville moves it to six in the morning."
+    },
+    {
+      "id": "audit",
+      "section": "Audit log",
+      "say": "The Audit Log records sign-ins, failed sign-ins, position changes, security settings and other sensitive actions, with who, when and from which address. Reading the log is recorded too."
+    },
+    {
+      "id": "audit-filter",
+      "say": "Filter by severity or category, or search by username or event type. Select an entry to see its details. Here's the approval Dana just made, with the address it let through."
+    },
+    {
+      "id": "audit-export",
+      "say": "Export downloads the matching entries with the hash chain that proves none were changed. It needs the audit export permission, and the same fresh confirmation."
+    },
+    {
+      "id": "outro",
+      "say": "That's security configuration. Next in this guide: settings for each module."
+    }
+  ]
+}

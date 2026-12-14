@@ -5,21 +5,43 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
-## Recent changes: December 13, 2026 — Message crew
+## Recent changes: December 12 – 13, 2026
 
 The engineering audit is
-[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-13-2026--message-crew-5198).
-This section covers one change only; the next full pass picks up everything
-else merged since December 12.
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-12--13-2026).
 
-- **Message crew.** A coordinator can message everyone with a seat on one
-  apparatus night ("Meet at Station 1 at 5:30") from **Message crew** on the
-  night's crew card. It goes by email and as a notice in the app, never as a
-  text, and members can't turn these emails off. Only that night's crew gets
-  it, not the run's other nights, and members who have left the department are
-  skipped. A draft night can't be messaged until it is published. The card
-  shows when the crew was last messaged and what was said. See
-  [Events](Module-Events).
+- **Outreach reminders.** Three days before an outreach event, the organizers
+  and Community Outreach Managers are emailed if essential volunteer roles are
+  still open. The morning after, one close-out reminder asks for whatever is
+  missing: the headcount, "How it went", or both. Both are under **Manage
+  Events → Settings → Outreach Reminders**. See [Events](Module-Events).
+- **Outreach requests and volunteers.** **Email status link** on a request's
+  page sends the requester their private status page, with an optional note. A
+  volunteer can **Offer to someone…** to hand their seat to a named colleague; a
+  full role has a waiting list; and an event whose photos were taken without
+  consent shows **Do not publish photos**. The Community Outreach Manager can
+  fill signup sheets but no longer duty shifts, and a sheet's time moves only
+  with its event.
+- **Training.** An officer can withdraw a qualification that came from
+  training; it stays on the profile marked **Withdrawn** until restored. A
+  waiver series can be approved at once with **Approve all**. Hours
+  requirements are graded on the hours shown (training programs still need the
+  full hours), and **Required** on the monthly training emails now saves with
+  **Save Configuration**. See [Training](Module-Training).
+- **Email.** **Email Templates → Footers** can make every email always light,
+  and the preview has a Light/Dark switch. Store emails carry the whole order
+  in plain text. See [Communications](Module-Communications).
+- **Administration.** The Audit Log has an **Export** button for officers
+  allowed to export it, and downloads of applicant documents and training
+  attachments are logged. A report can be sent to **Google Sheets** in a
+  department Shared Drive. A ranked-choice race whose final two finish level
+  is now a tie.
+- **Smaller changes.** An apparatus night's crew card has **Message crew**. A
+  store window can be cancelled (**Cancel window**) or, with no orders,
+  deleted. Grant compliance tasks and mistaken campaigns can be deleted; grant
+  opportunities and applications cannot. Apparatus custom fields, which no
+  screen showed, are gone. On Unraid, the backend's folders and the new audit
+  archive folder are owned correctly.
 
 ## Recent changes: December 11 – 12, 2026
 

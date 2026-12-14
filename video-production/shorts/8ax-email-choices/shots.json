@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AX",
+  "title": "Turn Off Just the Emails You Don't Need",
+  "callout": "Press Save Preferences.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Too much email from the department? You don't have to turn it all off.",
+      "caption": "Too much email?"
+    },
+    {
+      "id": "find",
+      "say": "Open My Account, then Notifications.",
+      "caption": "My Account → Notifications"
+    },
+    {
+      "id": "list",
+      "say": "Under Emails you can turn off, each kind has its own switch.",
+      "caption": "Emails you can turn off"
+    },
+    {
+      "id": "off",
+      "say": "Turn off just the ones you don't want. Store announcements, say.",
+      "caption": "One switch per kind"
+    },
+    {
+      "id": "always",
+      "say": "These you can't turn off: sign-in and security, ballots, department messages, your receipts. Your department has to be able to show you were told.",
+      "caption": "Always emailed to you"
+    },
+    {
+      "id": "bell",
+      "say": "And switching an email off never hides the notice from your bell.",
+      "caption": "Still in your bell"
+    },
+    {
+      "id": "save",
+      "say": "Then press Save Preferences.",
+      "caption": "Save Preferences"
+    },
+    {
+      "id": "outro",
+      "say": "Only the email stops. Nothing else changes.",
+      "caption": "Only the email stops"
+    }
+  ]
+}

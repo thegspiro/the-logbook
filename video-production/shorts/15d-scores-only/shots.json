@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — SHORT 15d",
+  "title": "Your Notes Aren't Always for the Candidate",
+  "callout": "Scores only: the numbers without the margin notes",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Examiner notes are working notes for the training file. They're usually not feedback you wrote for the member to read. And by default, the member reads them.",
+      "caption": "By default, the member reads them"
+    },
+    {
+      "id": "set",
+      "say": "My Training, then Member Visibility Settings. Set what the member sees to scores only, and save.",
+      "caption": "What the member sees: scores only"
+    },
+    {
+      "id": "after",
+      "say": "Every mark, every point, still theirs. All the written commentary, gone.",
+      "caption": "Marks stay, notes go"
+    }
+  ]
+}

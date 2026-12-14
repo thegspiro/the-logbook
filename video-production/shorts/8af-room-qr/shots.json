@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AF",
+  "title": "Print a Room QR Code, and Know When It Stops Working",
+  "callout": "Regenerating replaces the code. It never adds a second one.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "find",
+      "say": "Need a check-in sign for a room? Open Check-In QR Codes and search for the room.",
+      "caption": "Check-In QR Codes"
+    },
+    {
+      "id": "sign",
+      "say": "Room signs gives you a full-page sign to print. Or download the code as a picture for your own signage.",
+      "caption": "Print the sign, or download it"
+    },
+    {
+      "id": "regen",
+      "say": "If a code was posted somewhere it shouldn't be, regenerate it. You get a new code, not a second one.",
+      "caption": "Regenerate"
+    },
+    {
+      "id": "old",
+      "say": "The old code stops working at once. A tablet still on it says the link is no longer active. So reprint, and replace every copy.",
+      "caption": "The old code stops working"
+    },
+    {
+      "id": "new",
+      "say": "Try the new sign before you leave the room, and throw the old one away.",
+      "caption": "Test the new one"
+    }
+  ]
+}

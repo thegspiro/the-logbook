@@ -58,7 +58,7 @@ import type { TrainingRecord, ComplianceSummary } from '../types/training';
 import { useMemberRequirements } from '../hooks/useMemberRequirements';
 import { useEnabledModules } from '../hooks/useEnabledModules';
 import { MAX_AVATAR_SIZE } from '../constants/config';
-import { ANONYMIZABLE_STATUSES, SEPARATED_STATUSES, UserStatus } from '../constants/enums';
+import { ANONYMIZABLE_STATUSES, SEPARATED_STATUSES, UserStatus, userStatusLabel } from '../constants/enums';
 import TrainingSection from '../components/member-profile/TrainingSection';
 import AdminHoursSection from '../components/member-profile/AdminHoursSection';
 import ContactInfoSection from '../components/member-profile/ContactInfoSection';
@@ -98,11 +98,6 @@ interface InventoryItem {
   category: string;
   condition: string;
   assigned_date: string;
-}
-
-/** Check if a module is enabled by its id. */
-function statusLabel(status: string): string {
-  return status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 /**
@@ -1046,9 +1041,9 @@ export const MemberProfilePage: React.FC = () => {
                         : 'bg-theme-surface-secondary text-theme-text-secondary'
                     }`}
                     title={user.status === UserStatus.ARCHIVED ? 'Reactivate member' : 'Change member status'}
-                    aria-label={`${user.status === UserStatus.ARCHIVED ? 'Reactivate member' : 'Change status'}, currently ${statusLabel(user.status)}`}
+                    aria-label={`${user.status === UserStatus.ARCHIVED ? 'Reactivate member' : 'Change status'}, currently ${userStatusLabel(user.status)}`}
                   >
-                    Status: {statusLabel(user.status)}
+                    Status: {userStatusLabel(user.status)}
                     <span className="inline-flex items-center gap-1 font-normal underline" aria-hidden="true">
                       <Pencil className="h-3 w-3" />
                       {user.status === UserStatus.ARCHIVED ? 'Reactivate' : 'Change'}
@@ -1059,8 +1054,8 @@ export const MemberProfilePage: React.FC = () => {
                   // colleague only needs to know when it is NOT the ordinary
                   // case — on leave, retired, suspended.
                   user.status !== UserStatus.ACTIVE && (
-                    <span className="bg-theme-surface-secondary text-theme-text-secondary rounded-full px-3 py-1 text-sm font-semibold capitalize">
-                      {user.status.replace(/_/g, ' ')}
+                    <span className="bg-theme-surface-secondary text-theme-text-secondary rounded-full px-3 py-1 text-sm font-semibold">
+                      {userStatusLabel(user.status)}
                     </span>
                   )
                 )}
@@ -1266,8 +1261,11 @@ export const MemberProfilePage: React.FC = () => {
                 </div>
                 {!editingAddress ? (
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
+                    {/* Wraps for the reason ContactInfoSection's rows do: the
+                        marker never shrinks, and in this side column it left
+                        the address no width at all. */}
+                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                      <div className="min-w-0 flex-[1_1_14rem]">
                         <p className="text-theme-text-muted text-xs font-medium uppercase">Mailing Address</p>
                         {hasAddressData ? (
                           <p className="text-theme-text-primary mt-1 text-sm">
@@ -1520,7 +1518,7 @@ export const MemberProfilePage: React.FC = () => {
                   <div className="border-theme-surface-border border-t pt-3">
                     <p className="text-theme-text-muted text-xs font-medium uppercase">Status</p>
                     <div className="mt-1 flex items-center gap-2">
-                      <p className="text-theme-text-primary text-sm capitalize">{user.status.replace(/_/g, ' ')}</p>
+                      <p className="text-theme-text-primary text-sm">{userStatusLabel(user.status)}</p>
                       <button
                         type="button"
                         onClick={handleOpenStatusModal}
@@ -1741,7 +1739,7 @@ export const MemberProfilePage: React.FC = () => {
                       .filter((s) => !allowedNextStatuses || s === user?.status || allowedNextStatuses.includes(s))
                       .map((s) => (
                         <option key={s} value={s}>
-                          {statusLabel(s)}
+                          {userStatusLabel(s)}
                         </option>
                       ))}
                   </select>

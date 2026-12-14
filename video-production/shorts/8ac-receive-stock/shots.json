@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AC",
+  "title": "Log a Whole Delivery in One Screen",
+  "callout": "All of it, or none of it.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "open",
+      "say": "The delivery is here: four different items. Logging it used to mean one page per item. Receive Stock takes the whole delivery at once.",
+      "caption": "Inventory, then Receive Stock"
+    },
+    {
+      "id": "lines",
+      "say": "One line per item: what it is, the lot number, the expiry date, and how many. The received date at the top covers the whole delivery.",
+      "caption": "One line per item"
+    },
+    {
+      "id": "refuse",
+      "say": "If one line is wrong, nothing is saved. A half-logged delivery is worse, because you can't tell which lines landed.",
+      "caption": "One bad line, nothing saved"
+    },
+    {
+      "id": "receive",
+      "say": "Fix that line, and all four lots are received together, ready for a crew to pick in an equipment check.",
+      "caption": "Receive 4 lots"
+    }
+  ]
+}

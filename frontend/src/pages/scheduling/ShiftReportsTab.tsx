@@ -1314,6 +1314,9 @@ export const ShiftReportsTab: React.FC = () => {
               <input
                 type="checkbox"
                 checked={selectedReportIds.has(report.id)}
+                aria-label={`Select the report on ${[report.trainee_name || 'this member', dateStr, report.shift_label]
+                  .filter(Boolean)
+                  .join(', ')}`}
                 onChange={(e) => {
                   e.stopPropagation();
                   toggleReportSelection(report.id);

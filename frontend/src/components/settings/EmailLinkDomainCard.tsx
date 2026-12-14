@@ -30,16 +30,23 @@ const sourceDescription = (domain: EmailLinkDomain): React.ReactNode => {
     case EmailLinkDomainSource.ALLOWED_ORIGINS:
       return (
         <>
-          Picked automatically from <code>ALLOWED_ORIGINS</code>, because <code>FRONTEND_URL</code> is{' '}
-          <code>{domain.configured_url || '(blank)'}</code>, which only the server itself can open. Set{' '}
-          <code>FRONTEND_URL</code> to choose the address explicitly.
+          Picked automatically from <code>ALLOWED_ORIGINS</code>, because <code>FRONTEND_URL</code>{' '}
+          {domain.configured_url ? (
+            <>
+              is <code className="break-all">{domain.configured_url}</code>, which only the server itself can open.
+            </>
+          ) : (
+            'is not set.'
+          )}{' '}
+          Set <code>FRONTEND_URL</code> to choose the address explicitly.
         </>
       );
     case EmailLinkDomainSource.OVERRIDE:
       return (
         <>
           Set on this screen by an IT administrator. Without it, links would use{' '}
-          <code>{domain.deployment_url || '(not set)'}</code> from the server&apos;s configuration.
+          <code className="break-all">{domain.deployment_url || '(not set)'}</code> from the server&apos;s
+          configuration.
         </>
       );
     case EmailLinkDomainSource.UNRESOLVED_LOOPBACK:
@@ -110,8 +117,8 @@ const LinkDomainEditor: React.FC<LinkDomainEditorProps> = ({ domain, viewingOrig
       title: 'Go back to the server setting?',
       message: (
         <>
-          Emails will link to <code>{domain.deployment_url || '(not set)'}</code>, the address in the server&apos;s
-          configuration.
+          Emails will link to <code className="break-all">{domain.deployment_url || '(not set)'}</code>, the address in
+          the server&apos;s configuration.
         </>
       ),
       confirmLabel: 'Use server setting',
@@ -354,8 +361,8 @@ const EmailLinkDomainCard: React.FC = () => {
                       <strong>Unraid:</strong> edit the container, set <em>Public Site Address</em>, and click Apply.
                     </li>
                     <li>
-                      <strong>AWS or other hosting:</strong> set <code>FRONTEND_URL</code> in the backend service&apos;s
-                      environment (task definition, parameter store or equivalent) and redeploy.
+                      <strong>A cloud virtual machine (AWS, Azure, Google Cloud, DigitalOcean):</strong> the Docker
+                      Compose steps above apply.
                     </li>
                   </ul>
                   <p>

@@ -1,0 +1,110 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 3",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 3",
+  "title": "Members & Bulk Import",
+  "callout": "Add a member by hand, import the rest of the roster, and find them all again.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Members Administration",
+      "say": "Setup left Oakville with one member on the roster: you. This chapter puts everyone else on it. You can add members one at a time, or import the whole roster from a spreadsheet file."
+    },
+    {
+      "id": "hub",
+      "say": "Under Administration, open the Members group and select Member Management. This is Members Administration. The numbers at the top count one active member, Dana. Below them are three areas: Roster, Add and Import, and Settings."
+    },
+    {
+      "id": "add-open",
+      "section": "Adding one member",
+      "say": "Add Member, at the top right, opens the form. First and last name are required. Oakville numbers members by hand, so Membership Number is required too. Turn on automatic numbering under Settings, Membership IDs, and it can be left blank.",
+      "speak": "Add Member, at the top right, opens the form. First and last name are required. Oakville numbers members by hand, so Membership Number is required too. Turn on automatic numbering under Settings, Membership I.D.s, and it can be left blank."
+    },
+    {
+      "id": "contact",
+      "say": "Home address, primary phone and email are required as well. There's no username field. The username is made from the email address, from the part before the at sign."
+    },
+    {
+      "id": "password",
+      "say": "Account Password. Leave Set initial password unticked, and the member is emailed a temporary password. If email isn't set up, the box is ticked for you, and you choose the password and pass it on. Either way, it must be changed at first sign-in."
+    },
+    {
+      "id": "standing",
+      "say": "Department Information. Status starts as Active. Member class and membership status are two separate answers. Class is operational, administrative or social. Status starts at Probationary, and the list includes Oakville's own tiers, such as Full Member and Senior Member."
+    },
+    {
+      "id": "rank",
+      "say": "Rank and position are separate too. Rank is the chain of command, like Captain or Firefighter, and carries a few permissions of its own. Position is the job held here, like Secretary, and decides most of what someone can do. Morgan is a firefighter at Maple Ridge Station."
+    },
+    {
+      "id": "emergency",
+      "say": "One emergency contact is required: name, relationship and phone. The second contact is optional, but once you start it, those three are needed there too."
+    },
+    {
+      "id": "save",
+      "say": "Save Member. Morgan is added, and you land on the Members roster, which lists two members now."
+    },
+    {
+      "id": "import-open",
+      "section": "Importing a roster",
+      "say": "For everyone else, go back to Members Administration, open Add and Import, and select Import Members. Download CSV Template gives a file with every column the import reads, and one example row.",
+      "speak": "For everyone else, go back to Members Administration, open Add and Import, and select Import Members. Download C.S.V. Template gives a file with every column the import reads, and one example row."
+    },
+    {
+      "id": "columns",
+      "say": "Only first name, last name and email are required on every row. Member class and member status set a member's standing directly. Role must match a position by name. Captain, Firefighter and the other ranks go in the rank column instead."
+    },
+    {
+      "id": "upload",
+      "say": "Choose the filled-in file. Every row is checked before anyone is created. Four of Oakville's seven rows are ready, and the preview shows them."
+    },
+    {
+      "id": "problems",
+      "say": "Three rows won't be imported, and each one lists every reason at once. The first is the template's example row, left in. Avery's row has a date it can't read, a role that matches no position, and Morgan's membership number."
+    },
+    {
+      "id": "shifted",
+      "say": "Taylor's street address has a comma that isn't in quotes. Every column after it moves along one place, so a phone number lands in the email column. A row like that is refused, never guessed at."
+    },
+    {
+      "id": "welcome",
+      "say": "Send welcome emails now starts unticked. Left off, the roster loads quietly, and you set passwords later with Reset Password. Ticked, each member is emailed a temporary password as their record is created, and that can't be recalled."
+    },
+    {
+      "id": "import-run",
+      "say": "Import four members. A counter shows the progress, and Stop importing ends it early. Anything it never reached is listed in the error report."
+    },
+    {
+      "id": "results",
+      "say": "Four imported, three failed. Download Error Report gives back only the failed rows, unchanged, with the reasons in a new first column. Fix them, delete that column, and upload the file again."
+    },
+    {
+      "id": "roster",
+      "section": "The roster",
+      "say": "View Members opens the roster: six members. Search finds a name or a membership number. Email addresses aren't searchable here, because Oakville's roster doesn't show them."
+    },
+    {
+      "id": "filter",
+      "say": "Filters narrow the list by account status, member class or membership status. Probationary shows the two newest firefighters, Morgan and Riley."
+    },
+    {
+      "id": "manage",
+      "say": "Back in Member Management, each row has Edit and Manage Positions, and a menu with Reset Password and Delete. Unlock and Reset MFA join it when they apply. Leave, retirement and dropping a member are changed from the member's profile.",
+      "speak": "Back in Member Management, each row has Edit and Manage Positions, and a menu with Reset Password and Delete. Unlock and Reset M.F.A. join it when they apply. Leave, retirement and dropping a member are changed from the member's profile."
+    },
+    {
+      "id": "outro",
+      "say": "That's the roster loaded. Next in this guide: positions and permissions, which decide what each of these members can do."
+    }
+  ]
+}

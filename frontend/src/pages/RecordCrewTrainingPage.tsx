@@ -8,7 +8,7 @@
  * `getCrewRecordingContext`.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { CheckCircle2, Search, Users } from 'lucide-react';
@@ -100,6 +100,10 @@ const RecordCrewTrainingPage: React.FC = () => {
   const [shifts, setShifts] = useState<CrewShiftOption[]>([]);
   const [shiftId, setShiftId] = useState('');
   const [present, setPresent] = useState<Set<string>>(new Set());
+  // Who the chosen shift checked that nobody had checked by hand. Every checked
+  // member is credited, so moving off a shift must take its crew with it, and
+  // only its crew: a member the officer ticked themselves stays ticked.
+  const shiftAdded = useRef<Set<string>>(new Set());
   const [memberFilter, setMemberFilter] = useState('');
 
   const [saving, setSaving] = useState(false);
@@ -147,6 +151,11 @@ const RecordCrewTrainingPage: React.FC = () => {
   useEffect(() => {
     if (!canRecord || !completionDate) return;
     setShiftId('');
+    const dropped = shiftAdded.current;
+    if (dropped.size > 0) {
+      shiftAdded.current = new Set();
+      setPresent((prev) => new Set([...prev].filter((id) => !dropped.has(id))));
+    }
     trainingSubmissionService
       .getCrewShiftOptions(completionDate)
       .then(setShifts)
@@ -180,6 +189,7 @@ const RecordCrewTrainingPage: React.FC = () => {
 
   const toggleMember = (id: string) => {
     edited('member_ids');
+    shiftAdded.current.delete(id);
     setPresent((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -191,9 +201,11 @@ const RecordCrewTrainingPage: React.FC = () => {
   const chooseShift = (id: string) => {
     setShiftId(id);
     edited('shift_id');
-    const shift = shifts.find((s) => s.id === id);
-    if (!shift) return;
-    setPresent((prev) => new Set([...prev, ...shift.member_ids]));
+    const next = new Set([...present].filter((member) => !shiftAdded.current.has(member)));
+    const added = (shifts.find((s) => s.id === id)?.member_ids ?? []).filter((member) => !next.has(member));
+    for (const member of added) next.add(member);
+    shiftAdded.current = new Set(added);
+    setPresent(next);
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -306,6 +318,7 @@ const RecordCrewTrainingPage: React.FC = () => {
                   setCourseName('');
                   setDescription('');
                   setShiftId('');
+                  shiftAdded.current = new Set();
                   setPresent(new Set(currentUserId ? [currentUserId] : []));
                 }}
               >

@@ -1,0 +1,627 @@
+{
+  "emails": [
+    {
+      "key": "account_security",
+      "label": "Account and security",
+      "required": true,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Password reset",
+        "Welcome and sign-in details",
+        "Security alerts (two-factor changes, recovery codes)"
+      ],
+      "rationale": "A member cannot sign in or secure their account without these.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "security_report",
+      "label": "Weekly security report",
+      "required": true,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "A weekly count of security alerts, application errors and audit log health, sent to the IT Manager"
+      ],
+      "rationale": "Regular review of system activity is a HIPAA Security Rule requirement (164.308(a)(1)(ii)(D)); a report that can be switched off by its recipient is not a review the department can show.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "election_ballots",
+      "label": "Election ballots",
+      "required": true,
+      "default_on": true,
+      "audience": "members",
+      "includes": ["Ballots and voting links"],
+      "rationale": "Every eligible voter must receive their ballot.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "department_messages",
+      "label": "Department messages",
+      "required": true,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Messages sent from Communications > Messages",
+        "Announcements an event's organizer sends about an event"
+      ],
+      "rationale": "Email is the channel of record for department announcements; urgent ones may also be texted to members who agreed to texts.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "departure_notices",
+      "label": "Leaving the department",
+      "required": true,
+      "default_on": true,
+      "audience": "members",
+      "includes": ["Separation notice", "Property return reminders"],
+      "rationale": "A formal notice about department property the member still holds.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "store_receipts",
+      "label": "Store receipts",
+      "required": true,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Order confirmation",
+        "Payment received",
+        "Order updates and cancellations"
+      ],
+      "rationale": "A record of the member's own purchase and payment.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "skills_test_results",
+      "label": "Skills test results",
+      "required": true,
+      "default_on": true,
+      "audience": "members",
+      "includes": ["Results an officer chooses to email"],
+      "rationale": "Sent deliberately by an officer, one member at a time.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "overdue_equipment",
+      "label": "Overdue equipment",
+      "required": true,
+      "default_on": true,
+      "audience": "members",
+      "includes": ["Checked-out equipment past its return date"],
+      "rationale": "Department property the member is responsible for.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "performance_evaluations",
+      "label": "Your performance evaluations",
+      "required": true,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Your self-evaluation is open",
+        "Your evaluation is ready for you to read and acknowledge",
+        "A step of yours is due soon, or overdue",
+        "Your evaluation is final",
+        "Your evaluation was amended",
+        "One of your evaluations was deleted"
+      ],
+      "rationale": "A personnel record the member is asked to act on by a deadline, and to which they may respond once it is final.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "training_record_changes",
+      "label": "Changes to your training record",
+      "required": true,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "An officer voided one of your training records, and why",
+        "An officer edited one of your training records",
+        "A decision on your request to be excused from a training session",
+        "Your request to be excused closed undecided, so the session counts as missed",
+        "A session you asked to be excused from moved, so the request needs your confirmation",
+        "A question about your request to be excused, which it waits on",
+        "The same three notices for a business meeting you asked to be excused from: the request closed undecided, the meeting moved, or a question waits on you",
+        "A leave of absence recorded, changed or removed, and what it does to your training requirements"
+      ],
+      "rationale": "Changes to the member's official training record, which they need to know about to question one.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "event_reminders",
+      "label": "Event reminders",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Reminders before events",
+        "An event series you created is ending",
+        "The answer to an attendance request you made",
+        "Reminders, check-in confirmations and missed-event notices an event's organizer sends",
+        "A reminder to ask to be excused from a business meeting you said you cannot attend, before the deadline to ask"
+      ],
+      "rationale": "The events calendar and the bell carry the same dates.",
+      "legacy_preference": "event_reminders",
+      "department_required": false
+    },
+    {
+      "key": "event_waitlist",
+      "label": "Off the waitlist",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "A spot opened up on an event you were waitlisted for, and you are now confirmed as going"
+      ],
+      "rationale": "The bell carries the same notice, and the event shows you as Going; with this off, a member who reads only email may not learn their seat is confirmed.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "event_changes",
+      "label": "Event changes and cancellations",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "An event you said you are going to, or might go to, was cancelled",
+        "An event you said you are going to, or might go to, changed its title, time or location",
+        "A follow-up an event's organizer sends about the event",
+        "Your request for a seat on an apparatus night was approved, declined, or not answered before the night"
+      ],
+      "rationale": "The bell carries the same notice and the event page shows the change; with this off, a member who reads only email may turn up to an event that moved or was called off.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "training_reminders",
+      "label": "Training and certification reminders",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Certifications expiring or expired",
+        "A medical screening due within 90 days",
+        "Training requirement due soon",
+        "Training requirements not met",
+        "Training pipeline milestones you reach",
+        "A reminder to ask to be excused from a training session you said you cannot attend, before the deadline to ask"
+      ],
+      "rationale": "Officers are still copied on escalations when the department has escalation turned on.",
+      "legacy_preference": "training_reminders",
+      "department_required": false
+    },
+    {
+      "key": "shift_notices",
+      "label": "Shift notices",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Shift reminders",
+        "Shift assignments",
+        "A shift you were on was cancelled",
+        "Shift swap expired",
+        "End-of-shift summary",
+        "Overdue trainee shift reports"
+      ],
+      "rationale": "The schedule and the bell carry the same information.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "inventory_updates",
+      "label": "Equipment and inventory updates",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Equipment request approved, declined or issued",
+        "Changes to the gear assigned to you"
+      ],
+      "rationale": "My Equipment and the bell carry the same news.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "store_announcements",
+      "label": "Store announcements",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Ordering window open, closing or closed",
+        "Vendor order updates"
+      ],
+      "rationale": "Receipts for the member's own orders are still sent.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "store_balance",
+      "label": "Your store balance",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": ["Reminders that a store order still has a balance to pay"],
+      "rationale": "My Orders in the store shows the same balance and how to pay.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "volunteer_calls",
+      "label": "Volunteer calls",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": ["Calls for members to cover community events"],
+      "rationale": "Open signups also appear on the schedule.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "election_notices",
+      "label": "Election notices",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": ["Nominations are open", "You have been nominated"],
+      "rationale": "The ballot itself is always sent.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "suggestion_box",
+      "label": "Suggestion box",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "New submissions, replies and forwards, for reviewers",
+        "Updates on a submission you made"
+      ],
+      "rationale": "The suggestion box and the bell carry the same notices.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "budget_requests",
+      "label": "Next year's budget requests",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Budget requests are open for a budget line your position owns, or the deadline changed",
+        "Reminders before the request deadline",
+        "The Treasurer's decision on a budget request",
+        "Senior leadership changing the amount of a budget request"
+      ],
+      "rationale": "Finance > Next year's budget shows the same deadline and decisions.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "finance_requests",
+      "label": "Your purchase, expense and check requests",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "A purchase request, expense report or check request you raised was approved or denied"
+      ],
+      "rationale": "The request's own page shows the same decision.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "dues_reminders",
+      "label": "Your dues",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Your dues fall due within a week",
+        "Your dues are overdue, with any late fee and when it is added"
+      ],
+      "rationale": "Finance > My Dues shows the same balances and due dates.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "weather_alerts",
+      "label": "Severe weather alerts",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "A severe or extreme National Weather Service alert for the department's area, when the department sends these by email"
+      ],
+      "rationale": "The dashboard banner and the bell carry the same alert when the department has them on; the National Weather Service publishes it too.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "monthly_training_summary",
+      "label": "Monthly training summary",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "On the 1st, where you stood on each training requirement at the end of last month, what you logged that month, and anything expiring soon"
+      ],
+      "rationale": "My Training shows the same standing at any time; the department can make this summary required.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "event_duties",
+      "label": "Event officer duties",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "Attendance to validate after an event",
+        "A guest headcount to record after an outreach event",
+        "A requester sent feedback on an outreach request you handle",
+        "A member asked to be marked present at your event",
+        "You were made an event's organizer or alternate, or relieved of it",
+        "An event request was assigned to you",
+        "A member asked for a seat on an apparatus night you organize"
+      ],
+      "rationale": "The task also waits in the bell and on the event.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "scheduling_duties",
+      "label": "Scheduling officer duties",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "A member declined a shift",
+        "Shift drafts finalized",
+        "Attendance to validate after a shift",
+        "Seats automatic shift generation could not fill",
+        "An outside-department shift waiting for approval"
+      ],
+      "rationale": "The task also waits in the bell and on the schedule.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "history_duties",
+      "label": "History clearance",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "A history record is waiting for your clearance",
+        "A record you submitted was cleared or returned",
+        "The History clearance list changed (administrators)"
+      ],
+      "rationale": "History > Awaiting my clearance lists every record waiting on you, and the bell shows each notice either way.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "evaluation_duties",
+      "label": "Evaluation duties",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "An evaluation you conduct, calibrate or approve is waiting on you",
+        "A step you act on is due soon, or overdue",
+        "A step is overdue on any evaluation (evaluation managers)",
+        "An evaluation you conducted is final",
+        "An evaluation you signed was amended",
+        "A member responded to an evaluation you conducted, or as a manager"
+      ],
+      "rationale": "Reports > Evaluations lists every evaluation waiting on you, with its due date.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "training_duties",
+      "label": "Training officer duties",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "Training sessions awaiting approval",
+        "New provider course versions to map",
+        "A new member not enrolled automatically for a missing prerequisite",
+        "A member reaching a pipeline milestone you are notified of",
+        "A member asking to be excused from a training session, or withdrawing the request"
+      ],
+      "rationale": "Pending approvals are also listed in Training, and unmapped courses under the provider's Mappings.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "training_officer_monthly_report",
+      "label": "Monthly training officer report",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "On the 1st, the members out of compliance at the end of last month, those whose certifications lapse before the next report, and those back in compliance"
+      ],
+      "rationale": "Training > Compliance lists every member's standing at any time; the department can make this report required.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "chief_training_escalation",
+      "label": "Chief's training escalation",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "On the 1st, members out of compliance on a requirement for longer than its escalation limit, those who will pass it before the next email, and periodic requirements missed"
+      ],
+      "rationale": "Nothing else tells the chief a lapse has gone unaddressed, so the department is asked to make this required when it turns it on.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "election_admin",
+      "label": "Election administration",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "Election rolled back or deleted",
+        "Election results report sent automatically when voting closes"
+      ],
+      "rationale": "The same records are kept on the election. A report or eligibility summary an officer asks for is always sent.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "inventory_duties",
+      "label": "Quartermaster duties",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "Low stock",
+        "Shelf audit digest",
+        "Gear due for retirement",
+        "Supplies expiring or to restock",
+        "Failed equipment checks"
+      ],
+      "rationale": "The bell carries the same alerts, and Inventory shows them.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "membership_admin",
+      "label": "Membership and store administration",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "An applicant withdrew",
+        "Property return summary",
+        "Member archived",
+        "New store orders",
+        "Google Workspace accounts needing attention (administrators)"
+      ],
+      "rationale": "The bell carries the same notices, and the records are kept in Membership and the store.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "minutes_action_items",
+      "label": "Action items from meetings and minutes",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "Action items assigned to you when meeting minutes are approved",
+        "Reminders before an action item is due and while it is overdue",
+        "Reminders for action items recorded on a meeting"
+      ],
+      "rationale": "Action Items lists everything assigned to you, and due-date reminders continue on the bell.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "minutes_circulated",
+      "label": "Meeting minutes circulated for review",
+      "required": false,
+      "default_on": true,
+      "audience": "members",
+      "includes": [
+        "A notice that meeting minutes are ready to read and comment on before they are adopted"
+      ],
+      "rationale": "The minutes stay in Minutes, where members can read them and suggest changes; the email only says they are there.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "minutes_duties",
+      "label": "Secretary duties",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": ["A weekly list of open action items and who owns them"],
+      "rationale": "Minutes > Action Items lists every open item.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "finance_duties",
+      "label": "Finance duties",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "A budget request submitted for your review",
+        "A purchase request, expense report or check request reaching an approval step that names you",
+        "A large request waiting for a second approval you could give",
+        "A budget amendment or reversal waiting for your confirmation"
+      ],
+      "rationale": "Finance > Budget requests and Finance > Approvals list every request waiting.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "document_duties",
+      "label": "Document folder access",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "A weekly list of document folders only full administrators can open"
+      ],
+      "rationale": "Documents lists the same folders to full administrators.",
+      "legacy_preference": null,
+      "department_required": false
+    },
+    {
+      "key": "fundraising_duties",
+      "label": "Grants and fundraising reminders",
+      "required": false,
+      "default_on": true,
+      "audience": "officers",
+      "includes": [
+        "A grant compliance task coming due, due today or overdue",
+        "A pledge coming due with money still outstanding",
+        "Donor names waiting for review before a campaign can show them on the public website"
+      ],
+      "rationale": "Grants & Fundraising lists the same tasks and pledges with their due dates, and the Campaigns page shows the same count of names waiting.",
+      "legacy_preference": null,
+      "department_required": false
+    }
+  ],
+  "texts": [
+    {
+      "key": "urgent_department_message",
+      "label": "Urgent department messages",
+      "description": "A department message an officer marks urgent is also texted, after the email has gone out.",
+      "email_kind": "department_messages"
+    }
+  ],
+  "text_conditions": [
+    "Text messaging (Twilio) is configured for the department.",
+    "The member has agreed to receive texts; a member never asked counts as having said no.",
+    "The member has not turned off Urgent Text Messages in their settings.",
+    "The member has a mobile or phone number on file."
+  ],
+  "can_edit": true
+}

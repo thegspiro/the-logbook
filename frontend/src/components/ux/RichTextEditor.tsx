@@ -195,6 +195,12 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           <button
             key={tool.name}
             type="button"
+            // Keep focus in the text. A press would otherwise move it to the
+            // button, and the editor's focus() only takes it back on a later
+            // tick, so keys typed in between reach the page: they are lost,
+            // and a bare letter fires a navigation shortcut. Keyboard users
+            // still reach and activate the button with Tab and Enter.
+            onMouseDown={(e) => e.preventDefault()}
             onClick={tool.run}
             aria-label={tool.name}
             aria-pressed={tool.on}

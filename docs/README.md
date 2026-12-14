@@ -413,7 +413,7 @@ marked `[DEPARTMENT: ...]` wherever a department decision is required.
     - The SSRF boundary: port allowlist, blocked address classes, and resolve-once-connect-to-literal
 
 35. **[APPARATUS_MODULE.md](./APPARATUS_MODULE.md)**
-    - The vehicle register: identity, configurable types and statuses, custom fields, photos, documents, and an archive for previously-owned apparatus
+    - The vehicle register: identity, configurable types and statuses, photos, documents, and an archive for previously-owned apparatus
     - Maintenance records and the due/overdue view, components and their note log, equipment, fuel logs, NFPA compliance, service providers
     - EVOC driver gating: the cumulative certification ladder, how scheduling asks whether a member may drive a given apparatus on a given shift's date, and the driver-exception request/approve/revoke workflow
     - Why archive beats delete — a hard-deleted apparatus leaves `shifts.apparatus_id` dangling and silently stops the EVOC gate (AP2-4)

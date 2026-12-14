@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12o",
+  "title": "Ties: Decide the Rule Before the Vote",
+  "callout": "Pick the tie-break rule before anyone sees a tally",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Two candidates at nineteen votes each. What happens next should be in your bylaws, not decided at nine at night by whoever argues loudest.",
+      "caption": "Nineteen each"
+    },
+    {
+      "id": "policy",
+      "say": "So set the tie policy when you create the election: co-winners, a runoff, a revote, or the chair decides.",
+      "caption": "Set it when you create the election"
+    },
+    {
+      "id": "flagged",
+      "say": "Anything but co-winners means a tie declares no winner. It's flagged in the results, logged in the audit trail, and goes to the process you chose in advance.",
+      "caption": "Flagged, no winner declared"
+    }
+  ]
+}

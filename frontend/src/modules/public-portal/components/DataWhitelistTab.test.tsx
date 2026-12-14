@@ -145,6 +145,14 @@ describe('DataWhitelistTab', () => {
       expect(screen.queryByText('Undefined')).not.toBeInTheDocument();
     });
 
+    it('draws the chart icon beside the Stats group', async () => {
+      await renderTab();
+
+      // The icon switch looked for 'statistics'; the catalogue's category is
+      // 'stats', so the group fell to the default icon.
+      expect(screen.getByRole('button', { name: /^Stats/ })).toContainHTML('d="M9 19v-6');
+    });
+
     it('searches by category without throwing', async () => {
       await renderTab();
       const user = userEvent.setup();

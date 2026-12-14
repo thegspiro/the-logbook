@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md \u2014 SHORT 12a",
+  "title": "Why Can't This Member Vote?",
+  "callout": "Roster, reason, override, re-send",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member says they can't vote. Don't guess. Open the eligibility roster and search their name.",
+      "caption": "Search the roster"
+    },
+    {
+      "id": "why",
+      "say": "It tells you exactly why, item by item: the wrong membership type, attendance below the minimum, not on the voter list, or here, not checked in at the meeting.",
+      "caption": "The reason, item by item"
+    },
+    {
+      "id": "override",
+      "say": "If they should vote, open Overrides, add one, pick the member, and give a reason. It's logged.",
+      "caption": "Add an override"
+    },
+    {
+      "id": "resend",
+      "say": "Back on the roster, they now get a ballot. Then resend ballot emails: every eligible member gets a fresh link, so theirs works.",
+      "caption": "Then resend ballot emails"
+    }
+  ]
+}

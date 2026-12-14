@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTER 6",
+  "series": "Skills Testing",
+  "chapter": "Chapter 6",
+  "title": "Practice Tests",
+  "callout": "Any member can run a practice test on a peer",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "used",
+      "say": "Practice used to be a dead end for the person taking it. Every skills testing screen needed an officer's permission, so the result lived on your device."
+    },
+    {
+      "id": "open",
+      "say": "This member holds no training permission at all. Open a sheet, and the start screen lands on a practice run."
+    },
+    {
+      "id": "self",
+      "say": "Their own name is already filled in as the candidate, so practicing on your own takes one tap."
+    },
+    {
+      "id": "peer",
+      "say": "Or swap in another member instead. Two probies can drill each other on a Saturday without an officer standing there."
+    },
+    {
+      "id": "officer",
+      "say": "An official test works the same way, and any member can run one. What needs an officer is validating it afterwards. Until then it's a submission, not a record."
+    },
+    {
+      "id": "begin",
+      "say": "Begin the practice run, and score it like any other test."
+    },
+    {
+      "id": "theirs",
+      "say": "The candidate can see their own practice results, and delete them, because those are their notes. The department keeps them for one year by default, and then they're removed."
+    },
+    {
+      "id": "never",
+      "say": "Practice never counts against an attempt limit, never touches compliance, and is never held back for release. It isn't the department's record."
+    },
+    {
+      "id": "restricted",
+      "say": "One edge. A sheet marked officers only stays officers only. Starting a practice run is not a way to see a restricted sheet."
+    },
+    {
+      "id": "outro",
+      "say": "Next, what the member sees."
+    }
+  ]
+}

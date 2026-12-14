@@ -72,8 +72,13 @@ export function errorPage(context: Record<string, unknown>): string {
 }
 
 export function errorAction(context: Record<string, unknown>): string {
-  return (
-    contextText(context, 'action') ??
-    requestAction(contextText(context, 'method') ?? undefined, contextText(context, 'path') ?? undefined)
-  );
+  const recorded = contextText(context, 'action');
+  if (recorded) return recorded;
+  const method = contextText(context, 'method');
+  const path = contextText(context, 'path');
+  if (method || path) return requestAction(method ?? undefined, path ?? undefined);
+  // No request ran: a scheduled task, an uncaught exception or a throttle
+  // notice. The task name is the server's own constant, never member input.
+  const task = contextText(context, 'task');
+  return task ? `Scheduled task: ${task}` : 'Not recorded';
 }

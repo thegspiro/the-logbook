@@ -1,0 +1,86 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/09-training-pipelines-officer-guide.md — CHAPTERS 5 and 6",
+  "series": "Training Pipelines, Officer's Guide",
+  "chapter": "Chapters 5 & 6",
+  "title": "Recertification Cycles, and Fixing Mistakes",
+  "callout": "Every fix is one action, and it's audited",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "problem",
+      "section": "Recertification cycles",
+      "say": "Some certifications expire. An EMT recertifies every two years. When that clock resets, each member's progress needs to clear so a fresh cycle can start, but you don't want to rebuild the pipeline every two years."
+    },
+    {
+      "id": "edit",
+      "section": "Automatic reset",
+      "say": "Open the pipeline's Edit dialog and turn on Recertification cycle. Set a length: twenty-four months for a two-year cycle."
+    },
+    {
+      "id": "anchor",
+      "say": "Optionally pin a calendar date, like March thirtieth, so every cycle lands on the same day. Leave it blank to roll forward from each member's own enrollment date."
+    },
+    {
+      "id": "sweep",
+      "say": "Each enrollment now shows its next reset. A daily sweep at five in the morning resets everyone who's due, even members nobody is actively watching."
+    },
+    {
+      "id": "reset",
+      "section": "Manual reset",
+      "say": "You can also reset by hand. Reset clears one requirement, after you confirm it."
+    },
+    {
+      "id": "cycle",
+      "say": "Start new cycle resets everything and returns the member to the beginning. Use it when a certification is close to expiring and you want to restart them right now."
+    },
+    {
+      "id": "pace",
+      "say": "And when a cycle resets, the pace clock resets with it, so a member just starting a new cycle isn't flagged as behind on day one."
+    },
+    {
+      "id": "safeguards",
+      "section": "Safeguards",
+      "say": "A few protections keep the numbers honest. Members can't complete their own requirements. An officer can't approve their own self-reported training; that takes a second officer's sign-off. And a member who was withdrawn isn't quietly flipped to completed by some late credit."
+    },
+    {
+      "id": "void",
+      "section": "Voiding a record",
+      "say": "Now, undoing a mistake. This training was entered twice. Open the member's training history, and void the duplicate, with a reason."
+    },
+    {
+      "id": "voided",
+      "say": "The record is marked voided, kept for the audit trail, never deleted. Any pipeline credit it fed comes back off, and it stops counting right away."
+    },
+    {
+      "id": "reverse",
+      "section": "Reversing an approval",
+      "say": "Approved the wrong submission? Void the record that approval created, the same way. If part of it should still count, ask the member to submit it again with the right hours."
+    },
+    {
+      "id": "complete",
+      "section": "When the pipeline can't finish a member",
+      "say": "Sometimes a pipeline can't complete someone by itself. Say the member recertified through the state instead. Choose Mark pipeline complete."
+    },
+    {
+      "id": "reason",
+      "say": "Give a reason. The member gets the usual completion notice, and the reason goes in the audit log."
+    },
+    {
+      "id": "byhand",
+      "say": "Officers see Completed by hand, with the reason. Members don't see it."
+    },
+    {
+      "id": "outro",
+      "say": "No mistake here is permanent. Every fix is one action, it unwinds progress on its own, and it's audited. Next: the alerts that warn you before a member falls behind."
+    }
+  ]
+}
