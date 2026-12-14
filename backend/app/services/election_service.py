@@ -3017,38 +3017,69 @@ class ElectionService:
             del remaining[str(next_vote.id)]
         return prev_chain, False, None
 
-    async def reseal_chain_after_test_vote_removal(self, election: Election) -> None:
-        """Re-seal the vote chain after removing a candidate deleted its votes.
+    async def remove_candidate_test_votes(
+        self, election: Election, candidate_id: UUID | str
+    ) -> None:
+        """Delete a candidate's test ballots and re-seal the vote chain.
 
         A candidate can be removed only while the election is a draft or
-        taking nominations and only with no real votes, so the rows the
-        cascade deletes are test ballots. They were chained like real votes,
-        so their removal left a gap, or a chain shorter than the election's
+        taking nominations and only with no real votes, so the candidate's
+        vote rows are test ballots. They were chained like real votes, so
+        deleting them leaves a gap, or a chain shorter than the election's
         recorded tail, that the integrity check reads as CHAIN_BROKEN.
 
-        When only test votes remain, they are chained again from GENESIS in
-        the order they were cast; a rehearsal's chain records nothing an
-        auditor relies on. When real votes remain (an election rolled back
-        to draft), no real vote's hash is rewritten: the tail is moved to the
-        end of the remaining chain only if that chain still links cleanly.
+        The chain is re-sealed only if it was intact before this removal:
+        every chained vote linked from GENESIS and the walk ended on the
+        recorded tail. A chain already missing votes is evidence, and
+        re-sealing it would make the shorter chain pass, so it is left for
+        the integrity check to report. When only test votes remain they are
+        chained again from GENESIS in the order they were cast; a
+        rehearsal's chain records nothing an auditor relies on. When real
+        votes remain (an election rolled back to draft), no real vote's hash
+        is rewritten: the tail moves to the end of the remaining chain only
+        if that chain still links cleanly.
+
+        The caller must hold the election row lock. The votes are read with
+        a lock as well: under REPEATABLE READ a plain SELECT answers from
+        the request's first snapshot, which can predate a test ballot that
+        committed before the election lock was taken, and re-sealing
+        without that ballot would move the tail backwards.
         """
         votes_result = await self.db.execute(
-            select(Vote).where(Vote.election_id == str(election.id))
+            select(Vote).where(Vote.election_id == str(election.id)).with_for_update()
         )
-        chained = [v for v in votes_result.scalars().all() if v.chain_hash]
+        votes = list(votes_result.scalars().all())
+        removed = [v for v in votes if str(v.candidate_id) == str(candidate_id)]
+        if not removed:
+            return
+
+        chained = [v for v in votes if v.chain_hash]
         end, broken, _ = self._walk_vote_chain(chained)
+        recorded_tail = election.last_chain_hash
+        intact = not broken and (not recorded_tail or end == recorded_tail)
+
+        removed_ids = {str(v.id) for v in removed}
+        for vote in removed:
+            await self.db.delete(vote)
+        await self.db.flush()
+        if not intact:
+            return
+
+        remaining = [v for v in chained if str(v.id) not in removed_ids]
+        if all(v.is_test for v in remaining):
+            prev: Optional[str] = None
+            for vote in sorted(
+                remaining, key=lambda v: (self._ensure_utc(v.voted_at), str(v.id))
+            ):
+                vote.chain_hash = self._compute_chain_hash(
+                    prev, vote.vote_signature or ""
+                )
+                prev = vote.chain_hash
+            election.last_chain_hash = prev
+            return
+        end, broken, _ = self._walk_vote_chain(remaining)
         if not broken:
-            election.last_chain_hash = end if chained else None
-            return
-        if any(not v.is_test for v in chained):
-            return
-        prev: Optional[str] = None
-        for vote in sorted(
-            chained, key=lambda v: (self._ensure_utc(v.voted_at), str(v.id))
-        ):
-            vote.chain_hash = self._compute_chain_hash(prev, vote.vote_signature or "")
-            prev = vote.chain_hash
-        election.last_chain_hash = prev
+            election.last_chain_hash = end
 
     async def verify_vote_integrity(
         self,
@@ -3173,7 +3204,7 @@ class ElectionService:
         # vote the election chained, so a walk ending anywhere else has lost
         # votes. A void keeps its row, and removing a candidate re-seals the
         # chain around the rehearsal votes it deletes
-        # (``reseal_chain_after_test_vote_removal``), so the two differ only
+        # (``remove_candidate_test_votes``), so the two differ only
         # when rows were removed outside the application. Elections whose
         # votes predate the chain have no recorded tail.
         # No surviving vote is at fault, so ``chain_break_at`` stays empty.
@@ -5740,7 +5771,22 @@ class ElectionService:
             candidate.accepted_on_behalf_at = None
             event = "nomination_accepted"
         else:
+            # Deleting the candidate deletes its votes, so a decline is
+            # refused where the manager's removal is: real ballots, voided
+            # ones included, are never erased with it (an election rolled
+            # back to draft can hold them).
+            real_votes = await self.db.execute(
+                select(func.count(Vote.id))
+                .where(Vote.candidate_id == str(candidate.id))
+                .where(Vote.is_test.is_(False))
+            )
+            if (real_votes.scalar() or 0) > 0:
+                return False, (
+                    "This nomination has recorded votes and can no longer be "
+                    "declined. Ask an election officer."
+                )
             await self.release_merged_write_ins(election_id, candidate.id)
+            await self.remove_candidate_test_votes(election, candidate.id)
             await self.db.delete(candidate)
             event = "nomination_declined"
         await self.db.commit()
