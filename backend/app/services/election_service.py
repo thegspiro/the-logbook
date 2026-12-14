@@ -9016,7 +9016,9 @@ class ElectionService:
                     # authorization that has already voted.
                     .with_for_update()
                 )
-                if vote_result.scalar_one_or_none():
+                # A proxy ballot records one vote per item, so any number of
+                # rows may match; scalar_one_or_none() raised on the second.
+                if vote_result.scalars().first() is not None:
                     return (
                         False,
                         "Cannot revoke — the proxy has already cast a vote using this authorization",
