@@ -633,13 +633,28 @@ def round_percentage(value: float) -> float:
     return round(float(value), 2)
 
 
+def share_percentage(votes: int, total: int) -> float:
+    """A candidate's share of ``total``, cut (not rounded) to two decimals.
+
+    Owner rule (2026-12-12): a pass/fail bar is judged on the figure shown.
+    A share rounded to the nearest hundredth could show a bar it falls short
+    of (136 of 203 is 66.995%, which rounds to 67.00), so the share is cut:
+    it shows 66.99, and a whole-number bar is met by the figure shown exactly
+    when it is met by the count (:func:`_clears_bar`). Integer arithmetic, so
+    float drift cannot cut an exact share (2 of 3) a hundredth low.
+    """
+    if total <= 0:
+        return 0.0
+    return (votes * 10000 // total) / 100
+
+
 def _clears_bar(result: Any, bar_pct: float, total_votes: int) -> bool:
     """Whether ``result``'s votes reach ``bar_pct`` percent of ``total_votes``.
 
-    Compared on the counts, never on ``result.percentage``: that figure is
-    rounded to two decimals for display, so 136 of 203 (66.995%) showed as
-    67.0 and cleared a 67% bar it falls short of. Meeting quorum draws the
-    same line by rounding its head-count up (``QuorumService``).
+    Compared on the counts. The share shown beside it is cut to two decimals
+    (:func:`share_percentage`), so for any whole-number bar the figure shown
+    and the count agree. Meeting quorum draws the same line by rounding its
+    head-count up (``QuorumService``).
     """
     return total_votes > 0 and result.vote_count * 100 >= bar_pct * total_votes
 
@@ -4248,15 +4263,13 @@ class ElectionService:
         results = []
         for candidate in candidates:
             vote_count = vote_counts.get(candidate.id, 0)
-            percentage = (vote_count / total_votes * 100) if total_votes > 0 else 0
-
             results.append(
                 CandidateResult(
                     candidate_id=candidate.id,
                     candidate_name=candidate.name,
                     position=candidate.position,
                     vote_count=vote_count,
-                    percentage=round_percentage(percentage),
+                    percentage=share_percentage(vote_count, total_votes),
                     is_winner=False,
                 )
             )
@@ -4490,15 +4503,13 @@ class ElectionService:
         for candidate in candidates:
             cid = str(candidate.id)
             vote_count = final_counts.get(cid, 0)
-            percentage = (vote_count / total_counted * 100) if total_counted > 0 else 0
-
             results.append(
                 CandidateResult(
                     candidate_id=candidate.id,
                     candidate_name=candidate.name,
                     position=candidate.position,
                     vote_count=vote_count,
-                    percentage=round_percentage(percentage),
+                    percentage=share_percentage(vote_count, total_counted),
                     is_winner=(
                         cid == winner_id
                         or (cid in tied_ids and tie_policy == "co_winners")
