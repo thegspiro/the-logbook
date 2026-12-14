@@ -5542,14 +5542,31 @@ class Seeder:
 
         return {"storage_areas": areas, "kits": kits, "allowances": allowances}
 
-    # One due back, one already late: the checkouts page splits Active from
-    # Overdue into two tabs, and a single on-time loan leaves the second one
-    # empty. The overdue item goes to the demo member so "My Equipment" shows
-    # the late badge from the member's own side too.
+    # One due back, one late: the checkouts page splits Active from Overdue
+    # into two tabs, and a single on-time loan leaves the second one empty. The
+    # overdue item goes to the demo member so "My Equipment" shows the late
+    # badge from the member's own side too.
+    #
+    # The backend refuses a checkout whose return date is not in the future,
+    # so the late loan cannot be posted already late. It is posted due a few
+    # minutes ahead instead (a timedelta here; the on-time loan's is days) and
+    # is overdue by the time anything is captured: the backend decides overdue
+    # when it is read, by comparing the due date with the current time
+    # (InventoryService.checkout_is_overdue).
     CHECKOUT_PLAN = (
-        ("Thermal Imaging Camera", 6, "Loaned for the district's night drill."),
-        ("Gas Meter", -3, "Carried on the CO investigation; not yet returned."),
+        (
+            "Thermal Imaging Camera",
+            timedelta(days=6),
+            "Loaned for the district's night drill.",
+        ),
+        (
+            "Gas Meter",
+            timedelta(minutes=2),
+            "Carried on the CO investigation; not yet returned.",
+        ),
     )
+    # The loan that is meant to be read as overdue.
+    OVERDUE_LOAN_NAME = "Gas Meter"
 
     def _check_out_shared_tools(
         self, members: list[dict], assignable: list[dict]
@@ -5583,7 +5600,7 @@ class Seeder:
             "id",
         )
         reserved: set[str] = set()
-        for index, (name, due_in_days, reason) in enumerate(self.CHECKOUT_PLAN):
+        for index, (name, due_in, reason) in enumerate(self.CHECKOUT_PLAN):
             item = next(
                 (
                     i
@@ -5601,7 +5618,7 @@ class Seeder:
             # somebody else so the page shows two different borrowers.
             borrower = (
                 member_id
-                if due_in_days < 0 and member_id
+                if name == self.OVERDUE_LOAN_NAME and member_id
                 else member_ids[index % len(member_ids)]
             )
             try:
@@ -5610,8 +5627,11 @@ class Seeder:
                     {
                         "item_id": item_id,
                         "user_id": borrower,
+                        # The clock now, not the run's NOW: seeding takes long
+                        # enough that NOW plus two minutes is already past
+                        # when this step is reached.
                         "expected_return_at": (
-                            NOW + timedelta(days=due_in_days)
+                            datetime.now(timezone.utc) + due_in
                         ).isoformat(),
                         "checkout_reason": reason,
                     },
