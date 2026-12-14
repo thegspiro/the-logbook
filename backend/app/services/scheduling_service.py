@@ -2807,6 +2807,59 @@ class SchedulingService:
         )
         existing_assignment = existing_result.scalar_one_or_none()
 
+        displaced_result = await self.db.execute(
+            select(ShiftAssignment)
+            .where(ShiftAssignment.shift_id == str(shift.id))
+            .where(ShiftAssignment.user_id != str(officer_id))
+            .where(ShiftAssignment.position == ShiftPosition.OFFICER)
+            .where(
+                ShiftAssignment.assignment_status.notin_(
+                    self.INACTIVE_ASSIGNMENT_STATUSES
+                )
+            )
+        )
+        displaced_rows = list(displaced_result.scalars().all())
+
+        # Naming a shift officer seats them, and moves whoever held the
+        # officer seat into a firefighter seat, without passing through
+        # _validate_assignment_candidate; so the medical clearance gate is
+        # applied here to each seat that changes hands. It refuses the whole
+        # shift change: the override, with its reason and audit event, is
+        # made from the crew roster, and an officer already seated there by
+        # override is not checked again.
+        if existing_assignment is None or (
+            existing_assignment.position != ShiftPosition.OFFICER
+        ):
+            refusal = await self._medical_clearance_refusal(
+                organization_id,
+                shift,
+                officer_id,
+                ShiftPosition.OFFICER,
+                clearance_override=None,
+                self_service=False,
+            )
+            if refusal:
+                raise ValueError(
+                    f"{refusal} Seat them as officer from the crew roster, "
+                    f"where a scheduling manager can override it, before "
+                    f"naming them shift officer."
+                )
+        for displaced in displaced_rows:
+            refusal = await self._medical_clearance_refusal(
+                organization_id,
+                shift,
+                displaced.user_id,
+                ShiftPosition.FIREFIGHTER,
+                clearance_override=None,
+                self_service=False,
+            )
+            if refusal:
+                raise ValueError(
+                    f"Naming a new shift officer moves the member in the officer "
+                    f"seat to the firefighter seat. {refusal} Move or remove "
+                    f"them first."
+                )
+
         if existing_assignment:
             # Officer already assigned — update their position to "officer"
             if existing_assignment.position != ShiftPosition.OFFICER:
@@ -2825,18 +2878,7 @@ class SchedulingService:
             self.db.add(new_assignment)
 
         # If a different member had the "officer" position, move them to "firefighter"
-        displaced_result = await self.db.execute(
-            select(ShiftAssignment)
-            .where(ShiftAssignment.shift_id == str(shift.id))
-            .where(ShiftAssignment.user_id != str(officer_id))
-            .where(ShiftAssignment.position == ShiftPosition.OFFICER)
-            .where(
-                ShiftAssignment.assignment_status.notin_(
-                    self.INACTIVE_ASSIGNMENT_STATUSES
-                )
-            )
-        )
-        for displaced in displaced_result.scalars().all():
+        for displaced in displaced_rows:
             displaced.position = ShiftPosition.FIREFIGHTER
 
     async def _requalify_drivers_for_shift_change(

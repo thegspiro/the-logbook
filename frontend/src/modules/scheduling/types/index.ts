@@ -71,10 +71,12 @@ export interface AssignmentCreate {
   override_seat_eligibility?: boolean | undefined;
   /**
    * Seat a member who is not medically cleared for the seat (scheduling.manage;
-   * LB-SCHED-005). Audited with the reason; never noted on the assignment.
+   * LB-SCHED-005). Requires `override_medical_clearance_reason`.
    */
   override_medical_clearance?: boolean | undefined;
-  /** Required with an override; audited, and noted on the assignment for a seat override. */
+  /** Audited only; kept apart from `override_reason` so it never reaches the notes. */
+  override_medical_clearance_reason?: string | undefined;
+  /** Required with a seat override; audited, and noted on the assignment. */
   override_reason?: string | undefined;
 }
 

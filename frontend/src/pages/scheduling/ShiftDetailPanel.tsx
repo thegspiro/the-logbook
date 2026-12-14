@@ -999,15 +999,17 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
    * read by the whole crew.
    *
    * A member can hit both, one after the other, so the overrides already
-   * granted are carried into the next attempt.
+   * granted are carried into the next attempt, each with its own reason: the
+   * seat override's is written on the notes the crew reads, and a clearance
+   * reason sent in its place would put the officer's medical note there.
    */
   const [seatOverride, setSeatOverride] = useState<{
     message: string;
     kind: SeatOverrideKind;
-    granted: SeatOverrideKind[];
+    granted: Partial<Record<SeatOverrideKind, string>>;
   } | null>(null);
 
-  const handleAssign = async (overrideReason?: string, overrides: SeatOverrideKind[] = []) => {
+  const handleAssign = async (reasons: Partial<Record<SeatOverrideKind, string>> = {}) => {
     if (!assignForm.user_id) {
       toast.error('Select a member');
       return;
@@ -1025,9 +1027,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               training_evaluator_id: assignForm.is_training ? assignForm.training_evaluator_id || undefined : undefined,
             }
           : {}),
-        ...(overrideReason && overrides.includes('seat') ? { override_seat_eligibility: true } : {}),
-        ...(overrideReason && overrides.includes('clearance') ? { override_medical_clearance: true } : {}),
-        ...(overrideReason ? { override_reason: overrideReason } : {}),
+        ...(reasons.seat ? { override_seat_eligibility: true, override_reason: reasons.seat } : {}),
+        ...(reasons.clearance
+          ? { override_medical_clearance: true, override_medical_clearance_reason: reasons.clearance }
+          : {}),
       });
       setSeatOverride(null);
       toast.success('Member assigned');
@@ -1051,8 +1054,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
           : appError.code === SEAT_REQUIREMENT_NOT_MET_CODE
             ? 'clearance'
             : null;
-      if (kind && canManage && !overrides.includes(kind)) {
-        setSeatOverride({ message: appError.message, kind, granted: overrides });
+      if (kind && canManage && !reasons[kind]) {
+        setSeatOverride({ message: appError.message, kind, granted: reasons });
         return;
       }
       setSeatOverride(null);
@@ -3638,7 +3641,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
         isOpen={seatOverride !== null}
         onClose={() => setSeatOverride(null)}
         onSubmit={(reason) => {
-          if (seatOverride) void handleAssign(reason, [...seatOverride.granted, seatOverride.kind]);
+          if (seatOverride) void handleAssign({ ...seatOverride.granted, [seatOverride.kind]: reason });
         }}
         title="Seat by officer override?"
         message={seatOverride?.message ?? ''}

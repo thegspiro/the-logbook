@@ -1443,9 +1443,11 @@ class ShiftAssignmentCreate(BaseModel):
     override_seat_eligibility: bool = False
     # Seat a member who is not medically cleared for a seat the department
     # gates under block enforcement (owner decisions, 2026-12-14). Requires
-    # scheduling.manage and ``override_reason``; audited, never noted on the
-    # assignment.
+    # scheduling.manage and its own reason, which is audited and never noted
+    # on the assignment. Not ``override_reason``: that one is written on the
+    # notes the whole crew reads whenever the seat override also applies.
     override_medical_clearance: bool = False
+    override_medical_clearance_reason: Optional[str] = Field(None, max_length=500)
     override_reason: Optional[str] = Field(None, max_length=500)
 
 
@@ -1461,6 +1463,7 @@ class ShiftAssignmentUpdate(BaseModel):
     # As on ShiftAssignmentCreate, for an edit that moves the member's seat.
     override_seat_eligibility: bool = False
     override_medical_clearance: bool = False
+    override_medical_clearance_reason: Optional[str] = Field(None, max_length=500)
     override_reason: Optional[str] = Field(None, max_length=500)
 
 

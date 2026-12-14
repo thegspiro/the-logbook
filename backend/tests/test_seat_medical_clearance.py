@@ -607,7 +607,7 @@ class TestTheOfficerOverride:
                 user_id=uuid.UUID(d.m["uncleared"]),
                 position=GATED,
                 override_medical_clearance=True,
-                override_reason="Physical booked for Monday",
+                override_medical_clearance_reason="Physical booked for Monday",
             ),
             d.m["manager"],
         )
@@ -623,6 +623,59 @@ class TestTheOfficerOverride:
         assert event["event_data"]["member_id"] == d.m["uncleared"]
         assert event["event_data"]["position"] == GATED
         assert "medical" not in json.dumps(event["event_data"]).lower()
+
+    @pytest.mark.usefixtures("_as_manager")
+    async def test_with_the_seat_override_too_only_its_own_reason_is_noted(
+        self, db_session, department, audit, monkeypatch
+    ):
+        """The seat override notes its reason for the crew; this one never."""
+        d = department
+        # The seat override waives only a department seat no rank grants.
+        rope = "rope_team"
+        await SchedulingModuleConfigService(db_session).update_settings(
+            d.org,
+            ShiftSettingsSchema.model_validate(
+                _settings(
+                    custom_positions=[{"value": rope, "label": "Rope Team"}],
+                    medical_clearance_enforcement="block",
+                    medical_clearance_positions=[rope],
+                )
+            ),
+        )
+        shift_id = await _shift(
+            db_session, d.org, d.m["manager"], seats=(rope, UNGATED)
+        )
+
+        response = await _officer_assigns(
+            db_session,
+            monkeypatch,
+            d.org,
+            shift_id,
+            ShiftAssignmentCreate(
+                user_id=uuid.UUID(d.m["uncleared"]),
+                position=rope,
+                override_seat_eligibility=True,
+                override_reason="Short crew",
+                override_medical_clearance=True,
+                override_medical_clearance_reason="Physical booked for Monday",
+            ),
+            d.m["manager"],
+        )
+
+        assert response["position"] == rope
+        row = await _assignment(db_session, shift_id, d.m["uncleared"])
+        assert "Short crew" in (row.notes or "")
+        assert "Physical" not in (row.notes or "")
+        reasons = {
+            call.kwargs["event_type"]: call.kwargs["event_data"]["reason"]
+            for call in audit.await_args_list
+        }
+        assert reasons["shift_seat_clearance_override"] == (
+            "Physical booked for Monday"
+        )
+        assert "Physical" not in json.dumps(
+            {k: v for k, v in reasons.items() if k != "shift_seat_clearance_override"}
+        )
 
     @pytest.mark.usefixtures("_as_manager")
     async def test_an_override_nobody_needed_is_not_audited(
@@ -641,7 +694,7 @@ class TestTheOfficerOverride:
                 user_id=uuid.UUID(d.m["cleared"]),
                 position=GATED,
                 override_medical_clearance=True,
-                override_reason="Just in case",
+                override_medical_clearance_reason="Just in case",
             ),
             d.m["manager"],
         )
@@ -669,7 +722,7 @@ class TestTheOfficerOverride:
                     user_id=uuid.UUID(d.m["uncleared"]),
                     position=GATED,
                     override_medical_clearance=True,
-                    override_reason="Short tonight",
+                    override_medical_clearance_reason="Short tonight",
                 ),
                 d.m["manager"],
             )
@@ -707,7 +760,7 @@ class TestTheOfficerOverride:
             ShiftAssignmentUpdate(
                 position=GATED,
                 override_medical_clearance=True,
-                override_reason="Moved up for the night",
+                override_medical_clearance_reason="Moved up for the night",
             ),
             db=db_session,
             current_user=await _user(db_session, d.m["manager"]),
@@ -715,6 +768,93 @@ class TestTheOfficerOverride:
         assert response["position"] == GATED
         audit.assert_awaited_once()
         assert audit.await_args.kwargs["event_type"] == "shift_seat_clearance_override"
+
+
+@pytest.mark.integration
+class TestTheShiftOfficer:
+    """Naming a shift officer seats them without the assignment endpoint."""
+
+    async def _crew_shift(self, db, d, officer=None):
+        day = _today() + timedelta(days=3)
+        data = {
+            "shift_date": day,
+            "start_time": datetime(day.year, day.month, day.day, 7, 0),
+            "positions": [
+                {"position": "officer", "required": True},
+                {"position": GATED, "required": True},
+            ],
+        }
+        if officer:
+            data["shift_officer_id"] = officer
+        return await SchedulingService(db).create_shift(
+            uuid.UUID(d.org), data, uuid.UUID(d.m["manager"])
+        )
+
+    async def test_an_uncleared_officer_cannot_be_named_on_a_new_shift(
+        self, db_session, department
+    ):
+        d = department
+        await _gate(db_session, d.org, "block", seats=("officer",))
+
+        shift, err = await self._crew_shift(db_session, d, d.m["uncleared"])
+
+        assert shift is None
+        assert "officer seat" in err.lower()
+        assert "medical" not in err.lower()
+
+    async def test_a_cleared_officer_is_seated(self, db_session, department):
+        d = department
+        await _gate(db_session, d.org, "block", seats=("officer",))
+
+        shift, err = await self._crew_shift(db_session, d, d.m["cleared"])
+
+        assert err is None, err
+        row = await _assignment(db_session, shift.id, d.m["cleared"])
+        assert row.position == "officer"
+
+    async def test_an_uncleared_officer_cannot_be_named_on_an_edit(
+        self, db_session, department
+    ):
+        d = department
+        await _gate(db_session, d.org, "block", seats=("officer",))
+        shift, err = await self._crew_shift(db_session, d)
+        assert err is None, err
+
+        updated, err = await SchedulingService(db_session).update_shift(
+            shift.id, uuid.UUID(d.org), {"shift_officer_id": d.m["uncleared"]}
+        )
+
+        # The service rolls the whole change back, so nothing is left to read.
+        assert updated is None
+        assert "officer seat" in err.lower()
+
+    async def test_the_officer_moved_down_is_checked_for_their_new_seat(
+        self, db_session, department
+    ):
+        d = department
+        await _gate(db_session, d.org, "block", seats=(GATED,))
+        shift, err = await self._crew_shift(db_session, d)
+        assert err is None, err
+        shift_id = str(shift.id)
+        db_session.add(
+            ShiftAssignment(
+                organization_id=d.org,
+                shift_id=shift_id,
+                user_id=d.m["uncleared"],
+                position="officer",
+                assignment_status="assigned",
+                assigned_by=d.m["manager"],
+            )
+        )
+        await db_session.flush()
+
+        updated, err = await SchedulingService(db_session).update_shift(
+            shift.id, uuid.UUID(d.org), {"shift_officer_id": d.m["cleared"]}
+        )
+
+        assert updated is None
+        assert f"{GATED} seat" in err.lower()
+        assert "medical" not in err.lower()
 
 
 @pytest.mark.integration

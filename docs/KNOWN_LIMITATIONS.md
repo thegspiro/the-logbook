@@ -72,6 +72,12 @@ What it leaves open:
   the API accepts the override on it, but the shift screen's position editor
   shows the refusal without offering the override; remove and reassign
   instead.
+- **Naming a shift officer is refused, not overridden.** Designating the
+  shift officer seats them in the officer seat, and moves whoever held it
+  into a firefighter seat; under block, a shift create or edit that would
+  put a member who is not cleared in either seat is refused whole. Seat them
+  from the crew roster first, where the override is offered; an officer
+  already in the seat by override is not checked again.
 - **Under warn, nobody is told at the moment of assignment.** The badges
   are on the shift for the medical screening people to see; the email to
   them when a scheduled member's clearance will lapse before the shift

@@ -3177,7 +3177,7 @@ async def create_assignment(
     clearance_override = _clearance_override_requested(
         current_user,
         assignment_data.pop("override_medical_clearance", False),
-        assignment_data.get("override_reason"),
+        assignment_data.pop("override_medical_clearance_reason", None),
     )
     seat_override = _seat_override_requested(
         current_user,
@@ -3228,7 +3228,7 @@ async def create_assignment(
         await _audit_seat_override(db, current_user, result, assignment.override_reason)
     if service.last_assignment_overrode_clearance:
         await _audit_clearance_override(
-            db, current_user, result, assignment.override_reason
+            db, current_user, result, assignment.override_medical_clearance_reason
         )
     enriched = await service.enrich_assignments([result])
     response = enriched[0]
@@ -3276,7 +3276,7 @@ async def update_assignment(
     clearance_override = _clearance_override_requested(
         current_user,
         update_data.pop("override_medical_clearance", False),
-        update_data.get("override_reason"),
+        update_data.pop("override_medical_clearance_reason", None),
     )
     seat_override = _seat_override_requested(
         current_user,
@@ -3303,7 +3303,7 @@ async def update_assignment(
         await _audit_seat_override(db, current_user, result, assignment.override_reason)
     if service.last_assignment_overrode_clearance:
         await _audit_clearance_override(
-            db, current_user, result, assignment.override_reason
+            db, current_user, result, assignment.override_medical_clearance_reason
         )
     enriched = await service.enrich_assignments([result])
     response = enriched[0]

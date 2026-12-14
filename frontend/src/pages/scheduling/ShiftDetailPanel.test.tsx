@@ -1600,9 +1600,11 @@ describe('ShiftDetailPanel — a seat that needs medical clearance', () => {
     expect(mockCreate.mock.calls[1]?.[1]).toMatchObject({
       user_id: 'member-9',
       override_medical_clearance: true,
-      override_reason: 'Chief approved',
+      override_medical_clearance_reason: 'Chief approved',
     });
     expect(mockCreate.mock.calls[1]?.[1]).not.toHaveProperty('override_seat_eligibility');
+    // override_reason is written on the notes the crew reads.
+    expect(mockCreate.mock.calls[1]?.[1]).not.toHaveProperty('override_reason');
   });
 
   it('carries a seat override into the clearance override that follows it', async () => {
@@ -1622,8 +1624,9 @@ describe('ShiftDetailPanel — a seat that needs medical clearance', () => {
     await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(3));
     expect(mockCreate.mock.calls[2]?.[1]).toMatchObject({
       override_seat_eligibility: true,
+      override_reason: 'Short crew',
       override_medical_clearance: true,
-      override_reason: 'Chief approved',
+      override_medical_clearance_reason: 'Chief approved',
     });
   });
 
