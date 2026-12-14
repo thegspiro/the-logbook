@@ -848,6 +848,57 @@ describe('a Chief override', () => {
   });
 });
 
+describe('an hours total graded on the quarter hour', () => {
+  // The backend grades an hours total on its quarter-hour rounding (owner
+  // decision 2026-12-12), so the cell must print that figure: two members
+  // reading "7.9 of 8" with opposite results is the contradiction it avoids.
+  it('prints the rounded total a met cell was graded on, with a full bar', () => {
+    const result = evaluateCell(
+      cell({ status: 'completed', progress_current: 7.9, progress_required: 8, progress_unit: 'hours' }),
+      requirement({ target: 8 }),
+      AS_OF
+    );
+    expect(result.progressLabel).toBe('8 of 8 hours');
+    expect(result.pct).toBe(100);
+  });
+
+  it('prints the rounded total a short cell fell short on', () => {
+    const result = evaluateCell(
+      cell({ status: 'in_progress', progress_current: 7.85, progress_required: 8, progress_unit: 'hours' }),
+      requirement({ target: 8 }),
+      AS_OF
+    );
+    expect(result.progressLabel).toBe('7.75 of 8 hours');
+    expect(result.pct).toBe(97);
+  });
+
+  it('keeps a met total beside an off-quarter prorated target', () => {
+    const exact = evaluateCell(
+      cell({ status: 'completed', progress_current: 2.25, progress_required: 2.25, progress_unit: 'hours' }),
+      requirement({ target: 3 }),
+      AS_OF
+    );
+    expect(exact.progressLabel).toBe('2.25 of 2.25 hours');
+    const recorded = evaluateCell(
+      cell({ status: 'completed', progress_current: 1.83, progress_required: 1.83, progress_unit: 'hours' }),
+      requirement({ target: 2 }),
+      AS_OF
+    );
+    expect(recorded.progressLabel).toBe('1.83 of 1.83 hours');
+    expect(recorded.pct).toBe(100);
+  });
+
+  it('leaves a count that is not hours as it is', () => {
+    const result = evaluateCell(
+      cell({ status: 'in_progress', progress_current: 3, progress_required: 4, progress_unit: 'shifts' }),
+      requirement({ requirement_type: 'shifts', target: 4, target_unit: 'shifts' }),
+      AS_OF
+    );
+    expect(result.progressLabel).toBe('3 of 4 shifts');
+    expect(result.pct).toBe(75);
+  });
+});
+
 describe('an hours requirement with a monthly average', () => {
   const hours = (overrides: Partial<ComplianceMatrixCell> = {}) =>
     cell({
