@@ -19,6 +19,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, text
 
 from app.api.v1.endpoints import medical_screening as ep
+from app.core.utils import MAX_ERROR_DETAIL_LENGTH
 from app.models.audit import AuditLog
 from app.models.medical_screening import (
     ScreeningRecord,
@@ -445,6 +446,18 @@ class TestAdoptingAStandard:
             )
         ).all()
         assert rows == []
+
+    async def test_many_unknown_components_still_fit_the_refusal(self, db_session):
+        # The keys come from the request; joined whole, enough of them run past
+        # the detail cap and the client is told only "An unexpected error".
+        org = await _org(db_session)
+        made_up = [(f"made_up_component_{n:03d}", False) for n in range(40)]
+
+        with pytest.raises(ValueError, match="has no component") as refused:
+            await adopt_components(db_session, org, NFPA_1582, made_up)
+
+        assert len(str(refused.value)) <= MAX_ERROR_DETAIL_LENGTH
+        assert str(refused.value).endswith("more")
 
     async def test_a_concurrent_adoption_is_a_conflict(self, db_session):
         org = await _org(db_session)

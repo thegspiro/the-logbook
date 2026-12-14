@@ -25,7 +25,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.utils import generate_uuid
+from app.core.utils import generate_uuid, list_within_detail_limit
 from app.models.medical_screening import ScreeningRequirement, ScreeningType
 
 
@@ -179,7 +179,9 @@ async def adopt_components(
     unknown = [key for key, _ in choices if key not in by_key]
     if unknown:
         raise ValueError(
-            f"{standard.name} has no component {', '.join(sorted(set(unknown)))}"
+            list_within_detail_limit(
+                f"{standard.name} has no component ", sorted(set(unknown))
+            )
         )
 
     existing = await adopted_components(db, organization_id)
