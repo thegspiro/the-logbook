@@ -897,6 +897,45 @@ class TestMovingTheShift:
         assert err is None, err
         assert moved is not None
 
+    async def test_a_new_officer_and_date_together_grade_the_seats_that_result(
+        self, db_session, department
+    ):
+        """The outgoing officer moves to an ungated seat, so is not refused."""
+        d = department
+        await _gate(db_session, d.org, "block", seats=("officer",))
+        shift_id = await _shift(
+            db_session, d.org, d.m["manager"], seats=("officer", GATED)
+        )
+        db_session.add(
+            ShiftAssignment(
+                organization_id=d.org,
+                shift_id=shift_id,
+                user_id=d.m["uncleared"],
+                position="officer",
+                assignment_status="assigned",
+                assigned_by=d.m["manager"],
+            )
+        )
+        await db_session.flush()
+
+        moved, err = await SchedulingService(db_session).update_shift(
+            uuid.UUID(shift_id),
+            uuid.UUID(d.org),
+            {
+                "shift_date": _today() + timedelta(days=30),
+                "shift_officer_id": d.m["cleared"],
+            },
+        )
+
+        assert err is None, err
+        assert moved is not None
+        assert (await _assignment(db_session, shift_id, d.m["cleared"])).position == (
+            "officer"
+        )
+        assert (
+            await _assignment(db_session, shift_id, d.m["uncleared"])
+        ).position == GATED
+
     async def test_warn_moves_it_anyway(self, db_session, department):
         d = department
         shift_id = await self._seated(db_session, d, "warn")

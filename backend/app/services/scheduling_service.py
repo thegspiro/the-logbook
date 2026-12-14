@@ -2959,7 +2959,7 @@ class SchedulingService:
         self,
         shift: Shift,
         organization_id: UUID | str,
-        update_data: Dict[str, Any],
+        previous_date: Any,
     ) -> Optional[str]:
         """Refuse a date move that would leave an uncleared member in a gated seat.
 
@@ -2969,9 +2969,13 @@ class SchedulingService:
         member seated by override is refused too: the override was given for
         the date it was given on, and a manager reseats them with a new one.
         Worded like the seat refusal, so it names no medical screening.
+
+        Called with the edit applied and not yet committed, so it reads the
+        new date off the shift and the seats the officer sync left; the caller
+        rolls back on a refusal.
         """
-        new_date = update_data.get("shift_date")
-        if new_date is None or new_date == shift.shift_date:
+        new_date = shift.shift_date
+        if new_date is None or new_date == previous_date:
             return None
         enforcement, seats = await load_medical_clearance_rule(self.db, organization_id)
         if enforcement != "block" or not seats:
@@ -3131,11 +3135,6 @@ class SchedulingService:
             )
             if requalify_error:
                 return None, requalify_error
-            reclear_error = await self._reclear_crew_for_date_change(
-                shift, organization_id, update_data
-            )
-            if reclear_error:
-                return None, reclear_error
 
             if "positions" in update_data:
                 update_data["positions"] = normalize_stored_positions(
@@ -3152,6 +3151,16 @@ class SchedulingService:
                 await self._sync_officer_assignment(
                     shift, new_officer_id, organization_id
                 )
+
+            # After the officer sync, so the crew is graded in the seats the
+            # edit leaves them in: an outgoing officer moved to an ungated seat
+            # is not refused for the officer seat they no longer hold.
+            reclear_error = await self._reclear_crew_for_date_change(
+                shift, organization_id, old_when[0]
+            )
+            if reclear_error:
+                await self.db.rollback()
+                return None, reclear_error
 
             await self.db.commit()
             await self.db.refresh(shift)
