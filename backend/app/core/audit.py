@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.core import transaction_staging
 from app.core.config import settings
 from app.models.audit import (
     AuditChainHead,
@@ -386,7 +387,7 @@ class AuditLogger:
                 await db.flush()
                 await db.refresh(log_entry)
 
-            db.info[_SEAL_REQUESTED] = True
+            transaction_staging.stage(db.sync_session, _SEAL_REQUESTED, True)
             return log_entry
 
         except Exception as e:
@@ -1465,7 +1466,10 @@ def request_audit_seal() -> None:
 
 @event.listens_for(Session, "after_commit")
 def _seal_after_commit(session: Session) -> None:
-    if not session.info.pop(_SEAL_REQUESTED, False):
+    # Called for a savepoint's release too, which commits nothing: the request
+    # waits for the outermost commit (app/core/transaction_staging.py), when a
+    # sealer on another session can see the rows.
+    if not transaction_staging.committed(session, _SEAL_REQUESTED):
         return
     # A session bound to a Connection someone else began a transaction on
     # (the test fixture's outer transaction, a migration) has only released
@@ -1478,10 +1482,9 @@ def _seal_after_commit(session: Session) -> None:
 
 @event.listens_for(Session, "after_soft_rollback")
 def _forget_seal_request(session: Session, previous_transaction) -> None:
-    # Only the outermost rollback discards the audit rows; a savepoint
-    # rolled back after the audit write leaves them to be committed.
-    if previous_transaction.parent is None and not previous_transaction.nested:
-        session.info.pop(_SEAL_REQUESTED, None)
+    # Drops only the requests made in the transaction rolled back: a savepoint
+    # rolled back after the audit write leaves the rows to be committed.
+    transaction_staging.forget(session, _SEAL_REQUESTED, previous_transaction)
 
 
 # Convenience function for logging events
