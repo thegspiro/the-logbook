@@ -187,6 +187,16 @@ describe('RequirementDetailCard', () => {
     expect(screen.getByText('7.75/8 hrs')).toBeInTheDocument();
   });
 
+  it('keeps a met total beside an off-quarter prorated target', () => {
+    render(
+      <RequirementDetailCard
+        requirement={{ ...base, requirement_type: 'hours', required_hours: 1.83, completed_hours: 1.83, is_met: true }}
+        timezone="UTC"
+      />
+    );
+    expect(screen.getByText('1.83/1.83 hrs')).toBeInTheDocument();
+  });
+
   it('leaves a count that is not hours as it is', () => {
     render(
       <RequirementDetailCard

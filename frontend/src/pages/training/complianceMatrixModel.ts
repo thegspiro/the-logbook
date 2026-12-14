@@ -22,7 +22,7 @@ import type {
 import { COMPLIANCE_EXPIRING_SOON_DAYS } from '@/constants/config';
 import { CellTone, MemberClass, Standing } from '@/constants/enums';
 import { calendarDaysBetween, formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
-import { formatHours, roundHoursToQuarter } from '@/utils/hoursFormatting';
+import { formatHoursExact, formatHoursTowardTarget, roundHoursToQuarter } from '@/utils/hoursFormatting';
 import { monthlyPaceOf, paceLabel, paceSpoken } from '@/utils/requirementPace';
 
 // CellTone and Standing live in constants/enums.ts with every other `as const`
@@ -248,8 +248,13 @@ const progressLabelOf = (cell: ComplianceMatrixCell, tone: CellTone, asOf: strin
   if (tone === CellTone.EXCUSED) return 'Excused for the whole period';
   const required = cell.progress_required ?? 0;
   if (required > 0) {
-    const current = cell.progress_unit === 'hours' ? formatHours(currentOf(cell)) : num(currentOf(cell));
-    return `${current} of ${num(required)} ${unitLabel(cell.progress_unit, required)}`;
+    if (cell.progress_unit === 'hours') {
+      // The target is not recorded time: a prorated 2.25 printed as "2.3"
+      // made a total that meets it read short.
+      const current = formatHoursTowardTarget(cell.progress_current, required);
+      return `${current} of ${formatHoursExact(required)} ${unitLabel(cell.progress_unit, required)}`;
+    }
+    return `${num(currentOf(cell))} of ${num(required)} ${unitLabel(cell.progress_unit, required)}`;
   }
   const days = daysUntilExpiry(cell, asOf);
   if (tone === CellTone.LAPSED) {

@@ -872,6 +872,22 @@ describe('an hours total graded on the quarter hour', () => {
     expect(result.pct).toBe(97);
   });
 
+  it('keeps a met total beside an off-quarter prorated target', () => {
+    const exact = evaluateCell(
+      cell({ status: 'completed', progress_current: 2.25, progress_required: 2.25, progress_unit: 'hours' }),
+      requirement({ target: 3 }),
+      AS_OF
+    );
+    expect(exact.progressLabel).toBe('2.25 of 2.25 hours');
+    const recorded = evaluateCell(
+      cell({ status: 'completed', progress_current: 1.83, progress_required: 1.83, progress_unit: 'hours' }),
+      requirement({ target: 2 }),
+      AS_OF
+    );
+    expect(recorded.progressLabel).toBe('1.83 of 1.83 hours');
+    expect(recorded.pct).toBe(100);
+  });
+
   it('leaves a count that is not hours as it is', () => {
     const result = evaluateCell(
       cell({ status: 'in_progress', progress_current: 3, progress_required: 4, progress_unit: 'shifts' }),
