@@ -75,11 +75,11 @@ What the report does and does not count, settled in review on 2026-12-11:
 - **Template tests are left out** ("Send Test to Me", and the store
   settings' "Send this to me", recognised by their `[TEST]` subject and the
   sender they record). They stay in History.
-- **In-app subject lines need `notifications.manage` as well.** They are the
-  department-wide notification log's, which is gated on that permission; a
-  viewer with only `settings.manage` sees categories, counts and recipients and
-  a line saying why the subjects are missing. **Owner decision pending:**
-  whether `settings.manage` alone should show them.
+- **In-app subject lines are shown with `settings.manage` alone** (owner
+  decision, 2026-12-14). The notification Send Log shows the same subject
+  lines department-wide only with `notifications.manage`, so this tab is a
+  second, deliberate way to read them. Between 2026-12-11 and that decision
+  the tab also asked for `notifications.manage`.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming

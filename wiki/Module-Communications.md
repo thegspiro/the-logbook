@@ -780,8 +780,8 @@ it cannot disagree with what was actually sent.
 - **Two kinds of message.** _Email_ is read from the sent-email log, grouped by
   template. _In-app notifications_ is read from the notification log, grouped
   by category, with the subject lines inside each category. The subject lines
-  are shown only to a viewer who also holds `notifications.manage`, the
-  permission the department-wide Send Log is gated on.
+  are shown to anyone who can open the tab; `settings.manage` is enough (owner
+  decision, 2026-12-14).
 - **Two views.** _By message_ lists each message with how many were sent, the
   members who received it and the positions those members held. _By position_
   lists each position with its current holders and everything they received.

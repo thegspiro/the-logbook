@@ -3030,9 +3030,7 @@ What it counts:
 - **A position** is credited only with what was sent while each member held
   it, including messages sent to them as an ordinary member. The report
   shows who received a message, not why.
-- **In-app subject lines** are shown only to an officer who also has the
-  **Manage Notifications** permission. Without it the page says the subject
-  lines are left out.
+- **In-app subject lines** are shown to anyone who can open the tab.
 
 Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 

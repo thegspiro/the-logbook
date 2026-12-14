@@ -168,7 +168,6 @@ def build_recipient_report(
     member_names: dict[str, str],
     terms: Iterable[Term],
     labels: dict[str, str],
-    subjects_withheld: bool = False,
 ) -> dict[str, Any]:
     """Fold deliveries into the by-message and by-position views.
 
@@ -331,7 +330,6 @@ def build_recipient_report(
         "member_count": len(members_reached),
         "non_member_count": non_member_total,
         "hidden_count": hidden_total,
-        "subjects_withheld": subjects_withheld,
         "messages": message_rows,
         "positions": position_rows,
     }
@@ -347,7 +345,6 @@ class RecipientReportService:
         channel: ReportChannel,
         days: int = DEFAULT_REPORT_DAYS,
         now: Optional[datetime] = None,
-        include_subjects: bool = True,
     ) -> dict[str, Any]:
         organization_id = str(organization_id)
         max_days = await self._max_days(organization_id, channel)
@@ -361,7 +358,7 @@ class RecipientReportService:
             labels = await self._template_labels(organization_id)
         else:
             deliveries = await self._in_app_deliveries(
-                organization_id, since, {m.id for m in members}, include_subjects
+                organization_id, since, {m.id for m in members}
             )
             labels = {}
 
@@ -378,7 +375,6 @@ class RecipientReportService:
             },
             terms=await self._terms(organization_id, since),
             labels=labels,
-            subjects_withheld=channel == "in_app" and not include_subjects,
         )
 
     async def _max_days(self, organization_id: str, channel: ReportChannel) -> int:
@@ -537,11 +533,7 @@ class RecipientReportService:
         return deliveries
 
     async def _in_app_deliveries(
-        self,
-        organization_id: str,
-        since: datetime,
-        member_ids: set[str],
-        include_subjects: bool = True,
+        self, organization_id: str, since: datetime, member_ids: set[str]
     ) -> list[Delivery]:
         result = await self.db.execute(
             select(
@@ -560,7 +552,7 @@ class RecipientReportService:
                 key=row.category or UNTYPED_KEY,
                 user_id=row.recipient_id if row.recipient_id in member_ids else None,
                 sent_at=_utc(row.sent_at),
-                subject=row.subject if include_subjects else None,
+                subject=row.subject,
             )
             for row in result.all()
         ]
