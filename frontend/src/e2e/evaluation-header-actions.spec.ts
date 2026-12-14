@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { TEST_USER, signIn } from './helpers';
 
 /**
- * The buttons in the evaluation pages' header. On a phone every row of them
+ * The buttons in the evaluation conduct page's header. On a phone every row of them
  * fills the header's width — one button alone, or two sharing the row, as
  * `page-header-actions` lays them out — so the buttons read as one block.
  * Before, each kept its own width and "New review period" sat beside nothing,
@@ -25,10 +25,10 @@ const PERMISSIONS = [
   'evaluations.view_all',
 ];
 
-const PAGES = [
-  { path: '/reports/evaluations', buttons: ['New review period', 'New template'] },
-  { path: '/reports/evaluations/conduct', buttons: ['Draft a review period', 'New evaluation'] },
-];
+// The conduct page only. Templates & periods became an officer page under the
+// Administration header (2026-12-14), whose actions keep their own widths like
+// every admin page's.
+const PAGES = [{ path: '/reports/evaluations/conduct', buttons: ['Draft a review period', 'New evaluation'] }];
 
 async function widths(page: Page, names: string[]): Promise<number[]> {
   return Promise.all(

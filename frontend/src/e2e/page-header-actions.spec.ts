@@ -89,13 +89,16 @@ test.describe('page header buttons on a phone', () => {
   });
 
   test('an icon-only button keeps its square beside a text button that fills the rest', async ({ page }) => {
-    await open(page, '/inventory', 390);
-    const more = page.locator('.page-header-actions > .btn-icon-sm').first();
-    const [admin, icon] = await boxes(page, named(page, 'Administration'), more);
+    // My IP Exceptions, not Inventory: Inventory's list became an officer page
+    // under the Administration header (2026-12-14), whose actions keep their
+    // own widths like every admin page's.
+    await open(page, '/ip-security/my-requests', 390);
+    const refresh = page.locator('.page-header-actions > .btn-icon-sm').first();
+    const [request, icon] = await boxes(page, named(page, 'New Request'), refresh);
 
     expect(icon.width).toBe(44);
-    expect(icon.y).toBe(admin.y);
-    expect(admin.width).toBeGreaterThan(200);
+    expect(icon.y).toBe(request.y);
+    expect(request.width).toBeGreaterThan(200);
   });
 
   test("a manager's Elections header keeps Create Election beside help, with the pages in their own row", async ({
