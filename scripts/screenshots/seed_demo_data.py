@@ -9373,10 +9373,27 @@ class Seeder:
 
     #: Members whose outside shifts wait for an officer's approval. Neither is
     #: the demo member or the second member, whose own hours screens other
-    #: shots photograph with every entry decided.
+    #: shots photograph with every entry decided. The note is what the step
+    #: finds an entry by: no other seeded entry carries it.
     AWAITING_APPROVAL_SHIFTS = (
-        ("dokonkwo", 2, 19, 12, "Ambulance 58", "EMT"),
-        ("jwhitfield", 4, 7, 12, "Engine 21", "Firefighter"),
+        (
+            "dokonkwo",
+            2,
+            19,
+            12,
+            "Ambulance 58",
+            "EMT",
+            "Lakeside asked for a second EMT on their night car.",
+        ),
+        (
+            "jwhitfield",
+            4,
+            7,
+            12,
+            "Engine 21",
+            "Firefighter",
+            "Filled Township's open seat for their open house.",
+        ),
     )
 
     def _seed_outside_shifts_awaiting_approval(self) -> None:
@@ -9388,7 +9405,7 @@ class Seeder:
         entry stays waiting when the setting goes off, and the Settings shots
         picture the department's default, approval off.
 
-        Each entry is found again by member and unit in any status, so one an
+        Each entry is found again by member, unit and note in any status, so one an
         officer has since approved or rejected is never logged a second time:
         nothing stops a member logging the same shift twice, and a re-queued
         copy approved in its turn would count those hours twice.
@@ -9402,19 +9419,23 @@ class Seeder:
         }
         ids = self._user_ids_by_username()
         logged = {
-            (str(pick(e, "user_id")), str(pick(e, "external_apparatus_id")))
+            (
+                str(pick(e, "user_id")),
+                str(pick(e, "external_apparatus_id")),
+                str(pick(e, "notes") or ""),
+            )
             for e in items(
                 self.api.get("/scheduling/external-hours?limit=500"), "items"
             )
         }
         missing = []
         for shift in self.AWAITING_APPROVAL_SHIFTS:
-            username, unit = shift[0], shift[4]
+            username, unit, note = shift[0], shift[4], shift[6]
             if not ids.get(username) or not units.get(unit):
                 self.blocked.append(
                     f"guide 03 outside approval: no member {username} or unit {unit}"
                 )
-            elif (ids[username], units[unit]) not in logged:
+            elif (ids[username], units[unit], note) not in logged:
                 missing.append(shift)
         if not missing:
             return
@@ -9426,7 +9447,7 @@ class Seeder:
             )
         try:
             for shift in missing:
-                username, days_ago, start_hour, hours, unit, role = shift
+                username, days_ago, start_hour, hours, unit, role, note = shift
                 session = self.member_session(self.base_url, ids[username], username)
                 start = datetime.combine(
                     TODAY - timedelta(days=days_ago),
@@ -9442,6 +9463,7 @@ class Seeder:
                         .replace("+00:00", "Z"),
                         "external_apparatus_id": units[unit],
                         "role": role,
+                        "notes": note,
                     },
                 )
         finally:
