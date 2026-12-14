@@ -9387,13 +9387,12 @@ class Seeder:
         switched on only while they are logged and then put back: a waiting
         entry stays waiting when the setting goes off, and the Settings shots
         picture the department's default, approval off.
+
+        Each entry is found again by member and unit in any status, so one an
+        officer has since approved or rejected is never logged a second time:
+        nothing stops a member logging the same shift twice, and a re-queued
+        copy approved in its turn would count those hours twice.
         """
-        pending = items(
-            self.api.get("/scheduling/external-hours?status=pending&limit=10"),
-            "items",
-        )
-        if pending:
-            return
         units = {
             str(pick(u, "name")): str(pick(u, "id"))
             for a in items(
@@ -9402,6 +9401,23 @@ class Seeder:
             for u in (pick(a, "apparatus") or [])
         }
         ids = self._user_ids_by_username()
+        logged = {
+            (str(pick(e, "user_id")), str(pick(e, "external_apparatus_id")))
+            for e in items(
+                self.api.get("/scheduling/external-hours?limit=500"), "items"
+            )
+        }
+        missing = []
+        for shift in self.AWAITING_APPROVAL_SHIFTS:
+            username, unit = shift[0], shift[4]
+            if not ids.get(username) or not units.get(unit):
+                self.blocked.append(
+                    f"guide 03 outside approval: no member {username} or unit {unit}"
+                )
+            elif (ids[username], units[unit]) not in logged:
+                missing.append(shift)
+        if not missing:
+            return
         settings = self.api.get("/scheduling/settings") or {}
         was_on = pick(settings, "external_shifts_require_approval") is True
         if not was_on:
@@ -9409,14 +9425,8 @@ class Seeder:
                 "/scheduling/settings", {"external_shifts_require_approval": True}
             )
         try:
-            for shift in self.AWAITING_APPROVAL_SHIFTS:
+            for shift in missing:
                 username, days_ago, start_hour, hours, unit, role = shift
-                if not ids.get(username) or not units.get(unit):
-                    self.blocked.append(
-                        f"guide 03 outside approval: no member {username} "
-                        f"or unit {unit}"
-                    )
-                    continue
                 session = self.member_session(self.base_url, ids[username], username)
                 start = datetime.combine(
                     TODAY - timedelta(days=days_ago),
