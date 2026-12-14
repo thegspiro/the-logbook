@@ -992,6 +992,8 @@ You need to be able to manage schedules for both of these.
 
 ![Member Hours scrolled to Outside apparatus staffed, one row per outside unit with its shifts, hours and members, and below it Shifts with other departments with a Reject button on each counted row](./images/03-111-member-hours-outside-tables.png)
 
+![Shifts with other departments with Show set to Awaiting approval: two waiting entries, each with Approve and Reject](./images/03-167-outside-shifts-awaiting-approval.png)
+
 ![The Log a shift with another department dialog at phone width, filled in: Start, an End set with +12 hours, Counts as 12 hours, Township Fire Company, Engine 21 and Position Driver](./images/03-112-member-outside-dialog-driver.png)
 
 ![A member's Hours view with outside hours: each card's figure includes them, split under the bar into the department's own hours and +24 with other departments, above the year chart and All shifts with one Not counted entry](./images/03-113-member-hours-with-outside.png)
@@ -2330,6 +2332,10 @@ _(2026-11-18)_ On a phone, the **Coverage**, **Call Volume** and
 **Availability** tables show each row as a labelled card, led by its date,
 period or member. Coverage and Availability do the same on a tablet with the
 side navigation open. The figures are unchanged.
+
+![Coverage on a 390px phone: each day a card headed by its date, with Total Shifts, Assigned, Confirmed and Understaffed labelled beneath and understaffed days counted in red](./images/03-168-coverage-report-phone.png)
+
+![Availability on a 390px phone: each member a card headed by their name with the email wrapping beneath, and Shifts Assigned, Time Off Days, Available Days and Unavailable Days labelled](./images/03-169-availability-report-phone.png)
 
 ### Member Hours: worked vs. scheduled
 
@@ -4488,6 +4494,8 @@ saved it, and those positions are now what is alerted, in the app, when an
 equipment check fails. Before, a department that had never saved the section
 alerted nobody, although the screen said otherwise. Email still goes only
 when **Also send email notification** is ticked.
+
+![Equipment Check Alerts as a department that never saved it sees them: Notify on equipment check failure and Notify the shift officer ticked, and Chief and Captain ticked among the ranks](./images/03-166-equipment-check-alerts-defaults.png)
 
 **Shift Assignment Alerts.** The in-app notice gives the seat, the shift date
 and its start time in your department's time zone. If the shift has
