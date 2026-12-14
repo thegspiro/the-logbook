@@ -1610,6 +1610,9 @@ class TestOtherQueuesFindTheirRows:
         item = (await _queue(db_session, org, member, "inventory"))["below_par"]
         assert item.count == 1
         assert item.detail == "1 out of stock entirely"
+        # It opens the per-item list this count is, not Reorder Requests,
+        # whose suggestions are by category threshold and may not name it.
+        assert item.href == "/inventory/admin/items?low_stock=true"
 
     # An item with no reorder point has no par to be under. Comparing against
     # NULL would either count everything or nothing, and both are wrong.

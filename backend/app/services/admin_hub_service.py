@@ -1032,8 +1032,10 @@ async def _below_par_on_hand(ctx: MetricContext) -> list[int]:
 
     The inventory list's "Low stock" filter and the reorder alert read this
     same scan (``InventoryService.get_low_stock_items_for_alerts``), so the
-    hub's count is the list its "Build order" link opens (CLAUDE.md pitfall
-    #29). It used to compare ``quantity`` alone, which adding a stock lot
+    hub's count is the list its "Review items" link opens (CLAUDE.md pitfall
+    #29). That link is the per-item list, not Reorder Requests, whose
+    suggestions go by category threshold and need not name an item counted
+    here. It used to compare ``quantity`` alone, which adding a stock lot
     never changes: an item stocked through lots that had all expired read
     as fine here and as empty on the list. Medical supplies are left out,
     as the inventory list leaves them out; they have their own screens.
@@ -1169,8 +1171,8 @@ async def _inventory_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
                     if out_of_stock
                     else "reorder before the next issue"
                 ),
-                action_label="Build order",
-                href="/inventory/admin/reorder",
+                action_label="Review items",
+                href="/inventory/admin/items?low_stock=true",
                 severity="critical" if out_of_stock else "warning",
                 count=below_par,
                 oldest_age_days=None,
