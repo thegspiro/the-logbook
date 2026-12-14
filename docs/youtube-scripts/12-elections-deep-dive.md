@@ -648,6 +648,14 @@ winner even when two candidates clear the bar, and a motion on a ranked-choice
 ballot is counted by its own rule; footage showing either older result needs
 re-shooting.]**
 
+**[PRODUCTION NOTE — 2026-12-13. Since #5189 a ranked-choice race whose last
+two candidates finish level is a tie and follows the election's tie rule, and
+a ranked race with no ballots elects nobody. Before, one of the pair was
+dropped arbitrarily and the results read 10–0 for a 5–5 race. Optional beat
+here: "If the last two finish level, that's a tie, and your tie rule decides
+it — just like any other race." Footage of a ranked race with a lopsided
+final round from a tied count is now wrong.]**
+
 > "If quorum failed, the banner says so, the winner flags are cleared, and
 > the numbers stand as advisory. What your bylaws do next is up to you — the
 > system just refuses to call it a valid result."

@@ -15,7 +15,7 @@ operators and crew positions. It offers both a full module and a lightweight
 
 ### Full Apparatus Module
 
-- **Vehicle Management** — Complete CRUD for department apparatus (engines, ladders, rescues, ambulances, etc.), with configurable types, statuses and custom fields
+- **Vehicle Management** — Complete CRUD for department apparatus (engines, ladders, rescues, ambulances, etc.), with configurable types and statuses. There are no per-department custom fields: the unused custom-field endpoints and stored values were removed on 2026-12-12 (#5182)
 - **Crew Positions** — Define crew positions per vehicle with minimum staffing requirements
 - **Maintenance Tracking** — Schedule and track vehicle maintenance, inspections, and repairs, with configurable maintenance types and service providers
 - **Equipment, Components, Fuel, Photos and Documents** — Per-vehicle equipment lists, components and component notes, fuel logs, photos and documents
@@ -164,7 +164,8 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   for this vehicle) is deleted with its row unless another photo or document
   row still links it. The delete's refusals answer 400/403 rather than 500.
 - **Sub-resource updates use `apply_updates`** _(AP2-8)_. A `null` for a
-  `NOT NULL` column on an equipment, custom-field or operator update is a 400,
+  `NOT NULL` column on an equipment or operator update (and, until they were
+  removed on 2026-12-12, a custom-field update) is a 400,
   not a 500. _(2026-12-09, AP2-31)_ The same now holds for types, statuses,
   maintenance types, service providers, components, component notes and the
   apparatus itself; a `null` on an optional field still clears it.

@@ -197,7 +197,7 @@ DELETE /grants/expenditures/{expenditure_id}            # Delete
 GET    /grants/compliance-tasks                         # List (application_id, status, due_before)
 POST   /grants/applications/{app_id}/compliance-tasks   # Create
 PUT    /grants/compliance-tasks/{task_id}               # Update
-DELETE /grants/compliance-tasks/{task_id}               # Delete
+DELETE /grants/compliance-tasks/{task_id}               # Delete (hard delete; bin button on the Compliance tab since #5179)
 
 # Notes
 GET    /grants/applications/{app_id}/notes              # List
@@ -208,7 +208,7 @@ GET    /grants/campaigns                                # List (status)
 POST   /grants/campaigns                                # Create
 GET    /grants/campaigns/{campaign_id}                  # Get
 PUT    /grants/campaigns/{campaign_id}                  # Update
-DELETE /grants/campaigns/{campaign_id}                  # Delete
+DELETE /grants/campaigns/{campaign_id}                  # Remove (clears active); 400 while anything refers to it (#5179)
 GET    /grants/campaigns/{campaign_id}/public-names     # Donor names offered for the public website, with status (fundraising.manage)
 PUT    /grants/campaigns/{campaign_id}/public-names/{donation_id}  # Approve or decline one name; 409 if it changed (fundraising.manage)
 POST   /grants/campaigns/{campaign_id}/public-names/decisions      # Decide up to 2,000 names; returns decided and skipped (fundraising.manage)
@@ -437,6 +437,20 @@ The full column list for each table is in the generated
   event dialogs show "Linked donor/campaign (not in this list)"; the
   application form lists a retired opportunity, marked "— retired", so it can
   be unlinked.
+- **What can be deleted** _(owner decision 2026-12-12; #5178, #5179)_ —
+  opportunities and applications have no delete at all: an opportunity is
+  retired, an application moves to Denied or Closed, because an application's
+  budget lines, expenditures, tasks and notes are the audit record. A
+  compliance task is hard-deleted from the bin on its row on the Compliance &
+  Follow-Up tab ("Delete this compliance task?", **Delete task** / **Keep
+  it**); nothing records the deletion in the Activity Log or the audit log. A
+  campaign's bin (**Remove campaign**) clears `active`, which hides it
+  everywhere and cannot be undone from the app. `delete_campaign` refuses
+  with a 400 a campaign that any donation, pledge, fundraising event, Zeffy
+  link, grant application, purchase request, expense line or check request
+  points at ("This campaign has … recorded against it, so it cannot be
+  removed. Set its status to Completed or Cancelled instead."), because those
+  break quietly once the campaign reads as not found.
 - **Money edits are not audit-logged** (GF2-29, open): donation, pledge,
   budget-line and expenditure writes call no `log_audit_event`; Zeffy's own
   writes are audited. _(2026-12-05, GF2-31)_ A campaign's public-website

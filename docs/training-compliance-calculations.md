@@ -1485,6 +1485,15 @@ Rounded: 24.0
 Without rounding, a member with exactly 24.0 completed hours might fail the
 comparison `24.0 >= 24.000000000000004`. Rounding eliminates this.
 
+**The total is compared as shown** _(owner decision 2026-12-12, #5204)_.
+`meets_required_hours` (`app/utils/hours.py`) rounds the member's total to the
+quarter hour before comparing it, so 473 minutes (shown 8) meets an 8-hour
+target and 472 minutes (shown 7.75) does not. The target is not rounded.
+Admin hours compliance grades through the same function. A training program's
+completion is the exception and uses the recorded total
+(`meets_recorded_hours`; owner decision 2026-12-13). See
+`docs/CALCULATIONS.md`.
+
 A more pronounced example with a 7-month active period:
 
 ```

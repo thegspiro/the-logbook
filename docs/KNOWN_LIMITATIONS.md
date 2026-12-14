@@ -471,7 +471,9 @@ on 2026-11-30.)
 None of these is a regression, and none was changed by the documentation
 pass, which records them so they are decided rather than rediscovered.
 
-- **A store window cannot be cancelled from the console.** #4513 rebuilt
+- ~~**A store window cannot be cancelled from the console.**~~ ✅ **Built
+  2026-12-12 (#5180):** the Windows tab has **Cancel window** and, for a
+  window that never took an order, **Delete**. #4513 rebuilt
   `POST /store/windows/{id}/cancel` so cancelling a window cancels its
   orders, but `StoreWindowsTab.tsx` has no Cancel control. The uncalled
   client method `storefrontService.cancelWindow` was removed on 2026-12-12
@@ -14058,6 +14060,12 @@ under about 150 days, they go straight onto the chief's "past the limit" list.
 **The decision:** whether a spell without grading ends a lapse, so that the
 next one starts a new clock (clear the row whenever the requirement is not
 graded unmet), or whether only being met does.
+
+**Resolved 2026-12-12 (#5194):** a spell ends the lapse. The row is cleared in
+the first month its lapse is not reported, so a later lapse starts a new clock.
+A new `last_reported_on` stamp keeps a retried send later in the same window
+from clearing a date the month's report already counted. A preview still
+writes and clears nothing.
 
 ### TR2-55 (LOW) — A lapse from an expiry or a catch-up deadline is dated a day early
 

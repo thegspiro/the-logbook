@@ -721,6 +721,17 @@ Authorize the service account's client ID in the Google Admin console (**Securit
 
 **Reports folder.** Add the service account's email (from its key file) to the Shared Drive as a **Contributor**, then paste the folder's ID or address. This needs no extra domain-wide delegation scope: the account reaches the folder as itself. Anyone with access to that Shared Drive can read the reports sent there. **Test** checks the folder as well as the account settings. See [Reports to Google Sheets](../../wiki/Integration-Google-Workspace.md#reports-to-google-sheets-2026-12-12).
 
+What the folder field and **Test** tell you _(2026-12-13)_:
+
+- **A value that is not a folder ID** shows "Not a Drive folder ID. Paste the folder's ID or its drive.google.com/drive/folders/… address." under the field. The other settings still save, the previously saved folder is kept, and the form stays open with "… settings saved, but not the reports folder: it is not a Drive folder ID. Fix it and save again."
+- **Emptying the field** and saving removes the folder, and the **Google Sheets** button disappears from the Reports page.
+- **Test** fails when the folder does not work, and says account creation is still connected. The reason names the fix: the folder was not found, is in a personal My Drive rather than a Shared Drive, or the service account "can see the reports folder but cannot add to it" (give it **Contributor**).
+- How officers use the button is in [Admin & Reports → Sending a report to Google Sheets](./08-admin-reports.md#sending-a-report-to-google-sheets-2026-12-13).
+
+> **Screenshot needed** (`16-37-google-workspace-reports-folder.png`): the Google Workspace **Settings** form on a connected card, with **Reports folder for Google Sheets** filled in with a folder address and its hint about the Shared Drive and the Contributor role.
+
+> **Screenshot needed** (`16-38-google-workspace-test-folder-failed.png`): the Google Workspace card after **Test** with a reports folder in a personal My Drive, showing the failed test message that names the My Drive folder and says account creation is still connected.
+
 **To change these later**, an organization administrator selects **Settings** on the connected Google Workspace card. The form opens with the saved admin, domain, organizational unit, groups and retirement setting. The key is never shown: choose a key file only to replace it, and the saved key is kept otherwise. A save applies to the next member converted. Accounts already created are not moved or changed. The domain must still match **Organization Settings → Department Email**, or the save is refused.
 
 ![Google Workspace settings on a connected card: the service account key note saying a key is stored and a file is chosen only to replace it, the saved admin, domain, organizational unit and groups, the Suspend the account when a member retires box, and the notice that saved settings apply to the next member converted](./images/16-30-google-workspace-settings.png)

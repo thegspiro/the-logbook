@@ -1040,8 +1040,11 @@ department's setting.
      opens in Excel or imports into Google Sheets;
    - **PDF** downloads a PDF with the department's letterhead, page numbers and
      a header row on every page, ready to print or attach;
-   - all three are built by the server and recorded in the audit log, and all
-     three cover the report on screen even if you have since changed the
+   - _(2026-12-13)_ **Google Sheets** appears only when an administrator has
+     set a reports folder on the department's Google Workspace integration
+     (see [Sending a report to Google Sheets](#sending-a-report-to-google-sheets-2026-12-13));
+   - all of them are built by the server and recorded in the audit log, and all
+     cover the report on screen even if you have since changed the
      dates;
    - **Compare** shows the previous period of the same length beside it. It
      is not offered on a report opened with **Run** from Saved reports
@@ -1099,9 +1102,45 @@ name or a column heading contains a stray control character (often pasted in
 from another program) now downloads, with the character left out; before,
 **Excel** failed with an error. A number that cannot be written (not a number,
 or infinite) is left as a blank cell rather than one Excel reports as damaged.
-To use it in Google Sheets, upload
+To use it in Google Sheets without the button below, upload
 the file to Drive and open it, or use **File → Import**. Sending a report
-straight to Google Drive or OneDrive is not built yet.
+to OneDrive is not built.
+
+#### Sending a report to Google Sheets _(2026-12-13)_
+
+When your department's Google Workspace integration has a **Reports folder for
+Google Sheets** (set by an administrator; see
+[Integrations → Google Workspace](./16-integrations.md#google-workspace--member-accounts)), open reports show a
+**Google Sheets** button after **CSV**, **Excel** and **PDF**.
+
+1. Open the report.
+2. Select **Google Sheets**. Nothing downloads. The report is sent to the
+   department's Shared Drive folder as a Google Sheet, named after the report
+   and the date, with the same rows and columns as the Excel download.
+3. A message reads "Report saved to the department's Google Drive", and an
+   **Open the sheet** link appears beside the buttons. It opens the sheet in
+   a new tab. Opening another report clears the link.
+
+Things to know:
+
+- **Anyone with access to that Shared Drive can read the sheet**, whatever
+  their permissions in The Logbook. A roster sent there is no longer behind
+  **members.view**. Send only what the drive's members may see.
+- The button needs the same permissions as a download. A report you could not
+  download is refused here too, and nothing is sent.
+- Each select makes a new sheet. If the page reports an error, check the
+  folder before trying again: a sheet may already have been made.
+  The Logbook does not update or delete sheets later.
+- Every sheet is recorded in the audit log as `report_exported`, with its
+  Drive file id. You can send at most 10 a minute.
+- If it fails, the message says what to do, for example "Google Drive
+  refused the report. Ask an administrator to run Test on the Google
+  Workspace integration."
+
+> **Screenshot needed** (`08-188-report-google-sheets-button.png`): an open
+> report (for example **Member Roster**) with **CSV**, **Excel**, **PDF** and
+> **Google Sheets**, and the **Open the sheet** link beside them after a
+> send.
 
 > **Screenshot needed** (`08-177-report-excel-workbook.png`): an open report
 > (for example **Member Roster**) with the **CSV**, **Excel** and **PDF**
@@ -2605,7 +2644,9 @@ Every email uses one design:
 - a centred footer.
 
 Buttons run the width of the card. Apple Mail and Outlook.com show a dark
-version when the reader's device is in dark mode. Every email uses the
+version when the reader's device is in dark mode, unless your department
+chose **Always light** (see
+[Light and dark mode](#light-and-dark-mode-2026-12-13)). Every email uses the
 built-in style; a template cannot carry its own.
 
 Three settings on each template shape it:
@@ -2799,6 +2840,21 @@ The preview uses the same values. Anything you type into the preview's
 preview between computer and phone width. The event reminder opens with a
 **date tile** — month over day — beside its title.
 
+**Light and dark preview** _(2026-12-13)_. Above the subject line,
+**Appearance:** has **Light** and **Dark** buttons. The preview starts on the
+theme you use The Logbook in, whatever your computer or phone is set to, and
+a button you pick stays chosen even if you then change the app's theme. Members see whichever
+rendering their own mail app is set to, so check both. Before, anyone whose
+device was in dark mode always saw the dark rendering, even while using the
+app in Light. The switch is not shown on the plain-text view, or when your
+department sends mail **Always light**, because then there is no dark
+rendering to look at.
+
+> **Screenshot needed** (`08-185-email-preview-appearance-dark.png`): a
+> template open on the **Templates** tab with **Appearance:** set to **Dark**
+> above the subject line, and the preview showing the dark rendering of the
+> solid-tab email.
+
 Sending needs working email settings. If they are not set up, or wrong, the
 button reports the failure and the reason instead of claiming success.
 
@@ -2807,6 +2863,35 @@ button reports the failure and the reason instead of claiming success.
 ![The rendered Shift Assignment preview: the accent tab naming the category with its right-hand note, the title on a tinted card, and the message card](./images/08-67-email-preview-design.png)
 
 ![The Email Templates notice for a LAN link address: Emails link to http://192.168.1.50:7880, which only works on your station's network, with its Change the email link address link and the Save bar beneath](./images/08-102-email-link-lan-notice.png)
+
+### Light and dark mode _(2026-12-13)_
+
+The **Footers** tab opens with a **Light and dark mode** card. It decides how
+every email your department sends looks in a mail app set to dark mode:
+
+| Choice                                       | What members see                                                                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Follow the reader's device** (recommended) | A member whose phone or mail app is in dark mode sees the email dark; everyone else sees it light. This is the default |
+| **Always light**                             | Every member sees the light design, whatever their device is set to                                                    |
+
+- The choice saves as soon as you pick it ("Email appearance saved"); there is
+  no **Save** button.
+- Changing it needs **settings.manage** or **organization.update_settings**.
+  Without either, the choices are shown greyed out.
+- It applies to every email, test sends and the template preview included.
+  Under **Always light** the preview has no **Light** / **Dark** switch.
+- Gmail's apps and older Outlook recolour mail themselves, whichever you
+  choose. The card says so.
+- Each change is recorded in the audit log as `email_appearance_updated`, with
+  the choice before and after.
+
+The app's own Light/Dark theme cannot decide this: it is kept in each
+member's browser, and the server sending a reminder never sees it.
+
+> **Screenshot needed** (`08-186-email-appearance-card.png`): the **Footers**
+> tab of Email Templates with the **Light and dark mode** card at the top,
+> **Follow the reader's device** selected and **Always light** below it, above
+> the footer library.
 
 ### Email footers
 
@@ -2970,21 +3055,30 @@ cannot be typed into a template, so the store fills them in:
 **Removing one removes that part of the email.** Take `{{payment_block_html}}`
 out of the confirmation and members are no longer told how to pay.
 
+**Each one has a plain-text twin** _(2026-12-13)_: `{{items_table_text}}`,
+`{{payment_block_text}}`, `{{receipt_footer_text}}`, `{{window_extra_text}}`
+and so on, listed with the variables in the editor. Use the `_text` one in the
+plain-text version. A pay button becomes its label followed by its link. A
+stored plain-text version your department never edited was moved onto the new
+wording; one you edited was left alone, so if you rewrote it, add the `_text`
+variables yourself.
+
 **Until you edit one, nothing changes.** A department that never opens these
 keeps receiving the wording the store has always sent. The store's own
 **Preview** and **Send this to me** buttons (in its Settings → Notifications)
 show whichever version is in use, so edit here, then check there.
 
-| What if …?                                                  | What happens                                                                                                           |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| You reworded a template, but its switch is off              | Nothing is sent. The switch decides, not the template                                                                  |
-| You delete a store template                                 | The store uses its built-in wording. Next time the page loads, the template is recreated from the **built-in default** |
-| You set a store template to inactive                        | The store uses its built-in wording, and your edit is kept. This is the undoable way to go back                        |
-| You leave the subject blank                                 | The built-in subject is used                                                                                           |
-| You edit the message but leave the plain-text version blank | The built-in plain-text version is used, so text-only email readers get the old wording. Edit both or neither          |
-| You want to schedule a store email by hand                  | Not offered. Each one needs a specific order                                                                           |
-| You edit a template while a send is running                 | The change applies from the next send                                                                                  |
-| The store module is off                                     | The ten templates still exist and can be edited, but nothing sends them                                                |
+| What if …?                                                  | What happens                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| You reworded a template, but its switch is off              | Nothing is sent. The switch decides, not the template                                                                                                                                                                                              |
+| You delete a store template                                 | The store uses its built-in wording. Next time the page loads, the template is recreated from the **built-in default**                                                                                                                             |
+| You set a store template to inactive                        | The store uses its built-in wording, and your edit is kept. This is the undoable way to go back                                                                                                                                                    |
+| You leave the subject blank                                 | The built-in subject is used                                                                                                                                                                                                                       |
+| You edit the message but leave the plain-text version blank | The built-in plain-text version is used, so text-only email readers get the old wording. Edit both or neither                                                                                                                                      |
+| A member reads the plain-text version                       | _(2026-12-13)_ It carries the whole notice: the items, the balance, each pay link with its address, a window's closing time and pickup, a cancellation reason. Before, it was one sentence, such as "Order ORD-2026-0042 has a balance of $53.00." |
+| You want to schedule a store email by hand                  | Not offered. Each one needs a specific order                                                                                                                                                                                                       |
+| You edit a template while a send is running                 | The change applies from the next send                                                                                                                                                                                                              |
+| The store module is off                                     | The ten templates still exist and can be edited, but nothing sends them                                                                                                                                                                            |
 
 ### The Recipients tab _(2026-12-11)_
 
@@ -3022,8 +3116,17 @@ What it counts:
   members is 40 emails to that CC.
 - **An address that is not a member** (an applicant, a vendor) is one **Not
   matched to a member** count. The address is never shown.
-- **Not counted:** failed sends, and test emails sent with **Send Test to
-  Me**.
+- **Not counted:** failed sends, test emails sent with **Send Test to Me**,
+  and _(2026-12-13)_ the store's **Send this to me**, which used to be counted
+  as a real store notice.
+- **A bulk email the mail server partly refused** _(2026-12-13)_ counts only
+  the members it was sent to. **History** shows it as two rows: one sent,
+  naming the addresses that went, and one failed, reading "Failed to deliver
+  to N of M recipient(s)". Before, the refused members (and the positions
+  they hold) were counted as recipients.
+- **The weekly security report and the admin-only folder digest** are counted
+  _(2026-12-13)_. They are now sent with your department's own mail settings
+  and appear in History; before, they were missing from both.
 - **Evaluation, medical screening and leave messages** are counted in the
   totals but show no names, positions or subjects: "Recipients are not shown
   for evaluation, medical screening and leave messages."
@@ -3054,9 +3157,11 @@ Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 | A position's count is more than its current holder received | It includes what earlier holders received while they held it. The opened row names them: "Includes … sent to earlier holders while they held it" |
 | The report cannot load                                      | "The recipient report could not be loaded." with **Try again**                                                                                   |
 
-Limits the owner has accepted, such as a bulk send that partly failed counting
-every address it tried, are listed under "Email Recipients Tab" in
-[`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md).
+What it still cannot show is listed under "Email Recipients Tab" in
+[`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md): an email sent before a
+member changed their address counts as **Not matched to a member**, an
+election test ballot counts as a real send, and a finance approval request is
+not in the log at all.
 
 ---
 
@@ -3091,7 +3196,15 @@ The log records significant actions, including:
   entry names the records read, never their text;
 - forgotten admin-hours sessions closed automatically;
 - scheduled report emails sent to outside addresses;
-- changes to the email link address and the retention schedule.
+- changes to the email link address and the retention schedule;
+- _(2026-12-13)_ downloads of an applicant's uploaded documents
+  (`prospect_document_downloaded`), a training record's attachments
+  (`training_attachment_downloaded`) and a self-reported training
+  submission's attachments (`training_submission_attachment_downloaded`).
+  The entry names the records by id only, never the file name or the
+  person's name. A refused download writes nothing;
+- reports sent to Google Sheets (`report_exported`, with the sheet's Drive
+  file id) _(2026-12-13)_.
 
 ### Reading the log
 
@@ -3140,6 +3253,41 @@ where.
 ![The audit log searched for shift_report, listing review and update events](./images/08-54-audit-shift-reports.png)
 
 ![The audit log filtered to the medical screening category](./images/08-55-audit-medical.png)
+
+### Exporting the audit log _(2026-12-13)_
+
+**Who sees it:** officers with **audit.export** ("Export audit logs") as well
+as **audit.view**. Without it the button is not shown.
+
+1. Open **Audit Log** and set **Severity** and **Category** if you want only
+   part of the log.
+2. Select **Export** at the top right, beside **Refresh**. It reads
+   **Exporting…** while the file is built.
+3. If you have not confirmed it is you in the last 10 minutes, the
+   **Confirm it's you** box asks for your code or password first (see
+   [Getting Started](./00-getting-started.md)).
+4. The browser saves `audit-log-<date>.json`, and a message reads "Audit log
+   exported."
+
+Things to know:
+
+- **The search box is not applied.** Severity and category are. If a search
+  is on screen, the message says so: "Audit log exported. The search box does
+  not apply to exports; severity and category do."
+- **The file is for checking the log, not for reading.** It is JSON, with each
+  entry's tamper-check values, so your IT administrator or an auditor can
+  verify offline that nothing was changed or removed. It covers every entry
+  sealed into the chain up to the moment of the export, with no row limit.
+  An entry made in the last moments may not be sealed yet; it is in the next
+  export.
+- **One export at a time per department.** A second one started while the
+  first is still running is refused: "An audit log export is already running
+  for this department. Try again when it finishes."
+- **The export is itself recorded** in the audit log (`audit_log_exported`).
+
+> **Screenshot needed** (`08-187-audit-log-export-button.png`): **Audit Log**
+> as an officer holding **audit.export**, with **Export** beside **Refresh**
+> in the page header, and the "Audit log exported." message showing.
 
 > **Note: what the log shows.** It shows every event recorded for your
 > department. That includes events with no member behind them — a kiosk guest

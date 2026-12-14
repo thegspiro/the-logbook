@@ -311,6 +311,13 @@ positions. Owner decisions of 2026-11-24 make it outreach, not a duty shift:
   event lead, or `scheduling.assign_outreach`, which the Community Outreach
   Manager holds and which reaches signup sheets only: on a duty shift its
   holder is treated as any member.
+- **Waiting list** _(2026-12-12)_ — a full role on a sheet has a waiting
+  list, joined and left on the event page
+  (`POST`/`DELETE /scheduling/shifts/{id}/waitlist`). A seat freed in that
+  role by any path seats the longest-waiting member who can come. On the
+  schedule a seat held for the line is not offered for signup. Sheets only;
+  duty shifts have no waiting list. See
+  [Events Module](Module-Events#public-outreach-request-pipeline).
 - **Catch-up** — **Settings → General → Community outreach hours** (needs
   `scheduling.manage`): **Check past outreach sheets** previews, **Credit the
   hours** runs it; safe to run twice. Nothing is credited on upgrade.

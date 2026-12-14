@@ -3822,7 +3822,7 @@ The Public Outreach Request Pipeline allows community members to submit event re
 
 2. **Incorrect URL**
    - The status link must include the full token — partial tokens won't match
-   - Use the "Copy Status Link" button in the admin tab to get the correct URL
+   - Use **Copy status link** on the request page to get the correct URL, or **Email status link** to send it to the requester (2026-12-13)
 
 3. **Request was hard-deleted**
    - Soft-deleted or cancelled requests should still be viewable on the status page

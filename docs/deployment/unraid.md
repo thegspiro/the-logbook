@@ -129,10 +129,13 @@ department's timezone in **Settings → Organization → Profile → Timezone**
 Create directories and start:
 
 ```bash
-mkdir -p mysql redis data uploads logs
+mkdir -p mysql redis data/audit_archives uploads logs
 mkdir -p /mnt/user/backups/the-logbook
 chown -R 99:100 mysql redis
+# The backend runs as uid 1000; data/audit_archives holds the weekly audit
+# purge's archive files, the only copy of the rows it deletes (2026-12-12)
 chown -hR 1000:1000 data/ uploads/ logs/
+chmod 700 data/audit_archives
 
 docker compose build
 docker compose up -d
