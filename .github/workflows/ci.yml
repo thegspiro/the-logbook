@@ -421,7 +421,18 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-backend-test-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    # Pinned to ubuntu-24.04, not ubuntu-latest, as the Mobile Safari job is.
+    # This job runs the real ffmpeg (tests/test_history_media*.py). 24.04 ships
+    # it, so install-system-deps.sh installs nothing; ubuntu-26.04 does not, and
+    # the job then depends on apt. On 2026-12-10 runner image
+    # ubuntu26/20261207.23 had no Ubuntu package source in effect: `apt-get
+    # update` read only packages.microsoft.com, the install ended in "Unable to
+    # locate package ffmpeg", and this job and the integration and contract
+    # jobs failed before a test started on whichever runs drew that image (the
+    # previous image, 20261129.15, worked). The script's retries cannot help
+    # when no source offers the package. Move back to ubuntu-latest once the
+    # 26.04 image ships ffmpeg or the backend stops needing it in tests.
+    runs-on: ubuntu-24.04
     # The suite itself now runs ~17-18 minutes (18,776 tests), and checkout +
     # dependency install + the post-test coverage/schema-doc steps eat the
     # rest of a 20-minute budget on an ordinarily-fast runner. On 2026-11-03
@@ -547,7 +558,8 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-backend-test-integration-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    # ubuntu-24.04, which ships ffmpeg: see the note on backend-test.
+    runs-on: ubuntu-24.04
     # 30 left no headroom: on 2026-10-27 the MySQL leg took 23, 25, 28 and 30
     # minutes on healthy runs and was killed at 30m30s on #3743 with pytest
     # still passing. 45 is still well short of a hang going unnoticed.
@@ -735,7 +747,8 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-backend-test-contract-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    # ubuntu-24.04, which ships ffmpeg: see the note on backend-test.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     # No `needs:` on another test job — see the note on
     # backend-test-integration. This was behind
