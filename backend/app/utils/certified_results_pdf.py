@@ -231,7 +231,24 @@ def _layout(
                 ]
             )
         body: List[Any] = [ruled_table(rows, [0.52, 0.14, 0.14, 0.2], winners)]
-        if position.get("is_tie"):
+        if position.get("is_last_place_tie"):
+            # A ranked-choice tie for last place stopped the count; the tie
+            # policy governs a tie for the seat and does not apply here.
+            body += [
+                Spacer(1, 6),
+                panel(
+                    [
+                        Paragraph(
+                            "TIE FOR LAST PLACE in "
+                            f"{esc(contest or 'this election')} — the count "
+                            "stopped with no winner, and the remaining "
+                            "candidates go to a runoff.",
+                            styles["notice"],
+                        )
+                    ]
+                ),
+            ]
+        elif position.get("is_tie"):
             policy = data.get("election", {}).get("tie_policy") or "co_winners"
             tie_heading = "TIE" if policy == "co_winners" else "UNRESOLVED TIE"
             body += [

@@ -2108,6 +2108,7 @@ async def update_election(
         "nomination_deadline",
         "reminder_hours_before_close",
         "tie_policy",
+        "rcv_last_place_tie",
     }
     # Validate a re-pointed meeting/event link is in-org before applying it,
     # so an admin can't repoint their election at another org's meeting/event

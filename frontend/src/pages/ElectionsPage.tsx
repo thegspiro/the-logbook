@@ -72,6 +72,7 @@ const blankElectionForm = (defaults: ElectionFormDefaults): ElectionCreate => ({
   auto_open: false,
   reminder_hours_before_close: undefined,
   tie_policy: 'co_winners',
+  rcv_last_place_tie: 'eliminate_all',
   // Held at a regular business meeting unless the officer says otherwise,
   // or links an annual meeting record.
   meeting_kind: MeetingKind.REGULAR,
@@ -1467,6 +1468,32 @@ export const ElectionsPage: React.FC = () => {
                         With any option other than co-winners, a tie is flagged in the results with no winner declared.
                       </p>
                     </div>
+
+                    {formData.voting_method === VM.RANKED_CHOICE && (
+                      <div>
+                        <label htmlFor="election-rcv-last-place-tie" className={LABEL_CLASS}>
+                          If Candidates Tie for Last in a Round
+                        </label>
+                        <select
+                          id="election-rcv-last-place-tie"
+                          value={formData.rcv_last_place_tie ?? 'eliminate_all'}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              rcv_last_place_tie: e.target.value as ElectionCreate['rcv_last_place_tie'],
+                            })
+                          }
+                          className="form-input mt-1 shadow-xs"
+                        >
+                          <option value="eliminate_all">Remove all of the tied candidates</option>
+                          <option value="runoff">Stop the count and hold a runoff</option>
+                        </select>
+                        <p className="text-theme-text-muted mt-1 text-xs">
+                          A runoff stops the count with no winner, and the candidates still in the count go to a runoff
+                          round. A tie between the last two candidates follows the tie rule above.
+                        </p>
+                      </div>
+                    )}
 
                     <FormField
                       label="Seats per Race"

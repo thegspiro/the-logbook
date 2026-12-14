@@ -65,6 +65,20 @@ describe('ElectionsPage create form', () => {
     expect(select.className).not.toMatch(/\btext-white\b/);
   });
 
+  // Owner decision 2026-12-14: a ranked-choice election says what a tie for
+  // last place in a round means. Only ranked choice has rounds.
+  it('offers the last-place tie rule only for ranked choice', async () => {
+    await openCreateDialog();
+    const label = /If Candidates Tie for Last in a Round/;
+    expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText(/How is the Winner Determined\?/), 'ranked_choice|majority');
+    const rule = screen.getByLabelText(label);
+    expect(rule).toHaveValue('eliminate_all');
+    await userEvent.selectOptions(rule, 'runoff');
+    expect(rule).toHaveValue('runoff');
+  });
+
   // Both pickers announced "Time hour", "Time minute" and "Time AM/PM", so the
   // start and end times could not be told apart.
   it('names the start and end times apart', async () => {

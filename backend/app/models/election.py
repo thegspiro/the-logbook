@@ -295,6 +295,19 @@ class Election(Base):
         String(20), nullable=False, default="co_winners", server_default="co_winners"
     )
 
+    # Ranked choice: what a tie for last place in a round that is not the
+    # last means (owner decision 2026-12-14). The final two-way tie for the
+    # seat is the tie_policy's, not this:
+    #   eliminate_all — every candidate tied for last is dropped together
+    #   runoff — the count stops with no winner; the remaining field goes to
+    #            a runoff under the election's runoff settings
+    rcv_last_place_tie: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="eliminate_all",
+        server_default="eliminate_all",
+    )
+
     # Voter roll frozen when the election opens: list of user ids eligible
     # at open time. NULL = legacy election (eligibility evaluated live).
     # A mid-election membership change must not alter who may vote or the

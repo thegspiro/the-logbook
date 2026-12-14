@@ -15171,6 +15171,14 @@ arbitrary and cannot be explained to members.
 
 Whatever the rule, the tie should be shown in the result.
 
+**Decided 2026-12-14 (owner):** the department chooses per election. Each
+ranked-choice election carries `rcv_last_place_tie`: `eliminate_all` (the
+default) drops every candidate tied for last together; `runoff` stops the
+count with no winner, flags the tied candidates (`tied_for_last`, and
+`is_last_place_tie` on the contest) and sends the remaining field to a runoff.
+A round in which every remaining candidate is tied is a tie for the seat and
+goes to `tie_policy`. The internal-id elimination is gone.
+
 ### ELEC2-19 — What denominator does a paper-only approval or multi-seat race use?
 
 When a paper batch has no attested `ballots_cast`, the number of ballots is

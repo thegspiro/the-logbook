@@ -445,3 +445,101 @@ class TestTwoThirdsIsAcceptedOnTheWritePath:
         )
         assert item.victory_condition == "two_thirds"
         assert item.victory_percentage is None
+
+
+class TestRankedChoiceTieForLastPlace:
+    """A=4, B=3, C=3 first choices. C's voters rank B second and B's voters
+    rank A second. Eliminating C elects B; eliminating B elects A. The count
+    used to drop whichever tied candidate had the lowest id, so the winner
+    followed a random id. The department now chooses per election (owner
+    decision 2026-12-14)."""
+
+    @staticmethod
+    def _race():
+        a = SimpleNamespace(
+            id="00000000-0000-4000-8000-000000000003", name="A", position="Chief"
+        )
+        b = SimpleNamespace(
+            id="00000000-0000-4000-8000-000000000002", name="B", position="Chief"
+        )
+        # The lowest id: the old count always dropped C and elected B.
+        c = SimpleNamespace(
+            id="00000000-0000-4000-8000-000000000001", name="C", position="Chief"
+        )
+        votes = []
+        for i in range(4):
+            votes.append(_vote(a, f"a{i}", rank=1))
+        for i in range(3):
+            votes += [_vote(b, f"b{i}", rank=1), _vote(a, f"b{i}", rank=2)]
+        for i in range(3):
+            votes += [_vote(c, f"c{i}", rank=1), _vote(b, f"c{i}", rank=2)]
+        return [a, b, c], votes
+
+    async def test_eliminate_all_drops_every_tied_candidate_together(self):
+        candidates, votes = self._race()
+        election = _election(
+            voting_method="ranked_choice", rcv_last_place_tie="eliminate_all"
+        )
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=10
+        )
+
+        assert _winners(results) == {"A"}
+        assert not any(r.is_tied for r in results)
+
+    async def test_eliminate_all_is_the_default(self):
+        candidates, votes = self._race()
+        election = _election(voting_method="ranked_choice")
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=10
+        )
+
+        assert _winners(results) == {"A"}
+
+    async def test_runoff_stops_the_count_and_names_the_tie(self):
+        candidates, votes = self._race()
+        # co_winners must not seat candidates tied for last.
+        election = _election(
+            voting_method="ranked_choice",
+            rcv_last_place_tie="runoff",
+            tie_policy="co_winners",
+        )
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=10
+        )
+
+        assert _winners(results) == set()
+        by_name = {r.candidate_name: r for r in results}
+        assert {n for n, r in by_name.items() if r.tied_for_last} == {"B", "C"}
+        assert {n for n, r in by_name.items() if r.is_tied} == {"B", "C"}
+        assert [by_name[n].vote_count for n in "ABC"] == [4, 3, 3]
+
+    async def test_everyone_level_is_a_tie_for_the_seat(self):
+        a, b, c = (_candidate(n) for n in "ABC")
+        votes = []
+        for cand in (a, b, c):
+            votes += [_vote(cand, f"{cand.name}{i}", rank=1) for i in range(3)]
+        election = _election(
+            voting_method="ranked_choice",
+            rcv_last_place_tie="eliminate_all",
+            tie_policy="runoff",
+        )
+
+        results = await _service()._calculate_candidate_results(
+            [a, b, c], votes, election, total_eligible=9
+        )
+
+        assert _winners(results) == set()
+        assert all(r.is_tied and not r.tied_for_last for r in results)
+
+    def test_the_close_report_says_tie_for_last_place(self):
+        from app.services.election_service import ElectionService
+
+        line = ElectionService._tie_outcome_line(
+            "co_winners", runoff_created=True, last_place=True
+        )
+        assert line.startswith("Tie for last place")
+        assert "co-winners" not in line
