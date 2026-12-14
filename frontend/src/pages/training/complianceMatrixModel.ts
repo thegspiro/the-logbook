@@ -22,6 +22,7 @@ import type {
 import { COMPLIANCE_EXPIRING_SOON_DAYS } from '@/constants/config';
 import { CellTone, MemberClass, Standing } from '@/constants/enums';
 import { calendarDaysBetween, formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
+import { formatHours, roundHoursToQuarter } from '@/utils/hoursFormatting';
 import { monthlyPaceOf, paceLabel, paceSpoken } from '@/utils/requirementPace';
 
 // CellTone and Standing live in constants/enums.ts with every other `as const`
@@ -216,11 +217,26 @@ export const toneOf = (cell: ComplianceMatrixCell, asOf: string): CellTone => {
   return CellTone.MISSING;
 };
 
+/**
+ * The progress a cell was graded on. An hours total is graded on its
+ * quarter-hour rounding (`meets_required_hours`, owner decision 2026-12-12),
+ * so it is shown and measured on that figure: the raw total printed "7.9 of 8"
+ * both for a member graded met (7.9 rounds to 8) and one graded short (7.85
+ * rounds to 7.75). Counts of shifts, calls or sessions are whole already.
+ */
+const currentOf = (cell: ComplianceMatrixCell): number => {
+  const current = cell.progress_current ?? 0;
+  return cell.progress_unit === 'hours' ? roundHoursToQuarter(current) : current;
+};
+
 const percentOf = (cell: ComplianceMatrixCell, tone: CellTone): number => {
   const required = cell.progress_required ?? 0;
-  const current = cell.progress_current ?? 0;
   if (required > 0) {
-    return Math.max(0, Math.min(100, Math.round((current / required) * 100)));
+    // Met is the backend's decision. A prorated target sits off the quarter
+    // (1.83), and a total met as recorded can round below it, so a met cell
+    // reads full rather than 96%, as My Training's bar does.
+    if (tone === CellTone.MET || tone === CellTone.SOON) return 100;
+    return Math.max(0, Math.min(100, Math.round((currentOf(cell) / required) * 100)));
   }
   // Pass/fail requirement types have no count to scale — a certification is
   // held or it is not, and a half-full bar would invent a middle state.
@@ -232,8 +248,8 @@ const progressLabelOf = (cell: ComplianceMatrixCell, tone: CellTone, asOf: strin
   if (tone === CellTone.EXCUSED) return 'Excused for the whole period';
   const required = cell.progress_required ?? 0;
   if (required > 0) {
-    const current = cell.progress_current ?? 0;
-    return `${num(current)} of ${num(required)} ${unitLabel(cell.progress_unit, required)}`;
+    const current = cell.progress_unit === 'hours' ? formatHours(currentOf(cell)) : num(currentOf(cell));
+    return `${current} of ${num(required)} ${unitLabel(cell.progress_unit, required)}`;
   }
   const days = daysUntilExpiry(cell, asOf);
   if (tone === CellTone.LAPSED) {

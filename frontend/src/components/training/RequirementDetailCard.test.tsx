@@ -170,6 +170,33 @@ describe('RequirementDetailCard', () => {
     expect(screen.getByText('1/42 hrs')).toBeInTheDocument();
   });
 
+  // Hours are graded on their quarter-hour rounding (owner decision
+  // 2026-12-12), so the card prints that figure: "7.9/8" read Complete for one
+  // member and short for another (7.85 rounds to 7.75).
+  it('shows an hours total on the quarter hour it was graded on', () => {
+    const { rerender } = render(
+      <RequirementDetailCard
+        requirement={{ ...base, requirement_type: 'hours', required_hours: 8, completed_hours: 7.9, is_met: true }}
+        timezone="UTC"
+      />
+    );
+    expect(screen.getByText('8/8 hrs')).toBeInTheDocument();
+    rerender(
+      <RequirementDetailCard requirement={{ ...base, required_hours: 8, completed_hours: 7.85 }} timezone="UTC" />
+    );
+    expect(screen.getByText('7.75/8 hrs')).toBeInTheDocument();
+  });
+
+  it('leaves a count that is not hours as it is', () => {
+    render(
+      <RequirementDetailCard
+        requirement={{ ...base, requirement_type: 'shifts', required_hours: 4, completed_hours: 3 }}
+        timezone="UTC"
+      />
+    );
+    expect(screen.getByText(/^3\/4/)).toBeInTheDocument();
+  });
+
   it('lists the required courses behind a toggle, with what is done and when', async () => {
     const user = userEvent.setup();
     render(<RequirementDetailCard requirement={courses} timezone="UTC" audience="officer" />);

@@ -18,6 +18,7 @@ import { excusedMonthsPhrase } from '../../utils/requirementMonths';
 import { requirementUnitSuffix } from '../../utils/requirementUnits';
 import { monthlyPaceOf, paceLabel, paceSpoken } from '../../utils/requirementPace';
 import { certificationStatusOf } from '../../utils/certificationState';
+import { formatHours } from '../../utils/hoursFormatting';
 import type { RequirementDetail } from '../../types/training';
 
 interface RequirementDetailCardProps {
@@ -55,6 +56,12 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
     !req.is_met;
   const self = audience === 'self';
   const unitFor = (count: number) => requirementUnitSuffix(req.requirement_type, count);
+  // An hours total is graded on its quarter-hour rounding (owner decision
+  // 2026-12-12), so it is printed on it: the raw figure read "7.9/8" both
+  // for a member graded met and for one graded short at 7.85. A requirement
+  // sent without a type is an hours one, as `requirementUnitSuffix` reads it.
+  const completedShown =
+    !req.requirement_type || req.requirement_type === 'hours' ? formatHours(req.completed_hours) : req.completed_hours;
   const breakdown = req.monthly_hours?.length ? req.monthly_hours : (req.monthly_counts ?? []);
   // A shift or call target is rounded down to whole units, so enough months
   // of leave can bring it to zero. That is met, and reads as such, not 0/0.
@@ -127,7 +134,7 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
               </>
             ) : (
               <>
-                {req.completed_hours}/{req.required_hours}
+                {completedShown}/{req.required_hours}
                 {unitFor(req.required_hours)}
               </>
             )}
@@ -140,7 +147,7 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
           )}
           {pace && !notYetHeld && !nothingOwed && (
             <p className="text-theme-text-muted mt-0.5 text-xs">
-              {req.completed_hours}/{req.required_hours}
+              {completedShown}/{req.required_hours}
               {unitFor(req.required_hours)} total
             </p>
           )}
