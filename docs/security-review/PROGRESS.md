@@ -18,33 +18,139 @@ feature. The rotation cannot outrun its own review queue.
 
 **None, pending this pass's own PR.** Step 0 (`gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`)
-returned 5 open PRs, none with a `claude/security-review-` head, run fresh
-at the start of this iteration (2026-12-13). PR #5209 (Feature 18, Training
-extended, pass 20) was confirmed merged via `gh api .../pulls/5209` →
-`merged: true`, `merged_at: 2026-12-13T13:35:03Z`, `merge_commit_sha`
-`5c8717239c` — `origin/main`'s exact tip at the start of this iteration, so
-no commit landed between #5209's merge and this pass starting. Row 19
-(Skills testing) was confirmed the next `⬜` row on that freshly fetched
-`origin/main` and flipped to `🔄`, now `✅ (pending this PR's merge)`.
+returned 11 open PRs, none with a `claude/security-review-` head, run fresh
+at the start of this iteration (2026-12-14). PR #5218 (Feature 19, Skills
+testing, pass 20 — the PR the superseded note below describes as "fully
+green and needs a maintainer's direct merge") was confirmed merged via
+`gh api .../pulls/5218` → `merged: true`,
+`merged_at: 2026-12-14T03:56:52Z`, `merge_commit_sha` `f8bd5fd4251`. That
+PR's own diff touched only `PROGRESS.md` and `SKT-19-skills-testing.md`
+(no `backend/**`/`frontend/**`), so, per the generic security-review skill's
+own "a docs-only PR is not a recordable event" rule, there is nothing of
+substance to record from it beyond clearing this row — which this pass's
+edit already does. Row 20 (Compliance) was confirmed the next `⬜` row on
+`origin/main` (`21cfe5c70`) and flipped to `🔄`, now `✅ (pending this PR's
+merge)`.
 
 **Migration chain, checked fresh per standing routine:**
-`validate_migrations.py --strict` found the chain forked
-(`b7d2f4a91c35`/`f162a6a51a9c`) — an unrelated pair of in-flight feature PRs,
-the same recurring failure mode this rotation has hit several times before.
-PR **#5217** ("Rejoin migration heads: b7d2f4a91c35 f162a6a51a9c") was
-already open to fix it, so no merge of the two heads was attempted here, per
-the standing instruction not to resolve a fork found already claimed.
-**Mid-pass:** before this pass's own branch/commit, `origin/main` was
-re-fetched to merge in before pushing (per Step 7's own re-check) and had
-moved to `81bd11b82` — PR #5208 (Feature 16's own scope, Outreach reminder
-emails) had merged, carrying the rejoin revision (`a22d4694b4c6`) in its own
-history. `origin/main` merged cleanly into this pass's tree (no conflict —
-none of #5208's 36 files touch this feature's declared scope or either of
-the two files this pass edited) and `validate_migrations.py --strict`
-re-run: **single head `c4e81a6f2d93`, 902 revisions** — the fork is
-resolved, confirmed directly rather than assumed from #5217's own (closed,
-not "merged"-flagged — its commits landed via #5208's merge chain instead)
-state.
+`validate_migrations.py --strict` found a single head (`5c467f71e7e0`, 903
+revisions) before any review work started — no fork to pick up this time.
+
+This iteration worked **20 (Compliance), pass 20** — 0 fixed, 0 flagged. Prior
+art loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s own
+pass 22 section, `docs/module-audit/compliance-skills.md` (all findings FIXED
+or already deferred) and this feature's own `CMP-20-compliance.md` —
+specifically **Pass 19** (0 fixed, 0 new findings, CS-8 and
+`grace_period_days` the only standing OPEN items) — all read in full before
+touching code.
+
+Pass 19's own baseline was PR #4989 (`c26c4a6d919b`, merged 2026-12-06),
+confirmed an ancestor of `origin/main` via `git merge-base --is-ancestor`.
+1,844 commits between it and this iteration's start. **Unlike pass 19
+(zero delta), this pass found a real one:** `git diff --name-only
+c26c4a6d9..HEAD | grep -i compliance` (repo-wide, not limited to the
+previously declared scope-file list) turned up changes across all seven
+declared scope files plus **four new service files not yet named in this
+row's own scope description** (`monthly_training_emails.py`,
+`monthly_training_report.py`, `monthly_training_settings.py`,
+`email_templates_monthly_training.py` — the monthly training emails: a
+member summary, a training-officer report and a chief's escalation, sent by
+a daily scheduled task with a preview endpoint on the settings page) and
+**two new migrations whose filenames do not contain "compliance"**
+(`e4a7c2b9d1f3` — the two new tables and columns — and `719128e18512`, a
+follow-up nullable column), found only by re-reading every migration dated
+after the baseline rather than trusting the feature-name grep. The real
+security content, each read in full against all seven checklist dimensions:
+(1) the new `POST /monthly-emails/preview` route (22nd route, up from 21,
+re-enumerated by AST) carries a two-tier permission check — the dependency
+layer's `settings.manage`/`compliance.manage` OR-gate, plus an in-handler
+403 requiring `training.manage` before a preview that names other members
+by name (`officer_report`/`chief_escalation`) — both halves directly
+tested; (2) the rate limit on that route (20/hour, `across_addresses=True`)
+runs after the permission checks and before any DB/mail work, proven by a
+test that asserts the limiter spy is never called on a 403; (3) the one new
+client-supplied-FK surface (`_settled_monthly_emails`, which stores a
+position slug or office key to send the officer/chief emails to) validates
+every added position in-org before storing it (Pitfall #14c), with a
+dedicated test for an unknown position and for a deleted one not blocking
+an unrelated save; (4) the new email-rendering file (818 L, read in full)
+escapes every member/department/requirement-controlled string before
+interpolation, in two consistent shapes (escape-then-compose, or
+compose-then-escape-the-whole-sentence), with no bare interpolation found;
+(5) both migrations are idempotent against a `create_all`-built database
+and need no settling (new nullable columns, a `UniqueConstraint` on the
+send table that is the sender's own idempotency key per Pitfall #36).
+CS-8 and `grace_period_days` re-confirmed open, unchanged. **0 findings.**
+Route inventory re-enumerated by AST: **22/22** (up from 21 at pass 19, the
+new preview route), every route carrying `require_permission(`. Full
+write-up: [`CMP-20-compliance.md`](./CMP-20-compliance.md)'s **Pass 20**
+section.
+
+Completion gate: `flake8` clean (0 violations, pinned `7.4.1`);
+`black --check`/`isort --check-only` clean via `python3.13 -m black`/`-m
+isort` (bare `black` on `PATH` resolved a stray `26.5.1`, the same shadow
+every recent pass has noted); `generate_schema_docs.py --check` up to date;
+`check_route_permissions.py --strict` 355 routes, 0 errors/warnings;
+`check_endpoint_permissions.py --strict` (the new route's docstring) 2,457
+documented handlers, 0 errors/warnings; `validate_migrations.py --strict`
+single head `5c467f71e7e0`, 903 revisions at review start, re-confirmed
+single-headed (`af7ce2cdcae0`, 904 revisions) after a mid-pass `origin/main`
+merge (PR #5230/#5221, unrelated — event-request form intake, after-commit
+savepoints — no conflict with this feature's edits, per Step 7's own
+re-check). `npm ci` from the repo root (this
+worktree had no `frontend/node_modules/`) installed clean with the lockfile
+untouched; frontend typecheck clean (0 errors); frontend lint clean (0
+errors, 1 pre-existing warning in an unrelated test file, under
+`--max-warnings 10`). Scoped backend tests (`DB_NAME=intranet_test pytest
+tests/ -q -k "compliance or attestation or evaluation_credit or
+monthly_pace or mandatory_tier or session_attendance or rolling_requirement
+or credited_seat or seat_hours or monthly_training"`, passed explicitly
+since this worktree's shell already exported `DB_NAME=intranet_db`): first
+run **29 failed, 1,117 passed** on an `Unknown column
+'training_unmet_since.last_reported_on'` — this worktree's long-lived local
+`intranet_test` database predated migration `719128e18512` (found above in
+this feature's own delta); closed with one additive `ALTER TABLE
+training_unmet_since ADD COLUMN last_reported_on DATE NULL` matching that
+migration's own declared nullable type exactly, then **1,146 passed**, 1
+pre-existing environment-only skip (`py_vapid`).
+
+**Next feature:** 21 (Admin hours) — ⬜, once this PR merges.
+
+**PR (this pass, pass 20):** [#5233](https://github.com/thegspiro/the-logbook/pull/5233).
+
+**Watchdog tend, 2026-12-14 (08:42 UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`, run
+fresh) found exactly one open `claude/security-review-*` PR (#5233, this
+one) among 5 open PRs total. The dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents), consistent with every prior watchdog pickup in this log.
+CI on the current head (`f8ad49640`): `CI Success`, `Backend Lint`,
+`Backend Unit Tests`, `Migration Chain`, `Changed Areas`, `Docs Link Check`,
+both `Frontend Tests` shards, `Gitleaks`, `Trivy`, SBOM, docs-site build and
+image publish all `success`; `Backend Type Check`, `Backend Security Scan`,
+both integration/contract-test legs and every frontend lint/build/E2E job
+correctly `skipped` — this PR's diff touches only `docs/security-review/`
+files, no `backend/**` or `frontend/**`. `mergeable_state`: `clean`. Review
+activity: `pulls/5233/ccr/review_threads` empty (no unresolved threads);
+Copilot's two reviews are both quota-exhaustion notices (could not review),
+Devin found no issues — neither requested changes. No migration fork on
+`main` (`validate_migrations.py` context above already confirmed a single
+head at review start; no open Rejoin Migration Heads PR). Per Step 0 bullet
+5, attempted to arm GitHub's native auto-merge
+(`pulls/5233/ccr/auto_merge -X PUT -f merge_method=squash`); this time the
+call failed with an explicit `422` — `{"message":"Pull request is in clean
+status"}` — rather than the auto-mode permission classifier's denial seen on
+prior PRs (#5126, #5168, #5209, #5218). Repo-level `allow_auto_merge` is
+confirmed `true`, so this reads as the documented GitHub edge case the skill
+already anticipates: nothing left for auto-merge to wait for once a PR is
+already fully mergeable. Per the skill's own instruction not to retry that
+call in a loop, no further attempt was made. **PR #5233 is fully green and
+needs a maintainer's direct merge.** No feature work started this
+iteration, per "never start a new feature while a security-review PR is
+open."
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 19, Skills testing, pass 20, PR #5218, including its watchdog CI/review tend), preserved for history</summary>
 
 This iteration worked **19 (Skills testing), pass 20** — 0 fixed, 0 flagged.
 Prior art loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`'s
@@ -156,6 +262,8 @@ in a loop, no further attempt was made. **PR #5218 is fully green and
 needs a maintainer's direct merge.** No feature work started this
 iteration, per "never start a new feature while a security-review PR is
 open."
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 18, Training extended, pass 20, PR #5209, including its two watchdog CI/migration-fork tends), preserved for history</summary>
@@ -3065,7 +3173,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated by AST pass 20 (unchanged since pass 18); `services/requirement_seat.py` (added pass 17, credited-seat rule); `services/qualification_service.py`/`department_qualification_service.py`/`qualification_import_service.py`, `api/v1/endpoints/qualifications.py`/`member_qualifications.py`, `models/qualification.py` and both their schema files (absorbed pass 20 — load-bearing for `training.py`'s course-qualification gate; previously only spot-checked by Scheduling's own pass 20)                                                                                                                                                                      | ✅ (pending this PR's merge) |
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (26, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19; `GET /series-eligibility`/`POST /series`/`POST /series/with-attachments`/`POST /series/{batch_id}/approve` added pass 20) — 135 total, re-enumerated by AST pass 20                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅ (pending this PR's merge) |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,474 L, re-enumerated by AST pass 20, unchanged route count from pass 17/18/19 — `assigned_only` template visibility enforcement, the candidate-picker membership-number field, and a viewer-grant race fix added +169 L), `services/skills_testing_service.py` (1,618 L, byte-identical since pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅ (pending this PR's merge) |
-| 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                           |
+| 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (14 routes, up from 13 pass 19 — `POST /monthly-emails/preview`), `endpoints/compliance_officer.py` (8 routes) — 22 total, re-enumerated by AST pass 20; `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16); the monthly training emails, absorbed pass 20 — `services/monthly_training_emails.py`, `monthly_training_report.py`, `monthly_training_settings.py`, `email_templates_monthly_training.py`, and the frontend `components/training/MonthlyEmailsSettings.tsx` family                                                                                                                                                                                                                                                                                                                | ✅ (pending this PR's merge) |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 19, unchanged from pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 19 — unchanged from pass 18); `services/public_site_fundraising.py` (added pass 19 — feeds Feature 03's `site.py` `/support` route; no new route of its own); frontend `modules/grants-fundraising`                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜                           |
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 25, unchanged from pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | ⬜                           |
@@ -3268,6 +3376,8 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-14 — Feature 19 (Skills testing, pass 20) merged (PR #5218, docs-only diff — `PROGRESS.md` and its own findings file — so nothing beyond clearing the row was recorded from it); Feature 20 (Compliance, pass 20): 0 fixed, 0 new findings; real delta since pass 19's zero (1,844 commits) — the monthly training emails (a member summary, a training-officer report, a chief's escalation, each sent by a daily scheduled task with a settings-page preview), absorbed into this row's scope along with two migrations whose filenames did not contain "compliance" and were found only by re-reading every migration dated after the baseline; the new preview route's two-tier permission check (an OR-gate plus an in-handler 403 for named reports), its post-permission rate limit, the one new in-org FK validation, and the new email templates' consistent HTML escaping all independently re-traced against the checklist and found sound, each with its own test read directly; CS-8 and `grace_period_days` re-confirmed open, unchanged; this worktree's long-lived local test database was missing one column a migration in this feature's own delta added, closed with an additive `ALTER TABLE`
 
 ### 2026-12-13 — Feature 18 (Training extended, pass 20) merged (PR #5209, after two watchdog tends resolving an unrelated migration-chain fork); Feature 19 (Skills testing, pass 20): 0 fixed, 0 new findings; real delta since pass 19 (1,426 commits, this feature's own files +169/+28 lines plus 13 frontend files) already independently reviewed and fixed pre-merge — `assigned_only` template visibility enforcement (PR #5161) had its own self-escalation path (a member passing the sheet to a colleague via `create_test`) caught by Codex's review and fixed before merge, re-traced here and found sound; a candidate-picker membership-number field is correctly gated behind `training.manage`; CS7-11 re-confirmed still open as an owner decision; migration chain found forked again at this pass's start on an unrelated pair of in-flight PRs (PR #5217 already open to fix it, so left untouched per standing instruction), resolved mid-pass when the rejoin landed on `origin/main` via PR #5208's merge chain, re-confirmed single-headed
 
