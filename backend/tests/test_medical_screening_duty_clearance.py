@@ -130,6 +130,10 @@ async def _passed(
     )
     db.add(record)
     await db.flush()
+    # created_at is a server default. MariaDB returns it from the INSERT;
+    # MySQL 8 has no RETURNING, so it stays expired, and the synchronous
+    # deciding_records() reading it would attempt IO outside the event loop.
+    await db.refresh(record)
     return record
 
 
