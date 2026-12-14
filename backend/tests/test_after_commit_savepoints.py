@@ -25,6 +25,7 @@ Everything created is removed explicitly.
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -70,7 +71,9 @@ async def _refuse_a_flush(db: AsyncSession, org_id: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-async def _make_member() -> dict[str, str]:
+async def _make_member(count: int = 1) -> dict[str, Any]:
+    """An organization with ``count`` members, each with a directory account
+    The Logbook created. ``user_id`` is the first of ``user_ids``."""
     setup = database_manager.session_factory()
     try:
         org = Organization(
@@ -80,33 +83,36 @@ async def _make_member() -> dict[str, str]:
         )
         setup.add(org)
         await setup.flush()
-        name = f"u-{uuid.uuid4().hex[:8]}"
-        user = User(
-            organization_id=org.id,
-            username=name,
-            email=f"{name}@example.com",
-            first_name="Pat",
-            last_name="Engine",
-            status=UserStatus.ACTIVE,
-        )
-        setup.add(user)
-        await setup.flush()
-        setup.add(
-            DirectoryAccountProvision(
+        user_ids: list[str] = []
+        for _ in range(count):
+            name = f"u-{uuid.uuid4().hex[:8]}"
+            user = User(
                 organization_id=org.id,
-                user_id=user.id,
-                primary_email=f"{name}@firedept.example",
-                status=DirectoryAccountStatus.CREATED.value,
-                external_user_id=f"g-{uuid.uuid4().hex[:12]}",
+                username=name,
+                email=f"{name}@example.com",
+                first_name="Pat",
+                last_name="Engine",
+                status=UserStatus.ACTIVE,
             )
-        )
+            setup.add(user)
+            await setup.flush()
+            setup.add(
+                DirectoryAccountProvision(
+                    organization_id=org.id,
+                    user_id=user.id,
+                    primary_email=f"{name}@firedept.example",
+                    status=DirectoryAccountStatus.CREATED.value,
+                    external_user_id=f"g-{uuid.uuid4().hex[:12]}",
+                )
+            )
+            user_ids.append(str(user.id))
         await setup.commit()
-        return {"org_id": str(org.id), "user_id": str(user.id)}
+        return {"org_id": str(org.id), "user_id": user_ids[0], "user_ids": user_ids}
     finally:
         await setup.close()
 
 
-async def _remove(ids: dict[str, str]) -> None:
+async def _remove(ids: dict[str, Any]) -> None:
     cleanup = database_manager.session_factory()
     try:
         for statement in (
@@ -299,6 +305,134 @@ async def test_the_staged_member_is_the_one_reconciled(member, directory_calls):
 
 
 # ---------------------------------------------------------------------------
+# The same work staged more than once
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+async def two_members(_initialize_database):
+    """Two members of one department, each with a directory account."""
+    ids = await _make_member(count=2)
+    try:
+        yield ids
+    finally:
+        await _settle_directory()
+        await _remove(ids)
+
+
+async def _user(db: AsyncSession, user_id: str) -> User:
+    return (await db.execute(select(User).where(User.id == user_id))).scalar_one()
+
+
+def _members_called(mock: AsyncMock) -> list[tuple[Any, ...]]:
+    return sorted(call.args for call in mock.await_args_list)
+
+
+async def test_a_member_renamed_more_than_once_is_renamed_once(
+    two_members, directory_calls
+):
+    """The member is renamed twice at the root with the other member's rename
+    in between, and again inside a released savepoint."""
+    first, second = two_members["user_ids"]
+    org = two_members["org_id"]
+    db = database_manager.session_factory()
+    try:
+        a, b = await _user(db, first), await _user(db, second)
+        a.first_name = "Patricia"
+        await db.flush()
+        b.first_name = "Robin"
+        await db.flush()
+        a.first_name = "Patty"
+        await db.flush()
+        async with db.begin_nested():
+            a.first_name = "Trish"
+            b.first_name = "Rob"
+            await db.flush()
+        await db.commit()
+    finally:
+        await db.close()
+    await _settle_directory()
+    assert _members_called(directory_calls["rename"]) == sorted(
+        [(first, org), (second, org)]
+    )
+
+
+@pytest.mark.parametrize("last_drop_in_a_savepoint", [False, True])
+async def test_a_member_dropped_reinstated_and_dropped_is_reconciled_once(
+    two_members, directory_calls, last_drop_in_a_savepoint
+):
+    """Every crossing stages the member again, with the other member's drop in
+    between. With no savepoint the repeats reach the commit as they are; with
+    one, its release folds them first."""
+    first, second = two_members["user_ids"]
+    org = two_members["org_id"]
+    db = database_manager.session_factory()
+    try:
+        a, b = await _user(db, first), await _user(db, second)
+        a.status = UserStatus.DROPPED_VOLUNTARY
+        await db.flush()
+        b.status = UserStatus.DROPPED_VOLUNTARY
+        await db.flush()
+        a.status = UserStatus.ACTIVE
+        await db.flush()
+        if last_drop_in_a_savepoint:
+            async with db.begin_nested():
+                a.status = UserStatus.DROPPED_VOLUNTARY
+                await db.flush()
+        else:
+            a.status = UserStatus.DROPPED_VOLUNTARY
+            await db.flush()
+        await db.commit()
+    finally:
+        await db.close()
+    await _settle_directory()
+    assert _members_called(directory_calls["drop"]) == sorted(
+        [(first, org), (second, org)]
+    )
+
+
+async def test_two_hard_deletes_suspend_two_accounts(two_members, directory_calls):
+    """Folding repeats must not fold two different accounts into one."""
+    first, second = two_members["user_ids"]
+    db = database_manager.session_factory()
+    try:
+        await db.delete(await _user(db, first))
+        await db.flush()
+        async with db.begin_nested():
+            await db.delete(await _user(db, second))
+            await db.flush()
+        await db.commit()
+    finally:
+        await db.close()
+    assert await _calls(directory_calls, "delete") == 2
+    accounts = {call.args[2] for call in directory_calls["delete"].await_args_list}
+    assert len(accounts) == 2
+
+
+async def test_run_staged_now_runs_each_member_once(
+    two_members, directory_calls, db_session
+):
+    """The test fixture's commits only release a savepoint, so what they
+    commit is kept for ``run_staged_now``. A member renamed again after such a
+    commit is held twice, once committed and once in the open transaction."""
+    from app.models.directory_account_departure import run_staged_now
+
+    first, second = two_members["user_ids"]
+    org = two_members["org_id"]
+    a, b = await _user(db_session, first), await _user(db_session, second)
+    a.first_name = "Patricia"
+    await db_session.commit()
+    a.first_name = "Patty"
+    b.first_name = "Robin"
+    await db_session.flush()
+
+    await run_staged_now(db_session)
+    assert _members_called(directory_calls["rename"]) == sorted(
+        [(first, org), (second, org)]
+    )
+
+
+# ---------------------------------------------------------------------------
 # Audit sealer
 # ---------------------------------------------------------------------------
 
@@ -459,3 +593,23 @@ async def test_a_plain_rollback_asks_for_no_seal(audit_tag, sealer):
     finally:
         await db.close()
     assert await _seals(sealer) == 0
+
+
+async def test_repeated_seal_requests_hold_one_entry(audit_tag, sealer):
+    """Every audit write asks for a seal. A transaction writing many rows, at
+    the root and in released savepoints, holds one request, not one per row:
+    each savepoint's release folds its request into its parent's."""
+    db = database_manager.session_factory()
+    try:
+        for _ in range(3):
+            await _audit(db, audit_tag)
+        assert len(db.info[audit_module._SEAL_REQUESTED]) == 1
+        for _ in range(2):
+            async with db.begin_nested():
+                await _audit(db, audit_tag)
+                await _audit(db, audit_tag)
+        assert len(db.info[audit_module._SEAL_REQUESTED]) == 1
+        await db.commit()
+    finally:
+        await db.close()
+    assert await _seals(sealer) == 1
