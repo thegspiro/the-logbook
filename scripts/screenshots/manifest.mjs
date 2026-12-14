@@ -6859,6 +6859,12 @@ export const SHOTS = [
     doc: "03-scheduling.md",
     line: 2329,
     anchor: "03-168-coverage-report-phone.png",
+    // The first day with shifts, which prepare scrolls to the top: the days
+    // above it are scrolled out of frame.
+    expect: {
+      selector:
+        '[aria-label="Daily coverage"] tbody tr:has(td[data-label="Total Shifts"]:not(:text-is("0")))',
+    },
     alt: "Coverage on a 390px phone: each day a card headed by its date, with Total Shifts, Assigned, Confirmed and Understaffed labelled beneath and understaffed days counted in red",
     route: "/scheduling/admin/reports",
     viewport: { width: 390, height: 844 },
@@ -6886,6 +6892,7 @@ export const SHOTS = [
     doc: "03-scheduling.md",
     line: 2333,
     anchor: "03-169-availability-report-phone.png",
+    expect: { selector: '[aria-label="Member availability"] tbody td[data-label="Member"]' },
     alt: "Availability on a 390px phone: each member a card headed by their name with the email wrapping beneath, and Shifts Assigned, Time Off Days, Available Days and Unavailable Days labelled",
     route: "/scheduling/admin/reports",
     viewport: { width: 390, height: 844 },
