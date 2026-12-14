@@ -571,6 +571,7 @@ class TrainingService:
             monthly_hours,
             monthly_pace,
             next_window_opens,
+            proration_window,
             recency_cutoff,
             rolling_hours_has_no_deadline,
             tally_session_attendance,
@@ -606,6 +607,9 @@ class TrainingService:
             ),
         )
         start_date, end_date = TrainingService._get_date_window(req, today)
+        # What leave and waivers prorate the target over: the grader's period,
+        # not a year-crossing window stretched through its gap.
+        prorate_start, prorate_end = proration_window(req, start_date, end_date)
         _waivers = waivers or []
 
         # Filter completed records in the date window
@@ -649,23 +653,23 @@ class TrainingService:
             type_matched = [r for r in windowed if hours_record_counts(req, r)]
 
             completed_value = sum(r.hours_completed or 0 for r in type_matched)
-            if start_date and end_date:
+            if start_date and end_date and prorate_start and prorate_end:
                 # The records counted above, month by month, so the rows add up
                 # to the figure shown and a member can check it.
                 month_breakdown = monthly_hours(
                     type_matched,
                     start_date,
                     min(end_date, today),
-                    month_waivers(_waivers, start_date, end_date, str(req.id)),
+                    month_waivers(_waivers, prorate_start, prorate_end, str(req.id)),
                 )
             base_required = req.required_hours or 0
             adjusted_required = base_required
 
-            if base_required > 0 and start_date and end_date and _waivers:
+            if base_required > 0 and prorate_start and prorate_end and _waivers:
                 adjusted_required, waived_months, active_months = adjust_required(
                     base_required,
-                    start_date,
-                    end_date,
+                    prorate_start,
+                    prorate_end,
                     _waivers,
                     str(req.id),
                     period_months=get_rolling_period_months(req),
@@ -730,11 +734,11 @@ class TrainingService:
             base_required = float(req.required_shifts or 0)
             adjusted_required = base_required
 
-            if base_required > 0 and start_date and end_date and _waivers:
+            if base_required > 0 and prorate_start and prorate_end and _waivers:
                 adjusted_required, waived_months, active_months = adjust_required(
                     base_required,
-                    start_date,
-                    end_date,
+                    prorate_start,
+                    prorate_end,
                     _waivers,
                     str(req.id),
                     period_months=get_rolling_period_months(req),
@@ -753,11 +757,11 @@ class TrainingService:
             base_required = float(req.required_calls or 0)
             adjusted_required = base_required
 
-            if base_required > 0 and start_date and end_date and _waivers:
+            if base_required > 0 and prorate_start and prorate_end and _waivers:
                 adjusted_required, waived_months, active_months = adjust_required(
                     base_required,
-                    start_date,
-                    end_date,
+                    prorate_start,
+                    prorate_end,
                     _waivers,
                     str(req.id),
                     period_months=get_rolling_period_months(req),
@@ -775,11 +779,11 @@ class TrainingService:
             base_required = evaluation_target(req)
             adjusted_required = base_required
 
-            if base_required > 0 and start_date and end_date and _waivers:
+            if base_required > 0 and prorate_start and prorate_end and _waivers:
                 adjusted_required, waived_months, active_months = adjust_required(
                     base_required,
-                    start_date,
-                    end_date,
+                    prorate_start,
+                    prorate_end,
                     _waivers,
                     str(req.id),
                     period_months=get_rolling_period_months(req),
@@ -817,14 +821,20 @@ class TrainingService:
             else:
                 completed_value = 0
 
-        if counted_dates is not None and start_date and end_date:
+        if (
+            counted_dates is not None
+            and start_date
+            and end_date
+            and prorate_start
+            and prorate_end
+        ):
             # Shifts and calls month by month, as the hours breakdown above,
             # so a member on leave sees which months were excused.
             count_breakdown = monthly_counts(
                 counted_dates,
                 start_date,
                 min(end_date, today),
-                month_waivers(_waivers, start_date, end_date, str(req.id)),
+                month_waivers(_waivers, prorate_start, prorate_end, str(req.id)),
             )
 
         # Calculate percentage
@@ -1022,7 +1032,7 @@ class TrainingService:
             deadline = None
 
         pace = (
-            monthly_pace(month_breakdown, base_required, start_date, end_date)
+            monthly_pace(month_breakdown, base_required, prorate_start, prorate_end)
             if month_breakdown is not None
             else None
         )
@@ -1055,7 +1065,10 @@ class TrainingService:
             "days_until_due": days_until_due,
             "waived_months": waived_months,
             **excused_month_reasons(
-                _waivers if waived_months else [], start_date, end_date, str(req.id)
+                _waivers if waived_months else [],
+                prorate_start,
+                prorate_end,
+                str(req.id),
             ),
             "active_months": active_months,
             "cert_expired": cert_expired,
