@@ -58,14 +58,28 @@ chose:
   `medical_screening.view` holders, as cleared / not-cleared badges on the
   shift's crew. Every such read is audited.
 - **A member no duty requirement applies to is treated as cleared.**
+- **Only a scheduling manager or a medical screening viewer seats another
+  member in a marked seat** under block. Anyone else who can assign —
+  `scheduling.assign`, or the shift's officer — is refused every marked seat
+  for someone else, before clearance is looked at, so trying a member and
+  removing them reveals nothing. Members signing themselves up are
+  unchanged.
+- **A completion a member records themselves does not clear them for duty**
+  until someone with medical access saves the record. Compliance pages
+  still count it as before; the duty-clearance determination, including the
+  one on the member's own page, does not.
+- **The override's audit entry is shown only to medical screening
+  viewers.** The audit log screen, its detail view and its counts leave it
+  out for anyone else with `audit.view`; the row is stored, chained and
+  shipped like any other.
 
 What it leaves open:
 
-- **A refusal tells the assigner something.** It never names medical
+- **A refusal tells a manager something.** It never names medical
   screening — it says the member "does not currently meet a requirement the
   department set" for the seat — but anyone who can see which seats are
   marked (scheduling settings) can infer that the requirement is the medical
-  one. Refusing without saying why would leave an officer unable to tell a
+  one. Only the people who may override see it, and they need to tell a
   clearance refusal from any other, so this was accepted rather than hidden.
 - **The override is offered on assignment, not on a position change.** An
   edit that moves a member into a marked seat is refused the same way, and

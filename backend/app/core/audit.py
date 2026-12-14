@@ -68,6 +68,13 @@ _SEAL_BATCH_SIZE = 500
 # transaction it just committed carried audit rows.
 _SEAL_REQUESTED = "audit_seal_requested"
 
+#: Event types that disclose a member's medical status, shown in the app only
+#: to ``medical_screening.view`` holders (owner decision, 2026-12-14). They are
+#: stored, chained and shipped like any other row; only the in-app audit views
+#: leave them out for everyone else.
+AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE = "shift_seat_clearance_override"
+MEDICAL_AUDIT_EVENT_TYPES = frozenset({AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE})
+
 
 def _get_audit_signing_key() -> str:
     """Return the HMAC key for the audit chain.

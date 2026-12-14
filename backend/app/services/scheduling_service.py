@@ -5702,8 +5702,12 @@ class SchedulingService:
         availability_only: bool = False,
         clearance_override: Optional[bool] = None,
         self_service: bool = False,
+        clearance_withheld_from: Optional[str] = None,
     ) -> Optional[str]:
         """Validate the live state needed to place a member in a shift seat.
+
+        ``clearance_withheld_from`` is the id of a caller who may not learn
+        another member's medical clearance; see ``_medical_clearance_refusal``.
 
         ``clearance_override`` is the officer override for a seat the
         department requires medical clearance for, under block enforcement
@@ -6137,6 +6141,7 @@ class SchedulingService:
                 position_value,
                 clearance_override=clearance_override,
                 self_service=self_service,
+                clearance_withheld_from=clearance_withheld_from,
             )
             if refusal:
                 return refusal
@@ -6162,8 +6167,11 @@ class SchedulingService:
         allow_on_leave: bool = False,
         from_waitlist: bool = False,
         clearance_override: Optional[bool] = None,
+        clearance_withheld_from: Optional[str] = None,
     ) -> Tuple[Optional[ShiftAssignment], Optional[str]]:
         """Create a new shift assignment.
+
+        ``clearance_withheld_from``: see ``_medical_clearance_refusal``.
 
         ``clearance_override`` is the officer override for a seat that needs
         medical clearance (see ``_validate_assignment_candidate``). Like
@@ -6281,6 +6289,9 @@ class SchedulingService:
                 allow_on_leave=self_signup and allow_on_leave,
                 clearance_override=None if self_signup else clearance_override,
                 self_service=self_signup,
+                clearance_withheld_from=(
+                    None if self_signup else clearance_withheld_from
+                ),
             )
             if validation_error:
                 return None, validation_error
@@ -6518,6 +6529,7 @@ class SchedulingService:
         seat_override: Optional[bool] = None,
         override_reason: Optional[str] = None,
         clearance_override: Optional[bool] = None,
+        clearance_withheld_from: Optional[str] = None,
     ) -> Tuple[Optional[ShiftAssignment], Optional[str]]:
         """Update a shift assignment.
 
@@ -6622,6 +6634,7 @@ class SchedulingService:
                 actor,
                 seat_override,
                 clearance_override=clearance_override,
+                clearance_withheld_from=clearance_withheld_from,
             )
             if self.last_assignment_overrode_seat:
                 update_data["notes"] = self._seat_override_notes(
@@ -6716,6 +6729,7 @@ class SchedulingService:
         seat_override: Optional[bool] = None,
         *,
         clearance_override: Optional[bool] = None,
+        clearance_withheld_from: Optional[str] = None,
     ) -> None:
         """Run the candidate check for an edit that places the member in a seat.
 
@@ -6747,6 +6761,7 @@ class SchedulingService:
             # An edit from the roster is the officer's, as an assignment is.
             trainer_waived=True,
             clearance_override=clearance_override,
+            clearance_withheld_from=clearance_withheld_from,
         )
         if error:
             raise ValueError(error)
@@ -6760,6 +6775,7 @@ class SchedulingService:
         *,
         clearance_override: Optional[bool],
         self_service: bool,
+        clearance_withheld_from: Optional[str] = None,
     ) -> Optional[str]:
         """Refuse a seat the member is not medically cleared to take, under block.
 
@@ -6774,11 +6790,29 @@ class SchedulingService:
         No refusal here names medical screening. It reaches schedulers who may
         not see members' medical status, so it says only that the member does
         not meet the seat's requirement.
+
+        Wording alone does not hide it from someone who asks on purpose: an
+        assigner could seat any member, see whether it is refused, and remove
+        them. So a caller who may not see clearance (``clearance_withheld_from``,
+        set by the endpoint for anyone without ``scheduling.manage`` or
+        ``medical_screening.view``) is refused every gated seat for another
+        member, before clearance is read, and learns nothing about who would
+        have passed (owner decision, 2026-12-14).
         """
         enforcement, seats = await load_medical_clearance_rule(self.db, organization_id)
         seat_key = str(getattr(position_value, "value", position_value)).casefold()
         if enforcement != "block" or seat_key not in seats:
             return None
+        if clearance_withheld_from is not None and str(user_id) != str(
+            clearance_withheld_from
+        ):
+            seat = position_label(
+                seat_key, await department_seat_labels(self.db, organization_id)
+            )
+            return (
+                f"Only a scheduling manager can seat another member in the "
+                f"{seat} seat."
+            )
 
         from app.services.medical_screening_service import (
             DUTY_NOT_CLEARED,

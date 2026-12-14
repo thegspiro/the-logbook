@@ -28,7 +28,7 @@ from app.api.dependencies import (
     require_permission,
     user_has_permission,
 )
-from app.core.audit import log_audit_event
+from app.core.audit import AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE, log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, CodedValueError
 from app.core.utils import ensure_found, list_within_detail_limit, safe_error_detail
@@ -3085,6 +3085,20 @@ def _seat_override_requested(
     return True
 
 
+def _clearance_withheld_from(current_user: User) -> str | None:
+    """The caller's id when they may not learn another member's clearance.
+
+    Only the people who may already see it, or override it, may fill a gated
+    seat with someone else; anyone else could learn it by trying (owner
+    decision, 2026-12-14).
+    """
+    if user_has_permission(current_user, "scheduling.manage") or (
+        user_has_permission(current_user, "medical_screening.view")
+    ):
+        return None
+    return str(current_user.id)
+
+
 def _clearance_override_requested(
     current_user: User, requested: bool, reason: str | None
 ) -> bool:
@@ -3110,7 +3124,9 @@ async def _audit_clearance_override(
     """
     await log_audit_event(
         db=db,
-        event_type="shift_seat_clearance_override",
+        # One of MEDICAL_AUDIT_EVENT_TYPES: it names who was not cleared, so
+        # the audit views show it only to medical screening viewers.
+        event_type=AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE,
         event_category="scheduling",
         severity="WARNING",
         event_data={
@@ -3217,6 +3233,7 @@ async def create_assignment(
             seat_override=seat_override,
             override_reason=assignment.override_reason,
             clearance_override=clearance_override,
+            clearance_withheld_from=_clearance_withheld_from(current_user),
         )
     except CodedValueError as e:
         raise _curated_refusal(e)
@@ -3292,6 +3309,7 @@ async def update_assignment(
             seat_override=seat_override,
             override_reason=assignment.override_reason,
             clearance_override=clearance_override,
+            clearance_withheld_from=_clearance_withheld_from(current_user),
         )
     except CodedValueError as e:
         raise _curated_refusal(e)

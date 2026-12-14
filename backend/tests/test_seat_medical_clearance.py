@@ -770,6 +770,77 @@ class TestTheOfficerOverride:
         assert audit.await_args.kwargs["event_type"] == "shift_seat_clearance_override"
 
 
+def _granted(monkeypatch, *permissions):
+    monkeypatch.setattr(
+        scheduling_endpoint,
+        "user_has_permission",
+        lambda _user, permission: permission in permissions,
+    )
+
+
+@pytest.mark.integration
+class TestWhoMayFillAGatedSeat:
+    """Trying a seat must not tell an assigner whether a member is cleared."""
+
+    async def _try(self, db, monkeypatch, d, member, position=GATED):
+        shift_id = await _shift(db, d.org, d.m["manager"])
+        try:
+            await _officer_assigns(
+                db,
+                monkeypatch,
+                d.org,
+                shift_id,
+                ShiftAssignmentCreate(user_id=uuid.UUID(member), position=position),
+                d.m["manager"],
+            )
+        except HTTPException as refused:
+            return refused.detail
+        return None
+
+    async def test_an_assigner_is_refused_alike_for_cleared_and_not(
+        self, db_session, department, monkeypatch
+    ):
+        d = department
+        await _gate(db_session, d.org, "block")
+        _granted(monkeypatch, "scheduling.assign")
+
+        cleared = await self._try(db_session, monkeypatch, d, d.m["cleared"])
+        uncleared = await self._try(db_session, monkeypatch, d, d.m["uncleared"])
+
+        assert cleared == uncleared
+        assert "Only a scheduling manager" in cleared
+
+    async def test_an_assigner_still_fills_an_ungated_seat(
+        self, db_session, department, monkeypatch
+    ):
+        d = department
+        await _gate(db_session, d.org, "block")
+        _granted(monkeypatch, "scheduling.assign")
+
+        assert (
+            await self._try(db_session, monkeypatch, d, d.m["uncleared"], UNGATED)
+            is None
+        )
+
+    async def test_a_medical_viewer_fills_it_for_a_cleared_member(
+        self, db_session, department, monkeypatch
+    ):
+        d = department
+        await _gate(db_session, d.org, "block")
+        _granted(monkeypatch, "scheduling.assign", "medical_screening.view")
+
+        assert await self._try(db_session, monkeypatch, d, d.m["cleared"]) is None
+
+    async def test_under_warn_an_assigner_fills_it(
+        self, db_session, department, monkeypatch
+    ):
+        d = department
+        await _gate(db_session, d.org, "warn")
+        _granted(monkeypatch, "scheduling.assign")
+
+        assert await self._try(db_session, monkeypatch, d, d.m["uncleared"]) is None
+
+
 @pytest.mark.integration
 class TestTheShiftOfficer:
     """Naming a shift officer seats them without the assignment endpoint."""

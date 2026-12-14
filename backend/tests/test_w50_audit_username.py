@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.v1.endpoints.audit_logs import get_audit_log_entry, list_audit_logs
 from app.core.audit import log_audit_event
@@ -56,8 +57,14 @@ async def audit_world(db_session: AsyncSession):
         db_session, other_org_id, f"outsider-{other_org_id[:8]}"
     )
     await db_session.flush()
+    # The positions are loaded as a request's user has them: the audit views
+    # check medical_screening.view, which reads them.
     admin = (
-        await db_session.execute(select(User).where(User.id == admin_id))
+        await db_session.execute(
+            select(User)
+            .options(selectinload(User.positions))
+            .where(User.id == admin_id)
+        )
     ).scalar_one()
 
     # The election endpoints pass user_id and never username -- the shape

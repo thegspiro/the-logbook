@@ -296,6 +296,9 @@ async def test_date_filters_are_the_departments_calendar_days(db_session):
         assert row is not None
         row.timestamp = stamp
     await db_session.flush()
+    # The list checks medical_screening.view, which reads the positions; a
+    # request's user has them loaded, so this one does too.
+    await db_session.refresh(user, ["positions"])
 
     body = await list_audit_logs(
         request=_request(),
