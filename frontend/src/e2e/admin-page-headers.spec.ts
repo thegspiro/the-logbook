@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
-import { json, signIn, openNavigation } from './helpers';
+import { json, signIn, openNavigation, TEST_USER } from './helpers';
+
+/** The id every record page below is opened with. */
+const RECORD_ID = '8f14e45f-ceea-467a-9f6b-1a2b3c4d5e6f';
 
 /**
  * Every page in the Administration menu draws the shared admin header: an
@@ -40,6 +43,7 @@ const ADMIN_PERMISSIONS = [
   'finance.configure_approvals',
   'history.manage',
   'compliance.manage',
+  'integrations.historical_import',
 ];
 
 /** [path, the <h1> the page must carry] */
@@ -86,13 +90,23 @@ const PAGES: [string, string][] = [
   ['/finance/settings/approval-chains', 'Approval Chains'],
   ['/finance/settings/quickbooks', 'QuickBooks Export'],
   ['/history/settings', 'Titles and Clearance'],
+  // Record and tertiary pages below the menu's pages (owner rule, 2026-12-14):
+  // the record's name is the title, and the trail leads back to its list.
+  ['/members/admin/id-cards', 'ID Cards'],
+  ['/members/check-in-station', 'Check-In Station'],
+  [`/members/admin/edit/${RECORD_ID}`, `Edit Member: ${TEST_USER.first_name} ${TEST_USER.last_name}`],
+  [`/members/admin/history/${RECORD_ID}`, 'Audit History'],
+  [`/inventory/admin/clearances/${RECORD_ID}`, 'Departure clearance'],
+  ['/integrations/historical-import', 'Historical Data Import'],
+  [`/integrations/historical-import/${RECORD_ID}`, 'Historical Import'],
+  [`/integrations/${RECORD_ID}`, 'Integration'],
+  ['/communications/member-emails/opt-outs', 'Member Email Opt-Outs'],
+  [`/admin-hours/categories/${RECORD_ID}/qr-code`, 'Admin Hours QR Code'],
+  ['/reports/saved', 'Saved Reports'],
+  [`/scheduling/admin/history-import/${RECORD_ID}`, 'Scheduling Administration'],
+  ['/admin/public-website', 'Public Website'],
+  ['/admin/public-website/news', 'Website News'],
 ];
-
-/**
- * Pages whose title does not start at the gutter, by design: a centred narrow
- * column -- the setup checklist, the camera view, History's clearance list.
- */
-const NARROW_COLUMN = new Set(['/setup', '/members/scan', '/history/settings']);
 
 const shotDir = process.env.ADMIN_HEADER_SHOTS;
 
@@ -137,10 +151,30 @@ const EMPTY_BY_PATH: Record<string, unknown> = {
   },
 };
 
+Object.assign(EMPTY_BY_PATH, {
+  [`/api/v1/users/${RECORD_ID}/with-roles`]: { ...TEST_USER, id: RECORD_ID, status: 'active', roles: [] },
+  '/api/v1/integrations/historical-imports': { imports: [] },
+});
+
+/**
+ * Record pages whose detail shapes are large and covered by their own specs.
+ * Answered 404 here: the header is drawn on the error state as it is on the
+ * loaded one, which is all this spec looks at.
+ */
+const NOT_FOUND_PATHS = new Set([
+  `/api/v1/inventory/clearances/${RECORD_ID}`,
+  `/api/v1/integrations/historical-imports/${RECORD_ID}`,
+  `/api/v1/scheduling/history-import/${RECORD_ID}`,
+]);
+
 async function mockUncoveredPages(page: Page) {
   await page.route(
     (url) => url.pathname in EMPTY_BY_PATH,
     (route) => route.fulfill(json(EMPTY_BY_PATH[new URL(route.request().url()).pathname]))
+  );
+  await page.route(
+    (url) => NOT_FOUND_PATHS.has(url.pathname),
+    (route) => route.fulfill(json({ detail: 'Not found' }, 404))
   );
 }
 
@@ -163,20 +197,27 @@ async function expectAdminHeader(page: Page, path: string, title: string) {
       .filter((nav) => nav.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING)
       .map((nav) => nav.getAttribute('aria-label') ?? '');
   });
-  if (navsBeforeTitle.includes('Breadcrumb')) {
-    expect(navsBeforeTitle[0], `${path} trail comes first`).toBe('Breadcrumb');
-  }
-  if (!NARROW_COLUMN.has(path)) {
-    // The title starts at the layout's own gutter. A page that pads its own
-    // wrapper as well doubles the gutter and its header sits 32px further in
-    // than its neighbours'.
-    const gutterLeft = await page.locator('[data-page-layout="application"]').evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      return box.left + parseFloat(getComputedStyle(el).paddingLeft);
-    });
-    const titleLeft = (await h1.first().boundingBox())?.x ?? -1;
-    expect(Math.abs(titleLeft - gutterLeft), `${path} header inset`).toBeLessThanOrEqual(2);
-  }
+  // Every administration trail opens at "Administration", whatever the URL
+  // (owner rule, 2026-12-14), and it comes before anything else drawn above
+  // the title, such as a module's section strip.
+  expect(navsBeforeTitle[0], `${path} trail comes first`).toBe('Breadcrumb');
+  const trail = page.getByRole('navigation', { name: 'Breadcrumb' }).first();
+  await expect(trail.getByRole('listitem').nth(1), `${path} trail opens at Administration`).toHaveText(
+    'Administration'
+  );
+  // The title starts at the layout's own gutter, and the trail at its top: a
+  // page that pads or centres its own wrapper as well puts its header
+  // somewhere its neighbours' is not. No page is exempt (owner rule,
+  // 2026-12-14): a narrow column is left-aligned under the header.
+  const gutter = await page.locator('[data-page-layout="application"]').evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return { left: box.left + parseFloat(style.paddingLeft), top: box.top + parseFloat(style.paddingTop) };
+  });
+  const titleLeft = (await h1.first().boundingBox())?.x ?? -1;
+  expect(Math.abs(titleLeft - gutter.left), `${path} header inset`).toBeLessThanOrEqual(2);
+  const trailTop = (await trail.boundingBox())?.y ?? -1;
+  expect(Math.abs(trailTop - gutter.top), `${path} trail top`).toBeLessThanOrEqual(2);
   if (shotDir) {
     await page.screenshot({ path: `${shotDir}/${path.replace(/\//g, '_').replace(/^_/, '')}.png` });
   }

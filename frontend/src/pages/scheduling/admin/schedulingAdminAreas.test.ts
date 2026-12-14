@@ -168,6 +168,14 @@ describe('resolveSchedulingAdminLocation', () => {
     ).toEqual({ areaId: 'settings', destinationId: null });
   });
 
+  it('marks the list a record page was opened from', () => {
+    // The import review sits below the import list and is drawn inside the
+    // same header, so the strip has to say where it is.
+    const list = resolve('/scheduling/admin/history-import');
+    expect(list.destinationId).not.toBeNull();
+    expect(resolve('/scheduling/admin/history-import/8f14e45f-ceea-467a-9f6b-1a2b3c4d5e6f')).toEqual(list);
+  });
+
   it('falls back to Overview, with no page, for a path no destination names', () => {
     expect(resolve('/scheduling/admin/nowhere')).toEqual({ areaId: 'overview', destinationId: null });
   });

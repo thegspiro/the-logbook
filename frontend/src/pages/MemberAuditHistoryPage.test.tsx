@@ -11,7 +11,7 @@
 
 import { StrictMode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
@@ -76,7 +76,11 @@ describe('MemberAuditHistoryPage', () => {
     it('shows the name from the roles read and never reads the full profile', async () => {
       renderWithRouter(<MemberAuditHistoryPage />);
 
-      expect(await screen.findByText('Emeka Adeyemi')).toBeInTheDocument();
+      // Twice: under the title, and as the trail's link back to the member.
+      expect(await screen.findAllByText('Emeka Adeyemi')).toHaveLength(2);
+      expect(
+        within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Emeka Adeyemi' })
+      ).toHaveAttribute('href', '/members/admin/edit/user-1');
       expect(mockGetUserRoles).toHaveBeenCalledTimes(1);
       expect(mockGetUserRoles).toHaveBeenCalledWith('user-1');
       expect(mockGetUserWithRoles).not.toHaveBeenCalled();
@@ -86,7 +90,7 @@ describe('MemberAuditHistoryPage', () => {
       mockGetUserRoles.mockResolvedValue({ user_id: 'user-1', username: 'eadeyemi', roles: [] });
       renderWithRouter(<MemberAuditHistoryPage />);
 
-      expect(await screen.findByText('eadeyemi')).toBeInTheDocument();
+      expect(await screen.findAllByText('eadeyemi')).toHaveLength(2);
       expect(mockGetUserWithRoles).not.toHaveBeenCalled();
     });
   });

@@ -45,7 +45,8 @@ import {
   Users,
   UserCheck,
 } from 'lucide-react';
-import { Breadcrumbs, ConfirmDialog, SkeletonPage } from '../../../components/ux';
+import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
+import { ConfirmDialog, SkeletonPage } from '../../../components/ux';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import { SettingsLayout, type SettingsSection } from '../../../components/settings/SettingsLayout';
@@ -559,7 +560,7 @@ const EmailTemplatesPage: React.FC = () => {
     return (
       <div className="min-h-screen">
         <div data-page-main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-          <Breadcrumbs />
+          <AdminPageHeader title="Email Templates" className="mb-6" />
           <SkeletonPage rows={8} />
         </div>
       </div>

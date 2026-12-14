@@ -389,7 +389,7 @@ export const PipelineSettingsPage: React.FC = () => {
   const dialogRef4 = useDialog<HTMLDivElement>({ isOpen: showCreateModal, onClose: () => setShowCreateModal(false) });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <div className="max-w-5xl px-4 py-6 sm:px-6">
       {/* The trail's Prospective Members crumb is the way back; it replaced
           a back arrow beside the title. */}
       <AdminPageHeader

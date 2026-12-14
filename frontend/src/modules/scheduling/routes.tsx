@@ -175,7 +175,11 @@ export const getSchedulingRoutes = () => {
         element={
           <Suspense fallback={null}>
             <ProtectedRoute requiredModule="scheduling" moduleLabel="Scheduling" requiredPermission="scheduling.manage">
-              <ShiftHistoryImportReviewPage />
+              <SchedulingAdminLayout>
+                <Suspense fallback={null}>
+                  <ShiftHistoryImportReviewPage />
+                </Suspense>
+              </SchedulingAdminLayout>
             </ProtectedRoute>
           </Suspense>
         }

@@ -226,7 +226,7 @@ const PublicWebsiteNewsPage: React.FC = () => {
 
   if (loadError) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div className="max-w-4xl">
         {header}
         <p className="alert-warning rounded-md p-3 text-sm" role="alert">
           {loadError}
@@ -237,7 +237,7 @@ const PublicWebsiteNewsPage: React.FC = () => {
 
   if (!posts) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div className="max-w-4xl">
         {header}
         <div className="card space-y-3 p-4" aria-busy="true" aria-label="Loading the news posts">
           <SkeletonText className="w-48" />
@@ -248,7 +248,7 @@ const PublicWebsiteNewsPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="max-w-4xl">
       {header}
 
       <div className="space-y-4">

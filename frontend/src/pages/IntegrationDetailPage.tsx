@@ -13,8 +13,8 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { Activity, AlertTriangle, ArrowLeft, CheckCircle2, Clock, RefreshCw } from 'lucide-react';
+import { useParams } from 'react-router';
+import { AlertTriangle, CheckCircle2, Clock, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   integrationHealthService,
@@ -26,6 +26,7 @@ import { useTimezone } from '../hooks/useTimezone';
 import { formatDateTime, formatNumber } from '../utils/dateFormatting';
 import { getErrorMessage } from '../utils/errorHandling';
 import { EmptyState } from '../components/ux';
+import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 
 const HEALTH_LABEL: Record<IntegrationHealth, string> = {
   healthy: 'Healthy',
@@ -136,31 +137,12 @@ const IntegrationDetailPage: React.FC = () => {
   const retryLabel = integration?.supports_sync ? 'Retry sync' : 'Retry connection check';
 
   return (
-    <div className="mx-auto min-h-screen max-w-5xl p-4 sm:p-6">
-      <Link
-        to="/integrations"
-        className="text-theme-text-secondary hover:text-theme-text-primary mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        All integrations
-      </Link>
-
-      {error ? (
-        <div role="alert" className="alert-danger text-sm">
-          {error}
-        </div>
-      ) : loading && !integration ? (
-        <div className="card text-theme-text-muted p-12 text-center">Loading…</div>
-      ) : integration ? (
-        <>
-          <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h1 className="text-theme-text-primary flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-                <Activity className="h-7 w-7" aria-hidden="true" />
-                {integration.name}
-              </h1>
-              <p className="text-theme-text-secondary mt-1 text-sm">{integration.category}</p>
-            </div>
+    <div className="min-h-screen max-w-5xl p-4 sm:p-6">
+      <AdminPageHeader
+        title={integration?.name ?? 'Integration'}
+        description={integration?.category}
+        actions={
+          integration ? (
             <span
               className={`text-theme-text-primary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium ${HEALTH_BADGE[health]}`}
             >
@@ -173,8 +155,19 @@ const IntegrationDetailPage: React.FC = () => {
               )}
               {HEALTH_LABEL[health]}
             </span>
-          </div>
+          ) : null
+        }
+        className="mb-6"
+      />
 
+      {error ? (
+        <div role="alert" className="alert-danger text-sm">
+          {error}
+        </div>
+      ) : loading && !integration ? (
+        <div className="card text-theme-text-muted p-12 text-center">Loading…</div>
+      ) : integration ? (
+        <>
           <dl className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="card p-4">
               <dt className="text-theme-text-muted text-xs font-medium uppercase">Last sync</dt>

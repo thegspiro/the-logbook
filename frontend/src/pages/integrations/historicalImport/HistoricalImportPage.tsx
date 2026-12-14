@@ -9,9 +9,10 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, FileSpreadsheet, Trash2, Upload } from 'lucide-react';
+import { FileSpreadsheet, Trash2, Upload } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
+import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 import { EmptyState, FileDropzone, SkeletonPage } from '../../../components/ux';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -100,19 +101,12 @@ const HistoricalImportPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto min-h-screen max-w-5xl p-4 sm:p-6">
-      <Link
-        to="/integrations"
-        className="text-theme-text-secondary hover:text-theme-text-primary mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        All integrations
-      </Link>
-      <h1 className="text-theme-text-primary mb-1 text-2xl font-bold sm:text-3xl">Historical Data Import</h1>
-      <p className="text-theme-text-secondary mb-6 text-sm">
-        Bring in the hours members logged in your previous system — shifts, on-call time, training and administrative
-        work — from one export. Nothing is written until you review each kind and commit it.
-      </p>
+    <div className="min-h-screen max-w-5xl p-4 sm:p-6">
+      <AdminPageHeader
+        title="Historical Data Import"
+        description="Bring in the hours members logged in your previous system — shifts, on-call time, training and administrative work — from one export. Nothing is written until you review each kind and commit it."
+        className="mb-6"
+      />
 
       <div className="space-y-6">
         <section className="card p-4 sm:p-6" aria-labelledby="historical-upload-heading">

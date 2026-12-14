@@ -24,7 +24,7 @@ import { ADMINISTRATIVE_RANK_HINT, canonicalMemberStatus, effectiveMemberClass }
 import { blankToNull } from '../utils/formValues';
 import { formatMemberName } from '../utils/memberName';
 import { getErrorMessage } from '../utils/errorHandling';
-import { Breadcrumbs } from '../components/ux';
+import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 import { MemberClassificationFields } from '../components/members/MemberClassificationFields';
 import { useMembershipTierOptions } from '../hooks/useMembershipTierOptions';
 import { MemberClass, MemberStatus } from '../constants/enums';
@@ -32,6 +32,15 @@ import { FormField } from '../components/ux/FormField';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../utils/serverFieldErrors';
 import { isStepUpRequired } from '../utils/stepUp';
+
+/**
+ * Written out because the URL cannot supply it: `/members/admin/edit` is not a
+ * page, so a generated trail ends on a plain-text "Edit" crumb.
+ */
+const EDIT_MEMBER_TRAIL = [
+  { label: 'Members', path: '/members' },
+  { label: 'Members Administration', path: '/members/admin' },
+];
 
 interface FormData {
   first_name: string;
@@ -576,7 +585,7 @@ export const MemberAdminEditPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <div data-page-main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
             <div className="text-theme-text-muted" role="status" aria-live="polite">
               Loading member data...
@@ -590,15 +599,10 @@ export const MemberAdminEditPage: React.FC = () => {
   if (!user || !form) {
     return (
       <div className="min-h-screen">
-        <div data-page-main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+          <AdminPageHeader title="Edit Member" breadcrumbs={EDIT_MEMBER_TRAIL} className="mb-6" />
           <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4" role="alert" aria-live="assertive">
             <p className="text-sm text-red-800 dark:text-red-300">{error || 'Member not found.'}</p>
-            <Link
-              to="/members/admin"
-              className="mt-2 inline-block text-sm text-blue-800 underline hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
-            >
-              Back to Members Administration
-            </Link>
           </div>
         </div>
       </div>
@@ -653,25 +657,17 @@ export const MemberAdminEditPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div data-page-main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <Breadcrumbs />
-
-        {/* Header */}
-        <div className="mb-6">
-          <Link
-            to="/members/admin"
-            className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone mb-4 inline-flex items-center text-sm"
-          >
-            <svg className="mr-1 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            Back to Members Administration
-          </Link>
-          <h1 className="text-theme-text-primary text-2xl font-bold">Edit Member: {memberDisplayName}</h1>
-          <p className="text-theme-text-muted mt-1 text-sm">
-            @{user.username} &middot; Status: {user.status}
-          </p>
-        </div>
+      <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <AdminPageHeader
+          title={`Edit Member: ${memberDisplayName}`}
+          breadcrumbs={EDIT_MEMBER_TRAIL}
+          description={
+            <>
+              @{user.username} &middot; Status: {user.status}
+            </>
+          }
+          className="mb-6"
+        />
 
         {/* Success Message */}
         {successMessage && (

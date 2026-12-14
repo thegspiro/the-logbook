@@ -16,7 +16,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { AlertCircle, MailX } from 'lucide-react';
-import { Breadcrumbs, EmptyState, Pagination, SkeletonPage } from '../../../components/ux';
+import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
+import { EmptyState, Pagination, SkeletonPage } from '../../../components/ux';
 import { emailTemplatesService } from '../../../services/api';
 import type { MemberEmailKind, MemberEmailOptOutPage } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
@@ -67,27 +68,22 @@ const MemberEmailOptOutsPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-6">
-      <Breadcrumbs
-        items={[
-          { label: 'Communications' },
-          { label: 'Member Emails & Texts', path: '/communications/member-emails' },
-          { label: 'Opt-outs' },
-        ]}
+    <div className="max-w-5xl p-4 sm:p-6">
+      <AdminPageHeader
+        title="Member Email Opt-Outs"
+        description={
+          <>
+            Current members who have turned off optional emails. Members choose this in their own settings, and they
+            still get every notice in the bell. To make sure everyone receives an email, turn on{' '}
+            <strong>Require for every member</strong> for it on{' '}
+            <Link to="/communications/member-emails" className="text-theme-text-primary underline hover:no-underline">
+              Member Emails &amp; Texts
+            </Link>
+            .
+          </>
+        }
+        className="mb-6"
       />
-      <h1 className="text-theme-text-primary mb-2 flex items-center gap-2 text-2xl font-bold">
-        <MailX className="h-6 w-6 shrink-0" aria-hidden="true" />
-        Member Email Opt-Outs
-      </h1>
-      <p className="text-theme-text-secondary mb-6 text-sm">
-        Current members who have turned off optional emails. Members choose this in their own settings, and they still
-        get every notice in the bell. To make sure everyone receives an email, turn on{' '}
-        <strong>Require for every member</strong> for it on{' '}
-        <Link to="/communications/member-emails" className="text-theme-text-primary underline hover:no-underline">
-          Member Emails &amp; Texts
-        </Link>
-        .
-      </p>
 
       {error && (
         <div role="alert" className="alert-danger mb-4 flex items-center gap-2">

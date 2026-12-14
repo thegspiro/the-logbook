@@ -194,7 +194,7 @@ export function SettingsLayout<K extends string, S extends string = string>({
   // (Events Settings) it survived and set the content a second gutter in.
   return (
     <div
-      className={`mx-auto py-8 ${width === 'wide' ? 'max-w-[1600px]' : pageHeader || adminHeader ? 'max-w-7xl' : 'max-w-6xl'}`}
+      className={`mx-auto ${adminHeader ? 'pb-8' : 'py-8'} ${width === 'wide' ? 'max-w-[1600px]' : pageHeader || adminHeader ? 'max-w-7xl' : 'max-w-6xl'}`}
     >
       {pageHeader?.(controls)}
       {/* One content column at every settings screen, replacing the max-w-4xl /
