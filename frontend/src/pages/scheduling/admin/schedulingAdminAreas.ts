@@ -103,9 +103,11 @@ const SETTINGS_PREFIX = '/scheduling/admin/settings/';
  * does is missing here — the two must agree, or a page in the strip claims to
  * stay in the hub and then drops the header.
  *
- * The history-import review screen is left out on purpose: it is reached from
- * an import in the list, not from the strip, and keeps its own breadcrumb back
- * to it. So is the bare `/settings` path, which only redirects.
+ * The history-import review screen is listed too, though no strip entry opens
+ * it: it is reached from an import in the list, and is drawn inside the same
+ * header so the hub's pages all read alike (owner decision 2026-12-14). The
+ * strip marks Shift History Import while it is open. The bare `/settings` path
+ * is left out, because it only redirects.
  */
 export const SCHEDULING_ADMIN_SHELL_PATHS: ReadonlySet<string> = new Set([
   '/scheduling/admin',
@@ -114,6 +116,7 @@ export const SCHEDULING_ADMIN_SHELL_PATHS: ReadonlySet<string> = new Set([
   '/scheduling/admin/planning/patterns',
   '/scheduling/admin/closeout',
   '/scheduling/admin/history-import',
+  '/scheduling/admin/history-import/:importId',
   '/scheduling/admin/reports',
   '/scheduling/admin/platoons',
   '/scheduling/admin/positions',
@@ -245,6 +248,27 @@ export function resolveSchedulingAdminLocation(
   }
 
   if (best) return { areaId: best.areaId, destinationId: best.destinationId };
+
+  // A record page below a destination (`/scheduling/admin/history-import/:id`)
+  // belongs to that destination: the strip marks it, as it would the list the
+  // record was opened from. The longest prefix wins, so a nested destination
+  // is not claimed by its parent. Only pages inside the hub count: the hub's
+  // own address is a prefix of every one of them, and an unknown page is not
+  // the dashboard.
+  let parent: { areaId: SchedulingAdminAreaId; destinationId: string; length: number } | null = null;
+  for (const area of areas) {
+    for (const destination of area.destinations) {
+      const { bare } = splitPath(destination.path);
+      if (!bare.startsWith('/scheduling/admin/') || !pathname.startsWith(`${bare}/`)) continue;
+      if (!parent || bare.length > parent.length) {
+        parent = { areaId: area.id, destinationId: destination.id, length: bare.length };
+      }
+    }
+  }
+  if (parent && !pathname.startsWith(SETTINGS_PREFIX)) {
+    return { areaId: parent.areaId, destinationId: parent.destinationId };
+  }
+
   if (pathname.startsWith(SETTINGS_PREFIX) && areas.some((area) => area.id === 'settings')) {
     return { areaId: 'settings', destinationId: null };
   }

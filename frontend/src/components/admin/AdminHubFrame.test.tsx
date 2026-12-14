@@ -69,7 +69,11 @@ describe('AdminHubFrame', () => {
     renderFrame();
 
     expect(screen.getByRole('heading', { name: 'Training Administration' })).toBeInTheDocument();
-    expect(screen.getByText('Administration')).toBeInTheDocument();
+    // Twice by design: the eyebrow, and the trail's first crumb.
+    expect(screen.getByText('Administration', { selector: 'p' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: /breadcrumb/i })).getByText('Administration')
+    ).toBeInTheDocument();
 
     await screen.findByText('Compliance');
     expect(screen.getByText('87%')).toBeInTheDocument();

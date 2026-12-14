@@ -17,9 +17,10 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { ArrowLeft, CalendarClock, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { CalendarClock, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 import { DialogPanel } from '../../../components/ux/DialogPanel';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { FormField } from '../../../components/ux/FormField';
@@ -371,28 +372,19 @@ export const SavedReportsPage: React.FC = () => {
   return (
     <div className="min-h-screen">
       <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <Link
-          to="/reports"
-          className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 mb-4 inline-flex items-center gap-1 text-sm"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Reports
-        </Link>
-        <div className="page-header mb-6 gap-3 sm:items-start">
-          <div className="page-header-title">
-            <h1 className="text-theme-text-primary text-3xl font-bold">Saved Reports</h1>
-            <p className="text-theme-text-secondary mt-1">
-              Reports saved with their settings. A scheduled report is emailed as a summary with a link back here; the
-              full report opens with your own access applied.
-            </p>
-          </div>
-          {canManage && (
-            <button type="button" onClick={openCreate} className="btn-primary inline-flex items-center gap-2">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              New saved report
-            </button>
-          )}
-        </div>
+        <AdminPageHeader
+          title="Saved Reports"
+          description="Reports saved with their settings. A scheduled report is emailed as a summary with a link back here; the full report opens with your own access applied."
+          actions={
+            canManage ? (
+              <button type="button" onClick={openCreate} className="btn-primary inline-flex items-center gap-2">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New saved report
+              </button>
+            ) : null
+          }
+          className="mb-6"
+        />
 
         {savedReportsLoading && savedReports.length === 0 ? (
           <p className="text-theme-text-secondary text-sm">Loading saved reports…</p>

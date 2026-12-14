@@ -13,12 +13,12 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { ArrowLeft, ClipboardCheck, Loader2, RefreshCw } from 'lucide-react';
+import { useParams } from 'react-router';
+import { Loader2, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { inventoryService } from '../../../services/api';
 import { Modal } from '../../../components/Modal';
-import { Breadcrumbs } from '../../../components/ux';
+import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { RETURN_CONDITION_OPTIONS } from '../../../constants/enums';
@@ -33,6 +33,15 @@ import {
   type ClearanceResolveDisposition,
   type DepartureClearance,
 } from '../types/clearance';
+
+/**
+ * Written out because the URL cannot supply it: `/inventory/admin/clearances`
+ * is not a page, so a generated trail ends on a plain-text "Clearances" crumb.
+ */
+const CLEARANCE_TRAIL = [
+  { label: 'Inventory', path: '/inventory' },
+  { label: 'Inventory Administration', path: '/inventory/admin' },
+];
 
 const DISPOSITION_HINTS: Record<ClearanceResolveDisposition, string> = {
   returned: 'Handed back in usable condition. The return is recorded on the item.',
@@ -252,42 +261,25 @@ const DepartureClearancePage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto max-w-5xl py-6 sm:py-8">
-        <Breadcrumbs />
-        <Link
-          to="/inventory/admin"
-          className="text-theme-text-muted hover:text-theme-text-secondary touch:min-h-11 mb-6 flex items-center gap-1 text-sm"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to Admin
-        </Link>
-
-        <div className="page-header mb-6 gap-3 sm:items-center">
-          <div className="page-header-title flex items-center gap-3">
-            <div className="shrink-0 rounded-lg bg-blue-800 p-2">
-              <ClipboardCheck className="h-5 w-5 text-white" aria-hidden="true" />
-            </div>
-            <div>
-              <h1 className="text-theme-text-primary text-xl font-bold">
-                Departure clearance{clearance?.member_name ? ` — ${clearance.member_name}` : ''}
-              </h1>
-              {clearance && (
-                <p className="text-theme-text-muted text-sm">
-                  {CLEARANCE_STATUS_LABELS[clearance.status]} · opened {formatDate(clearance.initiated_at, tz)}
-                  {clearance.return_deadline ? ` · gear due ${formatDate(clearance.return_deadline, tz)}` : ''}
-                </p>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="btn-secondary btn-md shrink-0 self-start sm:self-auto"
-            aria-label="Refresh"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          </button>
-        </div>
+      <div className="max-w-5xl pb-6 sm:pb-8">
+        <AdminPageHeader
+          breadcrumbs={CLEARANCE_TRAIL}
+          title={`Departure clearance${clearance?.member_name ? ` — ${clearance.member_name}` : ''}`}
+          description={
+            clearance ? (
+              <>
+                {CLEARANCE_STATUS_LABELS[clearance.status]} · opened {formatDate(clearance.initiated_at, tz)}
+                {clearance.return_deadline ? ` · gear due ${formatDate(clearance.return_deadline, tz)}` : ''}
+              </>
+            ) : undefined
+          }
+          actions={
+            <button type="button" onClick={() => void load()} className="btn-secondary btn-md" aria-label="Refresh">
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            </button>
+          }
+          className="mb-6"
+        />
 
         {loadError && (
           <div className="alert-danger mb-4" role="alert">

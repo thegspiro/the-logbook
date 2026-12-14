@@ -91,7 +91,7 @@ export const MemberScanPage: React.FC = () => {
   }, [startScanner]);
 
   return (
-    <div className="mx-auto min-h-screen max-w-lg px-4 py-8">
+    <div className="min-h-screen max-w-lg px-4 py-8">
       <AdminPageHeader
         title="Scan Member ID"
         description="Point your camera at a member’s QR code or barcode to look them up."

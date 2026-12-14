@@ -19,6 +19,7 @@
 
 import React from 'react';
 import { Navigate, useNavigate } from 'react-router';
+import { AdminPageHeader } from '../../../../components/admin/AdminPageHeader';
 import { SettingsLayout } from '../../../../components/settings/SettingsLayout';
 import { useAuthStore } from '../../../../stores/authStore';
 import { useSettingsAutosave } from '../../../../hooks/useSettingsAutosave';
@@ -88,9 +89,9 @@ const MembersSettingsPage: React.FC<MembersSettingsPageProps> = ({ section }) =>
 
   if (!visibleSection) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-theme-text-primary text-lg font-semibold">Members Settings</h1>
-        <p className="text-theme-text-muted mt-2 text-sm">
+      <div className="mx-auto max-w-3xl px-4 py-6">
+        <AdminPageHeader title="Members Settings" />
+        <p className="text-theme-text-muted mt-6 text-sm">
           Your account cannot change any of these settings. Ask whoever administers your department&rsquo;s settings.
         </p>
         <button
@@ -144,9 +145,7 @@ const MembersSettingsPage: React.FC<MembersSettingsPageProps> = ({ section }) =>
       // The URL's trail leads back through Members Administration, which an
       // officer holding only settings.manage cannot open; they reached this
       // screen from Organization Settings, so their trail leads back there.
-      breadcrumbs={
-        canOpenHub ? undefined : [{ label: 'Organization Settings', path: '/settings' }, { label: 'Members Settings' }]
-      }
+      breadcrumbs={canOpenHub ? undefined : [{ label: 'Organization Settings', path: '/settings' }]}
     >
       {renderSection()}
     </SettingsLayout>

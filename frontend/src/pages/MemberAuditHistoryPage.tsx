@@ -13,14 +13,14 @@
  */
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router';
+import { useParams } from 'react-router';
 import { userService } from '../services/api';
 import { formatDateTime } from '../utils/dateFormatting';
 import { toDisplayString } from '../utils/displayValue';
 import { useTimezone } from '../hooks/useTimezone';
 import type { MemberAuditLogEntry } from '../types/user';
 import type { UserRoleResponse } from '../types/role';
-import { Breadcrumbs } from '../components/ux';
+import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 import { getLoadFailureMessage } from '../utils/errorHandling';
 
 type EventTypeFilter =
@@ -63,7 +63,6 @@ const SEVERITY_STYLES: Record<string, { dot: string; label: string }> = {
 
 export const MemberAuditHistoryPage: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
-  const navigate = useNavigate();
   const tz = useTimezone();
 
   const [user, setUser] = useState<UserRoleResponse | null>(null);
@@ -209,10 +208,18 @@ export const MemberAuditHistoryPage: React.FC = () => {
     return key.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
+  // A tertiary page: its parent is the member's edit screen, which no URL
+  // prefix of /members/admin/history/:id names, so the trail is written out.
+  const trail = [
+    { label: 'Members', path: '/members' },
+    { label: 'Members Administration', path: '/members/admin' },
+    { label: user ? user.full_name || user.username : 'Edit Member', path: `/members/admin/edit/${userId ?? ''}` },
+  ];
+
   if (loading) {
     return (
       <div className="min-h-screen">
-        <div data-page-main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
             <div className="text-theme-text-primary">Loading audit history...</div>
           </div>
@@ -224,16 +231,11 @@ export const MemberAuditHistoryPage: React.FC = () => {
   if (error && !user) {
     return (
       <div className="min-h-screen">
-        <div data-page-main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+          <AdminPageHeader title="Audit History" breadcrumbs={trail} className="mb-6" />
           <div className="rounded-lg border border-red-500/50 bg-red-500/10 p-4">
             <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
           </div>
-          <button
-            onClick={() => void navigate(`/members/admin/edit/${userId}`)}
-            className="text-theme-text-muted hover:text-theme-text-primary mt-4 flex items-center gap-1 text-sm"
-          >
-            &larr; Back to Member Edit
-          </button>
         </div>
       </div>
     );
@@ -241,25 +243,13 @@ export const MemberAuditHistoryPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div data-page-main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <Breadcrumbs />
-
-        {/* Header */}
-        <div className="mb-6">
-          <button
-            onClick={() => void navigate(`/members/admin/edit/${userId}`)}
-            className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone mb-4 flex items-center gap-1 text-sm"
-          >
-            &larr; Back to Edit Member
-          </button>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-theme-text-primary text-3xl font-bold">Audit History</h1>
-              {user && <p className="text-theme-text-muted mt-1">{user.full_name || user.username}</p>}
-            </div>
-          </div>
-        </div>
+      <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <AdminPageHeader
+          title="Audit History"
+          description={user ? user.full_name || user.username : undefined}
+          breadcrumbs={trail}
+          className="mb-6"
+        />
 
         {/* Filter Bar */}
         <div className="bg-theme-surface mb-6 rounded-lg p-4 shadow-sm backdrop-blur-xs">

@@ -170,7 +170,7 @@ export const HistorySettingsPage: React.FC = () => {
   const active = titles.filter((t) => !t.is_retired);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <AdminPageHeader title="Titles and Clearance" />
 
       <section aria-labelledby="clearance-heading" className="card space-y-3 p-4">

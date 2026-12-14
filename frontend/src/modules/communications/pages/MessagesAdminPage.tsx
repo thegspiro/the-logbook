@@ -216,7 +216,7 @@ const MessagesAdminPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-6">
+    <div className="max-w-5xl p-4 sm:p-6">
       <AdminPageHeader
         title="Department Messages"
         description="Post announcements to members and see who has acknowledged them."

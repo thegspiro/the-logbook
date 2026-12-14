@@ -2,6 +2,7 @@ import React, { useId } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Breadcrumbs } from '../ux/Breadcrumbs';
 import AdminPageHeader from '../admin/AdminPageHeader';
+import { ADMINISTRATION_CRUMB } from '../admin/administrationCrumb';
 import type { BreadcrumbItem } from '../ux/Breadcrumbs';
 import { ScrollCueRow } from '../ux/ScrollCueRow';
 import { BREADCRUMB_ROUTES, canLinkCrumb } from '../ux/breadcrumbRoutes';
@@ -218,9 +219,9 @@ export const SectionPageHeader: React.FC<SectionPageHeaderProps> = ({
             Drawn here, above the section strip, rather than by AdminPageHeader
             below it: every other admin page opens with its trail, and between
             the strip and the title it read as part of the module's own nav. */}
-        <Breadcrumbs omitCurrentPage />
+        <Breadcrumbs omitCurrentPage rootCrumb={ADMINISTRATION_CRUMB} />
         <SectionNav items={items} active={active} label={stripLabel} accent={accent} />
-        <AdminPageHeader title={title} description={subtitle} actions={actions} breadcrumbs={[]} className="mb-8" />
+        <AdminPageHeader title={title} description={subtitle} actions={actions} trailDrawnAbove className="mb-8" />
       </div>
     );
   }
