@@ -549,14 +549,17 @@ class TestDocumentDeletionDoesNotOrphanTheFile:
         assert deleted is True
         assert not stored.exists()
 
-    async def test_a_failed_removal_does_not_delete_the_metadata_row(
+    async def test_a_failed_removal_leaves_the_file_queued_for_the_sweep(
         self, db_session: AsyncSession, org_and_admin, tmp_path, monkeypatch
     ):
         """MP-08 pass 3 (Codex): the DB row was deleted and committed before
         os.remove was attempted; a caught OSError still returned True, so
-        the sensitive file survived on disk with no DB row left to retry
-        cleanup against. Now: the row must survive a failed removal so a
-        retry (or manual cleanup) has something to act on."""
+        the sensitive file survived on disk with nothing left recording it.
+
+        The row now goes first and the file after the commit, so a failed
+        COMMIT cannot leave a row naming a missing file. What records the
+        file a failed removal leaves is the pending_file_deletions row
+        committed with the delete, which the hourly sweep retries."""
         org_id, admin_id = org_and_admin
         svc = MembershipPipelineService(db_session)
         pipeline, _ = await _pipeline_with_steps(svc, org_id)
@@ -576,18 +579,22 @@ class TestDocumentDeletionDoesNotOrphanTheFile:
 
         monkeypatch.setattr(os_module, "remove", _boom)
 
-        with pytest.raises(ValueError, match="delete the document file"):
-            await svc.delete_prospect_document(doc.id, prospect.id, org_id)
+        assert await svc.delete_prospect_document(doc.id, prospect.id, org_id) is True
 
-        # The metadata row must still be there -- it is the only remaining
-        # record that the file needs cleaning up.
         from app.models.membership_pipeline import ProspectDocument
+        from app.models.pending_file_deletion import PendingFileDeletion
 
         result = await db_session.execute(
             select(ProspectDocument).where(ProspectDocument.id == doc.id)
         )
-        assert result.scalars().first() is not None
+        assert result.scalars().first() is None
         assert stored.exists()
+        queued = await db_session.execute(
+            select(PendingFileDeletion.id).where(
+                PendingFileDeletion.organization_id == org_id
+            )
+        )
+        assert len(queued.all()) == 1
 
     async def test_delete_of_an_already_missing_file_still_succeeds(
         self, db_session: AsyncSession, org_and_admin, tmp_path, monkeypatch

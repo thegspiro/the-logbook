@@ -43,6 +43,7 @@ from app.models.email_template import (
     ScheduledEmail,
     ScheduledEmailStatus,
 )
+from app.models.pending_file_deletion import PendingDeletionReason
 from app.models.user import Organization, User
 from app.schemas.base import as_utc
 from app.schemas.email_template import (
@@ -67,8 +68,7 @@ from app.schemas.email_template import (
     ScheduledEmailResponse,
     ScheduledEmailUpdate,
 )
-from app.services import email_footers, email_theme
-from app.services import file_storage_service as file_storage
+from app.services import email_footers, email_theme, pending_file_deletions
 from app.services.email_policy import (
     EMAIL_POLICIES,
     OPTIONAL_KINDS,
@@ -98,6 +98,9 @@ from app.services.file_storage_service import (
 from app.services.notification_channels import SMS_ALERT_DETAILS, SMS_CONDITIONS
 from app.services.officer_service import OfficerService
 from app.services.organization_service import OrganizationService
+from app.services.pending_file_deletions import (
+    enqueue as enqueue_pending_file_deletions,
+)
 from app.utils import email_attachments as email_attachment_paths
 from app.utils.member_names import format_display_name
 
@@ -1326,59 +1329,72 @@ async def delete_attachment(
             status_code=status.HTTP_404_NOT_FOUND, detail="Attachment not found"
         )
 
-    storage_path = attachment.storage_path
-    filename = attachment.filename
+    attachment_ref = attachment.id
 
-    # File first, row second, and a failed unlink is NOT swallowed.
+    # Row first, file after the commit, with a pending_file_deletions row
+    # committed alongside the row's delete.
     #
-    # The row is the only record that this file exists: nothing sweeps the
-    # email attachment directory. So committing the delete first and then
-    # discarding an unlink error turns a transient EACCES/EIO into a file that
-    # survives forever with nothing pointing at it — and these are member-facing
-    # attachments, so the bytes left behind can be exactly the sort of document
-    # this application is not supposed to keep after it reports it deleted.
-    # Raising here instead means the row still names the file and the admin can
-    # simply try again.
+    # The row used to be the only record that this file exists, so the file
+    # went first and a failed unlink refused the delete rather than leave a
+    # member-facing file nothing pointed at (Codex P2 on PR #2446). But a
+    # COMMIT that failed after the unlink (a connection or server lost
+    # mid-commit, or the process killed) left the row naming a missing file,
+    # and every send of the template broke until somebody deleted it again.
+    # The queued row is now the record. Both directions are safe:
+    #   * commit fails  -> nothing changed: row, file, and no queue entry.
+    #   * unlink fails  -> the delete has happened; the queued row stays and
+    #                      the hourly PendingFileDeletionSweep removes the file.
+    # A file another row still names is kept.
     #
-    # This order is recoverable in both directions, which is what makes it the
-    # right one:
-    #   * unlink fails    -> 500, nothing changed at all, a retry does the whole
-    #                        operation cleanly.
-    #   * commit fails    -> 500, file gone but the row survives; the retry's
-    #                        unlink raises FileNotFoundError, which is swallowed
-    #                        below, and the delete then succeeds. The window
-    #                        where a row points at a missing file is real but
-    #                        self-healing.
-    # (Codex P2 on PR #2446: an earlier draft of this handler had the two the
-    # other way round, on the reasoning that a stale row breaks the send path.
-    # It does — but only until the delete is retried, whereas the orphan the
-    # other order leaves is permanent and silent.)
-    # Only a path inside this organization's attachment storage is unlinked.
+    # Only a path inside this organization's attachment storage is queued.
     # Anything else is not this row's file to remove; the row still goes.
+    queued: list[str] = []
     confined = email_attachment_paths.resolve_email_attachment_path(
-        storage_path, current_user.organization_id
+        attachment.storage_path, current_user.organization_id
     )
     if confined is None:
         logger.warning(
             "Not removing email attachment {}: stored path is outside the "
             "organization's attachment storage",
-            attachment.id,
+            attachment_ref,
         )
     else:
-        # A file already missing is what a retry after a half-completed
-        # delete looks like, and counts as removed. Any other failure stops
-        # here, before the row goes (see above).
-        if not await file_storage.delete(confined):
-            raise HTTPException(
-                status_code=500,
-                detail="Could not remove the attachment file; nothing was "
-                "deleted. Please try again.",
-            )
+        queued = enqueue_pending_file_deletions(
+            db,
+            str(current_user.organization_id),
+            {confined: StorageArea.EMAIL_ATTACHMENTS},
+            PendingDeletionReason.EMAIL_ATTACHMENT_DELETED,
+        )
 
     await db.delete(attachment)
     await db.commit()
 
-    logger.info("Attachment deleted: {} from template {}", filename, template_id)
+    if queued:
+        # Never raises; what it cannot remove stays queued for the sweep, so
+        # the delete the commit made still answers 204.
+        removal = await pending_file_deletions.process(
+            db,
+            str(current_user.organization_id),
+            queued,
+            areas=(StorageArea.EMAIL_ATTACHMENTS,),
+        )
+        try:
+            await db.commit()
+        except Exception:
+            await db.rollback()
+            logger.exception(
+                "Could not record the file removal after deleting email "
+                "attachment {}",
+                attachment_ref,
+            )
+        else:
+            if removal.not_deleted:
+                logger.warning(
+                    "File of deleted email attachment {} left queued for the sweep",
+                    attachment_ref,
+                )
+
+    logger.info("Attachment {} deleted from template {}", attachment_ref, template_id)
 
 
 # ---------------------------------------------------------------------------

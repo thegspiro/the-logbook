@@ -5812,3 +5812,9 @@ secrets redacted for non-admins. See
   panel rule), MP2-21 (screening panel shows nothing), MP2-22 (which moves send
   stage emails), MP2-23 (closed or regressed state left behind). See
   membership-pipeline.md → Pass 6. Next: B10 messaging & communications.
+
+- **Follow-up (2026-12-14, PR #5243) — MAIL-21's ordering superseded.**
+  `delete_attachment` now deletes the row and queues its file on
+  `pending_file_deletions` in one commit, and removes the file after the
+  commit. A failed removal answers 204 and the hourly sweep finishes it. See
+  email-templates.md → MAIL-21's addendum.
