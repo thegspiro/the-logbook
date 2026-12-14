@@ -232,8 +232,19 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // Assignment id -> clearance, for members in seats that need medical
   // clearance. 'failed' is said aloud: no badge must not read as "everyone is
   // cleared" when the answer simply did not arrive.
-  const [seatClearance, setSeatClearance] = useState<Record<string, DutyClearance> | 'failed'>({});
-  const clearanceKey = assignments.map((a) => `${a.id}:${a.user_id}:${a.position}:${a.status}`).join('|');
+  //
+  // Clearance is graded on the shift's date, so the date is part of what an
+  // answer was for; an answer for another crew or date is shown as nothing
+  // until the new one arrives, never as the old badges.
+  const [clearanceLoad, setClearanceLoad] = useState<{
+    key: string;
+    seats: Record<string, DutyClearance> | 'failed';
+  } | null>(null);
+  const clearanceKey = [
+    shift.id,
+    shift.shift_date,
+    ...assignments.map((a) => `${a.id}:${a.user_id}:${a.position}:${a.status}`),
+  ].join('|');
   useEffect(() => {
     if (!canViewClearance || isCancelled) return undefined;
     let cancelled = false;
@@ -241,15 +252,19 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       .getShiftClearance(shift.id)
       .then((result) => {
         if (cancelled) return;
-        setSeatClearance(Object.fromEntries(result.seats.map((seat) => [seat.assignment_id, seat.state])));
+        setClearanceLoad({
+          key: clearanceKey,
+          seats: Object.fromEntries(result.seats.map((seat) => [seat.assignment_id, seat.state])),
+        });
       })
       .catch(() => {
-        if (!cancelled) setSeatClearance('failed');
+        if (!cancelled) setClearanceLoad({ key: clearanceKey, seats: 'failed' });
       });
     return () => {
       cancelled = true;
     };
   }, [canViewClearance, isCancelled, shift.id, clearanceKey]);
+  const seatClearance = clearanceLoad?.key === clearanceKey ? clearanceLoad.seats : {};
   const clearanceOf = (assignmentId: string): DutyClearance | undefined =>
     seatClearance === 'failed' ? undefined : seatClearance[assignmentId];
   const [showEquipmentChecks, setShowEquipmentChecks] = useState(false);

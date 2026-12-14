@@ -1665,6 +1665,41 @@ describe('ShiftDetailPanel — a seat that needs medical clearance', () => {
     expect(mockClearance).toHaveBeenCalledWith('shift-1');
   });
 
+  it('grades again when the shift moves to another date, showing no stale badge', async () => {
+    mockAssignments.mockResolvedValue(crew as never);
+    const mockGetShift = vi.mocked(schedulingService.getShift);
+    let moved = false;
+    mockGetShift.mockReset();
+    mockGetShift.mockImplementation((() =>
+      Promise.resolve(moved ? { ...futureShift, shift_date: '2100-03-01' } : null)) as never);
+    mockClearance.mockImplementation((() =>
+      moved
+        ? new Promise(() => undefined)
+        : Promise.resolve({
+            enforcement: 'warn',
+            seats: [{ assignment_id: 'a-2', user_id: 'user-3', position: 'firefighter', state: 'cleared' }],
+          })) as never);
+    try {
+      const user = userEvent.setup();
+      await assignPat(user);
+      expect(await screen.findByText('Medically cleared')).toBeInTheDocument();
+      const asked = mockClearance.mock.calls.length;
+
+      // The same crew comes back with the shift a year later; the answer on
+      // screen was for the old date.
+      moved = true;
+      await user.click(await screen.findByRole('button', { name: /Assign someone/ }));
+      await user.selectOptions(screen.getByRole('listbox', { name: 'Select a member' }), 'member-9');
+      await user.click(screen.getByRole('button', { name: 'Assign' }));
+
+      await waitFor(() => expect(mockClearance.mock.calls.length).toBeGreaterThan(asked));
+      expect(screen.queryByText('Medically cleared')).not.toBeInTheDocument();
+    } finally {
+      mockGetShift.mockReset();
+      mockGetShift.mockResolvedValue(null as never);
+    }
+  });
+
   it('never asks for, or shows, clearance to anyone else', async () => {
     grantedPermissions.current = ['scheduling.view', 'scheduling.manage'];
     mockAssignments.mockResolvedValue(crew as never);
