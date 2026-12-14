@@ -1,6 +1,240 @@
 # Security Review — Admin Hours
 
-**Prefix:** `AH` · **Iteration:** 21 · **Reviewed:** 2026-08-26/27 (pass 1), 2026-08-30 (pass 2), 2026-09-05 (pass 3), 2026-09-11 (pass 4), 2026-09-15 (pass 5), 2026-10-03 (pass 6), 2026-10-07 (pass 7), 2026-10-16 (pass 8), 2026-10-20 (pass 9), 2026-10-24 (pass 10), 2026-10-27 (pass 11), 2026-10-30 (pass 12), 2026-11-02 (pass 13), 2026-11-10 (pass 14), 2026-11-21 (pass 15), 2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-03 (pass 18), 2026-12-06 (pass 19) · **PR:** [#1903](https://github.com/thegspiro/the-logbook/pull/1903) (pass 1, merged), [#2065](https://github.com/thegspiro/the-logbook/pull/2065) (pass 2, merged), [#2247](https://github.com/thegspiro/the-logbook/pull/2247) (pass 3, merged), [#2481](https://github.com/thegspiro/the-logbook/pull/2481) (pass 4, merged), [#2585](https://github.com/thegspiro/the-logbook/pull/2585) (pass 5, merged), [#2874](https://github.com/thegspiro/the-logbook/pull/2874) (pass 6, merged), [#2978](https://github.com/thegspiro/the-logbook/pull/2978) (pass 7, merged), [#3336](https://github.com/thegspiro/the-logbook/pull/3336) (pass 8, merged), [#3451](https://github.com/thegspiro/the-logbook/pull/3451) (pass 9, merged), [#3632](https://github.com/thegspiro/the-logbook/pull/3632) (pass 10, merged), [#3764](https://github.com/thegspiro/the-logbook/pull/3764) (pass 11, merged), [#3846](https://github.com/thegspiro/the-logbook/pull/3846) (pass 12, merged), [#3955](https://github.com/thegspiro/the-logbook/pull/3955) (pass 13, merged), [#4224](https://github.com/thegspiro/the-logbook/pull/4224) (pass 14, merged), [#4500](https://github.com/thegspiro/the-logbook/pull/4500) (pass 15, merged), [#4696](https://github.com/thegspiro/the-logbook/pull/4696) (pass 16, merged), [#4787](https://github.com/thegspiro/the-logbook/pull/4787) (pass 17, merged), [#4899](https://github.com/thegspiro/the-logbook/pull/4899) (pass 18, merged), pass 19 (this PR)
+**Prefix:** `AH` · **Iteration:** 21 · **Reviewed:** 2026-08-26/27 (pass 1), 2026-08-30 (pass 2), 2026-09-05 (pass 3), 2026-09-11 (pass 4), 2026-09-15 (pass 5), 2026-10-03 (pass 6), 2026-10-07 (pass 7), 2026-10-16 (pass 8), 2026-10-20 (pass 9), 2026-10-24 (pass 10), 2026-10-27 (pass 11), 2026-10-30 (pass 12), 2026-11-02 (pass 13), 2026-11-10 (pass 14), 2026-11-21 (pass 15), 2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-03 (pass 18), 2026-12-06 (pass 19), 2026-12-14 (pass 20) · **PR:** [#1903](https://github.com/thegspiro/the-logbook/pull/1903) (pass 1, merged), [#2065](https://github.com/thegspiro/the-logbook/pull/2065) (pass 2, merged), [#2247](https://github.com/thegspiro/the-logbook/pull/2247) (pass 3, merged), [#2481](https://github.com/thegspiro/the-logbook/pull/2481) (pass 4, merged), [#2585](https://github.com/thegspiro/the-logbook/pull/2585) (pass 5, merged), [#2874](https://github.com/thegspiro/the-logbook/pull/2874) (pass 6, merged), [#2978](https://github.com/thegspiro/the-logbook/pull/2978) (pass 7, merged), [#3336](https://github.com/thegspiro/the-logbook/pull/3336) (pass 8, merged), [#3451](https://github.com/thegspiro/the-logbook/pull/3451) (pass 9, merged), [#3632](https://github.com/thegspiro/the-logbook/pull/3632) (pass 10, merged), [#3764](https://github.com/thegspiro/the-logbook/pull/3764) (pass 11, merged), [#3846](https://github.com/thegspiro/the-logbook/pull/3846) (pass 12, merged), [#3955](https://github.com/thegspiro/the-logbook/pull/3955) (pass 13, merged), [#4224](https://github.com/thegspiro/the-logbook/pull/4224) (pass 14, merged), [#4500](https://github.com/thegspiro/the-logbook/pull/4500) (pass 15, merged), [#4696](https://github.com/thegspiro/the-logbook/pull/4696) (pass 16, merged), [#4787](https://github.com/thegspiro/the-logbook/pull/4787) (pass 17, merged), [#4899](https://github.com/thegspiro/the-logbook/pull/4899) (pass 18, merged), [#4998](https://github.com/thegspiro/the-logbook/pull/4998) (pass 19, merged), pass 20 (this PR)
+
+## Pass 20 (2026-12-14) — 0 fixed, 0 new findings; real delta (two app-review passes' worth of backend fixes — date-offset filters, PATCH retirement, force-clock-out capping, rejection-reason trimming, zero-credit correction, bulk-approve dedup — plus a new cross-feature writer, physicals self-service) traced safe; AH2-2/AH2-3/AH2-4/AH2-27/AH2-28/AH2-29 re-verified still open by direct re-read, not citation
+
+**Step 0.** A fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` found zero `claude/security-review-*` head
+branches. PR #5233 (Feature 20, Compliance, pass 20) had already merged
+(`2cae9ed98`, confirmed via `git log --oneline origin/main`), and row 21
+(Admin hours) was confirmed the next `⬜` row by reading `PROGRESS.md`
+directly on `origin/main`. `validate_migrations.py --strict` confirmed a
+single head (`af7ce2cdcae0`, 904 revisions) before any review work started.
+
+**Baseline `98b6dca5c`** (PR #4998's merge, pass 19 — found by searching
+merged PRs for `"admin-hours" in:title`, confirmed an ancestor of
+`origin/main` via `git merge-base --is-ancestor`). 1,841 commits between
+baseline and head. `git diff --stat 98b6dca5c..origin/main` across this
+feature's declared scope files finds a real delta this time — unlike pass
+19's zero: `endpoints/admin_hours.py` (+12/-6 net), `admin_hours_service.py`
+(+67 L), `core/seed_admin_hours.py` (+22 L), and 27 frontend files under
+`modules/admin-hours` (1,582 insertions). `models/admin_hours.py`,
+`schemas/admin_hours.py` and `utils/admin_hours_settings.py` are
+byte-identical to pass 19. No new migration touches this feature's own
+tables.
+
+The backend delta is two already-merged PRs from the **App Review** rotation
+(a different rotation working the same module): #4970 (pass 8, 15 fixes,
+merged 2026-12-06 20:24, nine hours after this feature's own pass 19) and
+#5132 (pass 9, 5 fixes, merged 2026-12-11). Both were re-traced here against
+all seven `CHECKLIST.md` dimensions directly, not accepted on the strength of
+app-review's own sign-off — the two rotations work independently and a
+security pass does not inherit app-review's verdict without checking it:
+
+- **AH2-30/31/32/33/34 (app-review pass 8, commit `59dbdb6c4`)** — read in
+  full. `_parse_optional_date` (`endpoints/admin_hours.py:61-77`) now
+  converts an offset-bearing ISO date to UTC before using it as a filter
+  bound (the MySQL driver drops the offset when binding a naive wall-clock
+  value); a naive value is still read as UTC, matching how the column is
+  stored. `update_category`/`delete_category` both route through the new
+  `_assert_no_active_sessions` (`admin_hours_service.py:284-301`), so `PATCH
+is_active: false` is held to the same no-active-session rule `DELETE`
+  always was (AH2-31) — org-scoped, same as before. `admin_force_clock_out`
+  (`:618-688`) now applies the shared `_cap_over_limit` (`:101-130`) before
+  writing an uncapped duration, auditing the result with
+  `trigger="force_clock_out"` — the same cap the stale-session sweep and a
+  member's own clock-out already applied (Pitfall #29), closing the one path
+  that previously credited every hour since clock-in with no ceiling.
+  `approve_or_reject`'s reject branch (`:1259-1268`) now rejects a
+  whitespace-only reason and stores it trimmed. None of the five changes
+  widens who can act on whose data or removes an existing org/ownership
+  filter — each tightens an existing guard or fixes a correctness bug in a
+  reviewer's favor.
+- **AH2-47/AH2-36 (app-review pass 9, commit `411244d3f` et al.)** —
+  `bulk_approve` (`admin_hours_service.py:1388-1486`) now iterates
+  `sorted(set(entry_ids))` instead of `sorted(entry_ids)`, so a repeated id
+  in the request body is no longer counted twice toward `skipped_self` — read
+  directly against the still-present locking protocol (member rows locked
+  first, in sorted order, ahead of any entry row, per the existing
+  Pitfall #27 commentary) and confirmed the dedup introduces no new lock-order
+  risk, since the member-id lock step already deduplicates via `.distinct()`.
+  The clock-in log line (`:389`, not independently re-numbered here since
+  unchanged beyond the id swap) now logs the category id instead of its
+  officer-typed name (Pitfall #33).
+- **A new cross-feature writer into this feature's tables, traced safe:**
+  `services/screening_self_service.py` (Feature 09's own file,
+  `ScreeningSelfService.mark_done`, commit `5512024fc`) lets a member claim
+  the time spent on their own physical as a pending admin-hours entry. Read
+  in full: the category is resolved through `hours_category()`
+  (`screening_self_service.py:125-137`), which org-scopes via
+  `AdminHoursService(self.db).get_category(page.admin_hours_category_id,
+organization_id)` and additionally requires `category.is_active`; the
+  entry itself is created through the unmodified `create_manual_entry` with
+  `user_id=user_id` (the caller's own id, never client-suppliable — the
+  endpoint at `api/v1/endpoints/medical_screening.py:704-711` passes only
+  `str(current_user.id)`), so it inherits every existing manual-entry guard
+  (org-scoped category check, `clock_out_at <= now`, the 24-hour cap, the
+  locked-row overlap check) with no new code path around them. The
+  `screening_info_pages.admin_hours_category_id` FK itself (set by an
+  officer on the physicals settings page) is validated in-org via
+  `assert_in_org` before being stored
+  (`screening_info_page_service.py:96-104`, Pitfall #14c) and is `ON DELETE
+SET NULL` + `nullable=True` (migration `3aa46a733fcb`, Pitfall #2). This is
+  the same pattern Historical Data Import set at pass 14: a new writer into
+  `AdminHoursEntry` living in another feature's own file, reviewed here for
+  the admin-hours-specific guards it must inherit, and found to inherit them
+  all with no bypass.
+- **Two more commits touch `seed_admin_hours.py` and one
+  `admin_hours_service.py` function, both pure owner-decision product
+  changes with no tenancy or authorization content:** `a75e738d9` seeds a
+  `recruitment` → `Community Outreach` default event-hour mapping (owner
+  decision 2026-12-12, widening what counts as a staffable/creditable event
+  type — reviewed for whether it changes any auth/org-scoping path; it does
+  not, the mapping is seeded the same way every other default is and is
+  still per-organization), and its own follow-up `b08fcb0c6` fixes a
+  double-credit bug the first commit introduced (reseeding a department that
+  had already remapped `recruitment` elsewhere added a second,
+  100%-weighted default beside it); `seed_event_hour_mappings`
+  (`core/seed_admin_hours.py:175-210`) now checks for **any** mapping on the
+  event type before seeding a default, not only the default's own
+  (event_type, category) pair — read directly, confirmed idempotent and
+  org-scoped (`EventHourMapping.organization_id == organization_id`
+  unchanged). `4f5c17383` rounds the hours total to the quarter before
+  `meets_required_hours` grades it (owner decision 2026-12-12, a pass/fail
+  threshold change with no tenancy content) — `admin_hours_service.py:2587-
+2601` now calls the shared `meets_required_hours` helper instead of a
+  hand-rolled raw-figure comparison; re-read to confirm it introduces no new
+  unbounded or unscoped query, which it does not.
+- **The frontend delta (27 files, AH2-37 through AH2-50 from app-review
+  passes 7-9)** is load-failure handling, request-token races, pager
+  behavior, and UI polish — `PendingReviewTab.tsx`, `AdminHoursPage.tsx`,
+  `adminHoursStore.ts` and the rest read in full for anything that could
+  relax a guard the backend expects the UI to carry (e.g. a self-ownership
+  check moved client-side only). None does: the self-approval refusal, the
+  24-hour cap, and every org-scoping check remain enforced server-side
+  regardless of what the UI sends, confirmed by the same backend-side tests
+  passing unchanged.
+
+### Standing findings, re-verified against the current code rather than re-reported
+
+Re-read directly at their current locations (all shifted by small amounts as
+the file grew; none closed):
+
+- **AH2-2 (MEDIUM, owner decision) — still OPEN.** `_cap_over_limit`
+  (`admin_hours_service.py:101-130`) and `admin_force_clock_out` (`:618-688`)
+  still write `entry.status = PENDING` with a note appended to
+  `description`. `MEMBER_EDITABLE_STATUSES` (`:51-54`) is still `(PENDING,
+REJECTED)`, and `_get_own_open_entry`/`edit_own_entry` (`:1104-1148`+) still
+  accept any entry in that tuple with no check of _why_ it is PENDING.
+  `_apply_entry_edits` (`:1007-1075`, shared by the officer and member edit
+  paths — now also the path `edit_pending_entry` at `:950-1005` calls) still
+  re-validates the 24-hour cap, future-dating and overlap, but never
+  re-applies the category's own `max_hours_per_session` cap, and a member can
+  still stretch an auto-closed or force-closed entry up to 24 hours via their
+  own `PATCH /entries/my/{entry_id}` and clear the note that flagged it as
+  machine-/admin-timed. Unaffected by this pass's traced delta (AH2-32's
+  force-clock-out cap fix changes what happens at clock-out time, not what a
+  member can later do to the resulting PENDING row).
+- **AH2-3 (MEDIUM, owner decision) — still OPEN.**
+  `_determine_post_clockout_status` (`admin_hours_service.py:1816-1830`) still
+  returns `APPROVED` unconditionally whenever `not category.require_approval`,
+  with no floor on duration.
+- **AH2-4 (LOW, owner decision) — the UI half still OPEN; the "silently"
+  half stays closed (AH21-5, pass 19).** `PendingReviewTab.tsx` still renders
+  an enabled, unguarded Approve button (`:494-504`) and an unfiltered Select
+  All (now backed by the `selectedIds` derived list, `:259-266`) over every
+  pending entry including the officer's own — re-read directly against the
+  current (post app-review-pass-9) component, no self-ownership check
+  present on either control.
+- **AH2-27 (LOW-MED, owner decision) — still OPEN.**
+  `historical_import_engine.py`'s row router (`:383-409`, current lines)
+  still accepts any finite, non-negative hours cell with no upper bound.
+  Unchanged by this pass's delta (no commit in range touches this file).
+- **AH2-28 (LOW, owner decision) — still OPEN.** `EventHourMappingCreate`/
+  `Update` (`schemas/admin_hours.py:321-358`, file byte-identical to pass 19)
+  still declare `event_type: Optional[str] = None` and
+  `custom_category: Optional[str] = None` with no `max_length` and no
+  restriction to `EventType`'s own values.
+- **AH2-29 (LOW, owner decision) — still OPEN.** Every free-text field across
+  the category, entry and mapping schemas (`description`, `rejection_reason`,
+  `category_description`, `custom_category`) is still declared with no
+  `max_length`; only `AdminHoursCategoryCreate.name` carries one
+  (`max_length=200`). `schemas/admin_hours.py` is unchanged since pass 19.
+- All findings from passes 1-19 remain closed; nothing in this pass's delta
+  touches AH-1 through AH-14, AH-19, AH21-1 through AH21-5, or AH2-5 through
+  AH2-26.
+
+Both `docs/KNOWN_LIMITATIONS.md` sections ("Admin Hours — Decisions From App
+Review B15 Pass 6" and "… Pass 7") were re-read in full against the current
+code and both still describe it accurately, AH2-4's "half fixed" note
+included — no edit needed.
+
+### Route inventory, re-enumerated by AST (not trusted from pass 19's count)
+
+A Python `ast` walk over every `@router.*` decorator in `admin_hours.py`
+finds **30 routes**, matching pass 19 exactly — 0 added, 0 removed. Depends
+extracted the same way, per route: **17** carry
+`Depends(require_permission("admin_hours.manage"))`; **13** carry
+`Depends(get_current_user)` alone; 17 + 13 = 30. The 13 self-scoped routes
+match `tests/permissionless_route_baseline.txt`'s own 13 entries for this
+file exactly (`clock_in`, `clock_out`, `clock_out_by_category`,
+`create_manual_entry`, `edit_my_entry`, `get_active_session`, `get_qr_data`,
+`get_summary`, `get_user_hours_compliance`, `list_categories`,
+`list_event_hour_mappings`, `list_my_entries`, `withdraw_my_entry`). Both
+self-scoped routes that narrow a non-privileged caller to their own id
+(`get_summary` at `:1016-1049`, `get_user_hours_compliance`) still route
+that narrowing through `user_has_permission()` rather than a hand-rolled
+scan, unchanged since pass 19.
+
+### Two previously-unclaimed cross-feature modules (passes 15/16) — re-confirmed resolved, not this feature's own findings
+
+**Apparatus Events** (flagged unclaimed at pass 15) and **Community Risk
+Reduction** (flagged unclaimed at pass 16) were both checked against the
+current `PROGRESS.md`: Apparatus Events was absorbed into row 13's declared
+scope at pass 24 ("now resolved. No further action needed."), and CRR was
+folded into row 29's declared scope at pass 17, with its remaining backing
+service files absorbed by SEC-00. Neither is carried forward as an admin-hours
+finding in this pass — they were never this feature's own code, only a
+slice of another feature's writes into `AdminHoursEntry`/`AdminHoursCategory`
+that this feature's own passes traced for org-scoping and FK validation at
+the time.
+
+### No new unclaimed cross-feature module found this pass
+
+The one new writer into this feature's tables (`ScreeningSelfService`,
+above) lives inside Feature 09's already-declared file
+(`screening_self_service.py` is new, but Feature 09's "Medical screening"
+row already covers `services/screening_*` by its existing pattern of
+absorbing new files in that directory) — not an orphaned module needing a
+`KNOWN_LIMITATIONS.md` entry the way Apparatus Events and CRR were.
+
+### Completion gate (pass 20)
+
+| Check                                                             | Result                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI-pinned 7.4.1, via `python3 -m`) | ✅ 0 violations                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `black --check app/ tests/ alembic/` (CI-pinned 26.10.1)          | ✅ 3929 files unchanged                                                                                                                                                                                                                                                                                                                                                                                              |
+| `isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2)       | ✅ clean                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `python3 scripts/validate_migrations.py --strict`                 | ✅ single head `af7ce2cdcae0`, 904 revisions (no migration needed — no schema change owned by this feature)                                                                                                                                                                                                                                                                                                          |
+| `python3 scripts/generate_schema_docs.py --check`                 | ✅ up to date                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `python3 scripts/check_route_permissions.py --strict` (repo root) | ✅ 355 routes, 0 errors/warnings                                                                                                                                                                                                                                                                                                                                                                                     |
+| `DB_NAME=intranet_test pytest tests/ -q -k "admin_hours"`         | ✅ 216 passed, 1 pre-existing environment-only skip (`py_vapid`) — first run hit a stale local test DB missing several recent migrations' columns (`event_requests.status_link_sent_at`, `.submission_key`, both unrelated to this feature); resolved per `conftest.py`'s own documented fix (`DROP DATABASE intranet_test`, letting the fixture's `create_all` rebuild it), not by hand-patching individual columns |
+| `cd frontend && npm ci`                                           | ✅ clean install, lockfile untouched (worktree had no `frontend/node_modules/`)                                                                                                                                                                                                                                                                                                                                      |
+| `cd frontend && npm run typecheck`                                | ✅ 0 errors                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `cd frontend && npm run lint`                                     | ✅ 0 errors/warnings (`--max-warnings 10`)                                                                                                                                                                                                                                                                                                                                                                           |
+| `npx vitest run src/modules/admin-hours`                          | ✅ 191 passed (25 files) — up from pass 19's 145 (19 files), matching app-review passes 7-9's added test files                                                                                                                                                                                                                                                                                                       |
+
+No admin-hours backend route, schema, or permission changed this pass — real
+work happened in passes 8/9 of the app-review rotation and was independently
+re-traced here against all seven checklist dimensions rather than accepted on
+citation. This pass's own contribution is that trace, the route
+re-enumeration, the standing-findings re-verification, and the completion
+gate.
+
+Next: Feature 22 (Grants & fundraising).
+
+---
 
 ## Pass 19 (2026-12-06) — watchdog pickup; 1 fixed (AH21-5, LOW, bulk-approve's self-skip count silently discarded at the wire); AH2-2/AH2-3/AH2-4/AH2-27/AH2-28/AH2-29 re-verified still open by direct re-read, not citation
 
