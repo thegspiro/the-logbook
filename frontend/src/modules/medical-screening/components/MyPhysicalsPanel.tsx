@@ -79,6 +79,7 @@ export const MyPhysicalsPanel: React.FC = () => {
   const [booking, setBooking] = useState<MyScreeningItem | null>(null);
   const [marking, setMarking] = useState<MyScreeningItem | null>(null);
   const [records, setRecords] = useState<ScreeningRecord[]>([]);
+  const [recordsStale, setRecordsStale] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -87,6 +88,7 @@ export const MyPhysicalsPanel: React.FC = () => {
       const next = await medicalScreeningService.getMyScreenings();
       setMine(next);
       setRecords(next.member_view === MemberView.FULL ? await medicalScreeningService.getMyRecords() : []);
+      setRecordsStale(false);
     } catch (err: unknown) {
       setError(getLoadFailureMessage(err, 'your physicals'));
     } finally {
@@ -103,8 +105,11 @@ export const MyPhysicalsPanel: React.FC = () => {
     if (next.member_view !== MemberView.FULL) return;
     try {
       setRecords(await medicalScreeningService.getMyRecords());
+      setRecordsStale(false);
     } catch {
-      // The list keeps what it showed; the standing above is already current.
+      // The standing above is already current; the list below it is not, so
+      // the member is told rather than left reading the old history.
+      setRecordsStale(true);
     }
   };
 
@@ -203,6 +208,20 @@ export const MyPhysicalsPanel: React.FC = () => {
             })}
           </ul>
         </>
+      )}
+
+      {recordsStale && (
+        <div className="alert-warning mt-6 flex flex-wrap items-center justify-between gap-3" role="alert">
+          <span>Your change was saved, but we could not refresh your records. The list below may be out of date.</span>
+          <button
+            type="button"
+            onClick={() => void refreshRecords(mine)}
+            className="btn-secondary text-sm"
+            aria-label="Refresh your records"
+          >
+            Try again
+          </button>
+        </div>
       )}
 
       {records.length > 0 && (

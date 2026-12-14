@@ -5,18 +5,20 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { MyScreeningItem, MyScreenings, ScreeningRecord } from '../types';
 import { useAuthStore } from '../../../stores/authStore';
 
 const getMyScreenings = vi.fn();
 const getMyRecords = vi.fn();
+const setMyAppointment = vi.fn();
 
 vi.mock('../services/api', () => ({
   medicalScreeningService: {
     getMyScreenings: (...a: unknown[]) => getMyScreenings(...a) as unknown,
     getMyRecords: (...a: unknown[]) => getMyRecords(...a) as unknown,
-    setMyAppointment: vi.fn(),
+    setMyAppointment: (...a: unknown[]) => setMyAppointment(...a) as unknown,
     completeMyScreening: vi.fn(),
   },
 }));
@@ -64,6 +66,7 @@ describe('MyPhysicalsPanel — what the department shows', () => {
   beforeEach(() => {
     getMyScreenings.mockReset();
     getMyRecords.mockReset();
+    setMyAppointment.mockReset();
     getMyRecords.mockResolvedValue([RECORD]);
     useAuthStore.setState({
       user: {
@@ -133,5 +136,24 @@ describe('MyPhysicalsPanel — what the department shows', () => {
     expect(screen.getByText('Fit for full duty')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Set date/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Add your appointment here/)).not.toBeInTheDocument();
+  });
+
+  it('says so, and offers a retry, when the records cannot be refreshed after a booking', async () => {
+    const user = userEvent.setup();
+    getMyScreenings.mockResolvedValue(mine({ member_view: 'full' }));
+    setMyAppointment.mockResolvedValue(mine({ member_view: 'full' }));
+    render(<MyPhysicalsPanel />);
+    await screen.findByText('Your records');
+
+    getMyRecords.mockRejectedValueOnce(new Error('Network Error'));
+    await user.click(screen.getByRole('button', { name: 'Set date for Annual Physical' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/^Date/), '2030-01-15');
+    await user.click(within(dialog).getByRole('button', { name: 'Save appointment' }));
+
+    expect(await screen.findByText(/could not refresh your records/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Refresh your records' }));
+    await vi.waitFor(() => expect(screen.queryByText(/could not refresh your records/i)).not.toBeInTheDocument());
+    expect(getMyRecords).toHaveBeenCalledTimes(3);
   });
 });
