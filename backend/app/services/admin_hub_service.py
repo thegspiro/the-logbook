@@ -38,12 +38,12 @@ from app.models.event import (
 )
 from app.models.event_request import EventRequest, EventRequestStatus
 from app.models.inventory import (
+    MEDICAL_ITEM_TYPES,
     EquipmentRequest,
     InventoryItem,
     ItemStatus,
     NFPAItemCompliance,
     RequestStatus,
-    TrackingType,
 )
 from app.models.medical_screening import ScreeningRecord, ScreeningStatus
 from app.models.membership_pipeline import ProspectiveMember, ProspectStatus
@@ -1027,14 +1027,21 @@ def _in_service_criteria():
     return (InventoryItem.status != ItemStatus.RETIRED,)
 
 
-def _below_par_criteria(ctx: MetricContext):
-    return (
-        InventoryItem.organization_id == ctx.organization_id,
-        InventoryItem.tracking_type == TrackingType.POOL,
-        InventoryItem.reorder_point.isnot(None),
-        InventoryItem.quantity <= InventoryItem.reorder_point,
-        *_in_service_criteria(),
+async def _below_par_on_hand(ctx: MetricContext) -> list[int]:
+    """The ready on-hand count of each gear item at or under its reorder point.
+
+    The inventory list's "Low stock" filter and the reorder alert read this
+    same scan (``InventoryService.get_low_stock_items_for_alerts``), so the
+    hub's count is the list its "Build order" link opens (CLAUDE.md pitfall
+    #29). It used to compare ``quantity`` alone, which adding a stock lot
+    never changes: an item stocked through lots that had all expired read
+    as fine here and as empty on the list. Medical supplies are left out,
+    as the inventory list leaves them out; they have their own screens.
+    """
+    rows = await InventoryService(ctx.db).get_low_stock_items_for_alerts(
+        ctx.organization_id, exclude_item_types=MEDICAL_ITEM_TYPES
     )
+    return [on_hand for _item, on_hand, _from_lots in rows]
 
 
 async def _inventory_items_tracked(ctx: MetricContext) -> tuple[str, str]:
@@ -1074,10 +1081,8 @@ async def _inventory_out_for_repair(ctx: MetricContext) -> tuple[str, str]:
 
 
 async def _inventory_below_par(ctx: MetricContext) -> tuple[str, str]:
-    count = await _scalar(
-        ctx.db, select(func.count(InventoryItem.id)).where(*_below_par_criteria(ctx))
-    )
-    return _fmt_int(count), "pool items at or under par"
+    count = len(await _below_par_on_hand(ctx))
+    return _fmt_int(count), "items at or under par"
 
 
 async def _inventory_open_requests(ctx: MetricContext) -> tuple[str, str]:
@@ -1151,16 +1156,10 @@ async def _inventory_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
             )
         )
 
-    below_par = await _scalar(
-        ctx.db, select(func.count(InventoryItem.id)).where(*_below_par_criteria(ctx))
-    )
+    below_par_on_hand = await _below_par_on_hand(ctx)
+    below_par = len(below_par_on_hand)
     if below_par:
-        out_of_stock = await _scalar(
-            ctx.db,
-            select(func.count(InventoryItem.id)).where(
-                *_below_par_criteria(ctx), InventoryItem.quantity <= 0
-            ),
-        )
+        out_of_stock = sum(1 for on_hand in below_par_on_hand if on_hand <= 0)
         items.append(
             AdminAttentionItem(
                 key="below_par",
@@ -2343,7 +2342,7 @@ MODULE_REGISTRY: dict[str, ModuleSpec] = {
             MetricSpec(
                 key="below_par_items",
                 label="Below par",
-                description="Pool items at or under their reorder point",
+                description="Items at or under their reorder point",
                 resolve=_inventory_below_par,
             ),
             MetricSpec(

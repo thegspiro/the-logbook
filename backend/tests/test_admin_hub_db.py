@@ -1536,11 +1536,80 @@ class TestOtherQueuesFindTheirRows:
                 quantity=0,
                 reorder_point=6,
                 status=ItemStatus.RETIRED,
+                # Retiring sets both (InventoryService.retire_item).
+                active=False,
             )
         )
         await db_session.flush()
 
         assert "below_par" not in await _queue(db_session, org, member, "inventory")
+
+    # The hub counts what the inventory list's "Low stock" filter lists: stock
+    # held in lots is read from the in-date lots, never from `quantity`, which
+    # adding a lot does not change (CLAUDE.md pitfall #29).
+    async def test_inventory_reads_lot_stock_as_the_low_stock_list_does(
+        self, db_session
+    ):
+        from app.models.inventory import (
+            InventoryItem,
+            InventoryLot,
+            ItemStatus,
+            TrackingType,
+        )
+        from app.services.inventory_service import InventoryService
+
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        expired_only = InventoryItem(
+            id=str(uuid.uuid4()),
+            organization_id=org.id,
+            name="Burn dressings",
+            tracking_type=TrackingType.POOL,
+            quantity=50,
+            reorder_point=10,
+            status=ItemStatus.AVAILABLE,
+        )
+        well_stocked = InventoryItem(
+            id=str(uuid.uuid4()),
+            organization_id=org.id,
+            name="Hand warmers",
+            tracking_type=TrackingType.POOL,
+            quantity=40,
+            reorder_point=10,
+            status=ItemStatus.AVAILABLE,
+        )
+        db_session.add_all([expired_only, well_stocked])
+        await db_session.flush()
+        db_session.add_all(
+            [
+                InventoryLot(
+                    id=str(uuid.uuid4()),
+                    organization_id=org.id,
+                    inventory_item_id=expired_only.id,
+                    lot_number="A1",
+                    expiration_date=TODAY - timedelta(days=30),
+                    quantity=50,
+                ),
+                InventoryLot(
+                    id=str(uuid.uuid4()),
+                    organization_id=org.id,
+                    inventory_item_id=well_stocked.id,
+                    lot_number="B1",
+                    expiration_date=TODAY + timedelta(days=300),
+                    quantity=40,
+                ),
+            ]
+        )
+        await db_session.flush()
+
+        listed = await InventoryService(db_session).get_low_stock_items_for_alerts(
+            org.id
+        )
+        assert [item.id for item, _, _ in listed] == [expired_only.id]
+
+        item = (await _queue(db_session, org, member, "inventory"))["below_par"]
+        assert item.count == 1
+        assert item.detail == "1 out of stock entirely"
 
     # An item with no reorder point has no par to be under. Comparing against
     # NULL would either count everything or nothing, and both are wrong.
