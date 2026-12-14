@@ -2169,8 +2169,12 @@ class ElectionService:
                 ),
             )
 
+        # A secretary override admits the member to every position and item,
+        # past their voter types and attendance rules, as the roster, the
+        # preview and the emailed ballot already treat it
+        # (annotate_ballot_items_for_user, _eligible_plain_positions).
         # Check position-specific eligibility (if checking for a specific position)
-        if position and election.position_eligibility:
+        if position and election.position_eligibility and not _has_override:
             position_rules = election.position_eligibility.get(position)
             if position_rules:
                 voter_types = position_rules.get("voter_types", ["all"])
@@ -2190,7 +2194,7 @@ class ElectionService:
                     )
 
         # Check ballot item eligibility (member class + attendance)
-        if position and election.ballot_items:
+        if position and election.ballot_items and not _has_override:
             matching_items = _items_for_position(election, position)
             for item in matching_items:
                 # Check member class / role eligibility
