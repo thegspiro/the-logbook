@@ -201,7 +201,7 @@ documented with it.
 | `year` / `make` / `model`                          | mixed           | Vehicle identity                                                |
 | `fuel_type`                                        | `FuelType`      | Enum-typed on the schema too, so a bad value is a 422 not a 500 |
 | `required_evoc_level_id`                           | `String(36)`    | FK to `evoc_levels` — NULL means anyone may drive it            |
-| `registration_expiration`                          | `Date`          | Fed into the 30-day expiry counts on the fleet summary          |
+| `registration_expiration`                          | `Date`          | Fed into the 60-day expiry counts on the fleet summary          |
 | `inspection_expiration`                            | `Date`          | ditto                                                           |
 | `insurance_expiration`                             | `Date`          | ditto                                                           |
 | `is_archived`                                      | `Boolean`       | Previously-owned apparatus; excluded from the active fleet      |
@@ -447,8 +447,9 @@ hides itself when it is off.
 ### Dates are the department's, not the server's
 
 Every calendar-day decision in this module — the disposal date, the overdue
-comparison, maintenance completion dates, the 30-day registration / inspection /
-insurance expiry windows, the 12-month service-report cutoff and the EVOC
+comparison, maintenance completion dates, the 60-day registration / inspection /
+insurance expiry windows (30 days before 2026-12-13; the list's **Expirations**
+column uses the same window), the 12-month service-report cutoff and the EVOC
 `as_of` date — resolves through `resolve_org_today(db, organization_id)`, so a
 department's day ends on its own clock. Timestamps (`status_changed_at`,
 `archived_at`, …) remain UTC `datetime.now(timezone.utc)`. Do not reintroduce a

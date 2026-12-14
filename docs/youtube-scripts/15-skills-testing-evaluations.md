@@ -431,8 +431,23 @@ before validation: their lists and result page keep reading "Awaiting
 validation" (security review SKT17-1 closed the last place it showed as Voided).
 The earlier narration said the candidate sees the reason; re-record this line.]**
 
+**[PRODUCTION NOTE — 2026-12-14. The Void dialog now agrees with the narration
+(#5151, 2026-12-13): on a pending submission it says "It was never accepted, so
+it stops here and counts toward nothing" and, under the reason box, that the
+candidate is not shown the reason. Footage of the dialog reading "The member can
+see this reason." on a pending submission is out of date; re-film it.]**
+
 **[SCREEN: Attempt to validate a test where the officer is the candidate.
 Refusal appears.]**
+
+**[PRODUCTION NOTE — 2026-12-14. This shot can no longer be filmed as written
+(#5151, 2026-12-13). On the officer's own result, Officer actions has no
+Accept, Send back or Void, and says "This is your own result. Another training
+officer has to accept, send back or void it: nobody decides their own
+evaluation." In Skills Test Records the row reads "Another officer decides this
+one", with no validate or void icon and no bulk checkbox. Film that instead;
+the narration ("The system refuses it") still holds — say "won't let you" if
+re-recording.]**
 
 > "One more. Say you were the one being evaluated, and a peer ran the sheet on
 > you. You **cannot** validate that. The system refuses it."
@@ -1090,6 +1105,12 @@ Validate]**
 
 **[SCREEN: A training officer as the candidate on a peer-run test, clicking
 Validate — the refusal appears]**
+
+**[PRODUCTION NOTE — 2026-12-14. Since 2026-12-13 there is no Validate to
+click on your own result: film the officer panel's "This is your own result.
+Another training officer has to accept, send back or void it" line, or the
+queue row reading "Another officer decides this one". See the Chapter 3.5
+note.]**
 
 > "You're a training officer. Somebody evaluated **you**. Can you validate it?
 > No."

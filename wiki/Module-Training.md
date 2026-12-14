@@ -789,7 +789,9 @@ Members may read their own enrollment; officers need `training.view_all` or
 When a member **RSVPs to** or **self-checks-into** a training session that
 belongs to a phase **ahead** of their current phase, they get a **soft warning**
 and can **proceed anyway** — the check-in retries with the override flag after
-confirmation. Officers checking members in are **not** warned; the gate is a
+confirmation. The quick **Going** on the events list asks the same question
+(**RSVP anyway?**) since 2026-12-13; before, it reported a failed RSVP. An RSVP
+queued offline after the member agreed keeps the override when it is sent. Officers checking members in are **not** warned; the gate is a
 nudge for self-service actions, not a hard block.
 
 ### Recert cycle

@@ -184,7 +184,7 @@ POST   /elections/{id}/attendees                    # Check in an attendee (mana
 DELETE /elections/{id}/attendees/{user_id}          # Remove a check-in (manage)
 POST   /elections/{id}/import-meeting-attendees     # Import check-ins from the linked meeting or event (manage)
 GET    /elections/{id}/voter-overrides              # List voter overrides (manage)
-POST   /elections/{id}/voter-overrides              # Grant a voter override (manage)
+POST   /elections/{id}/voter-overrides              # Grant a voter override (manage; reason 10-500 chars)
 POST   /elections/{id}/voter-overrides/bulk         # Grant overrides in bulk (manage)
 DELETE /elections/{id}/voter-overrides/{user_id}    # Remove an override (manage)
 GET    /elections/{id}/proxy-authorizations         # List proxy authorizations (manage)

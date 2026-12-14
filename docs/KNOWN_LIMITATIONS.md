@@ -14121,6 +14121,20 @@ give up the reason.
 
 ORU2-34 to ORU2-36 (pass 7) and ORU2-5 to ORU2-10 (pass 6) are unchanged.
 
+### Roles — a rank's mirror position does not set the rank's access (2026-12-14)
+
+Raised by #5151. Positions such as Captain that mirror a rank are stored and
+editable on Role Management, but a member's rank access comes from the
+built-in list for the rank (`get_rank_default_permissions`), not from that
+stored position. #5151 corrected only the wording: the mirror note used to say
+"edit its permissions here", and now says editing it does not change what the
+rank grants. An officer can still edit the mirror position's boxes, and the
+edit changes nothing a member gets from their **Rank** field.
+
+**The decision:** make a rank read its stored mirror position, so the screen
+edits the rank's access; or keep the built-in list and stop offering the
+mirror position's boxes as editable.
+
 ## Compliance & Skills — Decisions From App Review B22 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/compliance-skills.md` → Pass 9.

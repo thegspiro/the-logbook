@@ -310,6 +310,13 @@ errorReason column]**
 
 **[SCREEN: Show the audit history tab for a member (MemberAuditHistoryPage)]**
 
+> **Production note:** (2026-12-14) Footage of Audit History and Edit Member
+> taken before this date shows a **Back to …** link above the title. Both pages
+> now open under the shared Administration header: a trail starting
+> "Administration > Members > Members Administration", the small
+> ADMINISTRATION label, and the title. Re-record the shot if the top of the
+> page is in frame; the narration is unaffected.
+
 **[CALLOUT: "Audit trail is HIPAA-compliant — every change is logged"]**
 
 **[TRANSITION: Move to positions]**
@@ -747,6 +754,11 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 ### HISTORICAL DATA IMPORT (ADDED 2026-11-05)
 
 **[SCREEN: Integrations → the Historical Data Import card, Open. Upload, column mapping, then the sorted-rows check.]**
+
+> **Production note:** (2026-12-14) The import pages lost their **All
+> integrations** / **All historical imports** links. They now show the shared
+> Administration header, with a trail back to Integrations; an opened import is
+> titled with its file name. Re-record if the top of the page is in frame.
 
 > "At the top of the dashboard there's a card you'll use once, and it matters:
 > **Historical Data Import**. It brings in the hours members logged in your
@@ -1238,13 +1250,21 @@ re-time Chapter 7. Use RFC 5737 addresses on screen.]**
 > community."
 
 **[SCREEN: Error Monitoring list with a row whose source reads "Scheduled
-task", opened to show the task name and traceback]**
+task", opened to show its action line "Scheduled task: (task name)"]**
 
 > "One more source to know about. When a scheduled job fails for your
 > department — a reminder run, an end-of-shift summary, a report, a sync — it
-> now lands on this page too, labelled **Scheduled task**, with the task's name
-> and the traceback. Before, those reached the server logs and Sentry and never
-> the page you read."
+> now lands on this page too, labelled **Scheduled task**, with the task's
+> name. On a production server the traceback isn't on the entry; it's in the
+> server log, under the task's name at the same time. Before, those failures
+> reached the server logs and Sentry and never the page you read."
+
+**[PRODUCTION NOTE — 2026-12-14. Narration corrected (#5151): a production
+server leaves the traceback off Error Monitor entries, and the server log now
+keeps it. A task entry's action reads "Scheduled task: (name)"; an entry with
+no request reads "Not recorded", no longer "Requesting data". Film the action
+line, not a traceback; re-shoot if the old footage shows a traceback on a
+production entry.]**
 
 **[PRODUCTION NOTE — 2026-10-06. New beat, about 20 seconds (c951388c); needs a
 failed task to film — force one in a demo department, don't invent a row.
@@ -1309,6 +1329,13 @@ row.]**
 > "Green means configured and healthy. Yellow means configured but could be
 > improved. Red means missing or not configured. Walk through any yellows and
 > reds and address them."
+
+**[PRODUCTION NOTE — 2026-12-14. The checklist has no green/yellow/red: each
+step is done or not done, with a progress bar (as the produced chapter,
+video-production/guides/03-admin-07-monitoring, shows it). Since #5151 its
+member, signed-in and two-step sign-in counts include current members only,
+and **Set Up Integrations** counts active integrations, where before it could
+never be completed. Re-record this beat as "done or not done".]**
 
 **[TRANSITION: Maintenance section]**
 
@@ -1649,6 +1676,13 @@ turned off.]**
 > grants. Separately, the seeded **Quartermaster** position has been given the
 > checklist-managing permission itself, `inventory.check_manage`, since
 > September 30 — where its grants were still as shipped."
+
+**[PRODUCTION NOTE — 2026-12-14 (#5151). "Replace the wildcard" is now done on
+the screen itself: Role Management ticks every box a module wildcard covers,
+and unticking one swaps the wildcard for the module's other permissions.
+Before, a wildcard position opened with empty boxes, so footage of
+`inventory.*` with nothing ticked is out of date. Say: "untick the checklist
+boxes, and the wildcard becomes the other Inventory permissions".]**
 
 ### GMAIL AND MICROSOFT 365 EMAIL NEVER WORKED (ADDED 2026-09-06)
 
@@ -2182,6 +2216,13 @@ beat if the owner decides to persist each task's last run.]**
 > a scratch database, checks that the tables actually came back, and throws the
 > scratch database away. It proves the backup restores. If that check ever
 > fails, it screams in the logs every single night until somebody fixes it."
+
+**[PRODUCTION NOTE — 2026-12-14 (#5151). A failed run or drill now also shows
+every administrator a red "The last backup failed" banner in the app until a
+run succeeds, and "No backup has run for two days" appears when the sidecar
+has recorded no finished run in 48 hours. Before, a failed drill was recorded
+as a successful run and showed only in the logs. Add a line: "and the app tells
+your administrators too, with a red banner, until a run succeeds".]**
 
 > "I have seen departments discover their backups were empty at the exact
 > moment they needed them. This is the thing that prevents that."

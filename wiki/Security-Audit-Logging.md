@@ -22,7 +22,9 @@ so concurrent writers cannot fork the chain, and a rolled-back action never
 reaches it. Chain order is `chain_seq`, not `id`. The integrity check reports
 entries still waiting as `pending_seal`, not as tampering; the
 `audit_chain_seal` task (every minute) seals anything the after-commit sealer
-missed.
+missed. _(2026-12-13)_ The after-commit sealer now waits for the request's
+outermost commit; before, a savepoint released after an audit write started it
+too early, so the new rows waited up to a minute for the scheduled task.
 
 ---
 

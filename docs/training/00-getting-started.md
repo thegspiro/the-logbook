@@ -375,7 +375,11 @@ your department uses.
   exceptions** or **Pending approvals** is zero, the panel folds to one line,
   **All clear · _n_ checks**; select it to see each check. A zero elsewhere says
   what it means for that panel, such as **None scheduled** or **None this
-  period**.
+  period**. _(2026-12-13)_ **Upcoming command dates** names the next one as
+  **Next: Dec 16, 2026**, in your department's date style, rather than
+  "2026-12-16". Under **Operational readiness**, **Today's shifts** and
+  **Shifts without an officer** no longer carry an age: both count only shifts
+  from today on, so the "0 days old" they always showed meant nothing.
 - **Department pulse.** _(2026-11-05)_ The money, grant and outreach cards sit on
   **My Department** for leaders instead of crowding the top of **Personal**, and
   the one period they cover is named once in the section description. The Station

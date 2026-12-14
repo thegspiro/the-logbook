@@ -289,6 +289,13 @@ from early October the 90-day column, and from early November the 60-day
 column, fall in next year's period, where every annual requirement reads unmet.
 That is correct but needs explaining on camera.]**
 
+**[PRODUCTION NOTE — 2026-12-14. A fifth card sits beside the four averages
+(#5151, 2026-12-13): **Certs Expiring in 90 Days**, counting certificates. It
+used to read "At Risk" while counting members with an expiring certificate.
+Footage showing an "At Risk" card is out of date. The narration can stay; if
+the card is in shot, add: "and the last card counts certificates expiring in
+the next ninety days — certificates, not people."]**
+
 ### COMPLIANCE REQUIREMENTS CONFIGURATION (6:15 – 7:15)
 
 **[SCREEN: Training Admin → Settings & Data → Compliance, then the

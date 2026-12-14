@@ -309,6 +309,17 @@ groups the Role Management screen shows.
   three equipment-checklist permissions (`inventory.check_*`). No seeded
   position grants a module wildcard; the onboarding position editor saves one
   when a module is given **Manage**.
+- _(2026-12-13, #5151)_ **The Role Management editor ticks boxes the way
+  `permission_matches` matches** (`*`, the exact name, `module.*`). Before, it
+  ticked only exact names, so a wildcard position opened with empty boxes:
+  ticking added a duplicate grant and unticking never removed the wildcard.
+  Unticking one permission a module wildcard covers now swaps the wildcard
+  for the module's other permissions; unticking the whole module removes it;
+  a position holding `*` shows every box ticked and disabled. A rank mirror
+  position's note now says editing it does not change what the rank grants,
+  since a member's rank access comes from `get_rank_default_permissions`.
+  Whether a rank should read its stored mirror position instead is an open
+  owner decision.
 
 ### Legacy permission names
 

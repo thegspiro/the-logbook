@@ -99,7 +99,10 @@ Requirements**, **Set Up Inventory Categories**, **Create Custom Forms**,
 Pipeline** and **Set Up Integrations**.
 
 Most steps tick themselves once the work is done (for example, once members
-exist). The two "Review" steps for organization settings and modules have a
+exist). The member, sign-in and two-step sign-in counts include current
+members only, so members who have left, retired or been removed do not count
+_(2026-12-13)_. **Set Up Integrations** counts the integrations shown as active
+on the **Integrations** page; before, it could never be completed. The two "Review" steps for organization settings and modules have a
 **Mark as reviewed** button instead; select it again (**Mark as not reviewed**)
 to reopen the step. When every step is done the page reads **All done** —
 "Every step is complete. Come back here any time to review your setup."
@@ -210,6 +213,12 @@ removes it.
 >   the built-in position instead, or choose a different name.
 >
 > A refused save names the position, and nothing from that save is stored.
+
+**IT & Backup Contacts cannot be changed after setup (step 7).** The step asks
+you to keep these contacts current, and they are emailed whenever a member asks
+for a password reset. But no screen shows or edits them once setup is finished.
+If a contact leaves, ask whoever runs the server to change the organization's
+settings by hand. This is a known gap, awaiting a decision.
 
 **Testing an email server (step 8).** When you test **SMTP (any provider)** and
 no mail server answers — a wrong address, a closed port, a server that does not
@@ -334,7 +343,8 @@ The **Profile**, **Contact** and **Addresses** sections hold:
   [The department's timezone is the clock](#the-departments-timezone-is-the-clock).
 - **Contact information** (phone, fax, email, website)
 - **Mailing and physical addresses**, with a **Same as mailing address** option
-- **Logo** — upload one, or **Remove logo** (shown only while a logo is set)
+- **Logo** — upload a PNG or JPG of up to 2 MB, or **Remove logo** (shown
+  only while a logo is set). WebP and SVG are refused _(2026-12-13)_
 - **Navigation Layout** (under **Profile**) — **Left sidebar**, the default, or
   **Top bar**
 
@@ -492,10 +502,9 @@ editor first.
 **Membership Tiers** is the progression ladder — the stages a member moves
 through and what each one gives:
 
-- whether they can vote;
-- whether they may hold elected office;
-- whether a meeting-attendance threshold applies before they may vote;
-- whether they are excused from training;
+- whether they may hold elected office (**Can hold elected office**);
+- whether they are excused from training (**Exempt from training
+  requirements**);
 - for a tier your department added, which built-in status it **Counts as**
   _(2026-10-29)_. It is unset after an upgrade; see
   [Member class and member status](./01-membership.md#member-class-and-member-status).
@@ -504,9 +513,13 @@ Automatic advancement is **on by default**, and a monthly job acts on it. Turn
 it off if your department promotes by vote, by application, or on its own
 date.
 
-> **Important: check this against your bylaws.** Membership tiers decide who
-> can vote in elections. A department that leaves the built-in arrangement in
-> place usually finds this out at its first election.
+Who may vote, and the meeting attendance it takes, is not set here. It is set
+for each member type in **Election Settings → Voter Eligibility**. See
+[Elections](./14-elections.md#voter-rules-by-member-type-2026-11-13).
+
+> **Important: check this against your bylaws.** The yellow box at the top
+> reads **Check this ladder against your bylaws**. The built-in tiers are a
+> common arrangement, not a recommendation.
 
 It is the same editor the setup wizard shows at step 4, so a department that
 set its ladder during setup sees its own answers here.
@@ -531,6 +544,12 @@ Two kinds of printer are supported:
 - **ESC/POS** printers: receipt-style printers such as the Epson TM and Star
   units often found at watch desks. Loaded with linerless label roll, they print
   asset tags well.
+
+**The server must allow the printer's network first.** The section now says
+so under its introduction _(2026-12-13)_: the server prints only to networks
+listed in its `LABEL_PRINTER_ALLOWED_NETWORKS` setting, which starts empty. Until
+whoever runs the server adds the printer's network there, every printer is
+refused. It cannot be set from this screen.
 
 Each printer records its network address, resolution, and the label stock
 loaded in it.
@@ -592,10 +611,10 @@ These are on for every new department. Turn off any you do not use.
 
 Turn these on when your department needs them:
 
-- Communications
+- Communications _(not in effect yet)_
 - Elections & Voting
-- Incidents & Reports
-- HR & Payroll
+- Incidents & Reports _(not in effect yet)_
+- HR & Payroll _(not in effect yet)_
 - Grants & Fundraising
 - Department Store
 - Finance
@@ -604,6 +623,10 @@ Turn these on when your department needs them:
 - Medical Screening
 - Medical Supplies
 - Testing Checklist
+
+**Communications**, **Incidents & Reports** and **HR & Payroll** say **Not in
+effect yet** _(2026-12-13)_. You can switch them on, but nothing in The Logbook
+reads the switch yet, so turning one on adds no pages or features.
 
 ![Module management with a toggle for each optional feature](./images/08-32-module-management.png)
 
@@ -633,8 +656,9 @@ The Logbook gives access through **positions** (the screen calls them roles):
   they need.
 
 A member's **rank** (Captain, Firefighter …) says where they sit and which
-shift seats they can fill. Some ranks come with matching positions, but
-permissions always come from positions.
+shift seats they can fill. A rank also carries its own built-in access.
+Some ranks come with matching positions, but editing such a position does not
+change what the rank grants.
 
 ### Default Positions
 
@@ -691,6 +715,30 @@ and permissions, is on the **Role Management** screen.
 > If a save is refused, the message names up to five of the permissions it
 > objected to. You still cannot give out, or edit a position holding, a
 > permission you do not hold yourself.
+>
+> _(2026-12-13)_ The boxes now show such a position correctly. A position with
+> all of a module has every box in that module ticked. Untick one box and the
+> position keeps the module's other permissions; untick the whole module and
+> the "all of a module" grant is removed. A position with full access (the IT
+> Manager) shows every box ticked and locked, with the note _"This position
+> holds every permission, including any added later, so each box is ticked
+> and cannot be changed here."_ Before, these positions opened with empty
+> boxes, and unticking could not remove the grant.
+>
+> **A rank's matching position does not set the rank's access.** A position
+> such as Captain that matches a rank says that members get the rank's access
+> from their **Rank** field, which uses the built-in list for that rank.
+> Editing the position here does not change what the rank grants.
+
+> **Screenshot needed** (`08-189-role-wildcard-boxes.png`): Role Management's
+> permission editor on a position that holds all of one module (for example
+> `events.*` from the setup wizard's **Manage** box): every box in that
+> module ticked, beside a module with only some boxes ticked (#5151).
+
+> **Screenshot needed** (`08-190-role-full-access-locked.png`): the IT
+> Manager position open in Role Management: every box ticked and greyed out,
+> under the note "This position holds every permission, including any added
+> later, so each box is ticked and cannot be changed here." (#5151).
 
 ![The Inventory Coordinator position, which holds all of Inventory (inventory.*), after a save in Role Management: its card now lists the events.view permission just added](./images/08-04b-role-save-wildcard.png)
 
@@ -888,9 +936,35 @@ Each hub, and the pages beneath it, shows a breadcrumb trail above the heading
   list it came from (for example _Applications_ on a grant application), and the
   record's name is the heading beneath.
 
-Pages without a trail have a **Back to …** link instead. Back links always go
-to the parent page, not to wherever you came from, so they work the same from an
-emailed link or a bookmark.
+**Every administration page has the same header** _(2026-12-14)_. Every page in
+the **Administration** menu, and every page you open from one, shows, top to
+bottom:
+
+1. A trail that starts **⌂ > Administration**, for example
+   "⌂ > Administration > Members > Members Administration" on **Edit Member**.
+   **Administration** is plain text: there is no page by that name to open.
+2. The small **ADMINISTRATION** label.
+3. The page title, with any description beneath it and the page's buttons on
+   the right.
+
+A page about one record names it in the title, for example **Edit Member:**
+_name_, **Departure clearance — _name_**, an integration's name, or a
+historical import's file name. The trail above it leads back to the list.
+These pages no longer have a **Back to …** link or a back arrow; use the trail.
+On a phone, a long trail wraps onto a second line.
+
+Three kinds of page keep their own layout: the full-screen equipment
+checklist builder, print pages (community outreach print and prospect
+labels), and pages opened by members who are not administrators (such as a
+board member's applicant sign-offs).
+
+Pages outside Administration that have no trail have a **Back to …** link
+instead. Back links always go to the parent page, not to wherever you came
+from, so they work the same from an emailed link or a bookmark.
+
+> **Screenshot needed** (`08-200-admin-page-header.png`): Edit Member on a laptop: the trail
+> "⌂ > Administration > Members > Members Administration", the ADMINISTRATION
+> label, and the title "Edit Member: _name_", with no back link.
 
 ![A breadcrumb trail at the top of an expense report detail page](./images/08-59-breadcrumbs.png)
 
@@ -902,7 +976,8 @@ emailed link or a bookmark.
 reports"), with the **Reports & Analytics** module turned on.
 
 Open **Administration > Reports**. The page reads "Run department reports and
-export them to CSV or PDF".
+export them to CSV, Excel or PDF" _(2026-12-13; it said "CSV or PDF", and its
+help spoke of printing to PDF; the PDF is built by the server)_.
 
 ### Available Report Types
 
@@ -1046,7 +1121,8 @@ department's setting.
    - all of them are built by the server and recorded in the audit log, and all
      cover the report on screen even if you have since changed the
      dates;
-   - **Compare** shows the previous period of the same length beside it. It
+   - **Compare** shows the previous period of the same length below the
+     report. It
      is not offered on a report opened with **Run** from Saved reports
      _(2026-11-28)_: there it compared against the page's own dates, not the
      saved report's period.
@@ -1244,7 +1320,9 @@ reports. A department with no timezone set reads its ranges in UTC.
 **reports.manage** ("Create, edit, and delete saved reports") to save,
 schedule, edit or delete them.
 
-Open **Reports > Saved reports**. Each saved report shows its report, its
+Open **Reports > Saved reports**. To return to Reports, use **Reports** in the
+trail above the title _(2026-12-14; it replaces the back-arrow link)_. Each
+saved report shows its report, its
 reporting period, its schedule, the date of the next email and when it last
 ran. If the list cannot be loaded, the page says _"Could not load saved
 reports: ..."_ with **Retry** _(2026-11-28)_; it used to read "No saved
@@ -2419,7 +2497,8 @@ address comes from:
 
 - **Set by the FRONTEND_URL setting** — the server's own configuration;
 - **Picked automatically from ALLOWED_ORIGINS** — because the server's own
-  setting was left at an address only the server itself can open;
+  setting is not set, or was left at an address only the server itself can
+  open (the card says which);
 - **Set on this screen by an IT administrator**.
 
 A **red** warning means the address only works on the server itself. **Amber**
@@ -2441,7 +2520,8 @@ already sent keep the old address, so re-send ballots and ask members to request
 a new password reset.
 
 Everyone else sees the card read-only. **Changing it on the server instead**
-explains how to change it on Docker, Unraid and AWS.
+explains how to change it with Docker Compose and on Unraid. On a cloud virtual
+machine (AWS, Azure, Google Cloud, DigitalOcean) the Docker Compose steps apply.
 
 | What happens                                   | Result                                                               |
 | ---------------------------------------------- | -------------------------------------------------------------------- |
@@ -3239,6 +3319,21 @@ The columns are **When** (in your timezone), **Severity** (Info, Warning or
 Critical), **Event** (the technical name of the event, such as
 "shift_report_reviewed"), **Category**, **User** and **IP**.
 
+_(2026-12-13)_ When an entry has no member, **User** reads _system_ for the
+server's own work. A failed sign-in whose name matched no account reads _no
+matching account_ instead, so it is not mistaken for the server trying to sign
+in.
+
+On **Security Alerts**, an alert about one member's account (for example
+repeated failed sign-ins) now shows **Member:** with their username. The
+description no longer carries an internal id; it reads, for example, _"Brute
+force attack targeting one member's account"_.
+
+> **Screenshot needed** (`08-191-security-alert-member.png`): a **Security
+> Alerts** card for repeated failed sign-ins on one account, with the
+> description "Brute force attack targeting one member's account" and the
+> **Member:** line naming the username (#5151).
+
 _(2026-11-08)_ Connecting, changing or disconnecting an integration records
 the **IP** of the person who did it, and their browser in the expanded row, as
 other security events do. Before, those three rows showed who but not from
@@ -3331,7 +3426,10 @@ holds the newest 100 errors; when more match, a line says "Showing the newest
 and that refresh no longer undoes the error type you just picked. Open
 **Details** for the request that failed (method, address and result), the member
 affected, the number of occurrences and, for server failures, the server's
-technical trace.
+technical trace. A production server leaves the trace off and keeps it in the
+server log instead; ask your IT administrator to look there at the entry's time
+_(2026-12-13)_. An entry that ran no request shows **Scheduled task:** and the
+task's name under **Page & Action**, or **Not recorded**.
 
 ![Error Monitor page listing recent application errors](./images/08-11-error-monitor.png)
 
@@ -4425,6 +4523,7 @@ spreadsheet import did most of the data entry.
 | Emailed links open "localhost" or will not load                                                                                                                                                | Check the [email link address](#the-email-link-address)                                                                                                                                                                                                                            |
 | The Error Monitor shows many errors                                                                                                                                                            | Some are routine. Look for repeats (the occurrence count) and for **Server** and **Scheduled task** rows first                                                                                                                                                                     |
 | A scheduled task did not run                                                                                                                                                                   | Daily, weekly and monthly tasks run at their set time on the department's clock, not at restart; check the department's **Timezone**. See [Scheduled Tasks](#scheduled-tasks). Look for a **Scheduled task** row on the Error Monitor                                              |
+| A red banner says "The last backup failed" or "No backup has run for two days"                                                                                                                 | The nightly backup failed, its restore drill could not load it, or the backup service stopped. Ask whoever runs the server to read `docker compose logs backup` and check `docker compose ps backup`. The banner clears after the next successful run _(2026-12-13)_               |
 | The public portal returns nothing                                                                                                                                                              | Check all three: the portal is enabled, a key has been created and is not revoked, and the fields are turned on under **Data Control**                                                                                                                                             |
 | A compliance report fails                                                                                                                                                                      | Read the error in the report list. Save the thresholds once first; for an emailed report, check the email settings                                                                                                                                                                 |
 | Compliance profiles cannot be created                                                                                                                                                          | Save the compliance thresholds once first                                                                                                                                                                                                                                          |

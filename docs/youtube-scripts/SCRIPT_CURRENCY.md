@@ -1,5 +1,61 @@
 # Script currency
 
+## 2026-12-14 pass
+
+**Edited:**
+
+- **01 Installing.** Production notes on the RAM table and profile callout:
+  the 1–2 GB tier is gone (about 3 GB floor, because of ClamAV). `TZ` is the
+  bundled database container's clock. The Raspberry Pi command is now the
+  `COMPOSE_FILE` line including `docker-compose.prod.yml`, for a Pi 4/5 with
+  4 GB and a 64-bit OS (#5151).
+- **02 First-time setup.** Logo is PNG or JPG; the File Storage step no longer
+  recommends OneDrive to Microsoft 365 departments; the Authentik beat is out
+  of date (Authentik works over OpenID Connect, with redirect URIs); the tier
+  ladder copy no longer says it decides voting (#5151).
+- **03 IT manager.** Error Monitor beat rewritten (no traceback on production
+  entries; "Scheduled task: …"); Department Setup counts current members and
+  the integrations step completes; backup notices; `inventory.*` boxes now
+  show the wildcard (#5151). Two notes for the new administration header:
+  Edit Member / Audit History and Historical Import lost their back links
+  (#5234).
+- **05 Training officer.** The Expiring Certifications beat narrated a
+  certification-type filter and CSV export the tab does not have; rewritten,
+  with a note on the Warning window and renewed cards. Note under the
+  requirement form: Required Hours is Hours-only, **One Time** badge, **Every
+  2 years** (#5151).
+- **09 Pipelines officer.** Reversing an approval: credit applied on approval
+  now comes off with the void; film on a build from 2026-12-13 or later.
+- **10 Pipelines member.** The Expired chip printed as the raw code "expired"
+  before 2026-12-13.
+- **12 Elections.** Overrides cue now "pick the member", not "paste user ID";
+  proxy chapter uses the name pickers, and "the proxy holder gets notified" was
+  wrong (the absent member is emailed; the holder is copied on the ballot
+  email); roster counting of uncovered offices; Preview Ballot lists them;
+  auto-open hint (#5151).
+- **13 Department store.** The email preview was blank before 2026-12-13;
+  refilm, including Short 13k (#5151).
+- **14 Cohorts.** **Credit this class?** is no longer red (#5151).
+- **15 Skills testing.** Void dialog wording on a pending submission. Chapter
+  3.5 and Short 15J can no longer film a refusal on an officer's own result,
+  because the buttons are gone; film the "This is your own result…" panel or
+  the "Another officer decides this one" row (#5151).
+- **16 Training officer part 2.** The Forecast's fifth card is **Certs Expiring
+  in 90 Days**, formerly "At Risk" (#5151).
+
+**Flagged, not edited:**
+
+- **01, Chapter 6** checks `localhost:3001/docs` and `/health`, which the
+  production override does not expose (`ENABLE_DOCS=false`, 3001 not
+  published). The produced guide `video-production/guides/01-install-04-verify`
+  already departs from it; the chapter needs a rewrite.
+- **01, 03, 12:** each produced guide's `capture.spec.ts` lists further
+  departures from its script; the scripts carry no "Produced:" pointer.
+- **07** (~line 312, Historical Import): footage shows the old header if the
+  top of the page is in frame (#5234). Minutes return now confirms **Send
+  back** and reads **Returned for changes**; narration is fine, check the
+  footage (#5151).
+
 ## 2026-12-13 pass
 
 **Edited:**

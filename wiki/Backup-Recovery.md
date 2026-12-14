@@ -81,6 +81,18 @@ fixed.
 docker compose logs backup
 ```
 
+_(2026-12-13)_ The application also tells its administrators (anyone holding
+`settings.manage`) with a red banner at the top of every page:
+
+| Notice                             | When                                                                 | Clears                        |
+| ---------------------------------- | -------------------------------------------------------------------- | ----------------------------- |
+| **The last backup failed**         | The last run failed, or its restore drill could not load the archive | After the next successful run |
+| **No backup has run for two days** | The sidecar has not recorded a finished run in 48 hours              | After the next run            |
+
+Before, a failed restore drill was logged but the run was recorded as a
+success, and nothing outside `docker compose logs backup` showed a failure. A
+one-off `RUN_ONCE=1` run now exits non-zero when its drill fails.
+
 ---
 
 ## Turn on backup encryption (once)

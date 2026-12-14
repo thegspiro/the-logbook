@@ -1,5 +1,46 @@
 # Screenshot currency
 
+## Queued by the December 13 – 14 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-13--14-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; ids were allocated in reserved ranges per
+reviewer and none collide. This pass also renamed the December 12 – 13
+placeholder `04-170-email-status-link-dialog` to `04-186-…` (below), because
+`04-170` is the captured Message crew image.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 08 | Edit Member on a laptop: trail "⌂ > Administration > …", the ADMINISTRATION label, "Edit Member: _name_" (#5234) | Create `08-200-admin-page-header` |
+| 06 | Apparatus list with the **Expirations** column: expired, expiring soon, next date only, **None recorded** (#5231) | Create `06-47-apparatus-list-expirations` |
+| 14 | **New Proxy Authorization** with the two name lists (#5151) | Create `14-39-proxy-authorization-form` |
+| 08 | Role Management, a module-wildcard position with its boxes ticked (#5151) | Create `08-189-role-wildcard-boxes` |
+| 08 | IT Manager position, every box ticked and locked, with the note (#5151) | Create `08-190-role-full-access-locked` |
+| 08 | A Security Alerts card with **Member:** (#5151) | Create `08-191-security-alert-member` |
+| 02 | Expiring Certs at the one-year window, Warning card titled to the window (#5151) | Create `02-214-expiring-certs-one-year` |
+| 09 | An officer's own result: no decide buttons, the "This is your own result…" panel (#5151) | Create `09-42-own-result-officer-actions` |
+| 04 | Events list quick **Going** with the **RSVP anyway?** dialog (#5151) | Create `04-176-quick-going-phase-gate` |
+| 18 | Store email preview, now no longer blank (#5151) | Create the existing placeholder `18-11-preview-cancellation`, which could not be shot before |
+| 01 | `01-07-admin-member-edit`: Back link gone, new trail and title (#5234) | Replace |
+| 01 | `01-08-member-audit-history`: Back link gone, trail ends at the member (#5234) | Replace |
+| 08 | `08-107-saved-reports`: back arrow gone, shared header (#5234) | Replace |
+| 06 | `06-01-apparatus-list`, `06-20-apparatus-badges`: new Expirations column (#5231) | Replace |
+| 02 | `02-75-compliance-forecast`: fifth card is now **Certs Expiring in 90 Days** (#5151) | Replace |
+| 01 | `01-06-import-members`: step 3 still says the sample row is imported if left in (#5151) | Replace |
+| 08 | `08-80-members-settings-tiers`: warning heading and text changed (#5151) | Replace |
+| 08 | `08-32-module-management`: three rows now say **Not in effect yet** (check first that the shot reaches them) (#5151) | Replace |
+| 05 | `19-33-label-printers`: intro gained the network allowlist paragraph (#5151) | Replace |
+| 08, 03, 05, 10, 18 | Admin hub tops, trail gains "Administration" (#5234): `08-90-training-admin-hub`, `08-91-members-admin-hub-phone`, `20-16-scheduling-admin-hub`, `20-17-staffing-gaps`, `03-51-admin-subpage-header`, `05-25-admin-hub`, `05-60-admin-hub-groups`, `05-54-admin-hub-assign`, `10-06-mobile-inventory-admin`, `18-02-store-admin` | Check |
+| 08, 07, 16 | Admin pages with the trail in frame (#5234): `20-05-members-settings-ranks`, `08-79-members-settings-ranks`, `08-34-email-templates`, `08-95-admin-hours-categories`, `19-22-admin-hours-summary-year`, `16-01-integrations-catalog` | Check |
+| 07, 15, 10, 08 | Narrow admin pages that lost centring, title now at the left edge (#5234): `07-31-member-emails-required`, `07-33-suggestion-boxes-list`, `15-10-pipeline-settings`, `19-38-check-in-station-armed`, `10-21-check-in-station-tablet`, `08-131-public-website-settings`, `08-136-public-website-news-list` | Check |
+| wiki | `wiki/images/history-import-*.png` (nine shots): the review page is now under the Scheduling Admin header (#5234) | Check |
+| 02, 10 | `02-21-expiring-certifications`, `10-30-expiring-certs-phone`: Warning title and renewed cards (#5151) | Check |
+| 01 | `01-01-member-directory`, `01-75-member-roster-tablet`: Probationary colour, On Leave label (#5151) | Check |
+| 09 | `09-11-validation-queue` (own row reads "Another officer decides this one"); `09-28-void-result-dialog`, `09-29-void-dialog-test-records` (wrong only if they show a pending submission) (#5151) | Check |
+| 10, 18, 07, 04 | `10-05-mobile-inventory` (FAB has three actions), `18-06-catalog-item-form` (placeholder text), `07-14-suggestion-box-dialog` (reviewer notice), `04-48-event-linked-prospects` (#5151) | Check |
+| 14, 07, 08 | `14-07-eligibility-roster` (Items column), `07-13-integrations` (Available count; also #5234 header), `08-01-setup-checklist`, `08-99-email-link-domain` (only if the server panel is open), `08-11-error-monitor` (#5151) | Check |
+| any | Full-page shots showing the app footer: it no longer says "End-to-end encrypted" (#5151) | Check |
+
 ## Queued by the December 12 – 13 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-12--13-2026).
@@ -15,7 +56,7 @@ collide.
 | 02 | **Withdraw qualification?** with the optional **Reason** (#5186) | Create `02-211-qualification-withdraw-dialog` |
 | 02 | Waiver queue with a series grouped under one line and **Approve all** (#5192) | Create `02-212-waiver-series-approve-all` |
 | 02 | The queue after **Approve all**, with the "1 request is still waiting…" note (#5192) | Create `02-213-waiver-series-left-waiting` |
-| 04 | An outreach request with the **Email the status link?** dialog (#5193) | Create `04-170-email-status-link-dialog` |
+| 04 | An outreach request with the **Email the status link?** dialog (#5193) | Create `04-186-email-status-link-dialog` (renamed from `04-170-…`, which clashed with the captured `04-170-apparatus-message-crew`) |
 | 04 | Volunteer staffing card with a **Waiting list** box (#5173) | Create `04-171-volunteer-waiting-list` |
 | 04 | A member's own seat with **Offer to someone…** and the offer list (#5195) | Create `04-172-offer-spot-from-event` |
 | 04 | Event settings → **Outreach Reminders** (#5208) | Create `04-173-outreach-reminders-settings` |

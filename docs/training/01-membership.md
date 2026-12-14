@@ -125,6 +125,12 @@ On a desktop, select a column heading as before.
 
 **Member statuses:**
 
+The roster's status pill spells each status as below, in capitals: **ON
+LEAVE**, **DROPPED (VOLUNTARY)**. **Probationary** is coloured like Active,
+because a probationary member is a current member. _(2026-12-13; before, On
+Leave read "LEAVE", the dropped statuses kept an underscore, and Probationary
+was greyed like Inactive.)_
+
 | Status                    | Meaning                                    |
 | ------------------------- | ------------------------------------------ |
 | **Active**                | Currently serving                          |
@@ -133,8 +139,8 @@ On a desktop, select a column heading as before.
 | **Probationary**          | New member in their probation period       |
 | **On Leave**              | On an approved leave of absence            |
 | **Retired**               | Retired from active service                |
-| **Dropped (Voluntary)**   | Left the department by choice              |
-| **Dropped (Involuntary)** | Removed from the department                |
+| **Dropped (voluntary)**   | Left the department by choice              |
+| **Dropped (involuntary)** | Removed from the department                |
 | **Archived**              | A former member whose departure is settled |
 
 **Platoons.** The Platoon Roster panel in Scheduling shows each member's
@@ -988,11 +994,14 @@ Only `firstName`, `lastName` and `email` are required. A file with just those
 three columns imports. Older templates called the membership number column
 `departmentId`; that name still works.
 
-**Status.** Imported members are always created as **Active**. There is no
+**Status.** Imported members are created as **Active**, or as
+**Probationary** when the row's `membershipType` is `probationary`. There is no
 status column. If your file has one, The Logbook tells you when you choose the
-file: "The status column is ignored — every member is created Active." To
-change a status afterwards, open the member's profile and select their status
-to open **Change Member Status**.
+file: "The status column is ignored. Members are created Active, or
+Probationary when their membership status is probationary." _(2026-12-13;
+before, the notice said every member is created Active, which was not true of
+probationary rows.)_ To change a status afterwards, open the member's profile
+and select their status to open **Change Member Status**.
 
 ### Every Row Is Checked Before Anyone Is Created
 
@@ -1099,6 +1108,10 @@ afterwards."
 
 Open **Administration > Members > Member Management** and select **Edit** on
 the member's row.
+
+The page is titled **Edit Member:** _name_. To go back, use the trail above
+the title, "Administration > Members > Members Administration" _(2026-12-14;
+the **Back to Members Administration** link is gone)_.
 
 The Admin Edit page has these sections:
 
@@ -1211,7 +1224,9 @@ dropped members."
 
 Open the member's [Admin Edit](#member-admin-edit) page and select
 **View History** at the bottom. You see every recorded change to the member's
-record, newest first.
+record, newest first. The trail above the **Audit History** title ends with
+the member's name, which takes you back to their edit page _(2026-12-14; it
+replaces the **Back to Edit Member** link)_.
 
 Each entry shows:
 
@@ -1417,7 +1432,9 @@ department keeps its record of what they did.
 | Their personal Member Files folder and its documents _(2026-11-23)_            |                                           |
 | Home address and reason for leaving on their separation letters _(2026-11-23)_ |                                           |
 
-What is kept stays linked to a placeholder named "Former Member".
+What is kept stays linked to a placeholder named "Former Member" followed by a
+short code, for example "Former Member-a3f9c210". The dialog now says so
+_(2026-12-13)_.
 
 **The personal folder and separation letters** _(2026-11-23)_: the
 member's personal **Member Files** folder in Documents is deleted with
@@ -2234,7 +2251,10 @@ You change a member's account status from their profile page.
    true dialog: **Esc** closes it (not while it is saving), and keyboard focus
    stays inside it.
 3. Choose the new status under **New Status**: Active, Inactive, Suspended,
-   Probationary, Leave, Retired, Dropped Voluntary or Dropped Involuntary.
+   Probationary, On Leave, Retired, Dropped (voluntary) or Dropped
+   (involuntary). The profile's status chip, its badge and the Membership panel
+   use the same names as the roster _(2026-12-13; before, the same status could
+   read "Dropped Voluntary", "dropped voluntary" or "leave" on one profile)_.
 4. Optionally enter a **Reason**.
 5. Select **Update Status**. The button stays greyed out until you pick a
    status different from the current one.
@@ -2874,10 +2894,11 @@ Voter Eligibility** _(2026-11-13)_; see
 Open **Members Admin → Settings → Membership Tiers**. The same editor also
 appears as a step in first-time setup.
 
-A yellow box at the top reads **This ladder decides who votes**. Its wording
-predates 2026-11-13: voting is now set in Election Settings, as **Show
-rights** says. Set the tiers to match your bylaws. The tiers The Logbook starts with are a common
-arrangement, not a recommendation.
+A yellow box at the top reads **Check this ladder against your bylaws**. It
+says a tier decides whether its members may hold office and whether they are
+graded for training. Who may vote, and the meeting attendance it takes, is set
+for each member type in Election Settings. The tiers The Logbook starts with
+are a common arrangement, not a recommendation.
 
 On this screen you can:
 
@@ -3942,7 +3963,7 @@ The Public Portal's **Configuration** tab points to this section.
 | "Missing required columns" when uploading                      | Download a fresh template and copy your data into it.                                                                                                                                                                                                                                                                                            |
 | Every row fails because the role does not match                | The `role` column must match a name under **Roles**, not a rank or an assignment ("Engine Operator" and "EMT" are usually assignments). Unmatched names are reported when you choose the file. Create the roles, or clear the column and use the `rank` column instead.                                                                          |
 | Imported members have no position                              | Use the exact role name from **Roles** in the `role` column. A name that does not match fails that row.                                                                                                                                                                                                                                          |
-| Imported members are all Active, whatever the spreadsheet says | Expected. Every imported member is created Active. If your file has a `status` column, the uploader tells you it is ignored. Set each status afterwards on the member's record.                                                                                                                                                                  |
+| Imported members are all Active, whatever the spreadsheet says | Expected. Imported members are created Active, or Probationary when their `membershipType` is `probationary`. If your file has a `status` column, the uploader tells you it is ignored. Set each status afterwards on the member's record.                                                                                                       |
 | A column in your spreadsheet was not imported                  | The uploader lists every column it does not recognise when you choose the file. Anything outside the template's columns is ignored. Move that data into a template column, or add it to the member afterwards.                                                                                                                                   |
 | A prospect is missing from the pipeline                        | Check the pipeline filter. The prospect may be in a different pipeline, or marked Withdrawn or Transferred.                                                                                                                                                                                                                                      |
 | A prospect does not move on by itself                          | Check that auto-advance is ticked in that stage's settings. It is on by default for form stages, and off by default for document, checklist and other stages.                                                                                                                                                                                    |

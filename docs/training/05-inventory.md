@@ -1473,7 +1473,8 @@ the two numbers can disagree. The lot figure is the one that counts.
 Needs the **Manage gear, uniforms and equipment** permission.
 
 1. Go to the item list.
-2. Select **Receive Stock**.
+2. Select **Receive Stock**. On a phone it is in the round quick-actions button
+   at the bottom right _(2026-12-13)_.
 3. Add one line per item in the delivery: **item**, **lot number**,
    **expiration** and **quantity**.
 4. Set the **received date** once, for the whole delivery.
@@ -2487,8 +2488,10 @@ why a printer running a ZPL mode is registered as ZPL.
 > make the server connect anywhere it likes. A printer outside the allowed list
 > is refused before any connection, with _"… does not resolve to an
 > operator-approved label-printer network."_ If every printer you register
-> reports that, talk to your server operator. The port must be one of the
-> direct-printing ports: 9100 to 9109, or 6101.
+> reports that, talk to your server operator: the setting is
+> `LABEL_PRINTER_ALLOWED_NETWORKS`, and it starts empty. The **Label Printers**
+> screen names it too. The port must be one of the direct-printing ports: 9100
+> to 9109, or 6101.
 
 **Setting one up.** Go to **Organization Settings → Label Printers**. This
 needs the **Full settings and admin management** permission.
@@ -2809,9 +2812,12 @@ button to start a clearance by hand.
    they hold.
 2. On **Inventory Administration**, **Waiting for action** shows "Unresolved
    departure clearance · _member_ · _n_ outstanding". Select **Review**.
-3. The clearance shows the totals (items, resolved, **Outstanding**, **Value
-   outstanding**) and every line, with how it was held and what has happened to
-   it.
+3. The clearance opens titled **Departure clearance — _member_**, with its
+   status, the date it opened and the gear due date beneath. The trail above
+   the title leads back to **Inventory Administration** _(2026-12-14; it used to
+   have a **Back to Admin** link)_. The clearance shows the totals (items,
+   resolved, **Outstanding**, **Value outstanding**) and every line, with how it
+   was held and what has happened to it.
 4. Select **Resolve** on a line and choose what happened:
    - **Returned**: handed back in usable condition. Choose the **Condition**.
    - **Returned damaged**: handed back damaged. The condition starts at
