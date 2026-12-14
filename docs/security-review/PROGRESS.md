@@ -40,7 +40,7 @@ section.
 
 **Next feature:** 22 (Grants & fundraising) — ⬜, once this PR merges.
 
-**PR (this pass, pass 20):** recorded below once opened.
+**PR (this pass, pass 20):** [#5236](https://github.com/thegspiro/the-logbook/pull/5236).
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 20, Compliance, pass 20, PR #5233, including its watchdog CI/review tend), preserved for history</summary>
