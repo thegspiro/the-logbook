@@ -119,8 +119,8 @@ describe('ApparatusListPage row actions', () => {
     mockCheckPermission.mockImplementation((permission: string) => grantedPermissions.has(permission));
     localStorage.setItem('has_session', 'true');
     store.apparatusList = [
-      { id: 'a-1', unitNumber: 'E-2', name: 'Pumper', minStaffing: 3, isArchived: false },
-      { id: 'a-2', unitNumber: 'U-9', name: null, minStaffing: 1, isArchived: false },
+      { id: 'a-1', unitNumber: 'E-2', name: 'Pumper', minStaffing: 3, isArchived: false, expirations: [] },
+      { id: 'a-2', unitNumber: 'U-9', name: null, minStaffing: 1, isArchived: false, expirations: [] },
     ];
   });
 
@@ -157,6 +157,43 @@ describe('ApparatusListPage row actions', () => {
     renderWithRouter(<ApparatusListPage />);
     await screen.findByRole('button', { name: 'View E-2' });
     expect(screen.queryByRole('button', { name: /archive/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('ApparatusListPage expirations column', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    grantedPermissions = new Set(['apparatus.view']);
+    mockCheckPermission.mockImplementation((permission: string) => grantedPermissions.has(permission));
+    localStorage.setItem('has_session', 'true');
+    store.apparatusList = [
+      {
+        id: 'a-1',
+        unitNumber: 'E-2',
+        name: null,
+        minStaffing: 3,
+        isArchived: false,
+        expirations: [
+          { kind: 'inspection', expiresOn: '2026-12-01', standing: 'expired', daysRemaining: -4 },
+          { kind: 'warranty', expiresOn: '2029-06-30', standing: 'current', daysRemaining: 937 },
+        ],
+      },
+      { id: 'a-2', unitNumber: 'U-9', name: null, minStaffing: 1, isArchived: false, expirations: [] },
+    ];
+  });
+
+  afterEach(() => {
+    store.apparatusList = [];
+  });
+
+  it("shows each unit's graded dates under an Expirations column", () => {
+    renderWithRouter(<ApparatusListPage />);
+
+    expect(screen.getByRole('columnheader', { name: 'Expirations' })).toBeInTheDocument();
+    const [, e2, u9] = screen.getAllByRole('row');
+    expect(e2).toHaveTextContent('Inspection Dec 1, 2026Expired 4 days ago');
+    expect(e2).not.toHaveTextContent('Warranty');
+    expect(u9).toHaveTextContent('None recorded');
   });
 });
 
@@ -215,7 +252,15 @@ describe('ApparatusListPage dashboard tile filters', () => {
     mockCheckPermission.mockImplementation((permission: string) => grantedPermissions.has(permission));
     localStorage.setItem('has_session', 'true');
     store.apparatusList = [
-      { id: 'a-1', unitNumber: 'E-2', name: 'Pumper', minStaffing: 3, isArchived: false, hasDeficiency: true },
+      {
+        id: 'a-1',
+        unitNumber: 'E-2',
+        name: 'Pumper',
+        minStaffing: 3,
+        isArchived: false,
+        hasDeficiency: true,
+        expirations: [],
+      },
     ];
   });
 
