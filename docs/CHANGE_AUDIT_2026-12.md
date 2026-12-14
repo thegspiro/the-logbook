@@ -5,6 +5,21 @@ section at the top of the current month's file, and a new month starts a
 new file. The plain-language handoff for each pass is in
 [`wiki/Recent-Changes-2026-12.md`](../wiki/Recent-Changes-2026-12.md).
 
+## Change audit: December 13, 2026 — Message crew (#5198)
+
+A follow-up to the December 12 – 13 pass below, for #5198 only. That pass
+rewrote the 04 text for Message crew; this one adds what it left out, checked
+against the code on `main`. It does not move the boundary: the next full pass
+starts at `81bd11b8`. `CHANGELOG.md` stays closed.
+
+| Change                                                                                                       | Guide | Disposition                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Message crew** on an apparatus night's crew card (#5198): email plus an in-app notice to that night's crew | 04    | The December 12 – 13 pass's text is correct. Added screenshot `04-170` (the dialog) above its `04-175` placeholder, narrowed to the "Crew last messaged" line the new shot does not show |
+| Same, wiki `Module-Events`                                                                                   | none  | **Incomplete:** added the microsecond `sent_at`, `crew_recipients`, the 400 and 422 refusals and the audit event                                                                         |
+| Same, `docs/KNOWN_LIMITATIONS.md` "Message crew"                                                             | none  | The PR's text matches the code                                                                                                                                                           |
+| Same, video script `apparatus-events.md`                                                                     | none  | Narration correct. Added that the scene needs a published night with a current member seated                                                                                             |
+| Crew card screenshots `04-116`, `04-119`                                                                     | 04    | **Stale:** the capture's mocked board had no `crew_recipients`, so it drew no **Message crew** button a real coordinator sees. Mock updated, both re-captured                            |
+
 ## Change audit: December 12 – 13, 2026
 
 The 41 first-parent merges after `37f8cfb4` (where the December 11 – 12 pass

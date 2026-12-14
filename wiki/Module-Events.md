@@ -1427,7 +1427,14 @@ Administration → Community Outreach → Apparatus Events**
 - **Message crew** on the crew card (`POST /apparatus-events/events/{id}/crew-message`,
   `apparatus_events.manage`) emails and bells the members seated on that
   night only, as a required Department messages email, never a text. Each send
-  is recorded in `apparatus_event_crew_messages` and the card shows the last.
+  is recorded in `apparatus_event_crew_messages` and the card shows the last
+  (`sent_at` is kept to the microsecond, so two sends in one second still show
+  the later one). Only current members are reached: one who has left is
+  skipped even on a seat, and the board's `crew_recipients` counts the same
+  set, so the button and the dialog show who it reaches. Refused (400) on a
+  cancelled or draft night or with nobody seated; a blank message or one past
+  2,000 characters is 422 (`CrewMessageRequest`). Audited as
+  `apparatus_event_crew_messaged`.
 - **Email members** on the crew card emails chosen members about the run's
   open seats: one email listing every upcoming night a member can still take
   a seat on (`POST /apparatus-events/events/{id}/seat-call`). Each send is

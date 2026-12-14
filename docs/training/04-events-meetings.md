@@ -2248,9 +2248,11 @@ draft. A member who has left the department is skipped even if they still hold
 a seat, and is not counted. Sending again is allowed; check the "Crew last
 messaged" line first.
 
+![Message crew, with a note to the night's three crew members typed in, explains it goes to this night's crew by email and in the app](./images/04-170-apparatus-message-crew.png)
+
 > **Screenshot needed** (`04-175-apparatus-night-message-crew.png`): an
-> apparatus night's crew card with the **Message crew** box open and the "Crew last
-> messaged" line below (#5198)
+> apparatus night's crew card showing the "Crew last messaged" line after a
+> message has been sent (#5198)
 
 ### Emailing members about open seats
 

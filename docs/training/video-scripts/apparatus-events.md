@@ -195,7 +195,9 @@ member count, add a note and press **Send email**.
 
 **Message crew** was added on 2026-12-12. To cover it, record one more short
 scene on a coordinator's crew card: press **Message crew**, type a note, send,
-and show the "Crew last messaged" line.
+and show the "Crew last messaged" line. Record it on a published night with at
+least one current member in a seat: the button is not offered while nobody
+holds a seat, and a draft night refuses the send.
 
 > Need to reach the crew? Message crew sends everyone with a seat on this
 > night an email and a notice in the app. It goes to this night only, and the
