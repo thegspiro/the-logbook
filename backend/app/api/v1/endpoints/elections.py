@@ -3478,6 +3478,11 @@ async def delete_candidate(
     candidate_position = candidate.position
     released = await service.release_merged_write_ins(election_id, candidate.id)
     await db.delete(candidate)
+    # The cascade deletes the candidate's test ballots, which were chained
+    # like real votes; re-seal the chain so the integrity check does not
+    # read their removal as tampering.
+    await db.flush()
+    await service.reseal_chain_after_test_vote_removal(election)
     await db.commit()
 
     await log_audit_event(

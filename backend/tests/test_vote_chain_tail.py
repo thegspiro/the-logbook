@@ -96,3 +96,93 @@ async def test_an_election_with_no_recorded_tail_is_walked_as_before():
     result = await _check(election, votes[:-1])
 
     assert result["integrity_status"] == "PASS"
+
+
+def _session_returning(votes) -> MagicMock:
+    db = MagicMock()
+    db.execute = AsyncMock(
+        return_value=MagicMock(
+            scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=votes)))
+        )
+    )
+    return db
+
+
+async def _reseal(election, remaining) -> None:
+    service = ElectionService(_session_returning(remaining))
+    await service.reseal_chain_after_test_vote_removal(election)
+
+
+def _rehearsal(count: int) -> list:
+    votes = _chained(count)
+    for vote in votes:
+        vote.is_test = True
+    return votes
+
+
+class TestRemovingACandidateWithTestBallots:
+    """Removing a candidate deletes its test ballots with it (the
+    relationship cascades), and those ballots were chained like real ones.
+    The chain is re-sealed so the integrity check does not report their
+    removal as tampering."""
+
+    async def test_removing_the_last_test_votes_moves_the_tail(self):
+        votes = _rehearsal(3)
+        election = SimpleNamespace(
+            id="election-1", last_chain_hash=votes[-1].chain_hash
+        )
+
+        await _reseal(election, votes[:-1])
+
+        assert election.last_chain_hash == votes[1].chain_hash
+        assert (await _check(election, votes[:-1]))["integrity_status"] == "PASS"
+
+    async def test_removing_every_test_vote_clears_the_tail(self):
+        votes = _rehearsal(2)
+        election = SimpleNamespace(
+            id="election-1", last_chain_hash=votes[-1].chain_hash
+        )
+
+        await _reseal(election, [])
+
+        assert election.last_chain_hash is None
+        assert (await _check(election, []))["integrity_status"] == "PASS"
+
+    async def test_a_gap_in_a_rehearsal_chain_is_chained_again(self):
+        votes = _rehearsal(3)
+        election = SimpleNamespace(
+            id="election-1", last_chain_hash=votes[-1].chain_hash
+        )
+        remaining = [votes[0], votes[2]]
+
+        await _reseal(election, remaining)
+
+        assert (await _check(election, remaining))["integrity_status"] == "PASS"
+
+    async def test_real_votes_are_never_rechained(self):
+        """An election rolled back to draft can hold real votes. A gap
+        beside them is left for the integrity check to report rather than
+        rewriting a real vote's hash."""
+        votes = _chained(3)
+        votes[1].is_test = True
+        real_hash = votes[2].chain_hash
+        election = SimpleNamespace(id="election-1", last_chain_hash=real_hash)
+
+        await _reseal(election, [votes[0], votes[2]])
+
+        assert votes[2].chain_hash == real_hash
+        assert election.last_chain_hash == real_hash
+
+
+def test_candidate_removal_reseals_the_chain():
+    """The endpoint is what deletes the votes; it must re-seal after the
+    cascade has run and before it commits."""
+    import inspect
+
+    from app.api.v1.endpoints import elections
+
+    source = inspect.getsource(elections.delete_candidate)
+    delete_at = source.index("await db.delete(candidate)")
+    reseal_at = source.index("reseal_chain_after_test_vote_removal(election)")
+    assert delete_at < source.index("await db.flush()") < reseal_at
+    assert reseal_at < source.index("await db.commit()")

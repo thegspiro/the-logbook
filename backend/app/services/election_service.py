@@ -2980,6 +2980,76 @@ class ElectionService:
             ).hexdigest()
         )
 
+    def _walk_vote_chain(self, votes: Sequence[Any]) -> Tuple[str, bool, Optional[str]]:
+        """Rebuild the vote chain from GENESIS.
+
+        Returns the hash the walk ended on, whether it broke, and the vote it
+        broke at. The order is RECONSTRUCTED from the hashes themselves: from
+        a given hash, exactly one remaining vote can satisfy
+        chain_hash == H(prev, signature). A time-ordered walk can report a
+        false break when votes share a second or an hour.
+        """
+        remaining = {str(v.id): v for v in votes if v.chain_hash}
+        prev_chain: str = "GENESIS"
+        while remaining:
+            next_vote = next(
+                (
+                    v
+                    for v in remaining.values()
+                    if v.chain_hash
+                    == self._compute_chain_hash(prev_chain, v.vote_signature or "")
+                ),
+                None,
+            )
+            if next_vote is None:
+                # Earliest unlinked vote is the best available break marker.
+                return (
+                    prev_chain,
+                    True,
+                    str(
+                        min(
+                            remaining.values(),
+                            key=lambda v: self._ensure_utc(v.voted_at),
+                        ).id
+                    ),
+                )
+            prev_chain = next_vote.chain_hash or ""
+            del remaining[str(next_vote.id)]
+        return prev_chain, False, None
+
+    async def reseal_chain_after_test_vote_removal(self, election: Election) -> None:
+        """Re-seal the vote chain after removing a candidate deleted its votes.
+
+        A candidate can be removed only while the election is a draft or
+        taking nominations and only with no real votes, so the rows the
+        cascade deletes are test ballots. They were chained like real votes,
+        so their removal left a gap, or a chain shorter than the election's
+        recorded tail, that the integrity check reads as CHAIN_BROKEN.
+
+        When only test votes remain, they are chained again from GENESIS in
+        the order they were cast; a rehearsal's chain records nothing an
+        auditor relies on. When real votes remain (an election rolled back
+        to draft), no real vote's hash is rewritten: the tail is moved to the
+        end of the remaining chain only if that chain still links cleanly.
+        """
+        votes_result = await self.db.execute(
+            select(Vote).where(Vote.election_id == str(election.id))
+        )
+        chained = [v for v in votes_result.scalars().all() if v.chain_hash]
+        end, broken, _ = self._walk_vote_chain(chained)
+        if not broken:
+            election.last_chain_hash = end if chained else None
+            return
+        if any(not v.is_test for v in chained):
+            return
+        prev: Optional[str] = None
+        for vote in sorted(
+            chained, key=lambda v: (self._ensure_utc(v.voted_at), str(v.id))
+        ):
+            vote.chain_hash = self._compute_chain_hash(prev, vote.vote_signature or "")
+            prev = vote.chain_hash
+        election.last_chain_hash = prev
+
     async def verify_vote_integrity(
         self,
         election_id: UUID,
@@ -3095,44 +3165,17 @@ class ElectionService:
                 "rotating SECRET_KEY will make them unverifiable."
             )
 
-        # Verify the sequential vote chain by RECONSTRUCTING the order from
-        # the hashes themselves: from prev_chain, exactly one remaining vote
-        # can satisfy chain_hash == H(prev_chain, signature). A time-ordered
-        # walk can report a false break when votes share a second or an hour.
-        chain_broken = False
-        chain_break_at = None
-        remaining = {str(v.id): v for v in all_votes if v.chain_hash}
-        prev_chain: str = "GENESIS"
-        while remaining:
-            next_vote = next(
-                (
-                    v
-                    for v in remaining.values()
-                    if v.chain_hash
-                    == self._compute_chain_hash(prev_chain, v.vote_signature or "")
-                ),
-                None,
-            )
-            if next_vote is None:
-                chain_broken = True
-                # Earliest unlinked vote is the best available break marker.
-                chain_break_at = str(
-                    min(
-                        remaining.values(),
-                        key=lambda v: self._ensure_utc(v.voted_at),
-                    ).id
-                )
-                break
-            prev_chain = next_vote.chain_hash or ""
-            del remaining[str(next_vote.id)]
+        prev_chain, chain_broken, chain_break_at = self._walk_vote_chain(all_votes)
 
         # A walk that links from GENESIS can still be short: removing the
         # last vote, or the last several, leaves a chain that ends early
         # and links cleanly. ``last_chain_hash`` is the hash of the last
         # vote the election chained, so a walk ending anywhere else has lost
-        # votes. Votes are never hard-deleted (a void keeps its row), so the
-        # two differ only when rows were removed outside the application.
-        # Elections whose votes predate the chain have no recorded tail.
+        # votes. A void keeps its row, and removing a candidate re-seals the
+        # chain around the rehearsal votes it deletes
+        # (``reseal_chain_after_test_vote_removal``), so the two differ only
+        # when rows were removed outside the application. Elections whose
+        # votes predate the chain have no recorded tail.
         # No surviving vote is at fault, so ``chain_break_at`` stays empty.
         recorded_tail = getattr(election, "last_chain_hash", None)
         if not chain_broken and recorded_tail and prev_chain != recorded_tail:
