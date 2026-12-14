@@ -10812,7 +10812,9 @@ class ElectionService:
             won = "Winner" if is_motion else "Elected"
             for candidate in pos_result.candidates:
                 name = html.escape(candidate.candidate_name)
-                pct = f"{candidate.percentage:.1f}%"
+                # The two-decimal share as the results screen prints it (70,
+                # 57.9, 66.99): one decimal rounded 66.99 back onto a 67% bar.
+                pct = f"{candidate.percentage:.2f}".rstrip("0").rstrip(".") + "%"
                 if candidate.is_winner and candidate.is_tied:
                     result_label = f"\u2705 {won} (tie \u2014 co-winner)"
                     winner_text = f" \u2014 {won.upper()} (tie \u2014 co-winner)"

@@ -70,7 +70,7 @@ class TestMotionWording:
         assert "ELECTED" not in text_out
         assert "Motion passed" in html_out
         assert "  Motion passed" in text_out.splitlines()
-        assert "Approve — 7 votes (70.0%) — WINNER" in text_out
+        assert "Approve — 7 votes (70%) — WINNER" in text_out
 
     def test_defeated_motion_reads_failed(self):
         html_out, text_out = _tables(
@@ -110,5 +110,19 @@ class TestMotionWording:
                 vote_type="candidate_selection",
             )
         )
-        assert "Jane Doe — 7 votes (70.0%) — ELECTED" in text_out
+        assert "Jane Doe — 7 votes (70%) — ELECTED" in text_out
         assert "Motion" not in text_out
+
+
+class TestTheShareIsPrintedAsShown:
+    """The report printed each share to one decimal, so a share cut to 66.99
+    (136 of 203) read 67.0% beside a motion that failed a 67% bar. It now
+    prints the two-decimal share the results screen shows."""
+
+    def test_a_share_just_under_the_bar_is_not_rounded_onto_it(self):
+        html_out, text_out = _tables(
+            _results([_row("Deny", 67, 33.0, winner=True), _row("Approve", 136, 66.99)])
+        )
+        assert "66.99%" in html_out
+        assert "Approve — 136 votes (66.99%)" in text_out
+        assert "67.0%" not in html_out + text_out

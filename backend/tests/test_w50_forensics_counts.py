@@ -223,4 +223,7 @@ class TestOneRounding:
             r"\bround\((?=[^\n]*(?:percent|turnout))[^\n]*", source, re.IGNORECASE
         )
         assert stray == [], stray
-        assert source.count("round_percentage(") >= 7  # def + six call sites
+        # Turnout is rounded; a candidate's share is cut (share_percentage),
+        # so a share never rounds onto a pass/fail bar it falls short of.
+        assert source.count("round_percentage(") >= 5  # def + four call sites
+        assert source.count("share_percentage(") >= 3  # def + two call sites
