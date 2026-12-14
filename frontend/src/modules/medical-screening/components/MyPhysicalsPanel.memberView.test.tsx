@@ -124,4 +124,14 @@ describe('MyPhysicalsPanel — what the department shows', () => {
     expect(screen.getByText('Fit for full duty')).toBeInTheDocument();
     expect(screen.getByText(/Dr\. Example/)).toBeInTheDocument();
   });
+
+  it('under full still shows their records when no requirement applies any more', async () => {
+    getMyScreenings.mockResolvedValue(mine({ member_view: 'full', items: [] }));
+    render(<MyPhysicalsPanel />);
+
+    expect(await screen.findByText('Your records')).toBeInTheDocument();
+    expect(screen.getByText('Fit for full duty')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Set date/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Add your appointment here/)).not.toBeInTheDocument();
+  });
 });

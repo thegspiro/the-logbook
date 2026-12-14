@@ -19,6 +19,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, text
 
 from app.api.v1.endpoints import medical_screening as ep
+from app.models.audit import AuditLog
 from app.models.medical_screening import (
     ScreeningRecord,
     ScreeningRequirement,
@@ -31,7 +32,11 @@ from app.schemas.medical_screening import (
     MyAppointmentSet,
     ScreeningRequirementCreate,
 )
-from app.services.medical_screening_service import MedicalScreeningService
+from app.services.medical_screening_service import (
+    MedicalScreeningService,
+    deciding_records,
+)
+from app.services.organization_service import OrganizationService
 from app.services.screening_member_view import get_member_view, set_member_view
 from app.services.screening_self_service import ScreeningSelfService
 from app.services.screening_standards import (
@@ -103,14 +108,22 @@ async def _requirement(
     return requirement
 
 
-async def _passed(db, org_id, member_id, requirement, completed: date, **fields):
+async def _passed(
+    db,
+    org_id,
+    member_id,
+    requirement,
+    completed: date,
+    status=ScreeningStatus.PASSED,
+    **fields,
+):
     record = ScreeningRecord(
         id=_uid(),
         organization_id=org_id,
         user_id=member_id,
         requirement_id=requirement.id,
         screening_type=ScreeningType.PHYSICAL_EXAM,
-        status=ScreeningStatus.PASSED,
+        status=status,
         completed_date=completed,
         **fields,
     )
@@ -233,6 +246,59 @@ class TestDutyClearance:
         assert await _clearance(db_session, org, member) == "cleared"
         later = _today() + timedelta(days=6)
         assert await _clearance(db_session, org, member, as_of=later) == "not_cleared"
+
+    async def test_a_pass_dated_after_the_day_does_not_clear_yet(self, db_session):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        physical = await _requirement(db_session, org)
+        exam_day = _today() + timedelta(days=7)
+        await _passed(db_session, org, member, physical, exam_day)
+
+        assert await _clearance(db_session, org, member) == "not_cleared"
+        assert await _clearance(db_session, org, member, as_of=exam_day) == "cleared"
+
+    async def test_a_failure_dated_after_the_day_does_not_supersede_yet(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        physical = await _requirement(db_session, org)
+        await _passed(db_session, org, member, physical, _today() - timedelta(days=30))
+        retest_day = _today() + timedelta(days=7)
+        await _passed(
+            db_session,
+            org,
+            member,
+            physical,
+            retest_day,
+            status=ScreeningStatus.FAILED,
+        )
+
+        assert await _clearance(db_session, org, member) == "cleared"
+        assert (
+            await _clearance(db_session, org, member, as_of=retest_day) == "not_cleared"
+        )
+
+    async def test_the_expiring_list_picks_the_result_in_effect_that_day(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        physical = await _requirement(db_session, org)
+        current = await _passed(
+            db_session, org, member, physical, _today() - timedelta(days=30)
+        )
+        upcoming = await _passed(
+            db_session, org, member, physical, _today() + timedelta(days=7)
+        )
+
+        today = deciding_records([current, upcoming], as_of=_today())
+        next_week = deciding_records(
+            [current, upcoming], as_of=_today() + timedelta(days=7)
+        )
+
+        assert [r.id for r in today.values()] == [current.id]
+        assert [r.id for r in next_week.values()] == [upcoming.id]
 
     async def test_a_duty_requirement_for_another_position_does_not_apply(
         self, db_session
@@ -459,6 +525,18 @@ class TestTheMemberViewSetting:
         with pytest.raises(ValueError, match="Unknown member view"):
             await set_member_view(db_session, org, "everything")
 
+    async def test_organization_settings_cannot_set_it(self, db_session):
+        # The member view has its own endpoint behind medical_screening.manage;
+        # the general settings route accepts extra keys and must not be a way
+        # around that permission.
+        org = await _org(db_session)
+
+        await OrganizationService(db_session).update_organization_settings(
+            org, {"medical_screening": {"member_view": "full"}}
+        )
+
+        assert await get_member_view(db_session, org) == "standing"
+
     async def test_the_settings_endpoint_round_trips(self, db_session):
         org = await _org(db_session)
         caller = _caller(org, _uid())
@@ -585,3 +663,23 @@ class TestWhatTheMemberSees:
         assert [(r.user_id, r.result_summary, r.provider_name) for r in records] == [
             (member, "Fit for full duty", "Dr. Example")
         ]
+
+    async def test_opening_their_records_is_audited(self, db_session):
+        org, member = await self._scene(db_session, "full")
+
+        await ep.list_my_records(db=db_session, current_user=_caller(org, member))
+
+        events = (
+            (
+                await db_session.execute(
+                    select(AuditLog).where(
+                        AuditLog.user_id == member,
+                        AuditLog.event_type == "medical_screening.my_records_viewed",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(events) == 1
+        assert events[0].event_data["record_count"] == 1

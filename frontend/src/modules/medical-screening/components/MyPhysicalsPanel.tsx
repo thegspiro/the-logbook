@@ -141,7 +141,9 @@ export const MyPhysicalsPanel: React.FC = () => {
     );
   }
 
-  if (mine.items.length === 0) return null;
+  // Records outlive the requirements they were filed under: a member whose
+  // last requirement was retired still has their history under full record.
+  if (mine.items.length === 0 && records.length === 0) return null;
 
   return (
     <section className="card mb-6 p-4 sm:p-6" aria-labelledby="my-physicals-heading">
@@ -151,51 +153,57 @@ export const MyPhysicalsPanel: React.FC = () => {
       <div className="mt-2">
         <DutyDetermination clearance={mine.duty_clearance} />
       </div>
-      <p className="text-theme-text-muted mt-1 text-sm">
-        Add your appointment here to get a confirmation and a reminder, and mark it done afterwards.
-      </p>
-      <ul className="divide-theme-surface-border mt-4 divide-y">
-        {mine.items.map((item) => {
-          const state = standing(item);
-          return (
-            <li
-              key={item.requirement_id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-            >
-              <div className="min-w-0">
-                <p className="text-theme-text-primary font-medium">{item.requirement_name}</p>
-                <p className={`text-sm ${TONE_CLASS[state.tone]}`}>{state.text}</p>
-                {item.appointment && (
-                  <p className="text-theme-text-secondary mt-1 flex items-center gap-1.5 text-sm">
-                    <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Booked for {formatCalendarDate(item.appointment.scheduled_date, LONG_DATE)}
-                    {item.appointment.scheduled_time ? ` at ${formatTimeOfDay(item.appointment.scheduled_time)}` : ''}
-                  </p>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="btn-secondary text-sm"
-                  aria-label={`${item.appointment ? 'Change date' : 'Set date'} for ${item.requirement_name}`}
-                  onClick={() => setBooking(item)}
+      {mine.items.length > 0 && (
+        <>
+          <p className="text-theme-text-muted mt-1 text-sm">
+            Add your appointment here to get a confirmation and a reminder, and mark it done afterwards.
+          </p>
+          <ul className="divide-theme-surface-border mt-4 divide-y">
+            {mine.items.map((item) => {
+              const state = standing(item);
+              return (
+                <li
+                  key={item.requirement_id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                 >
-                  {item.appointment ? 'Change date' : 'Set date'}
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary inline-flex items-center gap-1.5 text-sm"
-                  aria-label={`Mark done for ${item.requirement_name}`}
-                  onClick={() => setMarking(item)}
-                >
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  Mark done
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                  <div className="min-w-0">
+                    <p className="text-theme-text-primary font-medium">{item.requirement_name}</p>
+                    <p className={`text-sm ${TONE_CLASS[state.tone]}`}>{state.text}</p>
+                    {item.appointment && (
+                      <p className="text-theme-text-secondary mt-1 flex items-center gap-1.5 text-sm">
+                        <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        Booked for {formatCalendarDate(item.appointment.scheduled_date, LONG_DATE)}
+                        {item.appointment.scheduled_time
+                          ? ` at ${formatTimeOfDay(item.appointment.scheduled_time)}`
+                          : ''}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="btn-secondary text-sm"
+                      aria-label={`${item.appointment ? 'Change date' : 'Set date'} for ${item.requirement_name}`}
+                      onClick={() => setBooking(item)}
+                    >
+                      {item.appointment ? 'Change date' : 'Set date'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary inline-flex items-center gap-1.5 text-sm"
+                      aria-label={`Mark done for ${item.requirement_name}`}
+                      onClick={() => setMarking(item)}
+                    >
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      Mark done
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
 
       {records.length > 0 && (
         <div className="border-theme-surface-border mt-6 border-t pt-4">

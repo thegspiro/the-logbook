@@ -784,8 +784,10 @@ async def list_my_records(
 
     Offered only when the department shows members their full record
     (``member_view`` is ``full``); otherwise 403. Self-scoped by
-    construction, like the rest of ``/my``, and not audit-logged on read for
-    the same reason: it discloses nothing about anyone but the caller.
+    construction, like the rest of ``/my``. Unlike the counts the other
+    ``/my`` reads return, this carries clinical results and narrative, so it
+    is audit-logged as a PHI read (MS-12): a session used by someone other
+    than its member leaves a trace of what it opened.
 
     **Authentication required**
     """
@@ -798,6 +800,12 @@ async def list_my_records(
     service = MedicalScreeningService(db)
     records = await service.list_records(org_id, user_id=str(current_user.id))
     await service.attach_record_names(org_id, records)
+    await _audit_phi_read(
+        db,
+        current_user,
+        "medical_screening.my_records_viewed",
+        {"record_count": len(records), **_subjects_of(records)},
+    )
     return [_record_response(record, narrative=True) for record in records]
 
 

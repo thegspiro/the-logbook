@@ -147,23 +147,40 @@ def _subject_key(record: ScreeningRecord) -> Tuple[str, str]:
     return ("prospect", str(record.prospect_id or ""))
 
 
+def _in_effect(record: ScreeningRecord, day: date) -> bool:
+    """Whether a result has taken effect by ``day``.
+
+    A result dated after ``day`` has not happened yet as of that day, so it
+    neither clears a member nor supersedes the result before it: an officer
+    who saves next week's pass today must not clear the member today. An
+    undated result keeps counting as it always has (it ranks lowest).
+    """
+    return record.completed_date is None or record.completed_date <= day
+
+
 def deciding_records(
     records: Iterable[ScreeningRecord],
+    as_of: date,
 ) -> Dict[Tuple[Tuple[str, str], str], ScreeningRecord]:
-    """The record that decides each (subject, requirement): its latest result.
+    """The record that decides each (subject, requirement) on ``as_of``.
 
     The same partition and ordering ``_grade`` uses — a result (passed,
     completed, waived or failed, ``_DECIDING_STATUSES``) linked to the
-    requirement, most recent by ``_recency`` — so the expiring list and the
-    grade agree (pitfall #29). A record any later result supersedes is not
-    an impending lapse, and a record linked to nothing decides nothing.
+    requirement and in effect by that day, most recent by ``_recency`` — so
+    the expiring list and the grade agree (pitfall #29). A record any later
+    result supersedes is not an impending lapse, and a record linked to
+    nothing decides nothing.
 
     This replaces a correlated SQL ``EXISTS``: the status is ciphertext since
     MS-18, so the database cannot tell a result from a booking.
     """
     latest: Dict[Tuple[Tuple[str, str], str], ScreeningRecord] = {}
     for record in records:
-        if record.requirement_id is None or record.status not in _DECIDING_STATUSES:
+        if (
+            record.requirement_id is None
+            or record.status not in _DECIDING_STATUSES
+            or not _in_effect(record, as_of)
+        ):
             continue
         key = (_subject_key(record), str(record.requirement_id))
         current = latest.get(key)
@@ -321,6 +338,7 @@ def _grade(
             if r.requirement_id is not None
             and str(r.requirement_id) == str(req.id)
             and r.status in _DECIDING_STATUSES
+            and _in_effect(r, today)
         ]
         matching_records.sort(key=_recency, reverse=True)
 
@@ -1334,7 +1352,7 @@ class MedicalScreeningService:
         ]
         current = [
             record
-            for record in deciding_records(linked).values()
+            for record in deciding_records(linked, as_of=today).values()
             if record.status in _SATISFYING_STATUSES
         ]
 
