@@ -986,8 +986,8 @@ of this pass; check them against `images/` before saving.
 | 14    | Certified results and pre-meeting package captures footed "Page N"                                                                                                                                                               | Optional: now "Page X of Y"                                                                                                                                                                                                                            |
 
 **Made wrong by this range:** `04-99`, `01-49`, `01-08`, `02-108`, `02-66`,
-`02-41`. All but `04-99` (still to be renamed) and `01-49` (still failing) were
-re-shot on 2026-11-21.
+`02-41`. All but `04-99` and `01-49` were re-shot on 2026-11-21. `04-99` was
+renamed `04-102-event-request-page` on 2026-11-23; `01-49` is still failing.
 
 ## Queued by the November 19 – 20 documentation pass
 

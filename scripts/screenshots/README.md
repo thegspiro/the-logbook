@@ -309,6 +309,66 @@ and the seeder makes them explicitly:
 - **A published public form.** `/f/{slug}` serves published forms only; a draft
   renders as "not found", which is what the public-form shots would otherwise
   capture.
+- **A committed historical import, for guide 16's undo shots.**
+  `seed_backlog_16_historical_import` uploads a small 2014 export
+  (`Oakville Legacy Hours DB`) and commits its training and company drills
+  steps. Its four people are created as archived former members, so their
+  records reach no current member's history, totals, compliance, roster or
+  picker. The drills step links its held drill to the session-attendance
+  requirement **Company Drill Attendance (legacy records)**, which must be
+  active for the commit. The seeder switches it on for the commit only, then
+  off again, even when the commit fails. Leave it inactive: an active
+  session-attendance requirement grades every current member on attendance and
+  moves compliance in every training shot. That is also why the import's
+  drills card says the department has no session-attendance requirement, and
+  why no shot frames that card.
+
+### Shots that change data, and put it back
+
+A few shots have to act to reach the screen they picture, so they write to the
+demo department and restore it in their `cleanup`:
+
+- **Guide 16's undo shots** (`16-33` to `16-35`) undo the import's drills and
+  training steps for real. Their cleanup, `restoreHistoricalImport`, commits
+  whichever step is undone, the same way the seeder step does. `16-35` also
+  edits one imported record (`correctImportedRecord`) so the undo has a record
+  to keep, and that edit stays: the record keeps its corrected hours on later
+  runs, which is what the shot needs.
+- **The leave-request shots** (`01-59` and the rest of that group) switch leave
+  requests on for their own length (`withLeaveRequestsOn`), and the two that
+  file a request withdraw it before switching requests off again. A pending
+  request puts **Leave Requests**, with a count, in the sidebar of every
+  officer who decides leave, so one left behind changes unrelated shots.
+- **`05-156`** types an out-of-range hours value, which saves the clamped value,
+  and its cleanup types the old value back.
+
+A run that stops part way can leave one of these behind. Re-run the seeder
+before the next capture: each step puts its own state right, and the import
+step commits whatever an interrupted undo left undone.
+
+### Answering a request instead of seeding
+
+Where the pictured state cannot be seeded without changing other shots, the
+shot answers that one API request itself with `page.route`, usually set up in
+`beforeNavigate`, and the page renders the made-up response with its real
+components. The rule: fake the response only when real data would leak into
+other screens, and fake only what the picture needs. For example:
+
+- **`05-155`** answers the member's own return requests with one notice. A real
+  notice would sit on **Return Requests** and in **Waiting for action** in
+  every other shot until a quartermaster received it.
+- **`02-149` and `02-150`** add the requirements those My Training states need.
+  Real department-wide requirements would add rows and columns to the
+  compliance matrix and every requirement list.
+- **`02-152` to `02-154`** answer Course Links' history and Training Admin's
+  attention row. A real course link changes members' compliance in every
+  training shot after it.
+- **`02-155`** gives the competency heat-map skills and levels, keeping the
+  department's real members. The demo department has evaluated no skills.
+
+A shot that fakes a response says so in a comment beside the route, and its row
+in `docs/training/SCREENSHOT_CURRENCY.md` says it was taken from a mocked
+response.
 
 ### `--bulk-prospects` — a pipeline past the board's ceiling
 
