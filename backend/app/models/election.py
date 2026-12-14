@@ -276,7 +276,8 @@ class Election(Base):
     victory_condition: Mapped[str] = mapped_column(
         String(50), nullable=False, default="most_votes", server_default="most_votes"
     )
-    # Victory conditions: most_votes, majority, supermajority, threshold
+    # Victory conditions: most_votes, majority, supermajority, two_thirds,
+    # threshold
 
     victory_threshold: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # For numerical threshold (e.g., 10 votes required)

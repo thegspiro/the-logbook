@@ -32,6 +32,7 @@ const ElectionVoteConfig: React.FC<ElectionVoteConfigProps> = ({ config, setConf
           <option value="simple_majority">Simple Majority</option>
           <option value="approval">Approval Voting</option>
           <option value="supermajority">Supermajority</option>
+          <option value="two_thirds">Two-thirds (exactly 2/3)</option>
         </select>
       </div>
       <div>

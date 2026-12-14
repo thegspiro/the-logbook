@@ -659,6 +659,22 @@ def _clears_bar(result: Any, bar_pct: float, total_votes: int) -> bool:
     return total_votes > 0 and result.vote_count * 100 >= bar_pct * total_votes
 
 
+def _clears_two_thirds(result: Any, total_votes: int) -> bool:
+    """Whether ``result`` holds at least two-thirds of ``total_votes``.
+
+    The exact fraction, which no whole-number percentage expresses: a 67% bar
+    fails 2 of 3, and a 66% bar passes 65 of 99. The same comparison a
+    two-thirds motion uses in the minutes (``motion_votes``). A department
+    whose bylaws say "two-thirds" picks this condition rather than a
+    supermajority percentage (owner decision 2026-12-14).
+    """
+    return (
+        total_votes > 0
+        and result.vote_count > 0
+        and result.vote_count * 3 >= total_votes * 2
+    )
+
+
 def _member_tier(user: Any, org: Any) -> Optional[Dict[str, Any]]:
     """The rung of ``org``'s ladder ``user`` stands on, judged by their status.
 
@@ -4310,7 +4326,12 @@ class ElectionService:
                 else:
                     tied_top[0].is_winner = True
 
-        elif victory_condition in ("majority", "supermajority", "threshold"):
+        elif victory_condition in (
+            "majority",
+            "supermajority",
+            "two_thirds",
+            "threshold",
+        ):
             # One seat is a seat count of one. Marking every candidate over
             # the bar a winner elected two people to one office whenever two
             # cleared it — an approval majority, a vote threshold, a
@@ -4355,6 +4376,8 @@ class ElectionService:
         elif victory_condition == "supermajority":
             bar = victory_percentage or 67
             qualifying = [r for r in results if _clears_bar(r, bar, total_votes)]
+        elif victory_condition == "two_thirds":
+            qualifying = [r for r in results if _clears_two_thirds(r, total_votes)]
         elif victory_condition == "threshold":
             if election.victory_threshold:
                 qualifying = [

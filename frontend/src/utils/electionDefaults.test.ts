@@ -35,6 +35,19 @@ describe('electionDefaultsFrom', () => {
     ).toBeUndefined();
   });
 
+  it('takes a two-thirds default, without a percentage', () => {
+    const d = electionDefaultsFrom({
+      default_voting_method: 'simple_majority',
+      default_victory_condition: 'two_thirds',
+      default_victory_percentage: 67,
+    });
+    expect([d.voting_method, d.victory_condition, d.victory_percentage]).toEqual([
+      'simple_majority',
+      'two_thirds',
+      undefined,
+    ]);
+  });
+
   it('drops a quorum the create schema would refuse', () => {
     expect(electionDefaultsFrom({ default_quorum_type: 'percentage', default_quorum_value: null }).quorum_type).toBe(
       'none'

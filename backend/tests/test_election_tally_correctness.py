@@ -350,3 +350,98 @@ class TestAPercentageBarIsComparedOnTheCount:
     )
     def test_the_share_shown_is_cut_not_rounded(self, votes, total, shown):
         assert share_percentage(votes, total) == shown
+
+
+class TestTwoThirdsIsAnExactFraction:
+    """A two-thirds vote is votes x 3 >= cast x 2. No whole percentage
+    expresses it: 67% fails 2 of 3 (66.7%), and 66% passes 65 of 99 (65.66%,
+    short of two-thirds). The ``two_thirds`` condition compares the fraction
+    itself (owner decision 2026-12-14)."""
+
+    @staticmethod
+    def _race(yes: int, no: int):
+        a, b = _candidate("Yes"), _candidate("No")
+        yes_votes = [_vote(a, f"y{i}") for i in range(yes)]
+        no_votes = [_vote(b, f"n{i}") for i in range(no)]
+        return [a, b], yes_votes + no_votes
+
+    @pytest.mark.parametrize(("yes", "no"), [(2, 1), (4, 2), (66, 33), (10, 5)])
+    async def test_exactly_two_thirds_carries(self, yes, no):
+        candidates, votes = self._race(yes, no)
+        election = _election(victory_condition="two_thirds")
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=yes + no
+        )
+
+        assert _winners(results) == {"Yes"}
+
+    @pytest.mark.parametrize(("yes", "no"), [(65, 34), (1, 1), (5, 3), (133, 67)])
+    async def test_short_of_two_thirds_does_not_carry(self, yes, no):
+        candidates, votes = self._race(yes, no)
+        election = _election(victory_condition="two_thirds")
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=yes + no
+        )
+
+        assert _winners(results) == set()
+
+    async def test_no_votes_elects_no_one(self):
+        candidates, votes = self._race(0, 0)
+        election = _election(victory_condition="two_thirds")
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=10
+        )
+
+        assert _winners(results) == set()
+
+    async def test_a_ballot_item_can_require_two_thirds(self):
+        candidates, votes = self._race(2, 1)
+        election = _election(victory_condition="most_votes")
+        item = {
+            "id": "bylaws",
+            "vote_type": "approval",
+            "victory_condition": "two_thirds",
+        }
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=3, item=item
+        )
+        assert _winners(results) == {"Yes"}
+
+        candidates, votes = self._race(3, 2)
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=5, item=item
+        )
+        assert _winners(results) == set()
+
+
+class TestTwoThirdsIsAcceptedOnTheWritePath:
+    def test_an_election_can_require_two_thirds(self):
+        from datetime import datetime, timedelta, timezone
+
+        from app.schemas.election import ElectionCreate
+
+        start = datetime(2026, 12, 20, 12, tzinfo=timezone.utc)
+        election = ElectionCreate(
+            title="Bylaws",
+            start_date=start,
+            end_date=start + timedelta(hours=2),
+            victory_condition="two_thirds",
+        )
+        assert election.victory_condition == "two_thirds"
+
+    def test_a_ballot_item_can_require_two_thirds_without_a_percentage(self):
+        from app.schemas.election import BallotItemInput
+
+        item = BallotItemInput(
+            id="bylaws",
+            type="general_vote",
+            title="Amend Article IV",
+            vote_type="approval",
+            victory_condition="two_thirds",
+        )
+        assert item.victory_condition == "two_thirds"
+        assert item.victory_percentage is None

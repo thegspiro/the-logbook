@@ -237,16 +237,20 @@ the dates it fills clear their own error messages.
 This one menu sets both the **voting method** (how people vote) and the
 **winning rule** (what it takes to win).
 
-| Option                                     | How people vote                  | What it takes to win                                                  |
-| ------------------------------------------ | -------------------------------- | --------------------------------------------------------------------- |
-| **Most Votes Wins (Plurality)**            | One choice each                  | The most votes, even without a majority                               |
-| **Majority Required (>50%)**               | One choice each                  | More than half of the votes                                           |
-| **Supermajority Required (2/3)**           | One choice each                  | The **Supermajority Percentage** (67 unless you change it, 51 to 100) |
-| **Ranked Choice Voting**                   | Rank candidates in order         | A majority, with the lowest dropped round by round                    |
-| **Approval Voting (Yes/No per candidate)** | Approve any number of candidates | The most approvals                                                    |
-| **Custom Threshold**                       | One choice each                  | A **Numerical Threshold** of votes or a **Percentage Threshold**      |
+| Option                                      | How people vote                  | What it takes to win                                                  |
+| ------------------------------------------- | -------------------------------- | --------------------------------------------------------------------- |
+| **Most Votes Wins (Plurality)**             | One choice each                  | The most votes, even without a majority                               |
+| **Majority Required (>50%)**                | One choice each                  | More than half of the votes                                           |
+| **Two-Thirds Required (exactly 2/3)**       | One choice each                  | At least two-thirds of the votes cast: 2 of 3 carries, 65 of 99 not   |
+| **Supermajority Required (set percentage)** | One choice each                  | The **Supermajority Percentage** (67 unless you change it, 51 to 100) |
+| **Ranked Choice Voting**                    | Rank candidates in order         | A majority, with the lowest dropped round by round                    |
+| **Approval Voting (Yes/No per candidate)**  | Approve any number of candidates | The most approvals                                                    |
+| **Custom Threshold**                        | One choice each                  | A **Numerical Threshold** of votes or a **Percentage Threshold**      |
 
 > **Tip.** For a bylaw amendment that needs two-thirds, choose
+> **Two-Thirds Required (exactly 2/3)** _(2026-12-14)_. No whole percentage is
+> two-thirds: a 67% bar fails a 2-to-1 vote, and a 66% bar passes 65 of 99.
+> Until 2026-12-14 the menu offered only a percentage, labelled
 > **Supermajority Required (2/3)**.
 
 _(2026-11-24)_ An Approve/Deny item (a motion or a membership vote) is never

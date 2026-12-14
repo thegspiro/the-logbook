@@ -85,6 +85,7 @@ const VICTORY_CONDITION_OPTIONS: { value: VictoryCondition; label: string }[] = 
   { value: VC.MOST_VOTES, label: 'Most Votes (Plurality)' },
   { value: VC.MAJORITY, label: 'Majority (>50%)' },
   { value: VC.SUPERMAJORITY, label: 'Supermajority' },
+  { value: VC.TWO_THIRDS, label: 'Two-thirds (exactly 2/3)' },
   { value: VC.THRESHOLD, label: 'Threshold' },
 ];
 
@@ -122,6 +123,8 @@ const getVictoryLabel = (item: BallotItem) => {
       return `Supermajority (${item.victory_percentage ?? 67}%)`;
     case VC.MAJORITY:
       return 'Majority (>50%)';
+    case VC.TWO_THIRDS:
+      return 'Two-thirds';
     case VC.THRESHOLD:
       return `Threshold (${item.victory_percentage ?? ''}%)`;
     default:
@@ -512,6 +515,12 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                           item.victory_percentage == null
                         ) {
                           updates.victory_percentage = 67;
+                        }
+                        // Two-thirds is an exact fraction with no percentage;
+                        // a leftover one would print beside it on the
+                        // pre-meeting package as though it were the bar.
+                        if (condition === VC.TWO_THIRDS) {
+                          updates.victory_percentage = undefined;
                         }
                         onUpdateItem(item.id, updates);
                       }}
