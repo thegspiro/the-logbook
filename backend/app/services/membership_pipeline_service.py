@@ -7307,8 +7307,12 @@ class MembershipPipelineService:
         the pipeline, or not inactive, are left alone; the returned count says
         how many were actually deleted.
 
-        Uploaded documents are removed from disk first, the same way
-        ``delete_prospect_document`` does it. The row delete below cascades to
+        Uploaded documents are still removed from disk before the row delete,
+        unlike ``delete_prospect_document``, which queues its file on
+        ``pending_file_deletions`` and removes it after the commit; a commit
+        that fails after these removals leaves rows naming files already gone
+        (docs/KNOWN_LIMITATIONS.md, "A Document Delete Can Lose the File If the
+        Commit Fails"). The row delete below cascades to
         ``prospect_documents`` in the database but not to the files, so without
         this every purged applicant's ID photos and background checks stayed on
         the server. A file that exists but cannot be removed raises before any

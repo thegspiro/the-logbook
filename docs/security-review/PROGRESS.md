@@ -3377,6 +3377,16 @@ again.
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
 
+### 2026-12-14 — Out of rotation: MP-22 partially resolved (PR #5243)
+
+`delete_prospect_document` now queues the document's file on
+`pending_file_deletions` in the delete's own commit and removes it after the
+commit (owner-approved 2026-12-14); a removal that fails after the commit is
+finished by the hourly sweep. `purge_inactive_prospects` keeps the file-first
+order under the 2026-10-05 acceptance, so the next Feature 08 pass re-confirms
+MP-22 for that path only. See `MP-08-membership-pipeline.md` → MP-22's
+disposition update and `docs/KNOWN_LIMITATIONS.md`.
+
 ### 2026-12-14 — Feature 19 (Skills testing, pass 20) merged (PR #5218, docs-only diff — `PROGRESS.md` and its own findings file — so nothing beyond clearing the row was recorded from it); Feature 20 (Compliance, pass 20): 0 fixed, 0 new findings; real delta since pass 19's zero (1,844 commits) — the monthly training emails (a member summary, a training-officer report, a chief's escalation, each sent by a daily scheduled task with a settings-page preview), absorbed into this row's scope along with two migrations whose filenames did not contain "compliance" and were found only by re-reading every migration dated after the baseline; the new preview route's two-tier permission check (an OR-gate plus an in-handler 403 for named reports), its post-permission rate limit, the one new in-org FK validation, and the new email templates' consistent HTML escaping all independently re-traced against the checklist and found sound, each with its own test read directly; CS-8 and `grace_period_days` re-confirmed open, unchanged; this worktree's long-lived local test database was missing one column a migration in this feature's own delta added, closed with an additive `ALTER TABLE`
 
 ### 2026-12-13 — Feature 18 (Training extended, pass 20) merged (PR #5209, after two watchdog tends resolving an unrelated migration-chain fork); Feature 19 (Skills testing, pass 20): 0 fixed, 0 new findings; real delta since pass 19 (1,426 commits, this feature's own files +169/+28 lines plus 13 frontend files) already independently reviewed and fixed pre-merge — `assigned_only` template visibility enforcement (PR #5161) had its own self-escalation path (a member passing the sheet to a colleague via `create_test`) caught by Codex's review and fixed before merge, re-traced here and found sound; a candidate-picker membership-number field is correctly gated behind `training.manage`; CS7-11 re-confirmed still open as an owner decision; migration chain found forked again at this pass's start on an unrelated pair of in-flight PRs (PR #5217 already open to fix it, so left untouched per standing instruction), resolved mid-pass when the rejoin landed on `origin/main` via PR #5208's merge chain, re-confirmed single-headed
