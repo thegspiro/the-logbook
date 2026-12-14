@@ -3126,6 +3126,18 @@ class ElectionService:
             prev_chain = next_vote.chain_hash or ""
             del remaining[str(next_vote.id)]
 
+        # A walk that links from GENESIS can still be short: removing the
+        # last vote, or the last several, leaves a chain that ends early
+        # and links cleanly. ``last_chain_hash`` is the hash of the last
+        # vote the election chained, so a walk ending anywhere else has lost
+        # votes. Votes are never hard-deleted (a void keeps its row), so the
+        # two differ only when rows were removed outside the application.
+        # Elections whose votes predate the chain have no recorded tail.
+        # No surviving vote is at fault, so ``chain_break_at`` stays empty.
+        recorded_tail = getattr(election, "last_chain_hash", None)
+        if not chain_broken and recorded_tail and prev_chain != recorded_tail:
+            chain_broken = True
+
         integrity_status = "PASS"
         if tampered:
             integrity_status = "FAIL"
