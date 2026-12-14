@@ -74,24 +74,26 @@ export const MedicalClearanceCard: React.FC<MedicalClearanceCardProps> = ({ sett
           {ENFORCEMENT_OPTIONS.map((option) => {
             const optionId = `${idPrefix}-enforcement-${option.value}`;
             return (
-              <div key={option.value} className="flex items-start gap-2">
+              // The label wraps the radio so the whole row, 44px or more, is
+              // what a finger lands on; the radio alone is 16px.
+              <label key={option.value} htmlFor={optionId} className="flex min-h-11 items-start gap-2 py-1 text-sm">
                 <input
                   id={optionId}
                   type="radio"
                   name={`${idPrefix}-enforcement`}
-                  className="form-checkbox mt-0.5 rounded-full"
+                  className="form-checkbox mt-0.5 shrink-0 rounded-full"
                   value={option.value}
                   checked={settings.medicalClearanceEnforcement === option.value}
                   onChange={() => chooseEnforcement(option.value)}
                   aria-describedby={`${optionId}-description`}
                 />
-                <label htmlFor={optionId} className="text-sm">
+                <span>
                   <span className="text-theme-text-primary font-medium">{option.label}</span>
                   <span id={`${optionId}-description`} className="text-theme-text-muted block text-xs">
                     {option.description}
                   </span>
-                </label>
-              </div>
+                </span>
+              </label>
             );
           })}
         </div>
@@ -103,15 +105,18 @@ export const MedicalClearanceCard: React.FC<MedicalClearanceCardProps> = ({ sett
           {seats.map((seat) => {
             const checkboxId = `${idPrefix}-seat-${seat.value}`;
             return (
-              <li key={seat.value} className="flex items-center gap-2">
-                <input
-                  id={checkboxId}
-                  type="checkbox"
-                  className="form-checkbox"
-                  checked={isGated(seat.value)}
-                  onChange={(e) => toggleSeat(seat.value, e.target.checked)}
-                />
-                <label htmlFor={checkboxId} className="text-theme-text-primary text-sm">
+              <li key={seat.value}>
+                <label
+                  htmlFor={checkboxId}
+                  className="text-theme-text-primary flex min-h-11 items-center gap-2 text-sm"
+                >
+                  <input
+                    id={checkboxId}
+                    type="checkbox"
+                    className="form-checkbox shrink-0"
+                    checked={isGated(seat.value)}
+                    onChange={(e) => toggleSeat(seat.value, e.target.checked)}
+                  />
                   {seat.label}
                 </label>
               </li>
