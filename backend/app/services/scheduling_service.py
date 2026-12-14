@@ -2955,6 +2955,76 @@ class SchedulingService:
             )
         return None
 
+    async def _reclear_crew_for_date_change(
+        self,
+        shift: Shift,
+        organization_id: UUID | str,
+        update_data: Dict[str, Any],
+    ) -> Optional[str]:
+        """Refuse a date move that would leave an uncleared member in a gated seat.
+
+        Clearance is graded on the shift's date, so a member cleared for it
+        when seated can be uncleared on the new one; without this, moving the
+        shift was a way round the gate. Only block enforcement refuses. A
+        member seated by override is refused too: the override was given for
+        the date it was given on, and a manager reseats them with a new one.
+        Worded like the seat refusal, so it names no medical screening.
+        """
+        new_date = update_data.get("shift_date")
+        if new_date is None or new_date == shift.shift_date:
+            return None
+        enforcement, seats = await load_medical_clearance_rule(self.db, organization_id)
+        if enforcement != "block" or not seats:
+            return None
+
+        result = await self.db.execute(
+            select(ShiftAssignment, User)
+            .join(User, User.id == ShiftAssignment.user_id)
+            .where(
+                ShiftAssignment.shift_id == str(shift.id),
+                ShiftAssignment.organization_id == str(organization_id),
+                ShiftAssignment.assignment_status.notin_(
+                    self.INACTIVE_ASSIGNMENT_STATUSES
+                ),
+            )
+        )
+        gated = [
+            (assignment, member)
+            for assignment, member in result.all()
+            if str(getattr(assignment.position, "value", assignment.position))
+            .casefold()
+            .strip()
+            in seats
+        ]
+        if not gated:
+            return None
+
+        from app.services.medical_screening_service import (
+            DUTY_NOT_CLEARED,
+            MedicalScreeningService,
+        )
+
+        states = await MedicalScreeningService(self.db).duty_clearance(
+            str(organization_id),
+            sorted({str(assignment.user_id) for assignment, _ in gated}),
+            as_of=new_date,
+        )
+        labels = await department_seat_labels(self.db, organization_id)
+        blocked = [
+            f"{member.full_name} ("
+            f"{position_label(str(getattr(a.position, 'value', a.position)).casefold(), labels)})"
+            for a, member in gated
+            if states.get(str(a.user_id)) == DUTY_NOT_CLEARED
+        ]
+        if not blocked:
+            return None
+        return list_within_detail_limit(
+            "On the new date, these members would not meet a requirement the "
+            "department set for their seat: ",
+            blocked,
+            ". Move or remove them first, then change the date.",
+        )
+
     async def update_shift(
         self, shift_id: UUID, organization_id: UUID | str, update_data: Dict[str, Any]
     ) -> Tuple[Optional[Shift], Optional[str]]:
@@ -3061,6 +3131,11 @@ class SchedulingService:
             )
             if requalify_error:
                 return None, requalify_error
+            reclear_error = await self._reclear_crew_for_date_change(
+                shift, organization_id, update_data
+            )
+            if reclear_error:
+                return None, reclear_error
 
             if "positions" in update_data:
                 update_data["positions"] = normalize_stored_positions(

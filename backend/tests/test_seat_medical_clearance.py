@@ -858,6 +858,56 @@ class TestTheShiftOfficer:
 
 
 @pytest.mark.integration
+class TestMovingTheShift:
+    """Clearance is graded on the shift's date, so moving it grades again."""
+
+    async def _seated(self, db, d, enforcement):
+        await _gate(db, d.org, enforcement)
+        shift_id = await _shift(db, d.org, d.m["manager"])
+        _, err = await _officer_seats(db, d.org, shift_id, d.m["cleared"])
+        assert err is None, err
+        return shift_id
+
+    async def _move(self, db, d, shift_id, days):
+        return await SchedulingService(db).update_shift(
+            uuid.UUID(shift_id),
+            uuid.UUID(d.org),
+            {"shift_date": _today() + timedelta(days=days)},
+        )
+
+    async def test_past_the_members_expiry_is_refused(self, db_session, department):
+        d = department
+        shift_id = await self._seated(db_session, d, "block")
+
+        # The physical was passed ten days ago and lasts twelve months.
+        moved, err = await self._move(db_session, d, shift_id, 400)
+
+        assert moved is None
+        assert "Test Member (Firefighter)" in err
+        assert "medical" not in err.lower()
+
+    async def test_a_date_they_are_still_cleared_on_is_allowed(
+        self, db_session, department
+    ):
+        d = department
+        shift_id = await self._seated(db_session, d, "block")
+
+        moved, err = await self._move(db_session, d, shift_id, 30)
+
+        assert err is None, err
+        assert moved is not None
+
+    async def test_warn_moves_it_anyway(self, db_session, department):
+        d = department
+        shift_id = await self._seated(db_session, d, "warn")
+
+        moved, err = await self._move(db_session, d, shift_id, 400)
+
+        assert err is None, err
+        assert moved is not None
+
+
+@pytest.mark.integration
 class TestWhoSeesTheBadges:
     async def test_only_gated_seats_are_reported(self, db_session, department):
         d = department

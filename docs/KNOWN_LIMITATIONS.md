@@ -78,6 +78,11 @@ What it leaves open:
   put a member who is not cleared in either seat is refused whole. Seat them
   from the crew roster first, where the override is offered; an officer
   already in the seat by override is not checked again.
+- **Moving a shift's date grades its crew again.** Under block, a date
+  change that would leave a member in a marked seat who is not cleared on
+  the new date is refused, naming them and their seat. That includes a
+  member seated by override: the override was given for the old date, so a
+  manager removes them and reseats them with a new one.
 - **Under warn, nobody is told at the moment of assignment.** The badges
   are on the shift for the medical screening people to see; the email to
   them when a scheduled member's clearance will lapse before the shift
