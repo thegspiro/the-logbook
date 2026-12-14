@@ -69,12 +69,17 @@ chose:
   still count it as before; the duty-clearance determination, including the
   one on the member's own page, does not.
 - **The override's audit entry is shown only to medical screening
-  viewers.** The audit log screen, its detail view and its counts leave it
-  out for anyone else with `audit.view`; the row is stored, chained and
-  shipped like any other.
+  viewers.** The audit log screen, its detail view, its counts and the
+  security monitoring entries list leave it out for anyone else with
+  `audit.view`; the row is stored, chained and shipped like any other.
 
 What it leaves open:
 
+- **An audit export still carries the override entry.** The two export
+  routes (`audit.export`, behind step-up) hand over the sealed chain so it
+  can be verified offline, and a chain with rows taken out no longer
+  verifies. Whoever holds `audit.export` therefore receives these entries
+  whether or not they hold `medical_screening.view`.
 - **A refusal tells a manager something.** It never names medical
   screening — it says the member "does not currently meet a requirement the
   department set" for the seat — but anyone who can see which seats are

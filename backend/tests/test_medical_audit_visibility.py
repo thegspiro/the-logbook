@@ -2,8 +2,9 @@
 
 An officer overriding the seat clearance gate is audited with the member and
 the reason, which says the member was not medically cleared. ``audit.view``
-is held by roles that may not see that (the treasurer), so the in-app audit
-views leave those events out for anyone without ``medical_screening.view``
+is held by roles that may not see that (the treasurer), so every in-app audit
+reader — the audit log screen and the security monitoring entries — leaves
+those events out for anyone without ``medical_screening.view``
 (owner decision, 2026-12-14). The row itself is stored and chained as usual.
 """
 
@@ -15,7 +16,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.endpoints import audit_logs
+from app.api.v1.endpoints import audit_logs, security_monitoring
 from app.core.audit import AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE, log_audit_event
 from app.models.audit import AuditLog
 from app.models.user import User
@@ -134,3 +135,38 @@ async def test_a_medical_viewer_does(db_session, monkeypatch):
         current_user=reader,
     )
     assert entry["event_data"]["reason"] == "Physical booked"
+
+
+async def _security_entries(db, reader):
+    body = await security_monitoring.get_audit_log_entries(
+        request=_request(),
+        event_type=None,
+        event_category="scheduling",
+        severity=None,
+        user_id=None,
+        skip=0,
+        limit=100,
+        db=db,
+        current_user=reader,
+    )
+    return {row["event_type"] for row in body["entries"]}, body["total"]
+
+
+async def test_the_security_entries_reader_leaves_it_out_too(db_session, monkeypatch):
+    reader, _ = await _world(db_session)
+    _grant(monkeypatch, "audit.view")
+
+    types, total = await _security_entries(db_session, reader)
+    assert types == {"shift_created"}
+    assert total == 1
+
+
+async def test_the_security_entries_reader_shows_a_medical_viewer(
+    db_session, monkeypatch
+):
+    reader, _ = await _world(db_session)
+    _grant(monkeypatch, "audit.view", "medical_screening.view")
+
+    types, total = await _security_entries(db_session, reader)
+    assert types == {AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE, "shift_created"}
+    assert total == 2

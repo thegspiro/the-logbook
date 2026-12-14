@@ -45,11 +45,13 @@ def _actor_join(stmt: Any, organization_id: str) -> Any:
     )
 
 
-def _visible_to(current_user: User) -> Any:
+def audit_rows_visible_to(current_user: User) -> Any:
     """The rows this reader may see: medical events only for medical viewers.
 
     ``audit.view`` is held by roles, such as treasurer, that may not see
     members' medical status, and an override event says who was not cleared.
+    Every endpoint that lists audit rows to an ``audit.view`` holder applies
+    this filter; security_monitoring's entries reader imports it from here.
     """
     if user_has_permission(current_user, "medical_screening.view"):
         return AuditLog.organization_id.isnot(None)
@@ -167,7 +169,7 @@ async def list_audit_logs(
     org_id = str(current_user.organization_id)
     filters: list[Any] = [
         AuditLog.organization_id == org_id,
-        _visible_to(current_user),
+        audit_rows_visible_to(current_user),
     ]
     if event_type:
         filters.append(AuditLog.event_type == event_type)
@@ -258,7 +260,7 @@ async def audit_log_stats(
     """High-level counts for an admin overview card."""
     base_filter = and_(
         AuditLog.organization_id == str(current_user.organization_id),
-        _visible_to(current_user),
+        audit_rows_visible_to(current_user),
     )
 
     total_result = await db.execute(
@@ -309,7 +311,7 @@ async def get_audit_log_entry(
             and_(
                 AuditLog.id == log_id,
                 AuditLog.organization_id == org_id,
-                _visible_to(current_user),
+                audit_rows_visible_to(current_user),
             )
         )
     )
