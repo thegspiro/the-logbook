@@ -42,6 +42,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.core import transaction_staging
 from app.models.directory_account import (
     DIRECTORY_INTEGRATION_TYPES,
     SUSPEND_ON_RETIREMENT_KEY,
@@ -164,7 +165,7 @@ def _stage(
             set_committed_value(loaded, "suspension_settled", False)
             set_committed_value(loaded, "suspension_error", None)
             set_committed_value(loaded, "suspension_requested_at", requested_at)
-    session.info.setdefault(_RECONCILE, set()).add((organization_id, user_id))
+    transaction_staging.stage(session, _RECONCILE, (organization_id, user_id))
 
 
 def _stage_rename(session: Session, user: User) -> None:
@@ -184,7 +185,7 @@ def _stage_rename(session: Session, user: User) -> None:
     for loaded in list(session.identity_map.values()):
         if isinstance(loaded, DirectoryAccountProvision) and loaded.user_id == user_id:
             set_committed_value(loaded, "name_pending", True)
-    session.info.setdefault(_RENAME, set()).add((organization_id, user_id))
+    transaction_staging.stage(session, _RENAME, (organization_id, user_id))
 
 
 def _capture_before_hard_delete(session: Session, user: User) -> None:
@@ -208,8 +209,8 @@ def _capture_before_hard_delete(session: Session, user: User) -> None:
     if row is None:
         return
     account_ref = row.external_user_id or row.primary_email
-    session.info.setdefault(_DETACHED, []).append(
-        (str(user.organization_id), row.provider, account_ref)
+    transaction_staging.stage(
+        session, _DETACHED, (str(user.organization_id), row.provider, account_ref)
     )
 
 
@@ -258,27 +259,30 @@ def _detect_departures(session: Session, flush_context: Any, instances: Any) -> 
 
 @event.listens_for(Session, "after_commit")
 def _sync_after_commit(session: Session) -> None:
-    reconcile = session.info.pop(_RECONCILE, None)
-    detached = session.info.pop(_DETACHED, None)
-    rename = session.info.pop(_RENAME, None)
+    # Called for a savepoint's release too, which commits nothing: the work
+    # waits for the outermost commit (app/core/transaction_staging.py), so the
+    # background session can see the change and a later rollback cancels it.
+    reconcile = transaction_staging.committed(session, _RECONCILE)
+    detached = transaction_staging.committed(session, _DETACHED)
+    rename = transaction_staging.committed(session, _RENAME)
+    if reconcile is None or detached is None or rename is None:
+        return
     if not reconcile and not detached and not rename:
         return
     # A session bound to a Connection someone else began a transaction on
     # (the test fixture's outer transaction, a migration) has only released a
     # savepoint: nothing is committed, and another session would not see it.
     if isinstance(session.bind, Connection):
-        session.info[_RECONCILE] = reconcile or set()
-        session.info[_DETACHED] = detached or []
-        session.info[_RENAME] = rename or set()
+        transaction_staging.keep_committed(session, _RECONCILE, reconcile)
+        transaction_staging.keep_committed(session, _DETACHED, detached)
+        transaction_staging.keep_committed(session, _RENAME, rename)
         return
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
         return  # no event loop (a sync script): the scheduled task catches up
     task = loop.create_task(
-        _run_after_commit(
-            sorted(reconcile or ()), list(detached or ()), sorted(rename or ())
-        )
+        _run_after_commit(sorted(reconcile), detached, sorted(rename))
     )
     _tasks.add(task)
     task.add_done_callback(_tasks.discard)
@@ -286,10 +290,8 @@ def _sync_after_commit(session: Session) -> None:
 
 @event.listens_for(Session, "after_soft_rollback")
 def _forget_on_rollback(session: Session, previous_transaction: Any) -> None:
-    if previous_transaction.parent is None and not previous_transaction.nested:
-        session.info.pop(_RECONCILE, None)
-        session.info.pop(_DETACHED, None)
-        session.info.pop(_RENAME, None)
+    for key in (_RECONCILE, _DETACHED, _RENAME):
+        transaction_staging.forget(session, key, previous_transaction)
 
 
 async def _run_after_commit(
@@ -329,9 +331,9 @@ async def run_staged_now(session: Any) -> None:
     info = (
         session.sync_session.info if hasattr(session, "sync_session") else session.info
     )
-    reconcile = sorted(info.pop(_RECONCILE, None) or ())
-    detached = list(info.pop(_DETACHED, None) or ())
-    rename = sorted(info.pop(_RENAME, None) or ())
+    reconcile = sorted(_held(info, _RECONCILE))
+    detached = _held(info, _DETACHED)
+    rename = sorted(_held(info, _RENAME))
     service = DirectoryAccountService(session)
     for organization_id, user_id in reconcile:
         await service.reconcile_suspension(user_id, organization_id)
@@ -341,3 +343,13 @@ async def run_staged_now(session: Any) -> None:
         )
     for organization_id, user_id in rename:
         await service.sync_name(user_id, organization_id)
+
+
+def _held(info: dict[str, Any], key: str) -> list[Any]:
+    """Everything staged under ``key``, each once, whichever transaction it
+    is held for."""
+    items: list[Any] = []
+    for _tx, item in info.pop(key, None) or ():
+        if item not in items:
+            items.append(item)
+    return items

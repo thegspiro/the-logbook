@@ -1456,9 +1456,12 @@ class TestAfterCommit:
     async def test_a_real_commit_starts_the_sync_in_the_background(self):
         from app.models import directory_account_departure as hook
 
+        root = object()
         session = SimpleNamespace(
             bind=object(),
-            info={hook._RECONCILE: {("org-1", "u-1")}, hook._DETACHED: []},
+            info={hook._RECONCILE: [(root, ("org-1", "u-1"))], hook._DETACHED: []},
+            get_nested_transaction=lambda: None,
+            get_transaction=lambda: root,
         )
         with patch.object(hook, "_run_after_commit", AsyncMock()) as run:
             hook._sync_after_commit(session)
@@ -1470,8 +1473,12 @@ class TestAfterCommit:
     async def test_a_rename_alone_starts_the_sync(self):
         from app.models import directory_account_departure as hook
 
+        root = object()
         session = SimpleNamespace(
-            bind=object(), info={hook._RENAME: {("org-1", "u-1")}}
+            bind=object(),
+            info={hook._RENAME: [(root, ("org-1", "u-1"))]},
+            get_nested_transaction=lambda: None,
+            get_transaction=lambda: root,
         )
         with patch.object(hook, "_run_after_commit", AsyncMock()) as run:
             hook._sync_after_commit(session)
