@@ -94,6 +94,31 @@ button honors only the two required contexts, so a stuck non-required
 status does not block it there). No feature work started this iteration,
 per "never start a new feature while a security-review PR is open."
 
+**Watchdog tend, 2026-12-14 (20:42 UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`, run
+fresh) found exactly one open `claude/security-review-*` PR (#5245, this
+one) among 6 open PRs total. The dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents), consistent with every prior watchdog pickup in this log.
+CI on the current head (`2314ef99a`): same green set as the 19:47 tend
+above, unchanged. `pulls/5245/ccr/review_threads` still empty (no
+unresolved threads); reviews unchanged (Copilot quota-exhausted twice,
+Devin "No Issues Found", neither requesting changes). Unlike the 19:47
+tend, the `Devin Review` commit-status context that was stuck `pending`
+has since resolved to `success`
+(`repos/.../commits/2314ef99a/status` → overall `state: success`, one
+status, `Devin Review: success`), and `mergeable_state` now reads `clean`
+rather than `unstable`. Attempting to arm auto-merge
+(`pulls/5245/ccr/auto_merge -X PUT -f merge_method=squash`) this time did
+not reach GitHub at all: this session's own auto-mode permission
+classifier refused the call outright ("Destructive or Unwanted Actions"),
+before any GitHub response. Per the skill's instruction not to retry that
+call in a loop, no further attempt was made. The outcome is the same as
+every prior fully-green pickup regardless: **PR #5245 is green on every
+check, required and optional, and needs a maintainer's direct merge.** No
+feature work started this iteration, per "never start a new feature while
+a security-review PR is open."
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 21, Admin hours, pass 20, PR #5236), preserved for history</summary>
 
