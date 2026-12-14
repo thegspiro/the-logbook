@@ -18,6 +18,35 @@ feature. The rotation cannot outrun its own review queue.
 
 **None, pending this pass's own PR.** Step 0 (`gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`)
+returned zero `claude/security-review-` heads, run fresh at the start of
+this iteration (2026-12-14). PR #5233 (Feature 20, Compliance, pass 20 — the
+superseded note below describes it as "fully green and needs a maintainer's
+direct merge") was confirmed merged via `gh api .../pulls/5233` →
+`merged: true`, `merge_commit_sha` `2cae9ed98`. That PR's own diff touched
+only `docs/security-review/` files (no `backend/**`/`frontend/**`), so, per
+the generic security-review skill's own "a docs-only PR is not a recordable
+event" rule, there is nothing of substance to record from it beyond clearing
+this row — which this pass's edit already does. Row 21 (Admin hours) was
+confirmed the next `⬜` row on `origin/main` (`2cae9ed98`) and flipped to
+`🔄`, now `✅ (pending this PR's merge)`.
+
+**Migration chain, checked fresh per standing routine:**
+`validate_migrations.py --strict` found a single head (`af7ce2cdcae0`, 904
+revisions) before any review work started — no fork to pick up this time.
+
+This iteration worked **21 (Admin hours), pass 20** — 0 fixed, 0 flagged.
+Full write-up: [`AH-21-admin-hours.md`](./AH-21-admin-hours.md)'s **Pass 20**
+section.
+
+**Next feature:** 22 (Grants & fundraising) — ⬜, once this PR merges.
+
+**PR (this pass, pass 20):** [#5236](https://github.com/thegspiro/the-logbook/pull/5236).
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 20, Compliance, pass 20, PR #5233, including its watchdog CI/review tend), preserved for history</summary>
+
+**None, pending this pass's own PR.** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`)
 returned 11 open PRs, none with a `claude/security-review-` head, run fresh
 at the start of this iteration (2026-12-14). PR #5218 (Feature 19, Skills
 testing, pass 20 — the PR the superseded note below describes as "fully
@@ -3022,6 +3051,8 @@ clean (0 errors), frontend lint clean (0 errors/warnings). Full write-up:
 
 Older superseded Open PR notes (Feature 15, Scheduling, pass 19 and everything before it) were moved verbatim to [archive/PROGRESS_OPEN_PR_NOTES.md](archive/PROGRESS_OPEN_PR_NOTES.md).
 
+</details>
+
 ## Relationship to the existing review passes
 
 This rotation is **not** a replacement for the two that came before it, and it
@@ -3174,7 +3205,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (26, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19; `GET /series-eligibility`/`POST /series`/`POST /series/with-attachments`/`POST /series/{batch_id}/approve` added pass 20) — 135 total, re-enumerated by AST pass 20                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅ (pending this PR's merge) |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,474 L, re-enumerated by AST pass 20, unchanged route count from pass 17/18/19 — `assigned_only` template visibility enforcement, the candidate-picker membership-number field, and a viewer-grant race fix added +169 L), `services/skills_testing_service.py` (1,618 L, byte-identical since pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅ (pending this PR's merge) |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (14 routes, up from 13 pass 19 — `POST /monthly-emails/preview`), `endpoints/compliance_officer.py` (8 routes) — 22 total, re-enumerated by AST pass 20; `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16); the monthly training emails, absorbed pass 20 — `services/monthly_training_emails.py`, `monthly_training_report.py`, `monthly_training_settings.py`, `email_templates_monthly_training.py`, and the frontend `components/training/MonthlyEmailsSettings.tsx` family                                                                                                                                                                                                                                                                                                                | ✅ (pending this PR's merge) |
-| 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 19, unchanged from pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
+| 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 20, unchanged from pass 19), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ✅ (pending this PR's merge) |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 19 — unchanged from pass 18); `services/public_site_fundraising.py` (added pass 19 — feeds Feature 03's `site.py` `/support` route; no new route of its own); frontend `modules/grants-fundraising`                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜                           |
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 25, unchanged from pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | ⬜                           |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (19, `GET /series-eligibility` + `POST /declined-without-asking` added pass 19), `api/public/minutes.py` (2) — 100 total, re-enumerated by AST pass 19 (up from pass 14–18's constant 98); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜                           |
@@ -3376,6 +3407,8 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-14 — Feature 20 (Compliance, pass 20) merged (PR #5233, docs-only diff — `PROGRESS.md` and its own findings file — so nothing beyond clearing the row was recorded from it); Feature 21 (Admin hours, pass 20): 0 fixed, 0 new findings; real delta since pass 19's zero (1,841 commits) — two already-merged App Review rotation PRs (passes 8 and 9: date-offset filter conversion, PATCH-retirement and force-clock-out session-limit capping, rejection-reason trimming, a bulk-approve repeated-id dedup) independently re-traced against all seven checklist dimensions rather than accepted on citation, plus a new cross-feature writer (a member's own physical claims admin hours via `ScreeningSelfService.mark_done`, in Feature 09's own file) confirmed to inherit every existing manual-entry guard with no bypass; AH2-2/AH2-3/AH2-4/AH2-27/AH2-28/AH2-29 all re-verified still open at their current line numbers; the Apparatus Events and CRR cross-feature modules flagged unclaimed at passes 15/16 re-confirmed resolved into rows 13 and 29, not re-raised; this worktree's long-lived local test database was missing several recent, unrelated migrations' columns, closed per `conftest.py`'s own documented fix (`DROP DATABASE intranet_test`, letting `create_all` rebuild it) rather than hand-patching individual columns
 
 ### 2026-12-14 — Out of rotation: MP-22 partially resolved (PR #5243)
 
