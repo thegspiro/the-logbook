@@ -257,9 +257,52 @@ async function expectAdminHeader(page: Page, path: string, title: string) {
   expect(Math.abs(titleLeft - gutter.left), `${path} header inset`).toBeLessThanOrEqual(2);
   const trailTop = (await trail.boundingBox())?.y ?? -1;
   expect(Math.abs(trailTop - gutter.top), `${path} trail top`).toBeLessThanOrEqual(2);
+  await expectPhoneActions(page, path);
   if (shotDir) {
     await page.screenshot({ path: `${shotDir}/${path.replace(/\//g, '_').replace(/^_/, '')}.png` });
   }
+}
+
+/**
+ * On a phone the header's buttons follow the `page-header-actions` rule every
+ * page header uses (owner decision, 2026-12-14): text buttons and links on one
+ * row share it at one width, an icon-only button keeps its square, and nothing
+ * runs past the screen's edge. A desktop-sized project skips this.
+ */
+async function expectPhoneActions(page: Page, path: string) {
+  const width = page.viewportSize()?.width ?? 0;
+  if (width >= 640) return;
+  const problems = await page.evaluate(() => {
+    const visible = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+    const name = (el: Element) => (el.textContent ?? '').trim() || el.getAttribute('aria-label') || el.tagName;
+    const title = [...document.querySelectorAll('h1')].find(visible);
+    const header = title?.closest('.flex-col');
+    const area = header?.querySelector('.page-header-actions');
+    if (!area || !visible(area)) return [];
+    const found: string[] = [];
+    const box = area.getBoundingClientRect();
+    if (box.right > window.innerWidth + 1) found.push(`actions run past the screen (${Math.round(box.right)}px)`);
+    const children = [...area.children].filter((el) => (el.tagName === 'BUTTON' || el.tagName === 'A') && visible(el));
+    const icons = children.filter((el) => el.matches('.btn-icon, .btn-icon-sm'));
+    for (const el of icons) {
+      if (el.getBoundingClientRect().width > 48) found.push(`icon button stretched: ${name(el)}`);
+    }
+    const rows = new Map<number, Element[]>();
+    for (const el of children.filter((c) => !icons.includes(c))) {
+      const top = Math.round(el.getBoundingClientRect().top);
+      const key = [...rows.keys()].find((k) => Math.abs(k - top) <= 2) ?? top;
+      rows.set(key, [...(rows.get(key) ?? []), el]);
+    }
+    for (const row of rows.values()) {
+      const widths = row.map((el) => el.getBoundingClientRect().width);
+      if (Math.max(...widths) - Math.min(...widths) > 1) found.push(`unequal row: ${row.map(name).join(' | ')}`);
+    }
+    return found;
+  });
+  expect(problems, `${path} header buttons on a phone`).toEqual([]);
 }
 
 test.describe('administration page headers', () => {
