@@ -54,10 +54,7 @@ Full write-up: [`GF-22-grants-fundraising.md`](./GF-22-grants-fundraising.md)'s
 
 **Next feature:** 23 (Medical supplies) — ⬜, once this PR merges.
 
-**PR (this pass, pass 20):** pending — opened immediately after this commit;
-its number is recorded in a follow-up commit on this same branch, per
-standing practice (the file cannot cite its own PR's number in the commit
-that PR is made from).
+**PR (this pass, pass 20):** [#5245](https://github.com/thegspiro/the-logbook/pull/5245).
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 21, Admin hours, pass 20, PR #5236), preserved for history</summary>
