@@ -3085,6 +3085,47 @@ def _seat_override_requested(
     return True
 
 
+def _clearance_override_requested(
+    current_user: User, requested: bool, reason: str | None
+) -> bool:
+    """Whether this officer may seat a member who is not medically cleared.
+
+    ``False`` makes the service refuse such a seat with ``LB-SCHED-005`` so the
+    screen can offer the override; ``True`` seats the member. The same rule as
+    the custom-seat override: ``scheduling.manage`` only, with a reason,
+    because the audit event is the only account of why (owner decisions,
+    2026-12-14).
+    """
+    return _seat_override_requested(current_user, requested, reason)
+
+
+async def _audit_clearance_override(
+    db: AsyncSession, current_user: User, assignment, reason: str | None
+) -> None:
+    """Record that an officer seated a member past the medical clearance gate.
+
+    The member's medical status is not in the event: what was overridden is
+    named by the event type, and the screening record says the rest to the
+    people allowed to read it.
+    """
+    await log_audit_event(
+        db=db,
+        event_type="shift_seat_clearance_override",
+        event_category="scheduling",
+        severity="WARNING",
+        event_data={
+            "organization_id": str(current_user.organization_id),
+            "assignment_id": str(assignment.id),
+            "shift_id": str(assignment.shift_id),
+            "member_id": str(assignment.user_id),
+            "position": str(getattr(assignment.position, "value", assignment.position)),
+            "reason": (reason or "").strip() or None,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+
 async def _audit_seat_override(
     db: AsyncSession, current_user: User, assignment, reason: str | None
 ) -> None:
@@ -3133,6 +3174,11 @@ async def create_assignment(
     )
     assignment_data = assignment.model_dump(exclude_none=True)
     _refuse_training_slot_on_sheet_grant(shift, current_user, assignment_data)
+    clearance_override = _clearance_override_requested(
+        current_user,
+        assignment_data.pop("override_medical_clearance", False),
+        assignment_data.get("override_reason"),
+    )
     seat_override = _seat_override_requested(
         current_user,
         assignment_data.pop("override_seat_eligibility", False),
@@ -3170,6 +3216,7 @@ async def create_assignment(
             actor=_signup_actor(shift, current_user),
             seat_override=seat_override,
             override_reason=assignment.override_reason,
+            clearance_override=clearance_override,
         )
     except CodedValueError as e:
         raise _curated_refusal(e)
@@ -3179,6 +3226,10 @@ async def create_assignment(
         )
     if service.last_assignment_overrode_seat:
         await _audit_seat_override(db, current_user, result, assignment.override_reason)
+    if service.last_assignment_overrode_clearance:
+        await _audit_clearance_override(
+            db, current_user, result, assignment.override_reason
+        )
     enriched = await service.enrich_assignments([result])
     response = enriched[0]
 
@@ -3222,6 +3273,11 @@ async def update_assignment(
             current_user,
             update_data,
         )
+    clearance_override = _clearance_override_requested(
+        current_user,
+        update_data.pop("override_medical_clearance", False),
+        update_data.get("override_reason"),
+    )
     seat_override = _seat_override_requested(
         current_user,
         update_data.pop("override_seat_eligibility", False),
@@ -3235,6 +3291,7 @@ async def update_assignment(
             actor=_roster_actor(current_user),
             seat_override=seat_override,
             override_reason=assignment.override_reason,
+            clearance_override=clearance_override,
         )
     except CodedValueError as e:
         raise _curated_refusal(e)
@@ -3244,6 +3301,10 @@ async def update_assignment(
         )
     if service.last_assignment_overrode_seat:
         await _audit_seat_override(db, current_user, result, assignment.override_reason)
+    if service.last_assignment_overrode_clearance:
+        await _audit_clearance_override(
+            db, current_user, result, assignment.override_reason
+        )
     enriched = await service.enrich_assignments([result])
     response = enriched[0]
 

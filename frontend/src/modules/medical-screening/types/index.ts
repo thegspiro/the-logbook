@@ -497,3 +497,20 @@ export interface StandardAdoptionResult {
   created: ScreeningRequirement[];
   skipped: string[];
 }
+
+/** The member in one seat that needs medical clearance, and whether they are cleared on the shift's date. */
+export interface SeatClearance {
+  assignment_id: string;
+  user_id: string;
+  position: string;
+  state: DutyClearance;
+}
+
+/**
+ * `GET /medical-screening/shifts/{id}/clearance` (medical_screening.view). Empty
+ * `seats` while enforcement is off or no seat on the shift is gated.
+ */
+export interface ShiftClearance {
+  enforcement: 'off' | 'warn' | 'block';
+  seats: SeatClearance[];
+}

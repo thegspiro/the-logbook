@@ -80,6 +80,7 @@ from app.services.notifications_service import NotificationsService
 from app.services.position_recipients import current_holder_ids
 from app.services.scheduling_module_config_service import (
     department_seat_labels,
+    load_medical_clearance_rule,
     load_trainer_cards,
 )
 from app.services.shift_eligibility_service import (
@@ -525,6 +526,10 @@ class SchedulingService:
         # custom seat by officer override, so the endpoint audits it only when
         # the override actually waived something.
         self.last_assignment_overrode_seat = False
+        # Whether the last assignment write seated a member who is not
+        # medically cleared for the seat by officer override, so the endpoint
+        # audits it only when the override actually waived the gate.
+        self.last_assignment_overrode_clearance = False
 
     # ============================================
     # Generic Helpers
@@ -5569,8 +5574,20 @@ class SchedulingService:
         allow_on_leave: bool = False,
         trainer_waived: bool = False,
         availability_only: bool = False,
+        clearance_override: Optional[bool] = None,
+        self_service: bool = False,
     ) -> Optional[str]:
         """Validate the live state needed to place a member in a shift seat.
+
+        ``clearance_override`` is the officer override for a seat the
+        department requires medical clearance for, under block enforcement
+        (owner decisions, 2026-12-14). It behaves as ``seat_override`` does:
+        ``None`` — every member path, swaps, offers, pickups and generation —
+        refuses with a message that does not say why; ``False`` raises
+        ``CodedValueError`` (``SCHED_SEAT_REQUIREMENT_NOT_MET``) so the screen
+        can offer the override; ``True`` seats the member, and
+        ``last_assignment_overrode_clearance`` tells the endpoint to audit it.
+        ``self_service`` words that refusal to the member themselves.
 
         ``availability_only`` stops after the checks on the member and the
         shift (mutable, not past, active, not already on it, no overlapping
@@ -5986,6 +6003,18 @@ class SchedulingService:
                     )
                 self.last_assignment_overrode_seat = True
 
+        if position_value and training_base is None:
+            refusal = await self._medical_clearance_refusal(
+                organization_id,
+                shift,
+                user_id,
+                position_value,
+                clearance_override=clearance_override,
+                self_service=self_service,
+            )
+            if refusal:
+                return refusal
+
         await self._check_driver_qualification(
             user_id=str(user_id),
             shift_id=str(shift.id),
@@ -6006,8 +6035,15 @@ class SchedulingService:
         override_reason: Optional[str] = None,
         allow_on_leave: bool = False,
         from_waitlist: bool = False,
+        clearance_override: Optional[bool] = None,
     ) -> Tuple[Optional[ShiftAssignment], Optional[str]]:
         """Create a new shift assignment.
+
+        ``clearance_override`` is the officer override for a seat that needs
+        medical clearance (see ``_validate_assignment_candidate``). Like
+        ``seat_override`` it is never offered to a self-signup. Unlike it,
+        nothing is written to the assignment's notes, which the whole crew
+        reads: the audit event is the only record.
 
         ``from_waitlist`` marks a member seated from a signup sheet's waiting
         list. It changes only the notice they are sent, which says a seat
@@ -6042,6 +6078,7 @@ class SchedulingService:
         anything else is treated as the records path it is today.
         """
         self.last_assignment_overrode_seat = False
+        self.last_assignment_overrode_clearance = False
         try:
             # Verify shift belongs to org, and lock the row on every path.
             # The headcount cap (min_staffing) is waived for officer-made
@@ -6116,6 +6153,8 @@ class SchedulingService:
                 # A member on leave may sign themselves up; an officer may
                 # not assign them (owner decision 2026-12-01).
                 allow_on_leave=self_signup and allow_on_leave,
+                clearance_override=None if self_signup else clearance_override,
+                self_service=self_signup,
             )
             if validation_error:
                 return None, validation_error
@@ -6352,14 +6391,17 @@ class SchedulingService:
         actor: SignupActor = SignupActor.MANAGER,
         seat_override: Optional[bool] = None,
         override_reason: Optional[str] = None,
+        clearance_override: Optional[bool] = None,
     ) -> Tuple[Optional[ShiftAssignment], Optional[str]]:
         """Update a shift assignment.
 
         ``seat_override`` / ``override_reason`` as on ``create_assignment``:
         an edit moving a member into an ungranted custom seat may be made by
         override, recorded on the assignment's notes and audited.
+        ``clearance_override`` as on ``create_assignment``.
         """
         self.last_assignment_overrode_seat = False
+        self.last_assignment_overrode_clearance = False
         try:
             result = await self.db.execute(
                 select(ShiftAssignment)
@@ -6447,7 +6489,13 @@ class SchedulingService:
             # firefighter, PATCH to officer" open for every other rule, and a
             # declined row revived while somebody else held its seat.
             await self._validate_assignment_edit(
-                assignment, shift, organization_id, update_data, actor, seat_override
+                assignment,
+                shift,
+                organization_id,
+                update_data,
+                actor,
+                seat_override,
+                clearance_override=clearance_override,
             )
             if self.last_assignment_overrode_seat:
                 update_data["notes"] = self._seat_override_notes(
@@ -6540,6 +6588,8 @@ class SchedulingService:
         update_data: Dict[str, Any],
         actor: SignupActor,
         seat_override: Optional[bool] = None,
+        *,
+        clearance_override: Optional[bool] = None,
     ) -> None:
         """Run the candidate check for an edit that places the member in a seat.
 
@@ -6570,9 +6620,74 @@ class SchedulingService:
             seat_override=seat_override,
             # An edit from the roster is the officer's, as an assignment is.
             trainer_waived=True,
+            clearance_override=clearance_override,
         )
         if error:
             raise ValueError(error)
+
+    async def _medical_clearance_refusal(
+        self,
+        organization_id: UUID | str,
+        shift: Shift,
+        user_id: Any,
+        position_value: Any,
+        *,
+        clearance_override: Optional[bool],
+        self_service: bool,
+    ) -> Optional[str]:
+        """Refuse a seat the member is not medically cleared to take, under block.
+
+        The seat must be one the department marked, and enforcement must be
+        on. Clearance is graded on the shift's date by the requirements
+        marked required for duty, grace periods included, so the same answer
+        the member's own physicals page gives decides it. A member no such
+        requirement applies to has nothing to meet and is seated (owner
+        decision, 2026-12-14). Warn seats anyone: what it warns about is shown
+        only to the medical screening people, by the clearance endpoint.
+
+        No refusal here names medical screening. It reaches schedulers who may
+        not see members' medical status, so it says only that the member does
+        not meet the seat's requirement.
+        """
+        enforcement, seats = await load_medical_clearance_rule(self.db, organization_id)
+        seat_key = str(getattr(position_value, "value", position_value)).casefold()
+        if enforcement != "block" or seat_key not in seats:
+            return None
+
+        from app.services.medical_screening_service import (
+            DUTY_NOT_CLEARED,
+            MedicalScreeningService,
+        )
+
+        states = await MedicalScreeningService(self.db).duty_clearance(
+            str(organization_id), [str(user_id)], as_of=shift.shift_date
+        )
+        if states.get(str(user_id)) != DUTY_NOT_CLEARED:
+            return None
+        if clearance_override:
+            self.last_assignment_overrode_clearance = True
+            return None
+        seat = position_label(
+            seat_key, await department_seat_labels(self.db, organization_id)
+        )
+        if self_service:
+            return (
+                f"You do not currently meet a requirement the department set "
+                f"for the {seat} seat, so you cannot take it. An officer can "
+                f"tell you what is needed."
+            )
+        if clearance_override is False:
+            raise CodedValueError(
+                f"This member does not currently meet a requirement the "
+                f"department set for the {seat} seat. A scheduling manager can "
+                f"seat them anyway with an override and a reason, which is "
+                f"recorded in the audit log.",
+                error_code=ErrorCode.SCHED_SEAT_REQUIREMENT_NOT_MET,
+            )
+        return (
+            f"This member does not currently meet a requirement the department "
+            f"set for the {seat} seat."
+        )
 
     async def _not_in_training_refusal(
         self, organization_id: UUID | str, training_base: str
@@ -7435,9 +7550,10 @@ class SchedulingService:
         self._promoting_sheet_waitlist = True
         # Seating a member runs create_assignment on this same service, which
         # resets what the assignment that led here reported about itself. The
-        # endpoint still has to read that (a seat override is audited from
-        # it), so it is put back whatever the promotion did.
+        # endpoint still has to read that (a seat or clearance override is
+        # audited from it), so it is put back whatever the promotion did.
         overrode_seat = self.last_assignment_overrode_seat
+        overrode_clearance = self.last_assignment_overrode_clearance
         warnings = self.last_assignment_warnings
         try:
             from app.services.sheet_waitlist_service import promote_waitlist
@@ -7451,6 +7567,7 @@ class SchedulingService:
         finally:
             self._promoting_sheet_waitlist = False
             self.last_assignment_overrode_seat = overrode_seat
+            self.last_assignment_overrode_clearance = overrode_clearance
             self.last_assignment_warnings = warnings
 
     async def _sync_outreach_credit(
@@ -9012,6 +9129,8 @@ class SchedulingService:
                 window_checked=True,
                 enforce_position_eligibility=True,
                 enforce_capacity=True,
+                # The member taking the seat reads the refusal.
+                self_service=True,
             )
             if error:
                 return await reject(error)
@@ -9557,6 +9676,8 @@ class SchedulingService:
                 window_checked=True,
                 enforce_position_eligibility=True,
                 enforce_capacity=True,
+                # The member taking the seat reads the refusal.
+                self_service=True,
             )
             if error:
                 return await reject(error)

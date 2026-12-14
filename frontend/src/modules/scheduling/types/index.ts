@@ -69,7 +69,12 @@ export interface AssignmentCreate {
   training_evaluator_id?: string | undefined;
   /** Seat the member in an ungranted custom seat (scheduling.manage; LB-SCHED-004). */
   override_seat_eligibility?: boolean | undefined;
-  /** Required with the override; noted on the assignment and audited. */
+  /**
+   * Seat a member who is not medically cleared for the seat (scheduling.manage;
+   * LB-SCHED-005). Audited with the reason; never noted on the assignment.
+   */
+  override_medical_clearance?: boolean | undefined;
+  /** Required with an override; audited, and noted on the assignment for a seat override. */
   override_reason?: string | undefined;
 }
 
