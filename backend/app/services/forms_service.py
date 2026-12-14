@@ -1983,8 +1983,8 @@ class FormsService:
         submission failed. Their retry lands here. Reporting the stored row as
         a success would leave the department with no event request, prospect
         or registration and the visitor believing it went through, so the
-        unfinished integrations are run first. ``reprocessing=True`` makes an
-        event request already filed the result rather than a second one.
+        unfinished integrations are run first. An event request already filed
+        is the result rather than a second one (``_process_event_request``).
         Unlike the Reprocess button, an anonymous repeat keeps the public
         gates: the first attempt may have died before reaching them, and a
         visitor must not get past closed intake by sending twice. The daily
@@ -2003,9 +2003,7 @@ class FormsService:
         locked = await self._lock_submission(prior)
         if locked.integration_processed:
             return locked, None
-        await self._process_integrations(
-            locked, form, is_public=submitted_by is None, reprocessing=True
-        )
+        await self._process_integrations(locked, form, is_public=submitted_by is None)
         return locked, None
 
     async def _lock_submission(self, submission: FormSubmission) -> FormSubmission:
@@ -2303,9 +2301,7 @@ class FormsService:
             submission.integration_result = None
             await self.db.flush()
 
-            await self._process_integrations(
-                submission, submission.form, reprocessing=True
-            )
+            await self._process_integrations(submission, submission.form)
             await self.db.refresh(submission)
             return submission, None
         except Exception as e:
@@ -2557,7 +2553,6 @@ class FormsService:
         submission: FormSubmission,
         form: Form,
         is_public: bool = False,
-        reprocessing: bool = False,
     ) -> None:
         """Process integrations after a form submission.
 
@@ -2633,7 +2628,6 @@ class FormsService:
                             integration=integration,
                             form=form,
                             is_public=is_public,
-                            reprocessing=reprocessing,
                         )
                         results["event_request"] = result
                 except Exception as e:
@@ -2681,7 +2675,6 @@ class FormsService:
                         integration,
                         form=form,
                         is_public=is_public,
-                        reprocessing=reprocessing,
                     )
                     results["event_request"] = result
             except Exception as e:
@@ -3796,13 +3789,45 @@ class FormsService:
                 )
         return False
 
+    async def _filed_event_request_id(
+        self, submission: FormSubmission, *, current: bool = False
+    ) -> Optional[str]:
+        """The id of the event request *submission* already filed, if any.
+
+        ``current`` makes it a locking read. After a duplicate-key error the
+        row that caused it was committed by another transaction, and under
+        InnoDB's REPEATABLE READ a plain SELECT answers from this
+        transaction's earlier snapshot, which can predate that commit
+        (pitfall #27); a locking read sees the committed row.
+        """
+        from app.models.event_request import EventRequest
+
+        query = (
+            select(EventRequest.id)
+            .where(
+                EventRequest.form_submission_id == str(submission.id),
+                EventRequest.organization_id == str(submission.organization_id),
+            )
+            .limit(1)
+        )
+        if current:
+            query = query.with_for_update()
+        return await self.db.scalar(query)
+
+    @staticmethod
+    def _already_filed_result(event_request_id: str) -> Dict[str, Any]:
+        return {
+            "success": True,
+            "event_request_id": event_request_id,
+            "message": "Event request already created from this submission",
+        }
+
     async def _process_event_request(
         self,
         submission: FormSubmission,
         integration: Optional[FormIntegration] = None,
         form: Optional[Form] = None,
         is_public: bool = False,
-        reprocessing: bool = False,
     ) -> Dict[str, Any]:
         """
         Process an event request form submission.
@@ -3824,25 +3849,19 @@ class FormsService:
             send_request_notification,
         )
 
-        # A submission files one request. Reprocessing it (the Reprocess
-        # button) must not file a second and send the requester and the
-        # coordinator the same emails again: the request it already made is
-        # the result. Only a reprocess can find one; a new submission has
-        # filed nothing yet.
-        already_filed = reprocessing and await self.db.scalar(
-            select(EventRequest.id)
-            .where(
-                EventRequest.form_submission_id == str(submission.id),
-                EventRequest.organization_id == str(submission.organization_id),
-            )
-            .limit(1)
-        )
+        # A submission files one request. Running its integrations again —
+        # the Reprocess button, or a keyed retry finishing what a failed
+        # attempt left — must not file a second and send the requester and
+        # the coordinator the same emails again: the request it already made
+        # is the result. A first run looks too, because it is not always
+        # first to file: a membership-interest integration commits on its own
+        # and so releases the submission's row lock, and a retry can take the
+        # lock and file the request while this run is between the two. The
+        # lookup answers the common case; the unique key on
+        # form_submission_id catches two runs racing past it (below).
+        already_filed = await self._filed_event_request_id(submission)
         if already_filed:
-            return {
-                "success": True,
-                "event_request_id": already_filed,
-                "message": "Event request already created from this submission",
-            }
+            return self._already_filed_result(already_filed)
 
         sub_data: Dict[str, Any] = (
             submission.data if isinstance(submission.data, dict) else {}
@@ -4035,8 +4054,18 @@ class FormsService:
                 form_submission_id=str(submission.id),
                 ip_address=submission.ip_address,
             )
-            self.db.add(event_request)
-            await self.db.flush()
+            # The savepoint confines a lost race to this insert: the other run
+            # has filed the request, which is then the result, and the rest of
+            # this run's integrations and its final commit go ahead.
+            try:
+                async with self.db.begin_nested():
+                    self.db.add(event_request)
+                    await self.db.flush()
+            except IntegrityError:
+                filed = await self._filed_event_request_id(submission, current=True)
+                if filed is None:
+                    raise
+                return self._already_filed_result(filed)
 
             activity = EventRequestActivity(
                 request_id=event_request.id,

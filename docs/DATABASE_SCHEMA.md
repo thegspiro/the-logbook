@@ -3933,6 +3933,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Constraints**
 
+- UNIQUE `uq_event_requests_form_submission_id` (`form_submission_id`)
 - UNIQUE `uq_event_requests_submission_key` (`organization_id`, `submission_key`)
 
 ## Events
