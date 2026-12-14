@@ -39,6 +39,8 @@ type RequirementField =
   | 'frequency_months'
   | 'applies_to_roles'
   | 'grace_period_days'
+  | 'required_for_duty'
+  | 'standard_reference'
   | 'is_active';
 
 /** The requirement schema is snake_case (no alias generator), so the keys are the API's names. */
@@ -49,6 +51,8 @@ const REQUIREMENT_FIELDS: Record<RequirementField, ServerFieldSpec> = {
   frequency_months: { label: 'Frequency' },
   applies_to_roles: { label: 'Applies to positions' },
   grace_period_days: { label: 'Grace period' },
+  required_for_duty: { label: 'Required for duty' },
+  standard_reference: { label: 'Standard', maxLength: 120 },
   is_active: { label: 'Active' },
 };
 
@@ -60,6 +64,8 @@ const REQUIREMENT_FIELD_IDS: Record<RequirementField, string> = {
   frequency_months: 'req-frequency',
   applies_to_roles: 'req-roles',
   grace_period_days: 'req-grace',
+  required_for_duty: 'req-duty',
+  standard_reference: 'req-standard',
   is_active: 'req-active',
 };
 
@@ -77,6 +83,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
   const [isOneTime, setIsOneTime] = useState(requirement ? !requirement.frequency_months : false);
   const [appliesTo, setAppliesTo] = useState(requirement?.applies_to_roles?.join(', ') ?? '');
   const [isActive, setIsActive] = useState(requirement?.is_active ?? true);
+  const [requiredForDuty, setRequiredForDuty] = useState(requirement?.required_for_duty ?? false);
+  const [standardReference, setStandardReference] = useState(requirement?.standard_reference ?? '');
   const [gracePeriodDays, setGracePeriodDays] = useState<string>(requirement?.grace_period_days?.toString() ?? '30');
   const [isSaving, setIsSaving] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<RequirementField, string>>>({});
@@ -95,6 +103,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     appliesTo,
     isActive,
     gracePeriodDays,
+    requiredForDuty,
+    standardReference,
   ]);
   const [initialSnapshot] = useState(snapshot);
   const requestClose = useDiscardGuard({ isDirty: snapshot !== initialSnapshot, onClose });
@@ -198,6 +208,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
         applies_to_roles: roles.length > 0 ? roles : null,
         is_active: isActive,
         grace_period_days: Number(gracePeriodDays),
+        required_for_duty: requiredForDuty,
+        standard_reference: blankToNull(standardReference),
       };
       await save(data, refused);
     } else {
@@ -209,6 +221,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
         applies_to_roles: roles.length > 0 ? roles : undefined,
         is_active: isActive,
         grace_period_days: Number(gracePeriodDays),
+        required_for_duty: requiredForDuty,
+        standard_reference: standardReference.trim() || undefined,
       };
       await save(data, {});
     }
@@ -400,6 +414,58 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               />
             )}
           </FormField>
+
+          <FormField
+            label="Standard"
+            error={errors.standard_reference}
+            id="req-standard"
+            maxLength={REQUIREMENT_FIELDS.standard_reference.maxLength}
+            count={standardReference.length}
+            hint="Where this requirement comes from, such as NFPA 1582 or your state's code section. Shown beside the requirement."
+          >
+            {(field) => (
+              <input
+                {...field}
+                type="text"
+                autoComplete="off"
+                value={standardReference}
+                onChange={(e) => {
+                  setStandardReference(e.target.value);
+                  clearError('standard_reference');
+                }}
+                placeholder="e.g., NFPA 1582"
+                className={inputClass}
+              />
+            )}
+          </FormField>
+
+          {/* Only requirements marked here decide whether a member is
+              cleared for duty (owner decision 2026-12-14). */}
+          <div>
+            <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
+              <input
+                id="req-duty"
+                type="checkbox"
+                checked={requiredForDuty}
+                onChange={(e) => {
+                  setRequiredForDuty(e.target.checked);
+                  clearError('required_for_duty');
+                }}
+                aria-describedby="req-duty-hint"
+                className="border-theme-surface-border bg-theme-surface-hover focus:ring-theme-focus-ring rounded-sm text-red-700 dark:text-red-500"
+              />
+              Required for duty
+            </label>
+            <p id="req-duty-hint" className="text-theme-text-muted mt-1 text-xs">
+              A member is cleared for duty only when every requirement marked this way, and that applies to their
+              positions, is up to date.
+            </p>
+            {errors.required_for_duty && (
+              <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+                {errors.required_for_duty}
+              </p>
+            )}
+          </div>
 
           <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
             <input

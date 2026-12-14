@@ -7,13 +7,26 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Stethoscope, Plus, Loader2, AlertTriangle, CheckCircle, Shield, Trash2, Edit2, BookOpen } from 'lucide-react';
+import {
+  Stethoscope,
+  Plus,
+  Loader2,
+  AlertTriangle,
+  CheckCircle,
+  Shield,
+  Trash2,
+  Edit2,
+  BookOpen,
+  Library,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useMedicalScreeningStore } from '../store/medicalScreeningStore';
 import { ScreeningRequirementForm } from '../components/ScreeningRequirementForm';
 import { ScreeningRecordForm } from '../components/ScreeningRecordForm';
 import { ComplianceDashboard } from '../components/ComplianceDashboard';
 import { ScreeningInfoPageForm } from '../components/ScreeningInfoPageForm';
+import { AdoptStandardDialog } from '../components/AdoptStandardDialog';
+import { MemberViewSetting } from '../components/MemberViewSetting';
 import { SelfRecordedBadge } from '../components/SelfRecordedBadge';
 import { useCanViewNarrative } from '../hooks/useCanViewNarrative';
 import { useAuthStore } from '../../../stores/authStore';
@@ -58,6 +71,7 @@ export const MedicalScreeningPage: React.FC = () => {
   const canManage = useAuthStore((state) => state.checkPermission('medical_screening.manage'));
   const [showRequirementForm, setShowRequirementForm] = useState(false);
   const [editingRequirement, setEditingRequirement] = useState<ScreeningRequirement | null>(null);
+  const [showAdoptStandard, setShowAdoptStandard] = useState(false);
   const [showRecordForm, setShowRecordForm] = useState(false);
   const [editingRecord, setEditingRecord] = useState<ScreeningRecord | null>(null);
   // `subject` is whose record it is: the confirmation must say so, because the
@@ -198,16 +212,25 @@ export const MedicalScreeningPage: React.FC = () => {
         className="mb-6"
         actions={
           !canManage ? undefined : activeTab === 'requirements' ? (
-            <button
-              onClick={() => {
-                setEditingRequirement(null);
-                setShowRequirementForm(true);
-              }}
-              className="btn-primary flex shrink-0 items-center gap-2 text-sm font-medium"
-            >
-              <Plus className="h-4 w-4" />
-              Add Requirement
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => setShowAdoptStandard(true)}
+                className="btn-secondary flex shrink-0 items-center gap-2 text-sm font-medium"
+              >
+                <Library className="h-4 w-4" aria-hidden="true" />
+                Start from a standard
+              </button>
+              <button
+                onClick={() => {
+                  setEditingRequirement(null);
+                  setShowRequirementForm(true);
+                }}
+                className="btn-primary flex shrink-0 items-center gap-2 text-sm font-medium"
+              >
+                <Plus className="h-4 w-4" />
+                Add Requirement
+              </button>
+            </div>
           ) : activeTab === 'records' ? (
             <button
               onClick={() => {
@@ -305,7 +328,7 @@ export const MedicalScreeningPage: React.FC = () => {
             requirements.map((req) => (
               <div key={req.id} className="card flex items-center justify-between p-4">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-theme-text-primary text-sm font-medium">{req.name}</h3>
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs ${
@@ -316,6 +339,16 @@ export const MedicalScreeningPage: React.FC = () => {
                     >
                       {req.is_active ? 'Active' : 'Inactive'}
                     </span>
+                    {req.required_for_duty && (
+                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
+                        Required for duty
+                      </span>
+                    )}
+                    {req.standard_reference && (
+                      <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-0.5 text-xs">
+                        {req.standard_reference}
+                      </span>
+                    )}
                   </div>
                   <p className="text-theme-text-muted mt-1 text-xs">
                     {SCREENING_TYPE_LABELS[req.screening_type] ?? req.screening_type}
@@ -443,6 +476,7 @@ export const MedicalScreeningPage: React.FC = () => {
       {/* Info Page Tab — the form saves through medical_screening.manage, so a
           reader is sent to the page itself rather than shown a form the
           server would refuse. */}
+      {activeTab === 'info' && <MemberViewSetting canManage={canManage} />}
       {activeTab === 'info' &&
         (canManage ? (
           <ScreeningInfoPageForm />
@@ -469,6 +503,10 @@ export const MedicalScreeningPage: React.FC = () => {
             setEditingRequirement(null);
           }}
         />
+      )}
+
+      {showAdoptStandard && (
+        <AdoptStandardDialog onAdopted={() => void fetchRequirements()} onClose={() => setShowAdoptStandard(false)} />
       )}
 
       {/* Record Form Modal */}

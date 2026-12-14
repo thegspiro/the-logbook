@@ -359,6 +359,11 @@ app/api/v1/endpoints/medical_screening.py::complete_my_screening
 app/api/v1/endpoints/medical_screening.py::list_my_screenings
 app/api/v1/endpoints/medical_screening.py::set_my_appointment
 
+# A member's own screening records (2026-12-14). Scoped to the caller by
+# construction: it reads only current_user's records in their own organization,
+# and refuses with 403 unless the department set the member view to full record.
+app/api/v1/endpoints/medical_screening.py::list_my_records
+
 # Business-meeting waiver requests (2026-11-11): the same engine and the same
 # scoping as attendance_waiver_requests.py above, bound to the meeting
 # workflow. Deciders are the chosen positions, then the Secretary, then

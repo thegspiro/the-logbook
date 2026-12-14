@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, ShieldAlert, ShieldCheck, ShieldX, Stethoscope } from 'lucide-react';
-import { computeReadiness, joinClauses, screeningsNeedAction } from '../../utils/readiness';
+import { computeReadiness, determinationOnly, joinClauses, screeningsNeedAction } from '../../utils/readiness';
 import type { ReadinessCert, ReadinessLevel, ReadinessScreenings } from '../../utils/readiness';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 
@@ -77,7 +77,9 @@ const DashboardReadiness: React.FC<DashboardReadinessProps> = ({
   // did not make. A department tracking no screenings sees no mention of them.
   const inputs: string[] = [];
   if (certs.length > 0) inputs.push('certifications');
-  if (screenings && screenings.total_requirements > 0) inputs.push('screenings');
+  if (screenings && ((screenings.total_requirements ?? 0) > 0 || determinationOnly(screenings))) {
+    inputs.push('screenings');
+  }
   if (seats.length > 0) inputs.push('seats');
   const scope = joinClauses(inputs);
 
