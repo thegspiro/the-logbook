@@ -41,16 +41,37 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
  * see the backend `MyComplianceSummary` for why.
  */
 export interface ReadinessScreenings {
-  total_requirements: number;
-  non_compliant_count: number;
-  expiring_soon_count: number;
+  /**
+   * What the department shows members (owner, 2026-12-14). Under
+   * `determination` every count is null and only `duty_clearance` is sent.
+   */
+  member_view?: 'determination' | 'standing' | 'full' | undefined;
+  duty_clearance?: 'cleared' | 'not_cleared' | 'not_applicable' | undefined;
+  total_requirements: number | null;
+  non_compliant_count: number | null;
+  expiring_soon_count: number | null;
   /** Days until the soonest still-valid screening lapses; null when none is due. */
   days_until_next_expiration?: number | null | undefined;
 }
 
 /** Whether ``screenings`` has anything for the member to arrange: one overdue or due soon. */
-export const screeningsNeedAction = (screenings: ReadinessScreenings | null | undefined): boolean =>
-  Boolean(screenings && (screenings.non_compliant_count > 0 || screenings.expiring_soon_count > 0));
+export const screeningsNeedAction = (screenings: ReadinessScreenings | null | undefined): boolean => {
+  if (!screenings) return false;
+  if (screenings.member_view === 'determination') return screenings.duty_clearance === 'not_cleared';
+  return (screenings.non_compliant_count ?? 0) > 0 || (screenings.expiring_soon_count ?? 0) > 0;
+};
+
+/**
+ * The duty determination, when the department shows members only that.
+ * `null` under any other view, and when no duty requirement applies.
+ */
+export const determinationOnly = (
+  screenings: ReadinessScreenings | null | undefined
+): 'cleared' | 'not_cleared' | null => {
+  if (screenings?.member_view !== 'determination') return null;
+  const clearance = screenings.duty_clearance;
+  return clearance === 'cleared' || clearance === 'not_cleared' ? clearance : null;
+};
 
 /**
  * Reduce a certification list to the credential currently held for each course.
@@ -101,12 +122,16 @@ export const joinClauses = (parts: string[]): string => {
  * the caller narrows the scope note to match.
  */
 export const computeReadiness = (certs: ReadinessCert[], screenings?: ReadinessScreenings | null): Readiness | null => {
-  const trackedScreenings = screenings && screenings.total_requirements > 0 ? screenings : null;
+  const duty = determinationOnly(screenings);
+  const trackedScreenings =
+    screenings && screenings.member_view !== 'determination' && (screenings.total_requirements ?? 0) > 0
+      ? screenings
+      : null;
   const held = currentCredentials(certs);
 
   // Nothing tracked at all is *unknown*, not clear. With either input present
   // there is something real to say.
-  if (held.length === 0 && !trackedScreenings) return null;
+  if (held.length === 0 && !trackedScreenings && !duty) return null;
 
   const expired = held.filter((c) => c.is_expired);
   const expiring = held
@@ -123,9 +148,11 @@ export const computeReadiness = (certs: ReadinessCert[], screenings?: ReadinessS
   // are clear because a different card also happens to be near renewal.
   const overdue: string[] = [];
   if (expired.length > 0) overdue.push(`${plural(expired.length, 'certification')} expired`);
-  if (trackedScreenings && trackedScreenings.non_compliant_count > 0) {
-    overdue.push(`${plural(trackedScreenings.non_compliant_count, 'screening')} overdue`);
+  const overdueScreenings = trackedScreenings?.non_compliant_count ?? 0;
+  if (overdueScreenings > 0) {
+    overdue.push(`${plural(overdueScreenings, 'screening')} overdue`);
   }
+  if (duty === 'not_cleared') overdue.push('not medically cleared for duty');
 
   const soon: string[] = [];
   if (expiring.length > 0) {
@@ -159,7 +186,8 @@ export const computeReadiness = (certs: ReadinessCert[], screenings?: ReadinessS
 
   const current: string[] = [];
   if (held.length > 0) current.push(`${plural(held.length, 'certification')}`);
-  if (trackedScreenings) current.push(`${plural(trackedScreenings.total_requirements, 'screening')}`);
+  if (trackedScreenings) current.push(`${plural(trackedScreenings.total_requirements ?? 0, 'screening')}`);
+  if (duty === 'cleared') current.push('medical clearance');
 
   return {
     level: 'clear',

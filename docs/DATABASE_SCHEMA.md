@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**450 tables · 6861 columns · 1482 foreign keys**
+**450 tables · 6864 columns · 1482 foreign keys**
 
 ---
 
@@ -579,7 +579,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
-| [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 11 | Organization-level definition of a required screening. |
+| [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 14 | Organization-level definition of a required screening. |
 | [`screening_schedule_notices`](#screening_schedule_notices) | `ScreeningScheduleNotice` | 6 | One "your screening is scheduled" email sent for one appointment. |
 
 ### Meeting Minutes
@@ -9511,12 +9511,19 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `applies_to_roles` | JSON | yes |  |  |  |
 | `is_active` | BOOL | no |  | `1` |  |
 | `grace_period_days` | INTEGER | no |  | `30` |  |
+| `required_for_duty` | BOOL | no |  | `0` |  |
+| `standard_reference` | VARCHAR(120) | yes |  |  |  |
+| `standard_component_key` | VARCHAR(64) | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
 **Indexes**
 
 - `idx_screening_req_org_type` (`organization_id`, `screening_type`)
+
+**Constraints**
+
+- UNIQUE `uq_screening_req_org_component` (`organization_id`, `standard_component_key`)
 
 ### `screening_schedule_notices`
 

@@ -704,7 +704,13 @@ class TestMyComplianceSummary:
 
     @pytest.fixture(autouse=True)
     def _stub_names(self, service):
-        with patch.object(service, "_resolve_names", return_value=_NO_NAMES):
+        # The database here is a mock, so the department's member view and the
+        # duty clearance (2026-12-14) are stubbed: these tests grade counts
+        # under the default view, which is what the page showed before.
+        with patch.object(service, "_resolve_names", return_value=_NO_NAMES), patch(
+            "app.services.medical_screening_service.get_member_view",
+            AsyncMock(return_value="standing"),
+        ), patch.object(service, "duty_clearance", AsyncMock(return_value={})):
             yield
 
     async def test_no_requirements_reports_nothing_outstanding(

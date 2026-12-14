@@ -19,6 +19,7 @@ const requirement: ScreeningRequirement = {
   frequency_months: 12,
   is_active: true,
   grace_period_days: 30,
+  required_for_duty: false,
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
 };

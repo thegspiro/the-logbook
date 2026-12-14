@@ -117,6 +117,23 @@ class ScreeningRequirement(Base):
         comment="Days past due before flagging non-compliant.",
         server_default="30",
     )
+    # Owner decision 2026-12-14: only requirements a department marks as
+    # required for duty decide whether a member is cleared for duty. Others
+    # are still tracked and reminded, but never gate a seat.
+    required_for_duty: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="0"
+    )
+    # Where the requirement comes from, as the department words it, e.g.
+    # "NFPA 1582" or a state code section. Display only.
+    standard_reference: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True
+    )
+    # The library component this requirement was adopted from, so adopting the
+    # same standard twice does not create it twice. NULL for one a department
+    # wrote itself; MySQL lets any number of NULLs share the unique key.
+    standard_component_key: Mapped[Optional[str]] = mapped_column(
+        String(64), nullable=True
+    )
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -133,6 +150,11 @@ class ScreeningRequirement(Base):
 
     __table_args__ = (
         Index("idx_screening_req_org_type", "organization_id", "screening_type"),
+        UniqueConstraint(
+            "organization_id",
+            "standard_component_key",
+            name="uq_screening_req_org_component",
+        ),
     )
 
 

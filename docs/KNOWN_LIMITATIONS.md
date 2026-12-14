@@ -2,6 +2,43 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Medical Screening — Duty Clearance, Standards and What Members See (Owner Decisions, 2026-12-14)
+
+The first of three changes connecting medical screening to scheduling. The
+owner chose:
+
+- **Only requirements marked "Required for duty" decide whether a member is
+  cleared for duty.** Everything else is still tracked and reminded but never
+  gates anything. Existing requirements start unmarked, so nothing changes on
+  upgrade until a department marks one.
+- **NFPA 1582 ships as a base library** ("Start from a standard" on the
+  Requirements tab); each department adopts the components it uses and
+  chooses which are required for duty. A state standard, which may be more
+  extensive, is added as ordinary requirements carrying the state code in
+  the new Standard field.
+- **Each department chooses what members see of their own screenings:** the
+  determination only, their requirements and due dates (the default and the
+  previous behaviour), or the full record with results. Set on the Info Page
+  tab.
+
+What it leaves open:
+
+- **The NFPA 1582 component list is a summary, not the standard's text.** It
+  was written from general knowledge of what the annual evaluation covers and
+  says so on screen. A department should check each component, and its
+  interval, against the edition it follows. Every adopted component starts
+  at 12 months with no grace period, including the chest X-ray, which NFPA
+  1582 treats as clinically indicated rather than annual.
+- **No state standard ships.** Nothing here knows any state's rules; a
+  department enters its own.
+- **Under "Determination only" a member cannot book or mark their own
+  physicals**, because they are not shown the requirements those actions
+  address. The medical officer does it for them.
+- **Nothing reads the clearance outside medical screening yet.** The
+  scheduling seat check, the officer override and the leader badges follow
+  in the next change; the email to the medical officer when a scheduled
+  member's clearance lapses before their shift follows after that.
+
 ## Reports to Google Sheets — Owner Decisions and What It Leaves Open (2026-12-12)
 
 The Reports page can save a report as a Google Sheet in a department Shared

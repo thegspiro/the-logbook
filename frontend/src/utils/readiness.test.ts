@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeReadiness, currentCredentials } from './readiness';
+import { computeReadiness, currentCredentials, screeningsNeedAction } from './readiness';
 import type { ReadinessCert, ReadinessScreenings } from './readiness';
 
 const cert = (overrides: Partial<ReadinessCert> = {}): ReadinessCert => ({
@@ -242,5 +242,59 @@ describe('computeReadiness', () => {
 
       expect(result?.level).toBe('clear');
     });
+  });
+});
+
+describe('computeReadiness — a department showing members only the determination', () => {
+  const determination = (duty_clearance: ReadinessScreenings['duty_clearance']): ReadinessScreenings => ({
+    member_view: 'determination',
+    duty_clearance,
+    total_requirements: null,
+    non_compliant_count: null,
+    expiring_soon_count: null,
+    days_until_next_expiration: null,
+  });
+
+  it('is not clear when the member is not cleared for duty', () => {
+    const readiness = computeReadiness([], determination('not_cleared'));
+
+    expect(readiness?.level).toBe('not-clear');
+    expect(readiness?.detail).toBe('not medically cleared for duty');
+  });
+
+  it('names medical clearance as current when cleared', () => {
+    const readiness = computeReadiness([cert()], determination('cleared'));
+
+    expect(readiness?.level).toBe('clear');
+    expect(readiness?.detail).toBe('1 certification and medical clearance current');
+  });
+
+  it('says nothing about screenings when no duty requirement applies', () => {
+    expect(computeReadiness([], determination('not_applicable'))).toBeNull();
+  });
+
+  it('never counts screenings, even if counts were sent', () => {
+    const readiness = computeReadiness([], {
+      ...determination('cleared'),
+      total_requirements: 3,
+      non_compliant_count: 2,
+    });
+
+    expect(readiness?.level).toBe('clear');
+    expect(readiness?.detail).toBe('medical clearance current');
+  });
+});
+
+describe('screeningsNeedAction', () => {
+  it('under determination asks for action only when not cleared', () => {
+    const base: ReadinessScreenings = {
+      member_view: 'determination',
+      total_requirements: null,
+      non_compliant_count: null,
+      expiring_soon_count: null,
+    };
+
+    expect(screeningsNeedAction({ ...base, duty_clearance: 'not_cleared' })).toBe(true);
+    expect(screeningsNeedAction({ ...base, duty_clearance: 'cleared' })).toBe(false);
   });
 });

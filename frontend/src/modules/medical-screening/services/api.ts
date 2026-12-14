@@ -24,6 +24,10 @@ import type {
   MyScreeningComplete,
   MyScreeningCompleted,
   MyScreenings,
+  MedicalScreeningSettings,
+  ScreeningStandard,
+  StandardAdoption,
+  StandardAdoptionResult,
 } from '../types';
 import { asArray, expectArray } from '../../../utils/asArray';
 
@@ -155,6 +159,40 @@ export const medicalScreeningService = {
       payload
     );
     return { ...data, items: asArray(data.items) };
+  },
+
+  /** The member's own records with detail; 403 unless the department shows the full record. */
+  async getMyRecords(): Promise<ScreeningRecord[]> {
+    const { data } = await api.get<ScreeningRecord[]>(`${BASE}/my/records`);
+    return expectArray(data, 'my screening records');
+  },
+
+  // --- Department settings and standards ---
+
+  async getSettings(): Promise<MedicalScreeningSettings> {
+    const { data } = await api.get<MedicalScreeningSettings>(`${BASE}/settings`);
+    return data;
+  },
+
+  async updateSettings(payload: MedicalScreeningSettings): Promise<MedicalScreeningSettings> {
+    const { data } = await api.put<MedicalScreeningSettings>(`${BASE}/settings`, payload);
+    return data;
+  },
+
+  async listStandards(): Promise<ScreeningStandard[]> {
+    const { data } = await api.get<ScreeningStandard[]>(`${BASE}/standards`);
+    return expectArray(data, 'screening standards').map((standard) => ({
+      ...standard,
+      components: expectArray(standard.components, 'standard components'),
+    }));
+  },
+
+  async adoptStandard(standardKey: string, payload: StandardAdoption): Promise<StandardAdoptionResult> {
+    const { data } = await api.post<StandardAdoptionResult>(
+      `${BASE}/standards/${encodeURIComponent(standardKey)}/adopt`,
+      payload
+    );
+    return { created: asArray(data.created), skipped: asArray(data.skipped) };
   },
 };
 

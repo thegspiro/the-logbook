@@ -78,6 +78,22 @@ class ScreeningRequirementBase(BaseModel):
         description="Days past due before non-compliant.",
         le=INT32_MAX,
     )
+    required_for_duty: bool = Field(
+        default=False,
+        description="Whether this requirement decides if a member is cleared "
+        "for duty.",
+    )
+    standard_reference: Optional[str] = Field(
+        None,
+        max_length=120,
+        description='Where the requirement comes from, e.g. "NFPA 1582" or a '
+        "state code section.",
+    )
+
+    @field_validator("standard_reference")
+    @classmethod
+    def _blank_reference_is_none(cls, v: Optional[str]) -> Optional[str]:
+        return (v.strip() or None) if v is not None else None
 
 
 class ScreeningRequirementCreate(ScreeningRequirementBase):
@@ -99,11 +115,18 @@ class ScreeningRequirementUpdate(BaseModel):
     applies_to_roles: Optional[List[str]] = None
     is_active: Optional[bool] = None
     grace_period_days: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    required_for_duty: Optional[bool] = None
+    standard_reference: Optional[str] = Field(None, max_length=120)
 
     @field_validator("screening_type")
     @classmethod
     def _valid_screening_type(cls, v: Optional[str]) -> Optional[str]:
         return _validate_enum(v, _SCREENING_TYPES, "screening_type")
+
+    @field_validator("standard_reference")
+    @classmethod
+    def _blank_reference_is_none(cls, v: Optional[str]) -> Optional[str]:
+        return (v.strip() or None) if v is not None else None
 
 
 class ScreeningRequirementResponse(ScreeningRequirementBase, UTCResponseBase):
@@ -111,10 +134,20 @@ class ScreeningRequirementResponse(ScreeningRequirementBase, UTCResponseBase):
 
     id: str
     organization_id: str
+    standard_component_key: Optional[str] = Field(
+        None,
+        description="The standard-library component this requirement was "
+        "adopted from, or None for one the department wrote itself.",
+    )
     created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+#: A member's duty clearance: every duty requirement that applies to them is
+#: met, one is not, or none applies. Never carries which requirement.
+DutyClearanceState = Literal["cleared", "not_cleared", "not_applicable"]
 
 
 # --- Screening Record Schemas ---
@@ -374,11 +407,22 @@ class MyComplianceSummary(BaseModel):
     which they open deliberately.
     """
 
-    total_requirements: int
-    compliant_count: int
-    non_compliant_count: int
-    expiring_soon_count: int
-    is_fully_compliant: bool
+    member_view: Literal["determination", "standing", "full"] = Field(
+        default="standing",
+        description="What the department shows members about their own "
+        "screenings. Under 'determination' every count below is None and only "
+        "duty_clearance is reported.",
+    )
+    duty_clearance: DutyClearanceState = Field(
+        default="not_applicable",
+        description="Whether the member is cleared for duty: every requirement "
+        "marked required for duty that applies to them is met.",
+    )
+    total_requirements: Optional[int] = None
+    compliant_count: Optional[int] = None
+    non_compliant_count: Optional[int] = None
+    expiring_soon_count: Optional[int] = None
+    is_fully_compliant: Optional[bool] = None
     days_until_next_expiration: Optional[int] = Field(
         default=None,
         description=(
@@ -425,6 +469,13 @@ class MyScreeningItem(BaseModel):
 class MyScreenings(BaseModel):
     """The member's own requirements, and whether hours can be claimed."""
 
+    member_view: Literal["determination", "standing", "full"] = Field(
+        default="standing",
+        description="What the department shows members about their own "
+        "screenings. Under 'determination' items is always empty and the "
+        "member cannot book or mark screenings themselves.",
+    )
+    duty_clearance: DutyClearanceState = "not_applicable"
     items: List[MyScreeningItem]
     claims_admin_hours: bool = Field(
         description="The department credits physicals to an admin-hours "
@@ -719,3 +770,56 @@ class ScreeningInfoPageResponse(UTCResponseBase):
     documents_folder_id: Optional[str] = None
     # For the officer's edit form. Never set on an applicant's page.
     admin_hours_category_id: Optional[str] = None
+
+
+# --- Department settings and standards (owner, 2026-12-14) ---
+
+
+class MedicalScreeningSettings(BaseModel):
+    """The department's medical-screening settings."""
+
+    member_view: Literal["determination", "standing", "full"] = Field(
+        description="What members see about their own screenings: only "
+        "whether they are cleared for duty, their requirements and due dates, "
+        "or also their own records with results."
+    )
+
+
+class StandardComponentResponse(BaseModel):
+    """One component of a standard, and whether this department adopted it."""
+
+    key: str
+    name: str
+    screening_type: str
+    description: str
+    frequency_months: Optional[int] = None
+    adopted_requirement_id: Optional[str] = None
+
+
+class ScreeningStandardResponse(BaseModel):
+    """A standard a department may adopt requirements from."""
+
+    key: str
+    name: str
+    reference: str
+    note: str
+    components: List[StandardComponentResponse]
+
+
+class StandardComponentChoice(BaseModel):
+    key: str = Field(..., min_length=1, max_length=64)
+    required_for_duty: bool = False
+
+
+class StandardAdoption(BaseModel):
+    """The components of a standard a department adopts."""
+
+    components: List[StandardComponentChoice] = Field(..., min_length=1)
+
+
+class StandardAdoptionResult(BaseModel):
+    created: List[ScreeningRequirementResponse]
+    skipped: List[str] = Field(
+        default_factory=list,
+        description="Component keys already adopted, left untouched.",
+    )

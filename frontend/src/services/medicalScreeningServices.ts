@@ -19,11 +19,18 @@ import api from './apiClient';
  * `MyComplianceSummary` schema.
  */
 export interface MyComplianceSummary {
-  total_requirements: number;
-  compliant_count: number;
-  non_compliant_count: number;
-  expiring_soon_count: number;
-  is_fully_compliant: boolean;
+  /**
+   * What the department shows members about their own screenings (owner,
+   * 2026-12-14). Under `determination` every count below is null.
+   */
+  member_view: 'determination' | 'standing' | 'full';
+  /** Every duty requirement that applies is met, one is not, or none applies. */
+  duty_clearance: 'cleared' | 'not_cleared' | 'not_applicable';
+  total_requirements: number | null;
+  compliant_count: number | null;
+  non_compliant_count: number | null;
+  expiring_soon_count: number | null;
+  is_fully_compliant: boolean | null;
   /** Days until the soonest still-valid screening lapses; null when none is due. */
   days_until_next_expiration: number | null;
 }

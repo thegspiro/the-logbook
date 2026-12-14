@@ -128,6 +128,7 @@ describe('ScreeningRecordForm — without the narrative', () => {
             screening_type: 'physical_exam',
             is_active: true,
             grace_period_days: 0,
+            required_for_duty: false,
             created_at: '2026-01-01T00:00:00Z',
             updated_at: '2026-01-01T00:00:00Z',
           },

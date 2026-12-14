@@ -48,8 +48,12 @@ from app.schemas.medical_screening import (
     MyScreenings,
 )
 from app.services.admin_hours_service import AdminHoursService
-from app.services.medical_screening_service import MedicalScreeningService
+from app.services.medical_screening_service import (
+    DUTY_NOT_APPLICABLE,
+    MedicalScreeningService,
+)
 from app.services.screening_info_page_service import ScreeningInfoPageService
+from app.services.screening_member_view import get_member_view
 from app.services.screening_schedule_notice_service import ScheduleState
 from app.utils.org_timezone import (
     local_date,
@@ -137,7 +141,24 @@ class ScreeningSelfService:
         return category
 
     async def list_mine(self, organization_id: str, user_id: str) -> MyScreenings:
-        """The member's requirements, standing and booked appointments."""
+        """The member's requirements, standing and booked appointments.
+
+        Shaped by the department's member view: under ``determination`` the
+        member is told only whether they are cleared for duty, so no
+        requirement is listed.
+        """
+        view = await get_member_view(self.db, organization_id)
+        clearance = (
+            await self.screening.duty_clearance(organization_id, [user_id])
+        ).get(str(user_id), DUTY_NOT_APPLICABLE)
+        hours = await self.hours_category(organization_id) is not None
+        if view == "determination":
+            return MyScreenings(
+                member_view=view,
+                duty_clearance=clearance,
+                items=[],
+                claims_admin_hours=hours,
+            )
         summary = await self.screening.get_compliance_status(
             organization_id=organization_id, user_id=user_id
         )
@@ -167,8 +188,10 @@ class ScreeningSelfService:
                 )
             )
         return MyScreenings(
+            member_view=view,
+            duty_clearance=clearance,
             items=items,
-            claims_admin_hours=await self.hours_category(organization_id) is not None,
+            claims_admin_hours=hours,
         )
 
     # -- Writing ------------------------------------------------------------

@@ -28,6 +28,7 @@ from app.schemas.medical_screening import (
     ComplianceStanding,
     ComplianceSummary,
     ExpiringScreening,
+    MedicalScreeningSettings,
     MyAppointmentSet,
     MyComplianceSummary,
     MyScreeningComplete,
@@ -41,15 +42,26 @@ from app.schemas.medical_screening import (
     ScreeningRequirementCreate,
     ScreeningRequirementResponse,
     ScreeningRequirementUpdate,
+    ScreeningStandardResponse,
     ScreeningSubjects,
+    StandardAdoption,
+    StandardAdoptionResult,
+    StandardComponentResponse,
 )
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.screening_info_page_service import ScreeningInfoPageService
+from app.services.screening_member_view import get_member_view, set_member_view
 from app.services.screening_schedule_notice_service import (
     ScheduleState,
     ScreeningScheduleNotices,
 )
 from app.services.screening_self_service import ScreeningSelfService
+from app.services.screening_standards import (
+    STANDARDS,
+    StandardAdoptionConflict,
+    adopt_components,
+    adopted_components,
+)
 from app.utils.org_scoping import is_in_org
 
 router = APIRouter()
@@ -604,6 +616,20 @@ async def get_my_compliance(
 
 _REQUIREMENT_NOT_FOUND = "Screening requirement not found"
 
+_DETERMINATION_ONLY = (
+    "Your department's medical officer arranges your screenings. "
+    "Contact them to book or record one."
+)
+
+
+async def _refuse_when_determination_only(db: AsyncSession, user: User) -> None:
+    """A member shown only their determination cannot see the requirements
+    these writes address, so the department has kept them to its officers."""
+    if await get_member_view(db, str(user.organization_id)) == "determination":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=_DETERMINATION_ONLY
+        )
+
 
 @router.get("/my/screenings", response_model=MyScreenings)
 async def list_my_screenings(
@@ -636,6 +662,7 @@ async def set_my_appointment(
 
     **Authentication required**
     """
+    await _refuse_when_determination_only(db, current_user)
     org_id = str(current_user.organization_id)
     service = ScreeningSelfService(db)
     try:
@@ -698,6 +725,7 @@ async def complete_my_screening(
 
     **Authentication required**
     """
+    await _refuse_when_determination_only(db, current_user)
     org_id = str(current_user.organization_id)
     service = ScreeningSelfService(db)
     try:
@@ -744,6 +772,175 @@ async def complete_my_screening(
     mine = await service.list_mine(org_id, str(current_user.id))
     return MyScreeningCompleted(
         **mine.model_dump(), hours_claimed=done.hours_entry is not None
+    )
+
+
+@router.get("/my/records", response_model=List[ScreeningRecordResponse])
+async def list_my_records(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The signed-in member's own screening records, with their clinical detail.
+
+    Offered only when the department shows members their full record
+    (``member_view`` is ``full``); otherwise 403. Self-scoped by
+    construction, like the rest of ``/my``, and not audit-logged on read for
+    the same reason: it discloses nothing about anyone but the caller.
+
+    **Authentication required**
+    """
+    org_id = str(current_user.organization_id)
+    if await get_member_view(db, org_id) != "full":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your department does not show members their screening records.",
+        )
+    service = MedicalScreeningService(db)
+    records = await service.list_records(org_id, user_id=str(current_user.id))
+    await service.attach_record_names(org_id, records)
+    return [_record_response(record, narrative=True) for record in records]
+
+
+# --- Department settings and standards (owner, 2026-12-14) ---
+
+
+@router.get("/settings", response_model=MedicalScreeningSettings)
+async def get_settings(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.view")),
+):
+    """The department's medical-screening settings.
+
+    **Requires permission: medical_screening.view**
+    """
+    return MedicalScreeningSettings(
+        member_view=await get_member_view(db, str(current_user.organization_id))
+    )
+
+
+@router.put("/settings", response_model=MedicalScreeningSettings)
+async def update_settings(
+    data: MedicalScreeningSettings,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.manage")),
+):
+    """Choose what members see about their own screenings.
+
+    **Requires permission: medical_screening.manage**
+    """
+    org_id = str(current_user.organization_id)
+    before = await get_member_view(db, org_id)
+    try:
+        view = await set_member_view(db, org_id, data.member_view)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(exc)
+        )
+    await log_audit_event(
+        db=db,
+        event_type="medical_screening.settings_updated",
+        event_category="medical_screening",
+        severity="info",
+        event_data={"member_view": {"before": before, "after": view}},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+    return MedicalScreeningSettings(member_view=view)
+
+
+@router.get("/standards", response_model=List[ScreeningStandardResponse])
+async def list_standards(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.view")),
+):
+    """Standards a department can adopt requirements from, with which of
+    each standard's components this department has already adopted.
+
+    **Requires permission: medical_screening.view**
+    """
+    adopted = await adopted_components(db, str(current_user.organization_id))
+    return [
+        ScreeningStandardResponse(
+            key=standard.key,
+            name=standard.name,
+            reference=standard.reference,
+            note=standard.note,
+            components=[
+                StandardComponentResponse(
+                    key=c.key,
+                    name=c.name,
+                    screening_type=c.screening_type.value,
+                    description=c.description,
+                    frequency_months=c.frequency_months,
+                    adopted_requirement_id=adopted.get(c.key),
+                )
+                for c in standard.components
+            ],
+        )
+        for standard in STANDARDS.values()
+    ]
+
+
+@router.post(
+    "/standards/{standard_key}/adopt",
+    response_model=StandardAdoptionResult,
+    status_code=status.HTTP_201_CREATED,
+)
+async def adopt_standard(
+    standard_key: str,
+    data: StandardAdoption,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.manage")),
+):
+    """Create requirements from the chosen components of a standard.
+
+    A component already adopted is skipped and reported, so adopting again
+    is safe.
+
+    **Requires permission: medical_screening.manage**
+    """
+    standard = STANDARDS.get(standard_key)
+    if standard is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Standard not found"
+        )
+    try:
+        created, skipped = await adopt_components(
+            db,
+            str(current_user.organization_id),
+            standard,
+            [(c.key, c.required_for_duty) for c in data.components],
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(exc)
+        )
+    except StandardAdoptionConflict:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Someone adopted these components at the same time. "
+            "Reload and try again.",
+        )
+    await log_audit_event(
+        db=db,
+        event_type="medical_screening.standard_adopted",
+        event_category="medical_screening",
+        severity="info",
+        event_data={
+            "standard": standard.key,
+            "requirement_ids": [r.id for r in created],
+            "component_keys": [r.standard_component_key for r in created],
+            "skipped": skipped,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+    return StandardAdoptionResult(
+        created=[ScreeningRequirementResponse.model_validate(r) for r in created],
+        skipped=skipped,
     )
 
 
