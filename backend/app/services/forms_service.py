@@ -3582,33 +3582,6 @@ class FormsService:
                 "error": "Item is not in this organization",
             }
 
-        # The member already holds the item: the assignment this submission
-        # asks for is in place, and is the result. A submission's integrations
-        # can run more than once — the Reprocess button, or a keyed retry
-        # after a failed final commit — and another integration's own commit
-        # (create_prospect) can make this assignment durable before that final
-        # commit. The inventory service refuses an item that is no longer
-        # available, so a repeat could never assign twice; without this it
-        # recorded a refusal for an assignment that had been made.
-        from app.models.inventory import ItemAssignment
-
-        held = await self.db.scalar(
-            select(ItemAssignment.id)
-            .where(
-                ItemAssignment.organization_id == str(submission.organization_id),
-                ItemAssignment.item_id == str(mapped_data["item_id"]),
-                ItemAssignment.user_id == str(mapped_data["member_id"]),
-                ItemAssignment.is_active.is_(True),
-            )
-            .limit(1)
-        )
-        if held:
-            return {
-                "success": True,
-                "assignment_id": str(held),
-                "message": "Equipment already assigned to this member",
-            }
-
         # Try to perform the assignment via the inventory service
         try:
             from app.services.inventory_service import InventoryService

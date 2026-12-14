@@ -13348,8 +13348,7 @@ the two files the event request. A form that also runs a membership-interest
 integration releases that lock partway, when the prospect is committed, so
 there a unique key on `event_requests.form_submission_id` (revision
 `af7ce2cdcae0`, 2026-12-13) decides: whichever run is second files nothing
-and returns the request the other filed, and an equipment assignment the
-first run already made is reported as made rather than refused. That run keeps the public gates, so closed
+and returns the request the other filed. That run keeps the public gates, so closed
 intake stays closed, but the daily allowance is charged once per submission:
 a repeat of an attempt that already took a slot is not charged again. Two
 copies landing within milliseconds of each other are settled by the unique
