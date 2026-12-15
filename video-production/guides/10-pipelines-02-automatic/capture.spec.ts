@@ -5,7 +5,6 @@ import { SCALE, ZONE, centre, offCamera, prepare, recordShots, settle, tap, zone
 import {
   ENROLLMENT_ID,
   MY_TRAINING_ENROLLMENT,
-  PHASES,
   PROGRAM,
   PROGRAM_REQUIREMENTS,
   PROGRESS,
