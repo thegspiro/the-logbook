@@ -256,6 +256,26 @@ class TestAlreadyRecordedOnParse:
         assert third.duplicate_reason == "Same as row 2 in this file"
         assert third.review_reason is None
 
+    async def test_an_exact_repeat_in_the_file_wins_over_a_stored_difference(
+        self, db_session, setup_org_and_admin
+    ):
+        """A stored 2-hour record and two 3-hour rows: the second row repeats
+        the first exactly, so it is held back whatever the stored record
+        says, and only one of them can be imported anyway."""
+        member, officer = await _setup(db_session, setup_org_and_admin)
+        await _record(db_session, member, "Hazmat", date(2019, 5, 1), 2.0)
+        result = await _parse(
+            db_session,
+            officer,
+            f"{HEADER},hours\n"
+            f"{member.email},Hazmat,2019-05-01,3\n"
+            f"{member.email},Hazmat,2019-05-01,3\n",
+        )
+        first, second = result.rows
+        assert first.review_reason is not None
+        assert second.duplicate_reason == "Same as row 1 in this file"
+        assert second.review_reason is None
+
 
 class TestAlreadyRecordedOnConfirm:
     @pytest.fixture(autouse=True)

@@ -7,6 +7,7 @@ real figure. The parser also reads the days part of a duration, which it used
 to drop: ``P1DT2H`` is 26 hours, not 2.
 """
 
+import time
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -33,6 +34,18 @@ pytestmark = pytest.mark.unit
 )
 def test_the_days_part_of_a_duration_is_read(duration, seconds):
     assert XAPIService._parse_iso_duration(duration) == seconds
+
+
+@pytest.mark.parametrize(
+    "duration", ["P" + "1" * 20000, "PT" + "9" * 20000, "P1D" + "T" * 20000]
+)
+def test_an_oversized_duration_is_refused_without_scanning_it(duration):
+    """A duration is a short string. The unanchored per-unit searches took
+    quadratic time on a long run of digits, so a crafted statement could hold
+    the API worker for seconds; anything this long is unreadable instead."""
+    started = time.perf_counter()
+    assert XAPIService._parse_iso_duration(duration) is None
+    assert time.perf_counter() - started < 0.05
 
 
 async def _process(duration_seconds):

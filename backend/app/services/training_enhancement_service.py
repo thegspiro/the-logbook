@@ -112,6 +112,15 @@ FORECAST_HORIZONS = (30, 60, 90)
 # The most an xAPI completion is credited (owner decision 2026-12-15).
 XAPI_MAX_CREDITED_HOURS = 48.0
 
+# An xAPI duration is a short string ("PT1H30M"); one far longer than any real
+# duration is unreadable rather than parsed.
+_ISO_DURATION_MAX_LENGTH = 64
+_NUMBER = r"(\d+(?:\.\d+)?)"
+_ISO_DURATION = re.compile(
+    rf"P(?:{_NUMBER}Y)?(?:{_NUMBER}M)?(?:{_NUMBER}W)?(?:{_NUMBER}D)?"
+    rf"(?:T(?:{_NUMBER}H)?(?:{_NUMBER}M)?(?:{_NUMBER}S)?)?"
+)
+
 
 def _member_batches(members: Sequence[User]) -> List[Sequence[User]]:
     """``members`` in slices of ``streamed_query.EXPORT_BATCH_SIZE``.
@@ -1224,37 +1233,28 @@ class XAPIService:
         fixed length, and either one is far past the credit cap anyway, so it
         is read as the cap's worth of days.
         """
-        if not duration_str or not duration_str.startswith("P"):
+        if (
+            not duration_str
+            or len(duration_str) > _ISO_DURATION_MAX_LENGTH
+            or not duration_str.startswith("P")
+        ):
             return None
-        try:
-            # Common formats: PT1H30M, PT45M, PT3600S, P1DT2H, P1W
-            seconds: float = 0
-            date_part, _, time_part = duration_str[1:].partition("T")
-            weeks = re.search(r"(\d+(?:\.\d+)?)W", date_part)
-            days = re.search(r"(\d+(?:\.\d+)?)D", date_part)
-            if weeks:
-                seconds += float(weeks.group(1)) * 7 * 86400
-            if days:
-                seconds += float(days.group(1)) * 86400
-            # Only a year or month that is not zero: P0Y0M0DT1H30M0S is the
-            # 90 minutes its time part says.
-            if any(
-                float(value) > 0
-                for value in re.findall(r"(\d+(?:\.\d+)?)[YM]", date_part)
-            ):
-                seconds += XAPI_MAX_CREDITED_HOURS * 3600 + 1
-            hours = re.search(r"(\d+(?:\.\d+)?)H", time_part)
-            minutes = re.search(r"(\d+(?:\.\d+)?)M", time_part)
-            secs = re.search(r"(\d+(?:\.\d+)?)S", time_part)
-            if hours:
-                seconds += float(hours.group(1)) * 3600
-            if minutes:
-                seconds += float(minutes.group(1)) * 60
-            if secs:
-                seconds += float(secs.group(1))
-            return int(seconds) if seconds > 0 else None
-        except Exception:
+        # One anchored match. Unanchored searches for each unit re-scanned a
+        # run of digits from every position, quadratic in the length, which a
+        # crafted statement could use to hold the API worker for seconds.
+        match = _ISO_DURATION.fullmatch(duration_str)
+        if match is None:
             return None
+        years, months, weeks, days, hours, minutes, secs = (
+            float(value) if value else 0.0 for value in match.groups()
+        )
+        seconds = weeks * 7 * 86400 + days * 86400
+        seconds += hours * 3600 + minutes * 60 + secs
+        # A year or month has no fixed length, and any that is not zero is far
+        # past the credit cap; P0Y0M0DT1H30M0S is the 90 minutes it says.
+        if years > 0 or months > 0:
+            seconds += XAPI_MAX_CREDITED_HOURS * 3600 + 1
+        return int(seconds) if seconds > 0 else None
 
 
 class ReportExportService:
