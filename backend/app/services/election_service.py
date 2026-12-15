@@ -9813,11 +9813,20 @@ class ElectionService:
         if any(m is not None for m in mime_messages):
             batch_to_send = [m for m in mime_messages if m is not None]
             send_results = await email_service.send_batch(batch_to_send)
+            # A test ballot goes only to the officer who asked for it. Naming
+            # them as sender is what lets the recipients report recognise the
+            # "[TEST]" row as a preview rather than a member delivery.
+            test_sender = (
+                str(recipient_user_ids[0])
+                if is_test and recipient_user_ids and len(recipient_user_ids) == 1
+                else None
+            )
             await email_service.record_batch_history(
                 self.db,
                 batch_to_send,
                 send_results,
                 template_type=EmailTemplateType.BALLOT_NOTIFICATION.value,
+                sent_by=test_sender,
             )
 
             # Map results back, counting None entries as failures and
