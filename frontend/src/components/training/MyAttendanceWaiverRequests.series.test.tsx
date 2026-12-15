@@ -138,6 +138,32 @@ describe('MyAttendanceWaiverRequests — a series submission', () => {
     expect(mockWithdrawSeries).not.toHaveBeenCalled();
   });
 
+  it('reads the list again when some were decided before the withdrawal reached them', async () => {
+    // s1 was approved after the list loaded; the server withdrew only s2 and s3.
+    mockWithdrawSeries.mockResolvedValue([
+      request('s2', { session_date: '2026-11-27', status: 'withdrawn', can_withdraw: false }),
+      request('s3', { session_date: '2026-12-04', status: 'withdrawn', can_withdraw: false }),
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<MyAttendanceWaiverRequests wrap={wrap} />);
+
+    await user.click(await screen.findByRole('button', { name: /Withdraw all/ }));
+    mockListMine.mockResolvedValue([
+      request('s2', { session_date: '2026-11-27', status: 'withdrawn', can_withdraw: false }),
+      request('s1', { status: 'approved', can_withdraw: false }),
+      request('s3', { session_date: '2026-12-04', status: 'withdrawn', can_withdraw: false }),
+    ]);
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Withdraw all' }));
+
+    const group = await screen.findByRole('list', { name: 'Ladder Drill series · 3 sessions' });
+    expect(await within(group).findByText('Approved')).toBeInTheDocument();
+    expect(within(group).queryByText('Pending')).not.toBeInTheDocument();
+    expect(mockListMine).toHaveBeenCalledTimes(2);
+    expect(toast.success).toHaveBeenCalledWith(
+      '2 requests withdrawn. 1 had already been decided, so it was left as it is.'
+    );
+  });
+
   it('says why when the server refuses, and reads the list again', async () => {
     mockWithdrawSeries.mockRejectedValue(new Error('Nothing in this series is waiting to be withdrawn.'));
     const user = userEvent.setup();

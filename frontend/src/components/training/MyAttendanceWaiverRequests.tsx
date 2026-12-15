@@ -191,9 +191,21 @@ export const MyAttendanceWaiverRequests: React.FC<MyAttendanceWaiverRequestsProp
         batchId,
         waiting.map((request) => request.id)
       );
-      const byId = new Map(withdrawn.map((request) => [request.id, request]));
-      setRequests((current) => current.map((request) => byId.get(request.id) ?? request));
-      toast.success(`${withdrawn.length} request${withdrawn.length === 1 ? '' : 's'} withdrawn`);
+      const done = `${withdrawn.length} request${withdrawn.length === 1 ? '' : 's'} withdrawn`;
+      const skipped = waiting.length - withdrawn.length;
+      if (skipped > 0) {
+        // The server returns only what it withdrew. The rest were decided
+        // meanwhile, and their rows would otherwise go on offering
+        // Withdraw all on requests that are no longer pending.
+        await refresh();
+        toast.success(
+          `${done}. ${skipped} had already been decided, so ${skipped === 1 ? 'it was' : 'they were'} left as ${skipped === 1 ? 'it is' : 'they are'}.`
+        );
+      } else {
+        const byId = new Map(withdrawn.map((request) => [request.id, request]));
+        setRequests((current) => current.map((request) => byId.get(request.id) ?? request));
+        toast.success(done);
+      }
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Your requests could not be withdrawn'));
       await refresh();

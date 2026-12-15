@@ -260,6 +260,20 @@ def series_what(sessions: Sequence[Tuple[str, date]]) -> str:
     )
 
 
+SEVERAL_SESSIONS = "Several sessions, listed above"
+
+
+def series_title(titles: Sequence[str]) -> str:
+    """The Session line of a series notice's facts table, which prints beside
+    the Date line: the series' title when every session shares it, otherwise
+    a pointer to the summary, which pairs each title with its own dates.
+    Naming the first title there would file the others' dates under it."""
+    distinct = set(titles)
+    if len(distinct) == 1:
+        return next(iter(distinct))
+    return SEVERAL_SESSIONS
+
+
 def review_buttons_html(workflow: AttendanceWaiverWorkflow, request_id: str) -> str:
     """The Approve and Deny buttons, as markup safe to insert unescaped.
 
@@ -816,7 +830,7 @@ class AttendanceWaiverEmails:
         return {
             "recipient_name": recipient.name or "there",
             "member_name": member_name,
-            "session_title": first.event_title_snapshot,
+            "session_title": series_title([r.event_title_snapshot for r in requests]),
             "session_date": dates,
             "summary": f"{member_name} asked to be excused from {what}."
             + (
@@ -856,7 +870,6 @@ class AttendanceWaiverEmails:
         """The decided template's values for several approvals at once: the
         same keys as one decision's, so a template a department edited still
         fills in, with every approved date and a link to the member's list."""
-        first = requests[0]
         several = len(requests) > 1
         what = series_what([(r.event_title_snapshot, r.session_date) for r in requests])
         noun = "requests" if several else "request"
@@ -869,7 +882,7 @@ class AttendanceWaiverEmails:
         return {
             "recipient_name": recipient.name or "there",
             "member_name": member_name,
-            "session_title": first.event_title_snapshot,
+            "session_title": series_title([r.event_title_snapshot for r in requests]),
             "session_date": series_dates([r.session_date for r in requests]),
             "summary": f"{whose} to be excused from {what} "
             f"{'were' if several else 'was'} approved."
@@ -896,7 +909,6 @@ class AttendanceWaiverEmails:
         """The withdrawn template's values for several withdrawals at once:
         the same keys as one withdrawal's, so a template a department edited
         still fills in, naming every session withdrawn."""
-        first = requests[0]
         several = len(requests) > 1
         what = series_what([(r.event_title_snapshot, r.session_date) for r in requests])
         copy_note = (
@@ -906,7 +918,7 @@ class AttendanceWaiverEmails:
         return {
             "recipient_name": recipient.name or "there",
             "member_name": member_name,
-            "session_title": first.event_title_snapshot,
+            "session_title": series_title([r.event_title_snapshot for r in requests]),
             "session_date": series_dates([r.session_date for r in requests]),
             "summary": f"{member_name} withdrew their "
             f"{'requests' if several else 'request'} to be excused from {what}."

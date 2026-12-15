@@ -450,6 +450,26 @@ class TestOneNoticeForTheBatch:
         )
         assert email.context["decided_by"] == dept.officer.display_name
 
+    async def test_the_approval_does_not_file_a_renamed_session_under_the_first(
+        self, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 2)
+        second = (await _requests(db_session, dept.org))[1]
+        second.event_title_snapshot = "Night Drill"
+        await db_session.flush()
+        outbox.sent.clear()
+
+        await _svc(db_session).approve_series(
+            dept.org,
+            dept.officer,
+            batch,
+            None,
+            request_ids=await _ids_in(db_session, batch),
+        )
+
+        (email,) = outbox.sent
+        assert email.context["session_title"] == "Several sessions, listed above"
+
     async def test_each_cc_holder_gets_one_copy(self, db_session, dept, outbox):
         await dept.policy(cc_position_ids=[dept.records_pos])
         batch, _ = await _submitted(db_session, dept, 3)
@@ -805,6 +825,33 @@ class TestOneEmailForTheBatch:
             "Sam Member withdrew their requests to be excused from 2 sessions of "
             '"Company Drill": November 27 and December 4, 2026.'
         )
+
+    async def test_a_renamed_session_is_not_filed_under_the_first_title(
+        self, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 2)
+        second = (await _requests(db_session, dept.org))[1]
+        second.event_title_snapshot = "Night Drill"
+        await db_session.flush()
+        outbox.sent.clear()
+
+        await _withdraw_all(db_session, dept, batch)
+
+        (email,) = outbox.sent
+        assert email.context["session_title"] == "Several sessions, listed above"
+        assert email.context["summary"] == (
+            "Sam Member withdrew their requests to be excused from 2 sessions: "
+            '"Company Drill": November 20, 2026; "Night Drill": November 27, 2026.'
+        )
+
+    async def test_a_batch_of_one_title_names_it(self, db_session, dept, outbox):
+        batch, _ = await _submitted(db_session, dept, 2)
+        outbox.sent.clear()
+
+        await _withdraw_all(db_session, dept, batch)
+
+        (email,) = outbox.sent
+        assert email.context["session_title"] == "Company Drill"
 
     async def test_one_withdrawal_reads_as_one_and_a_retry_sends_nothing(
         self, db_session, dept, outbox
