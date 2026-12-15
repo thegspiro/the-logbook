@@ -124,12 +124,18 @@ deleted.
   is reported as met with 0 required.
 - 67% of 9 members is 6.03, so 7 are required; 6 of 9 (66.7%) is not
   quorum.
-- **Approved minutes are frozen.** Once minutes are approved, the stored
-  `quorum_met` and present count are reported as recorded rather than
-  recalculated against today's roster. The _required_ figure and the
-  description are still recomputed from today's active-member count, so on an
-  old meeting they can disagree with the stored result (see
-  [Open questions](#open-questions)).
+- **Approved minutes are frozen.** Every calculation records the result
+  (`quorum_met`, `quorum_count`) together with the bar it was graded against
+  (`quorum_required`) and its description (`quorum_basis`). Once minutes are
+  approved those four are reported as recorded, so a department that has
+  grown since still sees the bar the meeting had. Minutes approved before the
+  bar was recorded show their stored result beside a bar rebuilt from today's
+  roster, the only figure left for them. A calculation made while quorum
+  checking is off clears any earlier result and records "Quorum checking not
+  enabled" as the basis, so the minutes show no quorum line rather than a
+  pass no rule decided; approved minutes keep that, whatever the setting is
+  later. The four fields are part of the sealed approval snapshot that
+  verification compares.
 - Concurrent check-ins lock the minutes row, so two arrivals at once cannot
   undercount.
 
@@ -609,6 +615,29 @@ Code: `get_grant_report` in
 100% only once the goal is actually met. Code:
 [`public_site_fundraising.py`](../backend/app/services/public_site_fundraising.py).
 
+### Store order totals
+
+Code: `create_order` and `_price_lines` in
+[`storefront_service.py`](../backend/app/services/storefront_service.py);
+the checkout preview is `computeCartTotals` in
+`frontend/src/modules/storefront/store/storefrontStore.ts`.
+
+```
+unit price  = product price + variant price change + personalization charge
+line total  = unit price × quantity
+subtotal    = Σ line totals
+tax         = (Σ taxable line totals) × tax rate     rounded to the cent
+total       = subtotal + tax + flat shipping (shipped orders only)
+```
+
+- Every step rounds to the cent, a half cent up, matching the preview: 7% of
+  1.50 is 0.105 and is charged as 0.11.
+- Tax is figured once on the taxable subtotal, not per line, so it is never
+  more than half a cent away from the exact figure.
+- A variant can lower the price but not below zero; such a product is refused
+  when it is saved.
+- An order whose total is 0 is recorded as paid.
+
 ---
 
 ## Apparatus
@@ -703,7 +732,5 @@ Items found in the 2026-12-12 review that are choices rather than plain bugs,
 awaiting the owner:
 
 1. **Two-thirds.** `victory_percentage` cannot express an exact two-thirds.
-2. **Quorum on approved minutes** recomputes the required count from today's
-   roster beside the stored result.
-3. **Empty sets** return different values in different modules (table
+2. **Empty sets** return different values in different modules (table
    above).

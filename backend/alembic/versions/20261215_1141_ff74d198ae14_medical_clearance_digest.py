@@ -31,7 +31,7 @@ goes with it. The previous release sends no digest and reads none of these
 rows, so it boots against the downgraded database.
 
 Revision ID: ff74d198ae14
-Revises: df95a3406a8d
+Revises: 5d393e8331be
 Create Date: 2026-12-15 11:41:16.463657
 
 """
@@ -43,7 +43,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "ff74d198ae14"
-down_revision: Union[str, None] = "df95a3406a8d"
+down_revision: Union[str, None] = "5d393e8331be"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

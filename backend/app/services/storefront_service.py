@@ -14,7 +14,7 @@ quantities only.
 import csv
 import re
 from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import (
     Any,
     AsyncIterator,
@@ -263,8 +263,13 @@ def _option_below_zero(
 
 
 def _money(value: Any) -> Decimal:
-    """Coerce to a 2-decimal Decimal; None becomes 0.00."""
-    return Decimal(value or 0).quantize(_CENTS)
+    """Coerce to a 2-decimal Decimal; None becomes 0.00.
+
+    A half cent rounds up, as sales tax does and as the checkout preview
+    (``computeCartTotals``) does. Decimal's own default rounds half to even,
+    which charged 0.10 tax on a cart the preview had shown at 0.11.
+    """
+    return Decimal(value or 0).quantize(_CENTS, rounding=ROUND_HALF_UP)
 
 
 def _payment_gate_error(

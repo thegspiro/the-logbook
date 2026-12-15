@@ -237,6 +237,23 @@ class TestOrderPlacement:
         assert order.tax_amount == Decimal("10.00")
         assert order.total == Decimal("110.00")
 
+    async def test_tax_rounds_a_half_cent_up(self, db_session):
+        # 7% of 1.50 is 0.105. Sales tax rounds a half cent up, and so does
+        # the checkout preview, so the order must charge 0.11, not the 0.10
+        # that rounding half to even gives.
+        org = await _make_org(db_session)
+        member = await _make_member(db_session, org)
+        service = StorefrontService(db_session)
+        await _enable_store(service, org, tax_rate=Decimal("0.07"))
+        item = await _make_product(
+            db_session, org, name="Patch", price=Decimal("1.50"), is_taxable=True
+        )
+        await _make_open_window(db_session, org)
+
+        order = await service.create_order(org.id, member, _cart(item.id))
+        assert order.tax_amount == Decimal("0.11")
+        assert order.total == Decimal("1.61")
+
 
 # ======================================================================
 # Stock and per-member limits
