@@ -309,6 +309,49 @@ class TestTheRetryTask:
         assert stored.status == "failed"
         assert "no longer in the message audience" in stored.error
 
+    async def test_a_failure_retrying_a_delivery_logs_the_exception_type_not_its_text(
+        self, db_session, monkeypatch
+    ):
+        """``_targeted_users`` is called directly here, not through
+        ``MessageDeliveryService.deliver()`` (which already logs this same
+        failure type-only — see ``test_message_delivery_service.py``), so
+        whatever it — or the session — raises past this loop's own
+        ``except`` reached the log as raw text. A member's own email address
+        stands in for that kind of text (pitfall #33).
+        """
+        from loguru import logger as loguru_logger
+
+        from app.services import scheduled_tasks
+
+        org = await _org(db_session)
+        author = await _user(db_session, org)
+        member = await _user(db_session, org)
+        message = await _message(db_session, org, author)
+        await _row(db_session, message, member, status="retrying")
+        message_id = str(message.id)
+        member_email = member.email
+
+        async def _boom(self, msg, org_id):
+            raise RuntimeError(f"lookup failed for {member_email}")
+
+        monkeypatch.setattr(
+            "app.services.messaging_service.MessagingService._targeted_users",
+            _boom,
+        )
+
+        lines: list[str] = []
+        sink = loguru_logger.add(lambda m: lines.append(str(m)), level="WARNING")
+        try:
+            result = await scheduled_tasks.run_retry_message_deliveries(db_session)
+        finally:
+            loguru_logger.remove(sink)
+
+        assert result["failed"] == 1
+        logged = "".join(lines)
+        assert message_id in logged
+        assert "RuntimeError" in logged
+        assert member_email not in logged
+
     async def test_a_throttled_member_is_emailed_on_the_retry(self, db_session):
         """End to end: held back by the cap, then sent by the retry task."""
         from app.services import scheduled_tasks

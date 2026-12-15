@@ -5769,10 +5769,15 @@ async def run_recover_stranded_message_deliveries(db: AsyncSession) -> Dict[str,
             await delivery.deliver(message, only_user_ids=deliverable)
             recovered += 1
         except Exception as e:  # pragma: no cover - defensive
+            # The type, not the text: `_targeted_users` is called directly
+            # here rather than through `MessageDeliveryService.deliver()`
+            # (which already logs this same failure type-only), so whatever
+            # it — or the session itself — raises can still carry a member's
+            # address (pitfall #33).
             logger.warning(
                 "Failed to recover stranded deliveries for message {}: {}",
                 message_id,
-                e,
+                type(e).__name__,
             )
             failed += 1
             try:
@@ -5934,8 +5939,12 @@ async def run_retry_message_deliveries(db: AsyncSession) -> Dict[str, Any]:
             await delivery.deliver(message, only_user_ids=deliverable)
             retried += 1
         except Exception as e:  # pragma: no cover - defensive
+            # The type, not the text: see the identical comment in
+            # run_recover_stranded_message_deliveries above (pitfall #33).
             logger.warning(
-                "Failed to retry deliveries for message {}: {}", message_id, e
+                "Failed to retry deliveries for message {}: {}",
+                message_id,
+                type(e).__name__,
             )
             failed += 1
             try:
