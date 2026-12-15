@@ -14262,6 +14262,40 @@ check or a report was missing. The log can show an override on a shift that
 needed none. The seat and clearance overrides are audited only when they
 waived something; finalize is not yet.
 
+### SCH2-77 (LOW) — A swap request for a specific shift is filed before anyone checks the member could work it
+
+Open. Found by the automated review of #5257. A member asking to swap into
+a specific shift picks it from the schedule, and the request is saved
+without checking that the member could take a seat on that shift. The
+check runs when an officer reviews the request, which then cannot be
+approved. A scheduling manager's picker has always listed every shift;
+since #5257 a `scheduling.assign` holder's does too. One-way offers and
+two-way exchanges with a named colleague are already checked when they are
+filed.
+
+**What a fix looks like:** check the requester against the requested shift
+when the request is filed, as the exchange path does, so the officer's
+queue never holds a request it cannot carry out.
+
+### SCH2-78 (LOW/MED) — A walk-on who could not sign up for a shift cannot open it from My Shifts
+
+Open. With roster-only check-in off (the default), a member can check in to
+a shift they hold no seat on. My Shifts then lists it under Past with a
+Details button. If the member could not have signed up for that shift, the
+panel now fails to load: #5257 holds the crew list to the rule that opens
+the shift, and the panel reads the crew before it shows anything. Before
+#5257 the panel showed that member the whole crew, which was the fault
+being closed.
+
+Opening the shift on the strength of an attendance record was tried in
+#5257 and taken out again on security review: a check-in is the member's
+own act, and finalizing a shift approves no attendance row one by one, so
+the record would have been a way to read a crew by checking in.
+
+**What a fix looks like:** the panel shows the member their own attendance
+on the shift and says the crew is not shown, instead of failing. That is a
+frontend change, planned for a later tranche of this review.
+
 ## Scheduling — Decisions From App Review B19 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/scheduling.md` → Pass 9.
