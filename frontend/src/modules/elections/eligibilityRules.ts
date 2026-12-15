@@ -104,7 +104,8 @@ export const DEFAULT_ELIGIBILITY: EligibilityDefaults = {
   position_voter_types: {},
 };
 
-const meetingTypesPhrase = (types: string[] | null | undefined): string => {
+/** The meetings a rule counts, as a plural noun phrase: "meetings", "business meetings". */
+export const meetingTypesPhrase = (types: string[] | null | undefined): string => {
   if (!types || types.length === 0) return 'meetings';
   const labels = types.map((t) => MEETING_TYPE_OPTIONS.find((o) => o.value === t)?.label.toLowerCase() ?? t);
   return labels.length === 1 ? `${labels[0] ?? ''}s` : `meetings (${labels.join(', ')})`;

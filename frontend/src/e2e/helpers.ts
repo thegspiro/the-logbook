@@ -5837,6 +5837,73 @@ const routes = ({
   // Not checked in yet: the endpoint answers 200 with a null body.
   [`**/api/v1/scheduling/shifts/${CHECKIN_SHIFT_ID}/my-attendance`, () => null],
   ['**/api/v1/ranks**', () => []],
+  // The member's own profile draws its election eligibility card from this.
+  // A real answer rather than the catch-all's `{}`, so the profile specs and
+  // the accessibility sweep measure the card and not its error state.
+  [
+    '**/api/v1/elections/me/eligibility',
+    () => ({
+      member_type_label: 'Regular',
+      type_since: '2016-04-11',
+      as_of: '2026-12-15',
+      kinds: [
+        {
+          meeting_kind: 'regular',
+          eligible: true,
+          reason: null,
+          wait: { meeting_kind: 'regular', state: 'no_rule' },
+          attendance: [],
+          requires_check_in: true,
+          positions: [
+            { name: 'President', may_vote: true },
+            { name: 'Chief', may_vote: true },
+          ],
+          other_items_may_vote: true,
+        },
+        {
+          meeting_kind: 'annual',
+          eligible: false,
+          reason: 'Attended 4 of the last 12 meetings; 6 required to vote',
+          wait: { meeting_kind: 'annual', state: 'no_rule' },
+          attendance: [
+            {
+              mode: 'count',
+              met: false,
+              attended: 4,
+              considered: 12,
+              looked_back: 12,
+              required: 6,
+              waived: 0,
+              meeting_types: ['business'],
+            },
+          ],
+          requires_check_in: true,
+          positions: [],
+          other_items_may_vote: false,
+        },
+        {
+          meeting_kind: 'bylaws',
+          eligible: true,
+          reason: null,
+          wait: { meeting_kind: 'bylaws', state: 'no_rule' },
+          attendance: [],
+          requires_check_in: false,
+          positions: [],
+          other_items_may_vote: true,
+        },
+        {
+          meeting_kind: 'special',
+          eligible: true,
+          reason: null,
+          wait: { meeting_kind: 'special', state: 'no_rule' },
+          attendance: [],
+          requires_check_in: false,
+          positions: [],
+          other_items_may_vote: true,
+        },
+      ],
+    }),
+  ],
   // The admin banner in the app shell maps over this list; none is the state
   // of a scanned installation.
   ['**/api/v1/system-notices', () => []],
