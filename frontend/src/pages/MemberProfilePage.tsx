@@ -80,6 +80,7 @@ import { SupervisorSection } from '../components/member-profile/SupervisorSectio
 import { PastPositions } from '../components/member-profile/PastPositions';
 import { StatusChangeReason } from '../components/member-profile/StatusChangeReason';
 import { QualificationsSection } from '../components/member-profile/QualificationsSection';
+import { ElectionEligibilityCard } from '../components/member-profile/ElectionEligibilityCard';
 import { VotingEligibilitySection } from '../components/member-profile/VotingEligibilitySection';
 import { UndoDropControl } from '../components/member-profile/UndoDropControl';
 import { PropertyReturnPreview } from '../components/member-profile/PropertyReturnPreview';
@@ -220,6 +221,7 @@ export const MemberProfilePage: React.FC = () => {
   const modules = useEnabledModules();
   const trainingEnabled = !modules.isLoading && modules.isModuleOn('training');
   const schedulingEnabled = !modules.isLoading && modules.isModuleOn('scheduling');
+  const electionsEnabled = !modules.isLoading && modules.isModuleOn('elections');
 
   // Going from one member's profile to another (search, back/forward) keeps
   // this page mounted, so an answer for the member just left can land after
@@ -1594,6 +1596,12 @@ export const MemberProfilePage: React.FC = () => {
                 canManageTraining={canManageTraining}
               />
             )}
+
+            {/* The member's own typical voting eligibility. Own profile
+                only: the endpoint answers for the signed-in member whoever's
+                profile is open, so anywhere else it would show the viewer's
+                standing under someone else's name. */}
+            {isSelf && electionsEnabled && <ElectionEligibilityCard />}
 
             {/* The member's voting waiting period and the secretary's
                 override of it. elections.manage only, matching the endpoint. */}
