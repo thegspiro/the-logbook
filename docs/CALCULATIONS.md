@@ -582,6 +582,29 @@ API sees two different meanings.
 100% only once the goal is actually met. Code:
 [`public_site_fundraising.py`](../backend/app/services/public_site_fundraising.py).
 
+### Store order totals
+
+Code: `create_order` and `_price_lines` in
+[`storefront_service.py`](../backend/app/services/storefront_service.py);
+the checkout preview is `computeCartTotals` in
+`frontend/src/modules/storefront/store/storefrontStore.ts`.
+
+```
+unit price  = product price + variant price change + personalization charge
+line total  = unit price × quantity
+subtotal    = Σ line totals
+tax         = (Σ taxable line totals) × tax rate     rounded to the cent
+total       = subtotal + tax + flat shipping (shipped orders only)
+```
+
+- Every step rounds to the cent, a half cent up, matching the preview: 7% of
+  1.50 is 0.105 and is charged as 0.11.
+- Tax is figured once on the taxable subtotal, not per line, so it is never
+  more than half a cent away from the exact figure.
+- A variant can lower the price but not below zero; such a product is refused
+  when it is saved.
+- An order whose total is 0 is recorded as paid.
+
 ---
 
 ## Inventory stock levels
