@@ -363,10 +363,25 @@ class TestCertifiedPdfLastPlaceTie:
                 "results_by_position": [],
                 "overall_results": self._field(),
                 "runoff_allowed": True,
+                "overall_runoff_allowed": True,
             }
         )
         assert "TIE FOR LAST PLACE" in out
+        assert "go to a runoff" in out
         assert "co-winners" not in out
+
+    def test_candidates_a_runoff_will_not_cover_are_not_promised_one(self):
+        out = self._text(
+            {
+                "results_by_position": [],
+                "overall_results": self._field(),
+                "runoff_allowed": True,
+                "overall_runoff_allowed": False,
+            }
+        )
+        assert "TIE FOR LAST PLACE" in out
+        assert "go to a runoff" not in out
+        assert "none was created" in out
 
     def test_no_runoff_promised_when_the_election_cannot_hold_one(self):
         out = self._text(
@@ -387,3 +402,26 @@ class TestCertifiedPdfLastPlaceTie:
         assert "TIE FOR LAST PLACE in Election for Chief" in out
         assert "go to a runoff" not in out
         assert "none was created" in out
+
+
+@pytest.mark.unit
+class TestWhichCandidatesARunoffCovers:
+    """The runoff builder reads overall_results only on a ballot with no
+    contests; with positions configured, candidates outside them get none."""
+
+    @staticmethod
+    def _election(positions):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(
+            positions=positions,
+            enable_runoffs=True,
+            runoff_round=0,
+            max_runoff_rounds=3,
+        )
+
+    def test_no_contests_runs_off_the_overall_list(self):
+        assert ElectionService.overall_runoff_allowed(self._election([]), [])
+
+    def test_configured_positions_leave_the_overall_list_out(self):
+        assert not ElectionService.overall_runoff_allowed(self._election(["Chief"]), [])

@@ -363,7 +363,7 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
                   results.results_by_position && results.results_by_position.length > 0
                     ? 'Other candidates'
                     : 'this election',
-                  results.runoff_allowed
+                  results.overall_runoff_allowed
                 )}
               </p>
             </div>

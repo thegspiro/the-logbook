@@ -1732,6 +1732,9 @@ class ElectionResults(BaseModel):
     # on and the round cap is not reached. A stopped ranked-choice count
     # reads this rather than promising a runoff that will not be held.
     runoff_allowed: bool = False
+    # The same for the candidates outside every contest: a runoff re-runs
+    # them only on a ballot with no contests at all.
+    overall_runoff_allowed: bool = False
     voter_rule_exceptions: List[VoterRuleException] = Field(default_factory=list)
 
 

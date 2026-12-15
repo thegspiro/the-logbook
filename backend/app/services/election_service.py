@@ -4318,6 +4318,9 @@ class ElectionService:
             quorum_detail=quorum_detail,
             tie_policy=getattr(election, "tie_policy", None) or "co_winners",
             runoff_allowed=self.runoff_allowed(election),
+            overall_runoff_allowed=self.overall_runoff_allowed(
+                election, results_by_position
+            ),
             voter_rule_exceptions=_voter_rule_exceptions(election),
         )
 
@@ -7680,13 +7683,8 @@ class ElectionService:
         # off. Only a ballot with no contests at all (legacy candidates
         # without a position) still reads the overall list.
         configured_positions = list(election.positions or [])
-        races = [
-            pr
-            for pr in results.results_by_position
-            if pr.position in configured_positions
-            or (pr.ballot_item_id and pr.vote_type == "candidate_selection")
-        ]
-        by_contests = bool(configured_positions) or bool(races)
+        races = self._runoff_races(election, results.results_by_position)
+        by_contests = not self._runs_off_overall(election, results.results_by_position)
         if by_contests:
             unresolved = [
                 pr for pr in races if not any(c.is_winner for c in pr.candidates)
@@ -10974,6 +10972,43 @@ class ElectionService:
                 f"election={election_id} failures={failure_count}"
             )
             return False, "Failed to send eligibility summary email"
+
+    @staticmethod
+    def _runoff_races(
+        election: Election, results_by_position: List[PositionResults]
+    ) -> List[PositionResults]:
+        """The contests a runoff can re-run: configured positions and
+        candidate-selection ballot items. Motions are decided in one round."""
+        configured_positions = list(election.positions or [])
+        return [
+            pr
+            for pr in results_by_position
+            if pr.position in configured_positions
+            or (pr.ballot_item_id and pr.vote_type == "candidate_selection")
+        ]
+
+    @classmethod
+    def _runs_off_overall(
+        cls, election: Election, results_by_position: List[PositionResults]
+    ) -> bool:
+        """Whether a runoff re-runs ``overall_results``: only on a ballot
+        with no contests at all (legacy candidates without a position)."""
+        return not (election.positions or []) and not cls._runoff_races(
+            election, results_by_position
+        )
+
+    @classmethod
+    def overall_runoff_allowed(
+        cls, election: Election, results_by_position: List[PositionResults]
+    ) -> bool:
+        """Whether closing may run off the candidates outside every contest.
+
+        With contests on the ballot, _check_and_create_runoff never reads
+        ``overall_results``, so a stopped count there gets no runoff.
+        """
+        return cls.runoff_allowed(election) and cls._runs_off_overall(
+            election, results_by_position
+        )
 
     @staticmethod
     def runoff_allowed(election: Election) -> bool:

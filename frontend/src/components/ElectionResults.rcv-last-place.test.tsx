@@ -94,11 +94,27 @@ describe('ElectionResults ranked-choice tie for last place', () => {
       ...results,
       results_by_position: [],
       overall_results: results.results_by_position[0]?.candidates ?? [],
+      overall_runoff_allowed: true,
     });
     render(<ElectionResults electionId="e1" election={election} />);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
       'Tie for last place in this election — the count stopped with no winner, and the remaining candidates go to a runoff.'
     );
+  });
+
+  it('does not promise a runoff to candidates the runoff will not cover', async () => {
+    // Runoffs are on, but the election runs off by position, and candidates
+    // outside every position are not part of any runoff it creates.
+    mockGetResults.mockResolvedValue({
+      ...results,
+      results_by_position: [],
+      overall_results: results.results_by_position[0]?.candidates ?? [],
+      overall_runoff_allowed: false,
+    });
+    render(<ElectionResults electionId="e1" election={election} />);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('none was created');
+    expect(alert).not.toHaveTextContent('go to a runoff');
   });
 });

@@ -206,6 +206,7 @@ def _layout(
                 "is_last_place_tie": any(
                     c.get("tied_for_last") for c in results["overall_results"]
                 ),
+                "runoff_allowed": results.get("overall_runoff_allowed"),
             }
         )
     for position in contests:
@@ -247,7 +248,9 @@ def _layout(
                             "stopped with no winner"
                             + (
                                 ", and the remaining candidates go to a runoff."
-                                if results.get("runoff_allowed")
+                                if position.get(
+                                    "runoff_allowed", results.get("runoff_allowed")
+                                )
                                 else ". A runoff is called for, but none was "
                                 "created: this election allows no further "
                                 "runoff round."
