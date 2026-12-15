@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13n (Chapter 2, What the Store Emails)",
+  "title": "Why Your Reworded Email Never Arrived",
+  "callout": "Editing the words doesn't switch the notice on.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You reworded a store email, saved it, and nobody got it. Here's why.",
+      "caption": "Reworded, never sent"
+    },
+    {
+      "id": "words",
+      "say": "A template decides what an email says. It doesn't decide whether the email is sent.",
+      "caption": "Words, not the switch"
+    },
+    {
+      "id": "switch",
+      "say": "That's the switch in store settings, and this one is still off.",
+      "caption": "Still switched off"
+    },
+    {
+      "id": "on",
+      "say": "Turn it on and save.",
+      "caption": "Turn it on"
+    },
+    {
+      "id": "rule",
+      "say": "Words in the template, on or off in settings. Change both, and members get it.",
+      "caption": "Words there, on or off here"
+    }
+  ]
+}
