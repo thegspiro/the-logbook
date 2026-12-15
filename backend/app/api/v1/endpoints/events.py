@@ -2540,8 +2540,8 @@ async def postpone_event(
 
     Moves the event, clears its check-ins and attendance corrections (and the
     admin hours and training credit they produced), keeps its RSVPs, records
-    when and from what start it was postponed, and tells members who RSVP'd
-    Going or Maybe. Refused on a cancelled or finalized event, for a new
+    when and from what start it was postponed, and tells every member who
+    has not declined (Going, Maybe or waitlisted). Refused on a cancelled or finalized event, for a new
     start in the past, and while attendance requests are pending. Sending the
     same postponement twice changes nothing the second time.
 
