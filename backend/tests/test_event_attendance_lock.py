@@ -1030,7 +1030,8 @@ class TestSeriesPathsHonourTheLock:
 
     async def test_series_delete_proceeds_when_all_are_open(self):
         events = [_event(finalized=False), _event(finalized=False)]
-        db = _mock_db(_all(events))
+        # The series, then the admin-hours entries its occurrences credited.
+        db = _mock_db(_all(events), _all([]))
         svc = EventService(db)
         svc._void_waiver_requests = AsyncMock()
 

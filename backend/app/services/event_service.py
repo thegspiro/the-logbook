@@ -2738,7 +2738,7 @@ class EventService:
                 )
             )
 
-        pending_reversals = await self._void_training_credit_before_removal(
+        pending_reversals = await self._revoke_series_attendance_credit(
             list(events), organization_id
         )
         waiver_notices = await self._void_waiver_requests(
@@ -3314,7 +3314,7 @@ class EventService:
             if str(parent.id) in deleting:
                 self.db.expire(parent, ["recurrence_children"])
 
-        pending_reversals = await self._void_training_credit_before_removal(
+        pending_reversals = await self._revoke_series_attendance_credit(
             list(events), organization_id
         )
         waiver_notices = await self._void_waiver_requests(
@@ -5773,6 +5773,21 @@ class EventService:
         if event is None:
             return []
         return await self._void_training_credit_before_removal([event], organization_id)
+
+    async def _revoke_series_attendance_credit(
+        self, events: List[Event], organization_id: UUID | str
+    ) -> List[Tuple[Any, Tuple[str, Optional[str]]]]:
+        """``_revoke_event_attendance_credit`` for occurrences cancelled or
+        deleted together.
+
+        The series doors voided the training credit and left the admin hours,
+        so an occurrence that had been finalized and reopened kept every
+        attendee's hours after it was cancelled or deleted with its series.
+        """
+        await AdminHoursService(self.db).delete_event_attendance_entries_for_events(
+            [str(e.id) for e in events], str(organization_id)
+        )
+        return await self._void_training_credit_before_removal(events, organization_id)
 
     @staticmethod
     def _stamp_attendance_finalized(
