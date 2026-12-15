@@ -1,7 +1,7 @@
 """Attendance waiver closing reminders
 
 Revision ID: 28d4027b4355
-Revises: df95a3406a8d
+Revises: 5d393e8331be
 Create Date: 2026-12-15 12:06:46.621895
 
 ``attendance_waiver_closing_reminders``: one row per pending request listed in
@@ -29,7 +29,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "28d4027b4355"
-down_revision: Union[str, None] = "df95a3406a8d"
+down_revision: Union[str, None] = "5d393e8331be"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
