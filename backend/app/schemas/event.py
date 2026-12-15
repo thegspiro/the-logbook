@@ -26,8 +26,9 @@ from app.models.event import (
     RSVPStatus,
 )
 from app.schemas.base import UTCDateTime, UTCResponseBase, as_utc
-from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.schemas.column_bounds import INT32_MAX
 from app.schemas.event_request import StaffingRoleNeed
+from app.schemas.recurrence_fields import SkippedDate, WeekOrdinal
 from app.schemas.reminder_limits import ReminderLeadDays, ReminderLeadHours
 from app.schemas.training_session import (
     CertificationNumberPrefix,
@@ -1835,11 +1836,9 @@ class RecurringEventCreate(BaseModel):
         le=6,
         description="For monthly_weekday/annually_weekday: weekday (0=Mon, 6=Sun)",
     )
-    recurrence_week_ordinal: Optional[int] = Field(
+    recurrence_week_ordinal: Optional[WeekOrdinal] = Field(
         None,
         description="Which occurrence: 1=first, 2=second, ..., 5=fifth, -1=last",
-        ge=INT32_MIN,
-        le=INT32_MAX,
     )
     recurrence_month: Optional[int] = Field(
         None,
@@ -1848,7 +1847,7 @@ class RecurringEventCreate(BaseModel):
         description="For annually_weekday: target month (1=Jan, 12=Dec)",
     )
 
-    recurrence_exceptions: Optional[List[str]] = None
+    recurrence_exceptions: Optional[List[SkippedDate]] = None
 
     # Event settings (same as EventCreate)
     requires_rsvp: bool = False

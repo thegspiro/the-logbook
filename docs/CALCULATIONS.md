@@ -470,10 +470,13 @@ by `frontend/src/utils/hoursFormatting.ts`.
   before it is compared with the target (`meets_required_hours`), in
   training and admin hours alike. A consequence the owner accepted: a member
   can be graded as meeting a target while up to 7.5 minutes short (7 h 53 m
-  shows as 8 and meets 8). The target is compared as entered, since a
+  shows as 8 and meets 8). The percentage beside it is of the figure shown
+  too, so the shift compliance report reads 100% for that member rather than
+  98.5%. The target is compared as entered, since a
   prorated target is not on the quarter, and a total that meets it as
   recorded meets it too: rounding only ever helps (1.83 recorded against a
-  1.83 target is met although it shows as 1.75).
+  1.83 target is met although it shows as 1.75). A member graded as meeting
+  it reads 100% on the shift compliance report in that case too.
 - **Programs are the exception.** A training program's hours requirement is
   complete only once the recorded total reaches the target
   (`compliance_projection`, `meets_recorded_hours`), because completing a
@@ -570,11 +573,28 @@ budget-vs-actual report in
 A report run for a past date has no commitment figure, since past
 commitments are not recorded.
 
-**Exception.** The fiscal-year summary (`GET /finance/budgets/summary`)
-reports `percent_used` as **spent only**, excluding commitments, while every
-line reports spent plus committed. No screen shows the summary figure today
-(the dashboard draws its gauges from the amounts), but anything reading the
-API sees two different meanings.
+The fiscal-year summary (`GET /finance/budgets/summary`) uses the same
+rule: spent plus committed over the total budgeted, so its share used matches
+the remaining figure beside it (decided 2026-12-15).
+
+### Grant report
+
+Code: `get_grant_report` in
+[`grant_service.py`](../backend/app/services/grant_service.py).
+
+- **Awarded** totals the applications in the funded statuses (awarded,
+  active, reporting, closed); **requested** totals every application in range.
+  Both are summed as `Decimal` and converted once.
+- **Success rate** = awarded ÷ (awarded + denied) × 100, to 1 decimal.
+  Applications still being prepared or under review are left out of
+  both sides; with none decided it reads 0.
+- **Compliance tasks.** Overdue counts the tasks marked Overdue and every
+  pending or in-progress task whose due date is before the department's
+  today; Pending counts the open tasks not yet past due. A task due today is
+  not overdue.
+- **Spending by category** sums each budget line's `amount_spent`, so an
+  expenditure recorded without a budget line counts in total spent but in no
+  category.
 
 ### Fundraising progress
 
@@ -618,7 +638,5 @@ awaiting the owner:
 2. **Ranked-choice elimination ties** are broken by candidate id.
 3. **Quorum on approved minutes** recomputes the required count from today's
    roster beside the stored result.
-4. **Budget summary `percent_used`** excludes commitments; every line
-   includes them.
-5. **Empty sets** return different values in different modules (table
+4. **Empty sets** return different values in different modules (table
    above).

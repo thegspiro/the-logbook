@@ -14205,6 +14205,63 @@ and tests pin it.
 **The decision:** keep the spec's dates, or start both from the day after, so
 that every source dates the first day out.
 
+## Scheduling — Found by the Line-by-Line Review, Pass 10 (2026-12-15)
+
+The owner asked for a complete line-by-line review of the shifts module. It
+is read in tranches and this entry grows with each. What was read, and what
+has not been yet, is in `docs/app-review/scheduling.md` → Pass 10; a file not
+listed there has not been reviewed in this pass.
+
+Fixed in #5257 and not repeated here: a shift's crew, attendance and calls
+were readable by a member the shift's own detail refused (SCH2-71), and an
+assigner could staff a shift the schedule would not show them (SCH2-72).
+
+### SCH2-73 (LOW/MED) — A training seat is never held to medical clearance
+
+Scheduling settings mark the seat types a member must be cleared for duty to
+take. A training seat cannot be marked, and the gate skips every training
+seat. Under block, a member who is not cleared is refused the driver seat
+and can still be seated in the driver training seat beside it: by signing
+up, by an officer assigning them, or by "move to training seat". The
+cleared / not-cleared badges cover marked seats only, so the trainee shows
+none.
+
+**The decision:** whether a trainee needs the clearance the seat they train
+for needs. The options are to leave it (today's behaviour: the trainee is
+supervised and is not counted as crew), to gate a training seat whenever its
+own seat is marked, or to let a department mark training seats separately.
+
+### SCH2-74 (LOW) — The signup picker offers a seat the clearance gate will refuse
+
+The calendar, Open Shifts and the seat picker work out which seats a member
+can take from rank, qualifications, training and what is still open. None of
+them reads medical clearance; only the signup itself does. Under block, a
+member who is not cleared sees a marked seat as open, taps it and is told
+they do not meet a requirement the department set for it.
+
+**The decision:** whether to take the seat out of the member's own offer, as
+the trainer-only seats already are. Doing so shows a member their own
+clearance on the calendar. Under the "Determination only" setting they are
+shown that much already; the question is whether the calendar is where the
+department wants them to learn it.
+
+### SCH2-75 (NIT) — Three texts describe rules the code no longer has
+
+Open, to be corrected with the next tranche. The move-to-training-seat
+route's description says the outreach manager's grant allows it on a signup
+sheet; a signup sheet has no training seats and the move is always refused
+there. Two comments in the seat picker say a seat is a trainer's "while a
+trainee rides"; since 2026-12-11 it is a trainer's from the moment the shift
+has the training seat.
+
+### SCH2-76 (NIT) — Finalize audits an override that may have waived nothing
+
+Open. Closing out a shift with "override incomplete checks" or "override
+missing reports" set writes the override to the audit log whether or not a
+check or a report was missing. The log can show an override on a shift that
+needed none. The seat and clearance overrides are audited only when they
+waived something; finalize is not yet.
+
 ## Scheduling — Decisions From App Review B19 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/scheduling.md` → Pass 9.
