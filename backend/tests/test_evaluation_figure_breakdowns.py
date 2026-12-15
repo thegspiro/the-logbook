@@ -62,6 +62,24 @@ class TestTrainingHours:
             "3 training records: Continuing Education 40.75 h; Skills Practice 8 h"
         )
 
+    async def test_hours_are_on_the_quarter_and_add_up(self, db_session):
+        """Owner decision 2026-12-15: recorded time is shown on the quarter,
+        and the total is the sum of the parts printed beside it."""
+        org_id = await _org(db_session)
+        member = await _member(db_session, org_id, "Kim")
+        for kind, on in (
+            (TrainingType.SKILLS_PRACTICE, date(2026, 2, 3)),
+            (TrainingType.CONTINUING_EDUCATION, date(2026, 3, 3)),
+        ):
+            await self._record(db_session, org_id, member, kind, 1.1, on)
+
+        figure = await _figure(db_session, org_id, member, self.KEY)
+
+        assert figure["value"] == 2.0
+        assert figure["breakdown"] == (
+            "2 training records: Continuing Education 1 h; Skills Practice 1 h"
+        )
+
     async def test_no_records_has_nothing_to_break_down(self, db_session):
         org_id = await _org(db_session)
         member = await _member(db_session, org_id, "Sam")

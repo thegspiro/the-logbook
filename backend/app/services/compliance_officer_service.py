@@ -57,6 +57,8 @@ from app.utils.hours import (
     hours_from_minutes,
     meets_required_hours,
     round_hours_exact,
+    round_hours_to_quarter,
+    sum_hours_to_quarter,
 )
 from app.utils.org_timezone import (
     local_day_start_utc,
@@ -357,7 +359,11 @@ class ISOReadinessService:
                     "avg_hours_completed": round_hours_exact(avg_hours),
                     # The dashboard prints this next to the average; without it
                     # the card read "Dept Total: hrs" with the number missing.
-                    "total_department_hours": round(total_hours, 1),
+                    # Recorded time: the sum of each member's quarter-hour
+                    # figure, so it agrees with the rows it totals.
+                    "total_department_hours": sum_hours_to_quarter(
+                        member_hours.values()
+                    ),
                     "members_meeting_requirement": members_meeting,
                     "total_members": total_members,
                     "compliance_pct": compliance_pct,
@@ -841,9 +847,9 @@ class ContributedHoursService:
 
         for member in members:
             uid = str(member.id)
-            t_hrs = round(training_by_user.get(uid, 0.0), 1)
+            t_hrs = round_hours_to_quarter(training_by_user.get(uid, 0.0))
             a_hrs = admin_by_user.get(uid, 0.0)
-            combined = round(t_hrs + a_hrs, 1)
+            combined = sum_hours_to_quarter([t_hrs, a_hrs])
             total_training += t_hrs
             total_admin += a_hrs
 
@@ -865,9 +871,12 @@ class ContributedHoursService:
 
         return {
             "year": year,
-            "total_training_hours": round(total_training, 1),
-            "total_admin_hours": round(total_admin, 1),
-            "total_contributed_hours": round(total_training + total_admin, 1),
+            # Sums of the quarter-hour figures in the member list.
+            "total_training_hours": round_hours_to_quarter(total_training),
+            "total_admin_hours": round_hours_to_quarter(total_admin),
+            "total_contributed_hours": sum_hours_to_quarter(
+                [total_training, total_admin]
+            ),
             "total_members": len(members),
             "members": member_list,
             "admin_hours_by_category": admin_by_category,
@@ -1103,7 +1112,6 @@ class AnnualComplianceReportService:
         fully_compliant = 0
         not_applicable_members = 0
         member_compliance: List[Dict[str, Any]] = []
-        total_hours = 0.0
         total_certs_active = 0
         total_certs_expired = 0
         # Each member's requirements and thresholds, kept for the
@@ -1116,7 +1124,6 @@ class AnnualComplianceReportService:
             user_waivers = waivers_by_user.get(str(member.id), [])
 
             hours = sum(r.hours_completed or 0 for r in user_year_records)
-            total_hours += hours
 
             # A matching compliance profile narrows the requirements and may
             # override the thresholds, and a requirement that does not apply
@@ -1183,7 +1190,7 @@ class AnnualComplianceReportService:
                     "user_id": str(member.id),
                     "name": name,
                     "compliance_pct": compliance_pct,
-                    "hours_completed": round(hours, 1),
+                    "hours_completed": round_hours_to_quarter(hours),
                     "requirements_met": met_count,
                     "requirements_total": req_total,
                     "expired_certifications": expired,
@@ -1308,13 +1315,19 @@ class AnnualComplianceReportService:
             user_admin = admin_by_user.get(mc["user_id"], {})
             mc["admin_hours_approved"] = user_admin.get("approved_hours", 0.0)
             mc["admin_hours_pending"] = user_admin.get("pending_hours", 0.0)
-            mc["total_contributed_hours"] = round(
-                mc["hours_completed"] + user_admin.get("approved_hours", 0.0),
-                1,
+            mc["total_contributed_hours"] = sum_hours_to_quarter(
+                [mc["hours_completed"], user_admin.get("approved_hours", 0.0)]
             )
 
+        # Totals are the sums of the quarter-hour figures beside them
+        # (owner decision 2026-12-15), not the raw sum rounded.
+        total_training_hours = sum_hours_to_quarter(
+            mc["hours_completed"] for mc in member_compliance
+        )
         total_admin_hours_approved = admin_hours_data.get("total_approved_hours", 0.0)
-        total_contributed = round(total_hours + total_admin_hours_approved, 1)
+        total_contributed = sum_hours_to_quarter(
+            [total_training_hours, total_admin_hours_approved]
+        )
 
         return {
             "report_type": "annual_compliance",
@@ -1332,7 +1345,7 @@ class AnnualComplianceReportService:
                 "fully_compliant_members": fully_compliant,
                 "at_risk_members": at_risk_members,
                 "non_compliant_members": non_compliant_members,
-                "total_training_hours": round(total_hours, 1),
+                "total_training_hours": total_training_hours,
                 "total_admin_hours": total_admin_hours_approved,
                 "total_contributed_hours": total_contributed,
                 "total_certifications_active": total_certs_active,
@@ -1443,12 +1456,14 @@ class AnnualComplianceReportService:
             else:
                 user_mins[uid]["pending_hours"] += mins / 60.0
 
-        # Round user-level values
+        # Recorded time, on the quarter like every other hours figure.
         for uid in user_mins:
-            user_mins[uid]["approved_hours"] = round(
-                user_mins[uid]["approved_hours"], 1
+            user_mins[uid]["approved_hours"] = round_hours_to_quarter(
+                user_mins[uid]["approved_hours"]
             )
-            user_mins[uid]["pending_hours"] = round(user_mins[uid]["pending_hours"], 1)
+            user_mins[uid]["pending_hours"] = round_hours_to_quarter(
+                user_mins[uid]["pending_hours"]
+            )
 
         by_category: List[Dict[str, Any]] = []
         for cat_id, counts in cat_mins.items():

@@ -863,7 +863,7 @@ class ReportsService:
                 total_hours += hours
 
         # Process shift reports
-        total_shift_hours = 0.0
+        shift_hours_by_trainee: Dict[str, float] = {}
         total_calls = 0
         ratings = []
 
@@ -874,7 +874,9 @@ class ReportsService:
                 member_data[uid]["shifts_completed"] += 1
                 member_data[uid]["calls_responded"] += int(sr.calls_responded or 0)
 
-            total_shift_hours += float(sr.hours_on_shift or 0)
+            shift_hours_by_trainee[uid] = shift_hours_by_trainee.get(uid, 0.0) + float(
+                sr.hours_on_shift or 0
+            )
             total_calls += int(sr.calls_responded or 0)
             if sr.performance_rating:
                 ratings.append(sr.performance_rating)
@@ -893,13 +895,17 @@ class ReportsService:
                 )
 
         # The per-member columns are reported time, so they go on the quarter.
-        # The department totals keep their own aggregation basis rather than
-        # being re-derived from these rows — the accumulators above count a
-        # shift report whose trainee is not in `member_data`, and quietly
-        # changing that is a different report, not a rounding.
+        # Each total is the sum of per-person quarter-hour figures, so it
+        # matches the rows beside it (owner decision 2026-12-15). The shift
+        # total keeps its own population -- it counts a shift report whose
+        # trainee is not in `member_data` -- but is summed the same way.
         for member in member_data.values():
             member["training_hours"] = round_hours_to_quarter(member["training_hours"])
             member["shift_hours"] = round_hours_to_quarter(member["shift_hours"])
+        total_training_hours = sum_hours_to_quarter(
+            member["training_hours"] for member in member_data.values()
+        )
+        total_shift_hours = sum_hours_to_quarter(shift_hours_by_trainee.values())
 
         entries = sorted(
             member_data.values(),
@@ -915,17 +921,18 @@ class ReportsService:
             "year": year,
             "summary": {
                 "total_members": len(users),
-                "total_training_hours": round_hours_to_quarter(total_hours),
-                "total_shift_hours": round_hours_to_quarter(total_shift_hours),
+                "total_training_hours": total_training_hours,
+                "total_shift_hours": total_shift_hours,
                 "total_combined_hours": sum_hours_to_quarter(
-                    [total_hours, total_shift_hours]
+                    [total_training_hours, total_shift_hours]
                 ),
                 "total_completions": total_completions,
                 "total_calls_responded": total_calls,
                 # An average is not recorded time and is not constrained to the
                 # increment, so it keeps its own precision.
                 "avg_hours_per_member": round_hours_exact(
-                    (total_hours + total_shift_hours) / max(1, len(users))
+                    (total_hours + sum(shift_hours_by_trainee.values()))
+                    / max(1, len(users))
                 ),
                 "avg_performance_rating": (
                     round(sum(ratings) / len(ratings), 1) if ratings else None

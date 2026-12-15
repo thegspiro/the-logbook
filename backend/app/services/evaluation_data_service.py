@@ -106,6 +106,7 @@ from app.services.training_service import (
     TrainingService,
 )
 from app.services.training_waiver_service import fetch_user_waivers
+from app.utils.hours import round_hours_to_quarter, sum_hours_to_quarter
 from app.utils.org_timezone import (
     local_date,
     local_day_start_utc,
@@ -582,11 +583,13 @@ class EvaluationDataService:
         by_type = await TrainingService(self.db).get_training_hours_by_type(
             org_id, UUID(member.id), coverage.start, coverage.end
         )
-        entry = _value(round(sum(float(t.total_hours or 0) for t in by_type), 2))
+        # Each type's hours on the quarter, and the total the sum of those, so
+        # the breakdown printed beside it adds up (owner decision 2026-12-15).
+        entry = _value(sum_hours_to_quarter(float(t.total_hours or 0) for t in by_type))
         # A record with no hours (a policy acknowledgment) adds nothing to the
         # total, so it is not named as part of it.
         credited = sorted(
-            (t for t in by_type if float(t.total_hours or 0) > 0),
+            (t for t in by_type if round_hours_to_quarter(t.total_hours) > 0),
             key=lambda t: (
                 -float(t.total_hours),
                 _training_type_label(t.training_type),
@@ -596,7 +599,7 @@ class EvaluationDataService:
             records = sum(int(t.record_count or 0) for t in credited)
             parts = "; ".join(
                 f"{_training_type_label(t.training_type)} "
-                f"{round(float(t.total_hours), 2):g} h"
+                f"{round_hours_to_quarter(float(t.total_hours)):g} h"
                 for t in credited
             )
             entry["breakdown"] = (
