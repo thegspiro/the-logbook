@@ -326,6 +326,23 @@ class TestLateCheckOut:
         assert kwargs["duration_minutes"] == 270
         assert kwargs["check_out_at"] == actual_end
 
+    async def test_a_late_tap_is_settled_again_when_the_end_moves_later(self):
+        """Tapped out at 15 minutes past the scheduled end and capped there;
+        the officer then moved the scheduled end an hour later. The tap now
+        falls before the end, so it counts as tapped: 255 minutes, not the
+        240 the old end left behind."""
+        event = _event(
+            event_type=EventType.BUSINESS_MEETING,
+            end_datetime=END + timedelta(hours=1),
+            is_cancelled=False,
+        )
+        tap = END + timedelta(minutes=15)
+        rsvp = _rsvp(checked_out_at=tap, attendance_duration_minutes=240)
+        kwargs = await self._finalize(event, rsvp)
+        assert rsvp.attendance_duration_minutes == 255
+        assert kwargs["duration_minutes"] == 255
+        assert kwargs["check_out_at"] == tap
+
     async def test_a_tap_before_the_end_is_left_alone(self):
         event = _event(
             event_type=EventType.BUSINESS_MEETING,

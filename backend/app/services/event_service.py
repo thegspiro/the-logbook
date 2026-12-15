@@ -5376,12 +5376,12 @@ class EventService:
             return outcome
 
         # A tap-out after the end counts only to the end. The tap was clamped
-        # to the end known when it landed; the end may since have moved (an
-        # event that ran late and was ended later, or an actual end recorded
-        # after the fact), so the duration is settled again against the final
-        # one. A row only qualifies when its tap is past an end, so a member
-        # who left early keeps what they tapped, and a manager's override
-        # stands.
+        # to the end known when it landed; the end may since have moved either
+        # way (an event that ran late and was ended later, an actual end
+        # recorded after the fact, or the scheduled end extended past a tap it
+        # had capped), so every tapped duration is settled again against the
+        # final end. A member who left before it gets back exactly what they
+        # tapped, and a manager's override stands.
         for rsvp in attended:
             tap = self._as_utc(rsvp.checked_out_at)
             if (
@@ -5390,12 +5390,6 @@ class EventService:
                 or rsvp.override_check_in_at is not None
                 or rsvp.override_check_out_at is not None
             ):
-                continue
-            scheduled_end = self._as_utc(event.end_datetime)
-            earliest_end = (
-                min(scheduled_end, effective_end) if scheduled_end else effective_end
-            )
-            if tap <= earliest_end:
                 continue
             check_in_time = self._credited_check_in_time(event, rsvp)
             if not check_in_time:
