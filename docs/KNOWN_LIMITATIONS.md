@@ -14455,6 +14455,54 @@ the record would have been a way to read a crew by checking in.
 on the shift and says the crew is not shown, instead of failing. That is a
 frontend change, planned for a later tranche of this review.
 
+### SCH2-79 (LOW/MED) — An assigner without `scheduling.manage` can read the attendance and calls of any shift
+
+Found by the automated security review of #5257. Since #5257 a holder of
+`scheduling.assign` can open every shift, because they may staff every
+shift, and the outreach manager's sheet grant opens every signup sheet. The
+attendance and call records on those shifts open with the shift. Staffing a
+shift needs its crew; it does not need who checked in when, or what calls
+the shift ran. Every seeded position that holds `scheduling.assign` also
+holds `scheduling.manage`, so this reaches only a custom position with
+`assign` alone, and the outreach manager on signup sheets, which have
+attendance and no calls.
+
+**The decision:** whether attendance and calls stay open to whoever may
+staff the shift (today's behaviour), or are held to the crew, the shift
+officer and `scheduling.manage`.
+
+### SCH2-81 (MEDIUM) — Naming a shift officer seats them without the checks every other seat gets
+
+Open. Editing a shift to name its shift officer puts that member in the
+officer seat on the roster. The edit checks that the member is active and,
+under block, medically cleared. It does not check what an assignment from
+the roster checks: that the member is not on an overlapping shift, not on
+leave or approved time off, and holds what the officer seat requires. The
+member who held the officer seat is moved to a firefighter seat, also
+without those checks and whether or not the shift has a free firefighter
+seat. The roster records the new officer as having assigned themselves, not
+the officer who made the edit.
+
+**What a fix looks like:** the officer change runs the same validation as
+an assignment and refuses with the same message, and the row records who
+made the edit. Planned for a later tranche, once the validation it calls has
+been read in this pass.
+
+Fixed in #5275 and not repeated here: the notice that tells schedulers which
+seats the scheduled generation run left empty went only to members who hold
+`scheduling.manage` through a position, and missed those who hold it through
+their rank (SCH2-80).
+
+### Outside the shifts module — two inventory notices choose recipients by position only
+
+Seen while fixing SCH2-80 and not changed, because it is outside this
+review. In `backend/app/services/scheduled_tasks.py`, the inventory notice
+audiences and the shared "members holding any of these permissions" helper
+read a member's positions and not their rank's default grants. A member who
+holds `inventory.manage` or a related permission only through rank is
+authorized to act on those notices and does not receive them. The fix is
+the one #5275 made: resolve through `user_has_permission`.
+
 ## Scheduling — Decisions From App Review B19 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/scheduling.md` → Pass 9.
