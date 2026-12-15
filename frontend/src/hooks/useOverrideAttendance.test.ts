@@ -146,7 +146,6 @@ describe('useOverrideAttendance handleSubmit', () => {
     });
 
     expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
-      override_check_in_at: '2030-04-15T18:10:00.000Z',
       override_check_out_at: null,
     });
   });
@@ -161,6 +160,68 @@ describe('useOverrideAttendance handleSubmit', () => {
       result.current.setOverrideCheckIn('2030-04-15T18:00');
       result.current.setOverrideCheckOut('2030-04-15T20:00');
     });
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
+      override_check_in_at: '2030-04-15T18:00:00.000Z',
+      override_check_out_at: '2030-04-15T20:00:00.000Z',
+    });
+  });
+
+  // A 20:00 event whose check-in window stays open to 20:15: the member
+  // tapped in at 20:04 and out at 20:10, so neither tap is credited past the
+  // end and the check-out pre-fills as 20:00, before the check-in.
+  const lateTaps = rsvp({
+    checked_in: true,
+    checked_in_at: '2030-04-15T20:04:00Z',
+    credited_check_in_at: '2030-04-15T20:04:00Z',
+    checked_out_at: '2030-04-15T20:10:00Z',
+    credited_check_out_at: '2030-04-15T20:00:00Z',
+  });
+
+  it('sends only the time the manager changed', async () => {
+    const { result } = renderHook(() =>
+      useOverrideAttendance({ eventId: 'event-1', timezone: 'UTC', onSuccess: vi.fn().mockResolvedValue(undefined) })
+    );
+
+    act(() => result.current.openModal(lateTaps));
+    act(() => result.current.setOverrideCheckIn('2030-04-15T20:03'));
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
+      override_check_in_at: '2030-04-15T20:03:00.000Z',
+    });
+  });
+
+  it('saves nothing when no time was changed', async () => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useOverrideAttendance({ eventId: 'event-1', timezone: 'UTC', onSuccess }));
+
+    act(() => result.current.openModal(lateTaps));
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockOverrideAttendance).not.toHaveBeenCalled();
+    expect(result.current.showOverrideModal).toBe(false);
+  });
+
+  it('records the suggested event times for a member with no taps', async () => {
+    const { result } = renderHook(() =>
+      useOverrideAttendance({
+        eventId: 'event-1',
+        timezone: 'UTC',
+        officialStartTime: '2030-04-15T18:00:00Z',
+        officialEndTime: '2030-04-15T20:00:00Z',
+        onSuccess: vi.fn().mockResolvedValue(undefined),
+      })
+    );
+
+    act(() => result.current.openModal(rsvp()));
     await act(async () => {
       await result.current.handleSubmit(submitEvent);
     });
