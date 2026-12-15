@@ -6419,7 +6419,9 @@ async def run_inventory_audit_digest(db: AsyncSession) -> Dict[str, Any]:
             template_type="inventory_shelf_audit_due",
         )
         if success_count <= 0:
-            # Not recorded, so tomorrow's check tries again.
+            # Not recorded, so tomorrow's check tries again. The commit keeps
+            # the FAILED message-history row the send wrote.
+            await db_session.commit()
             return 0
 
         db_session.add(
@@ -6639,7 +6641,8 @@ async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
                         delivered=True,
                     )
                 )
-                await db_session.commit()
+            # Keeps the message-history row of a failed send as well.
+            await db_session.commit()
 
         return alerts_sent
 
