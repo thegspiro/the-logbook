@@ -470,7 +470,9 @@ by `frontend/src/utils/hoursFormatting.ts`.
   before it is compared with the target (`meets_required_hours`), in
   training and admin hours alike. A consequence the owner accepted: a member
   can be graded as meeting a target while up to 7.5 minutes short (7 h 53 m
-  shows as 8 and meets 8). The target is compared as entered, since a
+  shows as 8 and meets 8). The percentage beside it is of the figure shown
+  too, so the shift compliance report reads 100% for that member rather than
+  98.5%. The target is compared as entered, since a
   prorated target is not on the quarter, and a total that meets it as
   recorded meets it too: rounding only ever helps (1.83 recorded against a
   1.83 target is met although it shows as 1.75).

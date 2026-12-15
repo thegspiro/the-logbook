@@ -40,3 +40,17 @@ async def test_hours_compliance_is_short_when_the_figure_shown_is(db_session):
 
     assert member["completed_value"] == 0.75
     assert member["compliant"] is False
+
+
+async def test_hours_percentage_is_of_the_figure_shown(db_session):
+    # 53 minutes shows as 1.0 hour and meets a one-hour target, so the
+    # percentage beside it reads 100, not the 88.3 of the raw minutes.
+    org_id = await _add_org(db_session)
+    user_id = await _add_user(db_session, org_id)
+    await _hours_req(db_session, org_id, 1)
+    await _shift(db_session, org_id, user_id, date(2025, 8, 25), 53)
+
+    member = await _row(db_session, org_id)
+
+    assert member["compliant"] is True
+    assert member["percentage"] == 100

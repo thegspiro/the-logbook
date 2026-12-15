@@ -13046,13 +13046,13 @@ class SchedulingService:
                     completed_value = raw_value
                     shift_count = int(raw_value)
                 else:
-                    # Shown at quarter-hour precision, graded on the raw
-                    # minutes above: rounding first could erase a shortfall
-                    # of nearly 7.5 minutes.
+                    # Shown at quarter-hour precision, and graded on that
+                    # figure (owner decision 2026-12-12), so the percentage
+                    # is of it too: a member graded compliant reads 100.
                     completed_value = hours_from_minutes(round(raw_value * 60))
                 percentage = round(
                     (
-                        raw_value / member_required * 100
+                        completed_value / member_required * 100
                         if member_required > 0
                         else (100 if is_compliant else 0)
                     ),
