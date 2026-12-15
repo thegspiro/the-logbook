@@ -129,8 +129,11 @@ deleted.
   grown since still sees the bar the meeting had. Minutes approved before the
   bar was recorded show their stored result beside a bar rebuilt from today's
   roster, the only figure left for them. A calculation made while quorum
-  checking is off is recorded too (met, 0 required), and the four fields are
-  part of the sealed approval snapshot that verification compares.
+  checking is off clears any earlier result and records "Quorum checking not
+  enabled" as the basis, so the minutes show no quorum line rather than a
+  pass no rule decided; approved minutes keep that, whatever the setting is
+  later. The four fields are part of the sealed approval snapshot that
+  verification compares.
 - Concurrent check-ins lock the minutes row, so two arrivals at once cannot
   undercount.
 

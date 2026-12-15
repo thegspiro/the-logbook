@@ -230,7 +230,9 @@ class TestApprovedMinutesKeepTheirBar:
 
 class TestDisabledQuorumIsRecorded:
     """A recalculation with quorum checking off replaces an earlier result, so
-    minutes approved afterwards do not report a bar the department dropped."""
+    minutes approved afterwards do not report a bar the department dropped.
+    It is recorded as "not checked", never as a pass: the minutes page and
+    the printed minutes show any stored result as a statement of fact."""
 
     async def test_disabled_result_replaces_an_earlier_one(self):
         minutes = _minutes(
@@ -244,25 +246,33 @@ class TestDisabledQuorumIsRecorded:
         out = await QuorumService(db).calculate_quorum("min-1", "org-1")
 
         assert out == (True, 0, 0, "Quorum checking not enabled")
-        assert minutes.quorum_met is True
-        assert minutes.quorum_count == 0
-        assert minutes.quorum_required == 0
+        assert minutes.quorum_met is None
+        assert minutes.quorum_count is None
+        assert minutes.quorum_required is None
         assert minutes.quorum_basis == "Quorum checking not enabled"
         db.commit.assert_awaited()
 
     async def test_approved_minutes_report_the_recorded_disabled_result(self):
+        # Quorum checking was off when these were approved. Turning it on
+        # since does not grade them: the department's settings are not read.
         minutes = _minutes(
             status="approved",
             attendees=_attendees(3),
-            quorum_met=True,
-            quorum_count=0,
-            quorum_required=0,
+            quorum_met=None,
+            quorum_count=None,
+            quorum_required=None,
             quorum_basis="Quorum checking not enabled",
         )
-        db = _db([_one(minutes), _one(_ORG)])
+        enabled = SimpleNamespace(
+            settings={
+                "quorum_config": {"enabled": True, "type": "count", "threshold": 5}
+            }
+        )
+        db = _db([_one(minutes), _one(enabled)])
         out = await QuorumService(db).calculate_quorum("min-1", "org-1")
 
         assert out == (True, 0, 0, "Quorum checking not enabled")
+        assert minutes.quorum_met is None
         db.commit.assert_not_awaited()
 
 
