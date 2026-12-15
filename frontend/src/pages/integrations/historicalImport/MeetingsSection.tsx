@@ -172,6 +172,10 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
           )}
 
           <StepUndo
+            // Remounted by each commit: it reads whether there is anything to
+            // undo only when it mounts, so the first commit's meetings would
+            // otherwise have no undo until the page is reloaded.
+            key={preview.result?.committed_at ?? 'not-committed'}
             importId={importId}
             step={HistoricalUndoStep.MEETINGS}
             noun="business meetings"

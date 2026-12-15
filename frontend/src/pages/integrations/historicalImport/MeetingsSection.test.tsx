@@ -7,13 +7,14 @@ import type { HistoricalImportDetail, MeetingPreview } from '../../../modules/in
 const mockPreview = vi.fn();
 const mockSettings = vi.fn();
 const mockCommit = vi.fn();
+const mockUndoPreview = vi.fn();
 
 vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
   historicalImportService: {
     getMeetingPreview: (...a: unknown[]) => mockPreview(...a) as unknown,
     updateMeetingSettings: (...a: unknown[]) => mockSettings(...a) as unknown,
     commitMeetings: (...a: unknown[]) => mockCommit(...a) as unknown,
-    getUndoPreview: vi.fn().mockRejectedValue(new Error('not in this test')),
+    getUndoPreview: (...a: unknown[]) => mockUndoPreview(...a) as unknown,
   },
 }));
 
@@ -93,11 +94,15 @@ const openSection = async () => {
 
 describe('MeetingsSection', () => {
   beforeEach(() => {
-    for (const mock of [mockPreview, mockSettings, mockCommit]) mock.mockReset();
+    for (const mock of [mockPreview, mockSettings, mockCommit, mockUndoPreview]) mock.mockReset();
+    mockUndoPreview.mockRejectedValue(new Error('not in this test'));
     mockPreview.mockResolvedValue(preview());
     mockSettings.mockResolvedValue(preview());
     mockCommit.mockResolvedValue(
-      preview({ meetings_created: 23, result: { meetings_created: 23, present: 300, absent: 120 } })
+      preview({
+        meetings_created: 23,
+        result: { meetings_created: 23, present: 300, absent: 120, committed_at: '2026-12-15T19:00:00Z' },
+      })
     );
   });
 
@@ -208,6 +213,18 @@ describe('MeetingsSection', () => {
 
     await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1'));
     expect(await screen.findByText(/23 meetings created/)).toBeInTheDocument();
+  });
+
+  it('reads the undo control again once the meetings are made', async () => {
+    const user = await openSection();
+    const before = mockUndoPreview.mock.calls.length;
+
+    await user.click(screen.getByRole('button', { name: 'Create meetings' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Create meetings' }));
+
+    await screen.findByText(/23 meetings created/);
+    await waitFor(() => expect(mockUndoPreview.mock.calls.length).toBeGreaterThan(before));
   });
 
   it('keeps the meetings when the confirmation is declined', async () => {
