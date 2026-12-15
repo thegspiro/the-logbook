@@ -14,9 +14,9 @@ Terminology
   (e.g., Active, Retired, Honorary, Administrative).
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from enum import Enum
-from typing import NamedTuple
+from typing import NamedTuple, TypeVar
 
 
 class PermissionCategory(str, Enum):
@@ -1310,6 +1310,44 @@ def permission_matches(required: str, granted: set[str]) -> bool:
 def permission_matches_any(required: Iterable[str], granted: set[str]) -> bool:
     """True if any one of the required permissions is satisfied (OR logic)."""
     return any(permission_matches(p, granted) for p in required)
+
+
+def holds_duty(required: Iterable[str], granted: set[str]) -> bool:
+    """True if ``granted`` names one of ``required`` without the global wildcard.
+
+    Deciding who is *told* about work is not the same question as deciding who
+    *may* do it. The IT Manager holds ``"*"`` so that nothing in the system is
+    out of their reach, not because every officer's duty is theirs, and
+    counting the wildcard put them on every low-stock alert, leave request and
+    ballot report in the department (owner decision, 2026-12-15: officer email
+    goes to the people who own the duty). Module wildcards (``"inventory.*"``)
+    still count: a department grants one of those to give a position the whole
+    module.
+    """
+    return permission_matches_any(required, set(granted) - {"*"})
+
+
+_Candidate = TypeVar("_Candidate")
+
+
+def pick_duty_holders(
+    candidates: Iterable[_Candidate],
+    required: Sequence[str],
+    granted_of: Callable[[_Candidate], set[str]],
+) -> list[_Candidate]:
+    """The candidates who own a duty, for addressing officer email about it.
+
+    Those who hold one of ``required`` by name (see :func:`holds_duty`). When
+    nobody does, the wildcard holders instead, so a department that never gave
+    the duty to anyone still hears about it rather than losing the email.
+    """
+    with_grants = [(candidate, granted_of(candidate)) for candidate in candidates]
+    named = [c for c, granted in with_grants if holds_duty(required, granted)]
+    if named:
+        return named
+    return [
+        c for c, granted in with_grants if permission_matches_any(required, granted)
+    ]
 
 
 #: Read-only permissions whose action word does not contain ``view`` at all.

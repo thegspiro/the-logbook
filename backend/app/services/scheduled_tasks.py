@@ -172,12 +172,13 @@ import copy
 import html as _html
 import time
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from loguru import logger
 from sqlalchemy import func, inspect, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.constants import position_slugs_for_offices
 from app.core.error_reporting import persist_task_error_log
 from app.core.utils import safe_error_detail
 from app.models.call_tracking import CallTrackingMode
@@ -1001,12 +1002,64 @@ MEDICAL_STOCK_PERMISSIONS = ("inventory.manage", "inventory.manage_medical")
 DOMAIN_GEAR = "gear"
 DOMAIN_MEDICAL = "medical"
 
+# The positions that own the department's stock. ``inventory.manage`` is also
+# seeded on the Chief, Deputy and Assistant Chiefs, the President, the
+# Apparatus Officer and the Facilities Manager so they can work in the module,
+# and addressing stock alerts by that grant sent every one of them the daily
+# low-supplies email (owner decision, 2026-12-15: stock alerts go to the
+# Quartermaster and the EMS Supply Officer).
+STOCK_OWNER_POSITION_SLUGS: frozenset[str] = frozenset(
+    position_slugs_for_offices("quartermaster", "ems_supply_officer")
+)
+
+
+def _position_grants(user: User) -> set[str]:
+    granted: set[str] = set()
+    for role in user.roles or []:
+        granted.update(role.permissions or [])
+    return granted
+
+
+def _stock_owners(users: List[User], permissions: Sequence[str]) -> List[User]:
+    """Who hears about stock in the domain ``permissions`` guards.
+
+    The stock-owning positions that hold one of ``permissions`` by name. When
+    the department has given none of them the domain, whoever does own it
+    (see ``pick_duty_holders``), so an alert is never left with nobody to
+    receive it.
+    """
+    from app.core.permissions import holds_duty, pick_duty_holders
+
+    owners = [
+        user
+        for user in users
+        if any(role.slug in STOCK_OWNER_POSITION_SLUGS for role in user.roles or [])
+        and holds_duty(permissions, _position_grants(user))
+    ]
+    if owners:
+        return owners
+    return pick_duty_holders(users, permissions, _position_grants)
+
+
+async def _active_members_with_positions(
+    db_session: AsyncSession, organization_id: str
+) -> List[User]:
+    from sqlalchemy.orm import selectinload
+
+    result = await db_session.execute(
+        select(User)
+        .where(User.organization_id == organization_id)
+        .where(User.is_active.is_(True))
+        .options(selectinload(User.roles))
+    )
+    return list(result.scalars().all())
+
 
 async def _stock_alert_audiences(
     db_session: AsyncSession,
     organization_id: str,
 ) -> Dict[frozenset, List[User]]:
-    """Group the officers by the stock domains each may actually see.
+    """Group the stock owners by the stock domains each may actually see.
 
     An alert that spans both domains cannot simply widen its recipient list:
     the body is one rendered table, so adding medical-only officers to a
@@ -1016,41 +1069,28 @@ async def _stock_alert_audiences(
 
     Returns ``{frozenset({"gear", "medical"}): [...], frozenset({"medical"}):
     [...]}`` so a caller can render one message per audience containing only
-    that audience's rows. Someone holding both grants appears once, in the
+    that audience's rows. Someone owning both domains appears once, in the
     two-domain group, and so receives a single complete email rather than two
-    partial ones. Every officer is returned, whatever their email choices:
-    the bell copy reaches them all, and ``_quartermaster_emails`` picks out
-    who also receives the email.
+    partial ones. Each domain's owners come from ``_stock_owners``. Every
+    owner is returned, whatever their email choices: the bell copy reaches
+    them all, and ``_quartermaster_emails`` picks out who also receives the
+    email.
     """
-    from sqlalchemy.orm import selectinload
-
-    from app.core.permissions import permission_matches
-
-    result = await db_session.execute(
-        select(User)
-        .where(User.organization_id == organization_id)
-        .where(User.is_active.is_(True))
-        .options(selectinload(User.roles))
-    )
+    users = await _active_members_with_positions(db_session, organization_id)
+    # The broad grant covers gear, and medical too — a department running one
+    # supply line holds only this one.
+    gear_ids = {id(u) for u in _stock_owners(users, GEAR_STOCK_PERMISSIONS)}
+    medical_ids = {id(u) for u in _stock_owners(users, MEDICAL_STOCK_PERMISSIONS)}
 
     audiences: Dict[frozenset, List[User]] = {}
-    for user in result.scalars().all():
-        granted: set[str] = set()
-        for role in user.roles or []:
-            granted.update(role.permissions or [])
-
+    for user in users:
         domains = set()
-        # The broad grant covers gear, and medical too — a department running
-        # one supply line holds only this one.
-        if permission_matches("inventory.manage", granted):
+        if id(user) in gear_ids:
             domains.update({DOMAIN_GEAR, DOMAIN_MEDICAL})
-        if permission_matches("inventory.manage_medical", granted):
+        if id(user) in medical_ids:
             domains.add(DOMAIN_MEDICAL)
-        if not domains:
-            continue
-
-        audiences.setdefault(frozenset(domains), []).append(user)
-
+        if domains:
+            audiences.setdefault(frozenset(domains), []).append(user)
     return audiences
 
 
@@ -1077,11 +1117,11 @@ async def _stock_alert_recipients(
 ) -> list[User]:
     """The members this department put in charge of the stock being alerted on.
 
-    Resolved by permission rather than by a fixed list of role slugs, because
-    departments split the job differently: one may run everything through a
-    quartermaster, another gives medical supplies to an EMS supply officer and
-    uniforms to someone else. Whoever a department granted the permission to is
-    who hears about low stock and expiring lots.
+    The Quartermaster and EMS Supply Officer who hold the domain's grant, or
+    failing them whoever holds it (see ``_stock_owners``). The grant decides
+    the domain because departments split the job differently: one runs
+    everything through a quartermaster, another gives medical supplies to an
+    EMS supply officer.
 
     ``permissions`` is per-alert and matched as OR. Checking only
     ``inventory.manage`` excluded the ``ems_supply_officer`` role outright — it
@@ -1095,27 +1135,11 @@ async def _stock_alert_recipients(
     guard in ``_for_each_org``, which logged it and moved on. The alerts were
     silently undelivered rather than visibly broken.
 
-    Every officer is returned, whatever their email choices: callers give
+    Every owner is returned, whatever their email choices: callers give
     them all a bell copy and email only those ``_quartermaster_emails`` keeps.
     """
-    from sqlalchemy.orm import selectinload
-
-    from app.core.permissions import permission_matches_any
-
-    result = await db_session.execute(
-        select(User)
-        .where(User.organization_id == organization_id)
-        .where(User.is_active.is_(True))
-        .options(selectinload(User.roles))
-    )
-    recipients: list[User] = []
-    for user in result.scalars().all():
-        granted: set[str] = set()
-        for role in user.roles or []:
-            granted.update(role.permissions or [])
-        if permission_matches_any(permissions, granted):
-            recipients.append(user)
-    return recipients
+    users = await _active_members_with_positions(db_session, organization_id)
+    return _stock_owners(users, permissions)
 
 
 async def _refresh_if_expired(db: AsyncSession, org: Any) -> None:

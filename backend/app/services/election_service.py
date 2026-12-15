@@ -7196,7 +7196,7 @@ class ElectionService:
         """Email every active member who can manage elections and takes
         election-admin mail. Best-effort; returns the number emailed."""
         try:
-            from app.api.dependencies import user_has_permission
+            from app.api.dependencies import duty_holders
             from app.services.email_service import wrap_email_body
 
             organization = (
@@ -7221,7 +7221,7 @@ class ElectionService:
             managers = [
                 u
                 for u in recipients_for(
-                    [u for u in users if user_has_permission(u, "elections.manage")],
+                    duty_holders(users, "elections.manage"),
                     EmailKind.ELECTION_ADMIN,
                     department_required_kinds(organization),
                 )

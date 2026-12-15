@@ -150,19 +150,24 @@ def _paragraphs(text: str) -> str:
 # ============================================
 
 
-async def treasurers(db: AsyncSession, org_id: str) -> list[User]:
-    """Active members holding ``finance.manage`` in the org.
+async def treasurers(
+    db: AsyncSession, org_id: str, exclude: Optional[str] = None
+) -> list[User]:
+    """The officers who own ``finance.manage`` in the org, other than ``exclude``.
 
-    The same recipient rule the approver-coverage report uses
-    (``ApproverDirectory.active_members`` + ``user_has_permission``), so a
-    module wildcard, ``*``, a rank default or a legacy alias counts here
-    exactly as it does at the decide endpoint's gate.
+    Resolved over ``ApproverDirectory.active_members`` as the decide endpoint's
+    gate resolves it, so a module wildcard, a rank default or a legacy alias
+    counts. The global wildcard counts only when nobody else holds the grant
+    (``duty_holders``): the IT Manager may decide, but is not asked.
+    ``exclude`` is left out before that choice.
     """
-    from app.api.dependencies import user_has_permission
+    from app.api.dependencies import duty_holders
     from app.services.finance_approver_matching import ApproverDirectory
 
     members = await ApproverDirectory(db, org_id).active_members()
-    return [m for m in members if user_has_permission(m, "finance.manage")]
+    if exclude is not None:
+        members = [m for m in members if str(m.id) != str(exclude)]
+    return duty_holders(members, "finance.manage")
 
 
 async def _active_member(
@@ -327,7 +332,9 @@ async def notify_request_submitted(
         row = await _describe(db, request, org_id)
         org = await db.get(Organization, org_id)
         recipients = _who_receive(
-            _unique(await treasurers(db, org_id), exclude=submitted_by),
+            _unique(
+                await treasurers(db, org_id, exclude=submitted_by), exclude=submitted_by
+            ),
             EmailKind.FINANCE_DUTIES,
             org,
         )

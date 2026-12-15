@@ -41,7 +41,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.dependencies import user_has_permission
+from app.api.dependencies import duty_holders
 from app.core.config import settings
 from app.models.email_template import EmailTemplateType
 from app.models.evaluation import (
@@ -249,7 +249,7 @@ class EvaluationNoticeService:
         members = await self._current(
             organization_id, select(User).options(selectinload(User.positions))
         )
-        return [m for m in members if user_has_permission(m, permission)]
+        return duty_holders(members, permission)
 
     async def _position_holders(
         self, organization_id: str, position_id: Optional[str]
