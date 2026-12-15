@@ -819,7 +819,6 @@ class EventAttendancePetitionService:
             if to_emails:
                 reason_html = _html.escape(petition.reason)
                 await self._send_email(
-                    self.db,
                     org,
                     to_emails,
                     subject,
@@ -834,6 +833,7 @@ class EventAttendancePetitionService:
                     f"{petition.reason}\n\n{next_step_text}",
                     event,
                     "Review Request",
+                    db=self.db,
                 )
         except Exception:
             # The request is committed; a failed notice must not un-commit it
@@ -932,7 +932,6 @@ class EventAttendancePetitionService:
                     else ""
                 )
                 await self._send_email(
-                    self.db,
                     org,
                     [member.email],
                     subject,
@@ -941,6 +940,7 @@ class EventAttendancePetitionService:
                     body,
                     event,
                     "View Event",
+                    db=self.db,
                 )
         except Exception:
             logger.exception(
@@ -963,7 +963,6 @@ class EventAttendancePetitionService:
 
     @staticmethod
     async def _send_email(
-        db: AsyncSession,
         org: Optional[Organization],
         to_emails: List[str],
         subject: str,
@@ -972,6 +971,8 @@ class EventAttendancePetitionService:
         body_text: str,
         event: Event,
         button_label: str,
+        *,
+        db: AsyncSession,
     ) -> None:
         from app.services.email_service import EmailService, wrap_email_body
 

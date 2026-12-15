@@ -9812,9 +9812,11 @@ class ElectionService:
         # Send all rendered messages through a single SMTP connection
         if any(m is not None for m in mime_messages):
             batch_to_send = [m for m in mime_messages if m is not None]
-            send_results = await email_service.send_batch(
+            send_results = await email_service.send_batch(batch_to_send)
+            await email_service.record_batch_history(
+                self.db,
                 batch_to_send,
-                db=self.db,
+                send_results,
                 template_type=EmailTemplateType.BALLOT_NOTIFICATION.value,
             )
 

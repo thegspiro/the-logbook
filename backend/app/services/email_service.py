@@ -1569,18 +1569,11 @@ class EmailService:
             list_unsubscribe=list_unsubscribe,
         )
 
-    async def send_batch(
-        self,
-        messages: Sequence[BatchMessage],
-        db: Any = None,
-        template_type: Optional[str] = None,
-        sent_by: Optional[str] = None,
-    ) -> List[bool]:
+    async def send_batch(self, messages: Sequence[BatchMessage]) -> List[bool]:
         """Send pre-rendered messages, one per entry, in order.
 
-        With ``db``, the batch is written to message history exactly as
-        :meth:`send_email` writes a send: a SENT row naming the addresses
-        that were taken and a FAILED row naming the rest, per subject.
+        Writes no message history: pass the results to
+        :meth:`record_batch_history` to record the send.
 
         Each item is either a :class:`BuiltMessage` (from
         :meth:`build_batch_message`) or the ``(all_recipients,
@@ -1600,15 +1593,7 @@ class EmailService:
         if not self.can_send:
             logger.info("Email disabled. Would batch-send {} messages.", len(messages))
             return [False] * len(messages)
-        results = await self._send_batch_messages(messages)
-        if db:
-            try:
-                await self._log_batch_history(
-                    db, messages, results, template_type, sent_by
-                )
-            except Exception as e:
-                logger.warning("Failed to log message history: {}", e)
-        return results
+        return await self._send_batch_messages(messages)
 
     async def _send_batch_messages(
         self, messages: Sequence[BatchMessage]
@@ -2064,7 +2049,31 @@ class EmailService:
         # endpoint returns it as the record of its send.
         self.last_message_history_id = rows[0].id
 
-    async def _log_batch_history(
+    async def record_batch_history(
+        self,
+        db: Any,
+        messages: Sequence[BatchMessage],
+        results: Sequence[bool],
+        template_type: Optional[str] = None,
+        sent_by: Optional[str] = None,
+    ) -> None:
+        """Write message history for a :meth:`send_batch` call.
+
+        Messages that share a subject and copy list are one send to several
+        people, and are written the way :meth:`send_email` writes a batch: a
+        SENT row naming the addresses taken and a FAILED row naming the rest.
+        Never raises, so a logging failure cannot report a sent ballot as
+        failed. Kept apart from ``send_batch`` so its signature, which many
+        tests stand in for, is unchanged.
+        """
+        if not messages or not self.can_send:
+            return
+        try:
+            await self._log_batch_groups(db, messages, results, template_type, sent_by)
+        except Exception as e:
+            logger.warning("Failed to log message history: {}", e)
+
+    async def _log_batch_groups(
         self,
         db: Any,
         messages: Sequence[BatchMessage],
@@ -2072,11 +2081,6 @@ class EmailService:
         template_type: Optional[str],
         sent_by: Optional[str],
     ) -> None:
-        """Write message history for a :meth:`send_batch` call.
-
-        Messages that share a subject and copy list are one send to several
-        people, and are written the way :meth:`send_email` writes a batch.
-        """
         groups: Dict[
             Tuple[str, Tuple[str, ...], Tuple[str, ...]], Tuple[List[str], List[bool]]
         ] = {}

@@ -15,7 +15,7 @@ it off on purpose are listed in ``ALLOWED`` with the reason.
 import ast
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -50,7 +50,7 @@ ALLOWED = {
     ): "recorded by record_history after the send",
 }
 
-SENDS = {"send_email", "send_batch"}
+SENDS = {"send_email"}
 
 
 def _unrecorded_sends():
@@ -111,6 +111,29 @@ def test_every_send_is_recorded_in_message_history():
     )
 
 
+def test_every_batch_send_is_recorded():
+    """``send_batch`` takes no session; its caller records the results."""
+    missing = []
+    for path in sorted(APP.rglob("*.py")):
+        if path.name == "email_service.py":
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            called = {
+                node.func.attr
+                for node in ast.walk(fn)
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            }
+            if "send_batch" in called and "record_batch_history" not in called:
+                missing.append(f"app/{path.relative_to(APP).as_posix()} ({fn.name})")
+    assert not missing, (
+        "These call send_batch without record_batch_history, so the batch "
+        "never reaches Message History:\n  " + "\n  ".join(missing)
+    )
+
+
 def test_allowed_sites_still_exist():
     """An entry whose send has gone, or now passes db=, is stale."""
     present = {(path, function) for path, function, _ in _unrecorded_sends()}
@@ -161,7 +184,7 @@ def _built(service, to, subject, cc=None):
         )
 
 
-class TestSendBatchHistory:
+class TestBatchHistory:
     async def test_batch_writes_sent_and_failed_rows_per_subject(self):
         service = _service()
         db = _FakeSession()
@@ -170,16 +193,14 @@ class TestSendBatchHistory:
             _built(service, "b@x.test", "Your ballot"),
             _built(service, "c@x.test", "Ballot reminder"),
         ]
-        with patch.object(EmailService, "can_send", new=True), patch.object(
-            EmailService,
-            "_send_batch_messages",
-            AsyncMock(return_value=[True, False, True]),
-        ):
-            results = await service.send_batch(
-                messages, db=db, template_type="ballot_notification"
+        with patch.object(EmailService, "can_send", new=True):
+            await service.record_batch_history(
+                db,
+                messages,
+                [True, False, True],
+                template_type="ballot_notification",
             )
 
-        assert results == [True, False, True]
         rows = {(r.subject, r.status): r for r in db.added}
         assert set(rows) == {
             ("Your ballot", MessageHistoryStatus.SENT),
@@ -196,10 +217,8 @@ class TestSendBatchHistory:
         db = _FakeSession()
         built = _built(service, "a@x.test", "Résumé reçu", cc=["sec@x.test"])
         pair = (built.recipients + ["hidden@x.test"], built.mime)
-        with patch.object(EmailService, "can_send", new=True), patch.object(
-            EmailService, "_send_batch_messages", AsyncMock(return_value=[True])
-        ):
-            await service.send_batch([pair], db=db)
+        with patch.object(EmailService, "can_send", new=True):
+            await service.record_batch_history(db, [pair], [True])
 
         (row,) = db.added
         assert row.subject == "Résumé reçu"
@@ -207,13 +226,14 @@ class TestSendBatchHistory:
         assert row.cc_emails == ["sec@x.test"]
         assert row.bcc_emails == ["hidden@x.test"]
 
-    async def test_batch_without_a_session_records_nothing(self):
+    async def test_nothing_is_recorded_while_email_is_disabled(self):
         service = _service()
-        with patch.object(EmailService, "can_send", new=True), patch.object(
-            EmailService, "_send_batch_messages", AsyncMock(return_value=[True])
-        ), patch.object(EmailService, "_log_message_history") as log:
-            await service.send_batch([_built(service, "a@x.test", "S")])
-        log.assert_not_called()
+        db = _FakeSession()
+        with patch.object(EmailService, "can_send", new=False):
+            await service.record_batch_history(
+                db, [_built(service, "a@x.test", "S")], [False]
+            )
+        assert db.added == []
 
 
 class TestHistoryOrganization:

@@ -108,7 +108,6 @@ def _name(user: User) -> str:
 
 
 async def _send(
-    db: AsyncSession,
     organization: Optional[Organization],
     to: str,
     subject: str,
@@ -116,6 +115,8 @@ async def _send(
     paragraphs: List[str],
     event_id: str,
     button: str,
+    *,
+    db: AsyncSession,
 ) -> None:
     from app.services.email_service import EmailService, wrap_email_body
 
@@ -183,7 +184,6 @@ async def _tell_answerers(
             ):
                 continue
             await _send(
-                db,
                 organization,
                 recipient.email,
                 f"Seat request: {event.title}",
@@ -196,6 +196,7 @@ async def _tell_answerers(
                 ],
                 str(event.id),
                 "Review the request",
+                db=db,
             )
             sent += 1
     return sent
@@ -251,7 +252,6 @@ async def _tell_members(
             if decision.note:
                 paragraphs.append(decision.note)
         await _send(
-            db,
             organization,
             member.email,
             f"{_HEADLINES.get(decision.status, 'Seat request')}: {event.title}",
@@ -259,6 +259,7 @@ async def _tell_members(
             paragraphs,
             str(event.id),
             "View the night",
+            db=db,
         )
         sent += 1
     return sent

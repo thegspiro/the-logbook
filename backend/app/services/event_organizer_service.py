@@ -549,7 +549,7 @@ class EventOrganizerService:
                     user.notification_preferences, EmailKind.EVENT_DUTIES, required
                 ):
                     await self._send_email(
-                        self.db, org, user.email, subject, message, result.event_id
+                        org, user.email, subject, message, result.event_id, db=self.db
                     )
             # The message-history rows the sends above wrote.
             await self.db.commit()
@@ -564,12 +564,13 @@ class EventOrganizerService:
 
     @staticmethod
     async def _send_email(
-        db: AsyncSession,
         org: Optional[Organization],
         to_email: str,
         subject: str,
         message: str,
         event_id: str,
+        *,
+        db: AsyncSession,
     ) -> None:
         from app.services.email_service import EmailService, wrap_email_body
 
