@@ -21,11 +21,20 @@ from typing import Any, Dict
 
 import pytest
 from dateutil.relativedelta import relativedelta
+from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlalchemy import select, text
 
+from app.api.v1.endpoints.historical_import import (
+    commit_meetings,
+    get_meeting_preview,
+    update_meeting_settings,
+)
 from app.models.event import Event, EventType
 from app.models.historical_import import ImportedRecordKind, ImportedSourceRecord
 from app.models.meeting import Meeting, MeetingAttendee, MeetingStatus, MeetingType
+from app.models.user import User
+from app.schemas.historical_import import MeetingPreview, MeetingSettingsUpdate
 from app.services import historical_import_engine as engine
 from app.services.historical_import_service import (
     HistoricalImportNotFound,
@@ -328,3 +337,79 @@ class TestMeetingCommit:
         # Two of three, as the rule reports it (one decimal place).
         assert await tiers.get_meeting_attendance_pct(cara, org, 24) == 66.7
         assert await tiers.get_meeting_attendance_pct(admin, org, 24) == 0.0
+
+
+@pytest.mark.unit
+class TestMeetingSettingsSchema:
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"week": 7},
+            {"weekday": 9},
+            {"mode": "monthly"},
+            {"start": "21:00", "end": "20:00"},
+            {"min_members": 0},
+            {"min_members": 51},
+        ],
+    )
+    def test_out_of_range_values_are_refused(self, payload):
+        with pytest.raises(ValidationError):
+            MeetingSettingsUpdate(**payload)
+
+    def test_last_week_and_times_are_accepted(self):
+        update = MeetingSettingsUpdate(week=-1, start="19:30", end="21:00")
+        assert update.model_dump(exclude_unset=True) == {
+            "week": -1,
+            "start": engine.time(19, 30),
+            "end": engine.time(21),
+        }
+
+
+@pytest.mark.integration
+class TestMeetingEndpoints:
+    async def test_settings_round_trip_through_the_preview(self, db_session):
+        _, org, admin, record, _, _ = await _meeting_world(db_session)
+        user = await db_session.get(User, admin)
+
+        view = await update_meeting_settings(
+            import_id=record.id,
+            payload=MeetingSettingsUpdate(mode="schedule", week=3, weekday=1),
+            db=db_session,
+            current_user=user,
+        )
+
+        assert (view["settings"]["mode"], view["settings"]["week"]) == ("schedule", 3)
+        assert view["settings"]["weekday"] == 1
+        again = await get_meeting_preview(
+            import_id=record.id, offset=0, limit=100, db=db_session, current_user=user
+        )
+        assert again["settings"]["week"] == 3
+
+    async def test_a_column_not_in_the_file_is_a_bad_request(self, db_session):
+        _, org, admin, record, _, _ = await _meeting_world(db_session)
+        user = await db_session.get(User, admin)
+
+        with pytest.raises(HTTPException) as refused:
+            await update_meeting_settings(
+                import_id=record.id,
+                payload=MeetingSettingsUpdate(column="Nope"),
+                db=db_session,
+                current_user=user,
+            )
+
+        assert refused.value.status_code == 400
+
+    async def test_commit_reports_its_result(self, db_session):
+        _, org, admin, record, _, _ = await _meeting_world(db_session)
+        user = await db_session.get(User, admin)
+
+        view = await commit_meetings(
+            import_id=record.id, db=db_session, current_user=user
+        )
+
+        assert view["result"] is not None
+        assert view["result"]["meetings_created"] == 3
+        assert "snapshots" not in view["result"]
+        assert view["meetings_created"] == 3
+        # And the shape is what the response model accepts.
+        MeetingPreview.model_validate(view)
