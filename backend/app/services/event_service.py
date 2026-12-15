@@ -4085,8 +4085,23 @@ class EventService:
         this is the same rule a released seat follows, applied until the head
         of the queue no longer fits. Returns how many members were admitted.
         """
+        # Each promotion takes one member off the waitlist, so the number
+        # waiting now is the most this can do. Bounded for the reason
+        # MAX_WAITLIST_PROMOTIONS_PER_RELEASE exists, but not by that figure:
+        # a removed cap can rightly admit more than fifty.
+        waiting = (
+            await self.db.execute(
+                select(func.count())
+                .select_from(EventRSVP)
+                .where(EventRSVP.event_id == str(event_id))
+                .where(EventRSVP.organization_id == str(organization_id))
+                .where(EventRSVP.status == RSVPStatus.WAITLISTED)
+            )
+        ).scalar_one()
         admitted = 0
-        while await self.promote_from_waitlist(event_id, organization_id):
+        for _ in range(waiting):
+            if not await self.promote_from_waitlist(event_id, organization_id):
+                break
             admitted += 1
         return admitted
 

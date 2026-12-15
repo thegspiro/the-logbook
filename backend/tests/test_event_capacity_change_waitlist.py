@@ -82,14 +82,36 @@ class TestPromotionOnAnEventWithNoCap:
 
 
 class TestAdmitFromWaitlist:
-    async def test_promotes_until_the_queue_stops_moving(self):
-        service = EventService(MagicMock())
-        service.promote_from_waitlist = AsyncMock(
-            side_effect=[_waiting(), _waiting(), None]
+    @staticmethod
+    def _service(waiting, promotions):
+        db = MagicMock()
+        db.execute = AsyncMock(
+            return_value=MagicMock(scalar_one=MagicMock(return_value=waiting))
         )
+        service = EventService(db)
+        service.promote_from_waitlist = AsyncMock(side_effect=promotions)
+        return service
+
+    async def test_promotes_until_the_queue_stops_moving(self):
+        service = self._service(5, [_waiting(), _waiting(), None])
 
         assert await service.admit_from_waitlist("e1", "org-1") == 2
         assert service.promote_from_waitlist.await_count == 3
+
+    async def test_never_promotes_more_often_than_members_were_waiting(self):
+        """Each promotion takes one member off the waitlist, so the number
+        waiting bounds the loop; a promotion that kept answering yes could
+        not turn one save into an endless one."""
+        service = self._service(2, lambda *_: _waiting())
+
+        assert await service.admit_from_waitlist("e1", "org-1") == 2
+        assert service.promote_from_waitlist.await_count == 2
+
+    async def test_an_empty_waitlist_is_not_touched(self):
+        service = self._service(0, [])
+
+        assert await service.admit_from_waitlist("e1", "org-1") == 0
+        service.promote_from_waitlist.assert_not_awaited()
 
 
 @pytest.fixture
