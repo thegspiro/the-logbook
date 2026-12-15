@@ -9976,7 +9976,6 @@ class ElectionService:
         # Send all rendered messages through a single SMTP connection
         if any(m is not None for m in mime_messages):
             batch_to_send = [m for m in mime_messages if m is not None]
-            send_results = await email_service.send_batch(batch_to_send)
             # A test ballot goes only to the officer who asked for it. Naming
             # them as sender is what lets the recipients report recognise the
             # "[TEST]" row as a preview rather than a member delivery.
@@ -9985,6 +9984,33 @@ class ElectionService:
                 if is_test and recipient_user_ids and len(recipient_user_ids) == 1
                 else None
             )
+            try:
+                send_results = await email_service.send_batch(batch_to_send)
+            except Exception:
+                # The mail server refused the connection or the login before
+                # any ballot went out. The send still raises, as it did, but
+                # the history shows every ballot as failed rather than
+                # nothing at all. Committed here because every caller rolls
+                # back on the exception; the tokens were committed above, so
+                # the history rows are all this commit carries.
+                await email_service.record_batch_history(
+                    self.db,
+                    batch_to_send,
+                    [False] * len(batch_to_send),
+                    template_type=EmailTemplateType.BALLOT_NOTIFICATION.value,
+                    sent_by=test_sender,
+                )
+                try:
+                    await self.db.commit()
+                except Exception as commit_error:
+                    logger.warning(
+                        "Could not save the failed ballot history | election={} "
+                        "error={}",
+                        election_id,
+                        commit_error,
+                    )
+                    await self.db.rollback()
+                raise
             await email_service.record_batch_history(
                 self.db,
                 batch_to_send,
