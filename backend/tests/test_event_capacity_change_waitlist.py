@@ -1,0 +1,181 @@
+"""Raising or removing an event's capacity moves its waitlist
+(app review B17 pass 10, EV2-78).
+
+``update_event`` and ``update_future_events`` wrote a new ``max_attendees``
+and stopped. Members stayed waitlisted beside the seats the change had just
+opened, and on an event whose cap was removed they stayed waitlisted for
+good: ``promote_from_waitlist`` returned at once for an event with no cap.
+"""
+
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+
+from app.models.event import RSVPStatus
+from app.schemas.event import EventUpdate
+from app.services import event_service
+from app.services.event_service import EventService
+
+pytestmark = pytest.mark.unit
+
+
+def _one(value):
+    return MagicMock(scalar_one_or_none=MagicMock(return_value=value))
+
+
+def _event(max_attendees):
+    start = datetime.now(timezone.utc) + timedelta(days=7)
+    return SimpleNamespace(
+        id="e1",
+        title="Awards night",
+        organization_id="org-1",
+        is_cancelled=False,
+        custom_fields={},
+        attendance_finalized_at=None,
+        start_datetime=start,
+        end_datetime=start + timedelta(hours=2),
+        location_id=None,
+        max_attendees=max_attendees,
+        updated_by=None,
+        updated_at=None,
+    )
+
+
+def _waiting(guest_count=0):
+    return SimpleNamespace(
+        id="r1",
+        user_id="u1",
+        status=RSVPStatus.WAITLISTED,
+        guest_count=guest_count,
+        updated_at=None,
+    )
+
+
+def _db(results):
+    db = MagicMock()
+    db.execute = AsyncMock(side_effect=results)
+    db.add = MagicMock()
+    db.flush = AsyncMock()
+    db.commit = AsyncMock()
+    db.refresh = AsyncMock()
+    return db
+
+
+class TestPromotionOnAnEventWithNoCap:
+    async def test_the_member_at_the_head_of_the_queue_is_admitted(self, monkeypatch):
+        monkeypatch.setattr(event_service, "NotificationsService", MagicMock())
+        waiting = _waiting(guest_count=3)
+        service = EventService(_db([_one(_event(None)), _one(waiting)]))
+        service._email_waitlist_promotion = AsyncMock()
+
+        promoted = await service.promote_from_waitlist("e1", "org-1")
+
+        assert promoted is waiting
+        assert waiting.status == RSVPStatus.GOING
+
+    async def test_nobody_waiting_means_nothing_to_do(self):
+        service = EventService(_db([_one(_event(None)), _one(None)]))
+
+        assert await service.promote_from_waitlist("e1", "org-1") is None
+
+
+class TestAdmitFromWaitlist:
+    async def test_promotes_until_the_queue_stops_moving(self):
+        service = EventService(MagicMock())
+        service.promote_from_waitlist = AsyncMock(
+            side_effect=[_waiting(), _waiting(), None]
+        )
+
+        assert await service.admit_from_waitlist("e1", "org-1") == 2
+        assert service.promote_from_waitlist.await_count == 3
+
+
+@pytest.fixture
+def quiet_update(monkeypatch):
+    """update_event with everything but the capacity change stubbed out."""
+    monkeypatch.setattr(
+        event_service,
+        "LocationService",
+        MagicMock(return_value=MagicMock(lock_room_bookings=AsyncMock())),
+    )
+
+    def build(event):
+        service = EventService(_db([_one(event)]))
+        service._refuse_orphaning_check_ins = AsyncMock()
+        service.event_credits_training = MagicMock(return_value=False)
+        service._follow_training_changes = AsyncMock(return_value=None)
+        service._follow_event_length = AsyncMock()
+        service._reconfirm_waiver_requests_if_moved = AsyncMock(return_value=[])
+        service._move_own_staffing = AsyncMock()
+        service._send_waiver_notices = AsyncMock()
+        service._retry_moved_sheet_waitlists = AsyncMock()
+        service.admit_from_waitlist = AsyncMock(return_value=0)
+        return service
+
+    return build
+
+
+class TestUpdateEventMovesTheWaitlist:
+    @pytest.mark.parametrize("new_cap", [20, None])
+    async def test_a_raised_or_removed_cap_admits_the_waitlist(
+        self, quiet_update, new_cap
+    ):
+        service = quiet_update(_event(10))
+
+        await service.update_event(
+            "e1", "org-1", EventUpdate(max_attendees=new_cap), "editor"
+        )
+
+        service.db.commit.assert_awaited()
+        service.admit_from_waitlist.assert_awaited_once_with("e1", "org-1")
+
+    @pytest.mark.parametrize(
+        ("old_cap", "payload"),
+        [
+            (10, {"max_attendees": 10}),
+            (10, {"max_attendees": 5}),
+            (10, {"title": "Awards dinner"}),
+            (None, {"max_attendees": 10}),
+        ],
+    )
+    async def test_a_save_that_opens_no_seat_leaves_the_waitlist_alone(
+        self, quiet_update, old_cap, payload
+    ):
+        service = quiet_update(_event(old_cap))
+
+        await service.update_event("e1", "org-1", EventUpdate(**payload), "editor")
+
+        service.admit_from_waitlist.assert_not_awaited()
+
+
+class TestSeriesEditMovesEachWaitlist:
+    async def test_only_occurrences_whose_cap_opened_are_admitted(self):
+        anchor, later = _event(10), _event(10)
+        later.id = "e2"
+        already_open = _event(None)
+        already_open.id = "e3"
+        for occurrence in (anchor, later, already_open):
+            occurrence.recurrence_parent_id = None
+            occurrence.event_type = "social"
+        series = MagicMock()
+        series.scalars.return_value.all.return_value = [anchor, later, already_open]
+        service = EventService(_db([_one(anchor), series]))
+        service.event_credits_training = MagicMock(return_value=False)
+        service._follow_training_changes = AsyncMock(return_value=None)
+        service._reconfirm_waiver_requests_if_moved = AsyncMock(return_value=[])
+        service._reverse_pipeline_after_commit = AsyncMock()
+        service._send_waiver_notices = AsyncMock()
+        service._retry_moved_sheet_waitlists = AsyncMock()
+        service.admit_from_waitlist = AsyncMock(return_value=0)
+
+        updated = await service.update_future_events(
+            "e1", "org-1", EventUpdate(max_attendees=20), "editor"
+        )
+
+        assert updated == 3
+        assert [call.args for call in service.admit_from_waitlist.await_args_list] == [
+            ("e1", "org-1"),
+            ("e2", "org-1"),
+        ]
