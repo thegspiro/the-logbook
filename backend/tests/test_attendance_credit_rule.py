@@ -356,3 +356,43 @@ class TestLateCheckOut:
         kwargs = await self._finalize(event, rsvp)
         assert rsvp.attendance_duration_minutes == 60
         assert kwargs["duration_minutes"] == 60
+
+
+class TestRosterReadsTheCurrentEnd:
+    """A tap-out is stored capped at the end known when it landed. Finalize
+    measures it again against the event's end at finalize, so the roster's
+    credited figure must too, or it understates a member after the end is
+    extended (review finding)."""
+
+    def test_an_extended_end_lifts_a_capped_tap_out(self):
+        rsvp = _rsvp(
+            checked_out_at=END + timedelta(minutes=15),
+            attendance_duration_minutes=240,
+        )
+        extended = _event(end_datetime=END + timedelta(minutes=30))
+        assert (
+            EventService.measured_minutes(
+                extended, rsvp, EventService.effective_end(extended)
+            )
+            == 255
+        )
+
+    def test_a_shortened_end_trims_it(self):
+        rsvp = _rsvp(
+            checked_out_at=END - timedelta(minutes=10),
+            attendance_duration_minutes=230,
+        )
+        shortened = _event(actual_end_time=END - timedelta(minutes=60))
+        assert (
+            EventService.measured_minutes(
+                shortened, rsvp, EventService.effective_end(shortened)
+            )
+            == 180
+        )
+
+    def test_a_duration_with_no_tap_out_is_read_as_stored(self):
+        rsvp = _rsvp(attendance_duration_minutes=95)
+        assert EventService.measured_minutes(_event(), rsvp, END) == 95
+
+    def test_nothing_measured_yet_reports_nothing(self):
+        assert EventService.measured_minutes(_event(), _rsvp(), END) is None

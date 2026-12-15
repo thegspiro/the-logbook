@@ -5389,21 +5389,15 @@ class EventService:
         # final end. A member who left before it gets back exactly what they
         # tapped, and a manager's override stands.
         for rsvp in attended:
-            tap = self._as_utc(rsvp.checked_out_at)
             if (
-                tap is None
-                or rsvp.override_duration_minutes is not None
+                rsvp.override_duration_minutes is not None
                 or rsvp.override_check_in_at is not None
                 or rsvp.override_check_out_at is not None
             ):
                 continue
-            check_in_time = self._credited_check_in_time(event, rsvp)
-            if not check_in_time:
-                continue
-            counted_to = self.counted_check_out(tap, effective_end)
-            rsvp.attendance_duration_minutes = max(
-                0, int((counted_to - check_in_time).total_seconds() / 60)
-            )
+            tapped = self.tapped_minutes(event, rsvp, effective_end)
+            if tapped is not None:
+                rsvp.attendance_duration_minutes = tapped
 
         updated_count = 0
         for rsvp in rsvps:
@@ -6238,9 +6232,36 @@ class EventService:
         span = cls.override_span(event, rsvp, effective_end)
         if span is not None:
             return span
+        # A tap-out is stored capped at the end known when it landed; finalize
+        # measures it again against the end it finalizes with, and so does
+        # this, or the roster understates a member after the end is extended.
+        tapped = cls.tapped_minutes(event, rsvp, effective_end)
+        if tapped is not None:
+            return tapped
         if rsvp.attendance_duration_minutes is not None:
             return max(0, int(rsvp.attendance_duration_minutes))
         return None
+
+    @classmethod
+    def tapped_minutes(
+        cls,
+        event: Event,
+        rsvp: EventRSVP,
+        effective_end: Optional[datetime],
+    ) -> Optional[int]:
+        """Minutes from the credited check-in to the member's own check-out,
+        counted only to ``effective_end``, floored at 0. None without a
+        check-out or a credited check-in. Finalize stores this for every
+        tapped row without an override; the roster reports it before then.
+        """
+        tap = cls._as_utc(rsvp.checked_out_at)
+        if tap is None:
+            return None
+        check_in_time = cls._credited_check_in_time(event, rsvp)
+        if check_in_time is None:
+            return None
+        counted_to = cls.counted_check_out(tap, effective_end)
+        return max(0, int((counted_to - check_in_time).total_seconds() / 60))
 
     @staticmethod
     def event_training_record_query(
