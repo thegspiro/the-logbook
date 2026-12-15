@@ -329,6 +329,7 @@ interface MapCoursesStepProps {
   onMappingsChange: (mappings: CourseMappingEntry[]) => void;
   onNext: () => void;
   onBack: () => void;
+  checking: boolean;
 }
 
 const MapCoursesStep: React.FC<MapCoursesStepProps> = ({
@@ -338,6 +339,7 @@ const MapCoursesStep: React.FC<MapCoursesStepProps> = ({
   onMappingsChange,
   onNext,
   onBack,
+  checking,
 }) => {
   const [courseSearch, setCourseSearch] = useState<Record<string, string>>({});
 
@@ -531,8 +533,8 @@ const MapCoursesStep: React.FC<MapCoursesStepProps> = ({
         >
           <ArrowLeft className="mr-1 inline h-4 w-4" /> Back
         </button>
-        <button onClick={onNext} className="btn-primary px-6">
-          Continue to Preview <ArrowRight className="ml-1 inline h-4 w-4" />
+        <button onClick={onNext} disabled={checking} aria-busy={checking} className="btn-primary px-6">
+          {checking ? 'Checking rows…' : 'Continue to Preview'} <ArrowRight className="ml-1 inline h-4 w-4" />
         </button>
       </div>
     </div>
@@ -930,9 +932,14 @@ const HistoricalImportPage: React.FC = () => {
   const [existingCourses, setExistingCourses] = useState<TrainingCourse[]>([]);
   const [importResult, setImportResult] = useState<HistoricalImportResult | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [rechecking, setRechecking] = useState(false);
+  // The rows as the upload parsed them. Each re-check starts from these, so
+  // an error one mapping produced does not outlive a change of mapping.
+  const [parsedRows, setParsedRows] = useState<HistoricalImportParsedRow[]>([]);
 
   const handleParsed = useCallback(async (result: HistoricalImportParseResponse) => {
     setParseResult(result);
+    setParsedRows(result.rows);
 
     // Initialize course mappings for unmatched courses (default: create_new)
     const initialMappings: CourseMappingEntry[] = result.unmatched_courses.map((uc) => ({
@@ -957,6 +964,41 @@ const HistoricalImportPage: React.FC = () => {
       setStep(2);
     }
   }, []);
+
+  // A row whose course the catalog did not match was checked by name alone.
+  // Once mapped, it may repeat or differ from a record under that course, so
+  // the server checks it again, the way the confirm step will, before the
+  // officer sees the preview. Approvals carry over; the server withdraws one
+  // whose reason has changed.
+  const handleMappingsDone = useCallback(async () => {
+    if (!parseResult) return;
+    setRechecking(true);
+    try {
+      const shown = new Map(parseResult.rows.map((r) => [r.row_number, r]));
+      const { rows } = await trainingService.recheckHistoricalImport({
+        rows: parsedRows.map((r) => {
+          const current = shown.get(r.row_number);
+          return current
+            ? {
+                ...r,
+                duplicate_reason: current.duplicate_reason ?? null,
+                review_reason: current.review_reason ?? null,
+                import_anyway: current.import_anyway ?? false,
+              }
+            : r;
+        }),
+        course_mappings: courseMappings,
+        default_training_type: 'continuing_education',
+        default_status: 'completed',
+      });
+      setParseResult((current) => (current ? { ...current, rows } : current));
+      setStep(3);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setRechecking(false);
+    }
+  }, [parseResult, parsedRows, courseMappings]);
 
   const handleConfirm = useCallback(async () => {
     if (!parseResult) return;
@@ -994,6 +1036,7 @@ const HistoricalImportPage: React.FC = () => {
     setStep(1);
     setMatchBy('membership_number');
     setParseResult(null);
+    setParsedRows([]);
     setCourseMappings([]);
     setImportResult(null);
   }, []);
@@ -1030,8 +1073,11 @@ const HistoricalImportPage: React.FC = () => {
           existingCourses={existingCourses}
           courseMappings={courseMappings}
           onMappingsChange={setCourseMappings}
-          onNext={() => setStep(3)}
+          onNext={() => {
+            void handleMappingsDone();
+          }}
           onBack={() => setStep(1)}
+          checking={rechecking}
         />
       )}
 

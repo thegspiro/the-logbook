@@ -7,6 +7,7 @@ Endpoints for training management including courses, records, requirements, and 
 import calendar
 import csv
 import math
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterator, TypedDict
 from uuid import UUID
@@ -74,12 +75,15 @@ from app.schemas.training import (
     CourseLinkResult,
     CourseLinkSpelling,
     CourseLinksView,
+    CourseMappingEntry,
     CourseUnlinkResult,
     DoubleCreditPair,
     DoubleCreditRecord,
     DoubleCreditView,
     DuplicateWarning,
     HistoricalImportConfirmRequest,
+    HistoricalImportParsedRow,
+    HistoricalImportRecheckResponse,
     RequirementChangeScope,
     RequirementOverrideCreate,
     RequirementOverrideResponse,
@@ -3651,8 +3655,6 @@ async def parse_historical_import(
             elif pv in ("false", "no", "fail", "failed", "n", "0"):
                 passed_val = False
 
-        from app.schemas.training import HistoricalImportParsedRow
-
         rows.append(
             HistoricalImportParsedRow(
                 row_number=row_num,
@@ -3721,6 +3723,17 @@ async def parse_historical_import(
             r.course_name,
             r.hours_completed or 0,
         )
+        # Only a row that imports as it stands shuts out a later one; a row
+        # held for review is imported only if the officer chooses it.
+        if r.duplicate_reason is None and r.review_reason is None:
+            repeat_check.add(
+                r.row_number,
+                r.user_id,
+                r.completion_date,
+                r.matched_course_id,
+                r.course_name,
+                r.hours_completed or 0,
+            )
 
     from app.schemas.training import HistoricalImportParseResponse, UnmatchedCourse
 
@@ -3753,6 +3766,236 @@ async def parse_historical_import(
     )
 
 
+@dataclass(frozen=True)
+class _RowCourse:
+    """Where one import row's record goes, or why it goes nowhere."""
+
+    skip: bool = False
+    mapping_error: str | None = None
+    outside_catalog: bool = False
+    course_id: str | None = None
+    # Set when the row's course is created with its first imported record.
+    new_course_name: str | None = None
+    training_type: str = ""
+
+
+@dataclass
+class _ImportCourses:
+    """A confirm request's course mappings, with its member and course ids
+    checked against the caller's organization.
+
+    Shared by the confirm step and the re-check before it, so the preview
+    judges each row against the course the confirm step will record it under.
+    """
+
+    course_map: dict[str, CourseMappingEntry]
+    # A create_new mapping whose type is not a training type creates nothing,
+    # and the rows that use it fail with that reason (TR-17) instead of the
+    # whole confirm failing on the course's flush.
+    invalid_mappings: dict[str, str]
+    # Created with the first record imported under it, so a course whose
+    # every row is refused is not left behind in the catalog.
+    new_course_types: dict[str, str]
+    valid_member_ids: set[str]
+    valid_course_ids: set[str]
+
+    @classmethod
+    async def load(
+        cls,
+        db: AsyncSession,
+        request: HistoricalImportConfirmRequest,
+        organization_id: str,
+    ) -> "_ImportCourses":
+        course_map = {m.csv_course_name.lower(): m for m in request.course_mappings}
+        new_course_types: dict[str, str] = {}
+        invalid_mappings: dict[str, str] = {}
+        for mapping in request.course_mappings:
+            if mapping.action == "create_new":
+                try:
+                    t_type = validate_enum_value(
+                        mapping.new_training_type or request.default_training_type,
+                        TrainingType,
+                        "training_type",
+                    )
+                except ValueError as e:
+                    invalid_mappings[mapping.csv_course_name.lower()] = str(e)
+                    continue
+                new_course_types[mapping.csv_course_name.lower()] = t_type
+
+        # Every targeted user must be a member of this org: the
+        # client-supplied row.user_id is never trusted.
+        row_user_ids = {str(r.user_id) for r in request.rows if r.user_id}
+        valid_member_ids: set[str] = set()
+        if row_user_ids:
+            member_result = await db.execute(
+                select(User.id)
+                .where(User.id.in_(row_user_ids))
+                .where(User.organization_id == organization_id)
+            )
+            valid_member_ids = {str(uid) for (uid,) in member_result.all()}
+
+        # XC-1: every course_id the request could resolve to (either a row's
+        # already-"matched" id or a map_existing mapping's id) must belong to
+        # the caller's org before it's stored. Both are client-supplied on
+        # this exact request — a parse-time match doesn't survive the round
+        # trip through the client, so it's re-validated here alongside the
+        # mapping ids rather than trusted.
+        candidate_course_ids = {
+            str(r.matched_course_id) for r in request.rows if r.matched_course_id
+        } | {
+            str(m.existing_course_id)
+            for m in request.course_mappings
+            if m.action == "map_existing" and m.existing_course_id
+        }
+        valid_course_ids: set[str] = set()
+        if candidate_course_ids:
+            course_result = await db.execute(
+                select(TrainingCourse.id)
+                .where(TrainingCourse.id.in_(candidate_course_ids))
+                .where(TrainingCourse.organization_id == organization_id)
+            )
+            valid_course_ids = {str(cid) for (cid,) in course_result.all()}
+
+        return cls(
+            course_map,
+            invalid_mappings,
+            new_course_types,
+            valid_member_ids,
+            valid_course_ids,
+        )
+
+    def resolve(
+        self,
+        row: HistoricalImportParsedRow,
+        created_courses: dict[str, str],
+        default_training_type: str,
+    ) -> _RowCourse:
+        course_id = row.matched_course_id
+        new_course_name: str | None = None
+        training_type = row.training_type or default_training_type
+
+        if not row.course_matched:
+            name = row.course_name.lower()
+            mapping_error = self.invalid_mappings.get(name)
+            if mapping_error:
+                return _RowCourse(mapping_error=mapping_error)
+            row_mapping = self.course_map.get(name)
+            if row_mapping:
+                if row_mapping.action == "skip":
+                    return _RowCourse(skip=True)
+                if row_mapping.action == "map_existing":
+                    course_id = row_mapping.existing_course_id
+                elif row_mapping.action == "create_new":
+                    course_id = created_courses.get(name)
+                    if course_id is None:
+                        new_course_name = row_mapping.csv_course_name
+                    if row_mapping.new_training_type:
+                        training_type = row_mapping.new_training_type
+            # With no mapping the row is imported with course_name only.
+
+        # created_courses' ids are server-generated (always in-org);
+        # matched_course_id and existing_course_id are client-supplied.
+        if (
+            course_id
+            and course_id not in created_courses.values()
+            and course_id not in self.valid_course_ids
+        ):
+            return _RowCourse(outside_catalog=True)
+
+        # The CSV's type column may be a free-text "category" column (the
+        # parser accepts either name), so a value that is not a training type
+        # falls back to the import's default rather than failing the row.
+        # Case and spacing are forgiven first, so "Certification" is kept as
+        # certification rather than quietly becoming the default.
+        normalized_type = (training_type or "").strip().lower()
+        return _RowCourse(
+            course_id=course_id,
+            new_course_name=new_course_name,
+            training_type=(
+                normalized_type
+                if normalized_type in {t.value for t in TrainingType}
+                else default_training_type
+            ),
+        )
+
+
+@router.post("/import/recheck", response_model=HistoricalImportRecheckResponse)
+async def recheck_historical_import(
+    request: HistoricalImportConfirmRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("training.manage")),
+):
+    """
+    Check the preview's rows again once their courses have been mapped.
+
+    The preview checks a row whose course the catalog did not match by its
+    name alone. Mapped to a catalog course, it may repeat or differ from a
+    record already under that course, which the officer must see (and be
+    able to approve) before confirming. Each row is resolved exactly as the
+    confirm step resolves it. An approval is kept only while the reason it
+    answered is unchanged. Nothing is saved.
+
+    **Requires permission: training.manage**
+    """
+    courses = await _ImportCourses.load(db, request, str(current_user.organization_id))
+    rows = [row.model_copy(deep=True) for row in request.rows]
+    repeat_check = await RepeatCheck.load(
+        db,
+        str(current_user.organization_id),
+        (
+            (str(r.user_id), r.completion_date)
+            for r in rows
+            if r.user_id
+            and str(r.user_id) in courses.valid_member_ids
+            and r.completion_date is not None
+            and not r.errors
+        ),
+    )
+    created_courses: dict[str, str] = {}
+    for row in rows:
+        if (
+            not row.user_id
+            or str(row.user_id) not in courses.valid_member_ids
+            or row.completion_date is None
+            or row.errors
+        ):
+            continue
+        resolved = courses.resolve(row, created_courses, request.default_training_type)
+        if resolved.skip:
+            continue
+        if resolved.mapping_error is not None:
+            row.errors.append(resolved.mapping_error)
+            continue
+        if resolved.outside_catalog:
+            row.errors.append(
+                f"Course '{row.course_name}' is not in this organization's catalog"
+            )
+            continue
+        previous_review = row.review_reason
+        row.duplicate_reason, row.review_reason = repeat_check.check(
+            row.row_number,
+            str(row.user_id),
+            row.completion_date,
+            resolved.course_id,
+            row.course_name,
+            row.hours_completed or 0,
+        )
+        if row.review_reason is None or row.review_reason != previous_review:
+            row.import_anyway = False
+        if row.duplicate_reason is None and (
+            row.review_reason is None or row.import_anyway
+        ):
+            repeat_check.add(
+                row.row_number,
+                str(row.user_id),
+                row.completion_date,
+                resolved.course_id,
+                row.course_name,
+                row.hours_completed or 0,
+            )
+    return HistoricalImportRecheckResponse(rows=rows)
+
+
 @router.post("/import/confirm")
 async def confirm_historical_import(
     request: HistoricalImportConfirmRequest,
@@ -3769,32 +4012,8 @@ async def confirm_historical_import(
     """
     from app.schemas.training import HistoricalImportResult
 
-    # Build course mapping lookup: csv_course_name_lower -> (action, course_id, training_type)
-    course_map = {}
-    for mapping in request.course_mappings:
-        course_map[mapping.csv_course_name.lower()] = mapping
-
-    # Auto-create courses where action == create_new. A mapping with a type
-    # that is not a training type creates nothing, and the rows that use it
-    # fail with that reason (TR-17) instead of the whole confirm failing on
-    # the course's flush.
+    courses = await _ImportCourses.load(db, request, str(current_user.organization_id))
     created_courses: dict[str, str] = {}
-    new_course_types: dict[str, str] = {}
-    invalid_mappings: dict[str, str] = {}
-    for mapping in request.course_mappings:
-        if mapping.action == "create_new":
-            try:
-                t_type = validate_enum_value(
-                    mapping.new_training_type or request.default_training_type,
-                    TrainingType,
-                    "training_type",
-                )
-            except ValueError as e:
-                invalid_mappings[mapping.csv_course_name.lower()] = str(e)
-                continue
-            # Created with the first record imported under it, so a course
-            # whose every row is refused is not left behind in the catalog.
-            new_course_types[mapping.csv_course_name.lower()] = t_type
 
     imported = 0
     skipped = 0
@@ -3802,40 +4021,6 @@ async def confirm_historical_import(
     errors = []
     notices: list[str] = []
     imported_records: list[TrainingRecord] = []
-
-    # Validate every targeted user is a member of this org — the client-supplied
-    # row.user_id must never be trusted on confirm.
-    row_user_ids = {str(r.user_id) for r in request.rows if r.user_id}
-    valid_member_ids: set[str] = set()
-    if row_user_ids:
-        member_result = await db.execute(
-            select(User.id)
-            .where(User.id.in_(row_user_ids))
-            .where(User.organization_id == str(current_user.organization_id))
-        )
-        valid_member_ids = {str(uid) for (uid,) in member_result.all()}
-
-    # XC-1: every course_id this confirm request could resolve to (either a
-    # row's already-"matched" id or a map_existing mapping's id) must belong
-    # to the caller's org before it's stored. Both are client-supplied on
-    # this exact request — a parse-time match doesn't survive the round
-    # trip through the client, so it's re-validated here alongside the
-    # mapping ids rather than trusted.
-    candidate_course_ids = {
-        str(r.matched_course_id) for r in request.rows if r.matched_course_id
-    } | {
-        str(m.existing_course_id)
-        for m in request.course_mappings
-        if m.action == "map_existing" and m.existing_course_id
-    }
-    valid_course_ids: set[str] = set()
-    if candidate_course_ids:
-        course_result = await db.execute(
-            select(TrainingCourse.id)
-            .where(TrainingCourse.id.in_(candidate_course_ids))
-            .where(TrainingCourse.organization_id == str(current_user.organization_id))
-        )
-        valid_course_ids = {str(cid) for (cid,) in course_result.all()}
 
     # The preview's repeat check is asked again here, against the records as
     # they are now: the rows come back from the client, and a second confirm
@@ -3848,7 +4033,7 @@ async def confirm_historical_import(
             (str(r.user_id), r.completion_date)
             for r in request.rows
             if r.user_id
-            and str(r.user_id) in valid_member_ids
+            and str(r.user_id) in courses.valid_member_ids
             and r.completion_date is not None
         ),
     )
@@ -3860,7 +4045,7 @@ async def confirm_historical_import(
             continue
 
         # Reject rows targeting a user outside this org.
-        if str(row.user_id) not in valid_member_ids:
+        if str(row.user_id) not in courses.valid_member_ids:
             failed += 1
             errors.append("Row skipped: user is not a member of this organization")
             continue
@@ -3882,57 +4067,25 @@ async def confirm_historical_import(
             errors.append(f"Row {row.row_number}: no completion date")
             continue
 
-        # Determine course_id and course_name
-        course_id = row.matched_course_id
+        resolved = courses.resolve(row, created_courses, request.default_training_type)
+        if resolved.skip:
+            skipped += 1
+            continue
+        if resolved.mapping_error is not None:
+            failed += 1
+            errors.append(f"Row {row.row_number}: {resolved.mapping_error}")
+            continue
+        if resolved.outside_catalog:
+            failed += 1
+            errors.append(
+                f"Row skipped: course '{row.course_name}' is not in this "
+                "organization's catalog"
+            )
+            continue
+        course_id = resolved.course_id
         course_name = row.course_name
-        new_course_name: str | None = None
-        training_type = row.training_type or request.default_training_type
-
-        if not row.course_matched:
-            row_mapping = course_map.get(row.course_name.lower())
-            mapping_error = invalid_mappings.get(row.course_name.lower())
-            if mapping_error:
-                failed += 1
-                errors.append(f"Row {row.row_number}: {mapping_error}")
-                continue
-            if row_mapping:
-                if row_mapping.action == "skip":
-                    skipped += 1
-                    continue
-                elif row_mapping.action == "map_existing":
-                    course_id = row_mapping.existing_course_id
-                elif row_mapping.action == "create_new":
-                    course_id = created_courses.get(row.course_name.lower())
-                    if course_id is None:
-                        new_course_name = row_mapping.csv_course_name
-                    if row_mapping.new_training_type:
-                        training_type = row_mapping.new_training_type
-            # If no mapping provided, still import with course_name only (no course_id)
-
-        # Reject rows whose resolved course_id is outside this org.
-        # created_courses' ids are server-generated below (always in-org) and
-        # skip this check; matched_course_id/existing_course_id are both
-        # client-supplied on this request and must be re-validated here.
-        if course_id and course_id not in created_courses.values():
-            if course_id not in valid_course_ids:
-                failed += 1
-                errors.append(
-                    f"Row skipped: course '{course_name}' is not in this "
-                    "organization's catalog"
-                )
-                continue
-
-        # The CSV's type column may be a free-text "category" column (the
-        # parser accepts either name), so a value that is not a training type
-        # falls back to the import's default rather than failing the row.
-        # Case and spacing are forgiven first, so "Certification" is kept as
-        # certification rather than quietly becoming the default.
-        normalized_type = (training_type or "").strip().lower()
-        training_type = (
-            normalized_type
-            if normalized_type in {t.value for t in TrainingType}
-            else request.default_training_type
-        )
+        new_course_name = resolved.new_course_name
+        training_type = resolved.training_type
 
         if row.completion_date is not None:
             duplicate_reason, review_reason = repeat_check.check(
@@ -3963,7 +4116,7 @@ async def confirm_historical_import(
                         id=generate_uuid(),
                         organization_id=current_user.organization_id,
                         name=new_course_name,
-                        training_type=new_course_types[new_course_name.lower()],
+                        training_type=courses.new_course_types[new_course_name.lower()],
                         duration_hours=0,
                         active=True,
                         created_by=current_user.id,
@@ -3999,6 +4152,15 @@ async def confirm_historical_import(
                 created_courses[new_course_name.lower()] = course_id
             imported_records.append(record)
             imported += 1
+            if row.completion_date is not None:
+                repeat_check.add(
+                    row.row_number,
+                    str(row.user_id),
+                    row.completion_date,
+                    str(course_id) if course_id else None,
+                    course_name,
+                    row.hours_completed or 0,
+                )
         except Exception as e:
             failed += 1
             errors.append(f"Row {row.row_number}: {safe_error_detail(e)}")

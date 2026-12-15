@@ -6,12 +6,14 @@ import type { HistoricalImportParseResponse, HistoricalImportParsedRow } from '.
 
 const parseHistoricalImport = vi.fn();
 const confirmHistoricalImport = vi.fn();
+const recheckHistoricalImport = vi.fn();
 const getCourses = vi.fn();
 
 vi.mock('../services/api', () => ({
   trainingService: {
     parseHistoricalImport: (...args: unknown[]) => parseHistoricalImport(...args) as unknown,
     confirmHistoricalImport: (...args: unknown[]) => confirmHistoricalImport(...args) as unknown,
+    recheckHistoricalImport: (...args: unknown[]) => recheckHistoricalImport(...args) as unknown,
     getCourses: (...args: unknown[]) => getCourses(...args) as unknown,
   },
 }));
@@ -111,5 +113,75 @@ describe('HistoricalImportPage preview', () => {
 
     expect(await screen.findByRole('heading', { name: 'Skipped' })).toBeInTheDocument();
     expect(screen.getByText('Row 2 skipped: Already recorded for 2019-05-01 (2 hours)')).toBeInTheDocument();
+  });
+});
+
+describe('HistoricalImportPage after mapping courses', () => {
+  const stored = 'Already recorded for 2019-05-01 with 2 hours; this row has 3';
+  const unmatched = row(1, {
+    course_name: 'Pump class',
+    course_matched: false,
+    matched_course_id: undefined,
+    hours_completed: 3,
+  });
+
+  beforeEach(() => {
+    parseHistoricalImport.mockReset();
+    recheckHistoricalImport.mockReset();
+    getCourses.mockReset();
+    parseHistoricalImport.mockResolvedValue({
+      ...parsed([unmatched]),
+      courses_matched: 0,
+      unmatched_courses: [{ csv_course_name: 'Pump class', occurrences: 1 }],
+    });
+    getCourses.mockResolvedValue([{ id: 'pump-1', name: 'Pump Operations', code: 'PUMP-1' }]);
+    recheckHistoricalImport.mockResolvedValue({ rows: [{ ...unmatched, review_reason: stored }] });
+  });
+
+  async function mapToPumpOperations() {
+    const user = userEvent.setup();
+    renderWithRouter(<HistoricalImportPage />);
+    await user.upload(screen.getByLabelText('Choose File'), new File(['x'], 'history.csv', { type: 'text/csv' }));
+    await user.click(await screen.findByRole('button', { name: 'Map to Existing' }));
+    await user.click(await screen.findByRole('button', { name: /Pump Operations/ }));
+    await user.click(screen.getByRole('button', { name: /Continue to Preview/ }));
+    await screen.findByText('Confirm Import');
+    return user;
+  }
+
+  it('checks the rows again against the mapped course before the preview', async () => {
+    await mapToPumpOperations();
+
+    expect(recheckHistoricalImport).toHaveBeenCalledTimes(1);
+    const request = recheckHistoricalImport.mock.calls[0]?.[0] as {
+      rows: HistoricalImportParsedRow[];
+      course_mappings: { action: string; existing_course_id?: string }[];
+    };
+    expect(request.rows.map((r) => r.row_number)).toEqual([1]);
+    expect(request.course_mappings).toEqual([
+      expect.objectContaining({ action: 'map_existing', existing_course_id: 'pump-1' }),
+    ]);
+    expect(screen.getByText(new RegExp(`Needs review: ${stored}`))).toBeInTheDocument();
+    expect(screen.getByText('0 records will be imported')).toBeInTheDocument();
+  });
+
+  it('checks again from the parsed rows, keeping only the approvals', async () => {
+    recheckHistoricalImport.mockResolvedValueOnce({
+      rows: [{ ...unmatched, errors: ["Course 'Pump class' is not in this organization's catalog"] }],
+    });
+    const user = await mapToPumpOperations();
+
+    await user.click(screen.getByRole('button', { name: /Back/ }));
+    await user.click(screen.getByRole('button', { name: /Continue to Preview/ }));
+    await screen.findByText(new RegExp(`Needs review: ${stored}`));
+    await user.click(screen.getByRole('checkbox', { name: 'Import anyway' }));
+    await user.click(screen.getByRole('button', { name: /Back/ }));
+    await user.click(screen.getByRole('button', { name: /Continue to Preview/ }));
+    await screen.findByText('Confirm Import');
+
+    const third = recheckHistoricalImport.mock.calls[2]?.[0] as { rows: HistoricalImportParsedRow[] };
+    expect(third.rows[0]?.errors).toEqual([]);
+    expect(third.rows[0]?.review_reason).toBe(stored);
+    expect(third.rows[0]?.import_anyway).toBe(true);
   });
 });

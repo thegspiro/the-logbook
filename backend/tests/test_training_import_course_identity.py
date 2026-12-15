@@ -66,6 +66,7 @@ def test_two_file_rows_for_different_catalog_courses_are_not_a_repeat():
         None,
         None,
     )
+    repeats.add(2, "user-1", DAY, "course-a", "Pump Ops", 3.0)
     assert repeats.check(3, "user-1", DAY, "course-b", "Pump Ops", 3.0) == (
         None,
         None,
@@ -81,6 +82,7 @@ def test_many_rows_for_one_member_and_day_are_checked_in_linear_time():
     started = time.perf_counter()
     for row in range(20_000):
         repeats.check(row + 2, "user-1", DAY, None, "Pump Ops", 1 + row / 100)
+        repeats.add(row + 2, "user-1", DAY, None, "Pump Ops", 1 + row / 100)
     assert time.perf_counter() - started < 2.0
 
 
@@ -121,3 +123,17 @@ def test_an_overlong_hours_cell_is_refused_before_it_is_read():
             parse_hours_text(cell)
     assert time.perf_counter() - started < 0.5
     assert len(str(raised.value)) < 100
+
+
+def test_a_row_is_compared_only_with_rows_added_as_imported():
+    """Asking about a row records nothing: a row held for review or refused
+    must not shut out a later row offering the same record."""
+    repeats = RepeatCheck({})
+    repeats.check(2, "user-1", DAY, None, "Pump Ops", 3.0)
+    assert repeats.check(3, "user-1", DAY, None, "Pump Ops", 3.0) == (None, None)
+
+    repeats.add(2, "user-1", DAY, None, "Pump Ops", 3.0)
+    assert repeats.check(4, "user-1", DAY, None, "Pump Ops", 3.0) == (
+        "Same as row 2 in this file",
+        None,
+    )

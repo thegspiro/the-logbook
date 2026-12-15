@@ -1561,6 +1561,12 @@ class HistoricalImportConfirmRequest(BaseModel):
         return validate_enum_value(v, ModelTrainingStatus, "default_status") or v
 
 
+class HistoricalImportRecheckResponse(BaseModel):
+    """The rows again, checked against the courses they were mapped to."""
+
+    rows: List[HistoricalImportParsedRow]
+
+
 class HistoricalImportResult(BaseModel):
     """Result of a confirmed historical import"""
 

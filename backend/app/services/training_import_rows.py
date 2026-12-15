@@ -264,8 +264,9 @@ class _SeenRows:
 class RepeatCheck:
     """Earlier records for one import, and the rows already seen in its file.
 
-    Loaded with one query for every member and date in the file, then asked
-    once per row in file order.
+    Loaded with the stored records for every member and date in the file,
+    then asked once per row in file order, with each row that will import
+    passed to ``add``.
     """
 
     def __init__(self, priors: dict[tuple[str, date], list[_Prior]]):
@@ -338,8 +339,10 @@ class RepeatCheck:
     ) -> tuple[Optional[str], Optional[str]]:
         """``(duplicate_reason, review_reason)`` for one row; at most one set.
 
-        Every row asked about counts as seen, so a later row in the same file
-        is compared with it.
+        Asking records nothing. A row is compared only with the rows passed to
+        ``add``, which are the rows that will be (or were) imported: one held
+        for review, refused or failed must not shut out a later row that
+        offers the same record (owner decision 2026-12-15).
         """
         key = (str(user_id), day)
         name = course_name.strip().lower()
@@ -389,6 +392,21 @@ class RepeatCheck:
                         f"course and date with {format_hours(earlier_hours)} "
                         f"hours; this row has {format_hours(hours)}"
                     )
+        return duplicate, review
+
+    def add(
+        self,
+        row_number: int,
+        user_id: str,
+        day: date,
+        course_id: Optional[str],
+        course_name: str,
+        hours: float,
+    ) -> None:
+        """Count a row as imported, so later rows in the file are compared
+        with it."""
+        key = (str(user_id), day)
+        name = course_name.strip().lower()
         if course_id:
             self._by_id.setdefault((*key, str(course_id)), _SeenRows()).add(
                 row_number, hours
@@ -398,4 +416,3 @@ class RepeatCheck:
                 row_number, hours
             )
         self._by_name.setdefault((*key, name), _SeenRows()).add(row_number, hours)
-        return duplicate, review

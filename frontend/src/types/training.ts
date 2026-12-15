@@ -2690,6 +2690,11 @@ export interface HistoricalImportConfirmRequest {
   default_status: string;
 }
 
+/** The preview's rows checked again against the courses they were mapped to. */
+export interface HistoricalImportRecheckResponse {
+  rows: HistoricalImportParsedRow[];
+}
+
 export interface HistoricalImportResult {
   total: number;
   imported: number;
