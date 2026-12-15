@@ -97,13 +97,33 @@ async def test_asking_for_more_seats_than_held_is_still_waitlisted():
     assert rsvp.status == RSVPStatus.WAITLISTED
 
 
-async def test_the_seats_a_member_holds_are_read_under_a_lock():
-    """The seats held decide whether the capacity check applies, so they are
-    read as the capacity is: a locking read that replaces a stale loaded row.
-    A plain read answers from the transaction's snapshot, which predates the
-    event row lock (pitfall #27)."""
+def _service(existing, occupied_by_others):
+    db = MagicMock()
+    db.execute = AsyncMock(
+        side_effect=[_one(_event()), _one(existing), _scalar(occupied_by_others)]
+    )
+    db.add = MagicMock()
+    db.flush = AsyncMock()
+    db.commit = AsyncMock()
+    db.refresh = AsyncMock()
+    service = EventService(db)
+    service._evaluate_session_phase_warning = AsyncMock(return_value=None)
+    service._remember_event_needs = AsyncMock()
+    service._withdraw_excuse_requests = AsyncMock(return_value=False)
+    service.promote_from_waitlist = AsyncMock(return_value=None)
+    return service, db
+
+
+def _lookup_sql(db):
     from sqlalchemy.dialects import mysql
 
+    return str(db.execute.await_args_list[1].args[0].compile(dialect=mysql.dialect()))
+
+
+async def test_the_seats_a_member_holds_are_reread_under_a_lock():
+    """The seats held decide whether the capacity check applies, so the row is
+    re-read with a lock before they are trusted: a plain read answers from the
+    transaction's snapshot, which predates the event row lock (pitfall #27)."""
     existing = SimpleNamespace(
         id="r1",
         status=RSVPStatus.GOING,
@@ -114,20 +134,24 @@ async def test_the_seats_a_member_holds_are_read_under_a_lock():
         accessibility_needs=None,
         updated_at=None,
     )
-    db = MagicMock()
-    db.execute = AsyncMock(side_effect=[_one(_event()), _one(existing), _scalar(4)])
-    db.add = MagicMock()
-    db.flush = AsyncMock()
-    db.commit = AsyncMock()
-    db.refresh = AsyncMock()
-    service = EventService(db)
-    service._evaluate_session_phase_warning = AsyncMock(return_value=None)
-    service._remember_event_needs = AsyncMock()
-    service._withdraw_excuse_requests = AsyncMock(return_value=False)
-    service.promote_from_waitlist = AsyncMock(return_value=None)
+    service, db = _service(existing, occupied_by_others=4)
 
     await service.create_or_update_rsvp("e1", "u1", RSVPCreate(status="going"), "org-1")
 
-    existing_read = db.execute.await_args_list[1].args[0]
-    assert "FOR UPDATE" in str(existing_read.compile(dialect=mysql.dialect()))
-    assert existing_read.get_execution_options().get("populate_existing") is True
+    assert db.refresh.await_args_list[0].args == (existing,)
+    assert db.refresh.await_args_list[0].kwargs == {"with_for_update": True}
+
+
+async def test_a_first_response_takes_no_lock_on_a_row_that_is_not_there():
+    """A locking read that finds nothing locks the gap in the index instead,
+    and two first responses to different events that share a gap then
+    deadlock at their inserts. The lookup itself stays a plain read."""
+    service, db = _service(None, occupied_by_others=0)
+
+    rsvp, error = await service.create_or_update_rsvp(
+        "e1", "u1", RSVPCreate(status="going"), "org-1"
+    )
+
+    assert error is None
+    assert "FOR UPDATE" not in _lookup_sql(db)
+    assert all(call.kwargs == {} for call in db.refresh.await_args_list)
