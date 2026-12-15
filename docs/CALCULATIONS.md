@@ -240,8 +240,13 @@ repeat until a winner, a tie, or one candidate remains
 - Ranked choice ignores the victory condition: it always elects by the
   runoff above. A supermajority cannot be required of a ranked race.
 - Ranked choice is refused for multi-seat races.
-- **A tie for last place in an earlier round is broken by candidate id**,
-  which is effectively arbitrary. Owner decision pending.
+- **A tie for last place goes to the earlier rounds** _(2026-12-15)_: of the
+  candidates level at the bottom, the one with fewer votes in the most recent
+  earlier round that separated them is eliminated. A tie no earlier round
+  separates, below other candidates, is settled by a fixed draw (the lowest
+  candidate id; ids are random, and a recount repeats the draw).
+- **A round in which every remaining candidate is level is a tie** for the
+  seat and follows the tie policy, however many candidates remain.
 - A level final round between the last two is a tie and follows the tie
   policy, and a ranked race with no ballots elects nobody (fixed
   2026-12-12; until then the count eliminated one of the pair by id).
@@ -615,10 +620,9 @@ Items found in the 2026-12-12 review that are choices rather than plain bugs,
 awaiting the owner:
 
 1. **Two-thirds.** `victory_percentage` cannot express an exact two-thirds.
-2. **Ranked-choice elimination ties** are broken by candidate id.
-3. **Quorum on approved minutes** recomputes the required count from today's
+2. **Quorum on approved minutes** recomputes the required count from today's
    roster beside the stored result.
-4. **Budget summary `percent_used`** excludes commitments; every line
+3. **Budget summary `percent_used`** excludes commitments; every line
    includes them.
-5. **Empty sets** return different values in different modules (table
+4. **Empty sets** return different values in different modules (table
    above).

@@ -150,9 +150,7 @@ class TestEliminationTies:
         # Three candidates on 4 each, with no earlier round to separate
         # them: no one is eliminated by id, the race is a three-way tie.
         names = {"A": A4, "B": B4, "C": C4}
-        votes = (
-            _ballots([A4, B4], 4) + _ballots([B4, C4], 4) + _ballots([C4, A4], 4)
-        )
+        votes = _ballots([A4, B4], 4) + _ballots([B4, C4], 4) + _ballots([C4, A4], 4)
         counted = _count(votes, "chair_decides", names)
         assert counted == {
             "A": (4, False, True),
