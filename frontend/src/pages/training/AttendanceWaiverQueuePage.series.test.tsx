@@ -210,6 +210,26 @@ describe('AttendanceWaiverQueuePage — a series that runs past the loaded page'
     expect(mockList).toHaveBeenLastCalledWith({ state: 'pending', skip: 4, limit: 50 });
   });
 
+  it('holds the waiting list still while the rest of a series loads', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    mockList.mockImplementation((params: { state?: string; series?: string }) => {
+      if (params.series) return new Promise((resolve) => (finish = resolve));
+      if (params.state === 'pending') return Promise.resolve({ ...page(FIRST_PAGE), total: 5 });
+      return Promise.resolve(page([]));
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<AttendanceWaiverQueuePage />);
+
+    await user.click(await screen.findByRole('button', { name: /Show all sessions/ }));
+
+    // Paging or approving now would act on a list about to be replaced.
+    expect(screen.getByRole('button', { name: 'Show more waiting requests' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Approve all/ })).toBeDisabled();
+    finish({ ...page(WHOLE_SERIES), limit: 200 });
+    await screen.findByRole('list', { name: 'Sam Member · Company Drill series · 3 sessions' });
+    expect(screen.getByRole('button', { name: 'Show more waiting requests' })).toBeEnabled();
+  });
+
   it('says so when the rest of the series cannot be loaded', async () => {
     mockList.mockImplementation((params: { state?: string; series?: string }) => {
       if (params.series) return Promise.reject(new Error('Network down'));

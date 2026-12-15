@@ -350,11 +350,14 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
   const showMore = async (state: 'pending' | 'decided') => {
     const current = state === 'pending' ? pending : decided;
     const set = state === 'pending' ? setPending : setDecided;
+    // Loading a series rewrites the waiting list; paging it meanwhile would
+    // append to a list that is about to change.
+    if (state === 'pending' && (loadingSeries !== null || approving !== null)) return;
     setLoadingMore(state);
     setMoreError(null);
     try {
       const next = await fetchPage(state, current.items.length);
-      set({ items: [...current.items, ...next.items], total: next.total });
+      set((latest) => ({ items: [...latest.items, ...next.items], total: next.total }));
     } catch (err: unknown) {
       setMoreError({ state, message: getErrorMessage(err, 'More requests could not be loaded.') });
     } finally {
@@ -370,7 +373,7 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
       <button
         type="button"
         onClick={() => void showMore(state)}
-        disabled={loadingMore !== null}
+        disabled={loadingMore !== null || (state === 'pending' && (loadingSeries !== null || approving !== null))}
         className="btn-secondary mt-2 text-sm font-medium disabled:opacity-50"
       >
         {loadingMore === state ? 'Loading...' : label}
@@ -453,7 +456,9 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
                     timezone={tz}
                     pathFor={workflow.requestPath}
                     busy={approving === entry.batchId}
-                    disabled={approving !== null}
+                    // One change to the waiting list at a time: approving,
+                    // loading a series and paging it each rewrite it.
+                    disabled={approving !== null || loadingSeries !== null || loadingMore === 'pending'}
                     onApproveAll={(batchId, requests) => void approveAll(batchId, requests)}
                     incomplete={entry.batchId === openBatch}
                     loadingRest={loadingSeries === entry.batchId}
