@@ -433,6 +433,45 @@ only) the **Items** cell shows a dash labelled "No separate ballot items"
 instead of a green or red "0/0". **Preview Ballot** lists those unclaimed
 positions after the items too, as voters see them.
 
+### Election Eligibility on Your Profile _(2026-12-15)_
+
+A member's own profile carries an **Election eligibility** card
+(`ElectionEligibilityCard`, `GET /elections/me/eligibility`) showing whether
+they can typically vote at each kind of meeting: regular business meeting,
+annual meeting, bylaws amendment and special meeting. It is read-only, shown
+only to the member on their own profile, and only while the Elections module is
+on.
+
+Each meeting kind is judged as of the department's today against that kind's
+[Voter Eligibility Defaults](#voter-eligibility-defaults), by the same check a
+ballot uses (`type_rules_reason`), and shows:
+
+- **Eligible** or **Not eligible**.
+- The waiting period, when the member's type has one.
+- Meeting attendance with the numbers, whether the member passes or not:
+  "Attendance: 4 of the last 12 meetings. 6 are required.", or the percentage
+  and its minimum for a percentage rule.
+- "You must check in at the meeting to vote." where that kind's defaults
+  require check-in on new items.
+- Every position the defaults give its own voter types, marked can or cannot
+  vote, and an **All other items** row decided by the default voter types.
+
+A member who passes the rules but whose type is on no position and no other
+item reads **Not eligible**, with "Your member type cannot vote on any item at
+this meeting."
+
+The card reports the defaults, not an election. A specific election copies the
+defaults when it is created and can then be given different rules, exceptions
+and voter overrides, so the card ends with a standing note saying so and
+pointing the member to the secretary. A secretary's waiting-period waiver or
+corrected start date counts toward the verdict; the reason recorded for it is
+not sent to the member.
+
+The endpoint takes no member id, so it answers only for the signed-in member.
+The secretary's **Voting eligibility** card
+([Waiting Periods by Member Type](#waiting-periods-by-member-type)) is separate
+and unchanged.
+
 ### Eligibility Edge Cases
 
 | Scenario                                                         | Behavior                                                                                                                                                                               |
@@ -503,7 +542,22 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   an instant runoff finish level, the race is a tie: both are flagged
   `is_tied` and the tie policy decides it, as in a plurality race. The count
   used to eliminate one of them by candidate id and report a 5-5 race as
-  10-0. A ranked race with no ballots elects nobody.
+  10-0. A ranked race with no ballots elects nobody. _(2026-12-15, #5255)_
+  Any round in which every remaining candidate is level is a tie the same
+  way, however many remain. A tie for last place is broken backwards: of the
+  candidates level at the bottom, the one with fewest votes in the most
+  recent earlier round that separated them is eliminated; only a tie no
+  earlier round separates falls to the lowest candidate id, a fixed draw
+  every recount repeats. It used to go to the lowest id outright.
+- **Percentage bars on the count** _(2026-12-14, #5249)_ — `supermajority`
+  and a `threshold` given as `victory_percentage` are checked as
+  `votes × 100 ≥ bar × total_votes` (`_clears_bar`); no votes never clears a
+  bar. A candidate's `percentage` is cut, not rounded, to two decimals
+  (`share_percentage`, integer arithmetic), so 136 of 203 shows 66.99 and does
+  not clear 67. The bar used to be compared with the share rounded to two
+  decimals (67.00), which passed it. The emailed results report prints that
+  two-decimal share with trailing zeros dropped ("70%", "66.99%") instead of
+  one decimal. Turnout is still rounded (`round_percentage`).
 - **Approve/Deny items on a ranked ballot** _(2026-11-24, ELEC2-11)_ — a
   motion or membership item is never counted by instant runoff, whatever the
   election's method: it takes the plurality/threshold path with one seat and

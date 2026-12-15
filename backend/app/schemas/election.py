@@ -23,7 +23,13 @@ from app.schemas.column_bounds import INT32_MAX, INT32_MIN
 from app.utils.membership import VOTER_TYPE_KEYS
 
 VALID_VOTING_METHODS = {"simple_majority", "ranked_choice", "approval", "supermajority"}
-VALID_VICTORY_CONDITIONS = {"most_votes", "majority", "supermajority", "threshold"}
+VALID_VICTORY_CONDITIONS = {
+    "most_votes",
+    "majority",
+    "supermajority",
+    "two_thirds",
+    "threshold",
+}
 VALID_RUNOFF_TYPES = {"top_two", "eliminate_lowest"}
 VALID_QUORUM_TYPES = {"none", "percentage", "count"}
 VALID_TIE_POLICIES = {"co_winners", "runoff", "revote", "chair_decides"}
@@ -238,14 +244,17 @@ class BallotItem(BaseModel):
         default=None,
         description=(
             "Override election-level victory condition for this item: "
-            "most_votes, majority, supermajority, threshold"
+            "most_votes, majority, supermajority, two_thirds, threshold"
         ),
     )
     victory_percentage: Optional[int] = Field(
         default=None,
         ge=1,
         le=100,
-        description="Override election-level victory percentage (e.g., 67 for 2/3 supermajority)",
+        description=(
+            "Override election-level victory percentage for a supermajority "
+            "or threshold item (use two_thirds for an exact two-thirds)"
+        ),
     )
     voting_method: Optional[str] = Field(
         default=None,
@@ -787,7 +796,10 @@ class ElectionBase(BaseModel):
     )
     victory_condition: str = Field(
         default="most_votes",
-        description="Victory condition: most_votes, majority, supermajority, threshold",
+        description=(
+            "Victory condition: most_votes, majority, supermajority, "
+            "two_thirds, threshold"
+        ),
     )
     victory_threshold: Optional[int] = Field(
         default=None,
@@ -2423,6 +2435,56 @@ class MemberVotingEligibilityUpdate(BaseModel):
     @classmethod
     def strip_reason(cls, value: Optional[str]) -> Optional[str]:
         return (value or "").strip() or None
+
+
+class MyAttendanceCheck(BaseModel):
+    """A member's own numbers against one attendance rule, pass or fail."""
+
+    mode: str = Field(..., description="count or percent")
+    met: bool
+    attended: Optional[int] = None
+    considered: Optional[int] = None
+    looked_back: Optional[int] = None
+    required: Optional[int] = None
+    waived: Optional[int] = None
+    actual_pct: Optional[float] = None
+    min_pct: Optional[float] = None
+    period_months: Optional[int] = None
+    meeting_types: Optional[List[str]] = None
+
+
+class MyPositionEligibility(BaseModel):
+    """Whether a member may typically vote on one named position."""
+
+    name: str
+    may_vote: bool
+
+
+class MyMeetingKindEligibility(BaseModel):
+    """A member's typical eligibility at one kind of meeting, under that
+    kind's Election Settings defaults."""
+
+    meeting_kind: str
+    eligible: bool
+    reason: Optional[str] = None
+    wait: MemberWaitOutcome
+    attendance: List[MyAttendanceCheck] = Field(default_factory=list)
+    requires_check_in: bool
+    positions: List[MyPositionEligibility] = Field(default_factory=list)
+    other_items_may_vote: bool
+
+
+class MyElectionEligibilityResponse(BaseModel):
+    """A member's own typical election eligibility, for their profile.
+
+    Deliberately without the secretary's override fields: the reason a
+    waiver was granted is the secretary's note, not the member's to read.
+    """
+
+    member_type_label: Optional[str] = None
+    type_since: Optional[date] = None
+    as_of: date
+    kinds: List[MyMeetingKindEligibility]
 
 
 class NonVoterRecord(BaseModel):

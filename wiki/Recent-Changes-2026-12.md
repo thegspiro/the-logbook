@@ -5,6 +5,47 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 14 – 15, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-14--15-2026).
+
+- **Medical screening.** A requirement can be marked **Required for duty**,
+  and a member who is overdue on one is not cleared for duty. **Start from a
+  standard** adds the NFPA 1582 components in one step. A department chooses
+  how much of their own screening record members see. See
+  [Medical Screening](Module-Medical-Screening).
+- **Scheduling.** Seats can require medical clearance (Scheduling Settings,
+  **General**), warning or blocking a member who is not cleared; a scheduling
+  manager can override with a reason that goes to the audit log only. The
+  automatic-generation skip notice now reaches schedulers by rank, and the
+  Shift Compliance percentage matches the hours shown. See
+  [Scheduling](Module-Scheduling).
+- **Administration header.** Officer pages inside Events, Inventory, Finance,
+  Training and Skills Testing now use the Administration header and trail, and
+  header buttons lay out on a phone like every other page header. See
+  [Administration Pages](Administration-Pages).
+- **Email history.** Every email The Logbook sends is now in Message History.
+  Test ballots are no longer counted as real sends. See
+  [Communications](Module-Communications).
+- **Events and meetings.** An annual "fifth Tuesday" series skips years
+  without one; a check-in window can close as the event ends; **End Event**
+  is refused before the event starts; the waitlist follows the order members
+  joined it. Approved minutes keep the quorum bar they were graded on. The
+  Event Attendance report now agrees with the events dashboard. See
+  [Events](Module-Events) and [Meeting Minutes](Module-Meeting-Minutes).
+- **Training.** Hours show on the quarter hour they are graded on, a
+  year-crossing requirement is prorated over its own months, certificate
+  expiry is checked against today, and historical import refuses negative
+  hours. See [Training](Module-Training) and
+  [Training Compliance Calculations](Training-Compliance-Calculations).
+- **Elections, finance, grants, store and apparatus.** Ranked-choice ties for
+  last place are broken by earlier rounds, and shares show to two decimals.
+  The budget summary counts committed money; the grant report counts past-due
+  open tasks as overdue; store tax rounds a half cent up, as the checkout
+  preview does; a fuel log never moves the odometer back. Inventory's
+  **Below par** figure matches the low-stock list.
+
 ## Recent changes: December 13 – 14, 2026
 
 The engineering audit is

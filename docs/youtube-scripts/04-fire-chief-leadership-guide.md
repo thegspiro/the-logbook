@@ -307,6 +307,13 @@ menu → Event Templates. A starter whose name your department already uses
 reads "In your templates" instead of Add, so record on a department without
 them.]**
 
+**[PRODUCTION NOTE — 2026-12-14 (#5237). Re-shoot the top of the page.
+Event Templates, Check-In Monitoring and Attendance Trends are officer pages
+and now open with the administration header: a trail starting "Administration
+› Events" above the Events sections row, then the small ADMINISTRATION label
+and the title, with no icon beside it. Footage from before shows the Events
+header with an icon. Narration unchanged.]**
+
 ### MONITORING ATTENDANCE (8:00 – 9:00)
 
 **[SCREEN: Navigate to an event's detail page (EventDetailPage): the summary
@@ -409,9 +416,17 @@ selector]**
 
 > "Use it to see which kinds of event draw people and how that moves month to
 > month. It doesn't break attendance down by member or by day of the week — for
-> an individual's record, open their profile. And one caution: the average
-> attendance rate counts RSVPs to events that haven't happened yet as no-shows,
-> so compare past periods, not a range that runs into next month."
+> an individual's record, open their profile. The average attendance rate only
+> counts events that have already happened: for each one, who checked in out
+> of who said they were going. The Event Attendance report on the Reports page
+> works it out the same way, so the two always agree."
+
+**[PRODUCTION NOTE — 2026-12-15. Narration changed, about 5 seconds longer.
+The old caution ("counts RSVPs to events that haven't happened yet as
+no-shows") has been wrong since 2026-10-11 (W21-6); the Reports page's Event
+Attendance report has used the same rule since 2026-12-15 (#5269). Top Events
+by Attendance still lists upcoming events at 0%. Re-shoot also for the
+administration header (#5237, see the Event Templates note).]**
 
 **[TRANSITION: Member management]**
 
@@ -1281,8 +1296,15 @@ requester in the same way.]**
 
 > "For your monthly officer meeting, I recommend three standing reports:
 > **Compliance Status** — who's current and who's not. **Event Attendance** —
-> participation trends across events. And on Scheduling Reports, **Coverage** —
-> where are the gaps and how are we addressing them."
+> who came out of who said they were going, event by event. And on Scheduling
+> Reports, **Coverage** — where are the gaps and how are we addressing them."
+
+**[PRODUCTION NOTE — 2026-12-15 (#5269). Narration changed ("participation
+trends across events" → "who came out of who said they were going, event by
+event"), about 1 second longer. The Event Attendance report now grades each
+ended event as checked in ÷ Going, leaves out cancelled and draft events,
+shows "-" for an event with no rate, and has a new Going column. If the
+report is on screen, re-record it.]**
 
 > "And if your members help staff other departments' units, Scheduling Reports,
 > **Member Hours** now shows it under **Outside apparatus staffed** — shifts,

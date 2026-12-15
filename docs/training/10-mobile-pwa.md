@@ -469,6 +469,20 @@ beneath. A fade and a round arrow at an edge show there is more. Select the
 arrow to move along. See _Administration hubs_ in
 [08 — Admin & Reports](./08-admin-reports.md).
 
+**Header buttons on an administration page** _(2026-12-14)_ are laid out as
+on every other page. When they do not fit beside the title, they move to
+their own row beneath it, and text buttons share that row equally instead of
+stacking at their own widths. A single icon button, such as **Scan a member
+ID** on Members Administration, stays beside the title. Officer pages inside
+Events, Training, Inventory and Finance (Event Templates, Storage Areas, the
+Finance dashboard and others) now use the same administration header, so
+they behave the same way.
+
+> **Screenshot needed** (`10-32-admin-header-buttons-phone.png`): an
+> administration page with two or more text buttons in its header (for
+> example **Storage Areas**) at 390px: the title, then the buttons on one row
+> beneath it, each the same width.
+
 ### The Checklist Builder on a Phone
 
 The equipment-check template builder fits a phone:

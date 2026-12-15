@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13m (Chapter 2, What the Store Emails)",
+  "title": "Rewrite What Your Store Emails Say",
+  "callout": "Delete a variable, delete that part of the email.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Don't like how your department store's emails are worded? Rewrite them.",
+      "caption": "Your words"
+    },
+    {
+      "id": "find",
+      "say": "They're in Communications, Email Templates, right beside your welcome email. Ten of them, all starting with Store.",
+      "caption": "Ten store templates"
+    },
+    {
+      "id": "ten",
+      "say": "There's one extra here. Cancellation gets its own wording, because your order is ready and your order was cancelled shouldn't read the same.",
+      "caption": "Cancellation has its own"
+    },
+    {
+      "id": "edit",
+      "say": "Open one, and say it your way.",
+      "caption": "Say it your way"
+    },
+    {
+      "id": "vars",
+      "say": "The parts you can't type are variables the store fills in. This one carries the vendor and the delivery date.",
+      "caption": "Variables fill themselves"
+    },
+    {
+      "id": "careful",
+      "say": "Delete a variable, and that part of the email goes with it. Reset to default puts the original back.",
+      "caption": "Careful with variables"
+    },
+    {
+      "id": "save",
+      "say": "Save, and the next one goes out in your words.",
+      "caption": "Save"
+    }
+  ]
+}

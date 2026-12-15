@@ -229,6 +229,14 @@ Optional one-line add after "the number behind it": _"For hours you also get
 their monthly average against the pace you need, so you can see who's falling
 behind before the year runs out."_]**
 
+**[PRODUCTION NOTE — 2026-12-15. Footage check, no narration change required.
+Since #5241 an hours total in a member's detail prints at the quarter hour it
+is graded on ("83.25 of 72 hours total", not "83.3"), and a met cell draws a
+full bar. Since #5270 a certificate's expiry is read against today even when
+the current month is excluded, so a card that lapsed earlier this month reads
+**Lapsed**, not green. A take with an hours total to one decimal, or a
+just-lapsed certificate still green, is dated.]**
+
 **[PRODUCTION NOTE — 2026-11-05. Two new beats, about 35 seconds; re-time
 Chapter 2. The member-class switch (2026-10-27) and the class-split printout
 need a department with more than one member class. Leave beside the hours is
@@ -592,6 +600,12 @@ step.]**
 > Data, brings in years of records from a CSV. Match members by membership
 > number, check the preview, confirm. Every row needs a completion date. A row
 > without one is listed under Errors and isn't imported."
+
+**[EDITOR — 2026-12-15. Since #5268 no row listed under Errors is imported
+(before, "abc" in the hours column was imported as a 0-hour record), and a
+negative hours value is now an error too. Optional add to the last line, about
+5 seconds: _"The same goes for a row whose hours aren't a number, or are
+below zero — anything listed under Errors stays out."_]**
 
 **[EDITOR — 2026-11-17. Re-record the first line: the tab reads **Import
 History** since 2026-11-08 (it was "Import Past Training"). Records it imports

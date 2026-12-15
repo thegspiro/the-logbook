@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-import { SCALE } from './lib/recorder';
+import { DEV_SERVER, SCALE } from './lib/recorder';
 
 /**
  * Captures for the video shorts and the longer guides. Not part of the E2E
@@ -16,7 +16,7 @@ export default defineConfig({
   reporter: 'list',
   outputDir: './build/test-results',
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
+    baseURL: DEV_SERVER,
     trace: 'off',
     // A wrong locator otherwise waits out the whole capture (ten minutes)
     // before it fails; nothing on these mocked screens takes this long.
@@ -31,7 +31,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     cwd: '../frontend',
-    url: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
+    url: DEV_SERVER,
     reuseExistingServer: true,
     timeout: 120_000,
   },

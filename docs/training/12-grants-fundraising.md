@@ -428,7 +428,9 @@ these as tasks on the **Compliance & Follow-Up** tab.
 
 You set a task's status yourself from the list on each task. **Mark Complete**
 records the completion date (the department's date) and adds an entry to the
-**Activity Log**. A task does not become **Overdue** by itself.
+**Activity Log**. A task's status does not become **Overdue** by itself,
+although the [Grant Report](#grant-report) counts an open task past its due
+date as overdue.
 _(2026-12-01)_ The button greys out while the completion saves, so a double
 click no longer records it twice.
 
@@ -1309,10 +1311,12 @@ The **Grants** tab shows:
 - **Total Applications**, **Total Requested** and **Total Awarded**
 - **Awarded / Denied** and **Success Rate**
 - **Total Spent**
-- **Compliance Summary** — tasks by status. **Overdue** here counts only
-  tasks whose status you set to Overdue; an open task past its due date is
-  counted as pending, although the dashboard lists it as past due
-  and the reminders treat it as late
+- **Compliance Summary** — tasks by status. **Overdue** counts the tasks you
+  marked Overdue and every open task (Pending or In Progress) whose due date
+  has passed; **Pending** counts the open tasks not yet past due. A task due
+  today is not yet overdue. _(2026-12-14)_ Before, an open task past its due
+  date was counted as pending, so a financial report a month late left
+  Overdue at 0
 - **Spending by Category** — spending against budget lines. An expenditure
   with no budget line is in **Total Spent** but in no category, so the
   categories can add up to less

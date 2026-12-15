@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13d (Chapter 8, The Summary)",
+  "title": "Close a Window, Get Your Vendor Order",
+  "callout": "Two tables: buy this, stitch that.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The store's order window ends tonight. Fourteen orders are in, and the vendor wants one order from you, not fourteen.",
+      "caption": "One order, not fourteen"
+    },
+    {
+      "id": "close",
+      "say": "Close ordering. Leave the email box ticked, and everyone who ordered is told what happens next.",
+      "caption": "Close ordering"
+    },
+    {
+      "id": "tally",
+      "say": "Then open the tally.",
+      "caption": "Open the tally"
+    },
+    {
+      "id": "sizes",
+      "say": "Here's the number you came for. Three medium, six large, seven extra large, two double, one triple. Nineteen shirts, and no spreadsheet.",
+      "caption": "Your vendor order"
+    },
+    {
+      "id": "lines",
+      "say": "Underneath, the same shirts broken out by name. That's what the vendor embroiders.",
+      "caption": "Names to stitch"
+    },
+    {
+      "id": "outro",
+      "say": "Two tables, because they answer two questions. What to buy, and what to stitch.",
+      "caption": "Buy this, stitch that"
+    }
+  ]
+}

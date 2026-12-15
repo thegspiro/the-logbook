@@ -52,14 +52,13 @@ What it leaves open:
 - **Under "Determination only" a member cannot book or mark their own
   physicals**, because they are not shown the requirements those actions
   address. The medical officer does it for them.
-- **Nothing reads the clearance outside medical screening yet.** The
-  scheduling seat check, the officer override and the leader badges follow
-  in the next change; the email to the medical officer when a scheduled
-  member's clearance lapses before their shift follows after that.
+- **The email to the medical officer when a scheduled member's clearance
+  lapses before their shift has not shipped.** The scheduling seat check, the
+  officer override and the badges shipped in #5246 (see the next entry).
 
 ## Scheduling — Seats That Need Medical Clearance (Owner Decisions, 2026-12-14)
 
-The second of the three changes. Scheduling settings → Eligibility →
+The second of the three changes. Scheduling settings → General →
 Medical clearance marks the seat types a member must be cleared for duty to
 take, and sets enforcement to off (the default), warn or block. The owner
 chose:
@@ -223,6 +222,10 @@ send records, which is the owner's to decide:
   send to record the recipient's member id beside the fingerprint — a new
   column on `message_history`, filled by every sender that knows who it is
   mailing. **Owner decision pending.**
+- ✅ **Fixed 2026-12-15 (#5259).** The two items below no longer hold: a test
+  ballot is recorded with the requesting officer as sender and left out of the
+  Recipients tab, and the finance approval request writes a history row like
+  every other send. As recorded:
 - **Election test ballots count as real sends.** A test ballot email is
   logged under the live template type with a `[TEST]` subject and no sender,
   which is also how a department announcement titled `[TEST] …` is logged.
@@ -11315,6 +11318,12 @@ Findings, code references and failure scenarios are in
 
 ### AP2-13 — The odometer and engine hours can move backwards
 
+**Partly settled 2026-12-15 (#5264).** A fuel log now only ever raises the
+vehicle's reading: a lower one is kept on the log and leaves the odometer
+alone. A status change and an apparatus edit still set the reading as
+entered, on purpose, so a replaced or mis-entered odometer can be corrected
+there. What follows is the entry as recorded.
+
 A fuel log, a status change and an apparatus edit each overwrite the vehicle's
 `current_mileage` / `current_hours` with whatever was entered, and stamp the
 `*_updated_at` time with now even when the fill was backdated. Entering last
@@ -12225,6 +12234,10 @@ accepts it.
 Details in `docs/app-review/reports-analytics.md` → Pass 6.
 
 ### RPT2-30 — The Event Attendance report and the events dashboard disagree
+
+**✅ Fixed 2026-12-15 (#5269).** The report now follows W21-6 as the dashboard
+does: checked-in ÷ Going over ended events that were not cancelled or drafts,
+with a **Going** column and `-` for an event with no rate. As recorded:
 
 The report counts cancelled, draft and future events, divides check-ins by
 every RSVP (Not going, Maybe and Waitlisted included), and averages in a 0 for
@@ -13607,7 +13620,7 @@ through `|| 15`: a stored 0 showed as 15 and a typed 0 saved as 15.
 
 ### EV2-73 (LOW) — End Event worked on an event that had not started
 
-**Fixed 2026-12-15, #5261.** `POST /events/{id}/end` did not check the start.
+**Fixed 2026-12-15, #5261.** `POST /events/{id}/end-event` did not check the start.
 Before it, the call stored an end ahead of the start, credited every early
 check-in zero minutes and locked attendance. It is refused now; the page
 already offered the button only while the event runs.
@@ -14454,6 +14467,54 @@ the record would have been a way to read a crew by checking in.
 **What a fix looks like:** the panel shows the member their own attendance
 on the shift and says the crew is not shown, instead of failing. That is a
 frontend change, planned for a later tranche of this review.
+
+### SCH2-79 (LOW/MED) — An assigner without `scheduling.manage` can read the attendance and calls of any shift
+
+Found by the automated security review of #5257. Since #5257 a holder of
+`scheduling.assign` can open every shift, because they may staff every
+shift, and the outreach manager's sheet grant opens every signup sheet. The
+attendance and call records on those shifts open with the shift. Staffing a
+shift needs its crew; it does not need who checked in when, or what calls
+the shift ran. Every seeded position that holds `scheduling.assign` also
+holds `scheduling.manage`, so this reaches only a custom position with
+`assign` alone, and the outreach manager on signup sheets, which have
+attendance and no calls.
+
+**The decision:** whether attendance and calls stay open to whoever may
+staff the shift (today's behaviour), or are held to the crew, the shift
+officer and `scheduling.manage`.
+
+### SCH2-81 (MEDIUM) — Naming a shift officer seats them without the checks every other seat gets
+
+Open. Editing a shift to name its shift officer puts that member in the
+officer seat on the roster. The edit checks that the member is active and,
+under block, medically cleared. It does not check what an assignment from
+the roster checks: that the member is not on an overlapping shift, not on
+leave or approved time off, and holds what the officer seat requires. The
+member who held the officer seat is moved to a firefighter seat, also
+without those checks and whether or not the shift has a free firefighter
+seat. The roster records the new officer as having assigned themselves, not
+the officer who made the edit.
+
+**What a fix looks like:** the officer change runs the same validation as
+an assignment and refuses with the same message, and the row records who
+made the edit. Planned for a later tranche, once the validation it calls has
+been read in this pass.
+
+Fixed in #5275 and not repeated here: the notice that tells schedulers which
+seats the scheduled generation run left empty went only to members who hold
+`scheduling.manage` through a position, and missed those who hold it through
+their rank (SCH2-80).
+
+### Outside the shifts module — two inventory notices choose recipients by position only
+
+Seen while fixing SCH2-80 and not changed, because it is outside this
+review. In `backend/app/services/scheduled_tasks.py`, the inventory notice
+audiences and the shared "members holding any of these permissions" helper
+read a member's positions and not their rank's default grants. A member who
+holds `inventory.manage` or a related permission only through rank is
+authorized to act on those notices and does not receive them. The fix is
+the one #5275 made: resolve through `user_has_permission`.
 
 ## Scheduling — Decisions From App Review B19 Pass 9 (2026-12-11)
 

@@ -216,10 +216,16 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   add/edit need `apparatus.maintenance`, `.edit` or `.manage`; equipment
   add/edit needs `.edit` or `.manage`; every delete (maintenance, equipment,
   photo, document) needs `.manage`, matching the backend.
-- **Open decision** _(AP2-13)_: a fuel log, status change or edit
-  can set `current_mileage` / `current_hours` lower than before. Custom
-  fields (AP2-15) were retired on 2026-12-12. See `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Three Decisions From
-  App Review B2 Pass 6".
+- **Fuel logs move the readings forward only** _(2026-12-14, #5264; AP2-13)_:
+  `create_fuel_log` takes `mileage_at_fill` / `hours_at_fill` as the
+  apparatus's current reading only when it has none or the fill's reading is
+  higher, compared inside the `UPDATE` against the row as it stands. The fill
+  keeps its own reading. A late receipt at 48,000 no longer rolls a truck at
+  50,000 back. The apparatus edit and a status change that states a reading
+  still set the figure as entered, which is how a wrong reading is corrected.
+- Custom fields (AP2-15) were retired on 2026-12-12. See
+  `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Three Decisions From App Review
+  B2 Pass 6".
 
 ---
 

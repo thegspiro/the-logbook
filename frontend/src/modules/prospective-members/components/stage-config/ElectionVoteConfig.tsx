@@ -52,6 +52,7 @@ const ElectionVoteConfig: React.FC<ElectionVoteConfigProps> = ({ config, setConf
           <option value="most_votes">Most Votes</option>
           <option value="majority">Majority (&gt;50%)</option>
           <option value="supermajority">Supermajority</option>
+          <option value="two_thirds">Two-thirds (exactly 2/3)</option>
         </select>
       </div>
       {electionConfig.victory_condition === VictoryCondition.SUPERMAJORITY && (

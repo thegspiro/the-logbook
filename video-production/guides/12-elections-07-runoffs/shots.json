@@ -1,0 +1,109 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTER 12",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapter 12",
+  "title": "Runoffs",
+  "callout": "No winner at close? With runoffs on, the next round is already drafted, waiting for you to open it.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Runoff settings",
+      "say": "It's seven forty five on meeting night. The officer election is closed, and needed no runoff. The trustee election, held at the same meeting, is still open. It will need one."
+    },
+    {
+      "id": "form",
+      "say": "Runoffs are set for each election as it's created. On All Elections, press Create Election. Below the winner rule is Enable Automatic Runoffs, which starts off."
+    },
+    {
+      "id": "enable",
+      "say": "Tick it, and if no candidate meets the winning rule when voting closes, a runoff election is drafted for you. Two more fields appear."
+    },
+    {
+      "id": "runoff-type",
+      "say": "Runoff Type decides who moves on. Top Two keeps the two highest finishers. Eliminate Lowest drops only the last place candidate, and everyone else goes again."
+    },
+    {
+      "id": "rounds",
+      "say": "Maximum Runoff Rounds is three unless you change it, and can be up to ten. Once an election has had that many runoffs, no more are drafted."
+    },
+    {
+      "id": "ties",
+      "say": "The tie setting matters too. Declaring all tied candidates winners elects them, so no runoff follows. The other three choices leave the seat without a winner, and with runoffs on, each one gets a runoff. Without them, Hold a runoff round drafts nothing."
+    },
+    {
+      "id": "trustee",
+      "section": "When a runoff is drafted",
+      "say": "The trustee election was created with runoffs on, Top Two, and three rounds. Only the form shows those settings: the election's page doesn't list them. Three members ran, and five of nine have voted."
+    },
+    {
+      "id": "close",
+      "say": "Close Election asks first, as before. With runoffs on, every close checks for a runoff, whether you close early, or the election closes itself at the scheduled end."
+    },
+    {
+      "id": "no-majority",
+      "say": "Sam Whitaker and Drew Vance have two votes each, and Morgan Tate has one. A majority is three of five, so nobody is marked Winner. The leaders are level, but no tie is flagged: only candidates who meet the rule can tie."
+    },
+    {
+      "id": "which",
+      "say": "At close, each candidate race with no winner gets a runoff. That covers no majority, a tie under any rule but co-winners, and a failed quorum, which clears every winner. Questions are never run off, and a race needs more candidates than seats."
+    },
+    {
+      "id": "chain",
+      "say": "Back on the Overview, the Multi-Stage Election Chain shows the original, closed, and Runoff 1, a draft. Nothing is emailed. The runoff waits for you."
+    },
+    {
+      "id": "runoff-page",
+      "section": "The runoff election",
+      "say": "The runoff is an election of its own, titled after the original with Runoff Round 1 added, and View original election links back. Its description says why it runs: nobody received the required votes."
+    },
+    {
+      "id": "carried",
+      "say": "Top Two carried Sam and Drew, with their statements, and Morgan is out. The runoff copies the original's rules: the winner rule and quorum, the voter rules and overrides, and the meeting. Write-ins are off, and its anonymity secret is new."
+    },
+    {
+      "id": "dates",
+      "section": "Opening the runoff",
+      "say": "A drafted runoff is set to open an hour after the close, and to run for a day. For a floor vote, Edit Dates sets the window. Start Now, then fifteen minutes."
+    },
+    {
+      "id": "saved",
+      "say": "Save Window, and voting runs from seven forty five to eight. Opening would move a later start to now in any case."
+    },
+    {
+      "id": "open",
+      "say": "Open Election works as it does for any election. It freezes a voter roll for the runoff, locks its ballot, and sends no email."
+    },
+    {
+      "id": "send",
+      "say": "Send Ballot Emails sends each voter a link for the runoff. First round links don't work here. Nine ballots go out, and the same two members are skipped."
+    },
+    {
+      "id": "result",
+      "section": "The runoff's result",
+      "say": "By seven fifty eight, six members have voted, and the room is done. Close Election again. Drew Vance has four votes of six and is marked Winner."
+    },
+    {
+      "id": "chain-final",
+      "say": "That close ran the same check. With a winner, nothing more is drafted, and the chain shows both rounds closed, with their votes."
+    },
+    {
+      "id": "inconclusive",
+      "section": "If the runoff is inconclusive",
+      "say": "Had the runoff ended without a winner, its close would draft Runoff Round 2 between the same two, and so on, up to the maximum. After the last round, nothing more is drafted, and the seat is left to your bylaws."
+    },
+    {
+      "id": "outro",
+      "say": "The trustee seat is filled after one runoff. Next in this guide: auditing the election."
+    }
+  ]
+}

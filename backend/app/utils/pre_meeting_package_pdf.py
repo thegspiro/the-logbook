@@ -66,6 +66,7 @@ _VICTORY_LABELS = {
     "most_votes": "Most votes",
     "majority": "Majority (>50% of votes cast)",
     "supermajority": "Supermajority",
+    "two_thirds": "Two-thirds of votes cast",
     "threshold": "Vote-count threshold",
 }
 
@@ -313,7 +314,10 @@ def _layout(
     # A missing condition is never a key, so "" falls through to the "—" default
     # exactly as a None lookup would.
     victory = _VICTORY_LABELS.get(victory_condition or "", victory_condition or "—")
-    if election.get("victory_percentage"):
+    if election.get("victory_percentage") and victory_condition in (
+        "supermajority",
+        "threshold",
+    ):
         victory += f" ({election['victory_percentage']}%)"
     if election.get("victory_threshold"):
         victory += f" ({election['victory_threshold']} votes)"
@@ -428,7 +432,13 @@ def _layout(
                 item_victory = _VICTORY_LABELS.get(
                     item["victory_condition"], item["victory_condition"]
                 )
-                if item.get("victory_percentage"):
+                # Only the percentage conditions are graded on the figure; a
+                # stale one left on a two-thirds or majority item is not its
+                # bar and must not print as though it were.
+                if item.get("victory_percentage") and item["victory_condition"] in (
+                    "supermajority",
+                    "threshold",
+                ):
                     item_victory += f" ({item['victory_percentage']}%)"
                 detail_bits.append(f"Passes by: {esc(item_victory)}")
             lines.append(Paragraph(" &middot; ".join(detail_bits), styles["note"]))

@@ -240,6 +240,16 @@ example "62/72 hrs total".
   **Excused** with no figure and no progress bar _(2026-12-01)_.
 - The Compliance Matrix prints the same average for the same member. Both
   screens get it from the server, so they cannot disagree.
+- **The total is the quarter-hour figure it is graded on** _(2026-12-14)_.
+  Hours are graded on the total rounded to the nearest quarter hour (see
+  [Hours are graded on the figure you see](#leave-of-absence-adjustments)),
+  and the card now prints that figure: "7.75/8 hrs total", not "7.9/8".
+  Before, the card printed the raw total, so a member at 7.9 hours (graded
+  met, because it rounds to 8) and one at 7.85 (graded short, because it
+  rounds to 7.75) both read "7.9/8". A target reduced by leave can sit off the
+  quarter, such as 1.83 hours; a total that meets it is shown as 1.83 rather
+  than rounded down beneath it. The average is not recorded time and keeps
+  one decimal.
 
 ![An hours requirement card on My Training: Annual Minimum Training Hours leading with the monthly average against the monthly pace needed, the total in hours on the line beneath, and its progress bar](./images/02-148-requirement-card-hours-average.png)
 
@@ -280,6 +290,11 @@ Amber means due within 90 days. Red means overdue or expired.
 | **Expires _date_ · N days** (skills test) | A passing official skills test whose skill has a validity period. An officer sets it in the skill sheet's **Valid for (months)** field.                        |
 | **Opens _date_ · N days**                 | A requirement you have already met whose next completion window is about to open (see [When a Yearly Class Isn't Counted](#when-a-yearly-class-isnt-counted)). |
 | **_N_ hrs to go**, with no date           | An hours requirement counted over a rolling window. It has no deadline: it is met or short on any given day. It is listed last, with its window beneath.       |
+
+The hours on these rows are the requirement card's own figures, at
+quarter-hour precision _(2026-12-14)_. Before, a row printed the raw sum, such
+as "19.6/72", beside a card reading 19.5, and worked out the hours to go from
+that sum.
 
 ![The My Training upcoming list with a skills test row reading Skills test expires, its date and the days remaining](./images/02-89-my-training-upcoming-skills-test.png)
 
@@ -368,6 +383,26 @@ divided by the months in its window: 72 hours over 12 months is 6 a month. A
 The months use the same records as the total on the card, so they add up to
 it. If a month looks short, it is short: the class is missing, not yet
 approved, or counted somewhere else.
+
+- **The panel's total is the card's** _(2026-12-14)_, at the same
+  quarter-hour precision. Before, the panel added the months again and could
+  read 4.8 beside the card's 4.75.
+- **Hours after the grading date are not counted** _(2026-12-14)_. When your
+  department leaves the current month out (see
+  [Evaluation Period](#evaluation-period-current-vs-prior-month)), an annual,
+  quarterly or every-two-years requirement is graded as of the end of last
+  month, and hours logged this month wait until the month closes. Before, they
+  counted toward the card's total anyway, so the months did not add up to it.
+- **No pace, no pace line** _(2026-12-14)_. A requirement with no monthly
+  pace no longer reads "0 hrs/month needed"; the bars are scaled to the
+  busiest month instead.
+- **A cross-year requirement's gap months are not in the average**
+  _(2026-12-14)_. A requirement counted November to January keeps taking late
+  training after January (see
+  [When a Yearly Class Isn't Counted](#when-a-yearly-class-isnt-counted)), so
+  its panel lists those later months too. Hours in them still count, but the
+  months themselves do not lower your average. Before, a member who kept pace
+  through January read 2.67 of 4 on February 1 while owing nothing.
 
 **Months on leave keep their hours** _(2026-11-02)_. A month that leave or a
 training waiver excused has a label above its hours:
@@ -2251,6 +2286,15 @@ From November 1 the new window is open, and the requirement reads unmet until
 the member takes the class again. Before then, the member's upcoming list shows
 the requirement as **Opens Nov 1**, so they know when to do it.
 
+**Leave and pace are worked out over the months you named** _(2026-12-14)_.
+The window stays open after January only so that a late class still counts.
+What a member owes is still spread over November to January: leave and
+waivers reduce the target over those three months, and the monthly pace is
+the target divided by three. Before, the stretched window was used from
+February 1, so with nothing else changed a member on leave all December owed
+8 of 12 hours on January 31 and 11 of 12 the next day, and their pace fell
+from 4.0 to 1.0.
+
 **2. Is the record linked to the requirement's course?** A **Courses**
 requirement credits only records linked to the library course it names. It does
 not match by name, on purpose: a "CPR Refresher" must not credit a "CPR"
@@ -2796,6 +2840,12 @@ type is **Training**. **Edit** on the event page changes it later.
   approved minutes (0 gives that member no credit) before selecting **Approve
   and record**.
 
+  _(2026-12-14)_ The approval page opens under the Administration header (trail
+  **⌂ › Administration**, the ADMINISTRATION label). Its title is the event's
+  name, and the line beneath it reads **Approve training credit · Open the
+  event**, linking back to the event. **Course Cohorts** and **Manual Shift
+  Report Entry** use the same header.
+
   While that approval is waiting, the session does not count as held for the
   attendance requirement _(2026-11-21)_. Before, every attendee was charged
   with the session from the moment it was finalized and credited only once
@@ -3013,6 +3063,14 @@ _"1 of 1 shifts"_, or for a certification **On file** _"(Expires Mar 14,
   colour and the progress bar still follow the total. My Training shows the
   same average (see
   [How a requirement card reads](#how-a-requirement-card-reads-2026-11-21)).
+  _(2026-12-14)_ The total is printed at the quarter hour it is graded on
+  (_"83.25 of 72 hours total"_, not _"83.3"_), and a met cell's bar is full.
+  Before, a member graded met at 7.9 hours of 8 read _"7.9 of 8"_ with a 99%
+  bar, the same figure as a member graded short at 7.85.
+- **A certificate's expiry is read against today** _(2026-12-14)_, even when
+  your department leaves the current month out of compliance. A card that
+  lapsed earlier this month reads **Lapsed** now, rather than staying green
+  until the month ends.
 - A requirement the member meets stays green even when the date shown under
   it has passed _(2026-11-21)_. On an hours or courses requirement that date
   is the expiry of the latest record counted, and it does not lapse the
@@ -3150,7 +3208,9 @@ the same rules, so their figures agree:
   months can no longer leave one month's rows under another month's heading,
   and **Export CSV** names its file after the period the rows were loaded for
   (`training-status_<start>_to_<end>.csv`); it is greyed out while nothing is
-  loaded.
+  loaded. _(2026-12-14)_ The CSV writes each member's hours as the table
+  shows them, at the quarter hour, rather than a raw sum such as
+  7.333333333333333.
 
   ![Monthly Status after a failed load, with the month picker, disabled Export CSV button, and Try again beside the error.](./images/02-195-monthly-status-load-failed.png)
 
@@ -3656,7 +3716,14 @@ requirement (**Training Admin → Curriculum → Requirements**), use the
 > **Hint:** This setting only affects requirement windows, leave adjustments
 > and overdue checks. Certifications that are **expiring soon** are always
 > flagged using your department's actual date, whatever the Evaluation Period
-> says.
+> says. _(2026-12-14)_ So is a certificate's **expiry**: a card that lapsed on
+> the 3rd reads **Expired** from the 4th, even while compliance stops at the
+> end of last month. Before, it read completed until the month ended.
+
+With the current month left out, training logged this month does not count
+toward an annual, quarterly or every-two-years total until the month closes
+_(2026-12-14)_. Before, it was added to the total anyway, although the
+requirement was graded as of the end of last month.
 
 Since 2026-11-21 two more places follow the setting. The member training
 report's requirement progress used to always count the current month; it now
@@ -4113,6 +4180,37 @@ saying the officers did not decide.
 - **In the annual review** the waiver summary counts them as **expired**, on
   their own, not as denials.
 
+_(2026-12-15)_ **The people who decide are warned first.** Two days before a
+request's last open day, and again on that day, everyone the request was sent
+to gets a friendly list of the requests of theirs that close then: one email
+and one notice in the app each time, however many requests are on it, naming
+each member, session and the day it closes. The list goes out from 8:00 in
+your department's timezone and links to **Waiver Requests**. Left off it:
+
+- a request waiting on the member to confirm a moved date, since nobody can
+  decide it until they answer;
+- a request made inside those two days, whose deciders were only just sent
+  it.
+
+Each request is listed at most once two days ahead and once on the day, or
+again for its new day if its session moves. A session that runs over several
+days can close at an hour other than midnight; the list then gives that
+time. One that closes by 9:00 in the morning, before that day's list could
+reach anyone, is listed a day earlier each time.
+
+_(2026-12-15)_ **On the last day, the Chief hears about it too.** With the
+second list, the Chief gets one of the requests still undecided that close
+that day, so somebody who can decide any request knows. The Chief is left
+off for a request already sent to them, and for their own.
+
+_(2026-12-15)_ **The member is reminded when the request waits on them.** If
+an officer asked you a question, or your session moved and you have not yet
+confirmed you still need to be excused, you get the same friendly reminder
+two days before the request closes and again on that day, in the app and by
+email, from 8:00. It lists each request waiting on you and links to where you
+answer it. Answer, confirm or withdraw before the time it gives: a request
+still waiting then closes, and the session counts as missed.
+
 ### Finding the requests you decide _(2026-11-14)_
 
 **Who sees it:** anyone who decides session waiver requests: a holder of a
@@ -4460,6 +4558,21 @@ Overview**. It shows:
   **Manual** for waivers created on their own;
 - links to the full Waivers page.
 
+### The Waiver Report _(2026-12-15)_
+
+**Who can do this:** training officers (`training.manage`).
+
+**Training Admin → Records → Waiver Report** lists every waiver request in the
+department, latest session first: the member, the session and its date, the
+status, when it was asked, and who decided it and when. Filter it by session
+dates and status, and **Export CSV** downloads the same rows, with times on the
+department's clock.
+
+The member's reason and category are not in the report or the file, because
+either can be medical. Open the request from **Waiver Requests** to read them.
+Each page of the report you view, and each export, is recorded in the audit
+log.
+
 ### Copying Waiver Request Decisions to Positions _(2026-11-13)_
 
 **Who can do this:** training officers (`training.manage`).
@@ -4540,10 +4653,11 @@ although the Compliance Matrix already left them out.
 The expiring-certificate figure is shown for information and does not set the
 colour. An expired certificate lowers the standing when a requirement grades
 it, because that requirement then reads **Expired**. A certificate that a
-renewal has replaced, or that no requirement grades, does not. When the
-department leaves the current month out of compliance, a certificate that
-lapsed this month still counts as met until the month ends, while the
-figure already shows it as expired.
+renewal has replaced, or that no requirement grades, does not. A
+certificate's expiry is checked against today's date even when the
+department leaves the current month out of compliance _(2026-12-14)_, so one
+that lapsed this month lowers the standing straight away. Before, it counted
+as met until the month ended while the figure already showed it as expired.
 
 The card also shows:
 
@@ -5695,6 +5809,21 @@ that use it fail with a message such as _"Row 12: Invalid training_type
 training type or status — which would apply to every row — stops the whole
 import before anything is saved.
 
+**A row listed under Errors is not imported** _(2026-12-14)_. Confirming
+imports only the rows the preview showed as ready. Before, a row with an
+error could still be imported: _"abc"_ in the hours column became a record of
+0 hours. Hours and credit hours must be a number of 0 or more; a negative
+value, or _"nan"_ or _"inf"_, is an error on that row (_"Hours cannot be
+negative: -2"_ or _"Invalid number: nan"_). Before, a negative value was
+imported as it stood and subtracted from the member's totals. A course set to
+**create new** is created with the first record imported under it, so a
+course whose every row is refused is not left in your library.
+
+> **Screenshot needed** (`02-215-historical-import-hours-errors.png`): the
+> historical-import wizard's **Preview** step with the **Errors** filter on,
+> listing a row with _"Hours cannot be negative: -2"_ and a row with
+> _"Invalid number: abc"_, beside the count of rows ready to import.
+
 **Members see your library's course names.** A row matched to a library course
 keeps the file's own spelling on the record, but the member's **My Training**
 pages and their own training records show the library course's name instead,
@@ -6120,6 +6249,14 @@ Before, the error replaced the whole section, picker included.
 
 A requirement nobody is held to — usually one used only inside a training
 program — reads **Not applicable** in the breakdown, not "0/0 — 0%".
+
+**A past year is graded as it stood on December 31** _(2026-12-14)_. Before,
+picking last year graded members against this year's window while adding up
+last year's hours, so a calendar-year requirement read unmet for every member.
+A year, or a month in the monthly report, that has ended is graded with its
+last month counted, even when your department leaves the current month out: a
+closed December is not a month in progress. The instructor summary still shows
+today's instructor qualifications, because no history of them is kept.
 
 ![Annual compliance report with department-wide summary statistics](./images/02-74-annual-compliance-report.png)
 

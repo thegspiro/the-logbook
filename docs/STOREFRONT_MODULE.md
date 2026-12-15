@@ -258,6 +258,13 @@ offers **Refund** and nothing the server would refuse.
   and shown as owed back to the member, with a one-step refund of exactly
   that excess.
 - **A refund that leaves the order paid in full keeps it Paid.**
+- **A half cent rounds up** _(2026-12-14, #5265)_. `_money` quantizes with
+  `ROUND_HALF_UP`; Decimal's default, half to even, charged $0.10 tax on a
+  cart the preview (`computeCartTotals`) showed at $0.11 (7% of $1.50). The
+  preview now works in whole cents and an integer rate, so a float product
+  such as 6.00 × 0.0875 no longer lands under 0.525. Prices and line totals
+  are whole cents already, so in practice only tax moves. See
+  `docs/CALCULATIONS.md` → Store order totals.
 
 `pending_verification` exists because a member can _report_ having sent
 payment. That is a claim, not a receipt — it moves the order into a queue for

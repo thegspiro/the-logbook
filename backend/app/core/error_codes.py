@@ -697,14 +697,15 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
         title="The member does not meet this seat's requirement",
         description=(
             "The department requires something of every member in this seat "
-            "(Scheduling → Settings → Eligibility), and this member does not "
+            "(Scheduling → Settings → General), and this member does not "
             "currently meet it on the shift's date."
         ),
         resolution=(
             "Seat a member who meets it.",
             "For a one-off, a member holding scheduling.manage can assign the "
-            "member anyway with the officer override and a reason; the "
-            "override is recorded on the assignment and in the audit log.",
+            "member anyway with the officer override and a reason. The "
+            "override is recorded in the audit log only, never on the "
+            "assignment, so the reason stays off the roster.",
         ),
     ),
 }

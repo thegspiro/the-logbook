@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8X",
+  "title": "An Applicant Can't Read Their Own File",
+  "callout": "Theirs means: the conversion link, an email they own, or name and date of birth together",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "An applicant's file isn't their copy of the application. It holds interview notes, references, and what members said in confidence before the vote.",
+      "caption": "Written in confidence"
+    },
+    {
+      "id": "board",
+      "say": "Now that applicant is elected, and a year later they're the membership coordinator. This is their board. Their own application isn't on it.",
+      "caption": "Their own isn't on the board"
+    },
+    {
+      "id": "other",
+      "say": "Anyone else's file opens as usual.",
+      "caption": "Everyone else's opens"
+    },
+    {
+      "id": "own",
+      "say": "Their own, even from a saved link, reads Prospect not found. Not forbidden, which would confirm there's something in there about them.",
+      "caption": "Not found, not forbidden"
+    },
+    {
+      "id": "everywhere",
+      "say": "It's left out of the counts at the top, the badge printer and the reports as well.",
+      "caption": "Out of the counts too"
+    },
+    {
+      "id": "match",
+      "say": "A record counts as theirs by the conversion link, by an email address they own, or by name and date of birth together. Never by name alone. If an applicant drops off your board and isn't you, check whether they share your email, or your name and birth date. Another coordinator still sees them.",
+      "caption": "Never name alone"
+    }
+  ]
+}

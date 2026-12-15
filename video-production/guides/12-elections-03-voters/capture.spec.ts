@@ -1442,7 +1442,7 @@ test('capture 12-elections-03-voters', async ({ page }) => {
       await tap(page, main.getByRole('button', { name: 'Send Ballot Emails', exact: true }));
       await modal.waitFor();
       await expect(modal).toContainText('This will send ballot emails to all active members in the organization.');
-      await expect(modal.locator('#ballot-email-subject')).toHaveAttribute('placeholder', `Vote Now: ${TITLE}`);
+      await expect(modal.locator('#ballot-email-subject')).toHaveAttribute('placeholder', `Ballot Available: ${TITLE}`);
       const message = modal.locator('#ballot-email-message');
       await tap(page, message);
       await message.pressSequentially(MESSAGE, { delay: 20 });

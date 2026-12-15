@@ -1,0 +1,125 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTER 16",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapter 16",
+  "title": "Automation, Ties, Write-Ins and Certification",
+  "callout": "Let it open, remind and close on time. Merge the write-ins, then certify, sign and file.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Closing on schedule",
+      "say": "It's the morning after the annual meeting. The officer election is closed, and the social committee chair election is still open. Nobody pressed Close Election last night."
+    },
+    {
+      "id": "auto-closed",
+      "say": "The officer election was set to end at nine. Its Overview says it closed at seven minutes past nine, automatically, at the scheduled end."
+    },
+    {
+      "id": "sweep",
+      "say": "A background task runs every fifteen minutes, and closes any open election past its end time. There's no switch for this: closing is what counts the result and destroys the anonymity secret. The audit log records it as an automatic close."
+    },
+    {
+      "id": "features",
+      "section": "Opening and reminding on their own",
+      "say": "Election Settings, Features, has a department switch for each of the other two timers: Scheduled opening, and Non-voter reminders. Both start on. Turn reminders off, and the ones sent by hand stop too."
+    },
+    {
+      "id": "form",
+      "say": "Each election then opts in on the Create Election form. Tick Open Automatically at Start Time, and voting opens without anyone pressing Open Election. The ballots are emailed when it opens."
+    },
+    {
+      "id": "auto-open",
+      "say": "On the first run after the start time, the draft goes through the same checks as the button. One that fails them is tried again on each run, and one whose end has passed is never opened. If any ballot email fails, the election stays open, and every officer who manages elections gets an email."
+    },
+    {
+      "id": "reminder",
+      "say": "Auto-Remind Non-Voters sends one reminder, from two hours to three days before close. If the Top Candidates Tie is set here as well. All three are set only on this form. The election's page doesn't show them, and no screen changes them later."
+    },
+    {
+      "id": "b-open",
+      "section": "Reminders that send once",
+      "say": "Half past ten. The social committee election was set up this way. It opened itself at eight, three days ago, and the ballots went out a minute later. It closes at noon, with a reminder two hours before, so at four minutes past ten the background task sent it."
+    },
+    {
+      "id": "remind",
+      "say": "Remind Non-Voters finds three members with no ballot in the app. But any reminder starts a one hour wait. Send Reminders stays off for about thirty four more minutes, and the server would refuse one too."
+    },
+    {
+      "id": "once",
+      "say": "The automatic reminder goes only while the election has no reminder on record. So if you remind members yourself, no automatic one follows. If every email fails, nothing is recorded, and the next run tries again."
+    },
+    {
+      "id": "b-closed",
+      "section": "Write-ins and ties",
+      "say": "By half past twelve, the social committee election has closed itself too. On the Results tab, Riley Grant is marked Winner, with four votes of eight."
+    },
+    {
+      "id": "split",
+      "say": "The other four are write-ins, all for Morgan Tate, spelled three ways. Each write-in vote becomes its own entry, so even the same spelling shows twice. Morgan's four votes are split four ways."
+    },
+    {
+      "id": "merge-open",
+      "say": "On the Overview, Merge Write-Ins lists only write-ins, so a nominee can never be folded into someone else."
+    },
+    {
+      "id": "merge-pick",
+      "say": "Tick the three variants, then choose who their votes count for. Once a variant is ticked, only candidates in the same race are offered."
+    },
+    {
+      "id": "merged",
+      "say": "Merge three variants. The votes themselves are never edited, so their signatures still check out. Each variant now points to Morgan Tate, and the results count its votes there. The merge is logged, with every name."
+    },
+    {
+      "id": "tie",
+      "say": "Now it's four votes each. The election had closed, so the Results tab says the results were revised, when, and by whom. The certified results print the same line. There's no way to undo a merge, so check the names before you press it."
+    },
+    {
+      "id": "tie-rule",
+      "say": "This election's tie rule is Chair decides per bylaws. So both are marked Tied, and no winner is declared. Revote works the same way, and Declare all tied candidates winners would seat both. A runoff is drafted only at close, so a merge afterwards drafts nothing."
+    },
+    {
+      "id": "certified",
+      "section": "The certified results",
+      "say": "Back on the officer election, Certified Results downloads the record to sign. Only officers who manage elections can download it, and only once the election has closed. Each download is logged with its report number, and so is the integrity check it runs."
+    },
+    {
+      "id": "contents",
+      "say": "Inside: the letterhead and a report number. How the election closed, and any revision. Turnout and quorum. Each office, with its winner or tie. Every paper batch, the integrity result, and signature lines for the president, the chief and the secretary."
+    },
+    {
+      "id": "clone-open",
+      "section": "Cloning for next year",
+      "say": "Next year starts from Clone Election, on the Overview. It suggests this title, with Copy on the end."
+    },
+    {
+      "id": "clone-fill",
+      "say": "Quinn names it for next year, and sets when voting opens and closes. Those are the only dates it asks for. She leaves Also copy the accepted candidates clear: a new year means new nominations."
+    },
+    {
+      "id": "clone-copied",
+      "say": "A clone copies the setup: the offices and ballot, the voting method and winner rule, quorum, voter rules, write-ins, seats, runoffs, the tie rule, and both timers. If the original opened itself, so will the copy."
+    },
+    {
+      "id": "clone-not",
+      "say": "It never copies votes, ballot links, attendance, overrides or proxies, the linked meeting, or Show Results Immediately, and it gets its own anonymity secret. With the box ticked, only accepted candidates are copied."
+    },
+    {
+      "id": "clone-done",
+      "say": "Create Draft. The new draft opens on its Ballot page, with the three offices already there, and the clone is logged."
+    },
+    {
+      "id": "outro",
+      "say": "That takes an election from the first draft to the certified results. That is the end of this guide. Thanks for watching."
+    }
+  ]
+}

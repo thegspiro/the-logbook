@@ -3206,8 +3206,9 @@ The Expiring Soon figures (expiring and expired certificates) are
 informational and do not set the colour. An expired certificate lowers the
 standing only through a requirement that grades it, so a card can read green
 or yellow while it shows "(1 expired)" — for a certificate a renewal has
-replaced, one no requirement grades, or, with the current month left out of
-compliance, one that lapsed this month and is graded as of last month's end.
+replaced, or one no requirement grades. Since 2026-12-15 (#5270) a
+certificate's expiry is checked against today, so one that lapsed this month
+no longer counts as met until the month ends.
 
 **Solutions**:
 

@@ -1378,6 +1378,12 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
     detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
   },
   {
+    path: '/minutes/attendance/waiver-report',
+    source: 'src/modules/minutes/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
+  },
+  {
     path: '/meetings/waiver-requests',
     source: 'src/modules/minutes/routes.tsx',
     coverage: 'ratchet',

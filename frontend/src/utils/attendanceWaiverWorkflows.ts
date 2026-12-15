@@ -101,3 +101,6 @@ export const MEETING_WAIVER_WORKFLOW: AttendanceWaiverWorkflow = {
 
 /** The meeting workflow's policy screen, under the attendance dashboard. */
 export const MEETING_WAIVER_SETTINGS_PATH = '/minutes/attendance/waiver-settings';
+
+/** The meeting workflow's report, beside its settings (meetings.manage). */
+export const MEETING_WAIVER_REPORT_PATH = '/minutes/attendance/waiver-report';

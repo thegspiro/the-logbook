@@ -219,7 +219,7 @@ class ExternalShiftHoursService:
             await self.db.rollback()
 
     async def _send_awaiting_approval_notice(self, entry: ExternalShiftHours) -> None:
-        from app.api.dependencies import user_has_permission
+        from app.api.dependencies import duty_holders
         from app.core.config import settings
         from app.services.email_policy import (
             EmailKind,
@@ -242,12 +242,10 @@ class ExternalShiftHoursService:
                 .options(selectinload(User.positions))
             )
         ).scalars()
-        officers = [
-            m
-            for m in members
-            if str(m.id) != str(entry.user_id)
-            and user_has_permission(m, "scheduling.manage")
-        ]
+        officers = duty_holders(
+            [m for m in members if str(m.id) != str(entry.user_id)],
+            "scheduling.manage",
+        )
         if not officers:
             return
 

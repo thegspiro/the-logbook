@@ -1,0 +1,36 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AN",
+  "title": "The Ballot That Skipped the Life Members",
+  "callout": "Check your next ballot's recipient list.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 820,
+    "height": 1180
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your bylaws put this amendment to the regular members, so on the ballot, it's set to Regular Members.",
+      "caption": "Set to Regular Members"
+    },
+    {
+      "id": "life",
+      "say": "Life members used to miss items like this. One membership type said life, not regular. Now class and status are kept apart, and a life member counts as regular. Harold gets both items.",
+      "caption": "Life members count as regular"
+    },
+    {
+      "id": "administrative",
+      "say": "It moves the other way too. An administrative member no longer gets a regular members item, even in regular standing. The roster says why, item by item.",
+      "caption": "Administrative members don't"
+    },
+    {
+      "id": "check",
+      "say": "Before your next vote, check this roster against your member list. To include someone, add a voter override.",
+      "caption": "Check the roster before you send"
+    }
+  ]
+}

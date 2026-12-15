@@ -85,6 +85,7 @@ const VICTORY_CONDITION_OPTIONS: { value: VictoryCondition; label: string }[] = 
   { value: VC.MOST_VOTES, label: 'Most Votes (Plurality)' },
   { value: VC.MAJORITY, label: 'Majority (>50%)' },
   { value: VC.SUPERMAJORITY, label: 'Supermajority' },
+  { value: VC.TWO_THIRDS, label: 'Two-thirds (exactly 2/3)' },
   { value: VC.THRESHOLD, label: 'Threshold' },
 ];
 
@@ -122,6 +123,8 @@ const getVictoryLabel = (item: BallotItem) => {
       return `Supermajority (${item.victory_percentage ?? 67}%)`;
     case VC.MAJORITY:
       return 'Majority (>50%)';
+    case VC.TWO_THIRDS:
+      return 'Two-thirds';
     case VC.THRESHOLD:
       return `Threshold (${item.victory_percentage ?? ''}%)`;
     default:
@@ -202,9 +205,9 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
 
   return (
     <div ref={setNodeRef} style={style} className="group">
-      <div className="card-secondary overflow-hidden transition-all">
+      <div className="card-secondary @container overflow-hidden transition-all">
         {/* ── Collapsed header row ── */}
-        <div className="flex items-center gap-3 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
           {/* Drag handle */}
           {!isLocked && (
             <button
@@ -223,22 +226,35 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
             {index + 1}
           </span>
 
-          {/* Type badge */}
-          <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium ${typeColor}`}>
-            <TypeIcon className="h-3.5 w-3.5" />
-            {typeLabel}
-          </span>
-
-          {/* From application badge */}
-          {item.prospect_package_id && (
-            <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-400">
-              <UserPlus className="h-3 w-3" />
-              Application
+          {/* Badges wrap among themselves, so they never push the action
+              buttons off the first line. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 @2xl:flex-none">
+            {/* Type badge */}
+            <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium ${typeColor}`}>
+              <TypeIcon className="h-3.5 w-3.5" />
+              {typeLabel}
             </span>
-          )}
 
-          {/* Title */}
-          <span className="text-theme-text-primary min-w-0 flex-1 truncate font-medium">{item.title}</span>
+            {/* From application badge */}
+            {item.prospect_package_id && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-400">
+                <UserPlus className="h-3 w-3" />
+                Application
+              </span>
+            )}
+          </div>
+
+          {/* Title. Shares the row only in a card of 42rem or more: in a
+              phone's card, or a tablet's beside the side navigation, the
+              badges and action buttons left a one-row title zero pixels
+              wide, so there it takes a line of its own under them, aligned
+              with the summary pills. */}
+          <span
+            className="text-theme-text-primary order-last min-w-0 basis-full pl-[3.25rem] font-medium break-words @max-2xl:line-clamp-2 @2xl:order-none @2xl:flex-1 @2xl:truncate @2xl:pl-0"
+            title={item.title}
+          >
+            {item.title}
+          </span>
 
           {/* Action buttons */}
           <div className="flex shrink-0 items-center gap-1">
@@ -512,6 +528,12 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                           item.victory_percentage == null
                         ) {
                           updates.victory_percentage = 67;
+                        }
+                        // Two-thirds is an exact fraction with no percentage;
+                        // a leftover one would print beside it on the
+                        // pre-meeting package as though it were the bar.
+                        if (condition === VC.TWO_THIRDS) {
+                          updates.victory_percentage = undefined;
                         }
                         onUpdateItem(item.id, updates);
                       }}

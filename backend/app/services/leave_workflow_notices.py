@@ -34,7 +34,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.dependencies import user_has_permission
+from app.api.dependencies import duty_holders
 from app.core.config import settings as app_settings
 from app.models.email_template import EmailTemplateType
 from app.models.leave_request import LeaveNoticeSend, LeaveRequest, LeaveRequestStatus
@@ -162,13 +162,9 @@ async def _officers(
         .all()
     )
     skip = {str(x) for x in exclude}
-    return [
-        u
-        for u in members
-        if u.email
-        and str(u.id) not in skip
-        and user_has_permission(u, MANAGE_PERMISSION)
-    ]
+    return duty_holders(
+        [u for u in members if u.email and str(u.id) not in skip], MANAGE_PERMISSION
+    )
 
 
 async def _send(

@@ -172,12 +172,13 @@ import copy
 import html as _html
 import time
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from loguru import logger
 from sqlalchemy import func, inspect, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.constants import position_slugs_for_offices
 from app.core.error_reporting import persist_task_error_log
 from app.core.utils import safe_error_detail
 from app.models.call_tracking import CallTrackingMode
@@ -666,6 +667,12 @@ SCHEDULE = {
         "recommended_time": "every hour",
         "cron": "35 * * * *",
     },
+    "attendance_waiver_closing_reminders": {
+        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. On the last day the Chief (and, for a meeting, the President) is told of any request still undecided, unless it is their own or they were already sent it. The member whose request waits on them (an officer's question, or a moved session to confirm) gets the same two reminders, in-app and by email. Once per request per warning.",
+        "frequency": "hourly",
+        "recommended_time": "every hour",
+        "cron": "40 * * * *",
+    },
     "attendance_waiver_decline_reminders": {
         "description": "Remind members who answered Not going to a training session or business meeting that counts against them, and have not asked to be excused, 24 hours before the request deadline, or at once for a later decline (owner decisions 2026-11-29 and 2026-11-30). Once per member per session, in-app and by email under Training reminders or Event reminders. Nothing for a department whose waiver policy is off.",
         "frequency": "every 15 minutes",
@@ -1001,12 +1008,64 @@ MEDICAL_STOCK_PERMISSIONS = ("inventory.manage", "inventory.manage_medical")
 DOMAIN_GEAR = "gear"
 DOMAIN_MEDICAL = "medical"
 
+# The positions that own the department's stock. ``inventory.manage`` is also
+# seeded on the Chief, Deputy and Assistant Chiefs, the President, the
+# Apparatus Officer and the Facilities Manager so they can work in the module,
+# and addressing stock alerts by that grant sent every one of them the daily
+# low-supplies email (owner decision, 2026-12-15: stock alerts go to the
+# Quartermaster and the EMS Supply Officer).
+STOCK_OWNER_POSITION_SLUGS: frozenset[str] = frozenset(
+    position_slugs_for_offices("quartermaster", "ems_supply_officer")
+)
+
+
+def _position_grants(user: User) -> set[str]:
+    granted: set[str] = set()
+    for role in user.roles or []:
+        granted.update(role.permissions or [])
+    return granted
+
+
+def _stock_owners(users: List[User], permissions: Sequence[str]) -> List[User]:
+    """Who hears about stock in the domain ``permissions`` guards.
+
+    The stock-owning positions that hold one of ``permissions`` by name. When
+    the department has given none of them the domain, whoever does own it
+    (see ``pick_duty_holders``), so an alert is never left with nobody to
+    receive it.
+    """
+    from app.core.permissions import holds_duty, pick_duty_holders
+
+    owners = [
+        user
+        for user in users
+        if any(role.slug in STOCK_OWNER_POSITION_SLUGS for role in user.roles or [])
+        and holds_duty(permissions, _position_grants(user))
+    ]
+    if owners:
+        return owners
+    return pick_duty_holders(users, permissions, _position_grants)
+
+
+async def _active_members_with_positions(
+    db_session: AsyncSession, organization_id: str
+) -> List[User]:
+    from sqlalchemy.orm import selectinload
+
+    result = await db_session.execute(
+        select(User)
+        .where(User.organization_id == organization_id)
+        .where(User.is_active.is_(True))
+        .options(selectinload(User.roles))
+    )
+    return list(result.scalars().all())
+
 
 async def _stock_alert_audiences(
     db_session: AsyncSession,
     organization_id: str,
 ) -> Dict[frozenset, List[User]]:
-    """Group the officers by the stock domains each may actually see.
+    """Group the stock owners by the stock domains each may actually see.
 
     An alert that spans both domains cannot simply widen its recipient list:
     the body is one rendered table, so adding medical-only officers to a
@@ -1016,41 +1075,35 @@ async def _stock_alert_audiences(
 
     Returns ``{frozenset({"gear", "medical"}): [...], frozenset({"medical"}):
     [...]}`` so a caller can render one message per audience containing only
-    that audience's rows. Someone holding both grants appears once, in the
+    that audience's rows. Someone owning both domains appears once, in the
     two-domain group, and so receives a single complete email rather than two
-    partial ones. Every officer is returned, whatever their email choices:
-    the bell copy reaches them all, and ``_quartermaster_emails`` picks out
-    who also receives the email.
+    partial ones. Each domain's owners come from ``_stock_owners``. Every
+    owner is returned, whatever their email choices: the bell copy reaches
+    them all, and ``_quartermaster_emails`` picks out who also receives the
+    email.
     """
-    from sqlalchemy.orm import selectinload
+    users = await _active_members_with_positions(db_session, organization_id)
+    # The broad grant covers gear, and medical too — a department running one
+    # supply line holds only this one.
+    gear_ids = {id(u) for u in _stock_owners(users, GEAR_STOCK_PERMISSIONS)}
+    medical_ids = {id(u) for u in _stock_owners(users, MEDICAL_STOCK_PERMISSIONS)}
 
-    from app.core.permissions import permission_matches
-
-    result = await db_session.execute(
-        select(User)
-        .where(User.organization_id == organization_id)
-        .where(User.is_active.is_(True))
-        .options(selectinload(User.roles))
-    )
+    from app.core.permissions import holds_duty
 
     audiences: Dict[frozenset, List[User]] = {}
-    for user in result.scalars().all():
-        granted: set[str] = set()
-        for role in user.roles or []:
-            granted.update(role.permissions or [])
-
+    for user in users:
         domains = set()
-        # The broad grant covers gear, and medical too — a department running
-        # one supply line holds only this one.
-        if permission_matches("inventory.manage", granted):
-            domains.update({DOMAIN_GEAR, DOMAIN_MEDICAL})
-        if permission_matches("inventory.manage_medical", granted):
+        if id(user) in gear_ids:
+            domains.add(DOMAIN_GEAR)
+            # A named gear grant covers medical as well. A wildcard holder
+            # reached gear only because nobody owns it, and medical may well
+            # have an owner of its own.
+            if holds_duty(GEAR_STOCK_PERMISSIONS, _position_grants(user)):
+                domains.add(DOMAIN_MEDICAL)
+        if id(user) in medical_ids:
             domains.add(DOMAIN_MEDICAL)
-        if not domains:
-            continue
-
-        audiences.setdefault(frozenset(domains), []).append(user)
-
+        if domains:
+            audiences.setdefault(frozenset(domains), []).append(user)
     return audiences
 
 
@@ -1077,11 +1130,11 @@ async def _stock_alert_recipients(
 ) -> list[User]:
     """The members this department put in charge of the stock being alerted on.
 
-    Resolved by permission rather than by a fixed list of role slugs, because
-    departments split the job differently: one may run everything through a
-    quartermaster, another gives medical supplies to an EMS supply officer and
-    uniforms to someone else. Whoever a department granted the permission to is
-    who hears about low stock and expiring lots.
+    The Quartermaster and EMS Supply Officer who hold the domain's grant, or
+    failing them whoever holds it (see ``_stock_owners``). The grant decides
+    the domain because departments split the job differently: one runs
+    everything through a quartermaster, another gives medical supplies to an
+    EMS supply officer.
 
     ``permissions`` is per-alert and matched as OR. Checking only
     ``inventory.manage`` excluded the ``ems_supply_officer`` role outright — it
@@ -1095,27 +1148,11 @@ async def _stock_alert_recipients(
     guard in ``_for_each_org``, which logged it and moved on. The alerts were
     silently undelivered rather than visibly broken.
 
-    Every officer is returned, whatever their email choices: callers give
+    Every owner is returned, whatever their email choices: callers give
     them all a bell copy and email only those ``_quartermaster_emails`` keeps.
     """
-    from sqlalchemy.orm import selectinload
-
-    from app.core.permissions import permission_matches_any
-
-    result = await db_session.execute(
-        select(User)
-        .where(User.organization_id == organization_id)
-        .where(User.is_active.is_(True))
-        .options(selectinload(User.roles))
-    )
-    recipients: list[User] = []
-    for user in result.scalars().all():
-        granted: set[str] = set()
-        for role in user.roles or []:
-            granted.update(role.permissions or [])
-        if permission_matches_any(permissions, granted):
-            recipients.append(user)
-    return recipients
+    users = await _active_members_with_positions(db_session, organization_id)
+    return _stock_owners(users, permissions)
 
 
 async def _refresh_if_expired(db: AsyncSession, org: Any) -> None:
@@ -5334,6 +5371,21 @@ async def run_attendance_waiver_expiry(db: AsyncSession) -> Dict[str, Any]:
     return result
 
 
+async def run_attendance_waiver_closing_reminders(db: AsyncSession) -> Dict[str, Any]:
+    """Warn deciders about waiver requests that will close undecided.
+
+    See app/services/attendance_waiver_closing_reminders.py. Sweeps every
+    department and commits each claim itself; a second run lists nothing again.
+    """
+    from app.services.attendance_waiver_closing_reminders import (
+        AttendanceWaiverClosingReminders,
+    )
+
+    result = await AttendanceWaiverClosingReminders(db).sweep()
+    result["task"] = "attendance_waiver_closing_reminders"
+    return result
+
+
 async def run_attendance_waiver_decline_reminders(db: AsyncSession) -> Dict[str, Any]:
     """Remind members who declined a session that counts to ask to be excused.
 
@@ -9454,6 +9506,7 @@ TASK_RUNNERS = {
         run_attendance_waiver_attachment_retention
     ),
     "attendance_waiver_expiry": run_attendance_waiver_expiry,
+    "attendance_waiver_closing_reminders": run_attendance_waiver_closing_reminders,
     "attendance_waiver_decline_reminders": run_attendance_waiver_decline_reminders,
     "stored_file_malware_scan": run_stored_file_malware_scan,
     "pending_file_deletions": run_pending_file_deletions,
@@ -9680,6 +9733,11 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # hour in each timezone. Idempotent: the expiry is guarded on status
     # pending under the request's lock (attendance_waiver_expiry.sweep).
     "attendance_waiver_expiry": 3600,
+    # Hourly, so each department's lists go out within the hour after 08:00
+    # on its own clock. Idempotent: each listed request claims its unique
+    # (request, stage) row before anything is sent
+    # (attendance_waiver_closing_reminders.sweep).
+    "attendance_waiver_closing_reminders": 3600,
     # Every 15 minutes, so a decline inside the last 24 hours before the
     # deadline is reminded within 15 minutes. Idempotent: each reminder claims
     # its unique (event, member, workflow) row before it sends

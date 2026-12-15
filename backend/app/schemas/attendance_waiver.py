@@ -411,6 +411,34 @@ class AttendanceWaiverRequestPage(UTCResponseBase):
     limit: int
 
 
+class AttendanceWaiverReportRow(UTCResponseBase):
+    """One request as the workflow's managers' report lists it.
+
+    Neither the reason nor the category is here (owner decision 2026-12-15):
+    either can be medical, and the report is read and exported more widely
+    than one request is.
+    """
+
+    id: str
+    user_id: str
+    member_name: Optional[str] = None
+    event_title: str
+    event_start: datetime
+    session_date: date
+    status: str
+    chief_override: bool
+    submitted_at: datetime
+    decided_at: Optional[datetime] = None
+    decided_by_name: Optional[str] = None
+
+
+class AttendanceWaiverReportPage(UTCResponseBase):
+    items: List[AttendanceWaiverReportRow]
+    total: int
+    skip: int
+    limit: int
+
+
 class AttendanceWaiverSeriesLeftPending(BaseModel):
     """A request "Approve all" could not approve, and why; it stays pending."""
 

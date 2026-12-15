@@ -11,10 +11,9 @@ c23802fec6b7df9862d45a2da1c881d6373773e6:video-production/shorts/12d-vote-receip
 # reviewed 2026-12-13.
 126e5bd534ae28a083c605226cfd1e7323989151:video-production/shorts/12b-test-ballots/capture.spec.ts:generic-api-key:22
 
-# Made-up proxy-authorization ids (UUID-shaped) that the proxy-monitor guide
-# video feeds to mocked API responses. Not credentials; reviewed 2026-12-15.
-# This commit is on the branch of PR #5223; a squash merge gives the lines a
-# new commit, so that merge needs its own fingerprints.
+# Two made-up proxy-authorization ids (UUID-shaped) that the elections deep
+# dive's Chapters 9-10 video feeds to mocked proxy endpoints; flagged only
+# because the constants are named AUTH_*. Not credentials; reviewed 2026-12-14.
 45765bc463092b3947a0ebb64d3f1589a742acd6:video-production/guides/12-elections-05-proxy-monitor/capture.spec.ts:generic-api-key:518
 45765bc463092b3947a0ebb64d3f1589a742acd6:video-production/guides/12-elections-05-proxy-monitor/capture.spec.ts:generic-api-key:519
 

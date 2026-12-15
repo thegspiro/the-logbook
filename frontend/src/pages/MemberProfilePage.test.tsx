@@ -52,6 +52,23 @@ vi.mock('../modules/membership/components/MemberIdCardsPanel', () => ({
   MemberIdCardsPanel: () => null,
 }));
 
+// Each eligibility card has its own suite; here they only need to show
+// which of the two the profile put in front of this viewer.
+vi.mock('../components/member-profile/ElectionEligibilityCard', () => ({
+  ElectionEligibilityCard: ({ refreshKey }: { refreshKey?: number }) => (
+    <div data-testid="election-eligibility-card" data-refresh-key={refreshKey} />
+  ),
+}));
+vi.mock('../components/member-profile/VotingEligibilitySection', () => ({
+  VotingEligibilitySection: ({ onSaved }: { onSaved?: () => void }) => (
+    <div data-testid="voting-eligibility-section">
+      <button type="button" onClick={onSaved}>
+        save an override
+      </button>
+    </div>
+  ),
+}));
+
 // Pin the department timezone so assigned-date formatting is stable and does
 // not depend on the org-settings store the page normally reads it from.
 vi.mock('../hooks/useTimezone', () => ({
@@ -1604,5 +1621,71 @@ describe('MemberProfilePage qualifications card', () => {
 
     expect(await screen.findByRole('heading', { name: /Jane Doe/ })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Qualifications' })).not.toBeInTheDocument();
+  });
+});
+
+describe('MemberProfilePage election eligibility card', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeUserId = VIEWER_ID;
+    grantedPermissions = [];
+    getUserWithRoles.mockReset();
+    getUserWithRoles.mockImplementation((id: string) => Promise.resolve({ ...targetUser, id }));
+    checkContactInfoEnabled.mockReset();
+    checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getEnabledModules.mockReset();
+    getEnabledModules.mockResolvedValue({ configured: true, enabled_modules: ['elections'] });
+  });
+
+  const renderPage = () => renderWithRouter(<MemberProfilePage />);
+
+  it('shows the election eligibility card on your own profile', async () => {
+    renderPage();
+
+    expect(await screen.findByTestId('election-eligibility-card')).toBeInTheDocument();
+    expect(screen.queryByTestId('voting-eligibility-section')).not.toBeInTheDocument();
+  });
+
+  // The lookup answers only for the signed-in member, so on anyone else's
+  // profile the card would show the viewer's own standing under their name.
+  it("does not show it on another member's profile, even to a secretary", async () => {
+    routeUserId = TARGET_ID;
+    grantedPermissions = ['elections.manage'];
+    renderPage();
+
+    expect(await screen.findByTestId('voting-eligibility-section')).toBeInTheDocument();
+    expect(screen.queryByTestId('election-eligibility-card')).not.toBeInTheDocument();
+  });
+
+  it('does not show it when the Elections module is off', async () => {
+    getEnabledModules.mockResolvedValue({ configured: true, enabled_modules: ['training'] });
+    renderPage();
+
+    await screen.findByRole('heading', { level: 1 });
+    await waitFor(() => expect(getEnabledModules).toHaveBeenCalled());
+    expect(screen.queryByTestId('election-eligibility-card')).not.toBeInTheDocument();
+  });
+
+  it('shows a secretary both cards on their own profile', async () => {
+    grantedPermissions = ['elections.manage'];
+    renderPage();
+
+    expect(await screen.findByTestId('election-eligibility-card')).toBeInTheDocument();
+    expect(screen.getByTestId('voting-eligibility-section')).toBeInTheDocument();
+  });
+
+  // Both cards describe the same member there, so a waiver the secretary
+  // saves on one has to reach the other without a reload.
+  it("re-reads the member's card when the secretary saves an override on their own profile", async () => {
+    grantedPermissions = ['elections.manage'];
+    renderPage();
+
+    const card = await screen.findByTestId('election-eligibility-card');
+    const before = card.getAttribute('data-refresh-key');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'save an override' }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('election-eligibility-card').getAttribute('data-refresh-key')).not.toBe(before)
+    );
   });
 });

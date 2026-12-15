@@ -681,6 +681,18 @@ here: "If the last two finish level, that's a tie, and your tie rule decides
 it — just like any other race." Footage of a ranked race with a lopsided
 final round from a tied count is now wrong.]**
 
+**[PRODUCTION NOTE — 2026-12-15. Two counting changes; footage check, no
+narration change required. Since #5255 a tie for last place in an earlier
+ranked round is broken by the earlier rounds (fewest votes in the most recent
+round that separated them), and any round where every remaining candidate is
+level is a tie under the tie rule; before, the lowest internal id was dropped.
+Since #5249 a candidate's share is shown to two decimals and cut, not rounded,
+and a supermajority or percentage bar is judged on the votes: 136 of 203 reads
+66.99% and fails a 67% bar, where it used to read 67.00% and win. A take
+showing a share sitting exactly on a bar it only reached by rounding is
+dated. Optional line: "A two-thirds bar means two-thirds of the votes — the
+percentage on screen is never rounded up onto it."]**
+
 > "If quorum failed, the banner says so, the winner flags are cleared, and
 > the numbers stand as advisory. What your bylaws do next is up to you — the
 > system just refuses to call it a valid result."

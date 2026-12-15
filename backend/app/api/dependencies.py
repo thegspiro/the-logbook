@@ -9,6 +9,7 @@ Permission aggregation combines **position permissions** (from the
 """
 
 import asyncio
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -30,6 +31,7 @@ from app.core.permissions import (
     expand_legacy_permissions,
     get_rank_default_permissions,
     permission_matches,
+    pick_duty_holders,
 )
 from app.models.user import Organization, User
 from app.services.auth_service import AuthService
@@ -564,6 +566,18 @@ def user_has_permission(user: User, permission: str) -> bool:
     (e.g. "has scheduling.manage OR is this shift's officer").
     """
     return _has_permission(permission, _collect_user_permissions(user))
+
+
+def duty_holders(users: Iterable[User], *permissions: str) -> list[User]:
+    """The members among ``users`` who own the duty behind ``permissions``.
+
+    Use this, not :func:`user_has_permission`, to choose who receives officer
+    email: it leaves out a member who reaches the permission only through the
+    global wildcard unless nobody else holds it (see
+    :func:`app.core.permissions.pick_duty_holders`). ``user.positions`` must
+    already be loaded.
+    """
+    return pick_duty_holders(users, permissions, _collect_user_permissions)
 
 
 def can_view_kiosk_display_codes(user: User) -> bool:

@@ -35,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings as app_settings
-from app.core.permissions import permission_matches
+from app.core.permissions import pick_duty_holders
 from app.models.email_template import EmailTemplateType
 from app.models.minute import (
     ActionItem,
@@ -460,13 +460,17 @@ class MinutesReminderService:
             .scalars()
             .all()
         )
-        recipients: List[User] = []
-        for user in users:
-            granted: set[str] = set()
-            for role in user.roles or []:
-                granted.update(role.permissions or [])
-            if permission_matches("minutes.manage", granted) and member_receives_email(
+        managers = pick_duty_holders(
+            users,
+            ("minutes.manage",),
+            lambda user: {
+                p for role in user.roles or [] for p in role.permissions or []
+            },
+        )
+        return [
+            user
+            for user in managers
+            if member_receives_email(
                 user.notification_preferences, EmailKind.MINUTES_DUTIES, required
-            ):
-                recipients.append(user)
-        return recipients
+            )
+        ]

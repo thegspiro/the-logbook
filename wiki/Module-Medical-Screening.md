@@ -65,7 +65,10 @@ Once it is on, the page is at **Administration → Members → Medical Screening
   tablet. _(2026-12-05)_ While a screening is overdue or expiring soon, a
   **Physicals: where to go and what to bring** link sits under the card, and a
   member with no certifications on record who taps the card goes to the
-  Physicals page.
+  Physicals page. _(2026-12-14)_ Under the department's **Determination
+  only** setting the card carries no counts: it reads "not medically cleared
+  for duty" or lists "medical clearance" as current (see
+  [4b](#4b-what-members-see-of-their-own-2026-12-14)).
 - **Every member reads the Physicals page** _(2026-12-02)_ with no
   permission, while the module is on. It holds department information (the
   office, how to book, what to bring, an FAQ and blank forms), never anyone's
@@ -76,7 +79,14 @@ Once it is on, the page is at **Administration → Members → Medical Screening
   It never shows anyone else's, nor any result, provider or note. Reading it
   is not audited, like the dashboard counts; every booking and completion is.
   _(2026-12-09)_ The box stays even when the rest of the page fails to load,
-  so a member can still book and mark done.
+  so a member can still book and mark done. _(2026-12-14)_ How much the box
+  shows is the department's choice: see
+  [4b](#4b-what-members-see-of-their-own-2026-12-14).
+- **Who is cleared for a seat on a shift** _(2026-12-14)_ is shown only to
+  `medical_screening.view` holders, as badges on the shift's crew (see
+  [Module-Scheduling](Module-Scheduling)). Nobody else is told a member's
+  clearance; a refused seat says only that the member "does not currently
+  meet a requirement the department set" for it.
 - **The Members Administration hub** (`/members/admin`, a `members.manage`
   screen) adds a **Screenings current** metric and a "members not compliant
   with medical screening" attention item, only for a viewer who also holds
@@ -88,16 +98,16 @@ Once it is on, the page is at **Administration → Members → Medical Screening
 
 ## HIPAA-relevant behaviour
 
-| Safeguard                  | What the module does                                                                                                                                                                                                                                                                                                                                                                  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Encryption at rest**     | Provider name, result summary, structured results and notes are AES-256-GCM encrypted, and so are each record's status _(2026-11-05)_, screening type and link to its requirement _(2026-11-10)_, since which screening a member had and how it went are PHI on their own. Dates and the link to the member are not. See [Security-Encryption](Security-Encryption#what-is-encrypted) |
-| **Reads are audited**      | Opening the records list, a single record, the compliance roster, one person's compliance or the expiring list writes an audit event naming who looked and whose records came back (one event per request, not per row), committed before the response is sent. The member's own dashboard counts are not audited                                                                     |
-| **Writes are audited**     | Creating, updating and deleting requirements and records are audit events; deletes are logged at warning severity                                                                                                                                                                                                                                                                     |
-| **No caching**             | `/medical-screening/` is excluded from the browser's API cache, and the service worker never caches `/api/` responses                                                                                                                                                                                                                                                                 |
-| **Department isolation**   | A record cannot be filed against a member, applicant or requirement from another department (refused with "Invalid member", "Invalid prospect" or "Invalid screening requirement"); a compliance lookup for an id outside the department is a 404                                                                                                                                     |
-| **Right of access**        | A member's own data export (`GET /api/v1/users/me/data-export`) includes their screening records                                                                                                                                                                                                                                                                                      |
-| **Anonymisation**          | Anonymising a member or an applicant scrubs the medical content (results, notes, provider) from their screening records                                                                                                                                                                                                                                                               |
-| **Assistant (MCP) access** | Off unless the department turns on **Share medical screening status** and the key holder has `medical_screening.view`; even then it returns compliant-or-not and lapse dates, never a result, provider, note or status. See [Integration-Claude-MCP](Integration-Claude-MCP)                                                                                                          |
+| Safeguard                  | What the module does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Encryption at rest**     | Provider name, result summary, structured results and notes are AES-256-GCM encrypted, and so are each record's status _(2026-11-05)_, screening type and link to its requirement _(2026-11-10)_, since which screening a member had and how it went are PHI on their own. Dates and the link to the member are not. See [Security-Encryption](Security-Encryption#what-is-encrypted)                                                                                                                                                      |
+| **Reads are audited**      | Opening the records list, a single record, the compliance roster, one person's compliance or the expiring list writes an audit event naming who looked and whose records came back (one event per request, not per row), committed before the response is sent. The member's own dashboard counts are not audited. _(2026-12-14)_ Nor is a member's own duty determination; a member reading their own full record (`medical_screening.my_records_viewed`) and a shift's clearance badges (`medical_screening.shift_clearance_viewed`) are |
+| **Writes are audited**     | Creating, updating and deleting requirements and records are audit events; deletes are logged at warning severity                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **No caching**             | `/medical-screening/` is excluded from the browser's API cache, and the service worker never caches `/api/` responses                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Department isolation**   | A record cannot be filed against a member, applicant or requirement from another department (refused with "Invalid member", "Invalid prospect" or "Invalid screening requirement"); a compliance lookup for an id outside the department is a 404                                                                                                                                                                                                                                                                                          |
+| **Right of access**        | A member's own data export (`GET /api/v1/users/me/data-export`) includes their screening records                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Anonymisation**          | Anonymising a member or an applicant scrubs the medical content (results, notes, provider) from their screening records                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Assistant (MCP) access** | Off unless the department turns on **Share medical screening status** and the key holder has `medical_screening.view`; even then it returns compliant-or-not and lapse dates, never a result, provider, note or status. See [Integration-Claude-MCP](Integration-Claude-MCP)                                                                                                                                                                                                                                                               |
 
 The department-wide picture — access control, audit chain, BAAs — is on
 [Security-HIPAA](Security-HIPAA) and [Security-Audit-Logging](Security-Audit-Logging).
@@ -128,10 +138,52 @@ could not be checked." with **Check again**, instead of showing no banner.
 | Frequency (months)                     | For a recurring requirement. A record saved without an expiration date falls due this many calendar months after it was completed                                                                    |
 | Applies to Positions (comma-separated) | Position names or slugs, case and spacing ignored. Blank: every member. Listed: only members holding one of them. **Applicants are always graded on every requirement** — they hold no positions yet |
 | Grace Period (days past expiration)    | Days past the due date that still count as compliant, read by the one deadline rule every screen uses (`screening_deadline`). Required; 0 means none. Default 30                                     |
+| Standard                               | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section), up to 120 characters. Shown as a badge on the list                                                              |
+| Required for duty                      | _(2026-12-14)_ Only requirements ticked here decide whether a member is cleared for duty. Shown as a red badge on the list. See [1a](#1a-duty-clearance-and-standards-2026-12-14)                    |
 | Active                                 | Only active requirements are graded                                                                                                                                                                  |
 
 **Deleting a requirement keeps its records.** They are unlinked from it and stay
 in each person's history.
+
+### 1a. Duty clearance and standards _(2026-12-14)_
+
+Owner decisions of 2026-12-14, the first of three changes joining Medical
+Screening to Scheduling.
+
+**Cleared for duty.** A member is **cleared** when every active requirement
+marked **Required for duty** that applies to their positions is met, graded
+by the same `_grade` as compliance, so a grace period still counts. A member
+no marked requirement applies to is **not applicable**, never cleared.
+Requirements not marked are tracked and reminded as before and never decide
+clearance. Existing requirements start unmarked, so nothing changes on
+upgrade until a department marks one.
+
+- **A record the member entered themselves does not clear them** until
+  someone else saves it (which clears **Self-recorded**). The compliance pages
+  still count it at once; only the determination waits. Otherwise a member
+  could clear themselves for a gated seat, even over an earlier failed result.
+- **Where it is used:** the member's own Physicals page and, under
+  **Determination only**, their dashboard ([4b](#4b-what-members-see-of-their-own-2026-12-14));
+  and Scheduling's seats that need medical clearance, graded on the shift's
+  date ([Module-Scheduling](Module-Scheduling)).
+
+**Start from a standard.** **Requirements → Start from a standard**
+(`.manage`) lists the 13 components of the built-in **NFPA 1582 annual
+medical evaluation**: medical history, physical examination, vital signs,
+body composition, vision, hearing, spirometry, ECG, blood work, chest X-ray,
+cancer screening, immunizations and a fitness evaluation. Tick the ones the
+department uses, tick **Required for duty** on any that should decide
+clearance, and **Add _n_ requirements**. Each becomes an ordinary, editable
+requirement: every 12 months, every member, active, **grace period 0** (not
+the 30 that **Add Requirement** starts with), Standard "NFPA 1582".
+
+- **The list is a summary, not the standard's text**, and the window says
+  so. Check each component and interval against the department's edition;
+  the chest X-ray is clinically indicated rather than annual.
+- A component already added is shown greyed, "already added", and cannot be
+  added twice (unique per department); deleting its requirement frees it.
+- **No state standard ships.** Add a state's requirements by hand with the
+  state code in **Standard**.
 
 ### 2. Record a screening
 
@@ -276,6 +328,30 @@ applicable requirement sees no box.
   (overlap, 24 hours, not in the future) and required to fall on the day it
   was done, in the department's timezone. If the hours are refused, nothing
   is saved. Manual entries are never auto-approved, so an officer reviews it.
+
+### 4b. What members see of their own _(2026-12-14)_
+
+Owner decision 2026-12-14. **Info Page → What members see about their own
+screenings** (`.manage` to change; others see it greyed) sets one of three
+levels for the whole department. It never shows one member another's.
+
+| Level                          | Dashboard card                                                   | **Your physicals**                                                                                                                  |
+| ------------------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Determination only**         | "not medically cleared for duty", or "medical clearance" current | Only "You are cleared for duty." or "You are not cleared for duty. Contact your medical officer…". No **Set date** or **Mark done** |
+| **Requirements and due dates** | Counts, as before                                                | As in [4a](#4a-booking-and-marking-done-your-own-2026-12-07). **The default**, and the behaviour before this setting                |
+| **Full record**                | Counts                                                           | As above, plus **Your records**: the member's own records with provider, result summary and notes                                   |
+
+- Under **Determination only** the server sends no counts and no items, and
+  refuses a member's own booking and completion ("Your department's medical
+  officer arranges your screenings."). With no **Required for duty**
+  requirement applying to the member, they see no box and no screening on the
+  dashboard.
+- Under the other two, the box also opens with the duty line when a marked
+  requirement applies.
+- **Full record** reads `GET my/records`, which is audited each time; the
+  other levels refuse it (403).
+- Read defensively: an unknown stored value is **Requirements and due
+  dates**. Each change is audited.
 
 ### 5. The scheduled-screening email _(2026-12-02)_
 
@@ -427,6 +503,16 @@ this page**, and its forms downloadable by the same token.
   `my/screenings` (`GET`), `my/screenings/{requirement_id}/appointment`
   (`PUT`) and `my/screenings/{requirement_id}/complete` (`POST`), any
   signed-in member, own records only (`screening_self_service.py`).
+  _(2026-12-14)_ `settings` (`GET` `.view`, `PUT` `.manage`, audited) holds
+  `member_view` (`screening_member_view.py`, stored in
+  `organizations.settings.medical_screening.member_view`); `standards`
+  (`GET` `.view`) and `standards/{key}/adopt` (`POST` `.manage`, audited;
+  400 for an unknown component, 409 on a concurrent adoption) come from
+  `screening_standards.py`; `my/records` (`GET`, any signed-in member, 403
+  unless `full`); `shifts/{shift_id}/clearance` (`GET` `.view`, audited,
+  `seat_clearance_service.py`) reports each member in a gated seat. `my/compliance`
+  and `my/screenings` carry `member_view` and `duty_clearance`, with null
+  counts under `determination`.
   The router is gated on the `medical_screening` module. Responses are
   snake_case.
 - **Models:** `app/models/medical_screening.py` — `screening_requirements`,
@@ -445,7 +531,10 @@ this page**, and its forms downloadable by the same token.
   `email_templates_medical_screening.py`).
 - **Grading:** `_grade` in `app/services/medical_screening_service.py` is the
   one definition of compliant used by the roster, per-person summary, dashboard
-  counts and expiring list.
+  counts and expiring list. _(2026-12-14)_ `duty_clearance(org, user_ids,
+as_of)` grades the `required_for_duty` requirements with it, skipping
+  `self_recorded` rows, and returns `cleared` / `not_cleared` /
+  `not_applicable` per member; Scheduling calls it with the shift's date.
 - **Frontend:** `frontend/src/modules/medical-screening/`; the dashboard reads
   `medicalScreeningService.getMyCompliance()`.
 - **Migrations:** `20260313_0101` creates the tables; `20260707_0001`
@@ -464,7 +553,10 @@ this page**, and its forms downloadable by the same token.
   notice key. _(2026-12-07)_ `3aa46a733fcb` adds
   `screening_info_pages.admin_hours_category_id` (nullable,
   `ON DELETE SET NULL`); `bb4e71b335a0` adds the `screening_appointment_day_of` template
-  type. Neither changes an existing row.
+  type. Neither changes an existing row. _(2026-12-14)_ `aafef1947a51` adds
+  `screening_requirements.required_for_duty` (NOT NULL, server default 0, so
+  existing rows are unmarked), `standard_reference` and
+  `standard_component_key` (unique per organization; existing rows NULL).
 
 ## Related
 
