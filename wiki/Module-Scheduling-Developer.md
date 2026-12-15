@@ -116,7 +116,8 @@ Reopen the shift to correct its crew.
 **Who can open a shift** _(2026-12-15)_. `scheduling.manage` and
 `scheduling.assign` see every shift, and `scheduling.assign_outreach` every
 signup sheet. Any other member sees a shift they hold a seat on, are the
-officer of, or could sign up for. `_ensure_member_can_view_shift` decides it
+officer of, or could sign up for; the detail and its sub-resources also open
+for a member with an attendance record on the shift. `_ensure_member_can_view_shift` decides it
 for `GET /shifts/{id}` and, through `_visible_shift`, for the shift's
 assignments, attendance and calls: 404 outside the department, 403 for a
 shift the detail route refuses. `_member_visible_shifts` and

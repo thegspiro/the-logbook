@@ -574,3 +574,28 @@ async def test_the_sheet_grants_shift_list_keeps_every_signup_sheet(monkeypatch)
     assert hidden == []
     assert page == [sheet]
     assert total == 1
+
+
+async def test_a_member_who_worked_a_shift_can_open_it(monkeypatch):
+    # A walk-on checks in without a seat (roster-only check-in is off by
+    # default), and My Shifts lists the shift under Past with a Details
+    # button. Their attendance on it is theirs to open, eligible or not.
+    monkeypatch.setattr(scheduling, "user_has_permission", lambda *_args: False)
+    eligibility = AsyncMock(return_value=[])
+    monkeypatch.setattr(
+        scheduling.ShiftEligibilityService, "get_eligible_positions", eligibility
+    )
+    no_seat = SimpleNamespace(scalar_one_or_none=lambda: None)
+    attended = SimpleNamespace(scalar_one_or_none=lambda: "attendance")
+    service = SimpleNamespace(
+        db=SimpleNamespace(execute=AsyncMock(side_effect=[no_seat, attended]))
+    )
+    user = SimpleNamespace(id="walk-on", organization_id="org")
+
+    await scheduling._ensure_member_can_view_shift(
+        service,
+        user,
+        SimpleNamespace(id="worked", shift_officer_id=None, is_outreach=False),
+    )
+
+    eligibility.assert_not_awaited()

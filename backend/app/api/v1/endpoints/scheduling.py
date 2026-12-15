@@ -872,6 +872,19 @@ async def _ensure_member_can_view_shift(
     )
     if assignment.scalar_one_or_none() is not None:
         return
+    # A member who worked the shift opens it whatever they could sign up for.
+    # A walk-on checks in without a seat, and My Shifts lists the shift under
+    # Past with a Details button.
+    attendance = await service.db.execute(
+        select(ShiftAttendance.id)
+        .where(
+            ShiftAttendance.shift_id == str(shift.id),
+            ShiftAttendance.user_id == str(current_user.id),
+        )
+        .limit(1)
+    )
+    if attendance.scalar_one_or_none() is not None:
+        return
     eligible = await ShiftEligibilityService(service.db).get_eligible_positions(
         current_user, str(current_user.organization_id), str(shift.id)
     )
