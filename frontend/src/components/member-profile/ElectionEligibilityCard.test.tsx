@@ -333,6 +333,17 @@ describe('ElectionEligibilityCard', () => {
     await waitFor(() => expect(screen.queryByText('Not eligible')).not.toBeInTheDocument());
   });
 
+  it('drops an earlier load failure once a later read succeeds', async () => {
+    getMyEligibility.mockRejectedValueOnce(new Error('boom'));
+    const { rerender } = renderWithRouter(<ElectionEligibilityCard refreshKey={0} />);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    rerender(<ElectionEligibilityCard refreshKey={1} />);
+
+    expect(within(await section('Regular business meeting')).getByText('Eligible')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('asks only for the signed-in member', async () => {
     renderWithRouter(<ElectionEligibilityCard />);
 
