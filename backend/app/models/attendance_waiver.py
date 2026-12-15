@@ -447,3 +447,59 @@ class AttendanceWaiverDeclineReminder(Base):
         Index("ix_attendance_waiver_decline_reminders_org", "organization_id"),
         Index("ix_attendance_waiver_decline_reminders_user", "user_id"),
     )
+
+
+class AttendanceWaiverClosingReminder(Base):
+    """One warning to the deciders that a pending request is about to close
+    undecided (owner decision 2026-12-15): ``stage`` "two_days" two days
+    before the request's last open day, "today" on that day.
+
+    **The idempotency key is ``(request_id, stage, closes_on)``**, unique: a
+    request is listed in each warning once for each day it is due to close,
+    however many sweeps or workers see it (CLAUDE.md pitfall #36).
+    ``closes_on`` is the request's last open day on the department's calendar
+    when the warning went out. It is in the key because a session can move:
+    a request whose session moved closes on another day, and its deciders are
+    owed both warnings for that day, which a key of request and stage alone
+    would refuse. The sweep claims the rows, commits, and only then
+    sends each decider their list, so a second run finds the claims and sends
+    nothing. ``sent_at`` stays NULL while the send is in flight; a process
+    that dies between the claim and the send leaves the claim, and that
+    warning is not sent (at most once): the queue still shows when each
+    request closes.
+
+    No member or decider column: the deciders are whoever the request is
+    routed to when the warning goes out, and the request row already says
+    whose it is. Both references cascade.
+    """
+
+    __tablename__ = "attendance_waiver_closing_reminders"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    request_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("attendance_waiver_requests.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    stage: Mapped[str] = mapped_column(String(16), nullable=False)
+    closes_on: Mapped[date] = mapped_column(Date, nullable=False)
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        # Request first, so the key also serves the request foreign key.
+        UniqueConstraint(
+            "request_id",
+            "stage",
+            "closes_on",
+            name="uq_attendance_waiver_closing_reminders_request_stage_day",
+        ),
+        Index("ix_attendance_waiver_closing_reminders_org", "organization_id"),
+    )

@@ -4113,6 +4113,24 @@ saying the officers did not decide.
 - **In the annual review** the waiver summary counts them as **expired**, on
   their own, not as denials.
 
+_(2026-12-15)_ **The people who decide are warned first.** Two days before a
+request's last open day, and again on that day, everyone the request was sent
+to gets a friendly list of the requests of theirs that close then: one email
+and one notice in the app each time, however many requests are on it, naming
+each member, session and the day it closes. The list goes out from 8:00 in
+your department's timezone and links to **Waiver Requests**. Left off it:
+
+- a request waiting on the member to confirm a moved date, since nobody can
+  decide it until they answer;
+- a request made inside those two days, whose deciders were only just sent
+  it.
+
+Each request is listed at most once two days ahead and once on the day, or
+again for its new day if its session moves. A session that runs over several
+days can close at an hour other than midnight; the list then gives that
+time. One that closes by 9:00 in the morning, before that day's list could
+reach anyone, is listed a day earlier each time.
+
 ### Finding the requests you decide _(2026-11-14)_
 
 **Who sees it:** anyone who decides session waiver requests: a holder of a
