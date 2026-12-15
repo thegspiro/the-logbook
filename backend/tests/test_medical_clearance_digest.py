@@ -11,7 +11,7 @@ import json
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Optional
 from unittest.mock import AsyncMock
 
 import pytest
@@ -85,6 +85,11 @@ class TestTheList:
         from app.models.notification import is_enforced
 
         assert is_enforced(NotificationTrigger.MEDICAL_CLEARANCE_DIGEST)
+
+    def test_the_email_cannot_be_scheduled_by_hand(self):
+        from app.services.email_template_service import is_never_scheduled
+
+        assert is_never_scheduled(EmailTemplateType.MEDICAL_CLEARANCE_DIGEST)
 
     def test_the_email_is_never_copied(self):
         from app.services.email_template_service import is_never_copied
@@ -210,13 +215,22 @@ async def _seat(
     days: int,
     position: str = GATED,
     status: AssignmentStatus = AssignmentStatus.CONFIRMED,
+    hours: tuple[int, Optional[int]] = (7, None),
 ):
     day = TODAY + timedelta(days=days)
+    start, end = hours
     shift = Shift(
         id=_uid(),
         organization_id=org_id,
         shift_date=day,
-        start_time=datetime(day.year, day.month, day.day, 7, 0, tzinfo=timezone.utc),
+        start_time=datetime(
+            day.year, day.month, day.day, start, 0, tzinfo=timezone.utc
+        ),
+        end_time=(
+            datetime(day.year, day.month, day.day, end, 0, tzinfo=timezone.utc)
+            if end is not None
+            else None
+        ),
     )
     db.add(shift)
     await db.flush()
@@ -338,6 +352,57 @@ class TestWhoIsListed:
             TODAY,
             TODAY + timedelta(days=WINDOW_DAYS - 1),
         ]
+
+    async def test_two_members_sharing_a_name_are_both_listed(
+        self, db_session, mailer, viewers
+    ):
+        scene = await _department(db_session, viewers)
+        namesake = await _member(db_session, scene.org, "Uncleared")
+        await _seat(db_session, scene.org, scene.uncleared, days=3)
+        await _seat(db_session, scene.org, namesake, days=3)
+        await db_session.commit()
+
+        listed = await MedicalClearanceDigestService(db_session).uncleared_members(
+            scene.org, TODAY
+        )
+
+        day = TODAY + timedelta(days=3)
+        assert listed == [
+            Uncleared(day, "Uncleared Crew", "Firefighter"),
+            Uncleared(day, "Uncleared Crew", "Firefighter"),
+        ]
+
+    async def test_one_member_in_two_shifts_of_one_day_is_listed_once(
+        self, db_session, mailer, viewers
+    ):
+        scene = await _department(db_session, viewers)
+        await _seat(db_session, scene.org, scene.uncleared, days=3, hours=(7, 12))
+        await _seat(db_session, scene.org, scene.uncleared, days=3, hours=(13, 18))
+        await db_session.commit()
+
+        listed = await MedicalClearanceDigestService(db_session).uncleared_members(
+            scene.org, TODAY
+        )
+
+        assert len(listed) == 1
+
+    async def test_a_shift_that_has_already_ended_is_left_out(
+        self, db_session, mailer, viewers
+    ):
+        scene = await _department(db_session, viewers)
+        later = await _member(db_session, scene.org, "Later")
+        await _seat(db_session, scene.org, scene.uncleared, days=1, hours=(0, 6))
+        await _seat(db_session, scene.org, later, days=1, hours=(7, 19))
+        await db_session.commit()
+
+        run_at = datetime.combine(
+            TODAY + timedelta(days=1), datetime.min.time(), timezone.utc
+        ).replace(hour=6, minute=20)
+        listed = await MedicalClearanceDigestService(db_session).uncleared_members(
+            scene.org, TODAY + timedelta(days=1), now=run_at
+        )
+
+        assert [u.member_name for u in listed] == ["Later Crew"]
 
     async def test_a_cleared_member_is_not_listed_and_nothing_is_sent(
         self, db_session, mailer, viewers

@@ -1480,8 +1480,8 @@ async def schedule_email(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                "This email carries a private link built for one record when "
-                "it is sent, so it cannot be scheduled"
+                "This email is built by the action or task that sends it, so "
+                "it cannot be scheduled"
             ),
         )
 

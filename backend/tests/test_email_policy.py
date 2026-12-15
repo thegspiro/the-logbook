@@ -344,6 +344,14 @@ class TestTheMemberChoices:
         )
         assert "inventory_duties" in {c.key for c in response.choices}
 
+    async def test_a_medical_screening_viewer_can_turn_off_scheduling_duties(self):
+        # They receive the medical clearance digest, which is filed under
+        # scheduling duties, without necessarily holding any management grant.
+        response = await self._choices(
+            SimpleNamespace(settings={}), permissions=["medical_screening.view"]
+        )
+        assert "scheduling_duties" in {c.key for c in response.choices}
+
     async def test_a_department_required_email_is_not_offered_as_a_choice(self):
         org = SimpleNamespace(
             settings={"email_policy": {"required_kinds": ["shift_notices"]}}

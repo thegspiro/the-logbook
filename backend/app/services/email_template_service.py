@@ -4270,15 +4270,22 @@ ALWAYS_SENT_TYPES: frozenset = frozenset(
 
 
 # Emails that carry a link built for one record at send time — an applicant's
-# or a requester's private status page. Scheduled by hand there is no record,
-# so the email would go out with an empty link; they are sent only by the
-# action that has the record, and refused by the scheduler.
-NEVER_SCHEDULED_TYPES: frozenset = frozenset(
+# or a requester's private status page. Their saved text must keep that link
+# (status_link_template_problems).
+STATUS_LINK_TYPES: frozenset = frozenset(
     {
         EmailTemplateType.APPLICATION_STATUS_LINK,
         EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
     }
 )
+
+# Emails whose content is built by the sender that owns them. Scheduled by
+# hand there is nothing to build it from, so the email would go out with an
+# empty link or an empty list; the scheduler refuses them.
+NEVER_SCHEDULED_TYPES: frozenset = STATUS_LINK_TYPES | {
+    # The daily digest's member list is built by its own scheduled task.
+    EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
+}
 
 
 _STATUS_URL_VARIABLE = re.compile(r"\{\{\s*status_url\s*\}\}")
@@ -4911,7 +4918,7 @@ class EmailTemplateService:
                 "This email names a member's medical screening, so it is sent "
                 "to the member alone and cannot be copied to anyone"
             )
-        if is_never_scheduled(template.template_type) and (
+        if template.template_type in STATUS_LINK_TYPES and (
             {"subject", "html_body", "text_body"} & set(fields)
         ):
             problems = status_link_template_problems(

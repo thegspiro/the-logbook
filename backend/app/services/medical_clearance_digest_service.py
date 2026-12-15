@@ -45,12 +45,12 @@ nuisance and a missed one is an uncleared member on a shift.
 import html
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 from uuid import UUID
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -160,10 +160,15 @@ class MedicalClearanceDigestService:
         )
 
     async def uncleared_members(
-        self, organization_id: str, today: date
+        self, organization_id: str, today: date, now: Optional[datetime] = None
     ) -> List[Uncleared]:
         """Members in gated seats from ``today`` for ``WINDOW_DAYS`` days who
-        will not be cleared on their shift's date, by date then name."""
+        will not be cleared on their shift's date, by date then name.
+
+        A shift of ``today`` that ended before ``now`` is left out: there is
+        nothing left to clear the member for.
+        """
+        now = now or datetime.now(timezone.utc)
         enforcement, gated = await load_medical_clearance_rule(self.db, organization_id)
         if enforcement == "off" or not gated:
             return []
@@ -178,6 +183,7 @@ class MedicalClearanceDigestService:
                 User.organization_id == organization_id,
                 Shift.shift_date >= today,
                 Shift.shift_date <= last_day,
+                or_(Shift.end_time.is_(None), Shift.end_time > now),
                 ShiftAssignment.assignment_status.notin_(
                     SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
                 ),
@@ -196,7 +202,9 @@ class MedicalClearanceDigestService:
 
         labels = await department_seat_labels(self.db, organization_id)
         screening = MedicalScreeningService(self.db)
-        listed: List[Uncleared] = []
+        # Keyed on the member's id, not the row shown: one member in two
+        # shifts of a day is listed once, two members sharing a name twice.
+        listed: Dict[Tuple[str, date, str], Uncleared] = {}
         for shift_date, held in by_date.items():
             states = await screening.duty_clearance(
                 organization_id,
@@ -205,14 +213,15 @@ class MedicalClearanceDigestService:
             )
             for seat, member in held:
                 if states.get(str(member.id)) == DUTY_NOT_CLEARED:
-                    listed.append(
-                        Uncleared(
-                            shift_date=shift_date,
-                            member_name=member.display_name or member.username,
-                            seat=position_label(seat, labels),
-                        )
+                    label = position_label(seat, labels)
+                    listed[(str(member.id), shift_date, label)] = Uncleared(
+                        shift_date=shift_date,
+                        member_name=member.display_name or member.username,
+                        seat=label,
                     )
-        return sorted(set(listed), key=lambda u: (u.shift_date, u.member_name, u.seat))
+        return sorted(
+            listed.values(), key=lambda u: (u.shift_date, u.member_name, u.seat)
+        )
 
     async def _recipients(self, org: Organization) -> List[_Recipient]:
         members = (
