@@ -48,7 +48,10 @@ Whichever mode is chosen, the rest is the same:
   the minimum are listed in the preview, so the person can see what was left
   out and lower the minimum if those were real meetings.
 - Rows whose member cannot be resolved are skipped the same way the drill step
-  skips them, through the import's member resolver.
+  skips them, through the import's member resolver; a row naming a member
+  the department does not have yet (one the import will create) counts only
+  once an earlier step has created that member. The preview reports how many
+  rows were skipped this way.
 
 ### Preview, before anything is written
 
@@ -66,7 +69,7 @@ For each qualifying date not already in the ledger:
   they are the earliest start and latest end among that date's rows, or the
   default window when the rows carry no times.
 - **A meeting record** linked to the event (`Meeting.event_id`), type
-  `business`, status `draft`, titled "Business Meeting" with the date. This is
+  `business`, status `draft`, titled "Business Meeting" (the date is the meeting's own field). This is
   the same Event–Meeting pairing `MeetingsService.create_from_event` makes
   when a live meeting event is closed out. Draft is deliberate: an approved
   meeting cannot be deleted, and the secretary is expected to review these.
@@ -133,7 +136,7 @@ as the present and absent member ids.
 | Undo      | `historical_import_undo.py`: `STEP_MEETINGS`, `_plan_meetings`, `_delete_meetings`                                                                                                                                                                       |
 | Models    | `ImportedRecordKind.MEETING`; `AttendanceRecordedVia.HISTORICAL_IMPORT`; a nullable JSON column `historical_imports.meeting_settings`                                                                                                                    |
 | Migration | one revision adding `meeting_settings` (nullable, no backfill: absent means detect from the headers, as the other settings columns do)                                                                                                                   |
-| API       | `GET /historical-imports/{id}/meetings`, `PUT .../meetings/settings`, `POST .../meetings/commit`, behind `integrations.historical_import`; audit event `historical_import_meetings_committed`                                                            |
+| API       | `GET /historical-imports/{id}/meetings`, `PATCH .../meeting-settings`, `POST .../meetings/commit`, behind `integrations.historical_import`; audit event `historical_import_meetings_committed`                                                           |
 | Schemas   | `MeetingSettingsUpdate`, `MeetingPreview`, following the module's existing casing                                                                                                                                                                        |
 | Frontend  | `pages/integrations/historicalImport/MeetingsSection.tsx` added to `HistoricalImportDetailPage.tsx`; service and types; `StepUndo` learns the step                                                                                                       |
 | Docs      | `docs/training/16-integrations.md` and `wiki/Integration-Historical-Data-Import.md`: the new step; `docs/DATABASE_SCHEMA.md` regenerated                                                                                                                 |
