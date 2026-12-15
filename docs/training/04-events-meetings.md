@@ -3510,7 +3510,8 @@ decided it and when. Filter by meeting dates and status; **Export CSV**
 downloads the same rows, with times on the department's clock.
 
 The reason and category are left out, because either can be medical; they stay
-on the request page. Each export is recorded in the audit log.
+on the request page. Each page of the report you view, and each export, is
+recorded in the audit log.
 
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
 

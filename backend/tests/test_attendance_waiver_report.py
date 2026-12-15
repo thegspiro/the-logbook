@@ -37,6 +37,7 @@ pytestmark = pytest.mark.integration
 TRAINING = "/api/v1/training/waivers/requests/report"
 MEETINGS = "/api/v1/meetings/waiver-requests/report"
 EXPORTED = "attendance_waiver_report_exported"
+VIEWED = "attendance_waiver_report_viewed"
 REASON = "Recovering from knee surgery"
 CATEGORY = "Medical"
 
@@ -329,19 +330,43 @@ class TestTheExport:
         }
         assert "Avery" not in str(data)
 
-    async def test_the_on_screen_report_is_not_audited(self, as_user, dept, db_session):
-        resp = await _get(as_user, dept.trainer, TRAINING)
+    async def test_each_page_read_is_audited_with_its_request_ids(
+        self, as_user, dept, db_session
+    ):
+        """Report generation is logged data access (SECURITY.md, Data
+        Access): one event per page read, naming the request ids shown and
+        never a member or the text of a request."""
+        resp = await _get(
+            as_user, dept.trainer, TRAINING, status="approved", skip=0, limit=10
+        )
         assert resp.status_code == 200, resp.text
         events = (
             (
                 await db_session.execute(
-                    select(AuditLog).where(AuditLog.user_id == str(dept.trainer.id))
+                    select(AuditLog).where(
+                        AuditLog.event_type == VIEWED,
+                        AuditLog.user_id == str(dept.trainer.id),
+                    )
                 )
             )
             .scalars()
             .all()
         )
-        assert events == []
+        assert len(events) == 1
+        data = events[0].event_data
+        assert data["workflow"] == "training_session"
+        assert data["filters"] == {
+            "date_from": None,
+            "date_to": None,
+            "status": "approved",
+        }
+        assert data["skip"] == 0
+        assert data["limit"] == 10
+        assert data["total"] == 1
+        assert data["request_ids"] == [resp.json()["items"][0]["id"]]
+        assert data["record_count"] == 1
+        assert "Avery" not in str(data)
+        assert REASON not in str(data)
 
 
 def test_filters_refuse_a_backwards_range():

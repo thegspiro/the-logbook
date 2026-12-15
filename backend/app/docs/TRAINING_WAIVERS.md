@@ -648,8 +648,11 @@ The CSV's times are on the department's clock, and it is written with
 `SafeCsvWriter`, so a name that starts with `=` cannot run as a formula. Each
 export writes one `attendance_waiver_report_exported` audit event naming the
 workflow, the filters and the row count, never a member; both export routes are
-on the security monitor's export list. Reading the report on screen is not
-logged, since it shows nothing the decision log does not already record.
+on the security monitor's export list. Reading the report on screen is logged
+too, as report generation is (`SECURITY.md`, Data Access; owner decision
+2026-12-15): each page read writes one `attendance_waiver_report_viewed` event
+with the workflow, the filters, the page, the total and the ids of the
+requests shown, never a name or anything a request says.
 
 ---
 

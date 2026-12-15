@@ -125,12 +125,18 @@ class AttendanceWaiverReport:
     async def page(
         self,
         organization_id: str,
+        actor: User,
         filters: ReportFilters,
         *,
         skip: int,
         limit: int,
     ) -> Tuple[List[dict], int]:
-        """One page of rows, as the report screen shows them, and the total."""
+        """One page of rows, as the report screen shows them, and the total.
+
+        Report generation is logged data access (SECURITY.md, "Data
+        Access"; owner decision 2026-12-15): each page read writes one event
+        naming the request ids shown, the filters and the page, never a
+        member or anything a request says, in the caller's transaction."""
         org_id = str(organization_id)
         total = (
             await self.db.execute(
@@ -144,6 +150,23 @@ class AttendanceWaiverReport:
         )
         requests = list(rows.scalars().all())
         names = await self._names(org_id, requests)
+        await log_audit_event(
+            db=self.db,
+            event_type="attendance_waiver_report_viewed",
+            event_category=SPECS[self.workflow].audit_category,
+            severity="info",
+            event_data={
+                "workflow": self.workflow.value,
+                "filters": filters.as_audit(),
+                "skip": skip,
+                "limit": limit,
+                "total": int(total or 0),
+                "request_ids": [str(r.id) for r in requests],
+                "record_count": len(requests),
+            },
+            user_id=str(actor.id),
+            username=actor.username,
+        )
         return [self._row(r, names) for r in requests], int(total or 0)
 
     async def export_csv(

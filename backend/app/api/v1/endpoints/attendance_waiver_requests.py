@@ -220,7 +220,7 @@ async def report_page(
     limit: int,
 ) -> AttendanceWaiverReportPage:
     rows, total = await AttendanceWaiverReport(db, workflow).page(
-        str(viewer.organization_id), filters, skip=skip, limit=limit
+        str(viewer.organization_id), viewer, filters, skip=skip, limit=limit
     )
     return AttendanceWaiverReportPage(
         items=[AttendanceWaiverReportRow(**row) for row in rows],
@@ -622,7 +622,8 @@ async def get_attendance_waiver_report(
     """
     Every training-session waiver request in the department, latest session
     first, filtered by session date (inclusive) and status. No reason or
-    category: those stay on the request.
+    category: those stay on the request. Each page read is audited, by the
+    request ids it showed.
 
     **Requires permission:** `training.manage`
     """

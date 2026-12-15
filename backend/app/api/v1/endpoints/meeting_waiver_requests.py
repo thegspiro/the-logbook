@@ -402,7 +402,8 @@ async def get_meeting_waiver_report(
     """
     Every business-meeting waiver request in the department, latest meeting
     first, filtered by meeting date (inclusive) and status. No reason or
-    category: those stay on the request.
+    category: those stay on the request. Each page read is audited, by the
+    request ids it showed.
 
     **Requires permission:** `meetings.manage`
     """

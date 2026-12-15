@@ -4455,7 +4455,8 @@ department's clock.
 
 The member's reason and category are not in the report or the file, because
 either can be medical. Open the request from **Waiver Requests** to read them.
-Each export is recorded in the audit log.
+Each page of the report you view, and each export, is recorded in the audit
+log.
 
 ### Copying Waiver Request Decisions to Positions _(2026-11-13)_
 
