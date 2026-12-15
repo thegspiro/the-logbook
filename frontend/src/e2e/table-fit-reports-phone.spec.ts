@@ -49,7 +49,8 @@ const eventAttendance: EventAttendanceReport = {
     event_id: `event-${i}`,
     event_title: 'Quarterly Business Meeting and Officer Election with Pension Board Presentation',
     event_date: '2026-09-30',
-    total_rsvps: 148,
+    total_rsvps: 160,
+    going: 148,
     attended: 122,
     attendance_rate: 82.4,
   })),
@@ -174,7 +175,7 @@ test.describe('Training summary report table fits its card', () => {
   }
 });
 
-// Five columns: a long event title, its date and three numbers.
+// Six columns: a long event title, its date and four numbers.
 test.describe('Event attendance report table fits its card', () => {
   for (const viewport of VIEWPORTS) {
     test(`/reports event attendance — ${viewport.name}`, async ({ page }) => {
