@@ -173,6 +173,17 @@ describe('MeetingsSection', () => {
     expect(screen.queryByText('The meeting must end after it starts.')).not.toBeInTheDocument();
   });
 
+  it('will not create meetings while the times on screen are not saved', async () => {
+    mockPreview.mockResolvedValue(preview({ settings: { ...preview().settings, mode: 'schedule' } }));
+    await openSection();
+
+    const starts = screen.getByLabelText('Starts');
+    fireEvent.change(starts, { target: { value: '22:00' } });
+    fireEvent.blur(starts);
+
+    expect(screen.getByRole('button', { name: 'Create meetings' })).toBeDisabled();
+  });
+
   it('reads the preview again when the import is saved', async () => {
     const view = render(
       <ConfirmProvider>

@@ -564,3 +564,24 @@ class TestSecondReviewFixes:
         assert held is not None
         assert locked_org < held
         assert "FOR UPDATE" in statements[held]
+
+    async def test_an_end_only_row_does_not_stretch_the_event(self, db_session):
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                f"101,{JAN},2000,2100,1,1,a",
+                f"102,{JAN},2000,2100,1,1,b",
+                # No start to pair it with: it says nothing about the evening.
+                f"103,{JAN},,1945,1,1,c",
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        assert (meeting.start_time, meeting.end_time) == (time(20, 0), time(21, 0))
+        event = await db_session.get(Event, meeting.event_id)
+        assert event is not None
+        length = as_utc(event.end_datetime) - as_utc(event.start_datetime)
+        assert length == timedelta(hours=1)

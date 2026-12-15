@@ -1797,9 +1797,9 @@ class HistoricalImportService:
                 )
                 day.user_ids.add(str(resolution.user_id))
                 if item.start_cell:
-                    day.start_cells.append(item.start_cell)
-                if item.end_cell:
-                    day.end_cells.append(item.end_cell)
+                    day.clocks.append(
+                        (item.start_cell, item.end_cell, item.end_next_day)
+                    )
         return settings, sorted(days.values(), key=lambda d: d.day), skipped
 
     async def _member_names(self, org_id: str, user_ids: List[str]) -> Dict[str, str]:
@@ -1968,30 +1968,36 @@ class HistoricalImportService:
         no times."""
         if settings.mode == engine.MEETING_MODE_SCHEDULE:
             return settings.start, settings.end
-        starts = [
-            t for t in (shift_engine.parse_clock(c) for c in day.start_cells) if t
-        ]
-        ends = [t for t in (shift_engine.parse_clock(c) for c in day.end_cells) if t]
+        base = datetime(2000, 1, 1)
+        starts: List[datetime] = []
+        ends: List[datetime] = []
+        for start_cell, end_cell, end_next_day in day.clocks:
+            row_start = shift_engine.parse_clock(start_cell)
+            if row_start is None:
+                continue
+            starts.append(datetime.combine(base, row_start))
+            row_end = shift_engine.parse_clock(end_cell) if end_cell else None
+            if row_end is None:
+                continue
+            # An end at or before its own row's start ran past midnight, so
+            # 23:30 to 01:00 ends at 01:00 the next day.
+            ended = datetime.combine(base, row_end)
+            if end_next_day or ended <= starts[-1]:
+                ended += timedelta(days=1)
+            ends.append(ended)
         if not starts:
             return settings.start, settings.end
         start = min(starts)
-        if ends:
-            # An end at or before the earliest start ran past midnight: rank
-            # it as the next day's, so 23:30 to 01:00 ends at 01:00.
-            def past_start(t: time) -> timedelta:
-                after = datetime.combine(date.min, t) - datetime.combine(
-                    date.min, start
-                )
-                return after if after > timedelta(0) else after + timedelta(days=1)
-
-            return start, max(ends, key=past_start)
-        length = datetime.combine(date.min, settings.end) - datetime.combine(
-            date.min, settings.start
-        )
-        end = (datetime.combine(date.min, start) + length).time()
+        if ends and max(ends) > start:
+            end = max(ends)
+        else:
+            end = start + (
+                datetime.combine(base, settings.end)
+                - datetime.combine(base, settings.start)
+            )
         # An end at or before the start is the next day's; the commit dates
         # the event's end accordingly.
-        return start, end
+        return start.time(), end.time()
 
     async def commit_meetings(
         self,

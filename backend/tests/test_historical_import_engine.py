@@ -494,6 +494,14 @@ class TestMeetingRules:
             {}, self._item(day, engine.TRAINING, start="20:15"), self.SCHEDULE
         )
 
+    def test_an_end_written_past_midnight_is_after_the_meeting(self):
+        # "2430" is 00:30 the next day: the row ran through the evening.
+        (item,) = _route(Date="2026-12-14", Start="", End="2430", Admin="4").items
+        assert item.end_cell == "0030"
+        assert engine.is_meeting_row({}, item, self.SCHEDULE)
+        (early,) = _route(Date="2026-12-14", Start="", End="1930", Admin="4").items
+        assert not engine.is_meeting_row({}, early, self.SCHEDULE)
+
     def test_schedule_row_on_another_day_never_counts(self):
         item = self._item(date(2026, 12, 7), engine.ADMIN, "20:00", "21:00")
         assert not engine.is_meeting_row({}, item, self.SCHEDULE)

@@ -287,6 +287,9 @@ class RoutedItem:
     # Clock times as the shift review should read them, after clean-up.
     start_cell: str = ""
     end_cell: str = ""
+    # The end was written past midnight ("2430"), so ``end_cell`` is the next
+    # day's clock; a row with no start has nothing else to say so.
+    end_next_day: bool = False
     # ``(kind, message)`` for each clean-up applied: ``next_day``,
     # ``hours_differ``, ``past_midnight``.
     notes: List[Tuple[str, str]] = field(default_factory=list)
@@ -355,6 +358,7 @@ class _RowWhen:
     end: Optional[time]
     clean_up: List[Tuple[str, str]]
     errors: List[str]
+    end_next_day: bool = False
 
 
 def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
@@ -385,7 +389,16 @@ def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
         )
     if end_rolled and end is not None:
         clean_up.append(("past_midnight", f"End time {raw_end} read as {end_cell}."))
-    return _RowWhen(local_date, start_cell, end_cell, start, end, clean_up, errors)
+    return _RowWhen(
+        local_date,
+        start_cell,
+        end_cell,
+        start,
+        end,
+        clean_up,
+        errors,
+        end_next_day=end_rolled and end is not None,
+    )
 
 
 def route_row(row: RowInput, settings: Settings) -> RowRouting:
@@ -448,6 +461,7 @@ def route_row(row: RowInput, settings: Settings) -> RowRouting:
             local_date=local_date,
             start_cell=start_cell,
             end_cell=end_cell,
+            end_next_day=when.end_next_day,
             notes=list(clean_up),
         )
         if start is not None and end is not None:
@@ -1164,7 +1178,7 @@ def is_meeting_row(
     end = shift_engine.parse_clock(item.end_cell) if item.end_cell else None
     if start is not None and start >= settings.end:
         return False
-    if end is not None and end <= settings.start:
+    if end is not None and not item.end_next_day and end <= settings.start:
         return False
     return True
 
@@ -1196,6 +1210,7 @@ def flagged_meeting_item(
         local_date=when.local_date,
         start_cell=when.start_cell,
         end_cell=when.end_cell,
+        end_next_day=when.end_next_day,
     )
 
 
@@ -1210,8 +1225,9 @@ class MeetingDay:
 
     day: date
     user_ids: Set[str] = field(default_factory=set)
-    start_cells: List[str] = field(default_factory=list)
-    end_cells: List[str] = field(default_factory=list)
+    # Each row's own times, kept together: an end is only read against the
+    # start written beside it, never against another member's.
+    clocks: List[Tuple[str, str, bool]] = field(default_factory=list)
 
     def qualifies(self, min_members: int) -> bool:
         return len(self.user_ids) >= min_members

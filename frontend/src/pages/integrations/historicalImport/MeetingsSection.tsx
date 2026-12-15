@@ -104,7 +104,14 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
     if (times.start !== savedStart || times.end !== savedEnd) save({ start: times.start, end: times.end });
   };
 
+  // Times typed but not saved (a reversed window is never saved) are not
+  // what the commit would use, so it waits until they are.
+  const timesUnsaved =
+    preview?.settings.mode === MeetingMode.SCHEDULE &&
+    (timeError !== '' || times.start !== savedStart || times.end !== savedEnd);
+
   const commit = async () => {
+    if (timesUnsaved) return;
     // Read again before asking: a member matched or a mapping changed since
     // the preview loaded changes what the commit makes.
     let current: MeetingPreview;
@@ -418,7 +425,7 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
             <button
               type="button"
               className="btn-primary"
-              disabled={busy || !preview.can_commit}
+              disabled={busy || !preview.can_commit || timesUnsaved}
               onClick={() => void commit()}
             >
               {preview.meetings_created > 0 ? 'Add new meetings' : 'Create meetings'}
