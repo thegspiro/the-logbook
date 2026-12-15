@@ -7004,7 +7004,11 @@ class EventService:
             "early_check_in_count": len(early_check_ins),
             "early_check_in_threshold_minutes": self.EARLY_CHECK_IN_WARNING_MINUTES,
             "avg_check_in_time_minutes": (
-                round(avg_check_in_time, 2) if avg_check_in_time else None
+                # ``is not None``: an officer's check-ins are recorded at the
+                # start, so an average of exactly zero is an ordinary answer.
+                round(avg_check_in_time, 2)
+                if avg_check_in_time is not None
+                else None
             ),
             "last_check_in_at": last_check_in_at,
         }
