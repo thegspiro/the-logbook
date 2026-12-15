@@ -161,8 +161,9 @@ lead on the series is a schema change (review of #5300).
 
 #### EV2-78 follow-up — a series save judged "has ended" before moving the occurrence — ✅ FIXED (#5301)
 
-**Where:** `update_future_events`, `_capacity_opened` called before the time
-shift. **Fix:** called after it. **Test:** two cases added to
+Part of EV2-78, not a finding of its own, and not counted separately in the
+totals above. **Where:** `update_future_events`, `_capacity_opened` called
+before the time shift. **Fix:** called after it. **Test:** two cases added to
 `test_event_capacity_change_waitlist.py`.
 
 #### EV2-85 — LOW/MED — Record Times accepted times the event could not have had — ✅ FIXED (#5303)
