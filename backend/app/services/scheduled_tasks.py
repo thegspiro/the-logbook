@@ -1082,11 +1082,18 @@ async def _stock_alert_audiences(
     gear_ids = {id(u) for u in _stock_owners(users, GEAR_STOCK_PERMISSIONS)}
     medical_ids = {id(u) for u in _stock_owners(users, MEDICAL_STOCK_PERMISSIONS)}
 
+    from app.core.permissions import holds_duty
+
     audiences: Dict[frozenset, List[User]] = {}
     for user in users:
         domains = set()
         if id(user) in gear_ids:
-            domains.update({DOMAIN_GEAR, DOMAIN_MEDICAL})
+            domains.add(DOMAIN_GEAR)
+            # A named gear grant covers medical as well. A wildcard holder
+            # reached gear only because nobody owns it, and medical may well
+            # have an owner of its own.
+            if holds_duty(GEAR_STOCK_PERMISSIONS, _position_grants(user)):
+                domains.add(DOMAIN_MEDICAL)
         if id(user) in medical_ids:
             domains.add(DOMAIN_MEDICAL)
         if domains:

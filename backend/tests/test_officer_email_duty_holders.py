@@ -139,3 +139,32 @@ class TestStockAlertAudiences:
             scheduled_tasks.MEDICAL_STOCK_PERMISSIONS,
         )
         assert sorted(m.name for m in owners) == ["ems", "qm"]
+
+    async def test_it_covering_vacant_gear_does_not_get_medical_alerts(self):
+        # No Quartermaster: the IT Manager hears about gear because nobody
+        # else owns it, but medical has its own owner.
+        members = [_member("it", IT), _member("ems", EMS)]
+        groups = await scheduled_tasks._stock_alert_audiences(
+            _db_returning(members), "org1"
+        )
+        assert _names(groups) == {("gear",): ["it"], ("medical",): ["ems"]}
+
+
+class TestEvaluationNoticeHolders:
+    async def test_the_wildcard_holder_is_told_when_the_named_one_is_barred(self):
+        from app.services.evaluation_notice_service import EvaluationNoticeService
+
+        alex = _member("alex", ("training_officer", ["evaluations.view_all"]))
+        alex.id = "alex"
+        jordan = _member("jordan", IT)
+        jordan.id = "jordan"
+        service = EvaluationNoticeService.__new__(EvaluationNoticeService)
+        service._current = AsyncMock(return_value=[alex, jordan])
+
+        picked = await service._holding(
+            "org1", "evaluations.view_all", exclude=("alex", "sam")
+        )
+        assert [m.name for m in picked] == ["jordan"]
+        assert [
+            m.name for m in await service._holding("org1", "evaluations.view_all")
+        ] == ["alex"]

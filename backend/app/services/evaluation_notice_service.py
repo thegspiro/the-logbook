@@ -245,11 +245,17 @@ class EvaluationNoticeService:
         )
         return list(result.scalars().unique().all())
 
-    async def _holding(self, organization_id: str, permission: str) -> List[User]:
+    async def _holding(
+        self, organization_id: str, permission: str, exclude: Iterable[str] = ()
+    ) -> List[User]:
+        """The officers who own ``permission``, leaving out ``exclude`` first:
+        a wildcard holder is told only when no one else could act, and that
+        has to be judged among the people who are still eligible."""
+        barred = {str(i) for i in exclude if i}
         members = await self._current(
             organization_id, select(User).options(selectinload(User.positions))
         )
-        return duty_holders(members, permission)
+        return duty_holders([m for m in members if str(m.id) not in barred], permission)
 
     async def _position_holders(
         self, organization_id: str, position_id: Optional[str]
@@ -301,7 +307,11 @@ class EvaluationNoticeService:
         if step is not None and step.assignee_id:
             people = await self._own(org_id, step.assignee_id)
         elif actor.kind == "view_all":
-            people = await self._holding(org_id, "evaluations.view_all")
+            people = await self._holding(
+                org_id,
+                "evaluations.view_all",
+                exclude=(evaluation.member_id, evaluation.evaluator_id),
+            )
         else:
             people = await self._position_holders(org_id, actor.position_id)
         barred = {evaluation.member_id, evaluation.evaluator_id}
@@ -413,9 +423,11 @@ class EvaluationNoticeService:
                     user=user, kind=EmailKind.EVALUATION_DUTIES, summary=manager_summary
                 )
                 for user in await self._holding(
-                    evaluation.organization_id, "evaluations.manage"
+                    evaluation.organization_id,
+                    "evaluations.manage",
+                    exclude=(evaluation.member_id,),
                 )
-                if user.id not in acting and user.id != evaluation.member_id
+                if user.id not in acting
             ]
         return await self._send(
             organization,
@@ -633,7 +645,9 @@ class EvaluationNoticeService:
                 f"for {_period_name(evaluation)}."
             )
             officers = await self._own(organization_id, evaluation.evaluator_id)
-            officers += await self._holding(organization_id, "evaluations.manage")
+            officers += await self._holding(
+                organization_id, "evaluations.manage", exclude=(evaluation.member_id,)
+            )
             recipients = [
                 _Recipient(user=user, kind=EmailKind.EVALUATION_DUTIES, summary=summary)
                 for user in officers
