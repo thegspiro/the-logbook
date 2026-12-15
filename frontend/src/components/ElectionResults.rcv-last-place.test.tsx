@@ -38,34 +38,37 @@ const candidate = (id: string, name: string, votes: number, tied: boolean) => ({
   tied_for_last: tied,
 });
 
+const results = {
+  election_id: 'e1',
+  election_title: 'Officer Election',
+  status: 'closed',
+  total_votes: 10,
+  total_eligible_voters: 10,
+  voter_turnout_percentage: 100,
+  overall_results: [],
+  quorum_met: null,
+  quorum_detail: null,
+  tie_policy: 'co_winners',
+  runoff_allowed: true,
+  results_by_position: [
+    {
+      position: 'Chief',
+      total_votes: 10,
+      is_tie: true,
+      is_last_place_tie: true,
+      candidates: [
+        candidate('a', 'Avery', 4, false),
+        candidate('b', 'Blair', 3, true),
+        candidate('c', 'Casey', 3, true),
+      ],
+    },
+  ],
+};
+
 describe('ElectionResults ranked-choice tie for last place', () => {
   beforeEach(() => {
     mockGetResults.mockReset();
-    mockGetResults.mockResolvedValue({
-      election_id: 'e1',
-      election_title: 'Officer Election',
-      status: 'closed',
-      total_votes: 10,
-      total_eligible_voters: 10,
-      voter_turnout_percentage: 100,
-      overall_results: [],
-      quorum_met: null,
-      quorum_detail: null,
-      tie_policy: 'co_winners',
-      results_by_position: [
-        {
-          position: 'Chief',
-          total_votes: 10,
-          is_tie: true,
-          is_last_place_tie: true,
-          candidates: [
-            candidate('a', 'Avery', 4, false),
-            candidate('b', 'Blair', 3, true),
-            candidate('c', 'Casey', 3, true),
-          ],
-        },
-      ],
-    });
+    mockGetResults.mockResolvedValue(results);
   });
 
   it('says the count stopped for a runoff, not that co-winners were declared', async () => {
@@ -75,5 +78,14 @@ describe('ElectionResults ranked-choice tie for last place', () => {
       'Tie for last place in Chief — the count stopped with no winner, and the remaining candidates go to a runoff.'
     );
     expect(alert).not.toHaveTextContent('co-winners');
+  });
+
+  it('does not promise a runoff the election cannot hold', async () => {
+    mockGetResults.mockResolvedValue({ ...results, runoff_allowed: false });
+    render(<ElectionResults electionId="e1" election={election} />);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Tie for last place in Chief — the count stopped with no winner.');
+    expect(alert).toHaveTextContent('none was created');
+    expect(alert).not.toHaveTextContent('go to a runoff');
   });
 });

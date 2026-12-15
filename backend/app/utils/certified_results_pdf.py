@@ -203,6 +203,9 @@ def _layout(
                 "position": None if not contests else "Other candidates",
                 "candidates": results["overall_results"],
                 "is_tie": any(c.get("is_tied") for c in results["overall_results"]),
+                "is_last_place_tie": any(
+                    c.get("tied_for_last") for c in results["overall_results"]
+                ),
             }
         )
     for position in contests:
@@ -241,8 +244,14 @@ def _layout(
                         Paragraph(
                             "TIE FOR LAST PLACE in "
                             f"{esc(contest or 'this election')} — the count "
-                            "stopped with no winner, and the remaining "
-                            "candidates go to a runoff.",
+                            "stopped with no winner"
+                            + (
+                                ", and the remaining candidates go to a runoff."
+                                if results.get("runoff_allowed")
+                                else ". A runoff is called for, but none was "
+                                "created: this election allows no further "
+                                "runoff round."
+                            ),
                             styles["notice"],
                         )
                     ]

@@ -563,6 +563,8 @@ export interface ElectionResults {
   quorum_met?: boolean | null;
   quorum_detail?: string | null;
   tie_policy?: TiePolicy;
+  /** Whether closing this election may create a runoff round (runoffs on, round cap not reached). */
+  runoff_allowed?: boolean;
   /** Where this election's voter rules departed from the department's defaults. */
   voter_rule_exceptions?: VoterRuleException[];
 }

@@ -312,3 +312,78 @@ class TestCertifiedPdfPerContest:
         )
         assert "Results — " not in out
         assert "Casey Cole" in out
+
+
+@pytest.mark.unit
+class TestCertifiedPdfLastPlaceTie:
+    """A ranked-choice count stopped on a tie for last place (rule "runoff").
+
+    The PDF must call it a tie for last place wherever the contest came from,
+    and must not promise a runoff the election cannot hold.
+    """
+
+    def _text(self, results: dict) -> str:
+        buf = render_certified_results_pdf(
+            {
+                "election": {"title": "Annual Meeting", "tie_policy": "co_winners"},
+                "results": results,
+                "stats": {},
+                "batches": [],
+                "integrity": {},
+            },
+            {"org_name": "W50-7 FD", "generated_at": ""},
+        )
+        return " ".join(p.extract_text() for p in PdfReader(buf).pages).replace(
+            "\n", " "
+        )
+
+    @staticmethod
+    def _field() -> list:
+        return [
+            {"candidate_name": "Avery Ames", "vote_count": 4, "percentage": 40.0},
+            {
+                "candidate_name": "Blair Baker",
+                "vote_count": 3,
+                "percentage": 30.0,
+                "is_tied": True,
+                "tied_for_last": True,
+            },
+            {
+                "candidate_name": "Casey Cole",
+                "vote_count": 3,
+                "percentage": 30.0,
+                "is_tied": True,
+                "tied_for_last": True,
+            },
+        ]
+
+    def test_candidates_outside_any_contest_keep_the_last_place_notice(self):
+        out = self._text(
+            {
+                "results_by_position": [],
+                "overall_results": self._field(),
+                "runoff_allowed": True,
+            }
+        )
+        assert "TIE FOR LAST PLACE" in out
+        assert "co-winners" not in out
+
+    def test_no_runoff_promised_when_the_election_cannot_hold_one(self):
+        out = self._text(
+            {
+                "results_by_position": [
+                    {
+                        "position": "chief",
+                        "label": "Election for Chief",
+                        "is_tie": True,
+                        "is_last_place_tie": True,
+                        "candidates": self._field(),
+                    }
+                ],
+                "overall_results": [],
+                "runoff_allowed": False,
+            }
+        )
+        assert "TIE FOR LAST PLACE in Election for Chief" in out
+        assert "go to a runoff" not in out
+        assert "none was created" in out

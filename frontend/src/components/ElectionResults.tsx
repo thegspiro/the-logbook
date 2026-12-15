@@ -319,7 +319,9 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
                       {results.quorum_met === false
                         ? `Tie for ${name} — quorum was not met, so no winner is declared and the tie is not resolved.`
                         : positionResult.is_last_place_tie
-                          ? `Tie for last place in ${name} — the count stopped with no winner, and the remaining candidates go to a runoff.`
+                          ? results.runoff_allowed
+                            ? `Tie for last place in ${name} — the count stopped with no winner, and the remaining candidates go to a runoff.`
+                            : `Tie for last place in ${name} — the count stopped with no winner. A runoff is called for, but none was created: this election allows no further runoff round.`
                           : (results.tie_policy ?? 'co_winners') === 'co_winners'
                             ? `Tie for ${name} — the tied candidates are declared co-winners per the election's tie policy.`
                             : `Unresolved tie for ${name} — no winner is declared. ${TIE_POLICY_LABELS[results.tie_policy ?? 'co_winners'] ?? ''}`}

@@ -1728,6 +1728,10 @@ class ElectionResults(BaseModel):
     quorum_met: Optional[bool] = None
     quorum_detail: Optional[str] = None
     tie_policy: Optional[str] = None
+    # Whether closing this election may create a runoff round: runoffs are
+    # on and the round cap is not reached. A stopped ranked-choice count
+    # reads this rather than promising a runoff that will not be held.
+    runoff_allowed: bool = False
     voter_rule_exceptions: List[VoterRuleException] = Field(default_factory=list)
 
 

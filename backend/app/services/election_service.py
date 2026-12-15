@@ -4190,6 +4190,7 @@ class ElectionService:
             quorum_met=quorum_met,
             quorum_detail=quorum_detail,
             tie_policy=getattr(election, "tie_policy", None) or "co_winners",
+            runoff_allowed=self.runoff_allowed(election),
             voter_rule_exceptions=_voter_rule_exceptions(election),
         )
 
@@ -7935,10 +7936,7 @@ class ElectionService:
             )
 
         # Check if runoffs are enabled and if we should create one
-        if (
-            election.enable_runoffs
-            and election.runoff_round < election.max_runoff_rounds
-        ):
+        if self.runoff_allowed(election):
             runoff = await self._check_and_create_runoff(election, organization_id)
             if runoff:
                 logger.info(
@@ -10809,6 +10807,18 @@ class ElectionService:
                 f"election={election_id} failures={failure_count}"
             )
             return False, "Failed to send eligibility summary email"
+
+    @staticmethod
+    def runoff_allowed(election: Election) -> bool:
+        """Whether closing this election may create a runoff round.
+
+        The one gate close_election applies; the results carry it so the
+        results panel and certified PDF say the same thing about a runoff
+        the count called for.
+        """
+        return bool(election.enable_runoffs) and (
+            (election.runoff_round or 0) < (election.max_runoff_rounds or 0)
+        )
 
     @staticmethod
     def _tie_outcome_line(
