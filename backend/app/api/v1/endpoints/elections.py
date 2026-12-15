@@ -9,7 +9,7 @@ import hashlib
 import unicodedata
 from dataclasses import asdict
 from datetime import date, datetime, timezone
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, List, Optional, Tuple
 from uuid import UUID, uuid4
 
 from dateutil.relativedelta import relativedelta
@@ -183,8 +183,8 @@ from app.services.voter_rules import (
     row_labels,
     row_wait_reason,
     row_waits,
+    rules_reason_from,
     type_attendance_checks,
-    type_rules_reason,
     voter_rows,
 )
 from app.utils.membership import (
@@ -1687,26 +1687,14 @@ def _binding_wait(outcomes: List[RowWait]) -> Optional[RowWait]:
     )
 
 
-async def _kind_wait_outcome(
-    tier_svc: MembershipTierService,
-    member: User,
-    organization_id: str,
-    rules: Dict[str, Any],
-    ranks_as: Dict[str, str],
-    labels: Dict[str, str],
-    today: date,
-    kind: str,
-) -> MemberWaitOutcome:
-    """Where ``member`` stands against one meeting kind's waiting period.
+def _wait_outcome(waits: List[RowWait], kind: str) -> MemberWaitOutcome:
+    """Where a member stands against one meeting kind's waiting period, from
+    the rows ``row_waits`` returned for them.
 
     The secretary's profile card and the member's own eligibility card both
     report this, so both read it here (pitfall #29).
     """
-    outcome = _binding_wait(
-        await row_waits(
-            tier_svc, member, organization_id, rules, ranks_as, labels, today
-        )
-    )
+    outcome = _binding_wait(waits)
     return MemberWaitOutcome(
         meeting_kind=kind,
         state=outcome.state if outcome else "no_rule",
@@ -1745,11 +1733,10 @@ async def _member_voting_eligibility(
     outcomes = []
     for kind in ("regular", *_OWN_DEFAULT_KINDS):
         rules = _defaults_for_kind(org_settings, kind).rules.model_dump()
-        outcomes.append(
-            await _kind_wait_outcome(
-                tier_svc, member, organization_id, rules, ranks_as, labels, today, kind
-            )
+        waits = await row_waits(
+            tier_svc, member, organization_id, rules, ranks_as, labels, today
         )
+        outcomes.append(_wait_outcome(waits, kind))
     return MemberVotingEligibilityResponse(
         user_id=str(member.id),
         member_type=type_key,
@@ -1979,11 +1966,17 @@ async def get_my_election_eligibility(
     for kind in ("regular", *_OWN_DEFAULT_KINDS):
         defaults = _defaults_for_kind(org_settings, kind)
         rules = defaults.rules.model_dump()
-        # The ballot's own check, so the card cannot disagree with a ballot
-        # cast under the same rules (pitfall #29).
-        rules_reason = await type_rules_reason(
+        # Waits and tallies are read once and serve both the verdict and
+        # the numbers shown. rules_reason_from is type_rules_reason's answer
+        # from them, so the card cannot disagree with a ballot cast under
+        # the same rules (pitfall #29).
+        waits = await row_waits(
             tier_svc, member, organization_id, rules, ranks_as, labels, today
         )
+        checks = await type_attendance_checks(
+            tier_svc, member, organization_id, rules, ranks_as
+        )
+        rules_reason = rules_reason_from(waits, checks)
         rules_pass = rules_reason is None
         positions = [
             MyPositionEligibility(
@@ -2000,12 +1993,7 @@ async def get_my_election_eligibility(
         # whose type is on no position and no other item has nothing to vote
         # on, and a card of crosses under "Eligible" would mislead them.
         eligible = other_items or any(p.may_vote for p in positions)
-        wait = await _kind_wait_outcome(
-            tier_svc, member, organization_id, rules, ranks_as, labels, today, kind
-        )
-        checks = await type_attendance_checks(
-            tier_svc, member, organization_id, rules, ranks_as
-        )
+        wait = _wait_outcome(waits, kind)
         kinds.append(
             MyMeetingKindEligibility(
                 meeting_kind=kind,
@@ -2016,7 +2004,12 @@ async def get_my_election_eligibility(
                     else None if eligible else _NO_ITEM_ALLOWS_TYPE
                 ),
                 wait=wait.model_copy(update={"reason": None}),
-                attendance=[MyAttendanceCheck(**asdict(c)) for c in checks],
+                attendance=[
+                    MyAttendanceCheck(
+                        **{k: v for k, v in asdict(c).items() if k != "reason"}
+                    )
+                    for c in checks
+                ],
                 requires_check_in=defaults.default_require_attendance,
                 positions=positions,
                 other_items_may_vote=other_items,

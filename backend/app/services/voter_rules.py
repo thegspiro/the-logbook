@@ -365,70 +365,6 @@ def is_attendance_reason(reason: Optional[str]) -> bool:
     return bool(reason) and str(reason).startswith(ATTENDANCE_REASON_PREFIXES)
 
 
-async def attendance_reason(
-    tier_svc: "MembershipTierService",
-    user_id: str,
-    organization_id: str,
-    attendance: Any,
-) -> Optional[str]:
-    """Why the member fails one attendance rule, or None.
-
-    Read defensively, as ``row_waits`` is: a malformed rule is skipped.
-    """
-    if not isinstance(attendance, Mapping):
-        return None
-    meeting_types = attendance.get("meeting_types")
-    if not isinstance(meeting_types, list) or not all(
-        isinstance(t, str) for t in meeting_types
-    ):
-        meeting_types = None
-    mode = attendance.get("mode")
-    if mode == "count":
-        min_meetings = _positive_int(attendance.get("min_meetings"))
-        of_last = _positive_int(attendance.get("of_last_meetings"))
-        if min_meetings is None or of_last is None:
-            return None
-        recent = await tier_svc.get_recent_meeting_attendance(
-            user_id, organization_id, of_last, meeting_types
-        )
-        required = recent.required(min(min_meetings, of_last), of_last)
-        if recent.attended < required:
-            if recent.waived:
-                # Name the window as well as the count, so a member with
-                # a waiver can see why it reads "of 11" for a rule of 12.
-                return (
-                    f"Attended {recent.attended} of {recent.considered} "
-                    f"meetings counted (the last {recent.looked_back}, "
-                    f"{recent.waived} waived); {required} required to vote"
-                )
-            return (
-                f"Attended {recent.attended} of the last {recent.considered} "
-                f"meetings; {required} required to vote"
-            )
-    elif mode == "percent":
-        min_pct = attendance.get("min_pct")
-        period = _positive_int(attendance.get("period_months"))
-        if (
-            isinstance(min_pct, bool)
-            or not isinstance(min_pct, (int, float))
-            or min_pct <= 0
-            or period is None
-        ):
-            return None
-        actual_pct = await tier_svc.get_meeting_attendance_pct(
-            user_id=user_id,
-            organization_id=organization_id,
-            period_months=period,
-            meeting_types=meeting_types,
-        )
-        if actual_pct < min_pct:
-            return (
-                f"Meeting attendance is {actual_pct:.1f}% over the last "
-                f"{period} months; {min_pct:g}% required to vote"
-            )
-    return None
-
-
 @dataclass(frozen=True)
 class AttendanceCheck:
     """Where a member stands against one attendance rule, pass or fail.
@@ -438,7 +374,8 @@ class AttendanceCheck:
     ``min_pct`` and ``period_months``. ``looked_back`` is the window and
     ``considered`` what is left of it once waived meetings are taken out.
     ``meeting_types`` is the meeting types the rule counts, or None when it
-    counts every meeting.
+    counts every meeting. ``reason`` is the refusal a ballot gives, set only
+    when the rule is not met.
     """
 
     mode: str
@@ -452,6 +389,7 @@ class AttendanceCheck:
     min_pct: Optional[float] = None
     period_months: Optional[int] = None
     meeting_types: Optional[List[str]] = None
+    reason: Optional[str] = None
 
 
 async def attendance_check(
@@ -461,12 +399,12 @@ async def attendance_check(
     attendance: Any,
 ) -> Optional[AttendanceCheck]:
     """The member's numbers against one attendance rule, or None for a rule
-    ``attendance_reason`` skips.
+    that sets no requirement.
 
-    ``attendance_reason`` is the ballot's reader of these rules and this is
-    the member's eligibility card's: both read the same tallies with the same
-    guards, and ``test_voter_attendance_checks.py`` holds ``met`` to "the
-    ballot gives no reason", so the card cannot disagree with a ballot.
+    The one reading of an attendance rule: the ballot's refusal
+    (``attendance_reason``) is this result's ``reason``, and the member's
+    eligibility card shows its numbers, so the two cannot disagree. Read
+    defensively, as ``row_waits`` is: a malformed rule is skipped.
     """
     if not isinstance(attendance, Mapping):
         return None
@@ -485,15 +423,31 @@ async def attendance_check(
             user_id, organization_id, of_last, meeting_types
         )
         required = recent.required(min(min_meetings, of_last), of_last)
+        met = recent.attended >= required
+        reason = None
+        if not met and recent.waived:
+            # Name the window as well as the count, so a member with
+            # a waiver can see why it reads "of 11" for a rule of 12.
+            reason = (
+                f"Attended {recent.attended} of {recent.considered} "
+                f"meetings counted (the last {recent.looked_back}, "
+                f"{recent.waived} waived); {required} required to vote"
+            )
+        elif not met:
+            reason = (
+                f"Attended {recent.attended} of the last {recent.considered} "
+                f"meetings; {required} required to vote"
+            )
         return AttendanceCheck(
             mode="count",
-            met=recent.attended >= required,
+            met=met,
             attended=recent.attended,
             considered=recent.considered,
             looked_back=recent.looked_back,
             required=required,
             waived=recent.waived,
             meeting_types=meeting_types,
+            reason=reason,
         )
     if mode == "percent":
         min_pct = attendance.get("min_pct")
@@ -511,14 +465,55 @@ async def attendance_check(
             period_months=period,
             meeting_types=meeting_types,
         )
+        met = actual_pct >= min_pct
         return AttendanceCheck(
             mode="percent",
-            met=actual_pct >= min_pct,
+            met=met,
             actual_pct=actual_pct,
             min_pct=min_pct,
             period_months=period,
             meeting_types=meeting_types,
+            reason=(
+                None
+                if met
+                else (
+                    f"Meeting attendance is {actual_pct:.1f}% over the last "
+                    f"{period} months; {min_pct:g}% required to vote"
+                )
+            ),
         )
+    return None
+
+
+async def attendance_reason(
+    tier_svc: "MembershipTierService",
+    user_id: str,
+    organization_id: str,
+    attendance: Any,
+) -> Optional[str]:
+    """Why the member fails one attendance rule, or None."""
+    check = await attendance_check(tier_svc, user_id, organization_id, attendance)
+    return check.reason if check is not None else None
+
+
+def rules_reason_from(
+    waits: Sequence[RowWait], checks: Sequence[AttendanceCheck]
+) -> Optional[str]:
+    """``type_rules_reason``'s answer, from a member's waits and attendance
+    checks already read.
+
+    For a caller that also reports the waits and the numbers, so each is
+    read once. Same order as ``type_rules_reason``: "may vote" and waiting
+    periods before attendance. ``test_my_election_eligibility.py`` holds the
+    two to the same answer.
+    """
+    for outcome in waits:
+        reason = row_wait_reason(outcome)
+        if reason:
+            return reason
+    for check in checks:
+        if not check.met:
+            return check.reason
     return None
 
 

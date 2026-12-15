@@ -9,6 +9,7 @@ import inspect
 import json
 import uuid
 from datetime import date, datetime, timezone
+from unittest.mock import patch
 
 import pytest
 from dateutil.relativedelta import relativedelta
@@ -21,6 +22,10 @@ from app.api.v1.endpoints.elections import (
 from app.models.meeting import Meeting, MeetingAttendee, MeetingType
 from app.models.user import Organization, User, UserStatus
 from app.schemas.election import MyElectionEligibilityResponse
+from app.services.election_defaults import _defaults_for_kind
+from app.services.membership_tier_service import MembershipTierService
+from app.services.voter_rules import row_labels, type_rules_reason
+from app.utils.membership import configured_tiers
 from app.utils.org_timezone import org_today
 
 KINDS = ["regular", "annual", "bylaws", "special"]
@@ -385,3 +390,64 @@ class TestMyElectionEligibility:
             for k in mine.kinds
         ]
         assert {o.state for o in theirs.outcomes} == {"waiting"}
+
+    async def test_each_attendance_rule_is_tallied_once_per_kind(self, db_session):
+        # The tally is several reads; judging the verdict and reporting the
+        # numbers from one pass keeps a profile view from paying for it twice.
+        org = await _org(db_session, ANNUAL_NEEDS_6_OF_12)
+        me = await _regular(db_session, org)
+        await _meetings(db_session, org, me, attended=4, of=12)
+        with patch.object(
+            MembershipTierService,
+            "get_recent_meeting_attendance",
+            autospec=True,
+            side_effect=MembershipTierService.get_recent_meeting_attendance,
+        ) as tally:
+            r = await get_my_election_eligibility(db=db_session, current_user=me)
+        # Only the annual kind has an attendance rule.
+        assert tally.await_count == 1
+        assert r.kinds[1].attendance[0].attended == 4
+
+    @pytest.mark.parametrize(
+        ("member_fields", "attended"),
+        [
+            ({"member_class": "operational", "member_status": "regular"}, 4),
+            ({"member_class": "operational", "member_status": "regular"}, 7),
+            ({"member_class": "administrative", "member_status": "regular"}, 7),
+            ({"member_class": "administrative", "member_status": "regular"}, 2),
+            ({"member_class": "social", "member_status": "regular"}, 12),
+        ],
+    )
+    async def test_the_reason_is_the_ballots_own(
+        self, db_session, member_fields, attended
+    ):
+        # The card's verdict is assembled from waits and tallies read once;
+        # the ballot asks type_rules_reason. One must equal the other.
+        settings = {
+            "election_eligibility": _v2(
+                {
+                    "regular": {"may_vote": True, "attendance": COUNT_6_OF_12},
+                    "administrative": {"may_vote": True, "wait": {"months": 12}},
+                    "social": {"may_vote": False},
+                }
+            )
+        }
+        org = await _org(db_session, settings)
+        me = await _member(db_session, org, "any", **member_fields)
+        await _meetings(db_session, org, me, attended=attended, of=12)
+        mine = await get_my_election_eligibility(db=db_session, current_user=me)
+        tiers = configured_tiers(org.settings)
+        ranks_as = MembershipTierService.ranks_as_by_tier(org)
+        for kind in mine.kinds:
+            rules = _defaults_for_kind(org.settings, kind.meeting_kind).rules
+            ballots = await type_rules_reason(
+                MembershipTierService(db_session),
+                me,
+                str(org.id),
+                rules.model_dump(),
+                ranks_as,
+                row_labels(tiers),
+                org_today(org),
+            )
+            assert kind.reason == ballots
+            assert kind.eligible is (ballots is None)
