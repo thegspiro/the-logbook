@@ -986,7 +986,6 @@ class AnnualComplianceReportService:
         grading = ComplianceGrading.from_config(
             await _load_compliance_config(self.db, organization_id)
         )
-        org_include_current = grading.include_current_month or period_closed
 
         # The non-exempt members serving at some point in the period. A
         # member who left during it is listed and graded as of their last day
@@ -1023,8 +1022,26 @@ class AnnualComplianceReportService:
             )
         )
         requirements: Sequence[Any] = reqs_result.scalars().all()
-        if period_closed:
-            requirements = [_CountingItsLastMonth(req) for req in requirements]
+        closed_requirements: Sequence[Any] = (
+            [_CountingItsLastMonth(req) for req in requirements]
+            if period_closed
+            else requirements
+        )
+
+        def rules_on(day: date) -> tuple[Sequence[Any], bool]:
+            """The requirements and include-current-month flag to grade by
+            as of ``day``.
+
+            Only a member graded on the last day of a closed period has that
+            month counted. A former member is graded on the day they left,
+            when their month had not ended, so they get the department's
+            setting, as their profile and the officer view grade them.
+            Otherwise closing the report would move their grading window and
+            could turn a met requirement into an unmet one.
+            """
+            if period_closed and day == today:
+                return closed_requirements, True
+            return requirements, grading.include_current_month
 
         # Get completed training records for the year
         if member_ids:
@@ -1055,14 +1072,15 @@ class AnnualComplianceReportService:
         shifts_by_user: Dict[str, List[date]] = {}
         evaluations_by_user: Dict[str, Dict[str, List[Any]]] = {}
         for grading_day, day_ids in ids_by_day.items():
+            day_requirements, day_include_current = rules_on(grading_day)
             all_records.extend(
                 await load_graded_records(
                     self.db,
                     organization_id,
                     day_ids,
-                    requirements,
+                    day_requirements,
                     grading_day,
-                    org_include_current,
+                    day_include_current,
                     also=(
                         and_(
                             TrainingRecord.status == TrainingStatus.COMPLETED,
@@ -1076,9 +1094,9 @@ class AnnualComplianceReportService:
                     self.db,
                     organization_id,
                     day_ids,
-                    requirements,
+                    day_requirements,
                     grading_day,
-                    org_include_current,
+                    day_include_current,
                 )
             )
             evaluations_by_user.update(
@@ -1086,9 +1104,9 @@ class AnnualComplianceReportService:
                     self.db,
                     organization_id,
                     day_ids,
-                    requirements,
+                    day_requirements,
                     grading_day,
-                    org_include_current,
+                    day_include_current,
                 )
             )
         held_sessions = await load_held_sessions(
@@ -1176,7 +1194,8 @@ class AnnualComplianceReportService:
             # to the member is dropped -- exactly as compute_org_compliance_pct
             # and get_compliance_matrix resolve it, through the one shared
             # definition rather than a copy of it (CLAUDE.md pitfall 29).
-            member_grading = grading.for_member(member, list(requirements))
+            member_requirements, member_include_current = rules_on(member_today)
+            member_grading = grading.for_member(member, list(member_requirements))
             gradings[str(member.id)] = member_grading
             applicable_reqs = member_grading.requirements
 
@@ -1187,7 +1206,7 @@ class AnnualComplianceReportService:
                     user_records,
                     member_today,
                     waivers=user_waivers,
-                    org_include_current_month=org_include_current,
+                    org_include_current_month=member_include_current,
                     join_date=join_date,
                     shift_dates=user_shifts,
                     held_sessions=held_sessions,
@@ -1279,7 +1298,10 @@ class AnnualComplianceReportService:
 
         # Requirement analysis
         requirement_analysis: List[Dict[str, Any]] = []
-        for req in requirements:
+        # Only the members serving at the period's end are analysed, all
+        # graded as of ``today``.
+        analysis_requirements, analysis_include_current = rules_on(today)
+        for req in analysis_requirements:
             # The members whose grading above includes this requirement: its
             # "members_total" is the members it actually grades -- by scope and
             # by profile -- not the org's whole active roster, or an "officers
@@ -1298,7 +1320,7 @@ class AnnualComplianceReportService:
                     records_by_user.get(member.id, []),
                     today,
                     waivers=waivers_by_user.get(str(member.id), []),
-                    org_include_current_month=org_include_current,
+                    org_include_current_month=analysis_include_current,
                     join_date=member_join_date(member),
                     shift_dates=shifts_by_user.get(str(member.id), []),
                     held_sessions=held_sessions,

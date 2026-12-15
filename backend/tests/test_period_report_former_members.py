@@ -11,9 +11,11 @@ requirement analysis) stay on the members serving today.
 
 from datetime import date, datetime, timezone
 from typing import Any
+from uuid import UUID
 
 import pytest
 
+from app.api.v1.endpoints.training import get_compliance_summary
 from app.models.admin_hours import (
     AdminHoursCategory,
     AdminHoursEntry,
@@ -27,7 +29,7 @@ from app.models.training import (
     TrainingRequirement,
     TrainingStatus,
 )
-from app.models.user import MemberServicePeriod, UserStatus
+from app.models.user import MemberServicePeriod, User, UserStatus
 from app.services.compliance_officer_service import AnnualComplianceReportService
 from app.services.period_roster import FORMER_MEMBER_SUFFIX
 from app.services.reports_service import ReportsService
@@ -282,6 +284,36 @@ async def test_a_former_member_is_graded_on_the_window_they_left_in(db_session):
         f"Former Member{FORMER_MEMBER_SUFFIX}"
     ]
     assert (row["requirements_met"], row["requirements_total"]) == (1, 1)
+
+
+async def test_a_former_member_keeps_the_months_their_profile_grades(db_session):
+    """A department that leaves out the month in progress, and a member who
+    left on June 15 after training on June 5. Their profile grades them
+    through May, so June 5 does not count. The year is closed by the time
+    its report runs, and the report counts December because December has
+    finished. June had not finished when this member left, so their row
+    keeps the profile's months and is not met."""
+    org, _today = await _org(db_session)
+    await _config(db_session, org, include_current_month=False)
+    await _hours_reqs(db_session, org, 1)
+    former = await _member(db_session, org, "Former")
+    await _record(db_session, org, former, HOURS_TYPES[0], date(YEAR, 6, 5))
+    await _leave(db_session, former, UserStatus.RETIRED, date(YEAR, 6, 15))
+
+    card = await get_compliance_summary(
+        user_id=UUID(former.id),
+        db=db_session,
+        current_user=User(id=former.id, organization_id=org.id),
+    )
+    report = await AnnualComplianceReportService(db_session).generate_annual_report(
+        org.id, YEAR
+    )
+
+    row = _by_name(report["member_compliance"], "name")[
+        f"Former Member{FORMER_MEMBER_SUFFIX}"
+    ]
+    assert (card.requirements_met, card.requirements_total) == (0, 1)
+    assert (row["requirements_met"], row["requirements_total"]) == (0, 1)
 
 
 async def test_a_former_member_admin_hours_stop_at_their_last_day(db_session):
