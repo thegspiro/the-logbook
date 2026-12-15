@@ -2655,6 +2655,8 @@ export interface HistoricalImportParsedRow {
   duplicate_reason?: string | null;
   /** Matches one by member, course and date with other hours: imported only with import_anyway. */
   review_reason?: string | null;
+  /** The course the review reason was found under; an approval is kept only while it stays the same. */
+  review_course_id?: string | null;
   import_anyway?: boolean;
 }
 

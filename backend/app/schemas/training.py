@@ -1505,6 +1505,10 @@ class HistoricalImportParsedRow(BaseModel):
     # Matches one by member, course and date but with different hours: held
     # until the officer sets import_anyway (owner decision 2026-12-15).
     review_reason: Optional[str] = Field(None, max_length=500)
+    # The catalog course the review reason was found under (None when it was
+    # matched by name alone). The reason's text does not name the course, so
+    # re-checking after a remap compares this too before keeping an approval.
+    review_course_id: Optional[str] = Field(None, max_length=36)
     import_anyway: bool = False
 
 

@@ -629,6 +629,42 @@ class TestRecheckAfterCourseMapping(_ConfirmSteps):
 
         assert again.import_anyway is True
 
+    async def test_an_approval_does_not_follow_the_row_to_another_course(
+        self, db_session, setup_org_and_admin
+    ):
+        # Both courses hold a 2-hour record on the same day, so the warning
+        # reads the same under either: the approval answered the first.
+        member, officer, row, mapping = await self._mapped(
+            db_session, setup_org_and_admin, stored_hours=2, hours=3
+        )
+        other = TrainingCourse(
+            organization_id=member.organization_id,
+            name="Ladder Operations",
+            code="LAD-1",
+            training_type=TrainingType.CERTIFICATION,
+            duration_hours=3,
+            active=True,
+            created_by=officer.id,
+        )
+        db_session.add(other)
+        await db_session.flush()
+        await _record(
+            db_session,
+            member,
+            "Ladder Operations",
+            date(2019, 5, 1),
+            2,
+            course_id=other.id,
+        )
+        (first,) = (await self._recheck(db_session, officer, [row], [mapping])).rows
+        first.import_anyway = True
+        remapped = mapping.model_copy(update={"existing_course_id": other.id})
+
+        (again,) = (await self._recheck(db_session, officer, [first], [remapped])).rows
+
+        assert again.review_reason == first.review_reason
+        assert again.import_anyway is False
+
     async def test_a_course_outside_the_catalog_is_an_error(
         self, db_session, setup_org_and_admin
     ):

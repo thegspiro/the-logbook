@@ -3723,6 +3723,7 @@ async def parse_historical_import(
             r.course_name,
             r.hours_completed or 0,
         )
+        r.review_course_id = r.matched_course_id if r.review_reason else None
         # Only a row that imports as it stands shuts out a later one; a row
         # held for review is imported only if the officer chooses it.
         if r.duplicate_reason is None and r.review_reason is None:
@@ -3933,7 +3934,8 @@ async def recheck_historical_import(
     record already under that course, which the officer must see (and be
     able to approve) before confirming. Each row is resolved exactly as the
     confirm step resolves it. An approval is kept only while the reason it
-    answered is unchanged. Nothing is saved.
+    answered, and the course it was found under, are unchanged. Nothing is
+    saved.
 
     **Requires permission: training.manage**
     """
@@ -3971,7 +3973,7 @@ async def recheck_historical_import(
                 f"Course '{row.course_name}' is not in this organization's catalog"
             )
             continue
-        previous_review = row.review_reason
+        previous_review = (row.review_reason, row.review_course_id)
         row.duplicate_reason, row.review_reason = repeat_check.check(
             row.row_number,
             str(row.user_id),
@@ -3980,7 +3982,13 @@ async def recheck_historical_import(
             row.course_name,
             row.hours_completed or 0,
         )
-        if row.review_reason is None or row.review_reason != previous_review:
+        row.review_course_id = resolved.course_id if row.review_reason else None
+        # The reason's text names neither the course nor the stored record, so
+        # a remap to another course with a matching record reads the same.
+        if (
+            row.review_reason is None
+            or (row.review_reason, row.review_course_id) != previous_review
+        ):
             row.import_anyway = False
         if row.duplicate_reason is None and (
             row.review_reason is None or row.import_anyway

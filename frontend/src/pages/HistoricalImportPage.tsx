@@ -983,6 +983,7 @@ const HistoricalImportPage: React.FC = () => {
                 ...r,
                 duplicate_reason: current.duplicate_reason ?? null,
                 review_reason: current.review_reason ?? null,
+                review_course_id: current.review_course_id ?? null,
                 import_anyway: current.import_anyway ?? false,
               }
             : r;
