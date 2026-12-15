@@ -12,7 +12,7 @@ from datetime import date
 
 import pytest
 
-from app.services.training_import_rows import RepeatCheck, _Prior
+from app.services.training_import_rows import RepeatCheck, _Prior, hours_between
 
 pytestmark = pytest.mark.unit
 
@@ -77,3 +77,14 @@ def test_many_rows_for_one_member_and_day_are_checked_in_linear_time():
     for row in range(20_000):
         repeats.check(row + 2, "user-1", DAY, None, "Pump Ops", 1 + row / 100)
     assert time.perf_counter() - started < 2.0
+
+
+def test_unreadable_times_are_refused_without_trying_every_format():
+    """Security review: an unreadable start or end time was tried against six
+    clock formats and thirty date-and-time formats in turn, so a small file
+    of them held the worker for seconds. Each is now read in one pass."""
+    started = time.perf_counter()
+    for row in range(20_000):
+        with pytest.raises(ValueError, match="Unreadable start time"):
+            hours_between(f"2024-01-01 99:{row % 60:02d} XM", "10:00")
+    assert time.perf_counter() - started < 1.0

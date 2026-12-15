@@ -37,9 +37,6 @@ _HOURS_AND_MINUTES = re.compile(
     rf"^{_NUMBER}\s*{_HOUR_UNITS}\s*{_NUMBER}\s*{_MINUTE_UNITS}$", re.IGNORECASE
 )
 
-_TIME_FORMATS = ("%H:%M", "%H:%M:%S", "%I:%M %p", "%I:%M%p", "%I %p", "%I%p")
-_DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%m-%d-%Y", "%m/%d/%y", "%Y/%m/%d")
-
 
 def parse_hours_text(text: str) -> float:
     """Hours written as a number, ``h:mm``, or with an hours or minutes unit.
@@ -67,24 +64,73 @@ def parse_hours_text(text: str) -> float:
     raise ValueError(f"Unreadable hours: {value}")
 
 
+# One structural pass per value, accepting exactly the clock formats
+# "%H:%M", "%H:%M:%S", "%I:%M %p", "%I:%M%p", "%I %p" and "%I%p", and the
+# dates "%Y-%m-%d", "%m/%d/%Y", "%m-%d-%Y", "%m/%d/%y" and "%Y/%m/%d". Trying
+# each strptime format in turn cost 36 failed parses for every unreadable
+# cell, so a small file of them held the worker for seconds (security review).
+_CLOCK_TIME = re.compile(r"(\d{1,2})(?::(\d{1,2})(?::(\d{1,2}))?)?\s?([AP]M)?")
+_YEAR_FIRST = re.compile(r"(\d{4})([-/])(\d{1,2})\2(\d{1,2})")
+_YEAR_LAST = re.compile(r"(\d{1,2})([-/])(\d{1,2})\2(\d{4}|\d{2})")
+# Longer than any time a cell can hold; refused before it is read.
+_MOMENT_MAX_LENGTH = 64
+
+
+def _clock_time(text: str) -> time | None:
+    match = _CLOCK_TIME.fullmatch(text)
+    if match is None:
+        return None
+    hour_text, minute_text, second_text, meridiem = match.groups()
+    hour = int(hour_text)
+    minute = int(minute_text or 0)
+    second = int(second_text or 0)
+    if meridiem:
+        # A 12-hour time takes no seconds, and an hour alone needs AM or PM.
+        if second_text is not None or not 1 <= hour <= 12:
+            return None
+        hour = hour % 12 + (12 if meridiem == "PM" else 0)
+    elif minute_text is None or hour > 23:
+        return None
+    if minute > 59 or second > 59:
+        return None
+    return time(hour, minute, second)
+
+
+def _calendar_date(text: str) -> date | None:
+    if match := _YEAR_FIRST.fullmatch(text):
+        year, _sep, month, day = match.groups()
+    elif match := _YEAR_LAST.fullmatch(text):
+        month, sep, day, year = match.groups()
+        if len(year) == 2:
+            if sep != "/":
+                return None
+            # strptime's %y: 69-99 are the 1900s, 00-68 the 2000s.
+            year = str(int(year) + (1900 if int(year) >= 69 else 2000))
+    else:
+        return None
+    try:
+        return date(int(year), int(month), int(day))
+    except ValueError:
+        return None
+
+
 def _parse_moment(text: str) -> time | datetime | None:
-    value = " ".join(text.strip().split())
-    for fmt in _TIME_FORMATS:
-        try:
-            return datetime.strptime(value.upper(), fmt).time()
-        except ValueError:
-            continue
+    value = " ".join(text.strip().split()).upper()
+    if len(value) > _MOMENT_MAX_LENGTH:
+        return None
+    clock = _clock_time(value)
+    if clock is not None:
+        return clock
     try:
         return datetime.fromisoformat(value)
     except ValueError:
         pass
-    for date_fmt in _DATE_FORMATS:
-        for time_fmt in _TIME_FORMATS:
-            try:
-                return datetime.strptime(value.upper(), f"{date_fmt} {time_fmt}")
-            except ValueError:
-                continue
-    return None
+    date_text, _space, time_text = value.partition(" ")
+    day = _calendar_date(date_text)
+    clock = _clock_time(time_text) if day is not None else None
+    if day is None or clock is None:
+        return None
+    return datetime.combine(day, clock)
 
 
 def hours_between(start_text: str, end_text: str) -> float:
