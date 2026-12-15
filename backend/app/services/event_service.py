@@ -2018,8 +2018,6 @@ class EventService:
                 if field == "custom_fields":
                     value = self._with_own_lifecycle_markers(event, value)
                 setattr(event, field, value)
-            if cap_sent and self._capacity_opened(old_cap, event):
-                capacity_opened.append(str(event.id))
             follow_up = await self._follow_training_changes(
                 event, was_training, old_title, organization_id
             )
@@ -2033,6 +2031,10 @@ class EventService:
                 # does when one event is edited; left behind, its volunteers
                 # stayed booked for the old time.
                 await self._move_own_staffing(event, organization_id)
+            # After the move: whether an occurrence has ended is judged at
+            # the times this save leaves it with, not the ones it had.
+            if cap_sent and self._capacity_opened(old_cap, event):
+                capacity_opened.append(str(event.id))
             self._forget_sent_reminders_if_moved(event, old_start)
             if "rsvp_deadline" in timing:
                 event.rsvp_deadline = (
