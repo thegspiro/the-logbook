@@ -309,6 +309,16 @@ describe('ElectionEligibilityCard', () => {
     expect(screen.queryByText('Eligible')).not.toBeInTheDocument();
   });
 
+  // The card sits on every member's own profile, so an answer without the
+  // meeting kinds (an older server, a stub) must cost this card, not the page.
+  it('reports a load failure for an answer without the meeting kinds', async () => {
+    getMyEligibility.mockResolvedValue({});
+    renderWithRouter(<ElectionEligibilityCard />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load election eligibility');
+    expect(screen.getByRole('heading', { name: 'Election eligibility' })).toBeInTheDocument();
+  });
+
   it('asks only for the signed-in member', async () => {
     renderWithRouter(<ElectionEligibilityCard />);
 

@@ -134,7 +134,12 @@ export const ElectionEligibilityCard: React.FC = () => {
     electionService
       .getMyEligibility()
       .then((result) => {
-        if (!cancelled) setData(result);
+        if (cancelled) return;
+        // On every member's own profile, so an answer without the meeting
+        // kinds (an older server mid-upgrade) costs this card, not the page.
+        const kinds: unknown = (result as Partial<MyElectionEligibility> | null)?.kinds;
+        if (Array.isArray(kinds)) setData(result);
+        else setLoadError('Failed to load election eligibility');
       })
       .catch((err: unknown) => {
         if (!cancelled) setLoadError(getErrorMessage(err, 'Failed to load election eligibility'));
