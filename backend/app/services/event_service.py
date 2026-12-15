@@ -8367,6 +8367,14 @@ class EventService:
         # reminders refuses one for the same reason (EV2-15).
         if event.is_draft:
             raise ValueError("This event has not been published yet.")
+        if notification_type == "missed_event":
+            # Nobody has missed an event that is not over. The panel offers
+            # every kind of notice at any time.
+            ended_at = self._as_utc(self.effective_end(event))
+            if ended_at is None or ended_at > datetime.now(dt_timezone.utc):
+                raise ValueError(
+                    "A missed event notice can be sent once the event has ended."
+                )
 
         # Fetch all active members
         members_result = await self.db.execute(
@@ -8431,6 +8439,16 @@ class EventService:
                 and uid not in checked_in_ids
                 and uid in all_member_ids
             ]
+
+        # Two kinds say something about the member, so the audience picked
+        # cannot widen them past the members it is true of: "you missed it"
+        # is not sent to anyone who checked in, and "your check-in has been
+        # confirmed" only to those who did.
+        present = {uid for uid, r in rsvp_by_user.items() if r.checked_in}
+        if notification_type == "missed_event":
+            recipient_ids = [uid for uid in recipient_ids if uid not in present]
+        elif notification_type == "check_in_confirmation":
+            recipient_ids = [uid for uid in recipient_ids if uid in present]
 
         type_labels = {
             "announcement": "Announcement",
