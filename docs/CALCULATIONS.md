@@ -475,7 +475,8 @@ by `frontend/src/utils/hoursFormatting.ts`.
   98.5%. The target is compared as entered, since a
   prorated target is not on the quarter, and a total that meets it as
   recorded meets it too: rounding only ever helps (1.83 recorded against a
-  1.83 target is met although it shows as 1.75).
+  1.83 target is met although it shows as 1.75). A member graded as meeting
+  it reads 100% on the shift compliance report in that case too.
 - **Programs are the exception.** A training program's hours requirement is
   complete only once the recorded total reaches the target
   (`compliance_projection`, `meets_recorded_hours`), because completing a
