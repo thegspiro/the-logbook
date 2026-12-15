@@ -1211,7 +1211,7 @@ test('capture 12-elections-10-paper', async ({ page }) => {
           { delay: 120 }
         );
       }
-      await expect(record.getByText('Total: 47 ballots')).toBeVisible();
+      await expect(record.getByText('Total: 47 votes')).toBeVisible();
     });
 
     await shot('guard', async () => {
@@ -1240,7 +1240,7 @@ test('capture 12-elections-10-paper', async ({ page }) => {
       await countFor(DANA_ROW).pressSequentially('4', { delay: 120 });
       await tap(page, sheets);
       await sheets.pressSequentially(String(SHEETS), { delay: 120 });
-      await expect(record.getByText(`Total: ${MARKS} ballots`)).toBeVisible();
+      await expect(record.getByText(`Total: ${MARKS} votes`)).toBeVisible();
     });
 
     await shot('recorded', async () => {
@@ -1255,7 +1255,7 @@ test('capture 12-elections-10-paper', async ({ page }) => {
       await expect(record).toHaveCount(0);
       await quinnBatch.waitFor();
       await expect(quinnBatch).toContainText(`Pending 0/${REQUIRED}`);
-      await expect(quinnBatch).toContainText(`${MARKS} ballots`);
+      await expect(quinnBatch).toContainText(`${SHEETS} ballots · ${MARKS} votes`);
       await expect(quinnBatch).toContainText('Dana Morales (President): 4');
       await expect(quinnBatch).toContainText(QUINN_NOTE);
       await expect(quinnBatch).not.toContainText('Over-count override');
@@ -1299,7 +1299,7 @@ test('capture 12-elections-10-paper', async ({ page }) => {
       await expect(panel.getByRole('listitem')).toHaveCount(2);
       await expect(panel.getByRole('listitem').first()).toContainText('Recorded by Luis Ortega');
       await expect(luisBatch).toContainText(`Pending 0/${REQUIRED}`);
-      await expect(luisBatch).toContainText(`${MARKS} ballots`);
+      await expect(luisBatch).toContainText(`${SHEETS} ballots · ${MARKS} votes`);
       await centre(page, luisBatch);
     });
 

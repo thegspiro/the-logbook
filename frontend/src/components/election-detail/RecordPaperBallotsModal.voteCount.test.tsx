@@ -56,6 +56,7 @@ describe('RecordPaperBallotsModal record button', () => {
     await user.type(screen.getByLabelText('Approve (Adopt the 2027 budget)'), '4');
 
     expect(screen.getByRole('button', { name: 'Record 8 Votes' })).toBeEnabled();
+    expect(screen.getByText('Total: 8 votes')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ballots$/ })).not.toBeInTheDocument();
   });
 
@@ -74,5 +75,6 @@ describe('RecordPaperBallotsModal record button', () => {
 
     await user.type(screen.getByLabelText('Casey Chief (Chief)'), '1');
     expect(screen.getByRole('button', { name: 'Record 1 Vote' })).toBeEnabled();
+    expect(screen.getByText('Total: 1 vote')).toBeInTheDocument();
   });
 });

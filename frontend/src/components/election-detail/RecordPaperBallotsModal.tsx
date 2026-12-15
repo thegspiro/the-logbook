@@ -356,7 +356,7 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
 
           <div className="mt-6 flex items-center justify-between">
             <span className="text-theme-text-muted text-sm" aria-live="polite">
-              Total: {total} ballot{total !== 1 ? 's' : ''}
+              Total: {total} vote{total !== 1 ? 's' : ''}
             </span>
             <div className="flex space-x-3">
               <button
