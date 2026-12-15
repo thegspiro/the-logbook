@@ -57,7 +57,8 @@ shift-officer sync, the driver and clearance regrades on a shift edit,
 `update_shift`, `delete_shift`, the roster deadline, late signup,
 `cancel_shift` and the attendance add, list and update.
 
-Found there: SCH2-80 (fixed, #5275) and SCH2-81 (open). SCH2-79 came from
+Found there: SCH2-80 (fixed, #5275) and SCH2-81 (since sent to the owner,
+see below). SCH2-79 came from
 the automated security review of #5257. Two low candidates are noted and
 not yet confirmed: `cancel_shift` reads the shift without the row lock a
 signup takes, and `cancel_shift`, `update_shift` and `delete_shift` run swap

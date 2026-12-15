@@ -4529,7 +4529,7 @@ secrets redacted for non-admins. See
   module. It is read in tranches; the rotation's next feature is unchanged.
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
   the waiting-list and seat-clearance services, and every hunk of
-  `scheduling_service.py` since pass 9; tranches 2 and 3 have reached line
+  `scheduling_service.py` since pass 9; tranches 2 to 4 have reached line
   5700 of that file. **6 fixed, 5 flagged, 2 open:**
   - Fixed since: SCH2-75 and SCH2-76 (#5297, stale texts and the close-out
     override audit), SCH2-82 (#5309, cancelled shifts in the summary's week
@@ -4546,8 +4546,6 @@ secrets redacted for non-admins. See
   - Flagged SCH2-73 (LOW/MED): a training seat is never held to medical
     clearance. Flagged SCH2-74 (LOW): the signup picker offers a seat the
     clearance gate refuses.
-  - Open SCH2-75 (NIT): three stale texts. Open SCH2-76 (NIT): finalize
-    audits an override that may have waived nothing.
   - Open SCH2-77 (LOW): a swap request for a specific shift is filed
     unchecked. Open SCH2-78 (LOW/MED): an attendance-only walk-on cannot
     open the shift from My Shifts.
