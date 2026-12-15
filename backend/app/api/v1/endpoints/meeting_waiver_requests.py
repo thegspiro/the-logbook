@@ -88,6 +88,7 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverSeriesApprove,
     AttendanceWaiverSeriesEligibilityResponse,
     AttendanceWaiverSeriesSubmit,
+    AttendanceWaiverSeriesWithdraw,
     AttendanceWaiverSubmit,
     QueueState,
     member_policy,
@@ -426,6 +427,33 @@ async def withdraw_meeting_waiver_request(
             str(current_user.organization_id), current_user, request_id
         )
     return await _one(service, current_user, request)
+
+
+@router.post(
+    "/series/{batch_id}/withdraw", response_model=List[AttendanceWaiverRequestResponse]
+)
+async def withdraw_meeting_waiver_series(
+    body: AttendanceWaiverSeriesWithdraw,
+    batch_id: str = SERIES_ID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Withdraw the listed ``request_ids`` of the caller's own series submission
+    that are still pending, as for training. The officers it reached get one
+    email naming every session withdrawn.
+
+    **Authentication required**
+    """
+    service = _service(db)
+    with _refusals():
+        requests = await service.withdraw_series(
+            str(current_user.organization_id),
+            current_user,
+            batch_id,
+            request_ids=body.request_ids,
+        )
+    return await _many(service, current_user, requests)
 
 
 @router.post("/{request_id}/confirm", response_model=AttendanceWaiverRequestResponse)

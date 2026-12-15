@@ -3948,6 +3948,20 @@ with those, so there is no waiver to spend on them.
 Every request you have made is listed under **My Waiver Requests** on **My
 Training**.
 
+**Withdrawing a whole series** _(2026-12-15)_. The requests you made for
+several sessions of one series in one go are listed together under one line,
+for example _"Ladder Drill series · 3 sessions"_, earliest session first.
+While two or more of them are still waiting, the line has **Withdraw all**.
+You confirm first, in a dialog titled **Withdraw _n_ requests?** that names
+every date, with **Withdraw all** and **Keep them**. Only the waiting
+requests listed are withdrawn; one already decided stays as it is. Each is
+withdrawn as withdrawing it alone would be, so you can ask again for any of
+them before its deadline. The officers your request reached get **one**
+email for the batch, naming every session withdrawn, for example _"Sam
+Member withdrew their requests to be excused from 3 sessions of "Ladder
+Drill": November 20, November 27 and December 4, 2026."_ A toast then says
+how many were withdrawn.
+
 **Supporting documents.** A request can carry up to three documents (PDF,
 JPEG, PNG or HEIC, 10 MB each), filed with the request or added while it is
 waiting. Only the member and the people who decide it can open them, and the
