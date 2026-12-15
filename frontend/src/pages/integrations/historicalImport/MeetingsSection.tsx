@@ -1,0 +1,373 @@
+/**
+ * Historical Data Import — business meetings.
+ *
+ * Voting eligibility can require a member to have attended a share of
+ * business meetings, and it reads only the meetings on record: with none, it
+ * passes every member. This step turns the old export's meeting attendance
+ * into past meetings, so the rule works from real history on day one.
+ *
+ * Meetings are found by a yes/no column marking a meeting row or, when the
+ * export has none, by the department's meeting schedule (the second Monday,
+ * 8 to 9 PM, unless changed). Only the last 24 months are taken, and only
+ * dates enough members logged. Each becomes a past Business Meeting event
+ * and a draft meeting record, the members on its rows present and every other
+ * current member listed absent, so the secretary corrects attendance and
+ * grants waivers on the meeting itself. It is safe to run again.
+ */
+
+import React, { useCallback, useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../../contexts/ConfirmContext';
+import { historicalImportService } from '../../../modules/integrations/services/historicalImportApi';
+import type {
+  HistoricalImportDetail,
+  MeetingPreview,
+  MeetingSettingsUpdate,
+} from '../../../modules/integrations/types/historicalImport';
+import { HistoricalUndoStep, MeetingMode } from '../../../modules/integrations/types/historicalImport';
+import { useTimezone } from '../../../hooks/useTimezone';
+import { formatDate, formatNumber } from '../../../utils/dateFormatting';
+import { getErrorMessage } from '../../../utils/errorHandling';
+import StepUndo from './StepUndo';
+
+const WEEKS: { value: number; label: string }[] = [
+  { value: 1, label: 'First' },
+  { value: 2, label: 'Second' },
+  { value: 3, label: 'Third' },
+  { value: 4, label: 'Fourth' },
+  { value: -1, label: 'Last' },
+];
+
+// date.weekday() numbering, which the server stores: 0 is Monday.
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+interface MeetingsSectionProps {
+  detail: HistoricalImportDetail;
+}
+
+const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
+  const { confirm } = useConfirm();
+  const tz = useTimezone();
+  const importId = detail.import.id;
+  const [opened, setOpened] = useState(false);
+  const [preview, setPreview] = useState<MeetingPreview | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setBusy(true);
+    try {
+      setPreview(await historicalImportService.getMeetingPreview(importId));
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not read the meeting rows'));
+    } finally {
+      setBusy(false);
+    }
+  }, [importId]);
+
+  useEffect(() => {
+    if (opened) void load();
+  }, [opened, load]);
+
+  const save = (payload: MeetingSettingsUpdate) =>
+    void (async () => {
+      setBusy(true);
+      try {
+        setPreview(await historicalImportService.updateMeetingSettings(importId, payload));
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Could not save that change'));
+      } finally {
+        setBusy(false);
+      }
+    })();
+
+  const commit = async () => {
+    if (!preview) return;
+    const ok = await confirm({
+      title: 'Create the business meetings?',
+      message: `This makes ${formatNumber(preview.qualifying_dates)} past business meetings, each with a calendar event. Members on that date's rows are marked present, and every other current member who had joined by then is listed absent. The meetings count toward voting eligibility right away; the secretary can correct attendance and grant waivers on each meeting. Running it again creates nothing twice.`,
+      confirmLabel: 'Create meetings',
+      variant: 'info',
+      cancelLabel: 'Not yet',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      setPreview(await historicalImportService.commitMeetings(importId));
+      toast.success('Meetings created');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not create the meetings'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const settings = preview?.settings;
+  const scheduled = settings?.mode === MeetingMode.SCHEDULE;
+
+  return (
+    <section className="card space-y-4 p-4 sm:p-6" aria-labelledby="historical-meetings-heading">
+      <div className="split-row gap-3 sm:items-start">
+        <div className="split-row-main">
+          <h2 id="historical-meetings-heading" className="text-theme-text-primary text-lg font-semibold">
+            8. Business meetings
+          </h2>
+          <p className="text-theme-text-secondary mt-1 text-sm">
+            Past business meetings from the last 24 months, so voting eligibility can judge meeting attendance from real
+            history instead of passing every member.
+          </p>
+        </div>
+        {!opened && (
+          <button type="button" className="split-row-aside btn-secondary" onClick={() => setOpened(true)}>
+            Set up meetings
+          </button>
+        )}
+      </div>
+
+      {opened && !preview && <p className="text-theme-text-secondary text-sm">Reading the file…</p>}
+
+      {preview && settings && (
+        <>
+          {preview.result && (
+            <p role="status" className="alert-success text-sm">
+              {formatNumber(preview.result.meetings_created ?? 0)} meetings created,{' '}
+              {formatNumber(preview.result.present ?? 0)} attendances recorded.
+            </p>
+          )}
+
+          <StepUndo
+            importId={importId}
+            step={HistoricalUndoStep.MEETINGS}
+            noun="business meetings"
+            onUndone={() => void load()}
+          />
+
+          <fieldset disabled={busy} className="space-y-2">
+            <legend className="form-label">How meetings are found</legend>
+            <label className="text-theme-text-primary flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="meeting-mode"
+                className="form-checkbox rounded-full"
+                checked={!scheduled}
+                disabled={preview.headers.length === 0}
+                onChange={() => save({ mode: MeetingMode.COLUMN })}
+              />
+              A column marks meetings
+            </label>
+            <label className="text-theme-text-primary flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="meeting-mode"
+                className="form-checkbox rounded-full"
+                checked={scheduled}
+                onChange={() => save({ mode: MeetingMode.SCHEDULE })}
+              />
+              Meetings follow a schedule
+            </label>
+          </fieldset>
+
+          <div className="field-grid gap-4">
+            {scheduled ? (
+              <>
+                <div>
+                  <label htmlFor="meeting-week" className="form-label">
+                    Week of the month
+                  </label>
+                  <select
+                    id="meeting-week"
+                    className="form-input"
+                    value={String(settings.week)}
+                    disabled={busy}
+                    onChange={(e) => save({ week: Number(e.target.value) })}
+                  >
+                    {WEEKS.map((w) => (
+                      <option key={w.value} value={String(w.value)}>
+                        {w.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="meeting-weekday" className="form-label">
+                    Day
+                  </label>
+                  <select
+                    id="meeting-weekday"
+                    className="form-input"
+                    value={String(settings.weekday)}
+                    disabled={busy}
+                    onChange={(e) => save({ weekday: Number(e.target.value) })}
+                  >
+                    {WEEKDAYS.map((name, index) => (
+                      <option key={name} value={String(index)}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="meeting-start" className="form-label">
+                    Starts
+                  </label>
+                  <input
+                    id="meeting-start"
+                    type="time"
+                    className="form-input"
+                    defaultValue={settings.start}
+                    key={`start-${settings.start}`}
+                    disabled={busy}
+                    onBlur={(e) => {
+                      if (e.target.value && e.target.value !== settings.start) save({ start: e.target.value });
+                    }}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="meeting-end" className="form-label">
+                    Ends
+                  </label>
+                  <input
+                    id="meeting-end"
+                    type="time"
+                    className="form-input"
+                    defaultValue={settings.end}
+                    key={`end-${settings.end}`}
+                    disabled={busy}
+                    onBlur={(e) => {
+                      if (e.target.value && e.target.value !== settings.end) save({ end: e.target.value });
+                    }}
+                  />
+                  <p className="text-theme-text-secondary mt-1 text-xs">
+                    A row counts when its times overlap this window. A row with no times counts only if it is
+                    administrative hours.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <div>
+                <label htmlFor="meeting-column" className="form-label">
+                  Meeting column
+                </label>
+                <select
+                  id="meeting-column"
+                  className="form-input"
+                  value={settings.column}
+                  disabled={busy}
+                  onChange={(e) => save({ column: e.target.value })}
+                >
+                  {!settings.column && <option value="">Choose a column</option>}
+                  {preview.headers.map((header) => (
+                    <option key={header} value={header}>
+                      {header}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-theme-text-secondary mt-1 text-xs">A yes/no column marking a business meeting.</p>
+              </div>
+            )}
+            <div>
+              <label htmlFor="meeting-min-members" className="form-label">
+                Members needed
+              </label>
+              <input
+                id="meeting-min-members"
+                type="number"
+                min={1}
+                max={50}
+                className="form-input"
+                defaultValue={settings.min_members}
+                key={`min-${settings.min_members}`}
+                disabled={busy}
+                onBlur={(e) => {
+                  const value = Number(e.target.value);
+                  if (value >= 1 && value <= 50 && value !== settings.min_members) save({ min_members: value });
+                }}
+              />
+              <p className="text-theme-text-secondary mt-1 text-xs">
+                A date fewer members logged is not taken as a meeting held.
+              </p>
+            </div>
+          </div>
+
+          <p className="text-theme-text-secondary text-sm">
+            <strong className="text-theme-text-primary">{formatNumber(preview.qualifying_dates)} meetings</strong>
+            {preview.first_date && preview.last_date
+              ? ` from ${formatDate(preview.first_date, tz)} to ${formatDate(preview.last_date, tz)}`
+              : ''}
+            , from {formatNumber(preview.meeting_rows)} meeting rows on {formatNumber(preview.meeting_dates)} dates.
+            {preview.meetings_created > 0 && ` ${formatNumber(preview.meetings_created)} already created.`}
+          </p>
+
+          {preview.skipped_rows > 0 && (
+            <p className="alert-info text-sm">
+              {formatNumber(preview.skipped_rows)} meeting rows name a member the department does not have yet. Import
+              the hours steps first, which create former members, and those rows will count.
+            </p>
+          )}
+
+          {preview.short_dates.length > 0 && (
+            <details>
+              <summary className="text-theme-text-secondary cursor-pointer text-sm">
+                {formatNumber(preview.short_dates.length)} dates with too few members, left out
+              </summary>
+              <ul
+                aria-label="Dates with too few members"
+                className="mt-2 grid grid-cols-1 gap-1 text-sm sm:grid-cols-2"
+              >
+                {preview.short_dates.map((d) => (
+                  <li key={d.date} className="text-theme-text-secondary">
+                    {formatDate(d.date, tz)} · {d.members} {d.members === 1 ? 'member' : 'members'}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          {preview.members.length > 0 && (
+            <details>
+              <summary className="text-theme-text-secondary cursor-pointer text-sm">
+                Meetings attended by each member
+              </summary>
+              <table aria-label="Meetings attended by member" className="rwd-table mt-2 w-full text-sm">
+                <thead>
+                  <tr>
+                    <th scope="col" className="text-left">
+                      Member
+                    </th>
+                    <th scope="col" className="text-right">
+                      Meetings attended
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.members.map((m) => (
+                    <tr key={m.user_id}>
+                      <td data-label="Member" className="text-theme-text-primary">
+                        {m.name}
+                      </td>
+                      <td data-label="Meetings attended" className="text-theme-text-secondary text-right">
+                        {formatNumber(m.attended)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={busy || !preview.can_commit}
+              onClick={() => void commit()}
+            >
+              {preview.meetings_created > 0 ? 'Add new meetings' : 'Create meetings'}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+};
+
+export default MeetingsSection;

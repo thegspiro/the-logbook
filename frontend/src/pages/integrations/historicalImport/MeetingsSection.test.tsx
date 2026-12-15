@@ -1,0 +1,160 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
+import type { HistoricalImportDetail, MeetingPreview } from '../../../modules/integrations/types/historicalImport';
+
+const mockPreview = vi.fn();
+const mockSettings = vi.fn();
+const mockCommit = vi.fn();
+
+vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
+  historicalImportService: {
+    getMeetingPreview: (...a: unknown[]) => mockPreview(...a) as unknown,
+    updateMeetingSettings: (...a: unknown[]) => mockSettings(...a) as unknown,
+    commitMeetings: (...a: unknown[]) => mockCommit(...a) as unknown,
+    getUndoPreview: vi.fn().mockRejectedValue(new Error('not in this test')),
+  },
+}));
+
+vi.mock('react-hot-toast', () => ({
+  default: { success: vi.fn(), error: vi.fn() },
+}));
+
+import MeetingsSection from './MeetingsSection';
+
+const detail: HistoricalImportDetail = {
+  import: {
+    id: 'hist-1',
+    status: 'routed',
+    source_filename: 'FCVFDHours.csv',
+    source_system: 'Hours database',
+    timezone: 'America/New_York',
+    row_count: 6,
+  },
+  headers: ['VID', 'Date', 'Start', 'End', 'Admin', 'FCVFDCoMeeting'],
+  column_mapping: { membership_number: 'VID' },
+  hour_columns: { Admin: 'admin' },
+  call_columns: {},
+  fields: ['membership_number'],
+  record_types: ['shift', 'on_call', 'training', 'admin', 'ignore'],
+  importable_types: ['shift', 'on_call', 'admin', 'training'],
+  call_types: [],
+  routing: { rows: 6, skipped: 0, with_errors: 0, errors: [], notes: {}, types: {} },
+  rows_imported: 0,
+  batches: [],
+  settings_locked: false,
+};
+
+const preview = (overrides: Partial<MeetingPreview> = {}): MeetingPreview => ({
+  settings: {
+    mode: 'column',
+    column: 'FCVFDCoMeeting',
+    week: 2,
+    weekday: 0,
+    start: '20:00',
+    end: '21:00',
+    min_members: 3,
+  },
+  headers: detail.headers,
+  meeting_rows: 410,
+  meeting_dates: 25,
+  qualifying_dates: 23,
+  first_date: '2025-01-13',
+  last_date: '2026-11-09',
+  skipped_rows: 2,
+  meetings_created: 0,
+  short_dates: [
+    { date: '2025-07-14', members: 2 },
+    { date: '2025-12-08', members: 1 },
+  ],
+  dates: [{ date: '2026-11-09', members: 18, meeting_created: false }],
+  members: [
+    { user_id: 'u-alice', name: 'Alice Ng', attended: 20 },
+    { user_id: 'u-bob', name: 'Bob Diaz', attended: 9 },
+  ],
+  can_commit: true,
+  result: null,
+  ...overrides,
+});
+
+const openSection = async () => {
+  const user = userEvent.setup();
+  render(
+    <ConfirmProvider>
+      <MeetingsSection detail={detail} />
+    </ConfirmProvider>
+  );
+  await user.click(screen.getByRole('button', { name: 'Set up meetings' }));
+  await screen.findByText(/23 meetings/);
+  return user;
+};
+
+describe('MeetingsSection', () => {
+  beforeEach(() => {
+    for (const mock of [mockPreview, mockSettings, mockCommit]) mock.mockReset();
+    mockPreview.mockResolvedValue(preview());
+    mockSettings.mockResolvedValue(preview());
+    mockCommit.mockResolvedValue(
+      preview({ meetings_created: 23, result: { meetings_created: 23, present: 300, absent: 120 } })
+    );
+  });
+
+  it('shows the detected column and what it found', async () => {
+    await openSection();
+    expect(mockPreview).toHaveBeenCalledWith('hist-1');
+    expect(screen.getByLabelText('A column marks meetings')).toBeChecked();
+    expect(screen.getByLabelText('Meeting column')).toHaveValue('FCVFDCoMeeting');
+    expect(screen.getByText(/2 meeting rows name a member/)).toBeInTheDocument();
+    const short = screen.getByRole('list', { name: 'Dates with too few members' });
+    expect(within(short).getAllByRole('listitem')).toHaveLength(2);
+    const table = screen.getByRole('table', { name: 'Meetings attended by member' });
+    expect(within(table).getByText('Alice Ng')).toBeInTheDocument();
+    expect(within(table).getByText('20')).toBeInTheDocument();
+  });
+
+  it('switching to the schedule shows its controls and saves the mode', async () => {
+    mockSettings.mockResolvedValue(preview({ settings: { ...preview().settings, mode: 'schedule' } }));
+    const user = await openSection();
+
+    await user.click(screen.getByLabelText('Meetings follow a schedule'));
+
+    await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('hist-1', { mode: 'schedule' }));
+    expect(await screen.findByLabelText('Week of the month')).toHaveValue('2');
+    expect(screen.getByLabelText('Day')).toHaveValue('0');
+    expect(screen.getByLabelText('Starts')).toHaveValue('20:00');
+    expect(screen.getByLabelText('Ends')).toHaveValue('21:00');
+  });
+
+  it('saves a schedule change', async () => {
+    mockPreview.mockResolvedValue(preview({ settings: { ...preview().settings, mode: 'schedule' } }));
+    mockSettings.mockResolvedValue(preview({ settings: { ...preview().settings, mode: 'schedule', week: -1 } }));
+    const user = await openSection();
+
+    await user.selectOptions(screen.getByLabelText('Week of the month'), 'Last');
+
+    await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('hist-1', { week: -1 }));
+  });
+
+  it('asks before creating the meetings, then reports them', async () => {
+    const user = await openSection();
+
+    await user.click(screen.getByRole('button', { name: 'Create meetings' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/count toward voting eligibility/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Create meetings' }));
+
+    await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1'));
+    expect(await screen.findByText(/23 meetings created/)).toBeInTheDocument();
+  });
+
+  it('keeps the meetings when the confirmation is declined', async () => {
+    const user = await openSection();
+
+    await user.click(screen.getByRole('button', { name: 'Create meetings' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Not yet' }));
+
+    expect(mockCommit).not.toHaveBeenCalled();
+  });
+});

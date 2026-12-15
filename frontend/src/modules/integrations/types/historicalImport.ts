@@ -284,6 +284,85 @@ export interface DrillPreview {
 }
 
 // ---------------------------------------------------------------------------
+// Business meetings
+// ---------------------------------------------------------------------------
+
+/** How the export's rows say a member was at a business meeting. */
+export const MeetingMode = {
+  COLUMN: 'column',
+  SCHEDULE: 'schedule',
+} as const;
+export type MeetingMode = (typeof MeetingMode)[keyof typeof MeetingMode];
+
+export interface MeetingSettings {
+  mode: MeetingMode;
+  column: string;
+  /** 1 to 4, or -1 for the last such weekday of the month. */
+  week: number;
+  /** 0 is Monday. */
+  weekday: number;
+  /** "HH:MM", the department's wall clock. */
+  start: string;
+  end: string;
+  min_members: number;
+}
+
+export interface MeetingSettingsUpdate {
+  mode?: MeetingMode | undefined;
+  column?: string | undefined;
+  week?: number | undefined;
+  weekday?: number | undefined;
+  start?: string | undefined;
+  end?: string | undefined;
+  min_members?: number | undefined;
+}
+
+export interface MeetingDate {
+  date: string;
+  members: number;
+  meeting_created: boolean;
+}
+
+export interface MeetingShortDate {
+  date: string;
+  members: number;
+}
+
+export interface MeetingMember {
+  user_id: string;
+  name: string;
+  attended: number;
+}
+
+export interface MeetingResult {
+  meetings_created?: number;
+  present?: number;
+  absent?: number;
+  committed_at?: string;
+}
+
+/** Business meeting rows by date: which dates become past meetings. */
+export interface MeetingPreview {
+  settings: MeetingSettings;
+  headers: string[];
+  meeting_rows: number;
+  meeting_dates: number;
+  qualifying_dates: number;
+  first_date: string | null;
+  last_date: string | null;
+  /** Meeting rows naming a member the department does not have yet. */
+  skipped_rows: number;
+  meetings_created: number;
+  /** Dates too few members logged, newest first. */
+  short_dates: MeetingShortDate[];
+  /** One page of qualifying dates, newest first. */
+  dates: MeetingDate[];
+  members: MeetingMember[];
+  can_commit: boolean;
+  result?: MeetingResult | null;
+}
+
+// ---------------------------------------------------------------------------
 // Staffing roster
 // ---------------------------------------------------------------------------
 
@@ -487,6 +566,7 @@ export const HistoricalUndoStep = {
   DRILLS: 'drills',
   STAFFING: 'staffing',
   SHIFTS: 'shifts',
+  MEETINGS: 'meetings',
 } as const;
 export type HistoricalUndoStep = (typeof HistoricalUndoStep)[keyof typeof HistoricalUndoStep];
 
