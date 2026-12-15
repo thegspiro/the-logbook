@@ -57,8 +57,7 @@ section.
 
 **Next feature:** 24 (Meetings & minutes) — ⬜, once this PR merges.
 
-**PR (this pass, pass 26):** [#PENDING](https://github.com/thegspiro/the-logbook/pull/PENDING)
-— updated once opened.
+**PR (this pass, pass 26):** [#5253](https://github.com/thegspiro/the-logbook/pull/5253).
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 22, Grants & fundraising, pass 20, PR #5245), preserved for history</summary>

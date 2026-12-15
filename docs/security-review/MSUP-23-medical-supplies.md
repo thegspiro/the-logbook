@@ -10,7 +10,7 @@
 2026-11-11 (pass 20, PR #4228), 2026-11-21 (pass 21, PR #4504),
 2026-11-25 (pass 22, PR #4698), 2026-11-30 (pass 23, PR #4799),
 2026-12-03 (pass 24, PR #4901), 2026-12-06 (pass 25, PR #5002),
-2026-12-15 (pass 26, PR #PENDING)
+2026-12-15 (pass 26, PR #5253)
 
 ## Pass 26 (2026-12-15) — 0 fixed, 0 new findings (watchdog pickup)
 
