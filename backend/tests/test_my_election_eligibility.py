@@ -408,6 +408,30 @@ class TestMyElectionEligibility:
         assert tally.await_count == 1
         assert r.kinds[1].attendance[0].attended == 4
 
+    async def test_kinds_sharing_the_regular_rules_share_one_reading(self, db_session):
+        # Annual, bylaws and special use the regular defaults until given
+        # their own, so most departments have four kinds and one rule set.
+        org = await _org(
+            db_session,
+            {
+                "election_eligibility": _v2(
+                    {"regular": {"may_vote": True, "attendance": COUNT_6_OF_12}}
+                )
+            },
+        )
+        me = await _regular(db_session, org)
+        await _meetings(db_session, org, me, attended=4, of=12)
+        with patch.object(
+            MembershipTierService,
+            "get_recent_meeting_attendance",
+            autospec=True,
+            side_effect=MembershipTierService.get_recent_meeting_attendance,
+        ) as tally:
+            r = await get_my_election_eligibility(db=db_session, current_user=me)
+        assert tally.await_count == 1
+        assert [k.eligible for k in r.kinds] == [False] * 4
+        assert [k.attendance[0].attended for k in r.kinds] == [4] * 4
+
     @pytest.mark.parametrize(
         ("member_fields", "attended"),
         [

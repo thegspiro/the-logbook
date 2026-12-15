@@ -6,10 +6,11 @@ Endpoints for election management including elections, candidates, voting, and r
 
 import copy
 import hashlib
+import json
 import unicodedata
 from dataclasses import asdict
 from datetime import date, datetime, timezone
-from typing import Any, Awaitable, Callable, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 from uuid import UUID, uuid4
 
 from dateutil.relativedelta import relativedelta
@@ -178,6 +179,7 @@ from app.services.election_service import (
 from app.services.membership_tier_service import MembershipTierService
 from app.services.voter_rules import (
     CLASS_ROW_KEYS,
+    AttendanceCheck,
     RowWait,
     member_row_keys,
     row_labels,
@@ -1963,6 +1965,7 @@ async def get_my_election_eligibility(
         )
 
     kinds = []
+    readings: Dict[str, Tuple[List[RowWait], List[AttendanceCheck]]] = {}
     for kind in ("regular", *_OWN_DEFAULT_KINDS):
         defaults = _defaults_for_kind(org_settings, kind)
         rules = defaults.rules.model_dump()
@@ -1970,12 +1973,20 @@ async def get_my_election_eligibility(
         # the numbers shown. rules_reason_from is type_rules_reason's answer
         # from them, so the card cannot disagree with a ballot cast under
         # the same rules (pitfall #29).
-        waits = await row_waits(
-            tier_svc, member, organization_id, rules, ranks_as, labels, today
-        )
-        checks = await type_attendance_checks(
-            tier_svc, member, organization_id, rules, ranks_as
-        )
+        # Annual, bylaws and special use the regular rules until a
+        # department gives them their own, so four kinds are usually one
+        # rule set: read it once and reuse the answer.
+        rules_key = json.dumps(rules, sort_keys=True, default=str)
+        if rules_key not in readings:
+            readings[rules_key] = (
+                await row_waits(
+                    tier_svc, member, organization_id, rules, ranks_as, labels, today
+                ),
+                await type_attendance_checks(
+                    tier_svc, member, organization_id, rules, ranks_as
+                ),
+            )
+        waits, checks = readings[rules_key]
         rules_reason = rules_reason_from(waits, checks)
         rules_pass = rules_reason is None
         positions = [
