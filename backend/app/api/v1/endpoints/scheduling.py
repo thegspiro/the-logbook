@@ -872,23 +872,10 @@ async def _ensure_member_can_view_shift(
     )
     if assignment.scalar_one_or_none() is not None:
         return
-    # A member the close-out credited opens the shift whatever they could
-    # sign up for: a walk-on checks in without a seat, and My Shifts lists
-    # the shift under Past. Only once the shift is finalized. A check-in is
-    # the member's own claim, open to anyone while roster-only check-in is
-    # off, so before an officer has confirmed attendance it must not be a
-    # way to read a crew the member could not otherwise see.
-    if getattr(shift, "is_finalized", False) is True:
-        attendance = await service.db.execute(
-            select(ShiftAttendance.id)
-            .where(
-                ShiftAttendance.shift_id == str(shift.id),
-                ShiftAttendance.user_id == str(current_user.id),
-            )
-            .limit(1)
-        )
-        if attendance.scalar_one_or_none() is not None:
-            return
+    # An attendance record does not open the shift. A check-in is the
+    # member's own act, bounded only by the check-in window while roster-only
+    # check-in is off, and finalizing a shift approves no row individually:
+    # admitting on attendance would let a member write their own way in.
     eligible = await ShiftEligibilityService(service.db).get_eligible_positions(
         current_user, str(current_user.organization_id), str(shift.id)
     )

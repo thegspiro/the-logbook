@@ -576,38 +576,12 @@ async def test_the_sheet_grants_shift_list_keeps_every_signup_sheet(monkeypatch)
     assert total == 1
 
 
-async def test_a_member_credited_at_close_out_can_open_the_shift(monkeypatch):
-    # A walk-on checks in without a seat (roster-only check-in is off by
-    # default), and My Shifts lists the shift under Past with a Details
-    # button. Once close-out has confirmed their attendance it is theirs to
-    # open, eligible or not.
-    monkeypatch.setattr(scheduling, "user_has_permission", lambda *_args: False)
-    eligibility = AsyncMock(return_value=[])
-    monkeypatch.setattr(
-        scheduling.ShiftEligibilityService, "get_eligible_positions", eligibility
-    )
-    no_seat = SimpleNamespace(scalar_one_or_none=lambda: None)
-    attended = SimpleNamespace(scalar_one_or_none=lambda: "attendance")
-    service = SimpleNamespace(
-        db=SimpleNamespace(execute=AsyncMock(side_effect=[no_seat, attended]))
-    )
-    user = SimpleNamespace(id="walk-on", organization_id="org")
-
-    await scheduling._ensure_member_can_view_shift(
-        service,
-        user,
-        SimpleNamespace(
-            id="worked", shift_officer_id=None, is_outreach=False, is_finalized=True
-        ),
-    )
-
-    eligibility.assert_not_awaited()
-
-
-async def test_a_members_own_check_in_does_not_open_an_open_shift(monkeypatch):
+@pytest.mark.parametrize("is_finalized", [False, True])
+async def test_a_members_own_check_in_does_not_open_a_shift(monkeypatch, is_finalized):
     # Checking in is the member's own act, and anyone may do it while
-    # roster-only check-in is off. Until close-out confirms it, it must not
-    # open a shift's crew to a member who could not otherwise see it.
+    # roster-only check-in is off. Finalizing approves no row one by one, so
+    # an attendance record never opens a shift's crew to a member who could
+    # not otherwise see it, before close-out or after.
     monkeypatch.setattr(scheduling, "user_has_permission", lambda *_args: False)
     monkeypatch.setattr(
         scheduling.ShiftEligibilityService,
@@ -625,10 +599,10 @@ async def test_a_members_own_check_in_does_not_open_an_open_shift(monkeypatch):
             service,
             user,
             SimpleNamespace(
-                id="running",
+                id="worked",
                 shift_officer_id=None,
                 is_outreach=False,
-                is_finalized=False,
+                is_finalized=is_finalized,
             ),
         )
 
