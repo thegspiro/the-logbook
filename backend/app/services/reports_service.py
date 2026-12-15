@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple, TypeGuard
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -24,7 +24,7 @@ from app.models.call_tracking import (
     CallTrackingMode,
     OrgCall,
 )
-from app.models.event import Event, EventRSVP, RSVPStatus
+from app.models.event import Event, EventRSVP
 from app.models.operational_rank import OperationalRank
 from app.models.training import (
     EnrollmentStatus,
@@ -44,6 +44,7 @@ from app.models.user import (
     User,
     UserStatus,
 )
+from app.services import event_attendance_rate as attendance_rule
 from app.services.call_tracking_service import CallTrackingService
 from app.services.import_provenance import admin_hours_imported, label_for
 from app.services.training_compliance import (
@@ -565,8 +566,8 @@ class ReportsService:
                 select(
                     EventRSVP.event_id,
                     func.count(EventRSVP.id),
-                    func.sum(case((EventRSVP.status == RSVPStatus.GOING, 1), else_=0)),
-                    func.sum(case((EventRSVP.checked_in.is_(True), 1), else_=0)),
+                    attendance_rule.going_count(),
+                    attendance_rule.checked_in_count(),
                 )
                 .where(EventRSVP.event_id.in_(event_ids))
                 .group_by(EventRSVP.event_id)
@@ -574,25 +575,20 @@ class ReportsService:
             for row in rsvp_agg.all():
                 rsvp_stats[str(row[0])] = (row[1], int(row[2] or 0), int(row[3] or 0))
 
-        # The events dashboard's rule (W21-6, owner decision), which this
-        # report must agree with (Pitfall #29): an event's rate is checked in
-        # over Going, and only an event that has ended and had anyone Going
-        # has one. A Not going or Maybe answer is not a no-show, and an event
-        # still to come cannot have been missed. The average is the mean of
-        # the events that have a rate.
+        # The events dashboard's rule (W21-6, owner decision), read from the
+        # one definition both use (event_attendance_rate, Pitfall #29): an
+        # event's rate is checked in over Going, only for an event that has
+        # ended and had anyone Going, and the average is over those events.
         now = datetime.now(timezone.utc)
         event_entries = []
-        graded_rates: List[float] = []
+        rates: List[Optional[float]] = []
 
         for event in events:
             total_rsvps, going, attended = rsvp_stats.get(str(event.id), (0, 0, 0))
-            end = event.end_datetime or event.start_datetime
-            if end is not None and end.tzinfo is None:
-                end = end.replace(tzinfo=timezone.utc)
-            rate: Optional[float] = None
-            if going > 0 and end is not None and end <= now:
-                rate = attended / going * 100
-                graded_rates.append(rate)
+            rate = attendance_rule.event_attendance_rate(
+                going, attended, event.end_datetime or event.start_datetime, now
+            )
+            rates.append(rate)
 
             event_entries.append(
                 {
@@ -606,11 +602,13 @@ class ReportsService:
                     "total_rsvps": total_rsvps,
                     "going": going,
                     "attended": attended,
-                    "attendance_rate": round(rate, 1) if rate is not None else None,
+                    "attendance_rate": (
+                        round(rate * 100, 1) if rate is not None else None
+                    ),
                 }
             )
 
-        avg_rate = sum(graded_rates) / len(graded_rates) if graded_rates else 0
+        avg_rate = attendance_rule.average_attendance_rate(rates) * 100
 
         return {
             "report_type": "event_attendance",

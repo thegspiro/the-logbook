@@ -623,8 +623,10 @@ counts in the numerator, so an event can read above 100%.
 
 The events dashboard (`get_analytics_summary`, owner decision W21-6) and the
 Reports page's Event Attendance report (`_generate_event_attendance` in
-[`reports_service.py`](../backend/app/services/reports_service.py)) use this
-rule. The administration hub's 90-day tile pools its events instead and
+[`reports_service.py`](../backend/app/services/reports_service.py)) both read
+this rule from
+[`event_attendance_rate.py`](../backend/app/services/event_attendance_rate.py),
+its one definition. The administration hub's 90-day tile pools its events instead and
 counts only checked-in members who answered Going.
 
 ---
