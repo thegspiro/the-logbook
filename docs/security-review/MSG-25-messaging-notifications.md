@@ -5,11 +5,11 @@
 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8),
 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03
 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15),
-2026-11-30 (pass 16), 2026-12-04 (pass 17) · **PR:** #1907 (pass 1), pass 2 PR
-recorded in `PROGRESS.md`, #2305 (pass 3), pass 4 PR recorded in
-`PROGRESS.md`, pass 5 PR recorded in `PROGRESS.md`, #2984 (pass 6), pass 7–16
-PRs recorded in `PROGRESS.md` (pass 11: #3850, pass 16: #4805), pass 17 (this
-PR)
+2026-11-30 (pass 16), 2026-12-04 (pass 17), 2026-12-07 (pass 18), 2026-12-15
+(pass 19) · **PR:** #1907 (pass 1), pass 2 PR recorded in `PROGRESS.md`,
+#2305 (pass 3), pass 4 PR recorded in `PROGRESS.md`, pass 5 PR recorded in
+`PROGRESS.md`, #2984 (pass 6), pass 7–16 PRs recorded in `PROGRESS.md` (pass
+11: #3850, pass 16: #4805), pass 17 #4903, pass 18 #5031, pass 19 (this PR)
 
 ## Pass 1 (2026-08-26)
 
@@ -4573,4 +4573,242 @@ error was encountered and is required to be accounted for rather than
 silently filtered past.
 
 Next in rotation: Feature 26 (Forms) — re-check `list_pull_requests` fresh
+rather than trusting this note.
+
+## Pass 19 (2026-12-15) — watchdog pickup, the largest real delta since pass 18: Recipients report, mail appearance, message-history rewrite, status-link hardening — 0 fixed, 0 new findings, 1 doc correction
+
+Step 0: `gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
+per_page=100` returned zero `claude/security-review-` heads, re-run
+immediately before this pass's own push and still zero. PR #5288 (Feature
+24, Meetings & minutes, pass 20) had merged 16 minutes before this pass
+started. The dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents), consistent with every prior watchdog pickup in this log.
+Row 25 confirmed the next `⬜` row on a freshly fetched `origin/main`
+(`dba967b45`).
+
+**Baseline:** pass 18's merge, `2c47c5abd` (PR #5031), confirmed an
+ancestor of the current head. `git log --no-merges 2c47c5abd..HEAD`,
+restricted to this feature's declared files, surfaced 16 non-merge commits —
+by far the largest real delta of any pass since pass 1, spanning 2026-12-07
+through 2026-12-15 (the morning of this pass).
+
+### Re-enumerated: route count, by AST, not sampled
+
+`messages.py` 13, `message_history.py` **3** (up from 2 — new `GET
+/recipients`), `notifications.py` 20, `email_templates.py` **20** (up from
+17 — new `PUT /member-email-policy/kinds/{kind}`, `GET /appearance`, `PUT
+/appearance`) — **56 routes total**, up from 52 at pass 18. A second AST
+pass read every handler's `Depends(...)` default directly: all 56 carry
+`get_current_user` or a `require_permission(...)` string; none has no
+`Depends`. `scripts/check_route_permissions.py --strict` (repo root): **355**
+routes app-wide, 0 errors/warnings — up from 351 at pass 18 by exactly these
+4, confirmed by reading the diff rather than assumed from the count moving
+by the same number. `messages.py`, `notifications.py`, `push_service.py`,
+`push_dispatch.py`, `notification_channels.py`, `notification_rules.py` are
+byte-identical to pass 18 (`git diff --stat` empty for all six against the
+baseline, confirmed directly).
+
+### New file this feature now owns: `recipient_report_service.py`
+
+Not in this feature's declared list before this pass — added below. Backs
+the new `GET /message-history/recipients` endpoint ("Recipients" tab in
+Email Templates). Read in full (566 L):
+
+- **Org-scoped on every query.** `_members`, `_terms`, `_template_labels`,
+  `_email_deliveries` and `_in_app_deliveries` each filter
+  `organization_id == organization_id` — the caller's own, never a
+  client-supplied id; `channel` and `days` are the only client inputs, and
+  `days` is bounded `1..min(365, retention)` by the endpoint's `Query(...,
+le=MAX_REPORT_DAYS)`.
+- **Sensitive messages are counted, never attributed** —
+  `is_sensitive_message` matches by word (`evaluation`, `screening`,
+  `medical`, `leave`) against the key split on `_`, so
+  `shift_evaluation_preceptor_link` and `open_ended_leave_digest` are caught
+  even though they don't start with the word. Confirmed: a sensitive
+  message's recipients never reach `acc.members`/`acc.subjects` — only
+  `acc.total`/`acc.non_member_count` — in `build_recipient_report`.
+  `skills_test_results` (renamed to `skills_evaluation_results` by a Codex
+  finding on the landing PR, #5259, specifically so this word match would
+  catch it) now matches via `evaluation`; re-verified by reading the
+  renamed sender and the matcher together, not taken on the commit message.
+- **Members are matched by encrypted-address fingerprint**
+  (`email_fingerprints`/`email_fingerprint`, the same mechanism History's
+  own search uses), never by decrypting a stored address. A member's
+  personal address counts as theirs.
+- **In-app subject lines require `notifications.manage`** in addition to
+  this endpoint's own `settings.manage` gate
+  (`include_subjects=user_has_permission(current_user,
+"notifications.manage")` in `message_history.py:161`); a `settings.manage`
+  -only caller sees categories, counts and recipients with
+  `subjects_withheld: true`, never the subject text. Matches
+  `KNOWN_LIMITATIONS.md`'s "Owner decision pending" note on this exact gap.
+- **Opening the report is audited** (`recipient_report_viewed`, logged
+  after the build, before the response).
+- **No raw SQL, no `.like()`/`.ilike()` in this file** — nothing in dimension
+  4 applies.
+- **Frontend (`RecipientsPanel.tsx`, 482 L):** no
+  `dangerouslySetInnerHTML`; member names, subjects and position names are
+  all plain React text nodes (auto-escaped). Respects `message.sensitive`
+  and `report.subjects_withheld` rather than re-deriving them. Rendered
+  only inside `EmailTemplatesPage`, whose route carries
+  `requiredPermission="settings.manage"` (`routes.tsx:36`) — matching the
+  backend gate exactly; the extra `notifications.manage` check for subjects
+  has no separate frontend gate, which is correct, since the backend
+  already withholds the data rather than merely hiding a UI control.
+
+### Reviewed in full: the rest of the real delta
+
+- **`/appearance` (GET/PUT, new) and `/member-email-policy/kinds/{kind}`
+  (PUT, new).** Both follow this module's established locked-write shape:
+  `_locked_org` (`for_update=True`) → `copy.deepcopy(organization.settings)`
+  (pitfall #12 — a shallow `dict()` here would silently no-op the UPDATE) →
+  reassign → commit → `log_audit_event`. `EmailAppearance.appearance` is a
+  Pydantic `Literal["auto", "light"]`, so no free-text value ever reaches
+  `apply_email_appearance`'s regex substitution. `read_email_appearance`
+  defaults unrecognised/hand-edited settings data to `"auto"` rather than
+  raising. Confirmed `_with_appearance` is called at exactly the two places
+  `EmailService` finishes a document (`build_batch_message`, `send_email` —
+  both call sites read directly) plus one outside caller,
+  `finance_service._deliver_approval_email`, which has no `self.organization`
+  (the recipient is an outside approver) and so reads the org and applies
+  the choice manually — read in full, and its interpolated values
+  (`subject['title']`, amount, requester name, step name) are each
+  `html.escape`d before `wrap_email_body`.
+- **Message History rewrite (`email_service.py`, +370 L; landed across
+  three commits, the last — #5259 — two hours before this pass started).**
+  The SENT/FAILED-row split (a batch partly refused by the mail server now
+  writes a SENT row naming only the delivered addresses and a separate
+  FAILED row naming the rest, rather than one row crediting every address)
+  and the new `_history_subject` link/token redaction
+  (`https?://`/`www.`/`token=` replaced with `[link]` before a rendered
+  subject reaches `message_history`, capped to the column's 500 chars) were
+  each read against the current code, not trusted from the commit message.
+  Confirmed the redaction matters concretely: `send_event_request_status_link_email`
+  and the ballot sender both render a live bearer link/token into the body,
+  and `message_history` is readable by `settings.manage` staff who must not
+  be handed a voter's or requester's working credential by opening History.
+  `record_batch_history`/`record_history` (new) let `send_batch` (election
+  ballots, which previously wrote no history row at all) and a
+  no-open-session sender log after the fact; `history_organization_id`
+  lets `send_email` file a row under a department when the `EmailService`
+  instance itself has none (the finance approval mailer, by design). The
+  landing PR's own Codex security review caught one real gap
+  (`skills_test_results` not matching the sensitive-word filter, so a
+  `settings.manage`-only viewer could see which skills-test candidates got
+  results) and fixed it in the same commit — re-verified above, not
+  re-flagged.
+- **`delete_attachment` durability fix (`email_templates.py`).** The file
+  unlink moved from before the row's commit to after it, via a
+  `pending_file_deletions` queue row written in the same transaction as the
+  row delete (pitfall #36 — `FOR UPDATE SKIP LOCKED` claim, idempotent
+  retry by the hourly sweep). Read the attachment lookup directly: still
+  `EmailAttachment.id == attachment_id, EmailAttachment.template_id ==
+template_id, EmailTemplate.organization_id == current_user.organization_id`
+  (XC-3 intact) and the queued path is still confined to the organization's
+  attachment storage via `resolve_email_attachment_path` before it is
+  queued — a path outside it is neither queued nor unlinked, same as
+  before.
+- **`send_event_request_status_link_email`/`send_follow_up_form_email`
+  (new senders, `email_service.py`).** Each refuses to send — raising, not
+  silently dropping the link — if the department's edited template either
+  moves `{{status_url}}`/`{{form_url}}` into the subject (which
+  `message_history` would then store, even redacted, as a dead giveaway
+  that a credential existed) or drops the variable from the body entirely.
+  Read both guards directly against the current code. `message_html`'s only
+  raw variable is pre-escaped by its builder (`_html.escape(message)`)
+  before being listed in `_RAW_HTML_VARIABLES`; the bare `message` variable
+  is not listed there, so a template using it directly still gets default
+  escaping either way.
+- **`outreach_unfilled_roles` (new template type, owned by Feature 16
+  Events; only its email-templates registration sampled here, as prior
+  passes treated a new sender owned by another feature).** `event_title`
+  and `roles_needed` are plain (non-raw) variables, escaped by default;
+  `event_url` goes through the existing `action()` helper, not raw
+  interpolation. Email only — not in the repo-wide `SMSService(` grep below.
+- **Evaluation-email wording fix (`email_templates_evaluations.py`,
+  `email_templates_attendance_waivers.py`) and the store plain-text-body
+  pass (`email_templates_storefront.py`, mostly Feature 04's own file) —**
+  both cosmetic/consistency changes with no new interpolation path; the one
+  line each touches in this feature's own `email_template_service.py`
+  (preview-context selection, sample date keys) carries no user-controlled
+  value.
+
+### SMS allowlist (Pitfall #18) — re-confirmed, repo-wide
+
+`grep -rln "SMSService(" backend/app/` returns exactly
+`notification_channels.py` and `message_delivery_service.py`, unchanged
+from pass 18 — no new direct caller, including every new sender reviewed
+above.
+
+### Config-switch readers (Pitfall #19) — re-confirmed
+
+`notification_rules.py`, `notification_channels.py`, `models/notification.py`
+byte-identical to pass 18 (confirmed by the AST/diff pass above);
+`ENFORCED_TRIGGERS` and the resolver's absence-means-current-behaviour
+default unchanged.
+
+### Doc correction — `KNOWN_LIMITATIONS.md`'s Recipients-tab entry was stale
+
+Two of the three items filed 2026-12-11 under "Not fixable from the log as
+it is stored today" were, by this pass's start, already fixed by the same
+commit (#5259, merged 2026-12-15, five hours before this pass) that the doc
+had not yet caught up with:
+
+- **"Election test ballots count as real sends"** — fixed: the
+  single-recipient test-ballot send (the only caller of this path, `POST
+/elections/{id}/send-test-ballot`, verified by reading every call site of
+  `send_ballot_emails`) now records that recipient as `sent_by`, so the
+  Recipients report's existing `[TEST]`-subject-plus-sender test exclusion
+  catches it.
+- **"The finance approval request writes no history row at all"** — fixed:
+  `send_email`'s new `history_organization_id` parameter exists for exactly
+  this sender.
+
+Moved both into the "fixed" list with the mechanism, dated 2026-12-15, and
+left the one still-genuinely-open item (an address change loses historical
+attribution) where it was. No code change; a documentation-only correction
+per CLAUDE.md's "a finding that contradicts a module doc" rule.
+
+### Confirmed still open — re-verified against current code and current docs, not re-derived
+
+- **MSG2-12 (MED)** — `message_delivery_service.py`'s retry logic is
+  unchanged by this pass's one-line diff to it (the exception-logging fix
+  already closed in app-review pass 9); still needs a product decision.
+- **MSG-3, NOTIF2-3, MSG-12/MSG-15, MSG-16** — unchanged, re-confirmed
+  against `KNOWN_LIMITATIONS.md` and the code it describes.
+- **MSG2-23 to MSG2-26** (app-review pass 7's open list) and **NOTIF2-37**
+  (recertification resets for departed members) — unchanged, still with
+  the owner.
+- **The scheduled send's failure handler, and `safe_error_detail()`,
+  log the exception's text** — unchanged; fixing the handler alone would
+  not close it, since `safe_error_detail()` doing this is repo-wide.
+- **Other writers of `organizations.settings` outside this module still
+  rewrite it without the row lock** — unchanged; this pass's two new locked
+  writers (`/appearance`, `/member-email-policy/kinds/{kind}`) don't close
+  this, they only avoid adding to it.
+
+### Completion gate (pass 19)
+
+| Check                                                                                                                                                                                                                                                                                                   | Result                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI's pinned 7.4.1)                                                                                                                                                                                                                                                       | ✅ clean                                                               |
+| `black --check app/ tests/ alembic/` (CI's pinned 26.10.1)                                                                                                                                                                                                                                              | ✅ clean (3,966 files)                                                 |
+| `isort --check-only app/ tests/ alembic/` (9.0.2)                                                                                                                                                                                                                                                       | ✅ clean                                                               |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                       | ✅ PASSED — 908 revisions, single head `28d4027b4355`                  |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                                                                                                                   | ✅ 355 routes, 0 errors/warnings (up from 351 — this feature's own +4) |
+| `pytest tests/ -q -k "messag or notification or email_template or email_theme or push_service or push_dispatch or screening_schedule_notice or screening_info_page or recipient_report or email_history or email_appearance or event_request_status_link or officer_directory_sync or scheduled_email"` | ✅ 3,281 passed, 1 pre-existing environment-only skip (`py_vapid`)     |
+| `npm run typecheck`                                                                                                                                                                                                                                                                                     | ✅ 0 errors                                                            |
+| `npm run lint` (`--max-warnings 10`)                                                                                                                                                                                                                                                                    | ✅ 0 errors/warnings                                                   |
+| `npx vitest run src/modules/communications src/pages/MessagesAdminPage.test.tsx`                                                                                                                                                                                                                        | ✅ 384 passed (51 files)                                               |
+| `npx vitest run src/modules/notifications src/pages/NotificationsPage src/hooks/usePushNotifications.test.ts src/utils/devicePushSubscription.test.ts`                                                                                                                                                  | ✅ 92 passed (14 files)                                                |
+
+No fix was needed this pass: every substantive change in the delta had
+already gone through its own landing PR's internal review (Codex/Devin, one
+real finding caught and fixed each time — the `skills_test_results`
+sensitivity label, and the four #5185/#5193 review findings) before this
+pass re-verified it independently against the current code. The only change
+this pass makes on its own is the `KNOWN_LIMITATIONS.md` correction above.
+
+Next in rotation: Feature 26 (Forms) — re-check `gh api .../pulls` fresh
 rather than trusting this note.

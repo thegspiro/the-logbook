@@ -213,9 +213,30 @@ What the report does and does not count, settled in review on 2026-12-11:
 - **The weekly security report and the admin-only folder digest are counted**
   (fixed 2026-12-12). They are sent with the department's own mail settings
   and filed under the department.
+- **Twenty-four senders wrote no history row at all, including the daily
+  low-stock alert and election ballots** (fixed 2026-12-15, `#5259`). Every
+  sender now passes its session so the send is recorded; `send_batch`
+  (election ballots) gained the same SENT/FAILED-split history write
+  `send_email` already had, via the new `record_batch_history`. A link or
+  bearer token rendered into a subject (a ballot's `{{ballot_url}}`, an event
+  request's status link) is replaced with `[link]` before the subject is
+  stored, since Message History is readable by settings staff who must not
+  be handed a voter's or requester's live credential this way.
+- **Election test ballots counted as real sends** (fixed 2026-12-15, same
+  PR). The single-recipient test-ballot send now records that recipient as
+  the row's sender, the way the Email Templates and store tests already did,
+  so the Recipients report recognises the `[TEST]`-subject row as a preview.
+  Narrower than the general case below: a test flag would also cover a
+  multi-recipient test send, which the one caller of this path (`POST
+/elections/{id}/send-test-ballot`) does not make.
+- **The finance approval request wrote no history row at all** (fixed
+  2026-12-15, same PR). The send has no organization (the approver is
+  outside the department), so `EmailService.send_email` now takes
+  `history_organization_id` for exactly this case and the row is filed under
+  the department whose approval it is.
 
-Not fixable from the log as it is stored today; each needs a change to what a
-send records, which is the owner's to decide:
+Not fixable from the log as it is stored today; needs a change to what a send
+records, which is the owner's to decide:
 
 - **An email sent before a member changed their address counts as outside.**
   The log stores the fingerprint of the address used; the report matches it
@@ -223,13 +244,6 @@ send records, which is the owner's to decide:
   send to record the recipient's member id beside the fingerprint — a new
   column on `message_history`, filled by every sender that knows who it is
   mailing. **Owner decision pending.**
-- **Election test ballots count as real sends.** A test ballot email is
-  logged under the live template type with a `[TEST]` subject and no sender,
-  which is also how a department announcement titled `[TEST] …` is logged.
-  Telling the two apart needs the test send to record its sender, as the
-  Email Templates and store tests now do, or a test flag on
-  `message_history`.
-- **The finance approval request writes no history row at all.**
 
 Not done: text messages are not included, and in-app notifications cannot be
 grouped by the same message names as email because the notification log

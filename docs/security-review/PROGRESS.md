@@ -17,11 +17,74 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **This pass's own PR, not yet open at the time of this edit — see below.**
-Step 0 (`gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
+This iteration is the scheduled watchdog check-in (`trig_01CxV322bfq6t1uP25FjfiWh`,
+every 30 minutes) confirming the dedicated loop session is progressing. Step
+0 (`gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
 per_page=100`, run fresh, then re-run immediately before pushing) returned
-zero `claude/security-review-` heads both times. PR #5253 (Feature 23,
-Medical supplies, pass 26) was confirmed merged via `gh api .../pulls/5253`
-→ `merged: true`, `merge_commit_sha`
+zero `claude/security-review-` heads both times. PR #5288 (Feature 24,
+Meetings & minutes, pass 20) was confirmed merged via `gh api .../pulls/5288`
+→ `merged: true`, `merge_commit_sha` `5d03873cf047cb37c821c29bd428d5cab4747a54`,
+`merged_at` `2026-12-15T16:26:14Z`. The dedicated loop session for this
+rotation (`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via
+`ListAgents` (no reachable agents), consistent with every prior watchdog
+pickup in this log, so this iteration picks up the next feature itself.
+
+**Migration chain, checked fresh per standing routine:**
+`validate_migrations.py --strict` found a single head (`28d4027b4355`, 908
+revisions) before any review work started this iteration — no fork to pick
+up this time.
+
+Row 25 (Messaging & notifications) was confirmed the next `⬜` row on a
+freshly fetched `origin/main` (`dba967b45`) and flipped to `🔄`, now `✅
+(pending this PR's merge)`. This iteration worked **25 (Messaging &
+notifications), pass 19** — 0 fixed, 0 new findings, 1 doc correction. This
+was the largest real delta this feature has had since pass 18: a baseline
+diff of 16 non-merge commits spanning 2026-12-07 through the morning of
+2026-12-15, adding a new "Recipients" report (who received each automated
+message, by message or by position — org-scoped throughout, sensitive
+message types counted but never attributed, in-app subjects gated on a
+second permission beyond the report's own), a department-level choice
+between following each reader's light/dark mode or sending light-only mail,
+a rewrite of message-history logging (a partly refused bulk send now writes
+separate SENT/FAILED rows instead of crediting every address; a rendered
+subject has any link or bearer token redacted before it is stored, since
+History is readable by settings staff who must not be handed a live
+credential that way; election ballots and the finance approval mailer now
+write history at all, where before neither did), and two new senders that
+refuse to send rather than silently drop a credential link a department's
+template edit moved into the subject or dropped from the body. Every
+substantive piece had already gone through its own landing PR's internal
+review (Codex/Devin, one real finding caught and fixed each time) before
+this pass independently re-verified it against the current code rather than
+the commit message; nothing needed a fix of its own. The one actual
+correction this pass makes is to `KNOWN_LIMITATIONS.md`, whose Recipients-tab
+entry still listed two items ("election test ballots count as real sends",
+"the finance approval request writes no history row") as open when the same
+commit that was the real delta's newest piece (`#5259`, merged five hours
+before this pass started) had already fixed both. Route count re-enumerated
+by AST: 56, up from 52 (message_history.py gained `GET /recipients`;
+email_templates.py gained `PUT /member-email-policy/kinds/{kind}` and
+`GET`/`PUT /appearance`); app-wide `check_route_permissions.py --strict`:
+355, up from 351 by exactly these four, 0 errors/warnings. Full write-up:
+[`MSG-25-messaging-notifications.md`](./MSG-25-messaging-notifications.md)'s
+**Pass 19** section.
+
+**Next feature:** 26 (Forms) — ⬜, once this PR merges.
+
+**PR (this pass, pass 19):** not yet opened — see below once pushed.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 24, Meetings & minutes,
+pass 20, PR #5288), preserved for history</summary>
+
+**None, pending this pass's own PR.** This iteration is a scheduled watchdog
+check-in (`trig_01CxV322bfq6t1uP25FjfiWh`, every 30 minutes) confirming the
+dedicated loop session is progressing. Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`, run
+fresh, then re-run immediately before pushing) returned zero
+`claude/security-review-` heads both times. PR #5253 (Feature 23, Medical
+supplies, pass 26) was confirmed merged via `gh api .../pulls/5253` →
+`merged: true`, `merge_commit_sha`
 `456c0fa8ef2e40c28f7b073d63311ba193683b35`, `merged_at`
 `2026-12-15T13:02:56Z`, `merged_by` the owner directly. That PR's own diff
 touched only `docs/security-review/MSUP-23-medical-supplies.md` and
@@ -67,6 +130,8 @@ section.
 (`claude/security-review-meetings-minutes-p20`). The race guard was re-run
 immediately before pushing, per the skill's own instruction, and found no
 other open `claude/security-review-*` PR.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 23, Medical supplies,
@@ -3504,7 +3569,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 22  | Grants & fundraising      | GF     | `grants.py` (48 routes, up from 46 at pass 19 — +4 donor-public-names review/approval endpoints, -2 removed hard-deletes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (unchanged since pass 13); `services/public_site_fundraising.py` (feeds Feature 03's `site.py` `/support` and new `/support/{slug}` routes; no route of its own), `services/campaign_public_names.py` and `services/grant_reminder_notifications.py` (both added pass 20), `services/donor_privacy.py` (reviewed pass 20); frontend `modules/grants-fundraising`                                                                                                                                                                                                         | ✅                           |
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 26, unchanged from pass 25), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | ✅ (pending this PR's merge) |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (21, up from 19 at pass 19 — `POST /series` + `POST /series/{batch_id}/approve` added pass 20), `api/public/minutes.py` (2) — 102 total, re-enumerated by AST pass 20 (up from pass 19's 100); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training; absorbed this pass's waiver-series "approve all" arc)                                                                                                                                                                                                                                                                                                                                                                                                                | ✅ (pending this PR's merge) |
-| 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 18 (unchanged since pass 14); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
+| 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (3 routes, up from 2 — new `GET /recipients`), `notifications.py` (564 L, 20 routes), `email_templates.py` (20 routes, up from 17 — new `PUT /member-email-policy/kinds/{kind}`, `GET`/`PUT /appearance`) — 56 total, re-enumerated by AST pass 19; `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py` (+370 L pass 19's message-history rewrite and status-link senders), `email_template_service.py`, `email_theme.py` (+54 L pass 19's light/dark appearance choice), `recipient_report_service.py` (566 L, new pass 19 — backs the Recipients report)                                                                                                                                                                                                  | ✅ (pending this PR's merge) |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (904 L, 22 routes), `public/forms.py` (324 L, 3 routes) — 25 total, re-enumerated by AST pass 18 (unchanged from pass 17); `forms_service.py` (3,959 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                           |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 18 (unchanged since pass 16); `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14)                                                                                                                                                                                                                                                                                                                                                                                             | ⬜                           |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 18 (unchanged from pass 17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ⬜                           |
@@ -3702,6 +3767,8 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-15 — Feature 24 (Meetings & minutes, pass 20) merged (PR #5288, confirmed merged 16 minutes before this iteration started, docs-only diff — `PROGRESS.md` and its own findings file — so nothing beyond clearing the row was recorded from it); Feature 25 (Messaging & notifications, pass 19): 0 fixed, 0 new findings, 1 doc correction — the largest real delta this feature has had since pass 18 (16 non-merge commits, 2026-12-07 through the morning of 2026-12-15): a new "Recipients" report (who received each automated message, by message or by position, backed by a new `recipient_report_service.py` — org-scoped throughout, sensitive message types counted but never attributed by word-match on the key, in-app subjects gated on `notifications.manage` on top of the report's own `settings.manage`, audited on open), a department-level light/dark email-appearance choice (a constrained `Literal`, applied at both places `EmailService` finishes a document plus one outside caller that escapes its own interpolated values), a message-history rewrite (a partly refused bulk send now writes separate SENT/FAILED rows instead of crediting every address; a rendered subject has any link or bearer token redacted before storage, since History is readable by settings staff; election ballots and the finance approval mailer now write history at all), and two new senders that refuse to send rather than silently drop a credential link a department's template edit moved into the subject or dropped from the body — every substantive piece already carried its own landing PR's internal review (Codex/Devin, one real finding each time: the `skills_test_results` sensitivity-label gap on `#5259`) and was independently re-verified against the current code rather than the commit message; route count re-enumerated by AST at 56 (up from 52 — `GET /recipients`, `PUT /member-email-policy/kinds/{kind}`, `GET`/`PUT /appearance`), app-wide `check_route_permissions.py --strict` at 355 (up from 351 by exactly these four); the one actual fix this pass makes is to `KNOWN_LIMITATIONS.md`, whose Recipients-tab entry still listed two items as open ("election test ballots count as real sends", "the finance approval request writes no history row") when `#5259` — the newest commit in the very delta this pass was reviewing — had already fixed both five hours before this pass started; MSG2-12, MSG-3, NOTIF2-3, MSG-12/MSG-15, MSG-16, MSG2-23–26 and NOTIF2-37 all re-confirmed still open, unchanged. This iteration was itself a scheduled watchdog check-in — the dedicated loop session was unreachable via `ListAgents`, consistent with every prior pickup in this log
 
 ### 2026-12-15 — Feature 23 (Medical supplies, pass 26) merged (PR #5253, docs-only diff — `PROGRESS.md` and its own findings file — so nothing beyond clearing the row was recorded from it); Feature 24 (Meetings & minutes, pass 20): 0 fixed, 0 new findings; real delta since pass 19's zero (a 9-commit waiver-series "approve all" arc plus 3 quorum-bar-recording commits, all already internally reviewed and red-before-fix tested before this pass began) re-traced against all seven checklist dimensions rather than accepted on citation — confirmed the "approve all" `request_ids` intersection is bounded by an org-scoped query (not a second trust boundary), the HEIC-conversion-before-lock reorder closes a real lock-wait DoS surface without reopening the malware-scan-before-convert order, and the decision-page cap fields are gated on an authorization check rather than role possession; route count re-enumerated by AST at 102 (up from 100 — `meeting_waiver_requests.py`'s two new self-service routes), training/meeting mirror re-confirmed in sync; `minutes.view_executive`, MM2-3, the `reports_service.py` `open_meeting_items` gap (flagged for Feature 29), MM6-18–22, MM7-8–10 and `KNOWN_LIMITATIONS.md`'s MM-9/MM-17/MM-19/MM-20/MM5-4 entries all re-confirmed unchanged
 
