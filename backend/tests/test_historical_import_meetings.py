@@ -585,3 +585,24 @@ class TestSecondReviewFixes:
         assert event is not None
         length = as_utc(event.end_datetime) - as_utc(event.start_datetime)
         assert length == timedelta(hours=1)
+
+    async def test_an_event_spanning_into_the_next_day_ends_on_it(self, db_session):
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                f"101,{JAN},0700,1900,12,1,a",
+                # "3200" is 08:00 the next morning, later on the clock than
+                # the 07:00 start but a day after it.
+                f"102,{JAN},1800,3200,14,1,b",
+                f"103,{JAN},2000,2100,1,1,c",
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        event = await db_session.get(Event, meeting.event_id)
+        assert event is not None
+        length = as_utc(event.end_datetime) - as_utc(event.start_datetime)
+        assert length == timedelta(hours=25)

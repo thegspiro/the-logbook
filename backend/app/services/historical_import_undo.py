@@ -167,6 +167,7 @@ class StepUndoPlan:
 # moved, however soon after the import the change was made.
 _MEETING_CONTENT = (
     "title",
+    "meeting_type",
     "meeting_date",
     "start_time",
     "end_time",

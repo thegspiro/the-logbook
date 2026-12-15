@@ -1071,3 +1071,19 @@ class TestBusinessMeetings:
         counts = await _undo(db_session, service, org, record.id, "meetings", admin)
 
         assert (counts["removed"], counts["kept"]) == (2, 1)
+
+    async def test_a_type_corrected_straight_after_the_import_is_kept(self, db_session):
+        from app.models.meeting import Meeting, MeetingType
+
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        april = (await _org_meetings(db_session, org))[-1]
+        await db_session.execute(
+            update(Meeting)
+            .where(Meeting.id == april.id)
+            .values(meeting_type=MeetingType.SPECIAL)
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert (counts["removed"], counts["kept"]) == (2, 1)

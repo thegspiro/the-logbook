@@ -1962,12 +1962,12 @@ class HistoricalImportService:
     @staticmethod
     def _meeting_times(
         day: engine.MeetingDay, settings: engine.MeetingSettings
-    ) -> Tuple[time, time]:
-        """The meeting's wall-clock times: the schedule's window, or in column
-        mode the evening as the members logged it, the window when they wrote
-        no times."""
+    ) -> Tuple[time, time, int]:
+        """The meeting's wall-clock times, and how many days after the meeting
+        date it ends: the schedule's window, or in column mode the evening as
+        the members logged it, the window when they wrote no times."""
         if settings.mode == engine.MEETING_MODE_SCHEDULE:
-            return settings.start, settings.end
+            return settings.start, settings.end, 0
         base = datetime(2000, 1, 1)
         starts: List[datetime] = []
         ends: List[datetime] = []
@@ -1986,7 +1986,7 @@ class HistoricalImportService:
                 ended += timedelta(days=1)
             ends.append(ended)
         if not starts:
-            return settings.start, settings.end
+            return settings.start, settings.end, 0
         start = min(starts)
         if ends and max(ends) > start:
             end = max(ends)
@@ -1995,9 +1995,9 @@ class HistoricalImportService:
                 datetime.combine(base, settings.end)
                 - datetime.combine(base, settings.start)
             )
-        # An end at or before the start is the next day's; the commit dates
-        # the event's end accordingly.
-        return start.time(), end.time()
+        # The day is returned with the clock: an end can be a day after the
+        # start and still read later on the clock (07:00 to 08:00 next day).
+        return start.time(), end.time(), (end.date() - base.date()).days
 
     async def commit_meetings(
         self,
@@ -2048,7 +2048,7 @@ class HistoricalImportService:
         for day in qualifying:
             if engine.meeting_source_id(day.day) in made:
                 continue
-            start, end = self._meeting_times(day, settings)
+            start, end, end_days = self._meeting_times(day, settings)
             event = Event(
                 id=generate_uuid(),
                 organization_id=org_id,
@@ -2059,9 +2059,7 @@ class HistoricalImportService:
                     timezone.utc
                 ),
                 end_datetime=datetime.combine(
-                    day.day + timedelta(days=1) if end <= start else day.day,
-                    end,
-                    tz,
+                    day.day + timedelta(days=end_days), end, tz
                 ).astimezone(timezone.utc),
                 requires_rsvp=False,
                 send_reminders=False,
