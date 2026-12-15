@@ -972,6 +972,194 @@ def drill_source_id(day: date) -> str:
     return f"{DRILL_SOURCE_PREFIX}{day.isoformat()}"
 
 
+# ----------------------------------------------------------------------
+# Business meetings
+# ----------------------------------------------------------------------
+
+# A yes/no column marks a row as a member at a business meeting; failing that,
+# the meetings are found by the department's standing schedule.
+MEETING_MODE_COLUMN = "column"
+MEETING_MODE_SCHEDULE = "schedule"
+MEETING_MODES = (MEETING_MODE_COLUMN, MEETING_MODE_SCHEDULE)
+# The owner's look-back (2026-12-15): two years is as far as a secretary is
+# expected to review, and twice the voting rule's default 12-month period.
+MEETING_LOOKBACK_MONTHS = 24
+# -1 is the last such weekday of the month, which is the fourth or the fifth.
+MEETING_WEEKS = (1, 2, 3, 4, -1)
+DEFAULT_MEETING_WEEK = 2
+DEFAULT_MEETING_WEEKDAY = 0  # Monday, as date.weekday() counts
+DEFAULT_MEETING_START = time(20)
+DEFAULT_MEETING_END = time(21)
+MEETING_SOURCE_PREFIX = "meeting:"
+MEETING_EVENT_SOURCE_PREFIX = "meeting-event:"
+
+_MEETING_SPELLINGS = (
+    "business_meeting",
+    "businessmeeting",
+    "bus_mtg",
+    "busmtg",
+    "meeting",
+)
+
+
+def _stored_time(value: Any, default: time) -> time:
+    if isinstance(value, time):
+        return value
+    match = re.fullmatch(r"(\d{1,2}):(\d{2})", str(value or "").strip())
+    if not match:
+        return default
+    hour, minute = int(match[1]), int(match[2])
+    if hour > 23 or minute > 59:
+        return default
+    return time(hour, minute)
+
+
+@dataclass(frozen=True)
+class MeetingSettings:
+    """How the export's rows say a member was at a business meeting."""
+
+    mode: str
+    column: str
+    week: int = DEFAULT_MEETING_WEEK
+    weekday: int = DEFAULT_MEETING_WEEKDAY
+    start: time = DEFAULT_MEETING_START
+    end: time = DEFAULT_MEETING_END
+    min_members: int = DEFAULT_DRILL_MIN_MEMBERS
+
+    @classmethod
+    def from_stored(cls, value: Any) -> "MeetingSettings":
+        """Read the stored JSON defensively: a bad value takes its default."""
+        if not isinstance(value, Mapping):
+            return cls(mode=MEETING_MODE_SCHEDULE, column="")
+        mode = value.get("mode")
+        try:
+            week = int(value.get("week", DEFAULT_MEETING_WEEK))
+        except (TypeError, ValueError):
+            week = DEFAULT_MEETING_WEEK
+        try:
+            weekday = int(value.get("weekday", DEFAULT_MEETING_WEEKDAY))
+        except (TypeError, ValueError):
+            weekday = DEFAULT_MEETING_WEEKDAY
+        try:
+            min_members = int(value.get("min_members", DEFAULT_DRILL_MIN_MEMBERS))
+        except (TypeError, ValueError):
+            min_members = DEFAULT_DRILL_MIN_MEMBERS
+        start = _stored_time(value.get("start"), DEFAULT_MEETING_START)
+        end = _stored_time(value.get("end"), DEFAULT_MEETING_END)
+        if end <= start:
+            start, end = DEFAULT_MEETING_START, DEFAULT_MEETING_END
+        return cls(
+            mode=mode if mode in MEETING_MODES else MEETING_MODE_SCHEDULE,
+            column=str(value.get("column") or ""),
+            week=week if week in MEETING_WEEKS else DEFAULT_MEETING_WEEK,
+            weekday=weekday if 0 <= weekday <= 6 else DEFAULT_MEETING_WEEKDAY,
+            start=start,
+            end=end,
+            min_members=min(max(min_members, 1), MAX_DRILL_MIN_MEMBERS),
+        )
+
+    def to_stored(self) -> Dict[str, Any]:
+        return {
+            "mode": self.mode,
+            "column": self.column,
+            "week": self.week,
+            "weekday": self.weekday,
+            "start": self.start.strftime("%H:%M"),
+            "end": self.end.strftime("%H:%M"),
+            "min_members": self.min_members,
+        }
+
+
+def detect_meeting_settings(headers: Sequence[str]) -> MeetingSettings:
+    """Column mode when a header names a meeting, the schedule otherwise.
+
+    A recognised spelling wins; failing that, any header ending in "meeting"
+    (an export's "FCVFDCoMeeting" is the department's company meeting).
+    """
+    by_normalized = {normalize_header(h): h for h in headers}
+    column = next(
+        (by_normalized[s] for s in _MEETING_SPELLINGS if s in by_normalized), ""
+    ) or next((h for n, h in by_normalized.items() if n.endswith("meeting")), "")
+    if column:
+        return MeetingSettings(mode=MEETING_MODE_COLUMN, column=column)
+    return MeetingSettings(mode=MEETING_MODE_SCHEDULE, column="")
+
+
+def nth_weekday(year: int, month: int, weekday: int, week: int) -> date:
+    """The ``week``-th ``weekday`` of the month; ``week`` -1 is the last."""
+    if week == -1:
+        nxt = date(year + month // 12, month % 12 + 1, 1)
+        last = nxt - timedelta(days=1)
+        return last - timedelta(days=(last.weekday() - weekday) % 7)
+    first = date(year, month, 1)
+    return first + timedelta(days=(weekday - first.weekday()) % 7 + 7 * (week - 1))
+
+
+def is_scheduled_date(day: date, settings: MeetingSettings) -> bool:
+    return day == nth_weekday(day.year, day.month, settings.weekday, settings.week)
+
+
+def overlaps_window(
+    start_cell: str, end_cell: str, settings: MeetingSettings
+) -> Optional[bool]:
+    """Whether a row's times overlap the meeting window; None when unknown.
+
+    An end at or before the start ran past midnight, so it belongs to the
+    next day. Touching the window at an edge is not attending it.
+    """
+    start = shift_engine.parse_clock(start_cell) if start_cell else None
+    end = shift_engine.parse_clock(end_cell) if end_cell else None
+    if start is None or end is None:
+        return None
+    base = date(2000, 1, 1)
+    row_start = datetime.combine(base, start)
+    row_end = datetime.combine(base, end)
+    if row_end <= row_start:
+        row_end += timedelta(days=1)
+    window_start = datetime.combine(base, settings.start)
+    window_end = datetime.combine(base, settings.end)
+    return row_start < window_end and row_end > window_start
+
+
+def is_meeting_row(
+    raw: Mapping[str, Any], item: RoutedItem, settings: MeetingSettings
+) -> bool:
+    """Whether a routed row is its member at a business meeting."""
+    if settings.mode == MEETING_MODE_COLUMN:
+        return bool(settings.column) and is_flag_set(raw.get(settings.column))
+    if item.local_date is None or not is_scheduled_date(item.local_date, settings):
+        return False
+    overlap = overlaps_window(item.start_cell, item.end_cell, settings)
+    if overlap is None:
+        # A row with no clock times says nothing about the evening, unless it
+        # is administrative time, which is what a meeting was logged as.
+        return item.record_type == ADMIN
+    return overlap
+
+
+def meeting_source_id(day: date) -> str:
+    """The ledger key of the meeting record the import makes for a date."""
+    return f"{MEETING_SOURCE_PREFIX}{day.isoformat()}"
+
+
+def meeting_event_source_id(day: date) -> str:
+    """The ledger key of the calendar event paired with that meeting."""
+    return f"{MEETING_EVENT_SOURCE_PREFIX}{day.isoformat()}"
+
+
+@dataclass
+class MeetingDay:
+    """The members who logged one meeting date."""
+
+    day: date
+    user_ids: Set[str] = field(default_factory=set)
+    start_cells: List[str] = field(default_factory=list)
+    end_cells: List[str] = field(default_factory=list)
+
+    def qualifies(self, min_members: int) -> bool:
+        return len(self.user_ids) >= min_members
+
+
 @dataclass
 class DrillDay:
     """The drill rows of one date, and whether the date counts as a held drill.
