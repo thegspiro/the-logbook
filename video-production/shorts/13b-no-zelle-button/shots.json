@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13b (Chapter 5, Paying)",
+  "title": "Why There's No Zelle Button",
+  "callout": "Zelle has no button. On purpose.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Venmo gets a button. So does Cash App. So where's the Zelle button?",
+      "caption": "Where's Zelle?"
+    },
+    {
+      "id": "buttons",
+      "say": "Those buttons work because each app has a web link that opens it, with the amount filled in.",
+      "caption": "Buttons need a web link"
+    },
+    {
+      "id": "why",
+      "say": "But there's no web link for Zelle. It lives inside your own bank's app.",
+      "caption": "Zelle lives in your bank"
+    },
+    {
+      "id": "copy",
+      "say": "So all anyone can honestly give you is the handle. Tap to copy it, and send from your bank.",
+      "caption": "Copy the handle"
+    },
+    {
+      "id": "honest",
+      "say": "That's not an oversight. A button that can't pay anybody is worse than no button at all.",
+      "caption": "No dead buttons"
+    }
+  ]
+}
