@@ -84,7 +84,7 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
     if (!preview) return;
     const ok = await confirm({
       title: 'Create the business meetings?',
-      message: `This makes ${formatNumber(preview.qualifying_dates)} past business meetings, each with a calendar event. Members on that date's rows are marked present, and every other current member who had joined by then is listed absent. The meetings count toward voting eligibility right away; the secretary can correct attendance and grant waivers on each meeting. Running it again creates nothing twice.`,
+      message: `This makes ${formatNumber(Math.max(preview.qualifying_dates - preview.meetings_created, 0))} past business meetings, each with a calendar event. Members on that date's rows are marked present, and every other current member who had joined by then is listed absent. The meetings count toward voting eligibility right away; the secretary can correct attendance and grant waivers on each meeting. Running it again creates nothing twice.`,
       confirmLabel: 'Create meetings',
       variant: 'info',
       cancelLabel: 'Not yet',
@@ -150,7 +150,11 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
                 className="form-checkbox rounded-full"
                 checked={!scheduled}
                 disabled={preview.headers.length === 0}
-                onChange={() => save({ mode: MeetingMode.COLUMN })}
+                onChange={() =>
+                  // The server refuses column mode without a column; offer the
+                  // first header, which the column picker then lets them change.
+                  save({ mode: MeetingMode.COLUMN, column: settings.column || preview.headers[0] || '' })
+                }
               />
               A column marks meetings
             </label>
@@ -299,8 +303,18 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
 
           {preview.skipped_rows > 0 && (
             <p className="alert-info text-sm">
-              {formatNumber(preview.skipped_rows)} meeting rows name a member the department does not have yet. Import
-              the hours steps first, which create former members, and those rows will count.
+              {formatNumber(preview.skipped_rows)} meeting rows name someone not yet matched to a member. Decide who
+              they are in an earlier step&apos;s member list and commit that step; those rows then count here.
+            </p>
+          )}
+
+          {preview.already_held_dates.length > 0 && (
+            <p className="text-theme-text-secondary text-sm">
+              {formatNumber(preview.already_held_dates.length)}{' '}
+              {preview.already_held_dates.length === 1 ? 'date already has' : 'dates already have'} a business meeting
+              on record and {preview.already_held_dates.length === 1 ? 'is' : 'are'} left as{' '}
+              {preview.already_held_dates.length === 1 ? 'it is' : 'they are'}, so no member is counted twice:{' '}
+              {preview.already_held_dates.map((d) => formatDate(d, tz)).join(', ')}.
             </p>
           )}
 

@@ -435,6 +435,9 @@ class MeetingPreview(BaseModel):
     # Meeting rows naming a member the department does not have yet.
     skipped_rows: int
     meetings_created: int
+    # Qualifying dates that already have a business meeting the import did not
+    # make; left alone so no member is charged twice for one meeting.
+    already_held_dates: List[CalendarDate]
     # Dates too few members logged, newest first.
     short_dates: List[MeetingShortDate]
     # One page of qualifying dates, newest first.

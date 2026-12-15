@@ -1804,6 +1804,48 @@ class HistoricalImportService:
                 names[str(user_id)] = " ".join(p for p in (first, last) if p)
         return names
 
+    async def _meeting_plan(
+        self, record: HistoricalImport, today: Optional[date]
+    ) -> Tuple[
+        engine.MeetingSettings,
+        List[engine.MeetingDay],
+        List[engine.MeetingDay],
+        List[date],
+        Dict[str, str],
+        int,
+    ]:
+        """The meeting dates sorted for the preview and the commit.
+
+        Returns the settings, the qualifying days, the days short of the
+        minimum, the dates that already have a business meeting this import
+        did not make (left alone: the voting rule counts every meeting, so a
+        second one on that date would charge each member twice), the ledger of
+        meetings this import made, and the skipped-row count.
+        """
+        settings, days, skipped = await self._meeting_days(
+            record, self._meeting_today(record, today)
+        )
+        enough = [d for d in days if d.qualifies(settings.min_members)]
+        short = [d for d in days if not d.qualifies(settings.min_members)]
+        made = await self._ledger(
+            record,
+            [engine.meeting_source_id(d.day) for d in enough],
+            ImportedRecordKind.MEETING.value,
+        )
+        held: set[date] = set()
+        if enough:
+            found = await self.db.execute(
+                select(Meeting.id, Meeting.meeting_date).where(
+                    Meeting.organization_id == record.organization_id,
+                    Meeting.meeting_type == MeetingType.BUSINESS,
+                    Meeting.meeting_date.in_([d.day for d in enough]),
+                )
+            )
+            ours = set(made.values())
+            held = {day for meeting_id, day in found.all() if meeting_id not in ours}
+        qualifying = [d for d in enough if d.day not in held]
+        return settings, qualifying, short, sorted(held), made, skipped
+
     async def meeting_preview(
         self,
         record: HistoricalImport,
@@ -1812,16 +1854,10 @@ class HistoricalImportService:
         limit: int = 100,
         today: Optional[date] = None,
     ) -> Dict[str, Any]:
-        settings, days, skipped = await self._meeting_days(
-            record, self._meeting_today(record, today)
+        settings, qualifying, short, held, created, skipped = await self._meeting_plan(
+            record, today
         )
-        qualifying = [d for d in days if d.qualifies(settings.min_members)]
-        short = [d for d in days if not d.qualifies(settings.min_members)]
-        created = await self._ledger(
-            record,
-            [engine.meeting_source_id(d.day) for d in qualifying],
-            ImportedRecordKind.MEETING.value,
-        )
+        days_count = len(qualifying) + len(short) + len(held)
         attended: Dict[str, int] = {}
         for day in qualifying:
             for user_id in day.user_ids:
@@ -1838,13 +1874,14 @@ class HistoricalImportService:
         return {
             "settings": settings.to_stored(),
             "headers": list(record.headers or []),
-            "meeting_rows": sum(len(d.user_ids) for d in days),
-            "meeting_dates": len(days),
+            "meeting_rows": sum(len(d.user_ids) for d in qualifying + short),
+            "meeting_dates": days_count,
             "qualifying_dates": len(qualifying),
             "first_date": qualifying[0].day if qualifying else None,
             "last_date": qualifying[-1].day if qualifying else None,
             "skipped_rows": skipped,
             "meetings_created": len(created),
+            "already_held_dates": held,
             "short_dates": [
                 {"date": d.day, "members": len(d.user_ids)} for d in reversed(short)
             ],
@@ -1867,7 +1904,9 @@ class HistoricalImportService:
                 ),
                 key=lambda m: (m["name"].casefold(), m["user_id"]),
             ),
-            "can_commit": bool(qualifying),
+            "can_commit": any(
+                engine.meeting_source_id(d.day) not in created for d in qualifying
+            ),
             "result": result,
         }
 
@@ -1953,10 +1992,7 @@ class HistoricalImportService:
         results = (
             copy.deepcopy(record.results) if isinstance(record.results, dict) else {}
         )
-        settings, days, _ = await self._meeting_days(
-            record, self._meeting_today(record, today)
-        )
-        qualifying = [d for d in days if d.qualifies(settings.min_members)]
+        settings, qualifying, _, _, made, _ = await self._meeting_plan(record, today)
         if not qualifying:
             raise HistoricalImportNotReady(
                 "No date has enough members to count as a business meeting."
@@ -1964,11 +2000,6 @@ class HistoricalImportService:
         org_id = record.organization_id
         now = datetime.now(timezone.utc)
         tz = ZoneInfo(record.timezone)
-        made = await self._ledger(
-            record,
-            [engine.meeting_source_id(d.day) for d in qualifying],
-            ImportedRecordKind.MEETING.value,
-        )
         roster = await self._meeting_roster(org_id)
         previous = results.get("meetings")
         snapshots: Dict[str, Any] = (
@@ -2054,8 +2085,15 @@ class HistoricalImportService:
             counts["absent"] += len(absent)
             await self.db.flush()
 
+        # Added to what earlier runs made, so a rerun that finds nothing new
+        # does not report the step as having made nothing.
+        totals = {
+            key: value
+            + (int(previous.get(key) or 0) if isinstance(previous, dict) else 0)
+            for key, value in counts.items()
+        }
         results["meetings"] = {
-            **counts,
+            **totals,
             "committed_at": now.isoformat(),
             "committed_by": str(committed_by),
             "snapshots": snapshots,

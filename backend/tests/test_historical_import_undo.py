@@ -996,3 +996,46 @@ class TestBusinessMeetings:
 
         assert counts["meetings_created"] == 2
         assert len(await _org_meetings(db_session, org)) == 3
+
+    async def test_minutes_on_the_event_keep_the_meeting(self, db_session):
+        from app.models.minute import MeetingMinutes
+
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        first = (await _org_meetings(db_session, org))[0]
+        db_session.add(
+            MeetingMinutes(
+                organization_id=org,
+                title="Business meeting",
+                meeting_date=datetime.now(timezone.utc),
+                event_id=first.event_id,
+            )
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert counts["kept"] == 1
+        assert [m.id for m in await _org_meetings(db_session, org)] == [first.id]
+
+    async def test_a_waiver_request_keeps_the_meeting(self, db_session):
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        first = (await _org_meetings(db_session, org))[0]
+        event = await db_session.get(Event, first.event_id)
+        db_session.add(
+            AttendanceWaiverRequest(
+                organization_id=org,
+                workflow=AttendanceWaiverWorkflow.BUSINESS_MEETING,
+                user_id=admin,
+                event_id=str(event.id),
+                event_title_snapshot="Business Meeting",
+                event_start_snapshot=event.start_datetime,
+                session_date=first.meeting_date,
+                status=AttendanceWaiverStatus.PENDING,
+            )
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert counts["kept"] == 1
+        assert [m.id for m in await _org_meetings(db_session, org)] == [first.id]

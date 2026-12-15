@@ -413,3 +413,49 @@ class TestMeetingEndpoints:
         assert view["meetings_created"] == 3
         # And the shape is what the response model accepts.
         MeetingPreview.model_validate(view)
+
+
+@pytest.mark.integration
+class TestReviewFixes:
+    async def test_a_date_with_a_meeting_on_record_is_left_alone(self, db_session):
+        service, org, admin, record, _, _ = await _meeting_world(db_session)
+        db_session.add(
+            Meeting(
+                organization_id=org,
+                title="Business Meeting",
+                meeting_type=MeetingType.BUSINESS,
+                meeting_date=JAN,
+                status=MeetingStatus.APPROVED,
+                created_by=admin,
+            )
+        )
+        await db_session.commit()
+
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert preview["already_held_dates"] == [JAN]
+        assert MeetingPreview.model_validate(preview).already_held_dates == [JAN]
+        assert preview["qualifying_dates"] == 2
+        assert counts["meetings_created"] == 2
+        assert [m.meeting_date for m in await _meetings(db_session, org)] == [
+            JAN,
+            FEB,
+            APR,
+        ]
+
+    async def test_with_nothing_new_it_cannot_commit_and_keeps_its_result(
+        self, db_session
+    ):
+        service, org, admin, record, _, _ = await _meeting_world(db_session)
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert preview["can_commit"] is False
+        assert preview["result"]["meetings_created"] == 3

@@ -353,6 +353,8 @@ export interface MeetingPreview {
   /** Meeting rows naming a member the department does not have yet. */
   skipped_rows: number;
   meetings_created: number;
+  /** Qualifying dates that already have a business meeting; left alone. */
+  already_held_dates: string[];
   /** Dates too few members logged, newest first. */
   short_dates: MeetingShortDate[];
   /** One page of qualifying dates, newest first. */

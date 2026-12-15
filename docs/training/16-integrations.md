@@ -1181,6 +1181,8 @@ old export's meeting attendance into past meetings:
 - **Voting.** The meetings count toward
   [meeting attendance](./14-elections.md#meeting-attendance-integration) as soon
   as they are created; the secretary's corrections count as they are made.
+- **A date with a meeting already on record** (one held in The Logbook, for
+  example) is left alone and listed, so no member is counted twice.
 - **Running it again** creates nothing twice, and a meeting you deleted is not
   made again. **Undo this step** removes only meetings nobody has touched: a
   changed attendance, a waiver, an edit, minutes or action items keep a

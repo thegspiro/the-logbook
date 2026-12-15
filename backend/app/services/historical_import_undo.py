@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import Base
 from app.models.admin_hours import AdminHoursEntry
+from app.models.attendance_waiver import AttendanceWaiverRequest
 from app.models.call_tracking import CallSource, OrgCall, OrgCallResponse
 from app.models.election import Election
 from app.models.event import Event, EventRSVP
@@ -384,6 +385,29 @@ class HistoricalImportUndoService:
                         )
                     ).scalars()
                 )
+        # Minutes, an election or a member's waiver request may hang on the
+        # event alone; deleting it would unlink or void them.
+        event_ids = list(events)
+        events_built_on: set[str] = set()
+        for chunk in _chunks(event_ids):
+            for event_col, org_col in (
+                (MeetingMinutes.event_id, MeetingMinutes.organization_id),
+                (Election.event_id, Election.organization_id),
+                (
+                    AttendanceWaiverRequest.event_id,
+                    AttendanceWaiverRequest.organization_id,
+                ),
+            ):
+                events_built_on.update(
+                    str(e)
+                    for e in (
+                        await self.db.execute(
+                            select(event_col).where(
+                                org_col == org_id, event_col.in_(chunk)
+                            )
+                        )
+                    ).scalars()
+                )
         entered = {e.record_id: as_utc(e.created_at) for e in ledger}
         kept_ids = set()
         for meeting_id, meeting in meetings.items():
@@ -403,6 +427,7 @@ class HistoricalImportUndoService:
                 or attendance.get(meeting_id, {}) != written
                 or meeting_id in waived
                 or meeting_id in built_on
+                or str(meeting.event_id) in events_built_on
                 or changed_since(meeting.updated_at, at)
                 or (event is not None and changed_since(event.updated_at, at))
             ):

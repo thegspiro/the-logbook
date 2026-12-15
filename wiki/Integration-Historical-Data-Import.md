@@ -227,6 +227,11 @@ into past meetings.
   (`current_stint_start`, the function the voting rule uses) had begun by that
   date. The meetings count toward eligibility at once; the rule does not read
   a meeting's status.
+- **A date already on record is left alone.** A qualifying date that already
+  has a `business` meeting the import did not make (one held live in The
+  Logbook, or from another export) is listed in `already_held_dates` and not
+  made again: the voting rule counts every meeting, so a second one would
+  charge each member twice.
 - **Ledger and reruns.** Each meeting is ledgered as `meeting` under
   `meeting:YYYY-MM-DD`; its event is reached through `event_id` and is not
   ledgered, so the staffing roster's undo, which removes every `event` entry,
@@ -236,7 +241,8 @@ into past meetings.
   has changed: the attendance still matches the snapshot stored in
   `results.meetings.snapshots` at commit (attendance rows carry no
   `updated_at`), no row is excused or waived, the meeting and event are not
-  edited, and no action items, minutes or election refer to it.
+  edited, and no action items, minutes, election or attendance waiver request
+  refers to it or its event.
 
 API (all need `integrations.historical_import`):
 `GET /integrations/historical-imports/{id}/meetings`,

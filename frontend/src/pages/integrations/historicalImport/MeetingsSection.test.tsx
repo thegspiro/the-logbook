@@ -64,6 +64,7 @@ const preview = (overrides: Partial<MeetingPreview> = {}): MeetingPreview => ({
   last_date: '2026-11-09',
   skipped_rows: 2,
   meetings_created: 0,
+  already_held_dates: ['2026-10-12'],
   short_dates: [
     { date: '2025-07-14', members: 2 },
     { date: '2025-12-08', members: 1 },
@@ -105,7 +106,8 @@ describe('MeetingsSection', () => {
     expect(mockPreview).toHaveBeenCalledWith('hist-1');
     expect(screen.getByLabelText('A column marks meetings')).toBeChecked();
     expect(screen.getByLabelText('Meeting column')).toHaveValue('FCVFDCoMeeting');
-    expect(screen.getByText(/2 meeting rows name a member/)).toBeInTheDocument();
+    expect(screen.getByText(/2 meeting rows name someone not yet matched to a member/)).toBeInTheDocument();
+    expect(screen.getByText(/1 date already has a business meeting/)).toBeInTheDocument();
     const short = screen.getByRole('list', { name: 'Dates with too few members' });
     expect(within(short).getAllByRole('listitem')).toHaveLength(2);
     const table = screen.getByRole('table', { name: 'Meetings attended by member' });
@@ -124,6 +126,15 @@ describe('MeetingsSection', () => {
     expect(screen.getByLabelText('Day')).toHaveValue('0');
     expect(screen.getByLabelText('Starts')).toHaveValue('20:00');
     expect(screen.getByLabelText('Ends')).toHaveValue('21:00');
+  });
+
+  it('column mode can be chosen when no column was detected', async () => {
+    mockPreview.mockResolvedValue(preview({ settings: { ...preview().settings, mode: 'schedule', column: '' } }));
+    const user = await openSection();
+
+    await user.click(screen.getByLabelText('A column marks meetings'));
+
+    await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('hist-1', { mode: 'column', column: 'VID' }));
   });
 
   it('saves a schedule change', async () => {
