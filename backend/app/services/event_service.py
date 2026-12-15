@@ -8450,6 +8450,12 @@ class EventService:
         elif notification_type == "check_in_confirmation":
             recipient_ids = [uid for uid in recipient_ids if uid in present]
 
+        if not recipient_ids:
+            # Reported as sent, a notice that reached nobody cleared the
+            # organizer's message from the panel; a refusal leaves it there
+            # to send to another audience.
+            raise ValueError("Nobody in that audience would receive this notice.")
+
         type_labels = {
             "announcement": "Announcement",
             "reminder": "Reminder",

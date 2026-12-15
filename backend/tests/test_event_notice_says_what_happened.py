@@ -95,11 +95,14 @@ async def test_a_missed_notice_to_everyone_leaves_out_the_members_who_came(send)
     assert count == 2
 
 
-async def test_a_missed_notice_to_the_checked_in_reaches_nobody(send):
-    count, told = await send(_event(ended=True), "missed_event", "checked_in")
-
-    assert told == []
-    assert count == 0
+async def test_a_notice_nobody_would_receive_is_refused_not_reported_sent(send):
+    # A send that reached nobody came back as a success, and the panel
+    # cleared the organizer's message on it.
+    with pytest.raises(
+        ValueError,
+        match=r"^Nobody in that audience would receive this notice\.$",
+    ):
+        await send(_event(ended=True), "missed_event", "checked_in")
 
 
 async def test_a_check_in_confirmation_goes_only_to_members_who_checked_in(send):
