@@ -16,6 +16,53 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** This iteration is a scheduled watchdog
+check-in (`trig_01CxV322bfq6t1uP25FjfiWh`, every 30 minutes) confirming the
+dedicated loop session is progressing. Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`, run
+fresh) returned zero `claude/security-review-` heads. PR #5245 (Feature 22,
+Grants & fundraising, pass 20) was confirmed merged via `gh api
+.../pulls/5245` → `merged: true`, `merge_commit_sha`
+`daa31bba668c3715bd2ab6052be44f1223d84f73`, `merged_at`
+`2026-12-15T04:44:29Z`, `merged_by` the owner directly (not this rotation's
+auto-merge, which this session's permission classifier had already refused
+to arm — see the superseded watchdog-tend entries below). That PR's own
+diff touched only `docs/security-review/GF-22-grants-fundraising.md` and
+`docs/security-review/PROGRESS.md` (no `backend/**`/`frontend/**`), so, per
+the skill's own "a docs-only PR is not a recordable event" rule, there is
+nothing of substance to record from it beyond clearing this row — row 22
+was already plain `✅` in the rotation table (flipped by PR #5245's own
+edit) and needed no further change here. The dedicated loop session for
+this rotation (`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via
+`ListAgents` (no reachable agents), consistent with every prior watchdog
+pickup in this log, so this iteration picks up the next feature itself.
+
+**Migration chain, checked fresh per standing routine:**
+`validate_migrations.py --strict` found a single head (`df95a3406a8d`, 906
+revisions) before any review work started this iteration — no fork to pick
+up this time.
+
+Row 23 (Medical supplies) was confirmed the next `⬜` row on a freshly
+fast-forwarded `origin/main` (`6c9b75931`) and flipped to `🔄`, now `✅
+(pending this PR's merge)`. This iteration worked **23 (Medical supplies),
+pass 26** — 0 fixed, 0 new findings. The feature's own router, MCP tools and
+models were byte-identical to pass 25; the real delta since then (a run of
+general-inventory robustness fixes, one equipment-check attribution change,
+and this feature's own additive module-disabled-gate UX) was traced file by
+file and found either not reachable from this feature or additive-and-safe.
+MSUP-4 and MSUP-11 remain the only open items, both owner-accepted and
+unchanged. Full write-up:
+[`MSUP-23-medical-supplies.md`](./MSUP-23-medical-supplies.md)'s **Pass 26**
+section.
+
+**Next feature:** 24 (Meetings & minutes) — ⬜, once this PR merges.
+
+**PR (this pass, pass 26):** [#PENDING](https://github.com/thegspiro/the-logbook/pull/PENDING)
+— updated once opened.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 22, Grants & fundraising, pass 20, PR #5245), preserved for history</summary>
+
 **None, pending this pass's own PR.** Step 0 (`gh api
 repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`)
 returned zero `claude/security-review-` heads, run fresh at the start of
@@ -117,7 +164,11 @@ call in a loop, no further attempt was made. The outcome is the same as
 every prior fully-green pickup regardless: **PR #5245 is green on every
 check, required and optional, and needs a maintainer's direct merge.** No
 feature work started this iteration, per "never start a new feature while
-a security-review PR is open."
+a security-review PR is open." **This is the last tend recorded before a
+maintainer merged PR #5245 directly, 2026-12-15 ~04:44 UTC** — confirmed in
+the live entry above.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 21, Admin hours, pass 20, PR #5236), preserved for history</summary>
@@ -3312,8 +3363,8 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,474 L, re-enumerated by AST pass 20, unchanged route count from pass 17/18/19 — `assigned_only` template visibility enforcement, the candidate-picker membership-number field, and a viewer-grant race fix added +169 L), `services/skills_testing_service.py` (1,618 L, byte-identical since pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅ (pending this PR's merge) |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (14 routes, up from 13 pass 19 — `POST /monthly-emails/preview`), `endpoints/compliance_officer.py` (8 routes) — 22 total, re-enumerated by AST pass 20; `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16); the monthly training emails, absorbed pass 20 — `services/monthly_training_emails.py`, `monthly_training_report.py`, `monthly_training_settings.py`, `email_templates_monthly_training.py`, and the frontend `components/training/MonthlyEmailsSettings.tsx` family                                                                                                                                                                                                                                                                                                                | ✅ (pending this PR's merge) |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 20, unchanged from pass 19), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ✅                           |
-| 22  | Grants & fundraising      | GF     | `grants.py` (48 routes, up from 46 at pass 19 — +4 donor-public-names review/approval endpoints, -2 removed hard-deletes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (unchanged since pass 13); `services/public_site_fundraising.py` (feeds Feature 03's `site.py` `/support` and new `/support/{slug}` routes; no route of its own), `services/campaign_public_names.py` and `services/grant_reminder_notifications.py` (both added pass 20), `services/donor_privacy.py` (reviewed pass 20); frontend `modules/grants-fundraising`                                                                                                                                                                                                         | ✅ (pending this PR's merge) |
-| 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 25, unchanged from pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | ⬜                           |
+| 22  | Grants & fundraising      | GF     | `grants.py` (48 routes, up from 46 at pass 19 — +4 donor-public-names review/approval endpoints, -2 removed hard-deletes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (unchanged since pass 13); `services/public_site_fundraising.py` (feeds Feature 03's `site.py` `/support` and new `/support/{slug}` routes; no route of its own), `services/campaign_public_names.py` and `services/grant_reminder_notifications.py` (both added pass 20), `services/donor_privacy.py` (reviewed pass 20); frontend `modules/grants-fundraising`                                                                                                                                                                                                         | ✅                           |
+| 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 26, unchanged from pass 25), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | ✅ (pending this PR's merge) |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (19, `GET /series-eligibility` + `POST /declined-without-asking` added pass 19), `api/public/minutes.py` (2) — 100 total, re-enumerated by AST pass 19 (up from pass 14–18's constant 98); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜                           |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 18 (unchanged since pass 14); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (904 L, 22 routes), `public/forms.py` (324 L, 3 routes) — 25 total, re-enumerated by AST pass 18 (unchanged from pass 17); `forms_service.py` (3,959 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                           |

@@ -9,7 +9,147 @@
 2026-10-30 (pass 18, PR #3848), 2026-11-03 (pass 19, PR #3976),
 2026-11-11 (pass 20, PR #4228), 2026-11-21 (pass 21, PR #4504),
 2026-11-25 (pass 22, PR #4698), 2026-11-30 (pass 23, PR #4799),
-2026-12-03 (pass 24, PR #4901), 2026-12-06 (pass 25, PR #5002)
+2026-12-03 (pass 24, PR #4901), 2026-12-06 (pass 25, PR #5002),
+2026-12-15 (pass 26, PR #PENDING)
+
+## Pass 26 (2026-12-15) — 0 fixed, 0 new findings (watchdog pickup)
+
+**Watchdog pickup.** This iteration is a scheduled watchdog check-in
+(`trig_01CxV322bfq6t1uP25FjfiWh`, every 30 minutes) confirming the dedicated
+loop session for this rotation is making progress. `ListAgents` found no
+reachable agents (the dedicated loop session,
+`session_011T1ZyyLrD5HagusgK9uDw2`, is not running), consistent with every
+prior watchdog pickup in this log. `gh api repos/thegspiro/the-logbook/pulls
+-f state=open -f per_page=100` returned zero PRs with a
+`claude/security-review-` head — PR #5245 (Feature 22, Grants & fundraising,
+pass 20) had just merged (`merged_at: 2026-12-15T04:44:29Z`), touching only
+`docs/security-review/GF-22-grants-fundraising.md` and `PROGRESS.md` (no
+`backend/**`/`frontend/**`), so there is nothing of substance to record from
+it beyond clearing that row (already plain `✅` in `PROGRESS.md`'s rotation
+table). Row 23 (Medical supplies) confirmed as the next `⬜` row against a
+freshly fast-forwarded `origin/main` (`6c9b75931`, 5 commits ahead of this
+session's prior checkout).
+
+**Scope check — re-enumerated by AST, not diffed.** Walked every `@router.`
+decorator in `medical_supplies.py` with a standalone AST script: **29
+routes**, unchanged from pass 25. Every one still carries
+`Depends(require_permission(...))` in its signature — printed per-route and
+checked individually, not just counted — with the same sensitivity split
+this router has used since pass 1 (`.view_medical`/`.view` OR-gate on every
+`GET`, `.manage_medical`/`.manage` OR-gate on every `POST`/`PATCH`/`DELETE`
+and on both CSV exports). `backend/tests/permissionless_route_baseline.txt`:
+0 entries for `medical_supplies.py` (grepped directly).
+
+`git diff --stat b378e87c7..HEAD` (pass 25's own merge commit, `b378e87c7`,
+PR #5002 — 774 commits in range) restricted to this feature's own files and
+the shared service methods its router calls (`medical_supplies.py`,
+`app/mcp/tools/medical_supplies.py`, `models/inventory.py`,
+`schemas/inventory.py`, `inventory_service.py`, `equipment_check_service.py`,
+`scheduled_tasks.py`, `frontend/src/modules/medical-supplies/`) found **zero**
+changes to `medical_supplies.py`, `app/mcp/tools/medical_supplies.py` or
+`models/inventory.py` (confirmed by an empty diffstat for all three, not
+assumed). The real delta is confined to four files, each traced to a
+different, already-✅ feature or verified additive-and-safe for this one:
+
+- **`schemas/inventory.py` (+13 lines)** — adds a future-date validator to
+  `CheckOutCreate` and `EquipmentRequestFulfill` (INV2-43, an overdue-on-
+  arrival loan from a backdated checkout/fulfilment). `grep -n
+"CheckOutCreate\|EquipmentRequestFulfill\|checkout_item\|assign_item_to_user"
+medical_supplies.py`: 0 hits — this router exposes no checkout or
+  fulfilment route. **No finding against this feature; not reachable from
+  it.**
+- **`inventory_service.py` (+182/−10 lines, several unrelated hunks)** — a
+  run of INV2-38/39/40/43/44/45/47/48 fixes (kit-issue atomicity, blocking
+  "Return to service" while a holding is still open, a repair/completion
+  no longer undoing a retirement, a blank-after-trim vendor name, blocking
+  delete of a reorder with stock received, pool items rejected from
+  per-unit assign/issue, a pin double-insert race). Checked which of these
+  methods this feature's router actually calls: `grep -n "service\.\(assign_item_to_user\|update_item\|update_vendor\|pin_item\|delete_reorder_request\|record_maintenance\|issue_kit_to_member\|issue_from_pool\|issue_item\)"
+medical_supplies.py` — only `update_item` (line 1822, `PATCH
+/items/{item_id}`). Read `update_item` at its new lines
+  (`inventory_service.py:4010-4025`): the new guard
+  (`_item_has_open_holding`, INV2-39) only tightens a transition to
+  `AVAILABLE` while an assignment or checkout is still open — additive, does
+  not change who can call the route (still
+  `require_permission("inventory.manage_medical", "inventory.manage")`,
+  unchanged) or what fields it accepts. **No finding; verified good** — a
+  shared-code fix that protects this feature's own `PATCH` route along with
+  general inventory's.
+- **`equipment_check_service.py` (+3/−0 lines)** — the single hunk
+  (`checked_by` added to a `_reconcile_count_observation` call, so a short
+  restock count names who counted it) sits inside the shift-completion
+  count-reconciliation path, not `apparatus_expiring_stock` or
+  `get_item_deployments` — the only two methods this feature calls on that
+  service (confirmed unchanged: a single hunk in the whole file's diff, well
+  away from either method's line range). Belongs to Equipment check & shifts
+  (Feature 14, already ✅). **No finding against this feature.**
+- **`frontend/.../pages/MedicalSuppliesPage.tsx` (+30/−8 lines, this
+  feature's own file)** — adds a module-enablement gate: when the org has
+  switched Medical Supplies off, the page now shows an `EmptyState` instead
+  of letting every section's fetch fail individually with a generic error.
+  The gate is UX only; the enforcement it reacts to is pre-existing and
+  unchanged — `api.py:324` already mounts this router with
+  `dependencies=module_gate("medical_supplies", "Medical Supplies")`
+  (confirmed by an empty diff against `api.py` in this same range), which
+  raises 403 `LB-ORG-002` (`ErrorCode.ORG_MODULE_DISABLED`,
+  `dependencies.py:855-868`) before any route body runs. The new
+  `isModuleDisabledError()` check only recognizes that existing code and
+  stops polling; it adds no new trust decision. **No finding; verified
+  good.**
+
+No other commit in range touches this feature's tables: `git log
+b378e87c7..HEAD --oneline -- backend/alembic/versions/` lists 87 new
+migration files, none matching `medical_suppl`/`lot_recall`/`inventory_lot`
+in their filename or content (grepped each).
+
+**Re-verified directly against current code, not re-cited from pass 25's
+prose:**
+
+- **Tenant isolation (§3):** `InventoryService.record_lot_recall`/
+  `lift_lot_recall` untouched by this range's diff (grepped the diff for
+  both names: 0 hits) — still org-filtered and lock-then-locking-read per
+  Pitfall #27, unchanged since pass 9's INV2-6 fix.
+- **MSUP-4 and MSUP-11, re-read at their current lines.** `list_lots`
+  (`inventory_service.py:10008-10021`) and `get_expiring_lots`
+  (`inventory_service.py:10600-10620+`) both still have no `limit`/
+  pagination and both still filter `organization_id` — unchanged, both
+  still owner-accepted (2026-10-05) and still recorded in
+  `docs/KNOWN_LIMITATIONS.md`.
+- **CSV safety (§4):** `grep -c "SafeCsvWriter" medical_supplies.py`: 4,
+  unchanged.
+- **MCP tools:** `app/mcp/tools/medical_supplies.py` byte-identical to pass
+  25 (empty diffstat, confirmed above).
+- **Frontend (HIPAA/PII, §5):** `UNCACHEABLE_PREFIXES`
+  (`frontend/src/utils/apiCache.ts`) still excludes `/medical-screening/`
+  and not `/medical-supplies/` — unchanged, still the correct split. `grep
+-rn "window\.\(confirm\|alert\|prompt\)("` and `dangerouslySetInnerHTML`
+  over `frontend/src/modules/medical-supplies/`: 0 hits for both.
+
+**0 new findings.** MSUP-1 through MSUP-27 all re-verified intact or not
+reachable from this feature. MSUP-4 and MSUP-11 remain the only open items,
+both owner-accepted and unchanged.
+
+### Completion gate (pass 26)
+
+| Check                                                                                     | Result                                                                               |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (flake8 7.4.1 — reinstalled at CI's pin; sandbox had 7.5.0) | ✅ clean                                                                             |
+| `black --check app/ tests/ alembic/` (black 26.10.1, CI's pinned version)                 | ✅ clean — 3941 files unchanged                                                      |
+| `isort --check-only app/ tests/ alembic/` (isort 9.0.2, CI's pinned version)              | ✅ clean                                                                             |
+| `python3 scripts/validate_migrations.py --strict`                                         | ✅ 906 revisions, single head `df95a3406a8d`                                         |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                         | ✅ 355 routes, 0 errors, 0 warnings                                                  |
+| `python3 scripts/generate_schema_docs.py --check`                                         | ✅ `DATABASE_SCHEMA.md` up to date                                                   |
+| `python3.13 -m pytest tests/ -q -k "medical_supplies or medical_supply or lot_recall"`    | ✅ 216 passed, 1 pre-existing environment-only skip (`py_vapid`)                     |
+| `cd frontend && npm run typecheck`                                                        | ✅ 0 errors                                                                          |
+| `cd frontend && npm run lint`                                                             | ✅ 0 errors, 0 warnings                                                              |
+| `npx vitest run src/modules/medical-supplies`                                             | ✅ 211 passed (10 files, up from 210 at pass 25 — the new module-disabled-gate test) |
+
+No source file of this feature's own was modified by this pass — a true
+re-verification pass. The real delta since pass 25 (a run of general-
+inventory robustness fixes, one equipment-check count-reconciliation
+attribution change, and this feature's own additive module-disabled-gate
+UX, none weakening a control this feature relies on) was already merged to
+`main` by other, non-rotation work and is reviewed clean above.
 
 ## Pass 25 (2026-12-06) — 0 fixed, 0 new findings (watchdog pickup)
 
