@@ -13513,6 +13513,16 @@ server error. Found in review of #5272, where the same hazard on the
 member's-own-RSVP read was removed. Not reproduced: it needs two database
 sessions, which the review environment does not have.
 
+### EV2-82 (LOW) — An RSVP deadline that lands in the skipped hour of a clock change falls after the start
+
+**Open: to be fixed in this pass.** `rsvp_deadline_at`
+(`services/event_service.py`) places a deadline by wall-clock time. When that
+time does not exist, the hour the clocks skip in spring, it is read as the
+hour after. For a deadline less than an hour before an event that starts just
+after the skipped hour, the stored deadline is then later than the start, and
+RSVPs stay open into the event. It applies to every occurrence of a series
+and, since #5284, to a postponed event. Found in review of #5284.
+
 ### EV2-78 (MED) — Raising or removing an event's capacity left the waitlist where it was
 
 **Fixed 2026-12-15, #5282.** `update_event` and `update_future_events` wrote a

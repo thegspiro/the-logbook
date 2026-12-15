@@ -16,7 +16,7 @@ TypeError) left open.
 
 ---
 
-## Pass 10 (2026-12-15, in progress) — how events are calculated: 9 fixed, 2 flagged, 1 open so far
+## Pass 10 (2026-12-15, in progress) — how events are calculated: 9 fixed, 2 flagged, 2 open so far
 
 A line-by-line read of the whole module, backend and frontend, asked for by
 the owner with the arithmetic first. It runs over two days in several
@@ -155,6 +155,10 @@ lead before the new start, from `rsvp_deadline_lead` and `rsvp_deadline_at`.
   (`create_or_update_rsvp`), which on an event with no going RSVPs yet takes a
   gap lock; two first RSVPs to different capped events can then deadlock. Not
   reproduced; it needs two database sessions.
+- **EV2-82 (LOW) —** `rsvp_deadline_at` builds a deadline from wall-clock
+  time, and a time in the hour the clocks skip is read as the hour after, so
+  a deadline under an hour before a start just past that gap is stored after
+  the start. Series occurrences and postponed events both use it.
 
 ### Verified good ✅ (so far)
 

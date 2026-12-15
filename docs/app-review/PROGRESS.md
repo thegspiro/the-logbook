@@ -4748,7 +4748,7 @@ secrets redacted for non-admins. See
   credited attendance time, the check-in window, End Event and Record Times,
   RSVP seats and the waitlist, `update_event`, `update_future_events`,
   postponing, and the recurrence and check-in controls of the event form.
-  **9 fixed, 2 flagged, 1 open:** EV2-70 (an annual by-weekday series ended at
+  **9 fixed, 2 flagged, 2 open:** EV2-70 (an annual by-weekday series ended at
   the first year without its ordinal, #5254), EV2-71 (impossible ordinals and
   skipped dates were accepted and ignored, #5254), EV2-72 ("Minutes after end"
   could not be 0, #5256), EV2-73 (End Event worked before the start, #5261),
@@ -4761,7 +4761,8 @@ secrets redacted for non-admins. See
   pattern does not fall on it) and EV2-80 flagged (a waiting party with
   guests is promoted after guests are turned off; Promote works on a draft);
   EV2-81 open (two first RSVPs to different capped events can deadlock; not
-  reproduced). See events.md → Pass 10 for what is still unread.
+  reproduced) and EV2-82 open (a deadline placed in the hour the clocks skip
+  falls after the start). See events.md → Pass 10 for what is still unread.
 - **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
   follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync
   to upcoming RSVPs, 30-day retention, the recorded export), the apparatus
