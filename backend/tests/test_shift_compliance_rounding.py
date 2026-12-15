@@ -27,6 +27,9 @@ async def test_hours_compliance_grades_the_figure_shown(db_session):
     assert member["completed_value"] == 1.0
     assert member["total_hours"] == 1.0
     assert member["compliant"] is True
+    # The bar beside it reads full, as it does on My Training, rather than
+    # the 88.3% the raw minutes give.
+    assert member["percentage"] == 100
 
 
 async def test_hours_compliance_is_short_when_the_figure_shown_is(db_session):
@@ -40,3 +43,4 @@ async def test_hours_compliance_is_short_when_the_figure_shown_is(db_session):
 
     assert member["completed_value"] == 0.75
     assert member["compliant"] is False
+    assert member["percentage"] == 86.7

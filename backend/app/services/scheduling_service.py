@@ -13050,11 +13050,18 @@ class SchedulingService:
                     # minutes above: rounding first could erase a shortfall
                     # of nearly 7.5 minutes.
                     completed_value = hours_from_minutes(round(raw_value * 60))
+                # Met is the grader's call, which allows the quarter-hour
+                # rounding the raw ratio does not, so a met bar reads full
+                # (as My Training's does) rather than 88% beside "compliant".
                 percentage = round(
                     (
-                        raw_value / member_required * 100
-                        if member_required > 0
-                        else (100 if is_compliant else 0)
+                        100
+                        if is_compliant
+                        else (
+                            raw_value / member_required * 100
+                            if member_required > 0
+                            else 0
+                        )
                     ),
                     1,
                 )
