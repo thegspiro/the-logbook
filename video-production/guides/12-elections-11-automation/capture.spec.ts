@@ -1145,7 +1145,7 @@ const CONTENTS: [string, string][] = [
   ['Closing', 'When the election closed, by whom or automatically, and any revision since'],
   ['Turnout', 'Eligible voters, votes cast, turnout, electronic and paper votes, quorum'],
   ['Results', 'Each office: votes, percent, Winner or Tied, and the tie rule for a tie'],
-  ['Paper', 'Each batch: its status, ballots, who recorded it and who attested it'],
+  ['Paper', 'Each batch: its status, ballots and votes, who recorded it and who attested it'],
   ['Integrity', 'The signature and chain check, run as the file is built'],
   ['Signatures', 'President, Chief, Secretary, and the date'],
 ];
