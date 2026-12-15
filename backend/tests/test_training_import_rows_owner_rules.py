@@ -19,7 +19,12 @@ from sqlalchemy import select
 
 from app.api.v1.endpoints import training as training_endpoints
 from app.api.v1.endpoints.training import confirm_historical_import
-from app.models.training import TrainingRecord, TrainingStatus, TrainingType
+from app.models.training import (
+    TrainingCourse,
+    TrainingRecord,
+    TrainingStatus,
+    TrainingType,
+)
 from app.schemas.training import HistoricalImportConfirmRequest
 from tests.test_training_import_undated_rows import _member, _officer, _parse
 
@@ -342,3 +347,47 @@ class TestAlreadyRecordedOnConfirm:
             2,
             3,
         ]
+
+    async def test_a_reupload_under_a_deactivated_course_is_not_credited_twice(
+        self, db_session, setup_org_and_admin
+    ):
+        """PUMP-1 was deactivated, so the re-uploaded row's code no longer
+        resolves and it falls back by name to PUMP-2, another active course
+        called Pump Ops. It is held for review rather than recorded again."""
+        member, officer = await _setup(db_session, setup_org_and_admin)
+        courses = {}
+        for code, active in (("PUMP-1", False), ("PUMP-2", True)):
+            course = TrainingCourse(
+                organization_id=member.organization_id,
+                name="Pump Ops",
+                code=code,
+                training_type=TrainingType.CERTIFICATION,
+                duration_hours=3,
+                active=active,
+                created_by=officer.id,
+            )
+            db_session.add(course)
+            courses[code] = course
+        await db_session.flush()
+        await _record(
+            db_session,
+            member,
+            "Pump Ops",
+            date(2019, 5, 1),
+            3,
+            course_id=courses["PUMP-1"].id,
+        )
+
+        parsed = await _parse(
+            db_session,
+            officer,
+            f"{HEADER},course_code,hours\n"
+            f"{member.email},Pump Ops,2019-05-01,PUMP-1,3\n",
+        )
+        (row,) = parsed.rows
+        assert row.duplicate_reason is None
+        assert "another course with the same name" in (row.review_reason or "")
+
+        result = await self._confirm(db_session, officer, [row])
+        assert (result.imported, result.skipped) == (0, 1)
+        assert len(await self._records(db_session, member)) == 1

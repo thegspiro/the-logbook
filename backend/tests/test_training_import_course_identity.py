@@ -25,9 +25,16 @@ def _check(prior: _Prior, course_id, course_name="Pump Ops", hours=3.0):
     )
 
 
-def test_two_catalog_courses_with_one_name_are_not_a_repeat():
+def test_a_namesake_course_is_held_for_review_not_passed_or_blocked():
+    """Course B shares course A's name. The row may be a genuinely different
+    course (so not a repeat that cannot be imported), or a re-upload whose
+    code now resolves to B because A was deactivated (so not a new record
+    either, or the training counts twice). The officer decides."""
     prior = _Prior("course-a", "pump ops", 3.0)
-    assert _check(prior, "course-b") == (None, None)
+    duplicate, review = _check(prior, "course-b")
+    assert duplicate is None
+    assert review is not None
+    assert "another course with the same name" in review
 
 
 def test_the_same_catalog_course_is_a_repeat():

@@ -148,6 +148,23 @@ def _course_matches(prior: _Prior, course_id: Optional[str], course_name: str) -
     return prior.course_name == course_name.strip().lower()
 
 
+def _is_namesake(prior: _Prior, course_id: Optional[str], course_name: str) -> bool:
+    """A record under a different catalog course with this row's name.
+
+    Not a repeat, since the catalog allows two courses with one name, but
+    not safely new either: when a course is deactivated, its code no longer
+    resolves and the row falls back to an active namesake, so a re-upload of
+    a recorded completion would arrive under the other course's id. Held for
+    review so the officer decides, rather than credited twice.
+    """
+    return bool(
+        course_id
+        and prior.course_id
+        and str(prior.course_id) != str(course_id)
+        and prior.course_name == course_name.strip().lower()
+    )
+
+
 class _SeenRows:
     """The rows of one file sharing a member, day and course, in file order.
 
@@ -259,6 +276,12 @@ class RepeatCheck:
         review: Optional[str] = None
         for prior in self._priors.get(key, []):
             if not _course_matches(prior, course_id, course_name):
+                if _is_namesake(prior, course_id, course_name):
+                    review = review or (
+                        f"Already recorded for {day.isoformat()} under another "
+                        f"course with the same name "
+                        f"({format_hours(prior.hours)} hours)"
+                    )
                 continue
             if _same_hours(prior.hours, hours):
                 duplicate = (
