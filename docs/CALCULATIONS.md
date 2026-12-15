@@ -25,6 +25,7 @@ waiting on an owner decision are collected at the end under
 - [Finance](#finance)
 - [Inventory stock levels](#inventory-stock-levels)
 - [Event capacity](#event-capacity)
+- [Event attendance rate](#event-attendance-rate)
 - [Open questions](#open-questions)
 
 ---
@@ -606,6 +607,25 @@ capacity % = occupied seats / max attendees × 100, 2 decimals
 Measured in seats, so guests a member brings count and volunteers do not.
 No `max_attendees` means no percentage. Code:
 [`event_service.py`](../backend/app/services/event_service.py).
+
+## Event attendance rate
+
+```
+event rate   = checked in / Going × 100        (1 decimal in the report)
+average rate = mean of the event rates
+```
+
+An event has a rate only once it has ended and if anyone answered Going. A
+Not going, Maybe or waitlisted answer is not a no-show, and an event still to
+come cannot have been missed, so neither lowers the average. Cancelled and
+draft events are left out. A walk-in who checked in without answering Going
+counts in the numerator, so an event can read above 100%.
+
+The events dashboard (`get_analytics_summary`, owner decision W21-6) and the
+Reports page's Event Attendance report (`_generate_event_attendance` in
+[`reports_service.py`](../backend/app/services/reports_service.py)) use this
+rule. The administration hub's 90-day tile pools its events instead and
+counts only checked-in members who answered Going.
 
 ---
 

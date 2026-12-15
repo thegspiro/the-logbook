@@ -24,7 +24,7 @@ from app.models.call_tracking import (
     CallTrackingMode,
     OrgCall,
 )
-from app.models.event import Event, EventRSVP
+from app.models.event import Event, EventRSVP, RSVPStatus
 from app.models.operational_rank import OperationalRank
 from app.models.training import (
     EnrollmentStatus,
@@ -538,8 +538,12 @@ class ReportsService:
         # department's: bounded at its midnights rather than UTC's, which put an
         # evening event on the last day outside the range and dated it wrongly.
         tz = await resolve_reporting_timezone(self.db, organization_id)
+        # Cancelled and draft events are not attendance; the events dashboard
+        # leaves them out of its rate too.
         events_query = select(Event).where(
-            Event.organization_id == str(organization_id)
+            Event.organization_id == str(organization_id),
+            Event.is_cancelled.is_not(True),
+            Event.is_draft.is_not(True),
         )
 
         range_start, range_end = local_range_utc(start_date, end_date, tz)
@@ -554,28 +558,41 @@ class ReportsService:
 
         # Batch-fetch RSVP and attendance counts for all events in a single query
         event_ids = [e.id for e in events]
-        rsvp_stats: Dict[str, Tuple[int, int]] = (
-            {}
-        )  # event_id -> (total_rsvps, attended)
+        # event_id -> (total_rsvps, going, attended)
+        rsvp_stats: Dict[str, Tuple[int, int, int]] = {}
         if event_ids:
             rsvp_agg = await self.db.execute(
                 select(
                     EventRSVP.event_id,
                     func.count(EventRSVP.id),
+                    func.sum(case((EventRSVP.status == RSVPStatus.GOING, 1), else_=0)),
                     func.sum(case((EventRSVP.checked_in.is_(True), 1), else_=0)),
                 )
                 .where(EventRSVP.event_id.in_(event_ids))
                 .group_by(EventRSVP.event_id)
             )
             for row in rsvp_agg.all():
-                rsvp_stats[str(row[0])] = (row[1], int(row[2] or 0))
+                rsvp_stats[str(row[0])] = (row[1], int(row[2] or 0), int(row[3] or 0))
 
+        # The events dashboard's rule (W21-6, owner decision), which this
+        # report must agree with (Pitfall #29): an event's rate is checked in
+        # over Going, and only an event that has ended and had anyone Going
+        # has one. A Not going or Maybe answer is not a no-show, and an event
+        # still to come cannot have been missed. The average is the mean of
+        # the events that have a rate.
+        now = datetime.now(timezone.utc)
         event_entries = []
-        total_attendance_rate: float = 0
+        graded_rates: List[float] = []
 
         for event in events:
-            total_rsvps, attended = rsvp_stats.get(str(event.id), (0, 0))
-            rate = (attended / total_rsvps * 100) if total_rsvps > 0 else 0
+            total_rsvps, going, attended = rsvp_stats.get(str(event.id), (0, 0, 0))
+            end = event.end_datetime or event.start_datetime
+            if end is not None and end.tzinfo is None:
+                end = end.replace(tzinfo=timezone.utc)
+            rate: Optional[float] = None
+            if going > 0 and end is not None and end <= now:
+                rate = attended / going * 100
+                graded_rates.append(rate)
 
             event_entries.append(
                 {
@@ -587,13 +604,13 @@ class ReportsService:
                         else None
                     ),
                     "total_rsvps": total_rsvps,
+                    "going": going,
                     "attended": attended,
-                    "attendance_rate": round(rate, 1),
+                    "attendance_rate": round(rate, 1) if rate is not None else None,
                 }
             )
-            total_attendance_rate += rate
 
-        avg_rate = (total_attendance_rate / len(event_entries)) if event_entries else 0
+        avg_rate = sum(graded_rates) / len(graded_rates) if graded_rates else 0
 
         return {
             "report_type": "event_attendance",
