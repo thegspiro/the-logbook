@@ -1264,7 +1264,7 @@ class TestEventLifecycleFlow:
             event_id=uuid.UUID(event.id),
             organization_id=uuid.UUID(org_id),
             actual_start_time=now - timedelta(minutes=5),
-            actual_end_time=now + timedelta(hours=1),
+            actual_end_time=now,
         )
         assert err is None
         assert event_after.actual_end_time is not None
