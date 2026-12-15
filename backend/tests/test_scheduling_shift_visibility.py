@@ -576,10 +576,11 @@ async def test_the_sheet_grants_shift_list_keeps_every_signup_sheet(monkeypatch)
     assert total == 1
 
 
-async def test_a_member_who_worked_a_shift_can_open_it(monkeypatch):
+async def test_a_member_credited_at_close_out_can_open_the_shift(monkeypatch):
     # A walk-on checks in without a seat (roster-only check-in is off by
     # default), and My Shifts lists the shift under Past with a Details
-    # button. Their attendance on it is theirs to open, eligible or not.
+    # button. Once close-out has confirmed their attendance it is theirs to
+    # open, eligible or not.
     monkeypatch.setattr(scheduling, "user_has_permission", lambda *_args: False)
     eligibility = AsyncMock(return_value=[])
     monkeypatch.setattr(
@@ -595,7 +596,42 @@ async def test_a_member_who_worked_a_shift_can_open_it(monkeypatch):
     await scheduling._ensure_member_can_view_shift(
         service,
         user,
-        SimpleNamespace(id="worked", shift_officer_id=None, is_outreach=False),
+        SimpleNamespace(
+            id="worked", shift_officer_id=None, is_outreach=False, is_finalized=True
+        ),
     )
 
     eligibility.assert_not_awaited()
+
+
+async def test_a_members_own_check_in_does_not_open_an_open_shift(monkeypatch):
+    # Checking in is the member's own act, and anyone may do it while
+    # roster-only check-in is off. Until close-out confirms it, it must not
+    # open a shift's crew to a member who could not otherwise see it.
+    monkeypatch.setattr(scheduling, "user_has_permission", lambda *_args: False)
+    monkeypatch.setattr(
+        scheduling.ShiftEligibilityService,
+        "get_eligible_positions",
+        AsyncMock(return_value=[]),
+    )
+    no_seat = SimpleNamespace(scalar_one_or_none=lambda: None)
+    service = SimpleNamespace(
+        db=SimpleNamespace(execute=AsyncMock(return_value=no_seat))
+    )
+    user = SimpleNamespace(id="checked-in", organization_id="org")
+
+    with pytest.raises(scheduling.HTTPException) as exc:
+        await scheduling._ensure_member_can_view_shift(
+            service,
+            user,
+            SimpleNamespace(
+                id="running",
+                shift_officer_id=None,
+                is_outreach=False,
+                is_finalized=False,
+            ),
+        )
+
+    assert exc.value.status_code == 403
+    # One read, for a seat. The attendance table is not consulted.
+    assert service.db.execute.await_count == 1
