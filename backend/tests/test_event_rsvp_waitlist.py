@@ -726,9 +726,12 @@ class TestPromoteFromWaitlist:
         out = await EventService(_db([_one(None)])).promote_from_waitlist("e1", "org-1")
         assert out is None
 
-    async def test_no_capacity_cap(self):
+    async def test_no_capacity_cap_and_nobody_waiting(self):
+        # An uncapped event's queue is read too (EV2-78): a member left
+        # waiting from when it had a cap is admitted, see
+        # test_event_capacity_change_waitlist.py. This is the empty queue.
         out = await EventService(
-            _db([_one(_event(max_attendees=None))])
+            _db([_one(_event(max_attendees=None)), _one(None)])
         ).promote_from_waitlist("e1", "org-1")
         assert out is None
 
