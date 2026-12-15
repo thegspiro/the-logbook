@@ -246,7 +246,10 @@ class EvaluationNoticeService:
         return list(result.scalars().unique().all())
 
     async def _holding(
-        self, organization_id: str, permission: str, exclude: Iterable[str] = ()
+        self,
+        organization_id: str,
+        permission: str,
+        exclude: Iterable[Optional[str]] = (),
     ) -> List[User]:
         """The officers who own ``permission``, leaving out ``exclude`` first:
         a wildcard holder is told only when no one else could act, and that
