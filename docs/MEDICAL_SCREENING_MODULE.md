@@ -573,6 +573,32 @@ urgent tier reached is sent, and the tiers skipped are marked spent.
   claims, sends and commits one screening at a time; a crash after the send
   sends again the next day.
 
+### Clearance digest _(2026-12-15)_
+
+`medical_clearance_digest_service.py`, run daily by the scheduled task
+`medical_clearance_digest` (06:20). Everyone holding `medical_screening.view`
+is emailed the members in seats marked as needing medical clearance
+(Scheduling settings, seat gate on warn or block) over the next 14 days, today
+included, who will not be cleared on the day of their shift.
+
+- **Who is listed:** live assignments (not declined or cancelled) of current
+  members in a marked seat, graded by `duty_clearance` on the shift's date —
+  the seat gate's and the roster badges' own answer, so a member in a grace
+  period is cleared.
+- **Gates:** the module is on; the **Medical Clearance Digest** notification
+  rule is not disabled (with no rule it is on); the seat gate is not off; the
+  template is not switched off; and the recipient's **Scheduling officer
+  duties** email choice (`EmailKind.SCHEDULING_DUTIES`).
+- **Email only, and narrow.** The body names the member, the date and the
+  seat; never the requirement or a result. The subject names nobody. No bell
+  entry and no text; sent without `db=`, so no Message History copy.
+- **Template** (migration `ff74d198ae14`): `medical_clearance_digest`
+  ("Medical Clearance Digest", `RECIPIENT_ONLY_TYPES`).
+- **Runs twice, sends once.** `(organization_id, recipient_id, digest_date)`
+  is unique on `medical_clearance_digest_sends`. A run claims, sends and
+  commits one recipient at a time; a failed send releases the claim, so the
+  next run tries again.
+
 ---
 
 ## Configuration

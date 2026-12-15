@@ -103,11 +103,52 @@ What it leaves open:
   member seated by override: the override was given for the old date, so a
   manager removes them and reseats them with a new one.
 - **Under warn, nobody is told at the moment of assignment.** The badges
-  are on the shift for the medical screening people to see; the email to
-  them when a scheduled member's clearance will lapse before the shift
-  follows in the next change.
+  are on the shift for the medical screening people to see, and the daily
+  digest below lists the member from the next morning.
 - **A shift generated from a pattern skips a seat a member is refused**,
   as it does for any other refusal, rather than overriding.
+
+## Medical Clearance Digest (Owner Decisions, 2026-12-15)
+
+The third of the three changes. Each morning (task `medical_clearance_digest`,
+06:20) everyone who holds `medical_screening.view` is emailed the members
+seated in a marked seat over the next 14 days, today included, who will not be
+cleared on the day of their shift. Decided by the owner:
+
+- **Recipients:** current members holding `medical_screening.view`, the
+  people who already see the roster badges.
+- **Window:** 14 days, fixed.
+- **One digest a day**, not one email per member or per shift; nothing is
+  sent on a day with nobody to list.
+- **Marked seats only**, and only while the seat gate is set to warn or block.
+
+How it is built:
+
+- **Who counts as not cleared** is the seat gate's own answer
+  (`duty_clearance` on the shift's date), so the digest, the badges and a
+  refusal agree. A member inside a grace period is cleared and not listed.
+- **It names the member, the shift date and the seat**, never the
+  requirement, a result or the date the screening lapses. The subject names
+  nobody. It is never copied to anyone, has no bell entry and no text, and
+  is not kept in Message History (its subject could be reworded to carry the
+  list).
+- **Department switches:** the Medical Screening module, a **Medical
+  Clearance Digest** notification rule (on when there is none), and the
+  email template's own on/off. A recipient can mute it under **Scheduling
+  officer duties**.
+- **Sent once per recipient per day.** A second run the same day sends
+  nothing; a failed send is tried again on the next run.
+
+What it leaves open:
+
+- **It repeats.** A member stays on each morning's digest until they are
+  cleared, moved or the shift passes; there is no "already told" state.
+- **A member already not cleared today is listed too**, not only one whose
+  clearance lapses before the shift: either way they will not be cleared on
+  the day, which is what the list is for.
+- **It does not say why.** A recipient opens Medical Screening to see which
+  requirement is missing; the email will not carry it.
+- **The window is not a setting.** Changing 14 days is a code change.
 
 ## Reports to Google Sheets — Owner Decisions and What It Leaves Open (2026-12-12)
 

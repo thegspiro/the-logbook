@@ -16,6 +16,9 @@ Recommended crontab (add to host or container cron):
 # Daily at 6:15 AM — medical screening expiry reminders
 15 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_expiry_reminders
 
+# Daily at 6:20 AM — medical clearance digest to medical screening viewers
+20 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_clearance_digest
+
 # Hourly — remind members of a medical screening scheduled for tomorrow, and on
 # the day for one booked too late for that; sends only 06:00-12:00 department time
 20 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
@@ -308,6 +311,16 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "06:15",
         "cron": "15 6 * * *",
+    },
+    "medical_clearance_digest": {
+        "description": (
+            "Email medical screening viewers the members in medical-gated "
+            "seats over the next 14 days who will not be cleared on the day "
+            "(once a day per recipient)"
+        ),
+        "frequency": "daily",
+        "recommended_time": "06:20",
+        "cron": "20 6 * * *",
     },
     "medical_screening_appointment_reminders": {
         "description": (
@@ -1362,6 +1375,24 @@ async def run_medical_screening_expiry_reminders(db: AsyncSession) -> Dict[str, 
         return result.get("reminders_sent", 0)
 
     return await _for_each_org(db, "medical_screening_expiry_reminders", _process)
+
+
+async def run_medical_clearance_digest(db: AsyncSession) -> Dict[str, Any]:
+    """Email medical screening viewers who in a gated seat will not be cleared.
+
+    The module switch, the MEDICAL_CLEARANCE_DIGEST rule and the seat gate are
+    checked in ``MedicalClearanceDigestService.send_digest``; a second run the
+    same day is a no-op through ``medical_clearance_digest_sends``' unique key.
+    """
+    from app.services.medical_clearance_digest_service import (
+        MedicalClearanceDigestService,
+    )
+
+    async def _process(db_session, org):
+        result = await MedicalClearanceDigestService(db_session).send_digest(org.id)
+        return result.get("digests_sent", 0)
+
+    return await _for_each_org(db, "medical_clearance_digest", _process)
 
 
 async def run_medical_screening_appointment_reminders(
@@ -9414,6 +9445,7 @@ TASK_RUNNERS = {
     "leave_request_upkeep": run_leave_request_upkeep,
     "cert_expiration_alerts": run_cert_expiration_alerts,
     "medical_screening_expiry_reminders": run_medical_screening_expiry_reminders,
+    "medical_clearance_digest": run_medical_clearance_digest,
     "medical_screening_appointment_reminders": (
         run_medical_screening_appointment_reminders
     ),
@@ -9578,6 +9610,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "leave_request_upkeep": 86400,
     "cert_expiration_alerts": 86400,
     "medical_screening_expiry_reminders": 86400,
+    "medical_clearance_digest": 86400,
     "medical_screening_appointment_reminders": 3600,
     "action_item_reminders": 86400,
     # Checked daily; the weekly list keeps its own last-sent day per org.

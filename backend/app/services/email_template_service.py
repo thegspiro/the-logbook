@@ -2198,6 +2198,7 @@ TEST_SAMPLE_PROSE_DATES: Dict[str, Dict[str, int]] = {
     "training_record_voided": {"details_html": -30, "details_text": -30},
     **_leave_workflow_templates.SAMPLE_PROSE_DAYS,
     **_pause_templates.SAMPLE_PROSE_DAYS,
+    **_screening_templates.SAMPLE_PROSE_DAYS,
     # The waiver notices' summary quotes the session's date.
     **{
         key: {"summary": days}
@@ -4340,9 +4341,10 @@ def is_always_sent(template_type: Any) -> bool:
         return False
 
 
-# Templates that name a member's medical screening. A department's default CC
-# would hand that to whoever holds the post it names, so these are mailed to
-# the member alone, and the editor refuses copies on them rather than storing
+# Templates that name a member's medical screening, or (the clearance digest)
+# which members are not medically cleared. A department's default CC would
+# hand that to whoever holds the post it names, so these are mailed to the
+# addressee alone, and the editor refuses copies on them rather than storing
 # addresses nothing would read (pitfall #19).
 RECIPIENT_ONLY_TYPES: frozenset = frozenset(
     {
@@ -4350,6 +4352,7 @@ RECIPIENT_ONLY_TYPES: frozenset = frozenset(
         EmailTemplateType.SCREENING_APPOINTMENT_REMINDER,
         EmailTemplateType.SCREENING_APPOINTMENT_DAY_OF,
         EmailTemplateType.SCREENING_EXPIRY_REMINDER,
+        EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
     }
 )
 

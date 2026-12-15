@@ -262,7 +262,9 @@ scheduled emails; every immediate send dropped them (defect D1).
   their own copies without buttons, category or the decider's note), the
   pre-meeting package, and _(2026-12-02)_ the medical templates
   `screening_scheduled` and, _(2026-12-05)_, `screening_appointment_reminder`
-  and `screening_expiry_reminder` (`RECIPIENT_ONLY_TYPES`). The editor says so on a credential template: _"This
+  and `screening_expiry_reminder`, with _(2026-12-07)_
+  `screening_appointment_day_of` and _(2026-12-15)_
+  `medical_clearance_digest` (`RECIPIENT_ONLY_TYPES`). The editor says so on a credential template: _"This
   email carries a password, a sign-in or reset link, a ballot link or an
   applicant's private link, so it is never copied to anyone."_
 - _(2026-12-06)_ **Scheduling** an email (`POST /email-templates/schedule`)
@@ -313,11 +315,12 @@ Three more templates under **Training & Certifications**, all never copied,
 sent without a message-history copy, and muted by the member's **Training and
 certification reminders** choice:
 
-| Template                                   | Type                             | Sent                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Medical Screening Appointment Reminder** | `screening_appointment_reminder` | Task `medical_screening_appointment_reminders` (checked hourly, sending between 06:00 and 12:00 department time since 2026-12-09): the day before a member's or applicant's scheduled screening (applicants since 2026-12-07). Subject "Reminder: your appointment is tomorrow"                      |
-| **Medical Screening Day-Of Reminder**      | `screening_appointment_day_of`   | _(2026-12-07)_ The same task, the morning of an appointment that got no day-before reminder (booked after the previous morning's reminders, or skipped as just confirmed). Not sent when booked that same day or once the appointment time has passed. Subject "Reminder: your appointment is today" |
-| **Medical Screening Due Reminder**         | `screening_expiry_reminder`      | Daily task `medical_screening_expiry_reminders`: 90, 60, 30 and 7 days before a screening falls due. Subject "A medical screening is due soon"                                                                                                                                                       |
+| Template                                   | Type                             | Sent                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Medical Screening Appointment Reminder** | `screening_appointment_reminder` | Task `medical_screening_appointment_reminders` (checked hourly, sending between 06:00 and 12:00 department time since 2026-12-09): the day before a member's or applicant's scheduled screening (applicants since 2026-12-07). Subject "Reminder: your appointment is tomorrow"                               |
+| **Medical Screening Day-Of Reminder**      | `screening_appointment_day_of`   | _(2026-12-07)_ The same task, the morning of an appointment that got no day-before reminder (booked after the previous morning's reminders, or skipped as just confirmed). Not sent when booked that same day or once the appointment time has passed. Subject "Reminder: your appointment is today"          |
+| **Medical Screening Due Reminder**         | `screening_expiry_reminder`      | Daily task `medical_screening_expiry_reminders`: 90, 60, 30 and 7 days before a screening falls due. Subject "A medical screening is due soon"                                                                                                                                                                |
+| **Medical Clearance Digest**               | `medical_clearance_digest`       | _(2026-12-15)_ Daily task `medical_clearance_digest`, to everyone who can view medical screening: members in seats marked as needing medical clearance over the next 14 days who will not be cleared on the day. Names member, date and seat only. Subject "Scheduled members who need medical clearance (N)" |
 
 The due reminder used to be fixed wording linking to the dashboard; its
 default now links to the physicals information page and lists the office
