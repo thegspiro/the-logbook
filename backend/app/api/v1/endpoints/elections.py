@@ -7,8 +7,9 @@ Endpoints for election management including elections, candidates, voting, and r
 import copy
 import hashlib
 import unicodedata
+from dataclasses import asdict
 from datetime import date, datetime, timezone
-from typing import Any, Awaitable, Callable, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 from uuid import UUID, uuid4
 
 from dateutil.relativedelta import relativedelta
@@ -108,6 +109,10 @@ from app.schemas.election import (
     MemberWaitOutcome,
     MergeWriteInsRequest,
     MergeWriteInsResponse,
+    MyAttendanceCheck,
+    MyElectionEligibilityResponse,
+    MyMeetingKindEligibility,
+    MyPositionEligibility,
     MyProxyAuthorizationsResponse,
     NominationActionResponse,
     NominationCreate,
@@ -176,6 +181,8 @@ from app.services.voter_rules import (
     row_labels,
     row_wait_reason,
     row_waits,
+    type_attendance_checks,
+    type_rules_reason,
     voter_rows,
 )
 from app.utils.membership import (
@@ -1678,6 +1685,35 @@ def _binding_wait(outcomes: List[RowWait]) -> Optional[RowWait]:
     )
 
 
+async def _kind_wait_outcome(
+    tier_svc: MembershipTierService,
+    member: User,
+    organization_id: str,
+    rules: Dict[str, Any],
+    ranks_as: Dict[str, str],
+    labels: Dict[str, str],
+    today: date,
+    kind: str,
+) -> MemberWaitOutcome:
+    """Where ``member`` stands against one meeting kind's waiting period.
+
+    The secretary's profile card and the member's own eligibility card both
+    report this, so both read it here (pitfall #29).
+    """
+    outcome = _binding_wait(
+        await row_waits(
+            tier_svc, member, organization_id, rules, ranks_as, labels, today
+        )
+    )
+    return MemberWaitOutcome(
+        meeting_kind=kind,
+        state=outcome.state if outcome else "no_rule",
+        months=outcome.months if outcome else None,
+        eligible_from=outcome.eligible_from if outcome else None,
+        reason=row_wait_reason(outcome) if outcome else None,
+    )
+
+
 async def _member_voting_eligibility(
     db: AsyncSession, member: User, org: Optional[Organization]
 ) -> MemberVotingEligibilityResponse:
@@ -1707,18 +1743,9 @@ async def _member_voting_eligibility(
     outcomes = []
     for kind in ("regular", *_OWN_DEFAULT_KINDS):
         rules = _defaults_for_kind(org_settings, kind).rules.model_dump()
-        outcome = _binding_wait(
-            await row_waits(
-                tier_svc, member, organization_id, rules, ranks_as, labels, today
-            )
-        )
         outcomes.append(
-            MemberWaitOutcome(
-                meeting_kind=kind,
-                state=outcome.state if outcome else "no_rule",
-                months=outcome.months if outcome else None,
-                eligible_from=outcome.eligible_from if outcome else None,
-                reason=row_wait_reason(outcome) if outcome else None,
+            await _kind_wait_outcome(
+                tier_svc, member, organization_id, rules, ranks_as, labels, today, kind
             )
         )
     return MemberVotingEligibilityResponse(
@@ -1862,6 +1889,112 @@ async def update_member_voting_eligibility(
 
     org = await db.get(Organization, str(current_user.organization_id))
     return await _member_voting_eligibility(db, member, org)
+
+
+_NO_ITEM_ALLOWS_TYPE = "Your member type cannot vote on any item at this meeting."
+
+
+# Declared above every "/{election_id}" route: "/me/eligibility" also fits
+# "/{election_id}/<action>", and an earlier one would answer it with a 422.
+@router.get("/me/eligibility", response_model=MyElectionEligibilityResponse)
+async def get_my_election_eligibility(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The signed-in member's own typical voting eligibility at each kind of
+    meeting, under the department's Election Settings defaults: the verdict,
+    the waiting period, their attendance numbers, whether check-in is
+    required, and each position they may vote on.
+
+    Takes no member id, so it only ever answers for the caller. A specific
+    election can carry its own rules and overrides; this reports the defaults.
+
+    **Authentication required**
+    """
+    organization_id = str(current_user.organization_id)
+    # Matching a position's voter types reads the member's positions, which
+    # are not loaded on the session's user and cannot lazy-load under async.
+    # The ballot check reloads the voter the same way.
+    result = await db.execute(
+        select(User)
+        .where(
+            User.id == str(current_user.id),
+            User.organization_id == organization_id,
+        )
+        .options(selectinload(User.roles))
+    )
+    member = result.scalar_one()
+    org = await db.get(Organization, organization_id)
+    org_settings = (org.settings or {}) if org else {}
+    tier_svc = MembershipTierService(db)
+    election_svc = ElectionService(db)
+    ranks_as = MembershipTierService.ranks_as_by_tier(org)
+    labels = row_labels(configured_tiers(org_settings))
+    tz = await resolve_scheduling_timezone(db, organization_id)
+    today = today_in(tz)
+    type_key = voter_type_key(
+        member.member_class, member.member_status, member.membership_type, ranks_as
+    )
+    stamp = (
+        member.member_class_since
+        if type_key and voter_type_decided_by_class(type_key)
+        else member.member_status_since
+    )
+
+    kinds = []
+    for kind in ("regular", *_OWN_DEFAULT_KINDS):
+        defaults = _defaults_for_kind(org_settings, kind)
+        rules = defaults.rules.model_dump()
+        # The ballot's own check, so the card cannot disagree with a ballot
+        # cast under the same rules (pitfall #29).
+        rules_reason = await type_rules_reason(
+            tier_svc, member, organization_id, rules, ranks_as, labels, today
+        )
+        rules_pass = rules_reason is None
+        positions = [
+            MyPositionEligibility(
+                name=name,
+                may_vote=rules_pass
+                and await election_svc._user_has_role_type(member, voter_types),
+            )
+            for name, voter_types in defaults.position_voter_types.items()
+        ]
+        other_items = rules_pass and await election_svc._user_has_role_type(
+            member, defaults.default_voter_types
+        )
+        # Passing the rules is not enough to be told "eligible": a member
+        # whose type is on no position and no other item has nothing to vote
+        # on, and a card of crosses under "Eligible" would mislead them.
+        eligible = other_items or any(p.may_vote for p in positions)
+        wait = await _kind_wait_outcome(
+            tier_svc, member, organization_id, rules, ranks_as, labels, today, kind
+        )
+        checks = await type_attendance_checks(
+            tier_svc, member, organization_id, rules, ranks_as
+        )
+        kinds.append(
+            MyMeetingKindEligibility(
+                meeting_kind=kind,
+                eligible=eligible,
+                reason=(
+                    rules_reason
+                    if not rules_pass
+                    else None if eligible else _NO_ITEM_ALLOWS_TYPE
+                ),
+                wait=wait.model_copy(update={"reason": None}),
+                attendance=[MyAttendanceCheck(**asdict(c)) for c in checks],
+                requires_check_in=defaults.default_require_attendance,
+                positions=positions,
+                other_items_may_vote=other_items,
+            )
+        )
+    return MyElectionEligibilityResponse(
+        member_type_label=VOTER_TYPE_LABELS.get(type_key) if type_key else None,
+        type_since=local_date(stamp, tz) if stamp is not None else None,
+        as_of=today,
+        kinds=kinds,
+    )
 
 
 # ============================================

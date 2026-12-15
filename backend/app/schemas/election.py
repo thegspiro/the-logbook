@@ -2425,6 +2425,54 @@ class MemberVotingEligibilityUpdate(BaseModel):
         return (value or "").strip() or None
 
 
+class MyAttendanceCheck(BaseModel):
+    """A member's own numbers against one attendance rule, pass or fail."""
+
+    mode: str = Field(..., description="count or percent")
+    met: bool
+    attended: Optional[int] = None
+    considered: Optional[int] = None
+    required: Optional[int] = None
+    waived: Optional[int] = None
+    actual_pct: Optional[float] = None
+    min_pct: Optional[float] = None
+    period_months: Optional[int] = None
+
+
+class MyPositionEligibility(BaseModel):
+    """Whether a member may typically vote on one named position."""
+
+    name: str
+    may_vote: bool
+
+
+class MyMeetingKindEligibility(BaseModel):
+    """A member's typical eligibility at one kind of meeting, under that
+    kind's Election Settings defaults."""
+
+    meeting_kind: str
+    eligible: bool
+    reason: Optional[str] = None
+    wait: MemberWaitOutcome
+    attendance: List[MyAttendanceCheck] = Field(default_factory=list)
+    requires_check_in: bool
+    positions: List[MyPositionEligibility] = Field(default_factory=list)
+    other_items_may_vote: bool
+
+
+class MyElectionEligibilityResponse(BaseModel):
+    """A member's own typical election eligibility, for their profile.
+
+    Deliberately without the secretary's override fields: the reason a
+    waiver was granted is the secretary's note, not the member's to read.
+    """
+
+    member_type_label: Optional[str] = None
+    type_since: Optional[date] = None
+    as_of: date
+    kinds: List[MyMeetingKindEligibility]
+
+
 class NonVoterRecord(BaseModel):
     """A voter who hasn't voted yet"""
 
