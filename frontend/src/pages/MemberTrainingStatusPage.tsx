@@ -425,7 +425,7 @@ const MemberTrainingStatusPage: React.FC = () => {
                         >
                           {meta.label}
                         </span>
-                        {r.compliance_status !== 'exempt' && r.compliance_status !== 'not_applicable' && (
+                        {r.compliance_status !== 'not_applicable' && (
                           <span className="text-theme-text-muted text-xs">
                             {r.requirements_met}/{r.requirements_total} met
                           </span>

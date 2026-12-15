@@ -532,6 +532,78 @@ describe('ComplianceMatrixTab', () => {
     });
   });
 
+  // Owner decision 2026-12-15: an exempt member is graded and shown, and
+  // counted in no department figure or attention list.
+  describe('an exempt member', () => {
+    const withExemptMember = (): ComplianceMatrix => {
+      const m = matrix();
+      m.members.push({
+        user_id: 'u5',
+        member_name: 'Quinn, Morgan',
+        membership_type: 'active',
+        standing: 'exempt',
+        completion_pct: 0,
+        requirements_met: 0,
+        requirements_total: 1,
+        requirements: [
+          {
+            requirement_id: 'r1',
+            requirement_name: 'Company Training Hours',
+            status: 'in_progress',
+            progress_current: 4,
+            progress_required: 24,
+            progress_unit: 'hours',
+            base_required: 24,
+            waived_months: 0,
+          },
+        ],
+      });
+      return m;
+    };
+
+    beforeEach(() => {
+      getComplianceMatrix.mockReset();
+      getComplianceMatrix.mockResolvedValue(withExemptMember());
+    });
+
+    it('sits in an Exempt group of its own, with their real progress', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ComplianceMatrixTab />);
+      const rail = within(await screen.findByRole('navigation', { name: 'Compliance queue' }));
+
+      const names = rail.getAllByRole('button').map((b) => b.textContent ?? '');
+      expect(names[3]).toContain('Quinn, Morgan');
+      expect(names[3]).toContain('Exempt');
+      await user.click(rail.getByRole('button', { name: /Quinn, Morgan/ }));
+      expect(await screen.findByRole('heading', { name: 'Quinn, Morgan' })).toBeInTheDocument();
+      expect(screen.getByText('4 of 24 hours')).toBeInTheDocument();
+    });
+
+    it('is counted as exempt in the summary, in no standing', async () => {
+      renderWithRouter(<ComplianceMatrixTab />);
+      expect(
+        await screen.findByText(/3 tracked members · 2 requirements · 1 non-compliant, 1 at risk, 1 exempt/)
+      ).toBeInTheDocument();
+    });
+
+    it('is not on the behind list the dashboard links to', async () => {
+      setUrl('?status=noncompliant');
+      renderWithRouter(<ComplianceMatrixTab />);
+      expect(await screen.findByText('2 members')).toBeInTheDocument();
+      const rail = within(screen.getByRole('navigation', { name: 'Compliance queue' }));
+      expect(rail.queryByText('Quinn, Morgan')).not.toBeInTheDocument();
+    });
+
+    it("leaves the exempt member out of a requirement's count", async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ComplianceMatrixTab />);
+      await screen.findByRole('navigation', { name: 'Compliance queue' });
+      await user.click(screen.getByRole('tab', { name: 'By requirement' }));
+      expect((await screen.findAllByText(/of 3 members met/)).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/of 4 members met/)).not.toBeInTheDocument();
+    });
+  });
+
   describe('an all-clear department', () => {
     it('says nobody is behind rather than showing an empty pane', async () => {
       const clear = matrix();

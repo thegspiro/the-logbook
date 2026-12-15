@@ -147,6 +147,42 @@ describe('CompliancePrintPage', () => {
     expect(rows.findIndex((t) => t.includes('Carver, Lee'))).toBeGreaterThan(avery);
   });
 
+  // Owner decision 2026-12-15: an exempt member is graded and shown, and
+  // counted in no department figure.
+  it('prints an exempt member graded, labelled Exempt, last and in no count', async () => {
+    getComplianceMatrix.mockReset();
+    getComplianceMatrix.mockResolvedValue({
+      generated_at: '2026-09-29T09:00:00Z',
+      requirements: [{ id: 'req-hazmat', name: 'Annual Hazmat Hours' }],
+      members: [
+        {
+          user_id: 'u4',
+          member_name: 'Dunn, Rory',
+          requirements: [cell('in_progress')],
+          completion_pct: 0,
+          standing: 'exempt',
+        },
+        {
+          user_id: 'u1',
+          member_name: 'Avery, Jordan',
+          requirements: [cell('completed')],
+          completion_pct: 100,
+          standing: 'compliant',
+        },
+      ],
+    });
+
+    renderWithRouter(<CompliancePrintPage />);
+
+    const dunn = await screen.findByRole('row', { name: /Dunn, Rory/ });
+    expect(within(dunn).getByText('Exempt · 0%')).toBeInTheDocument();
+    expect(screen.getByText('Exempt: 1')).toBeInTheDocument();
+    expect(screen.getByText('Total Members: 1')).toBeInTheDocument();
+    const rows = screen.getAllByRole('row').map((r) => r.textContent ?? '');
+    const avery = rows.findIndex((t) => t.includes('Avery, Jordan'));
+    expect(rows.findIndex((t) => t.includes('Dunn, Rory'))).toBeGreaterThan(avery);
+  });
+
   describe('member classes', () => {
     const pumpCell = (status: string) => ({
       requirement_id: 'req-pump',

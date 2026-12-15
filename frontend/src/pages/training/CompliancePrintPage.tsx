@@ -146,6 +146,8 @@ const CompliancePrintPage: React.FC = () => {
   const nonCompliant = members.filter((m) => m.standing === 'non_compliant').length;
   // Nothing grades these members, so they are in none of the three counts.
   const notApplicable = members.filter((m) => m.standing === 'not_applicable').length;
+  // Graded and printed, counted in nothing (owner decision 2026-12-15).
+  const exempt = members.filter((m) => m.standing === 'exempt').length;
 
   const cellStyle: React.CSSProperties = {
     border: '1px solid #ccc',
@@ -189,8 +191,9 @@ const CompliancePrintPage: React.FC = () => {
               </div>
               <div style={{ textAlign: 'right', fontSize: '9pt', color: '#666' }}>
                 <p style={{ margin: 0 }}>Generated: {formatDate(new Date(), tz)}</p>
-                <p style={{ margin: 0 }}>Total Members: {members.length}</p>
+                <p style={{ margin: 0 }}>Total Members: {members.length - exempt}</p>
                 {notApplicable > 0 && <p style={{ margin: 0 }}>Not Applicable: {notApplicable}</p>}
+                {exempt > 0 && <p style={{ margin: 0 }}>Exempt: {exempt}</p>}
               </div>
             </div>
           </div>
@@ -269,8 +272,13 @@ const CompliancePrintPage: React.FC = () => {
                   </thead>
                   <tbody>
                     {[...section.members]
-                      // Not-applicable members (no percentage) print last.
-                      .sort((a, b) => (a.completion_pct ?? 101) - (b.completion_pct ?? 101))
+                      // Not-applicable members (no percentage) print after the
+                      // graded ones, and exempt members last of all.
+                      .sort(
+                        (a, b) =>
+                          Number(a.standing === 'exempt') - Number(b.standing === 'exempt') ||
+                          (a.completion_pct ?? 101) - (b.completion_pct ?? 101)
+                      )
                       .map((m) => (
                         <tr key={m.user_id}>
                           <td style={cellStyle}>{m.member_name}</td>
@@ -280,7 +288,7 @@ const CompliancePrintPage: React.FC = () => {
                               textAlign: 'center',
                               fontWeight: 600,
                               color:
-                                m.completion_pct === null
+                                m.completion_pct === null || m.standing === 'exempt'
                                   ? '#555'
                                   : m.completion_pct >= 100
                                     ? '#166534'
@@ -289,7 +297,11 @@ const CompliancePrintPage: React.FC = () => {
                                       : '#991b1b',
                             }}
                           >
-                            {m.completion_pct === null ? 'N/A' : `${Math.round(m.completion_pct)}%`}
+                            {m.standing === 'exempt'
+                              ? `Exempt · ${m.completion_pct === null ? 'N/A' : `${Math.round(m.completion_pct)}%`}`
+                              : m.completion_pct === null
+                                ? 'N/A'
+                                : `${Math.round(m.completion_pct)}%`}
                           </td>
                           {section.requirements.map((req) => {
                             const memberReq = m.requirements.find((r) => r.requirement_id === req.id);

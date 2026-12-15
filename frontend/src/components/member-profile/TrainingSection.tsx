@@ -89,17 +89,19 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({
                 {complianceSummary.compliance_label}
               </span>
             </div>
-            {complianceSummary.compliance_status === 'not_current_member' ? (
-              <p className="text-theme-text-muted text-sm">
-                This person is not a current member of the department, so their training is not graded against the
-                department&apos;s requirements.
-              </p>
-            ) : complianceSummary.is_exempt ? (
-              <p className="text-theme-text-muted text-sm">
-                This member is exempt from compliance requirements (training hours, certificates, shifts, and admin
-                hours).
-              </p>
-            ) : (
+            <>
+              {complianceSummary.compliance_status === 'not_current_member' && (
+                <p className="text-theme-text-muted mb-3 text-sm">
+                  This person is not a current member of the department. Their requirements are graded as of{' '}
+                  {formatCalendarDate(complianceSummary.graded_as_of)}, their last day of service.
+                </p>
+              )}
+              {complianceSummary.compliance_status !== 'not_current_member' && complianceSummary.is_exempt && (
+                <p className="text-theme-text-muted mb-3 text-sm">
+                  This member is exempt from compliance requirements, so this progress is not held against them or
+                  counted in the department&apos;s figures.
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div>
                   <p className="text-theme-text-muted text-xs">Requirements</p>
@@ -139,7 +141,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({
                   </p>
                 </div>
               </div>
-            )}
+            </>
           </div>
         </div>
       )}

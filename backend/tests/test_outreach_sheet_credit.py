@@ -282,6 +282,21 @@ class TestTheSheetIsCarriedOntoTheEvent:
         assert rsvp.is_volunteer is True
         assert rsvp.attendance_duration_minutes == 90
 
+    async def test_a_check_out_after_the_event_ends_counts_to_the_end(self, db_session):
+        """Owner decision 2026-12-15: the end clamps a late tap-out the way
+        the start clamps an early tap-in. The event runs two hours."""
+        org, officer, volunteer = await _dept(db_session)
+        event, sheet_id = await _event_with_sheet(db_session, org, officer)
+        await _worked(
+            db_session, sheet_id, volunteer, START, START + timedelta(hours=3)
+        )
+
+        await sync_sheet_attendance(db_session, sheet_id, org.id)
+        await db_session.flush()
+
+        rsvp = await _rsvp(db_session, event, volunteer)
+        assert rsvp.attendance_duration_minutes == 120
+
     async def test_a_member_still_on_the_clock_is_marked_present_only(self, db_session):
         org, officer, volunteer = await _dept(db_session)
         event, sheet_id = await _event_with_sheet(db_session, org, officer)
