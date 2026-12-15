@@ -26,6 +26,9 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 interface VotingEligibilitySectionProps {
   userId: string;
   memberName: string;
+  /** Called after an override is saved or removed, so a page showing the
+   *  member's eligibility elsewhere can read it again. */
+  onSaved?: (() => void) | undefined;
 }
 
 const outcomeText = (outcome: MemberVotingEligibility['outcomes'][number]): string => {
@@ -45,7 +48,7 @@ const outcomeText = (outcome: MemberVotingEligibility['outcomes'][number]): stri
   }
 };
 
-export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> = ({ userId, memberName }) => {
+export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> = ({ userId, memberName, onSaved }) => {
   const [data, setData] = useState<MemberVotingEligibility | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [startDate, setStartDate] = useState('');
@@ -113,6 +116,7 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
       setSaving(true);
       adopt(await electionService.updateMemberVotingEligibility(userId, payload));
       toast.success(success);
+      onSaved?.();
     } catch (err: unknown) {
       setFormError(getErrorMessage(err, 'Failed to save the override'));
     } finally {

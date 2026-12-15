@@ -397,8 +397,8 @@ overrides the default in either direction.
    waitlist."
 3. When places free up — someone changes to **Not Going**, brings fewer
    guests, or an officer removes a **Going** attendee — the people at the
-   front of the queue are moved to **Going**, in the order they answered.
-   Several places can promote several people at once.
+   front of the queue are moved to **Going**, in the order they joined the
+   waitlist. Several places can promote several people at once.
 4. You are told in the app and by email (_"You're off the waitlist: …"_, with
    the event's time and place and a link to it).
 
@@ -412,9 +412,33 @@ email required. Its wording is the **Off the Waitlist** template under
 > when you answer, rather than blocking the queue. If an event is already over
 > its limit, nobody is moved off it; it simply admits nobody new.
 
+**Your place in line** _(2026-12-15)_:
+
+- You join the line when your answer becomes **Waitlisted**. A member who
+  answered **Not Going** last week and asks for a seat today joins behind
+  everyone already waiting. Before, the line went by each member's first
+  answer of any kind, so that member jumped ahead of people who had been
+  waiting for days.
+- Changing your answer while you wait (a note, or the number of guests) keeps
+  your place.
+- If you are **Going** and ask to bring more guests than there is room for,
+  you give up your seat, go on the waitlist as before, and join the back of
+  the line.
+- If you are **Going** on an event that is over its limit (an organizer
+  lowered **Max Attendees** or added people by hand), you keep your seat when
+  you edit your answer, as long as you do not ask for more seats than you
+  already hold. Before, any edit, even adding a note or bringing fewer guests,
+  moved you to the waitlist.
+
 > **What if an officer raises the limit?** Raising **Max Attendees** does not
 > promote anyone from the waitlist by itself. The next place that frees up
 > does.
+
+> **What if an officer removes the limit?** The members already waiting stay
+> **Waitlisted**; nobody is moved to **Going** by the change. Ask them to
+> answer **Going** again: with no limit, that answer is accepted at once. This
+> is an open item (EV2-78 in
+> [`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md)).
 
 **RSVP Activity (officers).** On the **Attendance** tab, under the attendance
 list, officers see a collapsible **RSVP Activity** feed listing every change, such as "John Smith changed from Maybe to Going at
@@ -731,6 +755,12 @@ On the form they read "Flexible - Opens before the start, closes when the
 event ends", "Strict - Only while the event is running" and "Window - Opens
 before the start, closes after the end". A Window event's second number is
 **Minutes after end**.
+
+**Minutes after end can be 0** _(2026-12-15)_, so check-in closes the moment
+the event ends. Clearing the box also saves 0, as **Minutes before start**
+already did. Before, the form turned a 0 into 15: an event saved with 0 showed
+15 when you edited it, and typing 0 saved 15. The same form is used for
+training sessions.
 
 **Lead time on a new event.** A new Flexible event opens check-in 60 minutes
 before the start. If a business meeting you have RSVP'd to ends less than an hour
@@ -1603,6 +1633,15 @@ page then says "This event was ended early."
 > **What if the event's scheduled end has already passed?** **End Event** is
 > no longer offered. Use **Finalize Attendance** instead (below).
 
+> **What if the event has not started yet?** **End Event** is refused with
+> "Cannot end an event that has not started yet" _(2026-12-15)_. This can
+> happen when the event page was left open and the event was then moved later.
+> The start that counts is the recorded actual start (see **Record Times**),
+> or the scheduled start when none is recorded, so an event recorded as
+> starting early can be ended before its scheduled start. Before, ending an
+> event early stored an end before its start, gave every member who had
+> checked in early 0 minutes, and locked attendance before the event began.
+
 ### Finalizing attendance
 
 Once an event has ended, the event page offers **Finalize Attendance**.
@@ -2035,7 +2074,9 @@ the events list. On any occurrence's page:
 | Scenario                                    | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Monthly by weekday, **5th**                 | Months with no fifth such weekday are skipped. _(2026-11-27)_ A series used to stop at the first two months in a row without one                                                                                                                                                                                                                                                                                                                                              |
+| Annually by weekday, **5th**                | Years whose month has no fifth such weekday are skipped. _(2026-12-15)_ A series used to stop at the first such year: "5th Friday of January" from 2027 to 2035 made one event                                                                                                                                                                                                                                                                                              |
 | Monthly or annual by weekday, **Last**      | Uses the last such weekday of the month, whether the month has four or five of them                                                                                                                                                                                                                                                                                                                                                                                           |
+| A start date the pattern does not fall on   | The start date is always the first event, and the pattern applies from the second. "Monthly, 2nd Tuesday" started on a Wednesday makes that Wednesday first. "Annually, 4th Monday of July" started in January makes the January date and then July of the **next** year, skipping this year's July. Nothing warns you, so pick a start date that fits the pattern. Which rule should apply is an owner decision (EV2-74 in [`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md)) |
 | Monthly on the 31st                         | Falls on the last day of shorter months, and goes back to the 31st in longer ones. _(2026-11-27)_ A rolling series does too; its added months used to stay on the 28th after the first February                                                                                                                                                                                                                                                                               |
 | Annual event on 29 February                 | Falls on 28 February in other years, and goes back to the 29th in leap years                                                                                                                                                                                                                                                                                                                                                                                                  |
 | A series using a booked room                | Creating a series does not check the room for double-booking. Check the room's calendar yourself. A later "This and all future events" edit that moves the series or changes its room does check every occurrence it moves (2026-11-23)                                                                                                                                                                                                                                       |
@@ -2416,6 +2457,10 @@ the **Period** you choose:
 > figure down. **Top Events by Attendance** still lists upcoming events, at 0%
 > until they happen.
 
+_(2026-12-15)_ The **Event Attendance** report on the Reports page now grades
+attendance the same way, so the two agree. See
+[Event Attendance report](./08-admin-reports.md#available-report-types).
+
 ![Event analytics page with summary cards and attendance charts](./images/04-08-event-analytics.png)
 
 ---
@@ -2776,6 +2821,22 @@ they showed only the trail. The trail for **Event Templates** and
 **Attendance Trends** no longer passes through Events Administration, and
 **QR Code Analytics** names the event rather than "Event".
 
+**Officer pages in the Events section use the administration header**
+_(2026-12-14)_. **Event Templates**, **Attendance Trends**, **Youth Firesetter
+Cases**, and an event's **Edit**, **Check-In Monitoring** and analytics pages
+are open only to officers. Each now opens, top to bottom, with a trail that
+starts **⌂ › Administration › Events** (an event's own pages add the event's
+name), the row of Events sections, the small **ADMINISTRATION** label, and the
+page title with its buttons. The title no longer has an icon beside it.
+Member pages in the section (the events list, an event's page, **Attendance
+Requests**, **CRR Activities**) keep the Events header. See
+[Every administration page has the same header](./08-admin-reports.md#breadcrumbs).
+
+> **Screenshot needed** (`04-187-officer-page-admin-header.png`): Event
+> Templates on a laptop: the trail "⌂ › Administration › Events", the Events
+> sections row with **Event Templates** selected, the ADMINISTRATION label and
+> the **Event Templates** title.
+
 ![A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status](./images/04-121-outreach-request-header.png)
 
 **The top of the page.** Like every administration page, it opens with four
@@ -3106,7 +3167,24 @@ count.
 _(2026-11-26)_ A quorum set as a **number of members** is met at that number or
 more, like a percentage. A fractional number rounds up (2.5 needs 3), and the
 requirement is never less than one member. Before, it rounded down. Adopted minutes keep the quorum they were adopted with; a draft is
-recounted the next time its quorum is checked. A proxy is not "present": they do
+recounted the next time its quorum is checked.
+
+_(2026-12-15)_ Each quorum check now also records the bar it was measured
+against: the number required and how it was worked out (for example "50.0% of
+40 active members = 20 required"). Adopted minutes keep that bar with their
+result, and it is sealed into the approved version. Before, the result was
+kept but the number required was worked out again from today's member list,
+so a department that had grown since could have an adopted record reading
+"quorum met, 20 present, 30 required". Minutes adopted before this change
+still use today's figure. The minutes page itself shows only **Met** or **Not
+Met** and the count present.
+
+If your department turns quorum checking off, a draft's earlier result is
+cleared the next time its roll is saved: the minutes page, the printed minutes
+and the published copy then say nothing about quorum, rather than **Met**.
+Adopted minutes are never changed this way.
+
+A proxy is not "present": they do
 not vote in a roll call. A line already recorded as a proxy stays editable after
 proxies are switched off, but no longer counts. A department set up from
 2026-11-05 starts with the roll listing **present members only**; existing
@@ -3680,8 +3758,9 @@ waiting requests together, with **Approve all**: the requests are approved
 earliest first, any that cannot be (past the member's limit, for example) stay
 waiting with the reason shown, and the member gets one notice and one email for
 the batch. Approving a meeting this way writes each waiver onto its minutes
-record, as approving it alone does; see [Training — approving a whole series at
-once](./02-training.md) for the rest. When a
+record, as approving it alone does. A series that runs past the loaded list
+offers **Show all sessions** to load the rest of it first _(2026-12-15)_; see
+[Training — approving a whole series at once](./02-training.md) for the rest. When a
 leave of absence covers the meeting you cannot ask, because the leave already
 excuses it; the **Notes** box then starts filled in with _"On an approved
 leave of absence"_, which you can change. The **Can't** button on the
@@ -3732,6 +3811,13 @@ open for at least seven days from that notice, too. Before, correcting the
 start of a meeting held more than a week earlier reopened the request already
 overdue, so it expired within the hour and the member never had a chance to
 answer.
+
+_(2026-12-15)_ Two days before a request's last open day, and again on that
+day, the people it was sent to get a friendly list of the requests of theirs
+that close then, in the app and by email (Event reminders), from 8:00 in your
+department's timezone. A request waiting on the member to confirm a moved
+meeting, or made inside those two days, is left off. The same list covers
+training sessions; see [Training](./02-training.md#requests-nobody-decides-close-after-seven-days-2026-11-13).
 
 ### Requests from the Chief or the President _(2026-11-13)_
 

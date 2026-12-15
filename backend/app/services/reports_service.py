@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple, TypeGuard
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -44,6 +44,7 @@ from app.models.user import (
     User,
     UserStatus,
 )
+from app.services import event_attendance_rate as attendance_rule
 from app.services.call_tracking_service import CallTrackingService
 from app.services.import_provenance import admin_hours_imported, label_for
 from app.services.training_compliance import (
@@ -402,6 +403,10 @@ class ReportsService:
         # ── Per-course breakdown (TC3) ──
         course_stats: Dict[str, Dict[str, Any]] = {}
         for record in records:
+            # The same tracked members as the member table (RPT-5), so the
+            # two tables on this report add up to the same hours.
+            if str(record.user_id) not in member_stats:
+                continue
             cid = str(record.course_id) if record.course_id else "unknown"
             if cid not in course_stats:
                 course_stats[cid] = {
@@ -538,8 +543,12 @@ class ReportsService:
         # department's: bounded at its midnights rather than UTC's, which put an
         # evening event on the last day outside the range and dated it wrongly.
         tz = await resolve_reporting_timezone(self.db, organization_id)
+        # Cancelled and draft events are not attendance; the events dashboard
+        # leaves them out of its rate too.
         events_query = select(Event).where(
-            Event.organization_id == str(organization_id)
+            Event.organization_id == str(organization_id),
+            Event.is_cancelled.is_not(True),
+            Event.is_draft.is_not(True),
         )
 
         range_start, range_end = local_range_utc(start_date, end_date, tz)
@@ -554,28 +563,36 @@ class ReportsService:
 
         # Batch-fetch RSVP and attendance counts for all events in a single query
         event_ids = [e.id for e in events]
-        rsvp_stats: Dict[str, Tuple[int, int]] = (
-            {}
-        )  # event_id -> (total_rsvps, attended)
+        # event_id -> (total_rsvps, going, attended)
+        rsvp_stats: Dict[str, Tuple[int, int, int]] = {}
         if event_ids:
             rsvp_agg = await self.db.execute(
                 select(
                     EventRSVP.event_id,
                     func.count(EventRSVP.id),
-                    func.sum(case((EventRSVP.checked_in.is_(True), 1), else_=0)),
+                    attendance_rule.going_count(),
+                    attendance_rule.checked_in_count(),
                 )
                 .where(EventRSVP.event_id.in_(event_ids))
                 .group_by(EventRSVP.event_id)
             )
             for row in rsvp_agg.all():
-                rsvp_stats[str(row[0])] = (row[1], int(row[2] or 0))
+                rsvp_stats[str(row[0])] = (row[1], int(row[2] or 0), int(row[3] or 0))
 
+        # The events dashboard's rule (W21-6, owner decision), read from the
+        # one definition both use (event_attendance_rate, Pitfall #29): an
+        # event's rate is checked in over Going, only for an event that has
+        # ended and had anyone Going, and the average is over those events.
+        now = datetime.now(timezone.utc)
         event_entries = []
-        total_attendance_rate: float = 0
+        rates: List[Optional[float]] = []
 
         for event in events:
-            total_rsvps, attended = rsvp_stats.get(str(event.id), (0, 0))
-            rate = (attended / total_rsvps * 100) if total_rsvps > 0 else 0
+            total_rsvps, going, attended = rsvp_stats.get(str(event.id), (0, 0, 0))
+            rate = attendance_rule.event_attendance_rate(
+                going, attended, event.end_datetime or event.start_datetime, now
+            )
+            rates.append(rate)
 
             event_entries.append(
                 {
@@ -587,13 +604,15 @@ class ReportsService:
                         else None
                     ),
                     "total_rsvps": total_rsvps,
+                    "going": going,
                     "attended": attended,
-                    "attendance_rate": round(rate, 1),
+                    "attendance_rate": (
+                        round(rate * 100, 1) if rate is not None else None
+                    ),
                 }
             )
-            total_attendance_rate += rate
 
-        avg_rate = (total_attendance_rate / len(event_entries)) if event_entries else 0
+        avg_rate = attendance_rule.average_attendance_rate(rates) * 100
 
         return {
             "report_type": "event_attendance",
@@ -830,13 +849,14 @@ class ReportsService:
                 else str(record.training_type)
             )
 
-            by_type[training_type] = by_type.get(training_type, 0) + 1
-
             # Only a completed record's hours are training done. A failed,
             # cancelled or scheduled record still carries hours (the column is
             # NOT NULL), and the department overview and member stats count
             # completed records only.
             if uid in member_data and status_val == TrainingStatus.COMPLETED.value:
+                # Counted here so the breakdown adds up to total_completions,
+                # which the report shows beside it.
+                by_type[training_type] = by_type.get(training_type, 0) + 1
                 member_data[uid]["training_hours"] += hours
                 member_data[uid]["courses_completed"] += 1
                 total_completions += 1

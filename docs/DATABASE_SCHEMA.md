@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**450 tables · 6867 columns · 1482 foreign keys**
+**451 tables · 6876 columns · 1484 foreign keys**
 
 ---
 
@@ -126,6 +126,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`attendance_waiver_attachments`](#attendance_waiver_attachments) | `AttendanceWaiverAttachment` | 10 | A file a member filed with their request, when the policy takes them. |
+| [`attendance_waiver_closing_reminders`](#attendance_waiver_closing_reminders) | `AttendanceWaiverClosingReminder` | 7 | One warning to the deciders that a pending request is about to close |
 | [`attendance_waiver_decline_reminders`](#attendance_waiver_decline_reminders) | `AttendanceWaiverDeclineReminder` | 7 | One reminder to ask to be excused, sent or being sent, to a member who |
 | [`attendance_waiver_email_sends`](#attendance_waiver_email_sends) | `AttendanceWaiverEmailSend` | 8 | One email sent, or being sent, about one decision-log row. |
 | [`attendance_waiver_request_actions`](#attendance_waiver_request_actions) | `AttendanceWaiverRequestAction` | 7 | The decision log: one row per thing that happened to a request. |
@@ -588,7 +589,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`meeting_minutes`](#meeting_minutes) | `MeetingMinutes` | 49 | Meeting Minutes model |
+| [`meeting_minutes`](#meeting_minutes) | `MeetingMinutes` | 51 | Meeting Minutes model |
 | [`meeting_motions`](#meeting_motions) | `Motion` | 21 | Motion model |
 | [`minutes_action_items`](#minutes_action_items) | `ActionItem` | 15 | Action Item model |
 | [`minutes_attachments`](#minutes_attachments) | `MinutesAttachment` | 14 | A file kept with a set of minutes: reports, handouts, the signed copy. |
@@ -2328,6 +2329,30 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Constraints**
 
 - UNIQUE `uq_attendance_waiver_attachments_request_ordinal` (`request_id`, `ordinal`)
+
+### `attendance_waiver_closing_reminders`
+
+**AttendanceWaiverClosingReminder** · `app/models/attendance_waiver.py`
+
+> One warning to the deciders that a pending request is about to close undecided (owner decision 2026-12-15): ``stage`` "two_days" two days before the request's last open day, "today" on that day. **The idempotency key is ``(request_id, stage, closes_on)``**, unique: a request is listed in each warning once for each day it is due to close, however many sweeps or workers see it (CLAUDE.md pitfall #36). ``closes_on`` is the request's last open day on the department's calendar when the warning went out. It is in the key because a session can move: a request whose session moved closes on another day, and its deciders are owed both warnings for that day, which a key of request and stage alone would refuse. The sweep claims the rows, commits, and only then sends each decider their list, so a second run finds the claims and sends nothing. ``sent_at`` stays NULL while the send is in flight; a process that dies between the claim and the send leaves the claim, and that warning is not sent (at most once): the queue still shows when each request closes. No member or decider column: the deciders are whoever the request is routed to when the warning goes out, and the request row already says whose it is. Both references cascade.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `request_id` | VARCHAR(36) | no | FK |  | → `attendance_waiver_requests.id` ON DELETE CASCADE |
+| `stage` | VARCHAR(16) | no |  |  |  |
+| `closes_on` | DATE | no |  |  |  |
+| `sent_at` | DATETIME | yes |  |  |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_attendance_waiver_closing_reminders_org` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_attendance_waiver_closing_reminders_request_stage_day` (`request_id`, `stage`, `closes_on`)
 
 ### `attendance_waiver_decline_reminders`
 
@@ -9571,6 +9596,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `attendees` | JSON | yes |  |  |  |
 | `quorum_met` | BOOL | yes |  |  |  |
 | `quorum_count` | INTEGER | yes |  |  |  |
+| `quorum_required` | INTEGER | yes |  |  |  |
+| `quorum_basis` | VARCHAR(300) | yes |  |  |  |
 | `quorum_type` | VARCHAR(20) | yes |  |  |  |
 | `quorum_threshold` | FLOAT | yes |  |  |  |
 | `sections` | JSON | yes |  |  |  |
@@ -15571,7 +15598,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (359 references)
+### → `organizations` (360 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15603,6 +15630,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus_types` | `organization_id` | CASCADE | yes |
 | `approval_chains` | `organization_id` | CASCADE | no |
 | `attendance_waiver_attachments` | `organization_id` | CASCADE | no |
+| `attendance_waiver_closing_reminders` | `organization_id` | CASCADE | no |
 | `attendance_waiver_decline_reminders` | `organization_id` | CASCADE | no |
 | `attendance_waiver_email_sends` | `organization_id` | CASCADE | no |
 | `attendance_waiver_request_actions` | `organization_id` | CASCADE | no |
@@ -16433,6 +16461,16 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_effectiveness_evaluations` | `training_session_id` | SET NULL | yes |
 | `training_session_requirements` | `session_id` | CASCADE | no |
 
+### → `attendance_waiver_requests` (5 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `attendance_waiver_attachments` | `request_id` | CASCADE | no |
+| `attendance_waiver_closing_reminders` | `request_id` | CASCADE | no |
+| `attendance_waiver_email_sends` | `request_id` | CASCADE | no |
+| `attendance_waiver_request_actions` | `request_id` | CASCADE | no |
+| `meeting_attendees` | `waiver_request_id` | SET NULL | yes |
+
 ### → `budget_categories` (5 references)
 
 | From table | Column | On delete | Nullable |
@@ -16512,15 +16550,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `suggestion_messages` | `suggestion_id` | CASCADE | no |
 | `suggestion_status_events` | `suggestion_id` | CASCADE | no |
 | `suggestion_votes` | `suggestion_id` | CASCADE | no |
-
-### → `attendance_waiver_requests` (4 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `attendance_waiver_attachments` | `request_id` | CASCADE | no |
-| `attendance_waiver_email_sends` | `request_id` | CASCADE | no |
-| `attendance_waiver_request_actions` | `request_id` | CASCADE | no |
-| `meeting_attendees` | `waiver_request_id` | SET NULL | yes |
 
 ### → `crr_activities` (4 references)
 

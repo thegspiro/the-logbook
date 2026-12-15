@@ -10,8 +10,10 @@ completed by then.
 
 import uuid
 from datetime import date
+from unittest.mock import AsyncMock
 
 import pytest
+from sqlalchemy import select
 
 from app.models.training import (
     DueDateType,
@@ -129,3 +131,125 @@ async def test_the_annual_report_still_covers_the_year(db_session):
 
     assert report["executive_summary"]["total_training_hours"] == 12.0
     assert report["report_type"] == "annual_compliance"
+
+
+async def test_a_past_years_annual_report_grades_that_year(db_session):
+    # A requirement with no fixed year follows the calendar: graded as of
+    # today it is this year's window, which holds none of 2025's records.
+    # The 2025 report grades the 2025 window, as of its last day.
+    org = await _seed(db_session)
+    requirement = (
+        await db_session.execute(
+            select(TrainingRequirement).where(
+                TrainingRequirement.organization_id == org.id
+            )
+        )
+    ).scalar_one()
+    requirement.year = None
+    await db_session.flush()
+
+    report = await AnnualComplianceReportService(db_session).generate_annual_report(
+        org.id, YEAR
+    )
+
+    assert report["as_of"] == f"{YEAR}-12-31"
+    assert _only_member(report)["requirements_met"] == 1
+
+
+async def _excluding_the_current_month(db_session, org):
+    requirement = (
+        await db_session.execute(
+            select(TrainingRequirement).where(
+                TrainingRequirement.organization_id == org.id
+            )
+        )
+    ).scalar_one()
+    requirement.include_current_month = False
+    await db_session.flush()
+
+
+async def test_a_closed_months_report_counts_that_month(db_session):
+    # "Exclude the current month" leaves out the month still in progress.
+    # April 2025 is over, so its report counts April's six hours, as the
+    # monthly training report does; it graded as of March 31 instead.
+    org = await _seed(db_session)
+    await _excluding_the_current_month(db_session, org)
+
+    report = await AnnualComplianceReportService(db_session).generate_monthly_report(
+        org.id, YEAR, 4
+    )
+
+    assert report["as_of"] == f"{YEAR}-04-30"
+    assert _only_member(report)["requirements_met"] == 1
+
+
+async def test_a_closed_years_report_counts_its_december(db_session):
+    org = await _seed(db_session)
+    await _excluding_the_current_month(db_session, org)
+    db_session.add(
+        TrainingRecord(
+            id=str(uuid.uuid4()),
+            organization_id=org.id,
+            user_id=_member_id(await _members(db_session, org)),
+            course_name="Continuing Education",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            status=TrainingStatus.COMPLETED,
+            completion_date=date(YEAR, 12, 20),
+            hours_completed=4.0,
+        )
+    )
+    requirement = (
+        await db_session.execute(
+            select(TrainingRequirement).where(
+                TrainingRequirement.organization_id == org.id
+            )
+        )
+    ).scalar_one()
+    # Twelve hours by April would meet ten; sixteen are needed, so only
+    # December's four make it.
+    requirement.required_hours = 16.0
+    await db_session.flush()
+
+    report = await AnnualComplianceReportService(db_session).generate_annual_report(
+        org.id, YEAR
+    )
+
+    assert _only_member(report)["requirements_met"] == 1
+
+
+async def _members(db_session, org):
+    return (
+        (await db_session.execute(select(User).where(User.organization_id == org.id)))
+        .scalars()
+        .all()
+    )
+
+
+def _member_id(members):
+    (member,) = members
+    return member.id
+
+
+async def test_a_past_years_report_reads_instructors_as_of_today(
+    db_session, monkeypatch
+):
+    # The qualification table holds today's qualifications only, so the
+    # expiring window is measured from today, not from the report's year end.
+    org = await _seed(db_session)
+    seen = []
+
+    async def summary(self, organization_id, today):
+        seen.append(today)
+        return {}
+
+    monkeypatch.setattr(
+        AnnualComplianceReportService, "_get_instructor_summary", summary
+    )
+    monkeypatch.setattr(
+        "app.services.compliance_officer_service.resolve_org_today",
+        AsyncMock(return_value=date(YEAR + 1, 6, 1)),
+    )
+
+    await AnnualComplianceReportService(db_session).generate_annual_report(org.id, YEAR)
+
+    assert seen == [date(YEAR + 1, 6, 1)]

@@ -235,6 +235,53 @@ the UI keys its "request an exception" offer on. Pattern generation leaves a
 driver seat empty rather than seat an unqualified member, and names each such
 seat in an 8-second notice.
 
+### Seats that need medical clearance _(2026-12-14)_
+
+Owner decisions of 2026-12-14. **Scheduling Settings → General → Medical
+clearance** marks the seat types a member must be **cleared for duty** in
+[Medical Screening](Module-Medical-Screening#1a-duty-clearance-and-standards-2026-12-14)
+to take (`scheduling_module_configs.medical_clearance_positions`), and sets
+`medical_clearance_enforcement` to **Off** (the default), **Warn** or
+**Block**. Both columns are NULL until saved, read as off with no seats
+(`load_medical_clearance_rule`, defensive: an unvalidated value reads as off).
+Training seats cannot be marked; a seat the department no longer defines is
+dropped on save.
+
+- **Block** refuses a member `duty_clearance` grades `not_cleared` **on the
+  shift's date**, on every path that seats one: self-signup, officer
+  assignment, an edit into the seat, swap review, offer acceptance and
+  open-swap pickup (`_medical_clearance_refusal`, from
+  `_validate_assignment_candidate`). A member no duty requirement applies to
+  is seated. Pattern generation skips the seat. Naming a shift officer, and a
+  date change that would leave a not-cleared member in a marked seat, are
+  refused whole.
+- **The override** is `override_medical_clearance` + `override_medical_clearance_reason`
+  on `POST /scheduling/shifts/{id}/assignments` and `PATCH
+/scheduling/assignments/{id}`: 403 without `scheduling.manage`, 400 without
+  a reason. An officer is refused with `LB-SCHED-005`, which the shift panel
+  turns into the **Seat by officer override?** prompt. Audited as
+  `shift_seat_clearance_override`, never written on the assignment's notes.
+  That event is left out of the audit log list, detail and counts for readers
+  without `medical_screening.view`; an `audit.export` still carries it.
+- **Only a scheduling manager or a `medical_screening.view` holder** may seat
+  another member in a marked seat under Block. Anyone else who can assign is
+  refused every marked seat for someone else before clearance is read
+  ("Only a scheduling manager can seat another member in the … seat."), so
+  trying a member reveals nothing. Self-signup is unchanged.
+- **No refusal names medical screening.** A member is told they "do not
+  currently meet a requirement the department set" for the seat.
+- **Badges.** `GET /medical-screening/shifts/{shift_id}/clearance`
+  (`medical_screening.view`, org-scoped through `get_shift_by_id`, each read
+  audited) gives **Medically cleared** / **Not medically cleared** for each
+  member in a marked seat, under Warn or Block; it is empty while Off. The
+  panel fetches it only with the permission and the module on, and says so
+  when it fails to load.
+- **Open** (`docs/KNOWN_LIMITATIONS.md`): the signup picker, calendar and Open
+  Shifts still offer a marked seat to a member the gate will refuse
+  (SCH2-74); a training seat is never checked (SCH2-73); Warn tells nobody at
+  the moment of assignment; the position editor shows the refusal without the
+  override.
+
 ### Seat capacity
 
 Seat capacity is enforced both for shifts with named positions (seat by seat)
@@ -991,13 +1038,13 @@ interval ago (a fresh VM or container host) every task waited out its whole
 interval first: an overdue election close, the calendar scan and the daily
 jobs were skipped for up to a day after a cold boot.
 
-| Task                        | Schedule     | What it does                                                                                           |
-| --------------------------- | ------------ | ------------------------------------------------------------------------------------------------------ |
-| `shift_reminders`           | every 30 min | Pre-shift reminder to assigned members                                                                 |
-| `end_of_shift_summary`      | every 30 min | Each attending active member gets an in-app notice and email with their hours, calls and a report link |
-| `trainee_report_escalation` | daily 08:00  | Reminds trainees of approved-but-unacknowledged reports                                                |
-| `shift_pattern_generation`  | daily 04:00  | Generates shifts from active patterns for departments with auto-generation on                          |
-| `swap_offer_expiry`         | daily        | Closes swap offers still pending the day before the shift                                              |
+| Task                        | Schedule     | What it does                                                                                                                                                                                                                    |
+| --------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shift_reminders`           | every 30 min | Pre-shift reminder to assigned members                                                                                                                                                                                          |
+| `end_of_shift_summary`      | every 30 min | Each attending active member gets an in-app notice and email with their hours, calls and a report link                                                                                                                          |
+| `trainee_report_escalation` | daily 08:00  | Reminds trainees of approved-but-unacknowledged reports                                                                                                                                                                         |
+| `shift_pattern_generation`  | daily 04:00  | Generates shifts from active patterns for departments with auto-generation on. Seats it skips are sent to every `scheduling.manage` holder, resolved with `user_has_permission` so a rank's default grant counts _(2026-12-15)_ |
+| `swap_offer_expiry`         | daily        | Closes swap offers still pending the day before the shift                                                                                                                                                                       |
 
 **Pre-shift reminders** (`org.settings["shift_reminders"]`: `enabled` default
 `true`, `lookahead_hours` default `2`, `send_email` default `true`, `cc_emails`)
@@ -1184,6 +1231,8 @@ and not an empty result.
   applicable**. A requirement scoped by `required_roles` matches the member's
   rank, and one scoped by membership type appears for the members it names.
   Outside-department hours are added into each member's totals.
+  _(2026-12-15)_ An HOURS row's percentage is of the quarter-hour figure it
+  shows and grades, and a compliant row reads 100% (#5263).
 
 ---
 

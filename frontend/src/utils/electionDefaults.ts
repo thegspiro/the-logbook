@@ -32,7 +32,8 @@ const rule = (label: string, method: VotingMethod, condition: VictoryCondition):
 export const WINNER_RULES: readonly WinnerRule[] = [
   rule('Most Votes Wins (Plurality)', VotingMethod.SIMPLE_MAJORITY, VictoryCondition.MOST_VOTES),
   rule('Majority Required (>50%)', VotingMethod.SIMPLE_MAJORITY, VictoryCondition.MAJORITY),
-  rule('Supermajority Required (2/3)', VotingMethod.SIMPLE_MAJORITY, VictoryCondition.SUPERMAJORITY),
+  rule('Two-Thirds Required (exactly 2/3)', VotingMethod.SIMPLE_MAJORITY, VictoryCondition.TWO_THIRDS),
+  rule('Supermajority Required (set percentage)', VotingMethod.SIMPLE_MAJORITY, VictoryCondition.SUPERMAJORITY),
   rule('Ranked Choice Voting', VotingMethod.RANKED_CHOICE, VictoryCondition.MAJORITY),
   rule('Approval Voting (Yes/No per candidate)', VotingMethod.APPROVAL, VictoryCondition.MOST_VOTES),
   rule('Custom Threshold', VotingMethod.SIMPLE_MAJORITY, VictoryCondition.THRESHOLD),

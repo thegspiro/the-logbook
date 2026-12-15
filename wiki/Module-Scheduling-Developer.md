@@ -113,12 +113,22 @@ run the lock check, where before they skipped both for `MANAGER`.
 `canAssignNow` and the notes editor, without waiting for settings to load.
 Reopen the shift to correct its crew.
 
+**Who can open a shift** _(2026-12-15)_. `scheduling.manage` and
+`scheduling.assign` see every shift, and `scheduling.assign_outreach` every
+signup sheet. Any other member sees a shift they hold a seat on, are the
+officer of, or could sign up for. An attendance record alone opens nothing: a check-in is
+the member's own claim. `_ensure_member_can_view_shift` decides it
+for `GET /shifts/{id}` and, through `_visible_shift`, for the shift's
+assignments, attendance and calls: 404 outside the department, 403 for a
+shift the detail route refuses. `_member_visible_shifts` and
+`get_member_visible_shifts` apply the same rule to the calendar and the list.
+
 ### Signup, assignments and standing shifts
 
 ```
 POST   /shifts/{id}/signup              # Self-signup (allowed during a leave of absence; approved time off refuses)
 DELETE /shifts/{id}/signup              # Withdraw
-GET    /shifts/{id}/assignments         # List assignments (scheduling.view)
+GET    /shifts/{id}/assignments         # List assignments (scheduling.view, and able to open the shift)
 POST   /shifts/{id}/assignments         # Assign member (scheduling.assign or officer)
 PATCH  /assignments/{id}                # Edit assignment
 DELETE /assignments/{id}                # Remove assignment
@@ -164,6 +174,34 @@ a seat out for a member without the card (`trainer_gated_seats`). A PATCH that
 changes a trainee's `is_training` or `training_program_id` goes through
 `_settle_training_seat` _(2026-12-11, SCH2-66)_, and a move on a finalized or
 roster-locked shift is refused before any seat is added (SCH2-67).
+
+**Seats that need medical clearance** _(2026-12-14, #5246)_.
+`scheduling_module_configs.medical_clearance_positions` (JSON seat list) and
+`medical_clearance_enforcement` (`off` / `warn` / `block`), both NULL until
+saved (migration `df95a3406a8d`), are read by `load_medical_clearance_rule`
+(anything unvalidated reads as off) and carried in shift settings as
+`medicalClearancePositions` / `medicalClearanceEnforcement`, both required on
+the wholesale PUT; a training seat is refused and a seat no longer defined is
+dropped on save. Under `block`, `_medical_clearance_refusal` (called from
+`_validate_assignment_candidate`, and directly for the shift-officer
+designation and a date change) refuses a member
+`MedicalScreeningService.duty_clearance` grades `not_cleared` on
+`shift.shift_date`. `override_medical_clearance` +
+`override_medical_clearance_reason` on the assignment create and PATCH
+bodies waive it (403 without `scheduling.manage`, 400 without a reason); an
+officer without one gets `CodedValueError` `LB-SCHED-005`. The endpoint
+audits `shift_seat_clearance_override` (`MEDICAL_AUDIT_EVENT_TYPES`, hidden
+from audit readers without `medical_screening.view`), never the notes.
+`clearance_withheld_from` is set for a caller with neither
+`scheduling.manage` nor `medical_screening.view`, who is refused every gated
+seat for another member before clearance is read. Waitlist promotion
+restores `last_assignment_overrode_clearance` after seating. Badges come from
+`GET /medical-screening/shifts/{shift_id}/clearance`
+(`seat_clearance_service.shift_seat_clearance`).
+
+**Generation skip notice** _(2026-12-15, #5275)_. `notify_generation_skips`
+resolves its `scheduling.manage` recipients with `user_has_permission`, so a
+rank's default grant counts as it does on a request.
 
 A standing shift is a stored recurring claim, not a batch of assignments,
 and it has two readers: creating a claim seats the member on matching
@@ -237,7 +275,7 @@ does nothing until an apparatus names a `required_evoc_level_id`.
 
 ```
 POST   /shifts/{id}/attendance          # Add attendance (manage or officer)
-GET    /shifts/{id}/attendance          # List attendance (scheduling.view)
+GET    /shifts/{id}/attendance          # List attendance (scheduling.view, and able to open the shift)
 PATCH  /attendance/{id}                 # Edit attendance (scheduling.manage); duration_minutes 0–2880; locks shift, then row
 DELETE /attendance/{id}                 # Remove attendance (scheduling.manage)
 POST   /shifts/{id}/check-in            # Member check-in
@@ -270,8 +308,8 @@ PATCH  /shifts/{id}/closeout/attendance # Step 1 — who was on, and when
 PATCH  /shifts/{id}/closeout/calls      # Step 2 — how many calls
 POST   /shifts/{id}/finalize            # Step 3 — confirm and close
 POST   /shifts/{id}/calls               # Log a call (detailed mode)
-GET    /shifts/{id}/calls               # List a shift's calls (scheduling.view)
-GET    /calls/{id}                      # One call (scheduling.view)
+GET    /shifts/{id}/calls               # List a shift's calls (scheduling.view, and able to open the shift)
+GET    /calls/{id}                      # One call (scheduling.view, and able to open its shift)
 PATCH  /calls/{id}                      # Edit a call (scheduling.manage)
 DELETE /calls/{id}                      # Delete a call (scheduling.manage)
 ```

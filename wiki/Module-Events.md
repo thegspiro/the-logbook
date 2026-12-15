@@ -160,7 +160,9 @@ default.
 `RecurrencePattern`: `daily`, `weekly`, `biweekly`, `monthly`,
 `monthly_weekday` ("2nd Tuesday of every month", the 5th, or the last weekday
 of the month; a month without the chosen ordinal is skipped, however many in a
-row, _2026-11-27_), `annually`, `annually_weekday` ("first Monday in October every year")
+row, _2026-11-27_), `annually`, `annually_weekday` ("first Monday in October every year";
+a year without the chosen ordinal is skipped the same way, _2026-12-15, EV2-70_:
+it used to end the series at the first such year)
 and `custom` (chosen weekdays, `recurrence_custom_days`). The pattern selector
 in `EventForm` auto-populates the weekday from the event date; schedule
 controls are labeled **Series end date**, **Date to skip**, **Start time** and
@@ -171,6 +173,17 @@ controls are labeled **Series end date**, **Date to skip**, **Start time** and
   they do not count against the 365-occurrence cap _(2026-11-27)_.
 - **End after start.** `POST /events/recurring` refuses an `end_datetime` not
   after `start_datetime`, as a single event does _(2026-11-27)_.
+- **Ordinals and skip dates are validated** _(2026-12-15, EV2-71)_.
+  `recurrence_week_ordinal` must be 1–5 or -1 (last), and each
+  `recurrence_exceptions` entry a real date written `YYYY-MM-DD`; anything else
+  is a 422 (`schemas/recurrence_fields.py`, shared by `RecurringEventCreate`
+  and `RecurringTrainingSessionCreate`). Before, an ordinal of 0 or 6 made a
+  single event and a mis-formatted skip date skipped nothing. The forms only
+  ever sent valid values.
+- **The start date is always the first occurrence**, even when the pattern
+  does not fall on it; the pattern applies from the second. "Monthly, 2nd
+  Tuesday" started on a Wednesday creates that Wednesday first. Owner decision
+  pending (EV2-74 in `docs/KNOWN_LIMITATIONS.md`).
 - **Rolling series** (`rolling_recurrence`) keep a 12-month horizon: a daily
   scheduled task (`rolling_recurrence_extend`) generates further occurrences
   as the horizon approaches. Each new occurrence copies the **latest**
@@ -529,13 +542,30 @@ nobody new.
 - RSVPs to an event at capacity are waitlisted (`waitlisted` status).
 - The detail page shows the member's standing — **"You're #2 of 5 on the
   waitlist"** — ordered by the same column the server promotes on.
-- When seats open, waitlisted members are promoted in RSVP order; releasing
+- When seats open, waitlisted members are promoted in queue order; releasing
   several seats promotes several members. Removing an attendee does the same
   _(2026-11-27)_: removing a party of four used to promote one member.
   Managers can promote manually (`POST /events/{id}/promote-waitlist`).
 - A quick **Going** from a list card sends no `guest_count`, so the stored
   count is kept _(2026-11-27)_; it used to send 0 and release the member's
   guests' seats.
+- **Queue order is when the member joined the waitlist** _(2026-12-15,
+  EV2-76)_. The queue is ordered on `responded_at`, which used to be written
+  once, at the first answer of any kind, so a member who declined on the 1st
+  and asked for a seat on the 10th was promoted ahead of one waiting since the
+  5th. `create_or_update_rsvp` now resets `responded_at` when a row becomes
+  waitlisted from another status; a waitlisted member who edits keeps their
+  place. A going member who asks for more guests than fit is waitlisted as
+  before and now joins the back.
+- **A going member keeps their seats on an over-capacity event**
+  _(2026-12-15, EV2-77)_. `would_fit` also holds when a going member asks for
+  no more seats than they already hold, so a note or fewer guests no longer
+  moves them to the waitlist after an organizer lowered `max_attendees` or
+  added attendees by hand. Asking for more is still checked. The member's own
+  row is re-read under a lock before its seats are trusted.
+- **Raising or removing `max_attendees` does not promote anyone** (EV2-78,
+  open). With no cap, `promote_from_waitlist` returns at once, so waitlisted
+  members stay waitlisted until they answer Going again.
 
 ### Who's going
 
@@ -684,6 +714,13 @@ menu — stay with `events.manage`. See
 | `strict`               | From the actual/scheduled start through the end — a hard gate with no grace period             |
 | `window`               | `check_in_minutes_before` / `check_in_minutes_after` around the event, default 15 on each side |
 
+`check_in_minutes_after` may be 0, closing check-in as the event ends
+_(2026-12-15, EV2-72)_: `CheckInSection` read and wrote it through `|| 15`, so
+a stored 0 showed as 15 and a typed 0 saved 15. It now shows the stored value
+(`?? 15` only when unset) and a cleared box saves 0, as **Minutes before
+start** already did. The section is shared by event create and edit and the
+training wizard.
+
 For Flexible and Window events a member may check in up to **one hour before
 the official window**; the check-in succeeds with an informational notice
 ("You're a bit early. The official check-in window for this event opens at
@@ -748,7 +785,12 @@ scheduled start it was.
 - **End Event** (`POST /events/{id}/end-event`) ends an in-progress event:
   it records the actual end time as now, bulk-checks-out everyone checked in,
   and finalizes attendance durations. The confirmation's cancel button reads
-  **Keep It Running**.
+  **Keep It Running**. _(2026-12-15, EV2-73)_ It answers 400 "Cannot end an
+  event that has not started yet" when now is at or before the recorded actual
+  start, or the scheduled start when none is recorded. Before, a call ahead of
+  the start (a script, or a page left open across a re-schedule) stored an end
+  before the start, credited every early check-in 0 minutes and locked
+  attendance.
 - **Record Times** (`POST /events/{id}/record-times`) records actual start and
   end times; recording the actual end triggers duration finalization. The
   dialog pre-fills the scheduled end even on an event still running, so an
@@ -1979,10 +2021,10 @@ Settings are stored in `organization.settings.events`; nested JSON writes use
 
 ## Known Limitations
 
-- **Waitlist promotion** notifies the promoted member in-app only (no email)
-  and writes no `rsvp_history` row.
-- **Analytics' "Avg Attendance Rate"** pools upcoming events with past ones in
-  the selected range.
+- **Analytics' "Top Events by Attendance"** lists upcoming events at 0%.
+  (**Avg Attendance Rate** has averaged ended events only since 2026-10-11,
+  W21-6, and the Reports page's Event Attendance report has used the same rule,
+  from `services/event_attendance_rate.py`, since 2026-12-15.)
 - **Template Delete** deactivates rather than deletes.
 - **Guest applications opened by staff** land in no pipeline when the
   department has no default pipeline.

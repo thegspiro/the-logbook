@@ -432,6 +432,11 @@ member in without showing their card.
 | **Administrative Hours**      | The member's administrative hours                                                                                | The member, and officers who can manage administrative hours |
 | **Assigned Inventory**        | Equipment currently signed out to the member                                                                     | The member, and officers who can manage gear and equipment   |
 
+_(2026-12-15)_ **Administrative Hours** marks a requirement met when the
+server grades it met. A met target that is not a whole quarter hour shows as
+the target with a full bar (for example "1.83 / 1.83 hrs"), where it used to
+read "1.58 / 1.83" beside **Complete**.
+
 The **Training & Certifications** and **Shift & Call History** sections follow
 your department's module switches _(2026-11-27)_: with Training or Scheduling
 turned off, that section is left off every profile. Before, a department with
@@ -3026,6 +3031,8 @@ actually in the department:
   the **Service History** card on their profile.
 - Leave of absence, suspension and inactive status still count as membership,
   so that time keeps counting.
+- A stint's end date is the member's last day of service, and it counts as a
+  day served: a stint from 1 January 2000 to 31 December 2019 is 20 years.
 
 ### Former Members Who Rejoin
 

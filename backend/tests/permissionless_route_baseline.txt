@@ -72,6 +72,9 @@ app/api/v1/endpoints/apparatus.py::list_driver_exception_approvers
 # Approving a series (2026-12-12) is approve for each pending request of one
 # submission: the series is read org- and workflow-scoped (another
 # department's is a 404) and its decider is checked as for one request.
+# Withdrawing a series (2026-12-15) is withdraw for each pending request of
+# one submission: read org- and workflow-scoped, the member's alone (403 for a
+# decider, 404 for anyone else), as withdraw is.
 app/api/v1/endpoints/attendance_waiver_requests.py::add_attendance_waiver_attachments
 app/api/v1/endpoints/attendance_waiver_requests.py::approve_attendance_waiver_request
 app/api/v1/endpoints/attendance_waiver_requests.py::approve_attendance_waiver_series
@@ -93,6 +96,7 @@ app/api/v1/endpoints/attendance_waiver_requests.py::submit_attendance_waiver_req
 app/api/v1/endpoints/attendance_waiver_requests.py::submit_attendance_waiver_series
 app/api/v1/endpoints/attendance_waiver_requests.py::submit_attendance_waiver_series_with_attachments
 app/api/v1/endpoints/attendance_waiver_requests.py::withdraw_attendance_waiver_request
+app/api/v1/endpoints/attendance_waiver_requests.py::withdraw_attendance_waiver_series
 
 app/api/v1/endpoints/auth.py::change_password
 app/api/v1/endpoints/auth.py::check_authentication
@@ -144,6 +148,10 @@ app/api/v1/endpoints/elections.py::cast_proxy_vote
 app/api/v1/endpoints/elections.py::cast_vote
 app/api/v1/endpoints/elections.py::check_eligibility
 app/api/v1/endpoints/elections.py::get_member_ballot
+# A member's own typical voting eligibility (2026-12-15): takes no member id
+# and answers only for the caller, reloaded inside their own organization.
+# The secretary's override reason is not in the response.
+app/api/v1/endpoints/elections.py::get_my_election_eligibility
 app/api/v1/endpoints/elections.py::list_my_proxy_authorizations
 app/api/v1/endpoints/elections.py::submit_member_ballot
 
@@ -378,6 +386,7 @@ app/api/v1/endpoints/medical_screening.py::list_my_records
 # member's alone, as for training. Attention answers only about the caller.
 # Submitting a series acts only on current_user, as for training (2026-12-10).
 # Approving a series needs may_decide on it, as for training (2026-12-12).
+# Withdrawing a series is the member's alone, as for training (2026-12-15).
 app/api/v1/endpoints/meeting_waiver_requests.py::approve_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::approve_meeting_waiver_series
 app/api/v1/endpoints/meeting_waiver_requests.py::confirm_meeting_waiver_request
@@ -394,6 +403,7 @@ app/api/v1/endpoints/meeting_waiver_requests.py::respond_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::submit_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::submit_meeting_waiver_series
 app/api/v1/endpoints/meeting_waiver_requests.py::withdraw_meeting_waiver_request
+app/api/v1/endpoints/meeting_waiver_requests.py::withdraw_meeting_waiver_series
 
 app/api/v1/endpoints/member_badges.py::get_member_badge
 

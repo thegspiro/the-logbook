@@ -9,7 +9,7 @@ validation for the compliance officer dashboard.
 import calendar
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, Optional, Sequence, TypedDict
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -874,6 +874,23 @@ class ContributedHoursService:
         }
 
 
+class _CountingItsLastMonth:
+    """A requirement read with its last month counted, for a closed period.
+
+    The grader and the record loaders resolve "include the current month"
+    from ``include_current_month`` on the requirement; everything else is the
+    requirement's own. A read-only view, so the ORM row is never dirtied.
+    """
+
+    include_current_month = True
+
+    def __init__(self, requirement: Any) -> None:
+        self._requirement = requirement
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._requirement, name)
+
+
 class AnnualComplianceReportService:
     """Generates comprehensive annual compliance reports."""
 
@@ -889,8 +906,16 @@ class AnnualComplianceReportService:
         pathways/tasks, instructor qualifications, multi-agency exercises,
         and effectiveness evaluations.
         """
+        # Capped at the year's last day: a past year is graded on its own
+        # windows. Graded as of today, a requirement that follows the
+        # calendar was measured against this year's window, beside hours
+        # summed for the year asked for. The current year is still as of today.
         return await self._generate_period_report(
-            organization_id, date(year, 1, 1), date(year, 12, 31), year
+            organization_id,
+            date(year, 1, 1),
+            date(year, 12, 31),
+            year,
+            as_of_cap=date(year, 12, 31),
         )
 
     async def generate_monthly_report(
@@ -928,15 +953,20 @@ class AnnualComplianceReportService:
     ) -> Dict[str, Any]:
         """The report body for one period.
 
-        ``as_of_cap`` (monthly reports) evaluates standing as of that day, or
-        today if sooner, and ignores records completed after it. Without it
-        (annual reports) standing is as of today, as it always was.
+        ``as_of_cap`` (the period's last day) evaluates standing as of that
+        day, or today if sooner, and ignores records completed after it.
         """
         # The department's date, as the compliance matrix uses, so the annual
         # report and the screen agree about the same member on the same day.
-        today = await resolve_org_today(self.db, organization_id)
+        department_today = await resolve_org_today(self.db, organization_id)
+        today = department_today
         if as_of_cap is not None:
             today = min(today, as_of_cap)
+        # A period that has ended is complete. Excluding the current month
+        # leaves out the month still in progress, and the last month of a
+        # closed period is not: without this, a 2025 report graded as of
+        # Nov 30 and a member who met the target in December read short.
+        period_closed = as_of_cap is not None and as_of_cap < department_today
         # The same resolution of profiles and thresholds the dashboard
         # percentage and the compliance matrix use (CMP4-3): a department
         # using compliance profiles used to read one figure here and another
@@ -944,7 +974,7 @@ class AnnualComplianceReportService:
         grading = ComplianceGrading.from_config(
             await _load_compliance_config(self.db, organization_id)
         )
-        org_include_current = grading.include_current_month
+        org_include_current = grading.include_current_month or period_closed
 
         # Get active members (exclude compliance-exempt). `positions` is
         # eager-loaded because profile matching and the applicability filter
@@ -971,7 +1001,9 @@ class AnnualComplianceReportService:
                 TrainingRequirement.active.is_(True),
             )
         )
-        requirements = reqs_result.scalars().all()
+        requirements: Sequence[Any] = reqs_result.scalars().all()
+        if period_closed:
+            requirements = [_CountingItsLastMonth(req) for req in requirements]
 
         # Get completed training records for the year
         if member_ids:
@@ -1234,7 +1266,11 @@ class AnnualComplianceReportService:
         recert_summary = await self._get_recertification_summary(organization_id)
 
         # Instructor summary
-        instructor_summary = await self._get_instructor_summary(organization_id, today)
+        # Today's qualifications, measured from today: the table holds no
+        # history to rebuild a past year's snapshot from.
+        instructor_summary = await self._get_instructor_summary(
+            organization_id, department_today
+        )
 
         # Multi-agency summary
         multi_agency_summary = await self._get_multi_agency_summary(

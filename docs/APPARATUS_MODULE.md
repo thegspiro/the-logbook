@@ -494,12 +494,12 @@ bare `date.today()` here.
 
 ## Known Gaps
 
-| Gap                                         | Detail                                                                                                                            |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them            |
-| Odometer and hours can move backwards       | A fuel log, status change or edit overwrites `current_mileage` / `current_hours` with a lower reading (**AP2-13**)                |
-| Report configs are stored, not read         | `/report-configs` saves a schedule and recipients, and no task or sender reads them, so no report is ever sent (**AP2-49**, open) |
-| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                                     |
+| Gap                                         | Detail                                                                                                                                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them                                                                                        |
+| Odometer and hours can move backwards       | A status change or edit sets `current_mileage` / `current_hours` as entered, lower or not, on purpose: it is how a wrong reading is corrected. A fuel log only advances them (2026-12-14, #5264) (**AP2-13**) |
+| Report configs are stored, not read         | `/report-configs` saves a schedule and recipients, and no task or sender reads them, so no report is ever sent (**AP2-49**, open)                                                                             |
+| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                                                                                                                 |
 
 ---
 

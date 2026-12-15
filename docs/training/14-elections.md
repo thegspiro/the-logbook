@@ -237,16 +237,20 @@ the dates it fills clear their own error messages.
 This one menu sets both the **voting method** (how people vote) and the
 **winning rule** (what it takes to win).
 
-| Option                                     | How people vote                  | What it takes to win                                                  |
-| ------------------------------------------ | -------------------------------- | --------------------------------------------------------------------- |
-| **Most Votes Wins (Plurality)**            | One choice each                  | The most votes, even without a majority                               |
-| **Majority Required (>50%)**               | One choice each                  | More than half of the votes                                           |
-| **Supermajority Required (2/3)**           | One choice each                  | The **Supermajority Percentage** (67 unless you change it, 51 to 100) |
-| **Ranked Choice Voting**                   | Rank candidates in order         | A majority, with the lowest dropped round by round                    |
-| **Approval Voting (Yes/No per candidate)** | Approve any number of candidates | The most approvals                                                    |
-| **Custom Threshold**                       | One choice each                  | A **Numerical Threshold** of votes or a **Percentage Threshold**      |
+| Option                                      | How people vote                  | What it takes to win                                                  |
+| ------------------------------------------- | -------------------------------- | --------------------------------------------------------------------- |
+| **Most Votes Wins (Plurality)**             | One choice each                  | The most votes, even without a majority                               |
+| **Majority Required (>50%)**                | One choice each                  | More than half of the votes                                           |
+| **Two-Thirds Required (exactly 2/3)**       | One choice each                  | At least two-thirds of the votes cast: 2 of 3 carries, 65 of 99 not   |
+| **Supermajority Required (set percentage)** | One choice each                  | The **Supermajority Percentage** (67 unless you change it, 51 to 100) |
+| **Ranked Choice Voting**                    | Rank candidates in order         | A majority, with the lowest dropped round by round                    |
+| **Approval Voting (Yes/No per candidate)**  | Approve any number of candidates | The most approvals                                                    |
+| **Custom Threshold**                        | One choice each                  | A **Numerical Threshold** of votes or a **Percentage Threshold**      |
 
 > **Tip.** For a bylaw amendment that needs two-thirds, choose
+> **Two-Thirds Required (exactly 2/3)** _(2026-12-14)_. No whole percentage is
+> two-thirds: a 67% bar fails a 2-to-1 vote, and a 66% bar passes 65 of 99.
+> Until 2026-12-14 the menu offered only a percentage, labelled
 > **Supermajority Required (2/3)**.
 
 _(2026-11-24)_ An Approve/Deny item (a motion or a membership vote) is never
@@ -255,6 +259,17 @@ Voting**: it carries on its own winning rule, so a 67% motion needs 67%, and a
 5–5 split does not carry. Until then such an item was put through the
 round-by-round count, which ignored its winning rule and settled a tie
 arbitrarily.
+
+**A percentage bar is judged on the votes** _(2026-12-14)_. A
+**Supermajority Percentage** or a **Percentage Threshold** is met when the
+candidate's votes reach that share of the votes cast, counted exactly. Each
+share is shown to two decimals and is cut, not rounded, so the figure on
+screen never rounds up onto a bar the votes fall short of: 136 of 203 votes is
+66.995%, shows as **66.99%**, and does not clear a 67% bar. Before, the share
+was rounded to 67.00 and cleared it. A share exactly on the bar still wins.
+The emailed results report prints the same two-decimal figure (for example
+"7 votes (70%)" or "136 votes (66.99%)"); it used to print one decimal, which
+turned 66.99 back into 67.0.
 
 On approval and ranked-choice ballots, all of a voter's choices for a race are
 saved together, or none are.
@@ -890,7 +905,8 @@ When the election is ready:
 > link opens the draft's ballot. You can vote through it, see the **TEST
 > BALLOT** banner and get a receipt saying the vote is not counted. Test votes
 > are left out of results, figures and rosters, and never use up your real
-> vote.
+> vote. _(2026-12-15)_ The test email appears in **Communications → Email
+> History** with you as sender, and is not counted on the Recipients tab.
 
 ### Ballot Distribution
 
@@ -1565,11 +1581,16 @@ elects nobody; before, it named a winner.
 > 5–5, with both candidates marked tied and the tie line naming the tie rule
 > (for example "Tie — runoff round"), instead of one 10–0 winner.
 
-> **Check it yourself (open, owner decision pending): a tie for last place
-> in an earlier round.** When two candidates tie for fewest votes in an
-> earlier round of a ranked race, the count drops one of them in an order
-> that has nothing to do with the votes. If your race could come down to
-> that, check the round counts by hand and settle it under your bylaws.
+**A tie for last place is broken by the earlier rounds** _(2026-12-15)_.
+When two or more candidates tie for fewest votes in a round of a ranked race,
+the count looks back: of the tied candidates, the one with fewer votes in the
+most recent earlier round that separated them is dropped. Only a tie that no
+earlier round separates is settled by a fixed draw, which comes out the same
+every time the race is counted. And whenever every candidate still standing
+is level — three at 4–4–4 in the first round, say, not only the last two —
+the race is a tie and the tie rule decides it. Before, a tie for last place
+was settled by the order of internal record numbers, so which candidate was
+dropped, and sometimes who won, had nothing to do with the votes.
 
 _(2026-12-05)_ When the election's quorum was not met, no winner is declared
 whatever the tie rule, and the results say so for a tied race: _"Tie for

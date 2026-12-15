@@ -2,6 +2,24 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Signup Sheets — The Seat Email Limit Can Be Passed by Simultaneous Promotions (Owner Decision, 2026-12-15)
+
+A member moved off a signup sheet's waiting list is emailed about a given
+sheet at most once in 24 hours, and at most three times across all sheets in
+that window (#5188, `_waitlist_seat_email_allowed` in
+`backend/app/services/scheduling_service.py`). The limit counts the in-app
+notices already written, and each sheet's promotion runs under that sheet's
+own lock, not the member's. Two sheets that promote the same member at the
+same moment can therefore both read the same count and both send, so the
+member gets one email over the limit. Each further promotion landing at that
+exact moment could add one more; two at once is the case that was raised.
+The seat and the in-app notice are never affected, only the number of emails.
+
+**Accepted by the owner on 2026-12-15.** The limit exists to stop a seat
+given up and retaken round after round from emailing the same address each
+time, and an occasional extra email does not defeat that. Closing the race
+would mean locking on the member across sheets during every promotion.
+
 ## Medical Screening — Duty Clearance, Standards and What Members See (Owner Decisions, 2026-12-14)
 
 The first of three changes connecting medical screening to scheduling. The
@@ -34,14 +52,13 @@ What it leaves open:
 - **Under "Determination only" a member cannot book or mark their own
   physicals**, because they are not shown the requirements those actions
   address. The medical officer does it for them.
-- **Nothing reads the clearance outside medical screening yet.** The
-  scheduling seat check, the officer override and the leader badges follow
-  in the next change; the email to the medical officer when a scheduled
-  member's clearance lapses before their shift follows after that.
+- **The email to the medical officer when a scheduled member's clearance
+  lapses before their shift has not shipped.** The scheduling seat check, the
+  officer override and the badges shipped in #5246 (see the next entry).
 
 ## Scheduling — Seats That Need Medical Clearance (Owner Decisions, 2026-12-14)
 
-The second of the three changes. Scheduling settings → Eligibility →
+The second of the three changes. Scheduling settings → General →
 Medical clearance marks the seat types a member must be cleared for duty to
 take, and sets enforcement to off (the default), warn or block. The owner
 chose:
@@ -205,6 +222,10 @@ send records, which is the owner's to decide:
   send to record the recipient's member id beside the fingerprint — a new
   column on `message_history`, filled by every sender that knows who it is
   mailing. **Owner decision pending.**
+- ✅ **Fixed 2026-12-15 (#5259).** The two items below no longer hold: a test
+  ballot is recorded with the requesting officer as sender and left out of the
+  Recipients tab, and the finance approval request writes a history row like
+  every other send. As recorded:
 - **Election test ballots count as real sends.** A test ballot email is
   logged under the live template type with a `[TEST]` subject and no sender,
   which is also how a department announcement titled `[TEST] …` is logged.
@@ -11297,6 +11318,12 @@ Findings, code references and failure scenarios are in
 
 ### AP2-13 — The odometer and engine hours can move backwards
 
+**Partly settled 2026-12-15 (#5264).** A fuel log now only ever raises the
+vehicle's reading: a lower one is kept on the log and leaves the odometer
+alone. A status change and an apparatus edit still set the reading as
+entered, on purpose, so a replaced or mis-entered odometer can be corrected
+there. What follows is the entry as recorded.
+
 A fuel log, a status change and an apparatus edit each overwrite the vehicle's
 `current_mileage` / `current_hours` with whatever was entered, and stamp the
 `*_updated_at` time with now even when the fill was backdated. Entering last
@@ -12207,6 +12234,10 @@ accepts it.
 Details in `docs/app-review/reports-analytics.md` → Pass 6.
 
 ### RPT2-30 — The Event Attendance report and the events dashboard disagree
+
+**✅ Fixed 2026-12-15 (#5269).** The report now follows W21-6 as the dashboard
+does: checked-in ÷ Going over ended events that were not cancelled or drafts,
+with a **Going** column and `-` for an event with no rate. As recorded:
 
 The report counts cancelled, draft and future events, divides check-ins by
 every RSVP (Not going, Maybe and Waitlisted included), and averages in a 0 for
@@ -13453,6 +13484,147 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
+## Events — How Events Are Calculated: App Review B17 Pass 10 (2026-12-15, in progress)
+
+A line-by-line read of the events module, backend and frontend, with the
+arithmetic first: series dates, attendance time, seats and the waitlist,
+deadlines and reminders. The pass runs over two days; this section grows as it
+goes. Details, scope read so far and what is still unread are in
+`docs/app-review/events.md` → Pass 10.
+
+### EV2-74 (MED) — A series' first event is the start date, even when the pattern does not fall on it
+
+**Open: the owner's decision.** `_generate_recurrence_dates`
+(`services/event_service.py`) always makes the start date the first occurrence
+and applies the pattern only from the second. The form asks for the start date
+and the pattern separately and does not compare them, so:
+
+- "Monthly, 2nd Tuesday" with a start of Wednesday 16 December 2026 creates
+  Wednesday 16 December, then Tuesday 12 January, 9 February and so on.
+- "Custom days: Monday and Wednesday" starting on a Tuesday creates that
+  Tuesday first.
+- "Annually, 4th Monday of July" with a start in January 2027 creates the
+  January date and then July **2028**. The step is always "next year", so
+  July 2027 is never created.
+
+Nothing is refused and nothing warns; the extra event looks like any other
+occurrence, and reminders go out for it.
+
+**The decision:** which of two rules a series follows. (a) The first
+occurrence is the first date on or after the start that fits the pattern, so
+the start date is "no earlier than". (b) A start date that does not fit the
+pattern is refused, and the form says which day would. Daily, weekly,
+every-two-weeks and same-date patterns are unaffected either way.
+
+### EV2-80 (LOW) — A waitlisted party with guests is promoted after the event stops allowing guests
+
+**Open: the owner's decision.** `promote_from_waitlist`
+(`services/event_service.py`) checks that the head of the queue fits and does
+not read `allow_guests`. An organizer who turns guests off while a member and
+two guests are waiting has that party of three promoted at the next free
+seats, on an event where a new RSVP with guests is refused. The same function
+runs for the Promote button, which also works on a draft event and then sends
+the member a notice and an email about an event they cannot open. (A capacity
+change does not promote on a draft; see EV2-78.)
+
+**The decisions:** for a party with guests on an event that no longer allows
+them, (a) hold it on the waitlist until the member changes their response, or
+(b) admit the member alone and drop the guests. And whether Promote should be
+refused on a draft.
+
+### EV2-81 (LOW) — Two first RSVPs to different capped events can deadlock
+
+**Open: needs a test against a real database.** On an event with a capacity,
+the seat count is a locking read over that event's going RSVPs. When the event
+has none yet, InnoDB locks the index gap instead, and the event row lock does
+not serialize requests for different events. Two members answering two
+different, still-empty capped events at the same moment can each hold the gap
+and block the other's insert; MySQL then rolls one back and that member sees a
+server error. Found in review of #5272, where the same hazard on the
+member's-own-RSVP read was removed. Not reproduced: it needs two database
+sessions, which the review environment does not have.
+
+### EV2-82 (LOW) — An RSVP deadline that lands in the skipped hour of a clock change falls after the start
+
+**Open: to be fixed in this pass.** `rsvp_deadline_at`
+(`services/event_service.py`) places a deadline by wall-clock time. When that
+time does not exist, the hour the clocks skip in spring, it is read as the
+hour after. For a deadline less than an hour before an event that starts just
+after the skipped hour, the stored deadline is then later than the start, and
+RSVPs stay open into the event. It applies to every occurrence of a series
+and, since #5284, to a postponed event. Found in review of #5284.
+
+### EV2-78 (MED) — Raising or removing an event's capacity left the waitlist where it was
+
+**Fixed 2026-12-15, #5282.** `update_event` and `update_future_events` wrote a
+new `max_attendees` and did nothing else, so a cap raised from 10 to 20 left
+members waiting beside ten empty seats, and a removed cap left them waitlisted
+for good (`promote_from_waitlist` returned at once for an event with no cap).
+A save that raises or removes the cap now promotes until the queue stops
+moving, for one event and for each occurrence of a series edit, and Promote
+works on an event with no cap. Nobody is admitted on a draft or on an event
+that has ended.
+
+### EV2-79 (MED) — A postponed event kept its RSVP deadline on the old date
+
+**Fixed 2026-12-15, #5284.** Postponing wrote the new start and end and left
+`rsvp_deadline` alone, so a drill moved three weeks out had RSVPs closed for
+the whole three weeks. The deadline now keeps its lead before the start, as
+each occurrence of a series does.
+
+### EV2-75 (LOW) — A training session accepted negative check-in minutes
+
+**Fixed 2026-12-15, #5271.** `TrainingSessionCreate` bounded
+`check_in_minutes_before` and `check_in_minutes_after` by the column's range.
+A negative "minutes before" opened check-in after the session had started; a
+negative "minutes after" closed it before the end. Both now require 0 or more,
+as the event schemas do.
+
+### EV2-76 (MED) — A member who had declined jumped the waitlist
+
+**Fixed 2026-12-15, #5272.** The waitlist is ordered on `responded_at`, which
+was written once, at the member's first answer of any kind. A member who
+declined on the 1st and asked for a seat on the 10th was queued as of the 1st
+and promoted ahead of a member waiting since the 5th. A response now joins the
+queue at the moment it becomes waitlisted; a member already waiting who edits
+their response keeps their place. A going member who asks for more guests than
+fit gives up their seat as before and now joins the back of the queue.
+
+### EV2-77 (MED) — A going member lost their seat by editing their response on an over-capacity event
+
+**Fixed 2026-12-15, #5272.** An event is over its cap when an organizer lowers
+`max_attendees` below the seats taken, or adds attendees by hand. Every edit
+by a going member then re-ran the capacity check as if they were new and moved
+them to the waitlist: for a note, or for bringing fewer guests. A going member
+who asks for no more seats than they hold now keeps them.
+
+### EV2-70 (LOW/MED) — An annual by-weekday series ended at the first year without its ordinal
+
+**Fixed 2026-12-15, #5254.** "Fifth Friday of January, every year" from 2027
+to 2035 created one event and reported success, because January 2028 has no
+fifth Friday and the step stopped there. Years without the ordinal are now
+skipped, as months already were for the monthly form.
+
+### EV2-71 (LOW) — Ordinals and skipped dates no calendar has were accepted and ignored
+
+**Fixed 2026-12-15, #5254.** `recurrence_week_ordinal` took any integer and
+`recurrence_exceptions` any strings. An ordinal of 0 or 6 never matches a day,
+so the request created a single event; a skipped date not written `YYYY-MM-DD`
+never matched, so nothing was skipped. Both are refused (422) for event and
+training series. The forms only ever sent valid values.
+
+### EV2-72 (LOW) — A custom check-in window could not close as the event ends
+
+**Fixed 2026-12-15, #5256.** The event form read and wrote "Minutes after end"
+through `|| 15`: a stored 0 showed as 15 and a typed 0 saved as 15.
+
+### EV2-73 (LOW) — End Event worked on an event that had not started
+
+**Fixed 2026-12-15, #5261.** `POST /events/{id}/end-event` did not check the start.
+Before it, the call stored an end ahead of the start, credited every early
+check-in zero minutes and locked attendance. It is refused now; the page
+already offered the button only while the event runs.
+
 ## Events — Decisions From App Review B17 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/events.md` → Pass 9.
@@ -14204,6 +14376,145 @@ and tests pin it.
 
 **The decision:** keep the spec's dates, or start both from the day after, so
 that every source dates the first day out.
+
+## Scheduling — Found by the Line-by-Line Review, Pass 10 (2026-12-15)
+
+The owner asked for a complete line-by-line review of the shifts module. It
+is read in tranches and this entry grows with each. What was read, and what
+has not been yet, is in `docs/app-review/scheduling.md` → Pass 10; a file not
+listed there has not been reviewed in this pass.
+
+Fixed in #5257 and not repeated here: a shift's crew, attendance and calls
+were readable by a member the shift's own detail refused (SCH2-71), and an
+assigner could staff a shift the schedule would not show them (SCH2-72).
+
+### SCH2-73 (LOW/MED) — A training seat is never held to medical clearance
+
+Scheduling settings mark the seat types a member must be cleared for duty to
+take. A training seat cannot be marked, and the gate skips every training
+seat. Under block, a member who is not cleared is refused the driver seat
+and can still be seated in the driver training seat beside it: by signing
+up, by an officer assigning them, or by "move to training seat". The
+cleared / not-cleared badges cover marked seats only, so the trainee shows
+none.
+
+**The decision:** whether a trainee needs the clearance the seat they train
+for needs. The options are to leave it (today's behaviour: the trainee is
+supervised and is not counted as crew), to gate a training seat whenever its
+own seat is marked, or to let a department mark training seats separately.
+
+### SCH2-74 (LOW) — The signup picker offers a seat the clearance gate will refuse
+
+The calendar, Open Shifts and the seat picker work out which seats a member
+can take from rank, qualifications, training and what is still open. None of
+them reads medical clearance; only the signup itself does. Under block, a
+member who is not cleared sees a marked seat as open, taps it and is told
+they do not meet a requirement the department set for it.
+
+**The decision:** whether to take the seat out of the member's own offer, as
+the trainer-only seats already are. Doing so shows a member their own
+clearance on the calendar. Under the "Determination only" setting they are
+shown that much already; the question is whether the calendar is where the
+department wants them to learn it.
+
+### SCH2-75 (NIT) — Three texts describe rules the code no longer has
+
+Open, to be corrected with the next tranche. The move-to-training-seat
+route's description says the outreach manager's grant allows it on a signup
+sheet; a signup sheet has no training seats and the move is always refused
+there. Two comments in the seat picker say a seat is a trainer's "while a
+trainee rides"; since 2026-12-11 it is a trainer's from the moment the shift
+has the training seat.
+
+### SCH2-76 (NIT) — Finalize audits an override that may have waived nothing
+
+Open. Closing out a shift with "override incomplete checks" or "override
+missing reports" set writes the override to the audit log whether or not a
+check or a report was missing. The log can show an override on a shift that
+needed none. The seat and clearance overrides are audited only when they
+waived something; finalize is not yet.
+
+### SCH2-77 (LOW) — A swap request for a specific shift is filed before anyone checks the member could work it
+
+Open. Found by the automated review of #5257. A member asking to swap into
+a specific shift picks it from the schedule, and the request is saved
+without checking that the member could take a seat on that shift. The
+check runs when an officer reviews the request, which then cannot be
+approved. A scheduling manager's picker has always listed every shift;
+since #5257 a `scheduling.assign` holder's does too. One-way offers and
+two-way exchanges with a named colleague are already checked when they are
+filed.
+
+**What a fix looks like:** check the requester against the requested shift
+when the request is filed, as the exchange path does, so the officer's
+queue never holds a request it cannot carry out.
+
+### SCH2-78 (LOW/MED) — A walk-on who could not sign up for a shift cannot open it from My Shifts
+
+Open. With roster-only check-in off (the default), a member can check in to
+a shift they hold no seat on. My Shifts then lists it under Past with a
+Details button. If the member could not have signed up for that shift, the
+panel now fails to load: #5257 holds the crew list to the rule that opens
+the shift, and the panel reads the crew before it shows anything. Before
+#5257 the panel showed that member the whole crew, which was the fault
+being closed.
+
+Opening the shift on the strength of an attendance record was tried in
+#5257 and taken out again on security review: a check-in is the member's
+own act, and finalizing a shift approves no attendance row one by one, so
+the record would have been a way to read a crew by checking in.
+
+**What a fix looks like:** the panel shows the member their own attendance
+on the shift and says the crew is not shown, instead of failing. That is a
+frontend change, planned for a later tranche of this review.
+
+### SCH2-79 (LOW/MED) — An assigner without `scheduling.manage` can read the attendance and calls of any shift
+
+Found by the automated security review of #5257. Since #5257 a holder of
+`scheduling.assign` can open every shift, because they may staff every
+shift, and the outreach manager's sheet grant opens every signup sheet. The
+attendance and call records on those shifts open with the shift. Staffing a
+shift needs its crew; it does not need who checked in when, or what calls
+the shift ran. Every seeded position that holds `scheduling.assign` also
+holds `scheduling.manage`, so this reaches only a custom position with
+`assign` alone, and the outreach manager on signup sheets, which have
+attendance and no calls.
+
+**The decision:** whether attendance and calls stay open to whoever may
+staff the shift (today's behaviour), or are held to the crew, the shift
+officer and `scheduling.manage`.
+
+### SCH2-81 (MEDIUM) — Naming a shift officer seats them without the checks every other seat gets
+
+Open. Editing a shift to name its shift officer puts that member in the
+officer seat on the roster. The edit checks that the member is active and,
+under block, medically cleared. It does not check what an assignment from
+the roster checks: that the member is not on an overlapping shift, not on
+leave or approved time off, and holds what the officer seat requires. The
+member who held the officer seat is moved to a firefighter seat, also
+without those checks and whether or not the shift has a free firefighter
+seat. The roster records the new officer as having assigned themselves, not
+the officer who made the edit.
+
+**What a fix looks like:** the officer change runs the same validation as
+an assignment and refuses with the same message, and the row records who
+made the edit. Planned for a later tranche, once the validation it calls has
+been read in this pass.
+
+Fixed in #5275 and not repeated here: the notice that tells schedulers which
+seats the scheduled generation run left empty went only to members who hold
+`scheduling.manage` through a position, and missed those who hold it through
+their rank (SCH2-80).
+
+### Outside the shifts module — two inventory notices choose recipients by position only
+
+Seen while fixing SCH2-80 and not changed, because it is outside this
+review. In `backend/app/services/scheduled_tasks.py`, the inventory notice
+audiences and the shared "members holding any of these permissions" helper
+read a member's positions and not their rank's default grants. A member who
+holds `inventory.manage` or a related permission only through rank is
+authorized to act on those notices and does not receive them. The fix is
+the one #5275 made: resolve through `user_has_permission`.
 
 ## Scheduling — Decisions From App Review B19 Pass 9 (2026-12-11)
 

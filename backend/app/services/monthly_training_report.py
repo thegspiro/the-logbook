@@ -286,7 +286,11 @@ async def grade_as_of(
     if not flag_off:
         return first
 
-    second = await grade_org_members(db, org_id, as_of + timedelta(days=1), config)
+    # Only the cut-off moves: a certificate is still read against *as_of*,
+    # so one valid through the report's last day is not lapsed in it.
+    second = await grade_org_members(
+        db, org_id, as_of + timedelta(days=1), config, expiry_as_of=as_of
+    )
     later = {
         str(g.member.id): {str(req.id): ev for req, ev in g.evaluations} for g in second
     }

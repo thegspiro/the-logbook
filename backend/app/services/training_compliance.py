@@ -281,7 +281,17 @@ def monthly_pace(
     """
     hours = 0.0
     active_months = 0.0
+    first = f"{window_start:%Y-%m}" if window_start else None
+    last = f"{window_end:%Y-%m}" if window_end else None
     for row in rows:
+        # A year-crossing requirement's rows run past its cycle into the gap
+        # that still takes late training (_get_custom_annual_window). Those
+        # hours count, but ``needed`` is spread over the cycle's months only,
+        # so a gap month is not one the member was due to train in.
+        month = row.get("month")
+        if month and ((first and month < first) or (last and month > last)):
+            hours += float(row.get("hours") or 0)
+            continue
         # A row flagged waived without a share predates the share: whole month.
         if not row.get("waived"):
             share = 0.0
@@ -364,7 +374,8 @@ def lapsed_biannual_certificate(req, counted, as_of: date):
     the requirement's own branch counts: the hours records
     :func:`hours_record_counts` accepts in the window, or a courses
     requirement's windowed completions. It is returned when its expiration
-    date is before ``as_of``.
+    date is before ``as_of``, which callers pass as the real day: an expiry is
+    a calendar fact, not a period boundary (owner decision 2026-12-14).
 
     This is the one definition. The compliance grader, My Training
     (``TrainingService.evaluate_requirement_detail``) and
@@ -1233,6 +1244,7 @@ def evaluate_member_requirement_detail(
     evaluation_credits: Optional[EvaluationCredits] = None,
     credited_hours: Optional[Sequence[CreditedHours]] = None,
     knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
+    expiry_as_of: Optional[date] = None,
 ) -> RequirementEvaluation:
     """Evaluate one member against one requirement, honouring a catch-up period.
 
@@ -1272,6 +1284,7 @@ def evaluate_member_requirement_detail(
         evaluation_credits=evaluation_credits,
         credited_hours=credited_hours,
         knowledge_test_attempts=knowledge_test_attempts,
+        expiry_as_of=expiry_as_of,
     )
     # Measured against the real day rather than the evaluation cut-off: the
     # deadline is a calendar promise to the member, not a period boundary.
@@ -1298,6 +1311,7 @@ def _grade_member_requirement(
     evaluation_credits: Optional[EvaluationCredits] = None,
     credited_hours: Optional[Sequence[CreditedHours]] = None,
     knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
+    expiry_as_of: Optional[date] = None,
 ) -> RequirementEvaluation:
     """
     Evaluate a single member's status for a single requirement.
@@ -1312,6 +1326,12 @@ def _grade_member_requirement(
     (falling back to ``org_include_current_month``). When a requirement opts
     to stop at the previous month, the in-progress month is excluded from the
     window, proration, and overdue checks.
+
+    ``expiry_as_of`` is the day a certificate's expiry is read against, which
+    defaults to ``today``. Only a caller that passes a shifted ``today`` to
+    move the cut-off sets it: the month-end report grades with the next day
+    so the cut-off lands on its own date, and a card valid through that date
+    was in force for the whole month it reports on.
 
     When *waivers* is provided, required hours/shifts/calls are adjusted
     for waived months so members on leave are not penalised.
@@ -1342,6 +1362,10 @@ def _grade_member_requirement(
     # Resolve the effective evaluation date for this requirement (per-requirement
     # override inherits the org default). Everything below — window, proration,
     # and expiry/overdue checks — keys off this date.
+    # Expiry is a calendar fact, read against the real day: a certificate
+    # that lapsed this month is lapsed now, whatever cut-off the counts are
+    # graded through (owner decision 2026-12-14).
+    real_today = expiry_as_of or today
     today = requirement_as_of(req, today, org_include_current_month)
     start_date, end_date = get_requirement_date_window(req, today)
     # What a waiver or leave prorates the target over; the window itself is
@@ -1392,10 +1416,15 @@ def _grade_member_requirement(
     # — including a one_time requirement, whose frequency window is unbounded.
     completed = apply_recency(req, completed, today)
     if start_date and end_date:
+        # Annual, quarterly and biannual windows run past the evaluation date.
+        # A record after it is not counted: with the current month excluded
+        # the month is out of the grade, and the month rows (which stop at
+        # the evaluation date) must add up to the total shown.
+        counted_through = min(end_date, today)
         windowed = [
             r
             for r in completed
-            if r.completion_date and start_date <= r.completion_date <= end_date
+            if r.completion_date and start_date <= r.completion_date <= counted_through
         ]
     else:
         windowed = completed
@@ -1411,7 +1440,7 @@ def _grade_member_requirement(
                 h
                 for h in apply_recency(req, list(credited_hours), today)
                 if not (start_date and end_date)
-                or start_date <= h.completion_date <= end_date
+                or start_date <= h.completion_date <= min(end_date, today)
             ]
 
         total_hours = sum(r.hours_completed or 0 for r in type_matched)
@@ -1471,7 +1500,7 @@ def _grade_member_requirement(
             else None
         )
 
-        lapsed = lapsed_biannual_certificate(req, type_matched, today)
+        lapsed = lapsed_biannual_certificate(req, type_matched, real_today)
         if lapsed is not None:
             exp_comp = (
                 lapsed.completion_date.isoformat()
@@ -1521,7 +1550,7 @@ def _grade_member_requirement(
             else None
         )
 
-        lapsed = lapsed_biannual_certificate(req, windowed, today)
+        lapsed = lapsed_biannual_certificate(req, windowed, real_today)
         if lapsed is not None:
             exp_comp = (
                 lapsed.completion_date.isoformat()
@@ -1551,7 +1580,7 @@ def _grade_member_requirement(
             latest_exp = (
                 latest.expiration_date.isoformat() if latest.expiration_date else None
             )
-            if latest.expiration_date and latest.expiration_date < today:
+            if latest.expiration_date and latest.expiration_date < real_today:
                 return _ev("expired", latest_comp, latest_exp)
             return _ev("completed", latest_comp, latest_exp)
         return _ev("not_started", None, None)
@@ -1785,7 +1814,7 @@ def _grade_member_requirement(
         latest_exp = (
             latest.expiration_date.isoformat() if latest.expiration_date else None
         )
-        if latest.expiration_date and latest.expiration_date < today:
+        if latest.expiration_date and latest.expiration_date < real_today:
             return _ev("expired", latest_comp, latest_exp)
         return _ev("completed", latest_comp, latest_exp)
     else:
@@ -3431,6 +3460,8 @@ async def grade_org_members(
     org_id: str,
     today: date,
     config: Optional[ComplianceConfig] = None,
+    *,
+    expiry_as_of: Optional[date] = None,
 ) -> List[MemberCompliance]:
     """Grade every active, non-exempt member, keeping each requirement's detail.
 
@@ -3476,6 +3507,7 @@ async def grade_org_members(
         ComplianceGrading.from_config(config),
         waivers_by_user=await fetch_org_waivers(db, str(org_id)),
         held_sessions=await load_held_sessions(db, str(org_id), requirements),
+        expiry_as_of=expiry_as_of,
     )
 
 
@@ -3489,6 +3521,7 @@ async def grade_members(
     *,
     waivers_by_user: Mapping[str, Sequence[WaiverPeriod]],
     held_sessions: Mapping[str, Sequence[HeldSession]],
+    expiry_as_of: Optional[date] = None,
 ) -> List[MemberCompliance]:
     """Grade ``members`` against ``requirements``, in the order given.
 
@@ -3538,6 +3571,7 @@ async def grade_members(
                     held_sessions=held_sessions,
                     evaluation_credits=evaluations_by_user.get(str(member.id), {}),
                     knowledge_test_attempts=kt_attempts_by_user.get(str(member.id), {}),
+                    expiry_as_of=expiry_as_of,
                 ),
             )
             for req in member_grading.requirements

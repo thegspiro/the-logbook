@@ -283,19 +283,36 @@ export const useStorefrontStore = create<StorefrontState>((set, get) => ({
 // stays in localStorage under their id and comes back at their next load.
 registerSessionReset(() => useStorefrontStore.getState().reset());
 
-/** Subtotal, tax and total for the current cart, using the store's tax rate. */
+// Rates carry up to five decimal places (store_settings.tax_rate).
+const TAX_RATE_SCALE = 100_000;
+
+const toCents = (amount: number): number => Math.round(amount * 100);
+
+/**
+ * Subtotal, tax and total for the current cart, using the store's tax rate.
+ *
+ * Worked in whole cents and an integer rate so the preview matches what the
+ * order is charged: the backend rounds tax half a cent up
+ * (storefront_service._money), and a float product such as 6.00 × 0.0875
+ * lands a hair under 0.525 and would round down to 0.52.
+ */
 export const computeCartTotals = (
   cart: CartLine[],
   taxRate: number,
   shipping = 0
 ): { subtotal: number; tax: number; shipping: number; total: number } => {
-  const subtotal = cart.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
-  const taxable = cart.reduce((sum, line) => (line.isTaxable ? sum + line.unitPrice * line.quantity : sum), 0);
-  const tax = Math.round(taxable * taxRate * 100) / 100;
+  const subtotalCents = cart.reduce((sum, line) => sum + toCents(line.unitPrice) * line.quantity, 0);
+  const taxableCents = cart.reduce(
+    (sum, line) => (line.isTaxable ? sum + toCents(line.unitPrice) * line.quantity : sum),
+    0
+  );
+  const rateUnits = Math.round(taxRate * TAX_RATE_SCALE);
+  const taxCents = Math.floor((2 * taxableCents * rateUnits + TAX_RATE_SCALE) / (2 * TAX_RATE_SCALE));
+  const shippingCents = toCents(shipping);
   return {
-    subtotal: Math.round(subtotal * 100) / 100,
-    tax,
+    subtotal: subtotalCents / 100,
+    tax: taxCents / 100,
     shipping,
-    total: Math.round((subtotal + tax + shipping) * 100) / 100,
+    total: (subtotalCents + taxCents + shippingCents) / 100,
   };
 };

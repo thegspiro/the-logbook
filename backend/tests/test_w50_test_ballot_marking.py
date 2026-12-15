@@ -96,6 +96,20 @@ class TestTestBallotMarking(TestElectionSetup):
         built = await _send(db_session, setup_election, is_test=False)
         assert not built[0].subject.startswith("[TEST]"), built[0].subject
 
+    @pytest.mark.parametrize("is_test", [True, False])
+    async def test_history_names_the_tester_only_on_a_test_send(
+        self, db_session: AsyncSession, setup_election, is_test: bool
+    ):
+        # The recipients report drops a "[TEST]" row only when it records a
+        # sender; without one, every preview counted as a member delivery.
+        data = setup_election
+        record = "app.services.email_service.EmailService.record_batch_history"
+        with patch(record, new_callable=AsyncMock) as recorded:
+            await _send(db_session, data, is_test=is_test)
+        assert recorded.await_count == 1
+        sent_by = recorded.await_args.kwargs.get("sent_by")
+        assert sent_by == (data["user1_id"] if is_test else None)
+
     async def test_test_send_does_not_stamp_email_sent(
         self, db_session: AsyncSession, setup_election
     ):

@@ -1482,8 +1482,8 @@ class HistoricalImportParsedRow(BaseModel):
     training_type: Optional[str] = None
     completion_date: Optional[date] = None
     expiration_date: Optional[date] = None
-    hours_completed: Optional[float] = Field(None, ge=-FLOAT32_MAX, le=FLOAT32_MAX)
-    credit_hours: Optional[float] = Field(None, ge=-FLOAT32_MAX, le=FLOAT32_MAX)
+    hours_completed: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
+    credit_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     certification_number: Optional[str] = None
     issuing_agency: Optional[str] = None
     instructor: Optional[str] = None

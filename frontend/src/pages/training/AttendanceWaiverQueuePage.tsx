@@ -16,7 +16,8 @@
  * The waiting requests one series submission made are shown together, with
  * "Approve all" (owner decision 2026-12-10). It approves the requests shown and
  * no others, earliest first, and the server leaves pending any it cannot
- * approve, saying why; denials stay one request at a time.
+ * approve, saying why; denials stay one request at a time. A series that runs
+ * past the loaded page says so, and "Show all sessions" loads the rest of it.
  *
  * Also rendered inside the Training Admin hub (`embedded`), without its own
  * page header.
@@ -44,6 +45,9 @@ import { useWaiverAttentionStore } from '../../hooks/useWaiverAttention';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
 const QUEUE_PAGE = 50;
+// The list route's largest page. A series can hold more sessions than this
+// (one per occurrence of a recurring event), so loading one pages through it.
+const SERIES_PAGE = 200;
 
 /** One of the queue's two lists, loaded a page at a time. */
 interface QueueList {
@@ -102,9 +106,10 @@ type PendingEntry =
 /**
  * The waiting list with each series' requests together, where its first one
  * falls, earliest session first. A series with one request left waiting is
- * shown as that request.
+ * shown as that request, unless it is `openBatch`: the series the loaded page
+ * ends in while more requests wait, which may have more sessions to come.
  */
-const groupSeries = (items: AttendanceWaiverRequest[]): PendingEntry[] => {
+const groupSeries = (items: AttendanceWaiverRequest[], openBatch: string | null): PendingEntry[] => {
   const entries: PendingEntry[] = [];
   const series = new Map<string, AttendanceWaiverRequest[]>();
   for (const request of items) {
@@ -125,7 +130,7 @@ const groupSeries = (items: AttendanceWaiverRequest[]): PendingEntry[] => {
   return entries.map((entry) => {
     if (entry.kind === 'one') return entry;
     const [only] = entry.requests;
-    if (entry.requests.length === 1 && only) return { kind: 'one', request: only };
+    if (entry.requests.length === 1 && only && entry.batchId !== openBatch) return { kind: 'one', request: only };
     return {
       ...entry,
       requests: [...entry.requests].sort((a, b) => a.session_date.localeCompare(b.session_date)),
@@ -141,11 +146,16 @@ const SeriesGroup: React.FC<{
   busy: boolean;
   disabled: boolean;
   onApproveAll: (batchId: string, requests: AttendanceWaiverRequest[]) => void;
-}> = ({ batchId, requests, timezone, pathFor, busy, disabled, onApproveAll }) => {
+  /** More of the series may be on a page not yet loaded. */
+  incomplete: boolean;
+  loadingRest: boolean;
+  onShowAll: (batchId: string) => void;
+}> = ({ batchId, requests, timezone, pathFor, busy, disabled, onApproveAll, incomplete, loadingRest, onShowAll }) => {
   const [first] = requests;
   const titles = new Set(requests.map((r) => r.event_title));
   const what = titles.size === 1 ? `${first?.event_title ?? 'A session'} series` : 'Series';
-  const heading = `${first?.member_name ?? 'A member'} · ${what} · ${requests.length} sessions`;
+  const count = incomplete ? `${requests.length} shown` : `${requests.length} sessions`;
+  const heading = `${first?.member_name ?? 'A member'} · ${what} · ${count}`;
   const headingId = `waiver-series-${batchId}`;
   return (
     <li className="p-4">
@@ -163,6 +173,22 @@ const SeriesGroup: React.FC<{
           {busy ? 'Approving…' : 'Approve all'}
         </button>
       </div>
+      {incomplete && (
+        <div className="text-theme-text-secondary mt-2 flex flex-wrap items-center gap-3 text-sm">
+          <p className="min-w-0 flex-1">
+            More sessions of this series are further down the queue. Approve all covers only the sessions shown.
+          </p>
+          <button
+            type="button"
+            onClick={() => onShowAll(batchId)}
+            disabled={disabled || loadingRest}
+            aria-describedby={headingId}
+            className="btn-secondary text-sm font-medium disabled:opacity-50"
+          >
+            {loadingRest ? 'Loading…' : 'Show all sessions'}
+          </button>
+        </div>
+      )}
       <ul aria-labelledby={headingId} className="border-theme-surface-border mt-2 border-l-2 pl-2">
         {requests.map((request) => (
           <RequestRow key={request.id} request={request} timezone={timezone} path={pathFor(request.id)} />
@@ -206,6 +232,11 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
   const [approving, setApproving] = useState<string | null>(null);
   const [leftNotice, setLeftNotice] = useState<LeftNotice | null>(null);
   const [seriesError, setSeriesError] = useState<string | null>(null);
+  // The series whose remaining sessions are being loaded.
+  const [loadingSeries, setLoadingSeries] = useState<string | null>(null);
+  // Series loaded whole since the list was last read: complete even when the
+  // loaded page ends in one.
+  const [wholeSeries, setWholeSeries] = useState<ReadonlySet<string>>(new Set());
 
   const fetchPage = useCallback(
     async (state: 'pending' | 'decided', skip: number): Promise<QueueList> => {
@@ -243,6 +274,7 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
       setPending(waiting);
       setDecided(closed);
       setMoreError(null);
+      setWholeSeries(new Set());
       void refreshAttention(workflow.key);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Waiver requests could not be reloaded.'));
@@ -286,14 +318,46 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
     await reload();
   };
 
+  /**
+   * Every waiting request of one series, in place of the ones shown. The queue
+   * keeps a series together in its order, so the loaded list still ends where
+   * the next page begins and "Show more" carries on from its length.
+   */
+  const showAllOfSeries = async (batchId: string) => {
+    setLoadingSeries(batchId);
+    setSeriesError(null);
+    try {
+      const whole: AttendanceWaiverRequest[] = [];
+      let total = 0;
+      do {
+        const next = await service.list({ state: 'pending', series: batchId, skip: whole.length, limit: SERIES_PAGE });
+        whole.push(...next.items);
+        total = next.total;
+        if (next.items.length === 0) break;
+      } while (whole.length < total);
+      setPending((current) => ({
+        items: [...current.items.filter((request) => request.series_batch_id !== batchId), ...whole],
+        total: current.total,
+      }));
+      setWholeSeries((current) => new Set([...current, batchId]));
+    } catch (err: unknown) {
+      setSeriesError(getErrorMessage(err, 'The rest of the series could not be loaded.'));
+    } finally {
+      setLoadingSeries(null);
+    }
+  };
+
   const showMore = async (state: 'pending' | 'decided') => {
     const current = state === 'pending' ? pending : decided;
     const set = state === 'pending' ? setPending : setDecided;
+    // Loading a series rewrites the waiting list; paging it meanwhile would
+    // append to a list that is about to change.
+    if (state === 'pending' && (loadingSeries !== null || approving !== null)) return;
     setLoadingMore(state);
     setMoreError(null);
     try {
       const next = await fetchPage(state, current.items.length);
-      set({ items: [...current.items, ...next.items], total: next.total });
+      set((latest) => ({ items: [...latest.items, ...next.items], total: next.total }));
     } catch (err: unknown) {
       setMoreError({ state, message: getErrorMessage(err, 'More requests could not be loaded.') });
     } finally {
@@ -309,12 +373,21 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
       <button
         type="button"
         onClick={() => void showMore(state)}
-        disabled={loadingMore !== null}
+        disabled={loadingMore !== null || (state === 'pending' && (loadingSeries !== null || approving !== null))}
         className="btn-secondary mt-2 text-sm font-medium disabled:opacity-50"
       >
         {loadingMore === state ? 'Loading...' : label}
       </button>
     ));
+
+  // Only the series the loaded page ends in can continue on the next one.
+  const lastPending = pending.items[pending.items.length - 1];
+  const openBatch =
+    pending.items.length < pending.total &&
+    lastPending?.series_batch_id &&
+    !wholeSeries.has(lastPending.series_batch_id)
+      ? lastPending.series_batch_id
+      : null;
 
   let body: React.ReactNode;
   if (loading) {
@@ -367,7 +440,7 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
             <p className="text-theme-text-secondary text-sm">Nothing is waiting for you.</p>
           ) : (
             <ul className="card divide-theme-surface-border divide-y">
-              {groupSeries(pending.items).map((entry) =>
+              {groupSeries(pending.items, openBatch).map((entry) =>
                 entry.kind === 'one' ? (
                   <RequestRow
                     key={entry.request.id}
@@ -383,8 +456,13 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
                     timezone={tz}
                     pathFor={workflow.requestPath}
                     busy={approving === entry.batchId}
-                    disabled={approving !== null}
+                    // One change to the waiting list at a time: approving,
+                    // loading a series and paging it each rewrite it.
+                    disabled={approving !== null || loadingSeries !== null || loadingMore === 'pending'}
                     onApproveAll={(batchId, requests) => void approveAll(batchId, requests)}
+                    incomplete={entry.batchId === openBatch}
+                    loadingRest={loadingSeries === entry.batchId}
+                    onShowAll={(batchId) => void showAllOfSeries(batchId)}
                   />
                 )
               )}

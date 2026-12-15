@@ -322,6 +322,15 @@ Configure page it opens (ComplianceRequirementsConfigPage)]**
 > the month began. It's a department-wide default, and any single requirement
 > can override it from its own Evaluation Period dropdown."
 
+**[PRODUCTION NOTE — 2026-12-15. Two changes behind this beat; optional
+narration add, about 10 seconds: _"Training logged this month waits until the
+month closes. Certificates are the exception — an expiry is always checked
+against today's date."_ Since #5268 hours dated this month no longer reach an
+annual, quarterly or two-year total while the month is excluded (before, they
+counted anyway). Since #5270 (owner decision D2) a certificate that lapsed
+this month reads expired straight away instead of at month end. No footage
+change.]**
+
 ![Compliance thresholds with the Evaluation Period checkbox and its explanation](../training/images/02-66-compliance-thresholds.png)
 
 > "You'll find all of this in two places: **Compliance Reporting, Configure**, or

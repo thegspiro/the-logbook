@@ -453,6 +453,17 @@ forecast print N/A where a requirement does not apply.
   row with "Row N: Invalid <field> 'x'. Valid values: …" instead of failing the
   batch; case and spacing are forgiven. A bad `default_training_type` or
   `default_status` on the historical-import request fails the whole import.
+  _(2026-12-14, #5268)_ Hours and credit hours must be finite and 0 or more:
+  a negative, `nan` or `inf` value is an error on that row (the parsed-row
+  schema is `ge=0` too). Confirm skips any row carrying parse errors, so a
+  row the preview listed under Errors is never imported ("abc" in the hours
+  column used to become a 0-hour record). A course mapped to `create_new` is
+  created inside the savepoint of the first record imported under it, so a
+  course whose rows are all refused is not left in the catalog.
+- **Credit hours of 0 are kept** _(2026-12-14, #5268)_. A submission approved
+  with `override_credit_hours = 0` makes a record with 0 credit hours; only an
+  unset value falls back to `hours_completed`. (The review screen sends no
+  separate credit-hours override, so this is reached through the API.)
 - **Categories.** A record's `category_id` links it to a `training_categories`
   row (Fire, EMS, Hazmat, Rescue, …); categories carry an optional
   `registry_code` for NREMT NCCR areas, and category-based compliance (NCCR
@@ -499,7 +510,11 @@ event's end. The record carries `source_event_id` (unique with `user_id`), so
 reopening, correcting and re-finalizing updates that row in place. `/finalize`
 and `/reopen` on a session run the event's own finalize/reopen under the event
 lock. A member's check-in record is promoted to their completed record rather
-than duplicated. Training events do not credit admin hours. Officer guide:
+than duplicated. Training events do not credit admin hours.
+_(2026-12-14, #5271)_ `TrainingSessionCreate` (and the recurring form that
+extends it) requires `check_in_minutes_before` and `check_in_minutes_after` to
+be 0 or more, as the event schemas already did; a negative value opened
+check-in after the session began or closed it before the end. Officer guide:
 [Finalizing a Training Session](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md#finalizing-a-training-session).
 
 **Sign-off is governed by `require_completion_confirmation`.** When `false`

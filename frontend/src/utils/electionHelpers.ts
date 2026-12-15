@@ -91,6 +91,8 @@ export const getVictoryDescription = (election: Election): string => {
       return 'Majority (>50% of votes)';
     case VC.SUPERMAJORITY:
       return `Supermajority (${victory_percentage || 67}% of votes)`;
+    case VC.TWO_THIRDS:
+      return 'Two-thirds of votes';
     case VC.THRESHOLD:
       if (victory_threshold) {
         return `Threshold (${victory_threshold} votes required)`;

@@ -86,6 +86,7 @@ from app.schemas.training_session import (
     TrainingSessionAttach,
     TrainingSessionDetailsUpdate,
 )
+from app.services import event_attendance_rate as attendance_rule
 from app.services.admin_hours_service import AdminHoursService
 from app.services.email_policy import (
     EmailKind,
@@ -217,6 +218,24 @@ MAX_WAITLIST_PROMOTIONS_PER_RELEASE = 50
 # goes away — one event or a whole series, the same words.
 CANCELLED_SHEET_REASON = "The outreach event this covered was cancelled."
 DELETED_SHEET_REASON = "The outreach event this covered was deleted."
+
+
+def rsvp_deadline_after_move(
+    deadline: Optional[datetime],
+    old_start: datetime,
+    new_start: datetime,
+    tz: ZoneInfo,
+) -> Optional[datetime]:
+    """Where an RSVP deadline belongs once its event moves to ``new_start``.
+
+    The deadline keeps its wall-clock lead before the start, the rule a series
+    follows for each occurrence. Left on its old date, a postponed event's
+    RSVPs stayed closed for the whole time it had been moved by.
+    """
+    if deadline is None:
+        return None
+    lead = rsvp_deadline_lead(deadline, _wall_time(old_start, tz), tz)
+    return rsvp_deadline_at(new_start, lead, tz)
 
 
 def rsvp_seats(rsvp: Any) -> int:
@@ -563,6 +582,9 @@ class EventService:
         # stood down by ``complete_deferred_writes`` once the batch commits
         # (``cancel_shift`` commits on its own, so it cannot run inside it).
         self._deferred_sheet_stand_downs: List[Tuple[str, str]] = []
+        # Events whose capacity a ``defer_commit=True`` update raised or
+        # removed; their waitlists are admitted once the batch has committed.
+        self._deferred_capacity_openings: List[str] = []
         # Who the last ``cancel_event`` on this instance sent its notice to.
         # A request's signup sheet is cancelled by the request, not by the
         # event, and reads this to leave those members out of its own notice.
@@ -1437,9 +1459,12 @@ class EventService:
         old_title = event.title
         old_start = event.start_datetime
         old_end = event.end_datetime
+        cap_sent = "max_attendees" in update_data
+        old_cap = event.max_attendees if cap_sent else None
         for field, value in update_data.items():
             setattr(event, field, value)
         self._forget_sent_reminders_if_moved(event, old_start)
+        capacity_opened = cap_sent and self._capacity_opened(old_cap, event)
 
         training_follow_up = await self._follow_training_changes(
             event, was_training, old_title, organization_id
@@ -1470,6 +1495,8 @@ class EventService:
             if training_follow_up:
                 self._deferred_reversals.append(training_follow_up)
             self._deferred_waiver_notices.extend(waiver_notices)
+            if capacity_opened:
+                self._deferred_capacity_openings.append(str(event.id))
             return event
 
         await self.db.commit()
@@ -1480,6 +1507,21 @@ class EventService:
             )
         await self._send_waiver_notices(waiver_notices, organization_id)
         await self._retry_moved_sheet_waitlists()
+        # After the commit: each promotion locks the event row and commits on
+        # its own, as it does when a member releases a seat.
+        if capacity_opened:
+            await self.admit_from_waitlist(event.id, organization_id)
+            # Each promotion re-reads this row with populate_existing and no
+            # relationships, which unloads location_obj on the object the
+            # endpoint serializes; an async session cannot lazy-load it there.
+            reread = await self.db.execute(
+                select(Event)
+                .where(Event.id == str(event_id))
+                .where(Event.organization_id == str(organization_id))
+                .options(selectinload(Event.location_obj))
+                .execution_options(populate_existing=True)
+            )
+            event = reread.scalar_one()
 
         return event
 
@@ -1653,6 +1695,9 @@ class EventService:
         for sheet_id, reason in sheets:
             await self._stand_down_own_staffing(sheet_id, organization_id, reason)
         await self._retry_moved_sheet_waitlists()
+        opened, self._deferred_capacity_openings = self._deferred_capacity_openings, []
+        for opened_event_id in opened:
+            await self.admit_from_waitlist(opened_event_id, organization_id)
 
     async def publish_event(
         self, event_id: UUID, organization_id: UUID | str
@@ -1956,6 +2001,7 @@ class EventService:
         updated_count = 0
 
         training_follow_ups = []
+        capacity_opened: List[str] = []
         previous_titles: Dict[str, str] = {}
         previous_starts: Dict[str, Optional[datetime]] = {}
         previous_times: List[Tuple[Event, Optional[datetime], Optional[datetime]]] = []
@@ -1966,10 +2012,14 @@ class EventService:
             old_start = event.start_datetime
             previous_starts[str(event.id)] = old_start
             previous_times.append((event, old_start, event.end_datetime))
+            cap_sent = "max_attendees" in update_data
+            old_cap = event.max_attendees if cap_sent else None
             for field, value in update_data.items():
                 if field == "custom_fields":
                     value = self._with_own_lifecycle_markers(event, value)
                 setattr(event, field, value)
+            if cap_sent and self._capacity_opened(old_cap, event):
+                capacity_opened.append(str(event.id))
             follow_up = await self._follow_training_changes(
                 event, was_training, old_title, organization_id
             )
@@ -2023,6 +2073,8 @@ class EventService:
             )
             await self._send_waiver_notices(waiver_notices, organization_id)
             await self._retry_moved_sheet_waitlists()
+            for opened_event_id in capacity_opened:
+                await self.admit_from_waitlist(opened_event_id, organization_id)
 
         return updated_count
 
@@ -2299,6 +2351,11 @@ class EventService:
             guest.checked_in_at = None
 
         old_end = event.end_datetime
+        if event.rsvp_deadline is not None:
+            tz = await resolve_scheduling_timezone(self.db, organization_id)
+            event.rsvp_deadline = rsvp_deadline_after_move(
+                event.rsvp_deadline, old_start, new_start, tz
+            )
         event.start_datetime = new_start
         event.end_datetime = new_end
         event.actual_start_time = None
@@ -3578,6 +3635,15 @@ class EventService:
             .where(EventRSVP.user_id == str(user_id))
         )
         existing_rsvp = existing_result.scalar_one_or_none()
+        # The seats this row holds decide below whether a going member keeps
+        # them without a capacity check, and the read above answers from a
+        # snapshot that can predate the event row lock. So a row that exists
+        # is re-read by its key under a lock. The lookup itself is left plain
+        # on purpose: a locking read that finds no row locks the index gap
+        # instead, and two first responses to different events sharing that
+        # gap would deadlock at their inserts.
+        if existing_rsvp is not None:
+            await self.db.refresh(existing_rsvp, with_for_update=True)
 
         # The count every guest/capacity check below must use: the incoming
         # value when the client actually sent one (a new RSVP always counts
@@ -3769,7 +3835,15 @@ class EventService:
             # the event at all was already refused above, before this function
             # touched the session.)
             requested_seats = member_seat + effective_guest_count
-            would_fit = occupied_seats + requested_seats <= event.max_attendees
+            # A going member who asks for no more seats than they hold keeps
+            # them. An event goes over its cap when an organizer lowers it or
+            # adds attendees by hand, and without this every edit by somebody
+            # already going (a note, or fewer guests) found no room and moved
+            # them to the waitlist.
+            would_fit = (
+                occupied_seats + requested_seats <= event.max_attendees
+                or 0 < requested_seats <= previous_seats
+            )
 
             # EV-24: a member resubmitting an RSVP that is *already* waitlisted
             # (editing notes, say) reaches this same capacity check the modal
@@ -3822,6 +3896,16 @@ class EventService:
             if (not would_fit or queue_jump) and not volunteer:
                 # Auto-waitlist instead of rejecting
                 rsvp.status = RSVPStatus.WAITLISTED
+                # The queue is ordered on responded_at, here and in
+                # promote_from_waitlist. A row that joins the queue from
+                # another status joins it now: left alone, a member who
+                # declined last week and asks for a seat today would be
+                # promoted ahead of everyone who has waited since.
+                if (
+                    existing_rsvp is not None
+                    and old_status != RSVPStatus.WAITLISTED.value
+                ):
+                    rsvp.responded_at = datetime.now(dt_timezone.utc)
 
         # Flush to ensure rsvp.id is available for history record
         await self.db.flush()
@@ -4016,6 +4100,54 @@ class EventService:
             )
         return items
 
+    @staticmethod
+    def _capacity_opened(old_cap: Optional[int], event: Event) -> bool:
+        """Whether a save's capacity change should admit the event's waitlist.
+
+        The cap was raised or removed, on an event members can still act on:
+        a draft's notices would tell members about an event they cannot see,
+        and an event that has ended is past confirming anyone for.
+        """
+        if not old_cap:
+            return False
+        new_cap = event.max_attendees
+        if new_cap and new_cap <= old_cap:
+            return False
+        if event.is_draft:
+            return False
+        ends = EventService._as_utc(event.end_datetime)
+        return ends is not None and ends > datetime.now(dt_timezone.utc)
+
+    async def admit_from_waitlist(
+        self, event_id: UUID | str, organization_id: UUID | str
+    ) -> int:
+        """Promote from the waitlist until the queue stops moving.
+
+        For a change that opens several seats at once (a raised or removed
+        capacity). Each promotion is its own locked decision and commit, so
+        this is the same rule a released seat follows, applied until the head
+        of the queue no longer fits. Returns how many members were admitted.
+        """
+        # Each promotion takes one member off the waitlist, so the number
+        # waiting now is the most this can do. Bounded for the reason
+        # MAX_WAITLIST_PROMOTIONS_PER_RELEASE exists, but not by that figure:
+        # a removed cap can rightly admit more than fifty.
+        waiting = (
+            await self.db.execute(
+                select(func.count())
+                .select_from(EventRSVP)
+                .where(EventRSVP.event_id == str(event_id))
+                .where(EventRSVP.organization_id == str(organization_id))
+                .where(EventRSVP.status == RSVPStatus.WAITLISTED)
+            )
+        ).scalar_one()
+        admitted = 0
+        for _ in range(waiting):
+            if not await self.promote_from_waitlist(event_id, organization_id):
+                break
+            admitted += 1
+        return admitted
+
     async def promote_from_waitlist(
         self, event_id: UUID | str, organization_id: UUID | str
     ) -> Optional[EventRSVP]:
@@ -4036,8 +4168,12 @@ class EventService:
             .execution_options(populate_existing=True)
         )
         event = event_result.scalar_one_or_none()
-        if not event or not event.max_attendees:
+        if not event:
             return None
+        # No cap means no seat to wait for, so everyone waiting is admissible.
+        # Returning here instead left members waitlisted for good on an event
+        # whose cap an organizer had removed, and made Promote a no-op.
+        cap: Optional[int] = event.max_attendees or None
 
         # Nobody is promoted onto a closed roster. This runs unattended from
         # remove_attendee too, so it returns quietly rather than erroring.
@@ -4063,13 +4199,18 @@ class EventService:
         # here rather than checking after the fetch is what actually lets the
         # queue move: the head of the line becomes the earliest *promotable*
         # party, instead of an impossible one that blocks everyone behind it.
-        result = await self.db.execute(
+        head_of_queue = (
             select(EventRSVP)
             .where(EventRSVP.event_id == str(event_id))
             .where(EventRSVP.organization_id == str(organization_id))
             .where(EventRSVP.status == RSVPStatus.WAITLISTED)
-            .where(1 + EventRSVP.guest_count <= event.max_attendees)
-            .order_by(EventRSVP.responded_at.asc(), EventRSVP.id.asc())
+        )
+        if cap is not None:
+            head_of_queue = head_of_queue.where(
+                1 + EventRSVP.guest_count <= event.max_attendees
+            )
+        result = await self.db.execute(
+            head_of_queue.order_by(EventRSVP.responded_at.asc(), EventRSVP.id.asc())
             .limit(1)
             .with_for_update()
         )
@@ -4078,29 +4219,30 @@ class EventService:
         if not waitlisted_rsvp:
             return None
 
-        # Verify there is actually capacity before promoting. Locking read:
-        # the event row lock does not refresh this transaction's REPEATABLE
-        # READ snapshot, so a plain read can miss an RSVP committed since.
-        # Seats, not rows — must match create_or_update_rsvp's arithmetic, or a
-        # party of three gets promoted into a one-seat gap the RSVP path
-        # correctly refused.
-        occupied_result = await self.db.execute(
-            select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
-            .where(EventRSVP.event_id == str(event_id))
-            .where(EventRSVP.status == RSVPStatus.GOING)
-            .with_for_update()
-        )
-        occupied_seats = occupied_result.scalar() or 0
+        if cap is not None:
+            # Verify there is actually capacity before promoting. Locking read:
+            # the event row lock does not refresh this transaction's REPEATABLE
+            # READ snapshot, so a plain read can miss an RSVP committed since.
+            # Seats, not rows — must match create_or_update_rsvp's arithmetic, or a
+            # party of three gets promoted into a one-seat gap the RSVP path
+            # correctly refused.
+            occupied_result = await self.db.execute(
+                select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
+                .where(EventRSVP.event_id == str(event_id))
+                .where(EventRSVP.status == RSVPStatus.GOING)
+                .with_for_update()
+            )
+            occupied_seats = occupied_result.scalar() or 0
 
-        # Whoever is first in line stays first in line. Skipping past a party
-        # that does not fit *yet* to promote a smaller one behind them would
-        # silently reorder the queue and contradict the position the member was
-        # shown. (A party that can never fit was already excluded by the query
-        # above — that is a different case, and the only one worth passing
-        # over.)
-        needed_seats = rsvp_seats(waitlisted_rsvp)
-        if occupied_seats + needed_seats > event.max_attendees:
-            return None
+            # Whoever is first in line stays first in line. Skipping past a party
+            # that does not fit *yet* to promote a smaller one behind them would
+            # silently reorder the queue and contradict the position the member was
+            # shown. (A party that can never fit was already excluded by the query
+            # above — that is a different case, and the only one worth passing
+            # over.)
+            needed_seats = rsvp_seats(waitlisted_rsvp)
+            if occupied_seats + needed_seats > cap:
+                return None
 
         waitlisted_rsvp.status = RSVPStatus.GOING
         waitlisted_rsvp.updated_at = datetime.now(dt_timezone.utc)
@@ -5824,6 +5966,14 @@ class EventService:
         if event.actual_end_time:
             return None, 0, "Event has already ended"
 
+        # The page offers End Event only while the event runs; the route had
+        # no such check. An end at or before the start is the pair
+        # record_actual_times refuses, and the finalize below would credit
+        # every early check-in zero minutes and lock the roster.
+        started_at = self._as_utc(event.actual_start_time or event.start_datetime)
+        if started_at is not None and now <= started_at:
+            return None, 0, "Cannot end an event that has not started yet"
+
         # Record actual start time if not already set
         if not event.actual_start_time:
             event.actual_start_time = event.start_datetime
@@ -7226,10 +7376,17 @@ class EventService:
                 and month is not None
             ):
                 # e.g., 4th Monday of July every year
+                # Years without the ordinal are skipped, as months are above: a
+                # fifth Friday of January is missing three years in a row, and
+                # stopping at the first of them ended the series while its
+                # stored end date said otherwise.
                 y = current.year + 1
-                candidate = self._nth_weekday_of_month(
-                    y, month, weekday, week_ordinal, current
-                )
+                candidate = None
+                while candidate is None and y <= recurrence_end_date.year:
+                    candidate = self._nth_weekday_of_month(
+                        y, month, weekday, week_ordinal, current
+                    )
+                    y += 1
                 if candidate is None:
                     break
                 current = candidate
@@ -7793,30 +7950,27 @@ class EventService:
 
         # W21-6 (owner decision): "Avg Attendance Rate" is the mean of each
         # past event's own rate, over events that have ended and had anyone
-        # Going. Pooling every check-in over every Going RSVP counted an
-        # upcoming event's Going members as no-shows, so the figure fell
-        # whenever members RSVP'd ahead, and was not an average at all. The
-        # per-event rate is the same checked-in / Going ratio Top Events
-        # reports below.
-        going_expr = func.sum(case((EventRSVP.status == RSVPStatus.GOING, 1), else_=0))
-        checked_in_expr = func.sum(case((EventRSVP.checked_in.is_(True), 1), else_=0))
+        # Going. The rule lives in event_attendance_rate, which the event
+        # attendance report reads too, so the two cannot drift.
+        going_expr = attendance_rule.going_count()
         per_event_q = (
             select(
                 going_expr.label("going_count"),
-                checked_in_expr.label("checked_in_count"),
+                attendance_rule.checked_in_count().label("checked_in_count"),
             )
             .join(Event, Event.id == EventRSVP.event_id)
-            .where(*rsvp_filter, Event.end_datetime <= datetime.now(dt_timezone.utc))
+            .where(
+                *rsvp_filter, attendance_rule.ended_by(datetime.now(dt_timezone.utc))
+            )
             .group_by(Event.id)
             .having(going_expr > 0)
         )
-        per_event_rates = [
-            (r.checked_in_count or 0) / r.going_count
+        avg_attendance_rate = attendance_rule.average_attendance_rate(
+            attendance_rule.checked_in_share(
+                int(r.going_count), int(r.checked_in_count or 0)
+            )
             for r in (await self.db.execute(per_event_q)).all()
             if r.going_count
-        ]
-        avg_attendance_rate = (
-            sum(per_event_rates) / len(per_event_rates) if per_event_rates else 0.0
         )
         check_in_rate = checked_in_count / total_rsvps if total_rsvps > 0 else 0.0
 

@@ -527,6 +527,38 @@ class TestGeneratedSeats:
         assert sent["to_emails"] == [dept["user"].email]
         assert "Engine crew: 2026-03-02: ff0 Test not seated" in sent["text_body"]
 
+    async def test_a_scheduler_by_rank_alone_is_told(self, db_session):
+        """A captain holds scheduling.manage through their rank's defaults,
+        which is how every request authorizes them. The notice read position
+        rows only, so a scheduler with no position of their own heard
+        nothing."""
+        dept = await _dept(db_session)
+        captain = await _user(db_session, dept["org_id"], "captain", [])
+        captain.rank = "captain"
+        bystander = await _user(db_session, dept["org_id"], "bystander", [])
+        await db_session.flush()
+        email_cls = MagicMock()
+        email_cls.return_value.send_email = AsyncMock(return_value=(1, 0))
+
+        with patch("app.services.email_service.EmailService", email_cls):
+            notified = await SchedulingService(db_session).notify_generation_skips(
+                dept["org_id"], {"Engine crew": ["2026-03-02: a seat"]}
+            )
+
+        recipients = set(
+            (
+                await db_session.scalars(
+                    select(NotificationLog.recipient_id).where(
+                        NotificationLog.organization_id == dept["org_id"],
+                        NotificationLog.category == "shift_generation_skips",
+                    )
+                )
+            ).all()
+        )
+        assert recipients == {dept["user"].id, captain.id}
+        assert bystander.id not in recipients
+        assert notified == 2
+
     async def test_a_full_crew_sends_no_notice(self, db_session):
         dept = await _dept(db_session, open_positions=["firefighter"])
         service = SchedulingService(db_session)

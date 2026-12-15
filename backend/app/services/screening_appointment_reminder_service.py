@@ -429,8 +429,8 @@ class ScreeningAppointmentReminderService:
                         org, run.template, self._context(item, run.on, office)
                     )
                 )
-                # No db=: the message-history copy would keep the body, and
-                # with it the member's screening, in plaintext.
+                # No db=: the message-history row keeps the subject unencrypted,
+                # and the rendered subject can name the member's screening.
                 accepted, _failed = await email_service.send_email(
                     to_emails=[item.member_email],
                     subject=subject,

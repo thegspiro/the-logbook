@@ -113,7 +113,7 @@ def build_snapshot(
         value = getattr(minutes, attribute, None)
         if value:
             adoption[field] = value
-    return {
+    snapshot: dict[str, Any] = {
         "title": minutes.title,
         "meeting_type": _val(minutes.meeting_type),
         "meeting_date": _iso(minutes.meeting_date),
@@ -207,6 +207,13 @@ def build_snapshot(
             if a.category != POST_APPROVAL_CATEGORY
         ],
     }
+    # The bar quorum was graded against, written only when recorded, so a
+    # snapshot sealed before the bar was kept still verifies byte for byte.
+    for key in ("quorum_required", "quorum_basis"):
+        value = getattr(minutes, key, None)
+        if value is not None:
+            snapshot[key] = value
+    return snapshot
 
 
 def content_hash(snapshot: dict[str, Any]) -> str:

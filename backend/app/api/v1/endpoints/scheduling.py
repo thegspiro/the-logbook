@@ -317,6 +317,18 @@ def _may_assign_on(shift, user: User) -> bool:
     )
 
 
+def _sees_every_shift(user: User) -> bool:
+    """Whether the schedule is shown to ``user`` without the member filter.
+
+    The member filter lists what a member could sign up for. A scheduling
+    manager and a holder of ``scheduling.assign`` staff every shift, so their
+    own eligibility is not what decides which ones they are shown.
+    """
+    return user_has_permission(user, "scheduling.manage") or user_has_permission(
+        user, "scheduling.assign"
+    )
+
+
 def _can_view_platoon_roster(shift, user: User) -> bool:
     """True when ``user`` may see the shift's staffing availability details."""
     return user_has_permission(user, "scheduling.manage") or _may_assign_on(shift, user)
@@ -809,8 +821,13 @@ async def _trainers_who_can_file_reports(
 async def _member_visible_shifts(
     service: SchedulingService, current_user: User, shifts: list
 ) -> list:
-    """Apply signup eligibility to member-facing schedule results."""
-    if user_has_permission(current_user, "scheduling.manage") or not shifts:
+    """Apply signup eligibility to member-facing schedule results.
+
+    Whoever may seat members on a shift sees it whatever they could sign up
+    for themselves: ``scheduling.assign`` reaches every shift, and the
+    sheet-only grant every signup sheet.
+    """
+    if not shifts or _sees_every_shift(current_user):
         return shifts
     eligible = await ShiftEligibilityService(service.db).get_eligible_positions_bulk(
         current_user,
@@ -827,15 +844,19 @@ async def _member_visible_shifts(
         for shift in shifts
         if eligible.get(str(shift.id))
         or str(shift.id) in seated
-        or _is_shift_officer(shift, current_user)
+        or _may_assign_on(shift, current_user)
     ]
 
 
 async def _ensure_member_can_view_shift(
     service: SchedulingService, current_user: User, shift
 ) -> None:
-    """Prevent direct detail URLs from bypassing member list visibility."""
-    if user_has_permission(current_user, "scheduling.manage") or _is_shift_officer(
+    """Prevent direct detail URLs from bypassing member list visibility.
+
+    A caller who may seat members on the shift is not judged on their own
+    eligibility for it: the assignment routes already let them staff it.
+    """
+    if user_has_permission(current_user, "scheduling.manage") or _may_assign_on(
         shift, current_user
     ):
         return
@@ -851,6 +872,10 @@ async def _ensure_member_can_view_shift(
     )
     if assignment.scalar_one_or_none() is not None:
         return
+    # An attendance record does not open the shift. A check-in is the
+    # member's own act, bounded only by the check-in window while roster-only
+    # check-in is off, and finalizing a shift approves no row individually:
+    # admitting on attendance would let a member write their own way in.
     eligible = await ShiftEligibilityService(service.db).get_eligible_positions(
         current_user, str(current_user.organization_id), str(shift.id)
     )
@@ -858,6 +883,21 @@ async def _ensure_member_can_view_shift(
         raise HTTPException(
             status_code=403, detail="You are not eligible to view this shift"
         )
+
+
+async def _visible_shift(service: SchedulingService, current_user: User, shift_id):
+    """The shift a sub-resource read is about, held to the detail's rule.
+
+    A shift's crew, check-in times and calls are part of its detail, so the
+    routes that return them answer only for a shift the caller could open:
+    404 outside the department, 403 for one the detail route refuses.
+    """
+    shift = ensure_found(
+        await service.get_shift_by_id(shift_id, current_user.organization_id),
+        "Shift",
+    )
+    await _ensure_member_can_view_shift(service, current_user, shift)
+    return shift
 
 
 # ============================================
@@ -898,7 +938,7 @@ async def list_shifts(
             status_code=400, detail="Invalid date format. Use YYYY-MM-DD."
         )
 
-    if user_has_permission(current_user, "scheduling.manage"):
+    if _sees_every_shift(current_user):
         shifts, total = await service.get_shifts(
             current_user.organization_id,
             start_date=start,
@@ -914,6 +954,9 @@ async def list_shifts(
             end_date=end,
             skip=pagination.skip,
             limit=pagination.limit,
+            sees_every_signup_sheet=user_has_permission(
+                current_user, SHEET_ASSIGN_PERMISSION
+            ),
         )
 
     enriched = await _enrich_shifts(service, current_user.organization_id, shifts)
@@ -1794,8 +1837,9 @@ async def get_attendance(
         require_permission("scheduling.view", "scheduling.manage")
     ),
 ):
-    """Get all attendance records for a shift"""
+    """Get all attendance records for a shift the caller can open."""
     service = SchedulingService(db)
+    await _visible_shift(service, current_user, shift_id)
     attendance = await service.get_shift_attendance(
         shift_id, current_user.organization_id
     )
@@ -2529,8 +2573,9 @@ async def list_shift_calls(
         require_permission("scheduling.view", "scheduling.manage")
     ),
 ):
-    """List all calls for a shift"""
+    """List all calls for a shift the caller can open."""
     service = SchedulingService(db)
+    await _visible_shift(service, current_user, shift_id)
     calls = await service.get_shift_calls(shift_id, current_user.organization_id)
     return calls
 
@@ -2541,12 +2586,13 @@ async def get_call(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.view")),
 ):
-    """Get a specific call by ID"""
+    """Get a specific call by ID, on a shift the caller can open."""
     service = SchedulingService(db)
     call = ensure_found(
         await service.get_shift_call_by_id(call_id, current_user.organization_id),
         "Call",
     )
+    await _visible_shift(service, current_user, call.shift_id)
     return call
 
 
@@ -2918,8 +2964,9 @@ async def list_shift_assignments(
         require_permission("scheduling.view", "scheduling.manage")
     ),
 ):
-    """List all assignments for a shift"""
+    """List all assignments for a shift the caller can open."""
     service = SchedulingService(db)
+    await _visible_shift(service, current_user, shift_id)
     assignments = await service.get_shift_assignments(
         shift_id, current_user.organization_id
     )

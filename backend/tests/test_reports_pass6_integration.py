@@ -114,6 +114,27 @@ class TestAnnualTraining:
         assert entry["shifts_completed"] == 1
         assert entry["calls_responded"] == 4
 
+    async def test_training_by_type_counts_the_completions_beside_it(self, db_session):
+        org = await _org(db_session)
+        current = await _member(db_session, org, "Current")
+        departed = await _member(db_session, org, "Departed", deleted=True)
+        db_session.add_all(
+            [
+                _record(org, current, TrainingStatus.COMPLETED, 4.0),
+                _record(org, current, TrainingStatus.FAILED, 8.0),
+                _record(org, departed, TrainingStatus.COMPLETED, 2.0),
+            ]
+        )
+        await db_session.flush()
+
+        report = await ReportsService(db_session).generate_report(
+            org, "annual_training", filters={"year": 2026}
+        )
+
+        summary = report["summary"]
+        assert summary["training_by_type"] == {"continuing_education": 1}
+        assert sum(summary["training_by_type"].values()) == summary["total_completions"]
+
 
 class TestTrainingSummary:
     async def test_counts_completed_hours_only(self, db_session):
@@ -160,6 +181,31 @@ class TestTrainingSummary:
         assert course["total"] == 3
         assert course["completed"] == 1
         assert course["total_hours"] == 4.0
+
+    async def test_a_courses_hours_count_the_same_members_as_the_member_table(
+        self, db_session
+    ):
+        """A departed member's record is out of the member table, so the
+        course table beside it leaves it out too."""
+        org = await _org(db_session)
+        member = await _member(db_session, org, "Pat")
+        departed = await _member(db_session, org, "Lee", deleted=True)
+        db_session.add_all(
+            [
+                _record(org, member, TrainingStatus.COMPLETED, 4.0),
+                _record(org, departed, TrainingStatus.COMPLETED, 6.0),
+            ]
+        )
+        await db_session.flush()
+
+        report = await ReportsService(db_session).generate_report(
+            org, "training_summary", date(2026, 1, 1), date(2026, 12, 31)
+        )
+
+        (course,) = report["course_breakdown"]
+        assert course["total"] == 1
+        assert course["completed"] == 1
+        assert course["total_hours"] == sum(e["total_hours"] for e in report["entries"])
 
 
 class TestInventoryStatus:

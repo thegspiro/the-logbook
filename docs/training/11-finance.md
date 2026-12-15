@@ -109,6 +109,13 @@ and **QuickBooks Export** only to a finance manager, and **Approval Chains**
 only to an approvals administrator. Before, every viewer saw all three and met
 **Access Denied** on opening one.
 
+_(2026-12-14)_ The officer pages of Finance (the dashboard, **Budgets**,
+**Budget requests** review, amendments, **Approvals**, **Reports** and
+**Dues**) open under the Administration header: the trail starts **⌂ ›
+Administration**, then the ADMINISTRATION label and the page title, with no
+page icon. Screens a member uses for their own requests keep their own
+header.
+
 _(2026-11-27)_ **When a finance page cannot load.** A purchase request,
 expense report or check request that fails to load now shows the reason with a
 **Retry** button. "... not found" is shown only when the record really is
