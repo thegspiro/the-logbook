@@ -11,7 +11,7 @@ Widening keeps every value already stored, so the upgrade needs no backfill
 five-place rate to four as it converts: the same loss the old column had.
 
 Revision ID: dc537c0b4489
-Revises: 5d393e8331be
+Revises: 28d4027b4355
 Create Date: 2026-12-15 05:29:00.000000
 """
 
@@ -19,7 +19,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "dc537c0b4489"
-down_revision = "5d393e8331be"
+down_revision = "28d4027b4355"
 branch_labels = None
 depends_on = None
 
