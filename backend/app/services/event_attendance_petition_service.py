@@ -833,6 +833,7 @@ class EventAttendancePetitionService:
                     f"{petition.reason}\n\n{next_step_text}",
                     event,
                     "Review Request",
+                    db=self.db,
                 )
         except Exception:
             # The request is committed; a failed notice must not un-commit it
@@ -939,6 +940,7 @@ class EventAttendancePetitionService:
                     body,
                     event,
                     "View Event",
+                    db=self.db,
                 )
         except Exception:
             logger.exception(
@@ -969,6 +971,8 @@ class EventAttendancePetitionService:
         body_text: str,
         event: Event,
         button_label: str,
+        *,
+        db: AsyncSession,
     ) -> None:
         from app.services.email_service import EmailService, wrap_email_body
 
@@ -985,6 +989,8 @@ class EventAttendancePetitionService:
             subject=subject,
             html_body=html_body,
             text_body=f"{body_text}\n\n{button_label}: {url}",
+            db=db,
+            template_type="event_attendance_request",
         )
 
 

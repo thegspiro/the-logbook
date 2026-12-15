@@ -403,6 +403,10 @@ class ReportsService:
         # ── Per-course breakdown (TC3) ──
         course_stats: Dict[str, Dict[str, Any]] = {}
         for record in records:
+            # The same tracked members as the member table (RPT-5), so the
+            # two tables on this report add up to the same hours.
+            if str(record.user_id) not in member_stats:
+                continue
             cid = str(record.course_id) if record.course_id else "unknown"
             if cid not in course_stats:
                 course_stats[cid] = {
@@ -845,13 +849,14 @@ class ReportsService:
                 else str(record.training_type)
             )
 
-            by_type[training_type] = by_type.get(training_type, 0) + 1
-
             # Only a completed record's hours are training done. A failed,
             # cancelled or scheduled record still carries hours (the column is
             # NOT NULL), and the department overview and member stats count
             # completed records only.
             if uid in member_data and status_val == TrainingStatus.COMPLETED.value:
+                # Counted here so the breakdown adds up to total_completions,
+                # which the report shows beside it.
+                by_type[training_type] = by_type.get(training_type, 0) + 1
                 member_data[uid]["training_hours"] += hours
                 member_data[uid]["courses_completed"] += 1
                 total_completions += 1

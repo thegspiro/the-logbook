@@ -242,4 +242,9 @@ class AutoReorderService:
                 f"{reorder.quantity_requested} requested. It is waiting in the "
                 "reorder queue for approval."
             ),
+            db=self.db,
+            template_type="inventory_auto_reorder",
         )
+        # The message-history rows the send wrote: the reorder itself
+        # committed before this was called.
+        await self.db.commit()

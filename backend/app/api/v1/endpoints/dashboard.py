@@ -1610,14 +1610,18 @@ async def get_admin_summary(
     recent_hours: float | None = None
     if "training" in enabled:
         try:
-            thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
+            # A completion date is a day on the department's calendar, so
+            # the window is cut from the department's date, not UTC's.
+            window_end = await resolve_org_today(db, org_id)
             result = await db.execute(
                 select(
                     func.coalesce(func.sum(TrainingRecord.hours_completed), 0)
                 ).where(
                     TrainingRecord.organization_id == org_id,
                     TrainingRecord.status == TrainingStatus.COMPLETED,
-                    TrainingRecord.completion_date >= thirty_days_ago.date(),
+                    # Today and the 29 days before it: thirty dates.
+                    TrainingRecord.completion_date >= window_end - timedelta(days=29),
+                    TrainingRecord.completion_date <= window_end,
                 )
             )
             recent_hours = float(result.scalar() or 0)

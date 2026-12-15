@@ -309,7 +309,11 @@ class ExternalShiftHoursService:
                 subject=subject,
                 html_body=html_body,
                 text_body=text_body,
+                db=self.db,
+                template_type="external_shift_hours_awaiting_approval",
             )
+        # The message-history rows the sends above wrote.
+        await self.db.commit()
 
     def _evaluations(self) -> "ShiftEvaluationService":
         # Imported here: the evaluation service reaches the training program

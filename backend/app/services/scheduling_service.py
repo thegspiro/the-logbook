@@ -2497,8 +2497,8 @@ class SchedulingService:
         means the same occurrence is not generated, and so not skipped, twice.
         Returns the number of officers notified.
         """
+        from app.api.dependencies import user_has_permission
         from app.core.config import settings
-        from app.core.permissions import permission_matches
         from app.models.user import ACTIVE_ACCOUNT_STATUSES
         from app.services.email_service import EmailService, wrap_email_body
         from app.services.officer_alert_copies import add_in_app_copies
@@ -2515,13 +2515,10 @@ class SchedulingService:
                 .options(selectinload(User.roles))
             )
         ).scalars()
+        # Resolved as a request resolves it: a rank's default grants count,
+        # so a captain with no position of their own is still a scheduler.
         schedulers = [
-            user
-            for user in users
-            if permission_matches(
-                "scheduling.manage",
-                {p for role in (user.roles or []) for p in (role.permissions or [])},
-            )
+            user for user in users if user_has_permission(user, "scheduling.manage")
         ]
         if not schedulers:
             return 0
@@ -2589,7 +2586,11 @@ class SchedulingService:
                     subject=subject,
                     html_body=html_body,
                     text_body=text_body,
+                    db=self.db,
+                    template_type="shift_generation_skips",
                 )
+            # The message-history rows the sends above wrote.
+            await self.db.commit()
         return len(schedulers)
 
     async def get_shifts_for_user_feed(
