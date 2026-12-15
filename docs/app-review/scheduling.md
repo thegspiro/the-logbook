@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 2 fixed, 2 flagged, 2 open (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 2 fixed, 2 flagged, 4 open (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -40,7 +40,15 @@ Read in full, at `6c9b759`:
   `_roster_locked_error`, `StandingShiftService.end_claim` and
   `ShiftEligibilityService.get_eligible_positions`.
 
-Not read yet: the rest of `scheduling_service.py` (about 13,000 lines), the
+### Scope — tranche 2 (in progress)
+
+`backend/app/services/scheduling_service.py`, lines 494 to 1760, read in
+full: the shared helpers, notification backbone, seat and position helpers,
+the enrichment helpers, `create_shift`, standing-claim application, the
+shift lists and the member-visible filter. No defect confirmed in that
+stretch.
+
+Not read yet: the rest of `scheduling_service.py` (about 12,000 lines), the
 schemas and models, `shift_eligibility_service.py`,
 `shift_completion_service.py`, the standing, external-shift, pre-shift and
 history-import services, the scheduled tasks, and all of the frontend.
@@ -130,6 +138,22 @@ be more than the department meant them to see there.
   not when a check or a report was actually missing. The two seat overrides
   read `last_assignment_overrode_*` for this reason. The audit log can
   therefore show an override on a shift that needed none.
+
+- **SCH2-77 — LOW — A swap request for a specific shift is filed without
+  checking the requester could work it.** `create_swap_request` validates a
+  two-way exchange and a one-way offer when they are filed, but not a
+  request that names only a shift; `review_swap_request` refuses it later.
+  Raised by the automated review of #5257, which widened whose picker lists
+  such shifts from `scheduling.manage` to `scheduling.assign` as well.
+- **SCH2-78 — LOW/MED — An attendance-only walk-on cannot open the shift
+  from My Shifts.** `ShiftDetailPanel` reads the crew unguarded in its
+  `Promise.all`, so the 403 SCH2-71 now returns fails the whole panel for a
+  member who checked in without a seat and could not have signed up.
+  Admitting on an attendance record was tried in #5257 and removed on
+  security review: `member_check_in` is bounded only by the check-in window
+  while roster-only check-in is off, and finalize approves no row. The fix
+  is in the panel: show the member's own attendance and say the crew is
+  not shown.
 
 ### Verified good ✅
 

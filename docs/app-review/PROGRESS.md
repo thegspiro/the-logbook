@@ -4529,7 +4529,8 @@ secrets redacted for non-admins. See
   module. It is read in tranches; the rotation's next feature is unchanged.
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
   the waiting-list and seat-clearance services, and every hunk of
-  `scheduling_service.py` since pass 9. **2 fixed, 2 flagged, 2 open:**
+  `scheduling_service.py` since pass 9; tranche 2 has reached line 1760 of
+  that file. **2 fixed, 2 flagged, 4 open:**
   - SCH2-71 (LOW/MED): a shift's assignments, attendance and calls answered
     for a shift whose detail was refused.
   - SCH2-72 (LOW/MED): a `scheduling.assign` holder, and the outreach
@@ -4540,6 +4541,9 @@ secrets redacted for non-admins. See
     clearance gate refuses.
   - Open SCH2-75 (NIT): three stale texts. Open SCH2-76 (NIT): finalize
     audits an override that may have waived nothing.
+  - Open SCH2-77 (LOW): a swap request for a specific shift is filed
+    unchecked. Open SCH2-78 (LOW/MED): an attendance-only walk-on cannot
+    open the shift from My Shifts.
 
   Not read yet: the rest of `scheduling_service.py`, the schemas and models,
   the eligibility, completion, standing, external-shift, pre-shift and
