@@ -2736,11 +2736,11 @@ async def record_manual_ballots(
     required = await service.get_required_attestations(current_user.organization_id)
     if required > 0:
         message = (
-            f"Recorded {recorded} paper ballot(s) — awaiting {required} "
+            f"Recorded {recorded} paper vote(s) — awaiting {required} "
             f"officer attestation(s) before they count in results"
         )
     else:
-        message = f"Recorded {recorded} paper ballot(s)"
+        message = f"Recorded {recorded} paper vote(s)"
     return {
         "recorded": recorded,
         "batch_id": batch_id,
@@ -2857,7 +2857,7 @@ async def void_manual_ballots(
         raise HTTPException(status_code=status_code, detail=error)
     return {
         "voided": voided,
-        "message": f"Voided {voided} paper ballot(s) from batch",
+        "message": f"Voided {voided} paper vote(s) from batch",
     }
 
 

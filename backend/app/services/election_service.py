@@ -6507,7 +6507,7 @@ class ElectionService:
             election,
             "paper_batch_voided",
             deleted_by,
-            f"{len(votes)} paper ballot(s): {reason}",
+            f"{len(votes)} paper vote(s): {reason}",
         )
         await self.db.commit()
 

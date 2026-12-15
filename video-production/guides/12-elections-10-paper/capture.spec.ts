@@ -791,7 +791,7 @@ function recordPaper(route: Route, request: Request) {
     batch_id: QUINN_BATCH,
     status: 'pending',
     attestations_required: REQUIRED,
-    message: `Recorded ${recorded} paper ballot(s) — awaiting ${REQUIRED} officer attestation(s) before they count in results`,
+    message: `Recorded ${recorded} paper vote(s) — awaiting ${REQUIRED} officer attestation(s) before they count in results`,
   });
 }
 
@@ -839,7 +839,7 @@ function voidBatch(route: Route, request: Request, batchId: string) {
   batch.voidedAt = state.now;
   batch.voidReason = body.reason;
   const voided = batch.entries.reduce((s, e) => s + e.count, 0);
-  return json(route, { voided, message: `Voided ${voided} paper ballot(s) from batch` });
+  return json(route, { voided, message: `Voided ${voided} paper vote(s) from batch` });
 }
 
 function electionRoute(route: Route, request: Request, sub: string) {
@@ -1249,7 +1249,7 @@ test('capture 12-elections-10-paper', async ({ page }) => {
       expect(state.records[1]).toEqual({ entries: PAPER, notes: QUINN_NOTE, ballots_cast: SHEETS });
       await expect(
         toast(
-          `Recorded ${MARKS} paper ballot(s) — awaiting ${REQUIRED} officer attestation(s) before they count in results`
+          `Recorded ${MARKS} paper vote(s) — awaiting ${REQUIRED} officer attestation(s) before they count in results`
         )
       ).toBeVisible();
       await expect(record).toHaveCount(0);
@@ -1325,7 +1325,7 @@ test('capture 12-elections-10-paper', async ({ page }) => {
         await expect
           .poll(() => state.voids)
           .toEqual([{ who: 'quinn', batch: LUIS_BATCH, body: { reason: VOID_REASON } }]);
-        await expect(toast(`Voided ${MARKS} paper ballot(s) from batch`)).toBeVisible();
+        await expect(toast(`Voided ${MARKS} paper vote(s) from batch`)).toBeVisible();
         await expect(ask).toHaveCount(0);
         await expect(luisBatch).toContainText('Voided');
         await expect(luisBatch).toContainText(`Voided by Quinn Hollister`);
