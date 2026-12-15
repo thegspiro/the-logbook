@@ -465,6 +465,26 @@ def _summarize_recipients(to_emails: List[str]) -> str:
     return (", ".join(kept) + suffix)[:320]
 
 
+# A link in a subject can carry a credential: a department's ballot template
+# may put {{ballot_url}} there, whose fragment is the voter's live token, and
+# event-request subjects can carry the requester's private status link.
+# Message History is readable by settings staff, who must not be able to vote
+# or act as the requester, so a stored subject keeps the words and not the
+# link.
+_SUBJECT_LINK_RE = re.compile(r"(?:https?://|www\.)\S+|\btoken=\S+", re.IGNORECASE)
+
+# MessageHistory.subject is VARCHAR(500); a rendered subject can be longer.
+_HISTORY_SUBJECT_MAX = 500
+
+
+def _history_subject(subject: str) -> str:
+    """``subject`` as Message History stores it: links removed, length capped."""
+    redacted = _SUBJECT_LINK_RE.sub("[link]", subject or "")
+    if len(redacted) <= _HISTORY_SUBJECT_MAX:
+        return redacted
+    return redacted[: _HISTORY_SUBJECT_MAX - 1] + "…"
+
+
 def _batch_message_parts(
     message: Any,
 ) -> Tuple[str, str, Optional[List[str]], Optional[List[str]]]:
@@ -2110,7 +2130,7 @@ class EmailService:
             ),
             cc_emails=cc_emails,
             bcc_emails=bcc_emails,
-            subject=subject,
+            subject=_history_subject(subject),
             template_type=template_type,
             status=(
                 MessageHistoryStatus.FAILED

@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from app.models.email_template import MessageHistoryStatus
-from app.services.email_service import EmailService
+from app.services.email_service import EmailService, _history_subject
 
 pytestmark = pytest.mark.unit
 
@@ -242,3 +242,39 @@ class TestHistoryOrganization:
             organization_id="org-9",
         )
         assert row.organization_id == "org-1"
+
+
+class TestHistorySubject:
+    def test_a_ballot_link_in_the_subject_is_not_stored(self):
+        stored = _history_subject(
+            "Vote now: https://dept.test/elections/1/ballot#token=s3cret"
+        )
+        assert stored == "Vote now: [link]"
+        assert "s3cret" not in stored
+
+    def test_a_bare_token_and_a_www_link_are_removed(self):
+        assert _history_subject("Ballot token=abc123 or www.dept.test/x") == (
+            "Ballot [link] or [link]"
+        )
+
+    def test_a_long_subject_fits_the_column(self):
+        stored = _history_subject("x" * 700)
+        assert len(stored) == 500
+        assert stored.endswith("…")
+
+    def test_an_ordinary_subject_is_unchanged(self):
+        assert _history_subject("Low Stock Alert — 3 item(s)") == (
+            "Low Stock Alert — 3 item(s)"
+        )
+
+    def test_the_row_stores_the_redacted_subject(self):
+        row = _service()._history_row(
+            ["a@x.test"],
+            "Ballot https://dept.test/b#token=s3cret",
+            None,
+            None,
+            None,
+            None,
+            error_message=None,
+        )
+        assert row.subject == "Ballot [link]"
