@@ -3802,7 +3802,10 @@ async def email_test_results(
             subject=subject,
             html_body=html_body,
             db=db,
-            template_type="skills_test_results",
+            # "evaluation" marks it sensitive in the Recipients report
+            # (recipient_report_service._SENSITIVE_WORDS): a candidate's
+            # result is training data a settings-only reader must not see.
+            template_type="skills_evaluation_results",
             sent_by=str(current_user.id),
         )
     except Exception as e:

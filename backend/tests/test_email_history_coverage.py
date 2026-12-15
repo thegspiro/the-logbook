@@ -278,3 +278,12 @@ class TestHistorySubject:
             error_message=None,
         )
         assert row.subject == "Ballot [link]"
+
+
+def test_skills_results_are_hidden_from_the_recipients_report():
+    """The candidate's result email is logged under a sensitive label."""
+    from app.services.recipient_report_service import is_sensitive_message
+
+    source = (APP / "api/v1/endpoints/skills_testing.py").read_text(encoding="utf-8")
+    assert 'template_type="skills_evaluation_results"' in source
+    assert is_sensitive_message("skills_evaluation_results")
