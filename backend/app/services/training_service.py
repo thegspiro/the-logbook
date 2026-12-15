@@ -245,8 +245,9 @@ class TrainingService:
         requirements_pending = []
 
         # Graded only as the profile card grades (get_compliance_summary): a
-        # member who is no longer current, or whom the department exempts
-        # from compliance, is graded on nothing (TR2-31, pitfall #29).
+        # member who is no longer current is graded on nothing (TR2-31,
+        # pitfall #29). An exempt member is graded; the card labels them
+        # (owner decision 2026-12-15).
         graded_member = None
         if user_id:
             from app.services.training_compliance import is_current_member
@@ -258,9 +259,7 @@ class TrainingService:
                 )
             )
             graded_member = member_result.scalar_one_or_none()
-            if graded_member is not None and (
-                not is_current_member(graded_member) or graded_member.compliance_exempt
-            ):
+            if graded_member is not None and not is_current_member(graded_member):
                 graded_member = None
 
         if user_id and graded_member is not None:

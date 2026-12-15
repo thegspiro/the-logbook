@@ -4,7 +4,7 @@
 pending. The card behind it (``get_compliance_summary``, through
 ``tally_standing``) counts a requirement in its catch-up period or a session
 requirement with no session held yet neither way, and grades nobody who is
-no longer a current member or is exempt from compliance. The report listed
+no longer a current member. The report listed
 those as pending and graded those members, so the same member read
 differently on the two (TR2-31, Pitfall #29).
 """
@@ -138,18 +138,25 @@ async def test_a_requirement_in_its_catch_up_period_is_not_pending(db_session):
     assert catching_up not in met | pending
 
 
-@pytest.mark.parametrize(
-    ("status", "exempt"),
-    [("retired", False), ("dropped_voluntary", False), ("active", True)],
-)
-async def test_a_member_the_card_does_not_grade_is_not_graded(
-    db_session, status, exempt
-):
+@pytest.mark.parametrize("status", ["retired", "dropped_voluntary"])
+async def test_a_member_the_card_does_not_grade_is_not_graded(db_session, status):
     org_id = await _org(db_session)
-    user_id = await _member(db_session, org_id, status=status, exempt=exempt)
+    user_id = await _member(db_session, org_id, status=status)
     await _requirement(db_session, org_id, "hours")
 
     met, pending = await _report(db_session, org_id, user_id)
 
     assert met == set()
     assert pending == set()
+
+
+async def test_an_exempt_member_is_graded_as_the_card_grades_them(db_session):
+    # Owner decision 2026-12-15: an exempt member is graded and labelled
+    # Exempt, on the card and so here.
+    org_id = await _org(db_session)
+    user_id = await _member(db_session, org_id, exempt=True)
+    hours = await _requirement(db_session, org_id, "hours")
+
+    met, pending = await _report(db_session, org_id, user_id)
+
+    assert pending == {hours}

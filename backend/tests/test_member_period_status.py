@@ -174,16 +174,17 @@ class TestMemberPeriodStatus:
         )
         assert result["members"][0]["compliance_status"] == "green"
 
-    async def test_exempt_member_surfaced_as_exempt(self, monkeypatch):
+    async def test_exempt_member_graded_and_surfaced_as_exempt(self, monkeypatch):
+        # Owner decision 2026-12-15: graded, then labelled Exempt.
         m = _member("u1", "Chief", "Boss", exempt=True)
 
-        def evaluate(*_a, **_k):  # pragma: no cover - should not be called
-            raise AssertionError("exempt members skip requirement evaluation")
+        def evaluate(*_a, **_k):
+            return ("completed", None, None)
 
         result = await _call(monkeypatch, [m], [_req("r1")], [], evaluate)
         row = result["members"][0]
         assert row["compliance_status"] == "exempt"
-        assert row["requirements_total"] == 0
+        assert (row["requirements_met"], row["requirements_total"]) == (1, 1)
 
     async def test_end_before_start_is_rejected(self, monkeypatch):
         from fastapi import HTTPException

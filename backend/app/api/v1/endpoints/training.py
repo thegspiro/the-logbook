@@ -2952,22 +2952,10 @@ async def get_compliance_summary(
             active_certifications=stats.active_certifications,
         )
 
-    # Check if member is exempt from compliance tracking
+    # An exempt member is graded like anyone else and labelled Exempt at the
+    # end, so the figures are there the day the exemption ends (owner decision
+    # 2026-12-15).
     is_exempt = bool(target_user.compliance_exempt)
-
-    if is_exempt:
-        return ComplianceSummary(
-            user_id=user_id,
-            requirements_met=0,
-            requirements_total=0,
-            certs_expiring_soon=0,
-            certs_expired=0,
-            compliance_status="exempt",
-            compliance_label="Exempt",
-            hours_this_year=stats.hours_this_year,
-            active_certifications=stats.active_certifications,
-            is_exempt=True,
-        )
 
     # Get all active requirements
     requirements_result = await db.execute(
@@ -3039,8 +3027,8 @@ async def get_compliance_summary(
     # out is the end of last month. A certificate the department grades
     # already lowers the tally through its requirement's "expired" status.
     standing, _ = grading.classify(member_grading, requirements_met, requirements_total)
-    compliance_status = _STANDING_COLOR[standing]
-    compliance_label = _STANDING_LABEL[standing]
+    compliance_status = "exempt" if is_exempt else _STANDING_COLOR[standing]
+    compliance_label = "Exempt" if is_exempt else _STANDING_LABEL[standing]
     certs_expiring_soon = stats.expiring_soon
     certs_expired = stats.expired
 
@@ -3054,6 +3042,7 @@ async def get_compliance_summary(
         compliance_label=compliance_label,
         hours_this_year=stats.hours_this_year,
         active_certifications=stats.active_certifications,
+        is_exempt=is_exempt,
     )
 
 
@@ -4553,20 +4542,6 @@ async def get_member_period_status(
         last_activity = max(last_dates).isoformat() if last_dates else None
 
         # ---- Current compliance standing ----
-        if getattr(member, "compliance_exempt", False):
-            rows.append(
-                MemberPeriodStatusRow(
-                    user_id=member.id,
-                    member_name=member_name,
-                    trainings_completed=len(in_window),
-                    hours_completed=round(hours, 2),
-                    last_activity=last_activity,
-                    compliance_status="exempt",
-                    requirements_met=0,
-                    requirements_total=0,
-                )
-            )
-            continue
 
         # The member's profile narrows the set and may override the
         # thresholds; applicability by type, rank and join date follows.
@@ -4590,7 +4565,14 @@ async def get_member_period_status(
             for req in member_grading.requirements
         )
         standing, _ = grading.classify(member_grading, met, total)
-        status_color = _STANDING_COLOR[standing]
+        # An exempt member is graded like anyone else, so the figures are there
+        # the day the exemption ends, and labelled Exempt in place of a colour
+        # (owner decision 2026-12-15).
+        status_color = (
+            "exempt"
+            if getattr(member, "compliance_exempt", False)
+            else _STANDING_COLOR[standing]
+        )
 
         rows.append(
             MemberPeriodStatusRow(
