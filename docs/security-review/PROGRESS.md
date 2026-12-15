@@ -58,7 +58,7 @@ unchanged. Full write-up:
 
 **Next feature:** 26 (Forms) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19):** PR_PLACEHOLDER
+**PR (this pass, pass 19):** [#5298](https://github.com/thegspiro/the-logbook/pull/5298)
 (`claude/security-review-messaging-notifications-p19`). The race guard was
 re-run immediately before pushing, per the skill's own instruction, and
 found no other open `claude/security-review-*` PR.
