@@ -45,7 +45,10 @@ from app.models.event import Event
 from app.models.notification import NotificationChannel, NotificationLog
 from app.models.user import User
 from app.services import attendance_waiver_service as engine
-from app.services.attendance_waiver_email_service import REQUEST_PATHS
+from app.services.attendance_waiver_email_service import (
+    REQUEST_PATHS,
+    SERIES_LISTING_MAX_CHARS,
+)
 from app.services.attendance_waiver_service import (
     EXPIRY_DAYS,
     SPECS,
@@ -111,8 +114,13 @@ def warning_day(expires_at: datetime, tz: ZoneInfo) -> date:
     closes at that hour seven days later) is warned about the day before, so
     the last warning still arrives while it can be decided.
     """
-    first_list_by = timedelta(hours=SEND_FROM_HOUR + 1)
-    return local_date(expires_at - first_list_by - timedelta(microseconds=1), tz)
+    # On the department's wall clock, not the UTC instant: a day that gains
+    # or loses an hour to daylight saving would move a subtraction across it.
+    last_day = closing_day(expires_at, tz)
+    at = closing_time(expires_at, tz)
+    if at is not None and at <= time(SEND_FROM_HOUR + 1):
+        return last_day - timedelta(days=1)
+    return last_day
 
 
 def closing_time(expires_at: datetime, tz: ZoneInfo) -> Optional[time]:
@@ -202,18 +210,32 @@ def closing_notice(listing: _Listing, names: Dict[str, str]) -> Tuple[str, List[
         )
         + " still waiting for a decision."
     ]
-    for at in sorted(listing.today, key=_end_last):
-        sentences.append(
-            f"Closing at {_when(None, at)}: "
-            + "; ".join(_entry(r, names) for r in listing.today[at])
-            + "."
-        )
-    for day, at in sorted(listing.later, key=lambda k: (k[0], _end_last(k[1]))):
-        sentences.append(
-            f"Closing at {_when(day, at)}: "
-            + "; ".join(_entry(r, names) for r in listing.later[(day, at)])
-            + "."
-        )
+    groups = [
+        (_when(None, at), listing.today[at])
+        for at in sorted(listing.today, key=_end_last)
+    ] + [
+        (_when(day, at), listing.later[(day, at)])
+        for day, at in sorted(listing.later, key=lambda k: (k[0], _end_last(k[1])))
+    ]
+    # The in-app row stores the list in a TEXT column, and a commit that
+    # fails there loses every decider's notice with the claims already
+    # taken. Past SERIES_LISTING_MAX_CHARS the rest is counted, not listed,
+    # as a series notice does: the queue the notice links to shows them all.
+    used = 0
+    rest = 0
+    for when, requests in groups:
+        entries: List[str] = []
+        for request in requests:
+            entry = _entry(request, names)
+            if rest or used + len(entry) + 2 > SERIES_LISTING_MAX_CHARS:
+                rest += 1
+                continue
+            entries.append(entry)
+            used += len(entry) + 2
+        if entries:
+            sentences.append(f"Closing at {when}: " + "; ".join(entries) + ".")
+    if rest:
+        sentences.append(f"And {rest} more, listed in the Logbook.")
     sentences.append(
         "A request nobody decides by then closes, and its session counts as "
         "missed. Each is approved or denied on its own in the Logbook."

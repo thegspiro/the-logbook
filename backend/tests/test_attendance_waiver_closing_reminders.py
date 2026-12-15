@@ -31,7 +31,9 @@ from app.services.attendance_waiver_closing_reminders import (
     closing_day,
     closing_notice,
     stage_for,
+    warning_day,
 )
+from app.services.attendance_waiver_email_service import SERIES_LISTING_MAX_CHARS
 from app.services.attendance_waiver_service import AttendanceWaiverService
 from tests.waiver_request_support import (
     assign,
@@ -61,6 +63,17 @@ ON_THE_DAY = utc(2026, 11, 27, 13)
 class TestWhichWarning:
     def test_the_last_open_day_is_the_day_the_request_closes_at_the_end_of(self):
         assert closing_day(CLOSES, NEW_YORK) == LAST_DAY
+
+    def test_the_morning_cutoff_is_read_on_the_local_clock(self):
+        # Daylight saving ends at 02:00 on 1 November 2026 in New York. A
+        # request closing at 08:30 EST that morning closes before the first
+        # list could reach anyone, so its last warning is due on the 31st.
+        # Subtracting nine hours from the UTC instant lands at 00:30 EDT on
+        # the 1st and got this wrong.
+        assert warning_day(utc(2026, 11, 1, 13, 30), NEW_YORK) == date(2026, 10, 31)
+        # Midnight and an afternoon close keep their own day.
+        assert warning_day(CLOSES, NEW_YORK) == LAST_DAY
+        assert warning_day(utc(2026, 11, 29, 21), NEW_YORK) == date(2026, 11, 29)
 
     def test_on_the_last_day(self):
         assert stage_for(LAST_DAY, LAST_DAY, date(2026, 11, 13)) == STAGE_TODAY
@@ -155,6 +168,24 @@ class TestTheWording:
             "Closing at 9:30 AM on Sunday, November 29, 2026: Alex Member, "
             '"Pump Drill" on November 22, 2026.'
         )
+
+    def test_a_long_list_is_cut_short_and_counts_the_rest(self):
+        # The in-app row is a TEXT column: a list longer than it failed the
+        # commit, lost every decider's notice and left the claims behind.
+        listing = _Listing(decider=SimpleNamespace())
+        for n in range(250):
+            listing.later[(date(2026, 11, 29), None)].append(
+                self._request(f"m{n}", "T" * 255, date(2026, 11, 22))
+            )
+
+        _, sentences = closing_notice(listing, {})
+
+        text = " ".join(sentences)
+        assert len(text.encode()) < 65_535
+        assert len(text) <= SERIES_LISTING_MAX_CHARS + 600
+        shown = text.count('"' + "T" * 255 + '"')
+        assert 0 < shown < 250
+        assert f"And {250 - shown} more, listed in the Logbook." in text
 
 
 @pytest.mark.unit
