@@ -64,7 +64,7 @@ When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove 
 - [Messaging — Decisions From App Review B10 Pass 7](KNOWN_LIMITATIONS.md#messaging--decisions-from-app-review-b10-pass-7-2026-11-30) (MSG2-23, MSG2-24, MSG2-25, MSG2-26)
 - [Integrations — Decisions From App Review B12 Pass 8](KNOWN_LIMITATIONS.md#integrations--decisions-from-app-review-b12-pass-8-2026-12-05) (INT2-13, INT2-41, INT2-42)
 - [Integrations — Decisions From App Review B12 Pass 7](KNOWN_LIMITATIONS.md#integrations--decisions-from-app-review-b12-pass-7-2026-12-01) (INT2-25 (MED, payments), INT2-26 (LOW, auth), INT2-28 (MED, security), INT2-27 (LOW))
-- [Scheduling — Found by the Line-by-Line Review, Pass 10](KNOWN_LIMITATIONS.md#scheduling--found-by-the-line-by-line-review-pass-10-2026-12-15) (SCH2-73 (LOW/MED), SCH2-74 (LOW))
+- [Scheduling — Found by the Line-by-Line Review, Pass 10](KNOWN_LIMITATIONS.md#scheduling--found-by-the-line-by-line-review-pass-10-2026-12-15) (SCH2-73 (LOW/MED), SCH2-74 (LOW), SCH2-79 (LOW/MED))
 - [Scheduling — Decisions From App Review B19 Pass 7](KNOWN_LIMITATIONS.md#scheduling--decisions-from-app-review-b19-pass-7-2026-12-01) (SCH2-39 (MED), SCH2-40 (LOW/MED), SCH2-41 (LOW/MED), SCH2-42 (LOW/MED), SCH2-43 (LOW), SCH2-44 (LOW))
 - [Training — Decisions From App Review B18 Pass 7](KNOWN_LIMITATIONS.md#training--decisions-from-app-review-b18-pass-7-2026-12-01) (TR2-24 (LOW-MED), TR2-25 (MED), TR2-26 (MED-LOW), TR2-27 (LOW))
 - [Meetings & Minutes — Decisions From App Review B6 Pass 7](KNOWN_LIMITATIONS.md#meetings--minutes--decisions-from-app-review-b6-pass-7-2026-11-30) (MM7-8, MM7-9, MM7-10)
