@@ -504,6 +504,7 @@ describe('expiry against the real day', () => {
   it("measures the whole matrix from the department's today", () => {
     const [evaluated] = evaluateMatrix(
       {
+        generated_at: '2026-09-14T09:00:00Z',
         as_of: '2000-01-31',
         requirements: [requirement()],
         members: [member({ requirements: [cell({ status: 'completed', expiry_date: dateOffset(10) })] })],
