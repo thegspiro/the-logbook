@@ -23,7 +23,13 @@ from app.schemas.column_bounds import INT32_MAX, INT32_MIN
 from app.utils.membership import VOTER_TYPE_KEYS
 
 VALID_VOTING_METHODS = {"simple_majority", "ranked_choice", "approval", "supermajority"}
-VALID_VICTORY_CONDITIONS = {"most_votes", "majority", "supermajority", "threshold"}
+VALID_VICTORY_CONDITIONS = {
+    "most_votes",
+    "majority",
+    "supermajority",
+    "two_thirds",
+    "threshold",
+}
 VALID_RUNOFF_TYPES = {"top_two", "eliminate_lowest"}
 VALID_QUORUM_TYPES = {"none", "percentage", "count"}
 VALID_TIE_POLICIES = {"co_winners", "runoff", "revote", "chair_decides"}
@@ -238,14 +244,17 @@ class BallotItem(BaseModel):
         default=None,
         description=(
             "Override election-level victory condition for this item: "
-            "most_votes, majority, supermajority, threshold"
+            "most_votes, majority, supermajority, two_thirds, threshold"
         ),
     )
     victory_percentage: Optional[int] = Field(
         default=None,
         ge=1,
         le=100,
-        description="Override election-level victory percentage (e.g., 67 for 2/3 supermajority)",
+        description=(
+            "Override election-level victory percentage for a supermajority "
+            "or threshold item (use two_thirds for an exact two-thirds)"
+        ),
     )
     voting_method: Optional[str] = Field(
         default=None,
@@ -787,7 +796,10 @@ class ElectionBase(BaseModel):
     )
     victory_condition: str = Field(
         default="most_votes",
-        description="Victory condition: most_votes, majority, supermajority, threshold",
+        description=(
+            "Victory condition: most_votes, majority, supermajority, "
+            "two_thirds, threshold"
+        ),
     )
     victory_threshold: Optional[int] = Field(
         default=None,

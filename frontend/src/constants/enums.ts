@@ -392,6 +392,7 @@ export const VictoryCondition = {
   MOST_VOTES: 'most_votes',
   MAJORITY: 'majority',
   SUPERMAJORITY: 'supermajority',
+  TWO_THIRDS: 'two_thirds',
   THRESHOLD: 'threshold',
 } as const;
 export type VictoryCondition = (typeof VictoryCondition)[keyof typeof VictoryCondition];

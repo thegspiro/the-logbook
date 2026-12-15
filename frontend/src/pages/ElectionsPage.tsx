@@ -1171,11 +1171,13 @@ export const ElectionsPage: React.FC = () => {
                           ? 'Voters approve or disapprove each candidate. The candidate with the most approvals wins.'
                           : formData.victory_condition === VC.MAJORITY
                             ? 'Each voter picks one candidate. Winner must receive more than 50% of the votes.'
-                            : formData.victory_condition === VC.SUPERMAJORITY
-                              ? 'Each voter picks one candidate. Winner must receive at least 2/3 of the votes.'
-                              : formData.victory_condition === VC.THRESHOLD
-                                ? 'Each voter picks one candidate. Winner must meet the custom threshold you set below.'
-                                : 'Each voter picks one candidate. The candidate with the most votes wins, even without a majority.'}
+                            : formData.victory_condition === VC.TWO_THIRDS
+                              ? 'Each voter picks one candidate. Winner must receive at least two-thirds of the votes cast: 2 of 3 carries, 65 of 99 does not.'
+                              : formData.victory_condition === VC.SUPERMAJORITY
+                                ? 'Each voter picks one candidate. Winner must receive at least the percentage you set below.'
+                                : formData.victory_condition === VC.THRESHOLD
+                                  ? 'Each voter picks one candidate. Winner must meet the custom threshold you set below.'
+                                  : 'Each voter picks one candidate. The candidate with the most votes wins, even without a majority.'}
                     </p>
                   </div>
 
@@ -1245,7 +1247,7 @@ export const ElectionsPage: React.FC = () => {
                       // the same id the percentage refusal focuses.
                       id={CREATE_FIELD_IDS.victory_percentage}
                       error={fieldErrors.victory_percentage}
-                      hint="Percentage of votes needed (typically 67% for 2/3 majority)"
+                      hint="Percentage of votes needed. For an exact two-thirds, pick Two-Thirds Required instead: a 67% bar fails 2 of 3 votes."
                       labelClassName={LABEL_CLASS}
                     >
                       {(field) => (
