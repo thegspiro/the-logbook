@@ -193,8 +193,19 @@ def rsvp_deadline_at(
     absolute deadline closed RSVPs for every later occurrence on the first
     one's date. The result is naive UTC when the start is, matching how
     ``_generate_recurrence_dates`` hands occurrences back.
+
+    The deadline never crosses the start. A wall-clock time in the hour the
+    clock skips going forward, or in the hour it repeats going back, is read
+    with the offset from before the change, which put a deadline "half an hour
+    before a 3am start" half an hour after it. Such a deadline is the start.
     """
+    start = _utc_instant(occurrence_start)
     deadline = _stored_time(_wall_time(occurrence_start, tz) + lead, tz)
+    crossed_the_start = (lead <= timedelta(0) and deadline > start) or (
+        lead >= timedelta(0) and deadline < start
+    )
+    if crossed_the_start:
+        deadline = start
     return (
         deadline.replace(tzinfo=None) if occurrence_start.tzinfo is None else deadline
     )
