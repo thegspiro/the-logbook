@@ -4404,7 +4404,9 @@ class ElectionService:
         Algorithm:
         1. Count first-choice votes for each candidate
         2. If a candidate has >50% of votes, they win
-        3. Otherwise, eliminate the candidate with fewest first-choice votes
+        3. Otherwise, eliminate the candidate with fewest first-choice votes;
+           a tie for last place goes to the earlier rounds (fewest votes in
+           the most recent round that separated them), then to a fixed draw
         4. Redistribute their votes to next-ranked choices
         5. Repeat until a winner is found or only one candidate remains
 
@@ -4413,6 +4415,8 @@ class ElectionService:
         (``is_tied``) and the election's ``tie_policy`` decides it, as in a
         plurality race. Eliminating one of them instead handed the seat to
         whichever candidate id sorted last, and reported a 5-5 race as 10-0.
+        The same holds for any round in which every remaining candidate is
+        level, however many remain.
         A race with no ballots elects nobody.
         """
         candidate_map = {str(c.id): c for c in candidates}
@@ -4445,6 +4449,7 @@ class ElectionService:
         total_voters = len(voter_ballots)
         winner_id = None
         tied_ids: set = set()
+        history: List[Dict[str, int]] = []
 
         # Run elimination rounds
         max_rounds = len(candidates)
@@ -4478,18 +4483,28 @@ class ElectionService:
                 winner_id = next(iter(active_candidates)) if active_candidates else None
                 break
 
+            history.append(round_counts)
             min_count = min(round_counts.values())
-            if len(active_candidates) == 2 and min_count == max(round_counts.values()):
+            if min_count == max(round_counts.values()):
+                # Every candidate still standing is level: a tie for the
+                # seat, decided by the tie policy as in a plurality race,
+                # not by an id or by an earlier round.
                 tied_ids = set(active_candidates)
                 break
+            bottom = [cid for cid, n in round_counts.items() if n == min_count]
+            # Backwards tie-break (decided 2026-12-15): of the candidates
+            # level at the bottom, eliminate the one with fewest votes in the
+            # most recent earlier round that separated them.
+            for earlier in reversed(history[:-1]):
+                fewest = min(earlier[cid] for cid in bottom)
+                bottom = [cid for cid in bottom if earlier[cid] == fewest]
+                if len(bottom) == 1:
+                    break
 
-            # Eliminate candidate with fewest votes
-            # Get all candidates tied at the bottom
-            bottom_candidates = [
-                cid for cid, count in round_counts.items() if count == min_count
-            ]
-            # Eliminate the first one (stable tie-breaking by ID)
-            eliminated = sorted(bottom_candidates)[0]
+            # A tie no earlier round separates, below other candidates, is
+            # settled by a fixed draw: the lowest candidate id. Ids are
+            # random UUIDs, so this is a lot that every recount repeats.
+            eliminated = sorted(bottom)[0]
             active_candidates.discard(eliminated)
 
         # If no winner after all rounds, last standing candidate wins

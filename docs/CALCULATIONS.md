@@ -23,6 +23,7 @@ waiting on an owner decision are collected at the end under
 - [Evaluation grades](#evaluation-grades)
 - [Knowledge tests and skills tests](#knowledge-tests-and-skills-tests)
 - [Finance](#finance)
+- [Apparatus](#apparatus)
 - [Inventory stock levels](#inventory-stock-levels)
 - [Event capacity](#event-capacity)
 - [Open questions](#open-questions)
@@ -246,8 +247,13 @@ repeat until a winner, a tie, or one candidate remains
 - Ranked choice ignores the victory condition: it always elects by the
   runoff above. A supermajority cannot be required of a ranked race.
 - Ranked choice is refused for multi-seat races.
-- **A tie for last place in an earlier round is broken by candidate id**,
-  which is effectively arbitrary. Owner decision pending.
+- **A tie for last place goes to the earlier rounds** _(2026-12-15)_: of the
+  candidates level at the bottom, the one with fewer votes in the most recent
+  earlier round that separated them is eliminated. A tie no earlier round
+  separates, below other candidates, is settled by a fixed draw (the lowest
+  candidate id; ids are random, and a recount repeats the draw).
+- **A round in which every remaining candidate is level is a tie** for the
+  seat and follows the tie policy, however many candidates remain.
 - A level final round between the last two is a tie and follows the tie
   policy, and a ranked race with no ballots elects nobody (fixed
   2026-12-12; until then the count eliminated one of the pair by id).
@@ -476,10 +482,13 @@ by `frontend/src/utils/hoursFormatting.ts`.
   before it is compared with the target (`meets_required_hours`), in
   training and admin hours alike. A consequence the owner accepted: a member
   can be graded as meeting a target while up to 7.5 minutes short (7 h 53 m
-  shows as 8 and meets 8). The target is compared as entered, since a
+  shows as 8 and meets 8). The percentage beside it is of the figure shown
+  too, so the shift compliance report reads 100% for that member rather than
+  98.5%. The target is compared as entered, since a
   prorated target is not on the quarter, and a total that meets it as
   recorded meets it too: rounding only ever helps (1.83 recorded against a
-  1.83 target is met although it shows as 1.75).
+  1.83 target is met although it shows as 1.75). A member graded as meeting
+  it reads 100% on the shift compliance report in that case too.
 - **Programs are the exception.** A training program's hours requirement is
   complete only once the recorded total reaches the target
   (`compliance_projection`, `meets_recorded_hours`), because completing a
@@ -580,11 +589,70 @@ The fiscal-year summary (`GET /finance/budgets/summary`) uses the same
 rule: spent plus committed over the total budgeted, so its share used matches
 the remaining figure beside it (decided 2026-12-15).
 
+### Grant report
+
+Code: `get_grant_report` in
+[`grant_service.py`](../backend/app/services/grant_service.py).
+
+- **Awarded** totals the applications in the funded statuses (awarded,
+  active, reporting, closed); **requested** totals every application in range.
+  Both are summed as `Decimal` and converted once.
+- **Success rate** = awarded ÷ (awarded + denied) × 100, to 1 decimal.
+  Applications still being prepared or under review are left out of
+  both sides; with none decided it reads 0.
+- **Compliance tasks.** Overdue counts the tasks marked Overdue and every
+  pending or in-progress task whose due date is before the department's
+  today; Pending counts the open tasks not yet past due. A task due today is
+  not overdue.
+- **Spending by category** sums each budget line's `amount_spent`, so an
+  expenditure recorded without a budget line counts in total spent but in no
+  category.
+
 ### Fundraising progress
 
 `percent = floor(raised × 100 / goal)` — rounded down, so a campaign reads
 100% only once the goal is actually met. Code:
 [`public_site_fundraising.py`](../backend/app/services/public_site_fundraising.py).
+
+---
+
+## Apparatus
+
+Code: [`apparatus_service.py`](../backend/app/services/apparatus_service.py).
+
+**Next NFPA test due.** Taken from, in order: the date the last completed
+test recorded as its next due date; the earliest open scheduled test; the
+maintenance type's calendar interval counted from the last test
+(`relativedelta`, so a monthly test from 31 January falls due on 28 or 29
+February). A distance or engine-hours interval gives no date.
+
+**NFPA standing.**
+
+```
+overdue          next due < today
+never_performed  no test recorded and nothing scheduled (reported, not alarmed)
+scheduled        no test recorded but one is scheduled
+due_soon         next due ≤ today + 30 days (NFPA_DUE_SOON_DAYS)
+current          otherwise
+```
+
+**Maintenance overdue.** An open record is overdue once its due date is
+before the department's today. The stored `is_overdue` flag is set when a
+record is saved and swept forward daily by `run_mark_overdue_maintenance`, so
+a record nobody touched still turns overdue the day after it is due. The
+fleet summary's "due soon" count (due within 30 days) includes the overdue
+records; the overdue count is a subset of it.
+
+**Odometer and engine hours.** A fuel log moves `current_mileage` and
+`current_hours` forward only: a fill logged late with a lower reading is kept
+on the log but does not roll the apparatus back. Editing the apparatus, or a
+status change that states a reading, sets the figure as entered, which is how
+a wrong reading is corrected.
+
+**Exceptions.**
+
+- A fuel log's `total_cost` is stored as entered; it is not checked against
+  gallons × price per gallon.
 
 ---
 
@@ -619,6 +687,5 @@ Items found in the 2026-12-12 review that are choices rather than plain bugs,
 awaiting the owner:
 
 1. **Two-thirds.** `victory_percentage` cannot express an exact two-thirds.
-2. **Ranked-choice elimination ties** are broken by candidate id.
-3. **Empty sets** return different values in different modules (table
+2. **Empty sets** return different values in different modules (table
    above).
