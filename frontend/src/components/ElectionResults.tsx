@@ -112,6 +112,16 @@ const REVISION_LABELS: Record<string, string> = {
   write_ins_merged: 'write-in candidates were merged',
 };
 
+/**
+ * A ranked-choice count stopped on a tie for last place (rule "runoff").
+ * Shared by the per-contest panels and the section for candidates no contest
+ * claims, so both say the same thing the certified PDF does.
+ */
+const lastPlaceTieNotice = (name: string, runoffAllowed: boolean | undefined): string =>
+  runoffAllowed
+    ? `Tie for last place in ${name} — the count stopped with no winner, and the remaining candidates go to a runoff.`
+    : `Tie for last place in ${name} — the count stopped with no winner. A runoff is called for, but none was created: this election allows no further runoff round.`;
+
 export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, election, refreshKey = 0 }) => {
   const tz = useTimezone();
   const [results, setResults] = useState<ElectionResultsType | null>(null);
@@ -319,9 +329,7 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
                       {results.quorum_met === false
                         ? `Tie for ${name} — quorum was not met, so no winner is declared and the tie is not resolved.`
                         : positionResult.is_last_place_tie
-                          ? results.runoff_allowed
-                            ? `Tie for last place in ${name} — the count stopped with no winner, and the remaining candidates go to a runoff.`
-                            : `Tie for last place in ${name} — the count stopped with no winner. A runoff is called for, but none was created: this election allows no further runoff round.`
+                          ? lastPlaceTieNotice(name, results.runoff_allowed)
                           : (results.tie_policy ?? 'co_winners') === 'co_winners'
                             ? `Tie for ${name} — the tied candidates are declared co-winners per the election's tie policy.`
                             : `Unresolved tie for ${name} — no winner is declared. ${TIE_POLICY_LABELS[results.tie_policy ?? 'co_winners'] ?? ''}`}
@@ -348,6 +356,18 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
           <h3 className="text-theme-text-primary mb-4 text-lg font-medium">
             {results.results_by_position && results.results_by_position.length > 0 ? 'Other candidates' : 'Results'}
           </h3>
+          {results.quorum_met !== false && results.overall_results.some((c) => c.tied_for_last) && (
+            <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 p-3" role="alert">
+              <p className="text-sm text-amber-700 dark:text-amber-300">
+                {lastPlaceTieNotice(
+                  results.results_by_position && results.results_by_position.length > 0
+                    ? 'Other candidates'
+                    : 'this election',
+                  results.runoff_allowed
+                )}
+              </p>
+            </div>
+          )}
           <div className="space-y-3">
             {results.overall_results.map((candidate) => (
               <CandidateResultCard key={candidate.candidate_id} candidate={candidate} />

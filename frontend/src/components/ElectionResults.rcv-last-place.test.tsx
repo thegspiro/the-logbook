@@ -88,4 +88,17 @@ describe('ElectionResults ranked-choice tie for last place', () => {
     expect(alert).toHaveTextContent('none was created');
     expect(alert).not.toHaveTextContent('go to a runoff');
   });
+
+  it('explains a stopped count among candidates outside any position', async () => {
+    mockGetResults.mockResolvedValue({
+      ...results,
+      results_by_position: [],
+      overall_results: results.results_by_position[0]?.candidates ?? [],
+    });
+    render(<ElectionResults electionId="e1" election={election} />);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Tie for last place in this election — the count stopped with no winner, and the remaining candidates go to a runoff.'
+    );
+  });
 });
