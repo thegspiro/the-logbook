@@ -13453,6 +13453,102 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
+## Events — How Events Are Calculated: App Review B17 Pass 10 (2026-12-15, in progress)
+
+A line-by-line read of the events module, backend and frontend, with the
+arithmetic first: series dates, attendance time, seats and the waitlist,
+deadlines and reminders. The pass runs over two days; this section grows as it
+goes. Details, scope read so far and what is still unread are in
+`docs/app-review/events.md` → Pass 10.
+
+### EV2-74 (MED) — A series' first event is the start date, even when the pattern does not fall on it
+
+**Open: the owner's decision.** `_generate_recurrence_dates`
+(`services/event_service.py`) always makes the start date the first occurrence
+and applies the pattern only from the second. The form asks for the start date
+and the pattern separately and does not compare them, so:
+
+- "Monthly, 2nd Tuesday" with a start of Wednesday 16 December 2026 creates
+  Wednesday 16 December, then Tuesday 12 January, 9 February and so on.
+- "Custom days: Monday and Wednesday" starting on a Tuesday creates that
+  Tuesday first.
+- "Annually, 4th Monday of July" with a start in January 2027 creates the
+  January date and then July **2028**. The step is always "next year", so
+  July 2027 is never created.
+
+Nothing is refused and nothing warns; the extra event looks like any other
+occurrence, and reminders go out for it.
+
+**The decision:** which of two rules a series follows. (a) The first
+occurrence is the first date on or after the start that fits the pattern, so
+the start date is "no earlier than". (b) A start date that does not fit the
+pattern is refused, and the form says which day would. Daily, weekly,
+every-two-weeks and same-date patterns are unaffected either way.
+
+### EV2-78 (MED) — Raising or removing an event's capacity leaves the waitlist where it was
+
+**Open: to be fixed in this pass.** `update_event` and `update_future_events`
+(`services/event_service.py`) write a new `max_attendees` and do nothing else.
+The waitlist only moves when a going member releases a seat, an attendee is
+removed, or an organizer presses Promote once per member. Raising the cap from
+10 to 20 with eight members waiting leaves all eight waiting beside ten empty
+seats. Removing the cap is worse: `promote_from_waitlist` returns at once for
+an event with no cap, so those members stay waitlisted on an event that no
+longer has a limit, and the Promote button does nothing for them.
+
+### EV2-75 (LOW) — A training session accepted negative check-in minutes
+
+**Fixed 2026-12-15, #5271.** `TrainingSessionCreate` bounded
+`check_in_minutes_before` and `check_in_minutes_after` by the column's range.
+A negative "minutes before" opened check-in after the session had started; a
+negative "minutes after" closed it before the end. Both now require 0 or more,
+as the event schemas do.
+
+### EV2-76 (MED) — A member who had declined jumped the waitlist
+
+**Fixed 2026-12-15, #5272.** The waitlist is ordered on `responded_at`, which
+was written once, at the member's first answer of any kind. A member who
+declined on the 1st and asked for a seat on the 10th was queued as of the 1st
+and promoted ahead of a member waiting since the 5th. A response now joins the
+queue at the moment it becomes waitlisted; a member already waiting who edits
+their response keeps their place. A going member who asks for more guests than
+fit gives up their seat as before and now joins the back of the queue.
+
+### EV2-77 (MED) — A going member lost their seat by editing their response on an over-capacity event
+
+**Fixed 2026-12-15, #5272.** An event is over its cap when an organizer lowers
+`max_attendees` below the seats taken, or adds attendees by hand. Every edit
+by a going member then re-ran the capacity check as if they were new and moved
+them to the waitlist: for a note, or for bringing fewer guests. A going member
+who asks for no more seats than they hold now keeps them.
+
+### EV2-70 (LOW/MED) — An annual by-weekday series ended at the first year without its ordinal
+
+**Fixed 2026-12-15, #5254.** "Fifth Friday of January, every year" from 2027
+to 2035 created one event and reported success, because January 2028 has no
+fifth Friday and the step stopped there. Years without the ordinal are now
+skipped, as months already were for the monthly form.
+
+### EV2-71 (LOW) — Ordinals and skipped dates no calendar has were accepted and ignored
+
+**Fixed 2026-12-15, #5254.** `recurrence_week_ordinal` took any integer and
+`recurrence_exceptions` any strings. An ordinal of 0 or 6 never matches a day,
+so the request created a single event; a skipped date not written `YYYY-MM-DD`
+never matched, so nothing was skipped. Both are refused (422) for event and
+training series. The forms only ever sent valid values.
+
+### EV2-72 (LOW) — A custom check-in window could not close as the event ends
+
+**Fixed 2026-12-15, #5256.** The event form read and wrote "Minutes after end"
+through `|| 15`: a stored 0 showed as 15 and a typed 0 saved as 15.
+
+### EV2-73 (LOW) — End Event worked on an event that had not started
+
+**Fixed 2026-12-15, #5261.** `POST /events/{id}/end` did not check the start.
+Before it, the call stored an end ahead of the start, credited every early
+check-in zero minutes and locked attendance. It is refused now; the page
+already offered the button only while the event runs.
+
 ## Events — Decisions From App Review B17 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/events.md` → Pass 9.
@@ -14261,6 +14357,40 @@ missing reports" set writes the override to the audit log whether or not a
 check or a report was missing. The log can show an override on a shift that
 needed none. The seat and clearance overrides are audited only when they
 waived something; finalize is not yet.
+
+### SCH2-77 (LOW) — A swap request for a specific shift is filed before anyone checks the member could work it
+
+Open. Found by the automated review of #5257. A member asking to swap into
+a specific shift picks it from the schedule, and the request is saved
+without checking that the member could take a seat on that shift. The
+check runs when an officer reviews the request, which then cannot be
+approved. A scheduling manager's picker has always listed every shift;
+since #5257 a `scheduling.assign` holder's does too. One-way offers and
+two-way exchanges with a named colleague are already checked when they are
+filed.
+
+**What a fix looks like:** check the requester against the requested shift
+when the request is filed, as the exchange path does, so the officer's
+queue never holds a request it cannot carry out.
+
+### SCH2-78 (LOW/MED) — A walk-on who could not sign up for a shift cannot open it from My Shifts
+
+Open. With roster-only check-in off (the default), a member can check in to
+a shift they hold no seat on. My Shifts then lists it under Past with a
+Details button. If the member could not have signed up for that shift, the
+panel now fails to load: #5257 holds the crew list to the rule that opens
+the shift, and the panel reads the crew before it shows anything. Before
+#5257 the panel showed that member the whole crew, which was the fault
+being closed.
+
+Opening the shift on the strength of an attendance record was tried in
+#5257 and taken out again on security review: a check-in is the member's
+own act, and finalizing a shift approves no attendance row one by one, so
+the record would have been a way to read a crew by checking in.
+
+**What a fix looks like:** the panel shows the member their own attendance
+on the shift and says the crew is not shown, instead of failing. That is a
+frontend change, planned for a later tranche of this review.
 
 ## Scheduling — Decisions From App Review B19 Pass 9 (2026-12-11)
 

@@ -13055,18 +13055,21 @@ class SchedulingService:
                     completed_value = raw_value
                     shift_count = int(raw_value)
                 else:
-                    # Shown at quarter-hour precision, graded on the raw
-                    # minutes above: rounding first could erase a shortfall
-                    # of nearly 7.5 minutes.
+                    # Shown at quarter-hour precision, and graded on that
+                    # figure (owner decision 2026-12-12), so the percentage
+                    # is of it too.
                     completed_value = hours_from_minutes(round(raw_value * 60))
-                percentage = round(
-                    (
-                        raw_value / member_required * 100
-                        if member_required > 0
-                        else (100 if is_compliant else 0)
-                    ),
-                    1,
-                )
+                # A compliant row reads 100 whatever the arithmetic says: the
+                # grader passes recorded hours that meet a prorated target
+                # even when the quarter-hour figure shown falls just short
+                # (meets_required_hours), and the percentage must not sit
+                # below 100 beside that grade.
+                if is_compliant:
+                    percentage = 100.0
+                elif member_required > 0:
+                    percentage = round(completed_value / member_required * 100, 1)
+                else:
+                    percentage = 0.0
                 if deadline is None:
                     graded_count += 1
                     if is_compliant:

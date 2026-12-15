@@ -5824,6 +5824,14 @@ class EventService:
         if event.actual_end_time:
             return None, 0, "Event has already ended"
 
+        # The page offers End Event only while the event runs; the route had
+        # no such check. An end at or before the start is the pair
+        # record_actual_times refuses, and the finalize below would credit
+        # every early check-in zero minutes and lock the roster.
+        started_at = self._as_utc(event.actual_start_time or event.start_datetime)
+        if started_at is not None and now <= started_at:
+            return None, 0, "Cannot end an event that has not started yet"
+
         # Record actual start time if not already set
         if not event.actual_start_time:
             event.actual_start_time = event.start_datetime

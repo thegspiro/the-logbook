@@ -1436,14 +1436,20 @@ class GrantService:
         tasks_completed = sum(
             1 for t in all_tasks if t.status == ComplianceTaskStatus.COMPLETED
         )
+        # Nothing moves a task to Overdue when its due date passes; only an
+        # officer does. So an open task past its due date is counted overdue
+        # here, beside the ones marked so, or Overdue would read 0 while the
+        # Pending figure held work a month late. Due today is not yet late.
+        today = await resolve_org_today(self.db, organization_id)
+        open_statuses = (ComplianceTaskStatus.PENDING, ComplianceTaskStatus.IN_PROGRESS)
         tasks_overdue = sum(
-            1 for t in all_tasks if t.status == ComplianceTaskStatus.OVERDUE
-        )
-        tasks_pending = sum(
             1
             for t in all_tasks
-            if t.status
-            in (ComplianceTaskStatus.PENDING, ComplianceTaskStatus.IN_PROGRESS)
+            if t.status == ComplianceTaskStatus.OVERDUE
+            or (t.status in open_statuses and t.due_date < today)
+        )
+        tasks_pending = sum(
+            1 for t in all_tasks if t.status in open_statuses and not t.due_date < today
         )
 
         # Spending by budget category
