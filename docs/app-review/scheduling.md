@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 3 fixed, 3 flagged, 5 open (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 6 fixed, 5 flagged, 2 open (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -75,12 +75,53 @@ now resolves through `user_has_permission`. Test:
 `test_a_scheduler_by_rank_alone_is_told`, committed first and red before the
 fix.
 
-#### SCH2-79 — LOW/MED — flagged for the owner; SCH2-81 — MEDIUM — open
+#### SCH2-79 — LOW/MED — flagged for the owner; SCH2-81 — MEDIUM — flagged for the owner
 
-Both are written up in `docs/KNOWN_LIMITATIONS.md` → Pass 10.
+Both are written up in `docs/KNOWN_LIMITATIONS.md` → Pass 10. SCH2-81 was
+open; its checks turned out to be a policy question (one officer named on
+two overlapping shifts), so it went to the owner. Its one unambiguous part,
+the seat recording the officer as their own assigner, is fixed in #5311
+(`test_the_roster_records_who_named_the_shift_officer`, red first).
 
-Not read yet: the rest of `scheduling_service.py` (about 10,500 lines, from
-line 3763), the schemas and models, `shift_eligibility_service.py`,
+### Scope — tranche 4 (in progress)
+
+`backend/app/services/scheduling_service.py`, lines 3763 to 5700, read in
+full: the check-in and signup windows, member check-in and check-out,
+attendance removal, the week and month lists, the summary, shift calls,
+templates and their checklist links, patterns, generation from a pattern in
+full, and the driver-seat helpers. `_validate_assignment_candidate` was read
+as far as the training-seat branch.
+
+#### SCH2-75, SCH2-76 — NIT — ✅ FIXED (#5297)
+
+The three stale texts are corrected. `finalize_shift` now works out each
+gate under its override too and records what the override let it past in
+`last_finalize_waived_checks` and `last_finalize_waived_reports`; the route
+audits from those. Tests: `test_shift_trainee_report_requirement.py` →
+`TestAnOverrideIsRecordedOnlyWhenItWaivedSomething`, `TestTheCloseOutAudit`,
+red first.
+
+#### SCH2-82 — LOW — The summary's week and month counts included cancelled shifts — ✅ FIXED (#5309)
+
+`get_summary` counted every shift row in the period. Both period counts now
+exclude cancelled shifts; the all-dates figure is unchanged because the
+setup guide reads it to tell whether a first shift exists. Test:
+`test_scheduling.py` → `test_summary_periods_leave_out_a_cancelled_shift`,
+red first.
+
+#### SCH2-83 — LOW — flagged for the owner
+
+The same three counts include signup sheets while the hours figure beside
+them is duty shifts only. In `docs/KNOWN_LIMITATIONS.md` → Pass 10.
+
+Noted and not yet confirmed as a finding: `cancel_shift`, `update_shift`,
+`delete_shift` and `generate_shifts_from_pattern` each run follow-up work
+(swap clean-up, waiting-list promotion, standing claims) after their commit
+inside the same `try`. `apply_standing_claims` guards its own errors; the
+others are to be read.
+
+Not read yet: the rest of `scheduling_service.py` (about 8,600 lines, from
+line 5700), the schemas and models, `shift_eligibility_service.py`,
 `shift_completion_service.py`, the standing, external-shift, pre-shift and
 history-import services, the scheduled tasks, and all of the frontend.
 
@@ -161,14 +202,14 @@ be more than the department meant them to see there.
   refuses every signup sheet. The comments at `get_eligible_positions`
   (line 5110) and `get_eligible_positions_bulk` (line 5177) say the seat is a
   trainer's "while a trainee rides"; since 2026-12-11 it is from the moment
-  the shift has the training seat. Corrected in the next tranche's pull
-  request.
+  the shift has the training seat. ✅ Fixed in #5297 (see tranche 4).
 - **SCH2-76 — NIT — Finalize audits an override that may have waived
   nothing.** `finalize_shift` writes `shift_finalized_check_override` and
   `shift_finalized_report_override` whenever the request carries the flag,
   not when a check or a report was actually missing. The two seat overrides
   read `last_assignment_overrode_*` for this reason. The audit log can
-  therefore show an override on a shift that needed none.
+  therefore show an override on a shift that needed none. ✅ Fixed in #5297
+  (see tranche 4).
 
 - **SCH2-77 — LOW — A swap request for a specific shift is filed without
   checking the requester could work it.** `create_swap_request` validates a

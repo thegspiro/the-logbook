@@ -4530,12 +4530,14 @@ secrets redacted for non-admins. See
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
   the waiting-list and seat-clearance services, and every hunk of
   `scheduling_service.py` since pass 9; tranches 2 and 3 have reached line
-  3763 of that file. **3 fixed, 3 flagged, 5 open:**
+  5700 of that file. **6 fixed, 5 flagged, 2 open:**
+  - Fixed since: SCH2-75 and SCH2-76 (#5297, stale texts and the close-out
+    override audit), SCH2-82 (#5309, cancelled shifts in the summary's week
+    and month counts). SCH2-81 went to the owner, with its assigner part
+    fixed in #5311. Flagged SCH2-83 (LOW): the summary counts signup sheets.
   - SCH2-80 (LOW/MED, fixed in #5275): the generation skip notice missed
     schedulers who hold `scheduling.manage` by rank. Flagged SCH2-79
     (LOW/MED): an assigner without `manage` reads attendance and calls.
-    Open SCH2-81 (MEDIUM): naming a shift officer seats them without the
-    overlap, leave and eligibility checks.
   - SCH2-71 (LOW/MED): a shift's assignments, attendance and calls answered
     for a shift whose detail was refused.
   - SCH2-72 (LOW/MED): a `scheduling.assign` holder, and the outreach
