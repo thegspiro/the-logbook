@@ -1,0 +1,121 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTER 15",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapter 15",
+  "title": "Paper Ballots, Attestation and the Printable Ballot",
+  "callout": "The secretary records. Two other officers confirm. Then it counts.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Setting up for paper",
+      "say": "It's the annual meeting, and voting is open on next year's officer election. Most members vote on their phones, but four would rather mark paper. Quinn Hollister, the secretary, runs the paper side."
+    },
+    {
+      "id": "settings",
+      "say": "Election Settings, Features, holds two settings for paper. Paper-ballot entry starts on. Turned off, the Record Paper Ballots button disappears, and the server refuses any tally."
+    },
+    {
+      "id": "attest-setting",
+      "say": "Beneath it, choose how many officers, besides the one who records it, must confirm each batch: none, one, two or three. Two is recommended, and is the default. With none, a batch counts as soon as it's recorded. Each batch keeps the number in force when it was recorded."
+    },
+    {
+      "id": "print",
+      "section": "The printable ballot",
+      "say": "On the election's Overview, Print Blank Ballots downloads a ballot built from the election itself. Officers who manage elections can print it until the election closes, and each download is logged."
+    },
+    {
+      "id": "pdf",
+      "say": "It carries the department's name, Official Ballot, the title and the meeting date, and asks voters to use dark ink and not to sign it. Each office follows in order, with a box beside each candidate, and a line on how to mark it: here, one box per position."
+    },
+    {
+      "id": "unaccepted",
+      "say": "Write-in lines appear only when write-ins are allowed. Only accepted candidates are printed. Casey Lindqvist never accepted her nomination, so she isn't on the paper, and the tally form leaves her out too."
+    },
+    {
+      "id": "open",
+      "section": "Recording the tally",
+      "say": "After the vote, Quinn counts the four paper ballots and presses Record Paper Ballots. The form warns that the batch won't count in results until two other officers attest the tally."
+    },
+    {
+      "id": "fields",
+      "say": "There's a count for each accepted candidate, with the office beside the name. Physical ballots in this stack is optional: the number of sheets. Given, turnout and quorum use it, and no candidate may have more marks than there are sheets. Notes are optional too."
+    },
+    {
+      "id": "typo",
+      "say": "Quinn types forty for Dana Morales, instead of four. The total at the foot counts every name marked, so it reads forty seven."
+    },
+    {
+      "id": "guard",
+      "say": "Record forty seven ballots. It's refused. This would put President at forty five votes, but only ten members are eligible. The cap is eligible voters times the votes each may cast, and it includes the votes already counted."
+    },
+    {
+      "id": "override",
+      "say": "A box now offers to override the check, for a count that really is right. That batch would carry an Over-count override badge, and the audit log would record a warning. This was a typo, so Quinn corrects it to four, and enters four sheets."
+    },
+    {
+      "id": "recorded",
+      "say": "Record eleven ballots. Eleven, because four sheets across three offices hold eleven marks. The batch is Pending, zero of two, with its totals, who recorded it and when, and the note."
+    },
+    {
+      "id": "stored",
+      "say": "Each mark is stored as a vote, flagged as paper and attributed to Quinn, with no voter attached. It's signed and chained like any vote cast in the app. Quinn sees no Attest Count button: whoever records a batch can't attest it."
+    },
+    {
+      "id": "turnout",
+      "say": "A pending batch counts nowhere. Live Turnout shows five ballots received, of ten eligible voters: fifty percent, short of the fifty one percent quorum. It refreshes every fifteen seconds, fills the screen for a projector, and never shows a candidate's tally."
+    },
+    {
+      "id": "duplicate",
+      "section": "Voiding a batch",
+      "say": "Then a second batch appears: the same four sheets, entered again by Chief Luis Ortega on his tablet. The plausibility check can't catch this, because a pending batch doesn't count toward its cap."
+    },
+    {
+      "id": "void-ask",
+      "say": "Quinn presses Void Batch on the duplicate. The batch will stop counting, and the reason, at least three characters, goes into the audit log."
+    },
+    {
+      "id": "voided",
+      "say": "Void batch. The card turns Voided, with who, when and why. Its votes aren't erased: they're kept, marked deleted, and listed in the forensics report. A void still works after close, and is then shown as a correction to the result."
+    },
+    {
+      "id": "officer",
+      "section": "Attesting the count",
+      "say": "Luis signs in on his own tablet. Any officer who manages elections can attest. He checks Quinn's numbers against the paper, then presses Attest Count."
+    },
+    {
+      "id": "attest-one",
+      "say": "Attestation recorded, one more needed. The badge reads Pending, one of two, and the card names him and the time. Each officer counts once, so his button is gone."
+    },
+    {
+      "id": "attest-two",
+      "say": "Deputy Chief Avery Brandt checks the same sheets, and attests. That's two of two. The batch is Confirmed, and its ballots now count in results."
+    },
+    {
+      "id": "counted",
+      "section": "Turnout and totals",
+      "say": "The card under the title now reads nine voted. Live Turnout shows nine ballots of ten, ninety percent, and the quorum is met."
+    },
+    {
+      "id": "split",
+      "say": "On screen, paper and app ballots count together. The certified results download, after close, splits the votes into electronic and paper, and lists every batch with who attested it."
+    },
+    {
+      "id": "at-close",
+      "say": "So attest before close. Once voting ends, no one can attest. A batch still pending stays out of the certified results, and the audit log records a warning that names it."
+    },
+    {
+      "id": "outro",
+      "say": "Tonight's paper ballots were counted twice over, by two officers. Next in this guide: automation, ties, write-ins and certification."
+    }
+  ]
+}
