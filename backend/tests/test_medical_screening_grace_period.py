@@ -161,6 +161,13 @@ class TestGrading:
                 "list_records",
                 return_value=[_record(req, due=TODAY - timedelta(days=5))],
             ),
+            # The database is a mock: the department's member view and duty
+            # clearance (2026-12-14) are stubbed to the default view.
+            patch(
+                "app.services.medical_screening_service.get_member_view",
+                AsyncMock(return_value="standing"),
+            ),
+            patch.object(service, "duty_clearance", AsyncMock(return_value={})),
         ):
             mine = await service.get_my_compliance_summary("org-1", user_id="u-1")
 

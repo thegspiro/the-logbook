@@ -25,6 +25,8 @@ const PERMISSIONS = [
   'evaluations.view_all',
 ];
 
+// Templates & periods is drawn by the Administration header and the conduct
+// page by the section header; both lay their buttons out the same way.
 const PAGES = [
   { path: '/reports/evaluations', buttons: ['New review period', 'New template'] },
   { path: '/reports/evaluations/conduct', buttons: ['Draft a review period', 'New evaluation'] },

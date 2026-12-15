@@ -26,6 +26,7 @@ from app.schemas.medical_screening import (
     ComplianceRoster,
     ComplianceRosterRow,
     ComplianceSummary,
+    DutyClearanceState,
     ExpiringScreening,
     MyComplianceSummary,
     ScreeningRecordCreate,
@@ -35,6 +36,7 @@ from app.schemas.medical_screening import (
     ScreeningSubject,
     ScreeningSubjects,
 )
+from app.services.screening_member_view import get_member_view
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import assert_in_org
@@ -145,23 +147,40 @@ def _subject_key(record: ScreeningRecord) -> Tuple[str, str]:
     return ("prospect", str(record.prospect_id or ""))
 
 
+def _in_effect(record: ScreeningRecord, day: date) -> bool:
+    """Whether a result has taken effect by ``day``.
+
+    A result dated after ``day`` has not happened yet as of that day, so it
+    neither clears a member nor supersedes the result before it: an officer
+    who saves next week's pass today must not clear the member today. An
+    undated result keeps counting as it always has (it ranks lowest).
+    """
+    return record.completed_date is None or record.completed_date <= day
+
+
 def deciding_records(
     records: Iterable[ScreeningRecord],
+    as_of: date,
 ) -> Dict[Tuple[Tuple[str, str], str], ScreeningRecord]:
-    """The record that decides each (subject, requirement): its latest result.
+    """The record that decides each (subject, requirement) on ``as_of``.
 
     The same partition and ordering ``_grade`` uses — a result (passed,
     completed, waived or failed, ``_DECIDING_STATUSES``) linked to the
-    requirement, most recent by ``_recency`` — so the expiring list and the
-    grade agree (pitfall #29). A record any later result supersedes is not
-    an impending lapse, and a record linked to nothing decides nothing.
+    requirement and in effect by that day, most recent by ``_recency`` — so
+    the expiring list and the grade agree (pitfall #29). A record any later
+    result supersedes is not an impending lapse, and a record linked to
+    nothing decides nothing.
 
     This replaces a correlated SQL ``EXISTS``: the status is ciphertext since
     MS-18, so the database cannot tell a result from a booking.
     """
     latest: Dict[Tuple[Tuple[str, str], str], ScreeningRecord] = {}
     for record in records:
-        if record.requirement_id is None or record.status not in _DECIDING_STATUSES:
+        if (
+            record.requirement_id is None
+            or record.status not in _DECIDING_STATUSES
+            or not _in_effect(record, as_of)
+        ):
             continue
         key = (_subject_key(record), str(record.requirement_id))
         current = latest.get(key)
@@ -278,6 +297,11 @@ def _recency(record: ScreeningRecord) -> Tuple[date, datetime, str]:
 #: and the frontend's EXPIRING_SOON_DAYS.
 EXPIRING_SOON_DAYS = 30
 
+#: The three answers of :meth:`MedicalScreeningService.duty_clearance`.
+DUTY_CLEARED: DutyClearanceState = "cleared"
+DUTY_NOT_CLEARED: DutyClearanceState = "not_cleared"
+DUTY_NOT_APPLICABLE: DutyClearanceState = "not_applicable"
+
 
 def _grade(
     requirements: List[ScreeningRequirement],
@@ -314,6 +338,7 @@ def _grade(
             if r.requirement_id is not None
             and str(r.requirement_id) == str(req.id)
             and r.status in _DECIDING_STATUSES
+            and _in_effect(r, today)
         ]
         matching_records.sort(key=_recency, reverse=True)
 
@@ -446,6 +471,8 @@ class MedicalScreeningService:
             applies_to_roles=data.applies_to_roles,
             is_active=data.is_active,
             grace_period_days=data.grace_period_days,
+            required_for_duty=data.required_for_duty,
+            standard_reference=data.standard_reference,
         )
         self.db.add(requirement)
         await self.db.flush()
@@ -1065,6 +1092,95 @@ class MedicalScreeningService:
             rows=[row for row in rows if standing is None or row.standing == standing],
         )
 
+    async def duty_clearance(
+        self,
+        organization_id: str,
+        user_ids: Iterable[str],
+        as_of: Optional[date] = None,
+    ) -> Dict[str, DutyClearanceState]:
+        """Whether each member is cleared for duty, and nothing more.
+
+        Cleared means every active requirement that is marked
+        ``required_for_duty`` *and* applies to the member's positions is met,
+        graded by :func:`_grade` — the one definition of "met" — so a member
+        inside a grace period is cleared, as they are compliant everywhere
+        else (pitfall #29). Requirements not marked for duty never count here.
+
+        A member with no duty requirement that applies is ``not_applicable``,
+        never ``cleared``: an empty set is not a passing set.
+
+        ``as_of`` grades on that date instead of the department's today, so a
+        caller can ask whether a member will still be cleared on the day of a
+        shift. Ids that are not members of this organization get no entry.
+
+        A record the member entered themselves is left out until a medical
+        screening person saves it, which clears ``self_recorded``.
+
+        Deliberately returns a state per member and no requirement names,
+        dates or results: callers show it to people who may see a
+        determination and not the screening behind it.
+        """
+        wanted = {str(user_id) for user_id in user_ids if user_id}
+        if not wanted:
+            return {}
+        member_rows = await self.db.execute(
+            select(User.id).where(
+                User.organization_id == organization_id,
+                User.id.in_(wanted),
+                User.deleted_at.is_(None),
+            )
+        )
+        members = [str(member_id) for member_id in member_rows.scalars().all()]
+        if not members:
+            return {}
+
+        duty = [
+            r
+            for r in await self.list_requirements(organization_id, is_active=True)
+            if r.required_for_duty
+        ]
+        if not duty:
+            return {member: DUTY_NOT_APPLICABLE for member in members}
+
+        held_by_member = (
+            await self._position_keys(organization_id)
+            if any(_requirement_roles(r) for r in duty)
+            else None
+        )
+        record_rows = await self.db.execute(
+            select(ScreeningRecord).where(
+                ScreeningRecord.organization_id == organization_id,
+                ScreeningRecord.user_id.in_(members),
+            )
+        )
+        by_user: Dict[str, List[ScreeningRecord]] = {}
+        for record in record_rows.scalars().all():
+            # A member's own entry does not clear them for duty until someone
+            # with medical access saves it (owner decision, 2026-12-14): it
+            # would otherwise let a member seat themselves past the gate, over
+            # an earlier failed result. Compliance views still count it, as
+            # they did before; _grade itself is unchanged.
+            if record.self_recorded:
+                continue
+            by_user.setdefault(str(record.user_id), []).append(record)
+
+        day = as_of or await resolve_org_today(self.db, organization_id)
+        states: Dict[str, DutyClearanceState] = {}
+        for member in members:
+            applicable = (
+                _applicable_requirements(duty, held_by_member.get(member, set()))
+                if held_by_member is not None
+                else duty
+            )
+            if not applicable:
+                states[member] = DUTY_NOT_APPLICABLE
+                continue
+            _, compliant, _, _ = _grade(applicable, by_user.get(member, []), day)
+            states[member] = (
+                DUTY_CLEARED if compliant == len(applicable) else DUTY_NOT_CLEARED
+            )
+        return states
+
     async def get_my_compliance_summary(
         self,
         organization_id: str,
@@ -1076,6 +1192,15 @@ class MedicalScreeningService:
         "compliant" rather than two that can drift apart. Everything naming a
         specific screening is discarded here — see ``MyComplianceSummary``.
         """
+        view = await get_member_view(self.db, organization_id)
+        clearance = (await self.duty_clearance(organization_id, [user_id])).get(
+            str(user_id), DUTY_NOT_APPLICABLE
+        )
+        if view == "determination":
+            # The department shows members only the determination: no count
+            # of requirements, nothing due, nothing that could hint at which.
+            return MyComplianceSummary(member_view=view, duty_clearance=clearance)
+
         full = await self.get_compliance_status(
             organization_id=organization_id,
             user_id=user_id,
@@ -1092,6 +1217,8 @@ class MedicalScreeningService:
         ]
 
         return MyComplianceSummary(
+            member_view=view,
+            duty_clearance=clearance,
             total_requirements=full.total_requirements,
             compliant_count=full.compliant_count,
             non_compliant_count=full.non_compliant_count,
@@ -1235,7 +1362,7 @@ class MedicalScreeningService:
         ]
         current = [
             record
-            for record in deciding_records(linked).values()
+            for record in deciding_records(linked, as_of=today).values()
             if record.status in _SATISFYING_STATUSES
         ]
 

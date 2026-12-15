@@ -127,6 +127,36 @@ def _get_custom_annual_window(req, today: date):
         )
 
 
+def proration_window(
+    req, start: Optional[date], end: Optional[date]
+) -> Tuple[Optional[date], Optional[date]]:
+    """The period leave and waivers prorate ``req``'s target over.
+
+    The requirement's window (:func:`get_requirement_date_window`), except
+    for a year-crossing window that has closed: ``_get_custom_annual_window``
+    keeps a November-to-January window open through the following October so
+    a late completion still counts, but the target is owed for the months the
+    requirement names, not for the gap. Prorated over the stretched window, a
+    member on leave for December owed 8 of 12 hours on January 31 and 11 of
+    12 on February 1, with nothing else changed. Every grader of a prorated
+    target asks this, so the compliance screens and My Training agree
+    (CLAUDE.md pitfall 29).
+    """
+    if not (start and end) or get_rolling_period_months(req):
+        return start, end
+    freq = getattr(req.frequency, "value", req.frequency)
+    if freq not in (RequirementFrequency.ANNUAL.value, None):
+        return start, end
+    end_month = getattr(req, "period_end_month", None)
+    start_month = getattr(req, "period_start_month", None) or 1
+    if not end_month or start_month <= end_month:
+        return start, end
+    cycle_end = _clamped_date(
+        start.year + 1, end_month, getattr(req, "period_end_day", None)
+    )
+    return start, min(end, cycle_end)
+
+
 def next_window_opens(req, today: date) -> Optional[date]:
     """When the next completion window of a year-crossing requirement opens.
 
@@ -251,7 +281,17 @@ def monthly_pace(
     """
     hours = 0.0
     active_months = 0.0
+    first = f"{window_start:%Y-%m}" if window_start else None
+    last = f"{window_end:%Y-%m}" if window_end else None
     for row in rows:
+        # A year-crossing requirement's rows run past its cycle into the gap
+        # that still takes late training (_get_custom_annual_window). Those
+        # hours count, but ``needed`` is spread over the cycle's months only,
+        # so a gap month is not one the member was due to train in.
+        month = row.get("month")
+        if month and ((first and month < first) or (last and month > last)):
+            hours += float(row.get("hours") or 0)
+            continue
         # A row flagged waived without a share predates the share: whole month.
         if not row.get("waived"):
             share = 0.0
@@ -1314,6 +1354,9 @@ def _grade_member_requirement(
     # and expiry/overdue checks — keys off this date.
     today = requirement_as_of(req, today, org_include_current_month)
     start_date, end_date = get_requirement_date_window(req, today)
+    # What a waiver or leave prorates the target over; the window itself is
+    # still what records are counted in.
+    prorate_start, prorate_end = proration_window(req, start_date, end_date)
     _waivers = waivers or []
 
     def _ev(
@@ -1330,7 +1373,7 @@ def _grade_member_requirement(
     ) -> RequirementEvaluation:
         # The months adjust_required prorated by, split by reason.
         reasons = excused_month_reasons(
-            _waivers if waived else [], start_date, end_date, str(req.id)
+            _waivers if waived else [], prorate_start, prorate_end, str(req.id)
         )
         return RequirementEvaluation(
             status=status,
@@ -1386,11 +1429,11 @@ def _grade_member_requirement(
         base_required = required
         waived_months = 0
 
-        if required > 0 and start_date and end_date and _waivers:
+        if required > 0 and prorate_start and prorate_end and _waivers:
             required, waived_months, _ = adjust_required(
                 required,
-                start_date,
-                end_date,
+                prorate_start,
+                prorate_end,
                 _waivers,
                 str(req.id),
                 period_months=get_rolling_period_months(req),
@@ -1404,10 +1447,10 @@ def _grade_member_requirement(
             "waived": waived_months,
         }
         if _excused_for_whole_period(
-            req, start_date, end_date, _waivers, waived_months
+            req, prorate_start, prorate_end, _waivers, waived_months
         ):
             return replace(_ev("completed", None, None, **progress), excused=True)
-        if start_date and end_date:
+        if start_date and end_date and prorate_start and prorate_end:
             # Measured on the same month rows My Training's breakdown lists,
             # through the evaluation date rather than the window's far end.
             progress["pace"] = monthly_pace(
@@ -1415,11 +1458,11 @@ def _grade_member_requirement(
                     type_matched,
                     start_date,
                     min(end_date, today),
-                    month_waivers(_waivers, start_date, end_date, str(req.id)),
+                    month_waivers(_waivers, prorate_start, prorate_end, str(req.id)),
                 ),
                 base_required,
-                start_date,
-                end_date,
+                prorate_start,
+                prorate_end,
             )
 
         latest = (
@@ -1544,11 +1587,11 @@ def _grade_member_requirement(
         base_required = required
         waived_months = 0
 
-        if required > 0 and start_date and end_date and _waivers:
+        if required > 0 and prorate_start and prorate_end and _waivers:
             required, waived_months, _ = adjust_required(
                 required,
-                start_date,
-                end_date,
+                prorate_start,
+                prorate_end,
                 _waivers,
                 str(req.id),
                 period_months=get_rolling_period_months(req),
@@ -1563,7 +1606,7 @@ def _grade_member_requirement(
             "waived": waived_months,
         }
         if _excused_for_whole_period(
-            req, start_date, end_date, _waivers, waived_months
+            req, prorate_start, prorate_end, _waivers, waived_months
         ):
             return replace(_ev("completed", None, None, **progress), excused=True)
 
@@ -1599,11 +1642,11 @@ def _grade_member_requirement(
         base_required = required
         waived_months = 0
 
-        if required > 0 and start_date and end_date and _waivers:
+        if required > 0 and prorate_start and prorate_end and _waivers:
             required, waived_months, _ = adjust_required(
                 required,
-                start_date,
-                end_date,
+                prorate_start,
+                prorate_end,
                 _waivers,
                 str(req.id),
                 period_months=get_rolling_period_months(req),
@@ -1618,7 +1661,7 @@ def _grade_member_requirement(
             "waived": waived_months,
         }
         if _excused_for_whole_period(
-            req, start_date, end_date, _waivers, waived_months
+            req, prorate_start, prorate_end, _waivers, waived_months
         ):
             return replace(_ev("completed", None, None, **progress), excused=True)
 
@@ -1652,11 +1695,11 @@ def _grade_member_requirement(
         base_required = required
         waived_months = 0
 
-        if required > 0 and start_date and end_date and _waivers:
+        if required > 0 and prorate_start and prorate_end and _waivers:
             required, waived_months, _ = adjust_required(
                 required,
-                start_date,
-                end_date,
+                prorate_start,
+                prorate_end,
                 _waivers,
                 str(req.id),
                 period_months=get_rolling_period_months(req),
@@ -1671,7 +1714,7 @@ def _grade_member_requirement(
             "waived": waived_months,
         }
         if _excused_for_whole_period(
-            req, start_date, end_date, _waivers, waived_months
+            req, prorate_start, prorate_end, _waivers, waived_months
         ):
             return replace(_ev("completed", None, None, **progress), excused=True)
         latest_evaluated = max((d for d, _ in counted), default=None)

@@ -178,6 +178,13 @@ to a training officer if you need help catching up."]**
 
 **[SCREEN: An enrollment showing the Expired status.]**
 
+**[PRODUCTION NOTE — 2026-12-14. On the My Training Pipeline Progress card an
+expired enrollment showed the raw code "expired" in a grey chip until
+2026-12-13 (#5151); so did on_hold, withdrawn, not_started, verified and
+waived. It now reads **Expired** in a red chip (**Verified** green, the others
+in words). If this shot or the Chapter 2 card is filmed on the card rather than
+the full progress page, use a build from 2026-12-13 or later.]**
+
 > "And if the date does pass, your enrollment goes to **Expired** — and you'll be
 > told, as will your training officers. That's not the end of it: an officer can
 > **reopen** it, usually with a new deadline. Everything you'd already finished

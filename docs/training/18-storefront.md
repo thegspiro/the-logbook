@@ -352,6 +352,9 @@ Three things to know:
 > changes** row with **Preview** and **Cancellation** under it, and the
 > cancellation email open in the preview.
 
+_(2026-12-13)_ The preview now shows the email. Before this fix every store
+email preview opened blank; **Send this to me** was the only way to see one.
+
 Previewing sends nothing and records nothing. It does not create an order,
 touch a window or email anybody, including you.
 
@@ -494,15 +497,15 @@ alphabetically.
 
 For items with a name embroidered or engraved on them. On the item:
 
-| Setting                                                   | Effect                                                                                                                                                           |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Members can personalize this item (name, callsign, …)** | Adds a text box to the member's order                                                                                                                            |
-| **Prompt shown to the member**                            | What the box says, such as "Name to embroider". Left blank, it reads "Add name embroidery" or "Add name engraving"                                               |
-| **Upcharge per unit**                                     | Extra charge for each personalized item                                                                                                                          |
-| **How is it applied?**                                    | **Embroidered** (stitched into cloth: shirts, polos, caps) or **Engraved** (cut into metal: coins, badges, plaques). This decides what the vendor sheet asks for |
-| **Thread color**                                          | Embroidered items only. The colour the vendor stitches in, and the colour members see their name previewed in. Engraved items do not offer it                    |
-| **Maximum characters**                                    | The vendor's limit. Starts at 30                                                                                                                                 |
-| **Required — the member must enter text**                 | Members cannot order without filling it in                                                                                                                       |
+| Setting                                                   | Effect                                                                                                                                                                                       |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Members can personalize this item (name, callsign, …)** | Adds a text box to the member's order                                                                                                                                                        |
+| **Prompt shown to the member**                            | What the box says, such as "Name to embroider". Left blank, it reads "Add name embroidery" or "Add name engraving", and the empty box shows that prompt for the method chosen _(2026-12-13)_ |
+| **Upcharge per unit**                                     | Extra charge for each personalized item                                                                                                                                                      |
+| **How is it applied?**                                    | **Embroidered** (stitched into cloth: shirts, polos, caps) or **Engraved** (cut into metal: coins, badges, plaques). This decides what the vendor sheet asks for                             |
+| **Thread color**                                          | Embroidered items only. The colour the vendor stitches in, and the colour members see their name previewed in. Engraved items do not offer it                                                |
+| **Maximum characters**                                    | The vendor's limit. Starts at 30                                                                                                                                                             |
+| **Required — the member must enter text**                 | Members cannot order without filling it in                                                                                                                                                   |
 
 Embroidery and engraving are separate jobs. An engraved item asks only what
 engraving needs; it never asks for a thread colour.
@@ -588,6 +591,47 @@ The last-call email goes out by itself, the number of hours in **Last call
 reminder (hours before close)** before closing, if that notice is switched on.
 
 Closing times in these emails use your department's time zone.
+
+### Cancelling or deleting a window _(2026-12-12)_
+
+A window you no longer want can be called off from its row. Which button you
+get depends on whether the window ever took an order:
+
+| Window                                                                  | Button            | What it does                                        |
+| ----------------------------------------------------------------------- | ----------------- | --------------------------------------------------- |
+| Has taken at least one order, and is not already Cancelled or Fulfilled | **Cancel window** | Cancels the window and every order still open in it |
+| Has never taken an order                                                | **Delete**        | Removes the window entirely                         |
+
+A window whose orders were all cancelled still counts as having taken
+orders, so it gets **Cancel window**, not **Delete**.
+
+**Cancel window** asks "Cancel _window name_?" first. Select **Cancel window**
+to go ahead, or **Keep window** to back out. When you go ahead:
+
+- Every order in the window that is not already fulfilled or cancelled is
+  cancelled, with the reason "The order window was cancelled", and each
+  member is emailed (the cancellation notice under **Status changes**).
+- The window reads **Cancelled** and cannot be reopened.
+- Orders already fulfilled are left as they are.
+
+Nothing is cancelled if any open order in the window has a payment recorded,
+or a payment report waiting for you to check. The message names those orders:
+"These orders have money recorded or a payment report waiting: ORD-…. Refund
+or settle them before cancelling the window." Record a refund, confirm or turn
+down the payment report, then cancel the window again. Cancelling a window
+never refunds money on its own.
+
+**Delete** asks "Delete _window name_?" with **Delete window** and **Keep
+window**. Use it for a window created by mistake or never opened. If an order
+arrived in the meantime, the delete is refused with "This window already has
+orders — cancel it instead of deleting".
+
+> **Screenshot needed** (`18-12-window-cancel-delete.png`): the Order Windows list
+> with a window that has orders showing **Cancel window** and a draft window
+> with no orders showing **Delete** (#5180)
+
+> **Screenshot needed** (`18-13-window-cancel-confirm.png`): the "Cancel _window
+> name_?" confirmation with **Keep window** and **Cancel window** (#5180)
 
 ![The Department Store console on Order Windows, under the Selling area card: New order window, and the open Fall 2026 Order Window with its dates, order totals and Record vendor order, Close ordering, Tally and Edit](./images/18-03-order-windows.png)
 
@@ -1175,6 +1219,10 @@ have moved, been renamed or work differently.
 - **Members find the store under Department Store** in the sidebar, not
   "Store".
 - **Window buttons read Open ordering and Close ordering**, not Open and Close.
+- **A window can be cancelled or deleted from its row** _(2026-12-12)_. Older
+  notes may say a window could only run through to fulfilled. **Cancel
+  window** cancels it and its open orders; **Delete** removes a window that
+  never took an order.
 - **The cart buttons read Add to cart · $… and Review order**, not "Add $…" and
   "Review". Checkout is its own page, and its button reads **Submit order**.
 - **Embroidery and engraving are separate.** Older notes describe one

@@ -43,6 +43,16 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   course's **Certifies** is prospective, and a card an officer entered keeps
   its own dates with training's kept beside them. Developer detail in
   [Module-Training-Developer](Module-Training-Developer#department-qualifications-2026-12-11-5150)
+- **Withdrawing an earned qualification** _(2026-12-12, #5186)_ — on a
+  member's **Qualifications** card, removing an entry **From a training
+  record** now withdraws it (`DELETE /users/{id}/qualifications/{code}`, with
+  an optional `reason` body): the card stays, marked **Withdrawn** with who,
+  when and why, and clears no seat. Saving the training record again, a new
+  completion, or a qualification import does not bring it back; only
+  **Restore** (`POST …/{code}/restore`) or an officer's edit (which makes it a
+  direct entry) does. An officer's own entry is still deleted. Same
+  permissions as the other card writes; audited as
+  `member_qualification_withdrawn` / `_restored`
 - **Training Programs (Pipelines)** — Structured multi-phase curricula with
   phase gating, milestone tracking, recert cycles, expiry and self-service
   withdrawal. See [Training Programs (Pipelines)](#training-programs-pipelines)
@@ -265,6 +275,13 @@ each changed setting.
   stored seat when an edit makes the requirement ineligible. Seats are stored
   through `canonical_position`. Migration `103bffdb9528` adds the nullable
   column; existing requirements count what they counted before.
+  _(2026-12-12, #5200)_ The seat is named where progress is read:
+  `credited_seat_label` (the department's Position Names label) on each
+  requirement from `/my-training`, `/members/{id}/requirements` and the
+  compliance matrix, null where any seat counts and on an Hours requirement
+  (graded there from training records). The member card reads "Only time as
+  Driver/Operator counts", the matrix adds "as Driver/Operator", and the
+  Training Requirements details list **Counts Time As**.
 
 ### Requirement templates
 
@@ -772,7 +789,9 @@ Members may read their own enrollment; officers need `training.view_all` or
 When a member **RSVPs to** or **self-checks-into** a training session that
 belongs to a phase **ahead** of their current phase, they get a **soft warning**
 and can **proceed anyway** — the check-in retries with the override flag after
-confirmation. Officers checking members in are **not** warned; the gate is a
+confirmation. The quick **Going** on the events list asks the same question
+(**RSVP anyway?**) since 2026-12-13; before, it reported a failed RSVP. An RSVP
+queued offline after the member agreed keeps the override when it is sent. Officers checking members in are **not** warned; the gate is a
 nudge for self-service actions, not a hard block.
 
 ### Recert cycle

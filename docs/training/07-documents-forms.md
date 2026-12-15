@@ -712,6 +712,13 @@ member until you change it**.
 5. Share the link or QR code, then select **Done**. Answers sent through the
    public link show a **globe icon** in your submissions list.
 
+**A response sent twice is kept once** _(2026-12-13)_. If a visitor taps
+**Submit** twice, or their connection drops and they send the same answers
+again, the second copy gets the same thank-you page and is not stored: no
+second submission in your list, no second event request, no second email.
+If they change an answer before sending again, or choose **Submit Another
+Response**, it counts as a new response.
+
 **If the link will not open**, the page says **Form Not Available**. "It may
 have been removed, or it hasn't been published yet." means the form is not
 there. Any other failure, such as a dropped connection, says "The form could

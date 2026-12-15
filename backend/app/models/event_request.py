@@ -295,6 +295,14 @@ class EventRequest(Base):
             "submission_key",
             name="uq_event_requests_submission_key",
         ),
+        # A form submission files at most one request. The integrations of
+        # one submission can run twice at once (a keyed retry finishing them
+        # while the first attempt is still running), and this is what makes
+        # the second insert fail rather than file a duplicate (pitfall #36).
+        UniqueConstraint(
+            "form_submission_id",
+            name="uq_event_requests_form_submission_id",
+        ),
     )
 
     def __init__(self, **kwargs: Any) -> None:

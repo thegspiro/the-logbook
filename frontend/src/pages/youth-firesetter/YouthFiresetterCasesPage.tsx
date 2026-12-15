@@ -186,6 +186,7 @@ const YouthFiresetterCasesPage: React.FC<YouthFiresetterCasesPageProps> = ({ emb
         </div>
       ) : (
         <EventsPageHeader
+          adminHeader
           icon={Flame}
           title="Youth Firesetter Cases"
           subtitle="Juvenile firesetter intervention referrals, their sessions and outcomes."

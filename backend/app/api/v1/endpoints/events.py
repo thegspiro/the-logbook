@@ -4909,6 +4909,7 @@ async def delete_event_attachment(
         for a in attachments
         if a.get("id") != attachment_id
     )
+    confined: Optional[str] = None
     if not still_in_this_event and (others.scalar() or 0) == 0:
         # Same org-scoped containment guard as the download endpoint: never
         # remove a file outside *this org's* upload subtree, even if the stored
@@ -4918,13 +4919,33 @@ async def delete_event_attachment(
         confined = file_storage.resolve(
             file_path, current_user.organization_id, StorageArea.EVENT_ATTACHMENTS
         )
-        await file_storage.delete_quietly(confined)
 
-    # Remove from attachments list
     event.attachments = [a for a in attachments if a.get("id") != attachment_id]
     event.updated_at = datetime.now(dt_timezone.utc)
 
     await db.commit()
+
+    # The file goes only once the entry's removal has committed: removed
+    # first, a failed commit left the event listing a file that was gone.
+    # A crash or failed removal here leaves an orphaned file instead, which
+    # no row names; that is accepted for a single attachment, as
+    # member_files.remove_unreferenced_files records.
+    if confined:
+        try:
+            removed = await file_storage.delete(confined)
+        except Exception:
+            logger.exception(
+                "Could not remove the file of attachment {} of event {}",
+                attachment_id,
+                event_id,
+            )
+        else:
+            if not removed:
+                logger.warning(
+                    "Could not remove the file of attachment {} of event {}",
+                    attachment_id,
+                    event_id,
+                )
 
 
 # ============================================================================

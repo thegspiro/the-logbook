@@ -544,6 +544,11 @@ class OrganizationService:
             # holder skipped all three and could drop members out of the
             # operational body and the electorate (app-review ORU6-3).
             and k != "membership_tiers"
+            # What members see of their own medical screenings has its own
+            # endpoint behind medical_screening.manage. Written here, a
+            # settings.manage holder could open members' clinical records
+            # without that permission.
+            and k != "medical_screening"
         }
         # Likewise the waiver policies, training and business meeting: each
         # has its own endpoint, which requires training.manage or

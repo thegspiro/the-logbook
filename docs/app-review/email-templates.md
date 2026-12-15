@@ -160,6 +160,23 @@ leaves the row intact and raises; a successful delete removes the file _before_
 the row; an already-missing file completes rather than failing forever. Against
 the rejected shape the first of those fails with `DID NOT RAISE`.
 
+**Addendum (2026-12-14, PR #5243) — the order is now row-first, with a durable
+record.** The table above weighed two orders that each lost something: a
+failed commit after the unlink left a row naming a missing file, which breaks
+every send of the template until someone retries, and nobody necessarily does.
+The durable `pending_file_deletions` queue (with its hourly
+`PendingFileDeletionSweep`) did not exist when this was written, and it removes
+the premise that the row is the only record of the file. `delete_attachment`
+now queues the confined file in the same transaction as the row delete,
+commits, and only then removes the file. A failed commit changes nothing (row,
+file, no queue row). A removal that fails after the commit answers **204**, and
+the queued row stays for the sweep to finish, so the file is never left with
+nothing recording it. A file another row still names is kept. Guarded by
+`tests/test_delete_file_after_commit.py` (real database and files: commit
+failure, success, removal failure finished by a later run, unconfined path) and
+the rewritten stub-order tests in `tests/test_email_attachment_delete_order.py`
+(queue → delete → commit → remove).
+
 ### MAIL-22 — LOW — The detected MIME type is validated and then thrown away — 🚩 FLAGGED
 
 **What:** `upload_attachment` sniffs the real MIME with `detect_mime_type`

@@ -168,8 +168,9 @@ test('the compliance matrix shows the same monthly average as My Training', asyn
   );
   await page.goto('/training/admin?page=dashboard&tab=compliance');
 
-  // The matrix prints totals to one decimal, as it always has.
+  // An hours total prints on the quarter hour it is graded on (owner decision
+  // 2026-12-12); the average is not recorded time and keeps one decimal.
   await expect(page.getByText('6.9/6 hrs/mo avg')).toBeVisible();
-  await expect(page.getByText('83.3 of 72 hours total')).toBeVisible();
+  await expect(page.getByText('83.25 of 72 hours total')).toBeVisible();
   await expect(page.getByText('6 of 6 courses')).toBeVisible();
 });

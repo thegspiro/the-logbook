@@ -375,7 +375,11 @@ your department uses.
   exceptions** or **Pending approvals** is zero, the panel folds to one line,
   **All clear · _n_ checks**; select it to see each check. A zero elsewhere says
   what it means for that panel, such as **None scheduled** or **None this
-  period**.
+  period**. _(2026-12-13)_ **Upcoming command dates** names the next one as
+  **Next: Dec 16, 2026**, in your department's date style, rather than
+  "2026-12-16". Under **Operational readiness**, **Today's shifts** and
+  **Shifts without an officer** no longer carry an age: both count only shifts
+  from today on, so the "0 days old" they always showed meant nothing.
 - **Department pulse.** _(2026-11-05)_ The money, grant and outreach cards sit on
   **My Department** for leaders instead of crowding the top of **Personal**, and
   the one period they cover is named once in the section description. The Station
@@ -504,8 +508,11 @@ your department chose for everyone else, a member who can manage settings,
 security, integrations, members, positions, audit logs or health records (in the
 standard setup: the chiefs, president, secretary, membership coordinator and IT
 manager) must turn it on. After the department upgrades you have **14 days**: you
-get one email and a banner across the app counting the days down, and you can
-keep working. When the days run out you can reach only the setup screens until
+get one email and one notice in the bell, and a banner across the app counting
+the days down, and you can keep working. _(2026-12-13)_ You are told once, even
+when the app opens several pages at the same moment or a page fails while
+loading; before, either could send the email twice. The banner stays on every
+screen until you set it up. When the days run out you can reach only the setup screens until
 you enroll. The 14 days start again if you are later promoted into such a role.
 
 ![The Dashboard as an assistant chief, whose position needs two-step sign-in: a yellow banner across the top reads Your access requires two-factor authentication, with the date to set it up by and a Set it up now link](./images/00-36-mfa-grace-banner.png)

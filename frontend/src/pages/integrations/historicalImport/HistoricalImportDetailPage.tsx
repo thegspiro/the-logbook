@@ -9,9 +9,10 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Download, Send, Trash2 } from 'lucide-react';
+import { Download, Send, Trash2 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
+import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 import { SkeletonPage } from '../../../components/ux';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { HISTORY_IMPORT_STATUS_COLORS, HistoricalRecordType } from '../../../constants/enums';
@@ -483,34 +484,20 @@ const HistoricalImportDetailPage: React.FC = () => {
     detail.importable_types.some((t) => (detail.routing.types[t]?.records ?? 0) > 0);
 
   return (
-    <div className="mx-auto min-h-screen max-w-5xl p-4 sm:p-6">
-      <Link
-        to="/integrations/historical-import"
-        className="text-theme-text-secondary hover:text-theme-text-primary mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        All historical imports
-      </Link>
-
-      {loadError ? (
-        <div role="alert" className="alert-danger text-sm">
-          {loadError}
-        </div>
-      ) : !detail ? (
-        <SkeletonPage rows={4} showStats={false} />
-      ) : (
-        <div className="space-y-6">
-          <div className="split-row gap-3 sm:items-start">
-            <div className="split-row-main">
-              <h1 className="text-theme-text-primary text-2xl font-bold break-words sm:text-3xl">
-                {detail.import.source_filename}
-              </h1>
-              <p className="text-theme-text-secondary mt-1 text-sm">
-                {detail.import.source_system} · {formatNumber(detail.import.row_count)} rows · times in{' '}
-                {zoneLabel(detail.import.timezone)} · uploaded {formatDateTime(detail.import.created_at, tz)}
-              </p>
-            </div>
-            <div className="split-row-aside flex flex-wrap gap-2">
+    <div className="min-h-screen max-w-5xl p-4 sm:p-6">
+      <AdminPageHeader
+        title={detail ? detail.import.source_filename : 'Historical Import'}
+        description={
+          detail ? (
+            <>
+              {detail.import.source_system} · {formatNumber(detail.import.row_count)} rows · times in{' '}
+              {zoneLabel(detail.import.timezone)} · uploaded {formatDateTime(detail.import.created_at, tz)}
+            </>
+          ) : undefined
+        }
+        actions={
+          detail ? (
+            <>
               <button
                 type="button"
                 className="btn-secondary inline-flex items-center gap-2"
@@ -529,9 +516,20 @@ const HistoricalImportDetailPage: React.FC = () => {
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
-            </div>
-          </div>
+            </>
+          ) : null
+        }
+        className="mb-6"
+      />
 
+      {loadError ? (
+        <div role="alert" className="alert-danger text-sm">
+          {loadError}
+        </div>
+      ) : !detail ? (
+        <SkeletonPage rows={4} showStats={false} />
+      ) : (
+        <div className="space-y-6">
           <SettingsForm detail={detail} busy={busy} onSave={saveSettings} />
           <RoutingPanel detail={detail} />
 

@@ -214,13 +214,30 @@ offers **Refund** and nothing the server would refuse.
 
 **Cancelling and fulfilling a window** (W67b-12, 2026-11-21):
 
-- **Cancelling a window** (`POST /store/windows/{id}/cancel`; the console has
-  no button for it, and the uncalled client method was removed on 2026-12-12,
-  #5170) cancels
+- **Cancelling a window** (`POST /store/windows/{id}/cancel`, `storefront.manage`;
+  the Windows tab's **Cancel window** button since 2026-12-12, #5180) cancels
   every order still open in it, each with the
   reason "The order window was cancelled" and a notice to the member. It is
   refused while any of those orders has money recorded or a payment report
-  waiting, naming them; refund or settle those first.
+  waiting, naming them; refund or settle those first. A fulfilled window is
+  refused ("A fulfilled window cannot be cancelled"); an already-cancelled one
+  is returned unchanged. It takes checkout's locks (store settings, then the
+  window, through `_lock_window`), locks the open orders, and cancels the
+  window and all of them in one transaction; notices go out after the commit.
+- **Deleting a window** (`DELETE /store/windows/{id}`, `storefront.manage`;
+  the Windows tab's **Delete** button since #5180) is allowed only for a window
+  that never took an order, counting cancelled orders. Otherwise it is refused
+  with "This window already has orders — cancel it instead of deleting". The
+  check is a locking read under the same window lock, so a checkout cannot slip
+  an order in between.
+- **Which button the tab shows** comes from the window list's `has_orders`
+  (any order, cancelled ones included), not `order_count`, which leaves
+  cancelled orders out: **Cancel window** for a window with orders that is not
+  cancelled or fulfilled, **Delete** for one with none.
+- **Checkout re-checks the window under its lock** (#5180). `_price_lines`
+  reads the window's status again after locking it and refuses an order if the
+  window stopped being open while the order waited. `report_payment` now locks
+  its order, as `record_payment` already did.
 - **A window is marked fulfilled** only when it is closed and every order in
   it is fulfilled or cancelled.
 - **Payment reminders** never go out for an order in a cancelled window.

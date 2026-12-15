@@ -83,7 +83,11 @@ import { getErrorMessage, toAppError } from '../../utils/errorHandling';
 import { blankToNull } from '../../utils/formValues';
 import { formatHours } from '../../utils/hoursFormatting';
 import { DriverBlockedDialog } from './DriverBlockedDialog';
-import { DRIVER_NOT_QUALIFIED_CODE, SEAT_NOT_GRANTED_CODE } from '../../constants/enums';
+import { DRIVER_NOT_QUALIFIED_CODE, SEAT_NOT_GRANTED_CODE, SEAT_REQUIREMENT_NOT_MET_CODE } from '../../constants/enums';
+import { medicalScreeningService } from '../../modules/medical-screening/services/api';
+import type { DutyClearance } from '../../modules/medical-screening/types';
+import { SeatClearanceBadge } from './SeatClearanceBadge';
+import { useEnabledModules } from '../../hooks/useEnabledModules';
 import { PromptDialog } from '../../components/ux/PromptDialog';
 import { POSITION_LABELS, ASSIGNMENT_STATUS_COLORS, AssignmentStatus, ShiftDutyType } from '../../constants/enums';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
@@ -119,6 +123,9 @@ interface ShiftDetailPanelProps {
  * scheduling admin does without an override.
  */
 const LATE_SIGNUP_MINUTES = [15, 30, 60] as const;
+
+/** The refusals on assigning a member that a scheduling manager may override. */
+type SeatOverrideKind = 'seat' | 'clearance';
 
 export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initialShift, onClose, onRefresh }) => {
   /**
@@ -170,6 +177,14 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   const tz = useTimezone();
   const signupWindow = useSignupWindow();
   const canManage = checkPermission('scheduling.manage');
+  // Only the medical screening people see who is cleared for a seat (owner
+  // decision, 2026-12-14); for anyone else nothing is fetched at all. A
+  // department without the module has no clearance to show, and its gated
+  // endpoints refuse even an administrator whose wildcard grant passes the
+  // permission check, which would otherwise read as a failed load.
+  const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
+  const canViewClearance =
+    checkPermission('medical_screening.view') && !modulesLoading && isModuleOn('medical_screening');
   const {
     shiftApparatus: apparatusList,
     loadShiftApparatus,
@@ -214,6 +229,44 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   const isCancelled = shift.status === 'cancelled';
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
+  // Assignment id -> clearance, for members in seats that need medical
+  // clearance. 'failed' is said aloud: no badge must not read as "everyone is
+  // cleared" when the answer simply did not arrive.
+  //
+  // Clearance is graded on the shift's date, so the date is part of what an
+  // answer was for; an answer for another crew or date is shown as nothing
+  // until the new one arrives, never as the old badges.
+  const [clearanceLoad, setClearanceLoad] = useState<{
+    key: string;
+    seats: Record<string, DutyClearance> | 'failed';
+  } | null>(null);
+  const clearanceKey = [
+    shift.id,
+    shift.shift_date,
+    ...assignments.map((a) => `${a.id}:${a.user_id}:${a.position}:${a.status}`),
+  ].join('|');
+  useEffect(() => {
+    if (!canViewClearance || isCancelled) return undefined;
+    let cancelled = false;
+    medicalScreeningService
+      .getShiftClearance(shift.id)
+      .then((result) => {
+        if (cancelled) return;
+        setClearanceLoad({
+          key: clearanceKey,
+          seats: Object.fromEntries(result.seats.map((seat) => [seat.assignment_id, seat.state])),
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setClearanceLoad({ key: clearanceKey, seats: 'failed' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canViewClearance, isCancelled, shift.id, clearanceKey]);
+  const seatClearance = clearanceLoad?.key === clearanceKey ? clearanceLoad.seats : {};
+  const clearanceOf = (assignmentId: string): DutyClearance | undefined =>
+    seatClearance === 'failed' ? undefined : seatClearance[assignmentId];
   const [showEquipmentChecks, setShowEquipmentChecks] = useState(false);
   const [equipmentCheckSummaries, setEquipmentCheckSummaries] = useState<ShiftCheckSummary[]>([]);
   // Distinct from an empty list, and that distinction is the whole point. The
@@ -950,14 +1003,28 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   };
 
   /**
+   * Two refusals a scheduling manager may override, each with a required
+   * reason; anyone else sees the refusal.
+   *
    * LB-SCHED-004: the seat is one of the department's own and nothing grants
-   * it. A scheduling manager is offered the officer override (owner decision,
-   * 2026-11-01) with a required reason the server notes and audits; anyone
-   * else sees the refusal, which says how to grant the seat.
+   * it (owner decision, 2026-11-01). The reason is noted on the assignment
+   * and audited.
+   * LB-SCHED-005: the member does not meet the seat's medical clearance
+   * (owner decisions, 2026-12-14). The reason is audited only: the notes are
+   * read by the whole crew.
+   *
+   * A member can hit both, one after the other, so the overrides already
+   * granted are carried into the next attempt, each with its own reason: the
+   * seat override's is written on the notes the crew reads, and a clearance
+   * reason sent in its place would put the officer's medical note there.
    */
-  const [seatOverride, setSeatOverride] = useState<{ message: string } | null>(null);
+  const [seatOverride, setSeatOverride] = useState<{
+    message: string;
+    kind: SeatOverrideKind;
+    granted: Partial<Record<SeatOverrideKind, string>>;
+  } | null>(null);
 
-  const handleAssign = async (overrideReason?: string) => {
+  const handleAssign = async (reasons: Partial<Record<SeatOverrideKind, string>> = {}) => {
     if (!assignForm.user_id) {
       toast.error('Select a member');
       return;
@@ -975,7 +1042,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               training_evaluator_id: assignForm.is_training ? assignForm.training_evaluator_id || undefined : undefined,
             }
           : {}),
-        ...(overrideReason ? { override_seat_eligibility: true, override_reason: overrideReason } : {}),
+        ...(reasons.seat ? { override_seat_eligibility: true, override_reason: reasons.seat } : {}),
+        ...(reasons.clearance
+          ? { override_medical_clearance: true, override_medical_clearance_reason: reasons.clearance }
+          : {}),
       });
       setSeatOverride(null);
       toast.success('Member assigned');
@@ -993,8 +1063,14 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       onRefresh?.();
     } catch (err) {
       const appError = toAppError(err);
-      if (appError.code === SEAT_NOT_GRANTED_CODE && canManage && !overrideReason) {
-        setSeatOverride({ message: appError.message });
+      const kind: SeatOverrideKind | null =
+        appError.code === SEAT_NOT_GRANTED_CODE
+          ? 'seat'
+          : appError.code === SEAT_REQUIREMENT_NOT_MET_CODE
+            ? 'clearance'
+            : null;
+      if (kind && canManage && !reasons[kind]) {
+        setSeatOverride({ message: appError.message, kind, granted: reasons });
         return;
       }
       setSeatOverride(null);
@@ -1390,6 +1466,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               editable={canAssign && !isPast && !isRosterLocked && !assignment.outreach_role_label}
               updatingPosition={pending.updatingPosition}
             />
+            <SeatClearanceBadge state={clearanceOf(assignment.id)} />
             {assignment.on_leave && (
               // Signed up while on a leave of absence, which a member may
               // (owner decision 2026-12-01).
@@ -2539,6 +2616,12 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                 </div>
               )}
 
+              {seatClearance === 'failed' && !loading && !loadFailed && (
+                <p className="text-theme-text-muted text-xs" role="status">
+                  Medical clearance could not be loaded, so no seat shows whether its member is cleared.
+                </p>
+              )}
+
               {/* Crew Board (when apparatus has positions) */}
               {/* The board draws a seat with no assignment as open, so it is
                   drawn only from a crew that loaded: a failed load is not a
@@ -2600,6 +2683,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                         canSignUp={!isOutreachSheet && canSignUpFor(position)}
                         positionOptions={positionOptions}
                         attendanceRecord={assignment ? attendanceByUser.get(assignment.user_id) : undefined}
+                        clearance={assignment ? clearanceOf(assignment.id) : undefined}
                         tz={tz}
                         pendingStates={{
                           confirming: pending.confirming,
@@ -3566,16 +3650,29 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       </DialogPortal>
 
       <PromptDialog
+        // Remounted per override, so a reason typed for one decision is not
+        // carried into the next when both are asked in a row.
+        key={seatOverride?.kind ?? 'none'}
         isOpen={seatOverride !== null}
         onClose={() => setSeatOverride(null)}
-        onSubmit={(reason) => void handleAssign(reason)}
+        onSubmit={(reason) => {
+          if (seatOverride) void handleAssign({ ...seatOverride.granted, [seatOverride.kind]: reason });
+        }}
         title="Seat by officer override?"
         message={seatOverride?.message ?? ''}
         label="Reason"
-        placeholder="e.g. Only rope-qualified member on tonight"
+        placeholder={
+          seatOverride?.kind === 'clearance'
+            ? 'e.g. Chief approved until the requirement is met'
+            : 'e.g. Only rope-qualified member on tonight'
+        }
         required
         multiline
-        hint="Saved on the assignment and in the audit log."
+        hint={
+          seatOverride?.kind === 'clearance'
+            ? 'Saved in the audit log only, not on the assignment.'
+            : 'Saved on the assignment and in the audit log.'
+        }
         confirmLabel="Assign anyway"
         cancelLabel="Keep the seat open"
         confirmVariant="warning"

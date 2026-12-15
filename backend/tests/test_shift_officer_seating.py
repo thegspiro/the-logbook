@@ -26,6 +26,15 @@ from app.models.training import AssignmentStatus, ShiftPosition
 from app.services.scheduling_service import SchedulingService
 
 
+@pytest.fixture(autouse=True)
+def _no_medical_clearance_rule(monkeypatch):
+    """The clearance gate on the officer seat is tested against the database."""
+    monkeypatch.setattr(
+        "app.services.scheduling_service.load_medical_clearance_rule",
+        AsyncMock(return_value=("off", frozenset())),
+    )
+
+
 @pytest.fixture
 def mock_db():
     db = AsyncMock()
@@ -67,13 +76,13 @@ async def _seat(service, mock_db, shift, apparatus, existing=None):
     service._get_apparatus_map = AsyncMock(
         return_value={shift.apparatus_id: apparatus} if apparatus else {}
     )
-    # 1st execute: the officer's own live assignment. Then, only when there is
-    # none, the delete clearing a declined/cancelled row of theirs. Last:
-    # whoever else holds the officer seat and must be displaced.
+    # 1st execute: the officer's own live assignment. 2nd: whoever else holds
+    # the officer seat and must be displaced. Then, only when the officer has
+    # no live seat, the delete clearing a declined/cancelled row of theirs.
     mock_db.execute.side_effect = [
         _scalars([existing] if existing else []),
-        *([] if existing else [_scalars([])]),
         _scalars([]),
+        *([] if existing else [_scalars([])]),
     ]
     officer_id = str(uuid4())
     await service._sync_officer_assignment(shift, officer_id, uuid4())

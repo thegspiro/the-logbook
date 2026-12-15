@@ -132,17 +132,25 @@ say "soonest first" on camera.]**
 
 **[SCREEN: Click into the Expiring Certifications tab (ExpiringCertsTab)]**
 
-> "The Expiring Certifications tab gives you a detailed view. You can filter by
-> timeframe — what's expiring this month, this quarter, or this year."
+> "The Expiring Certifications tab gives you a detailed view. Pick the window —
+> thirty, sixty or ninety days, six months, or a year — and the list shows every
+> current card expiring inside it, plus the ones already expired."
 
-**[SCREEN: Show filtering by timeframe, then by certification type]**
+**[SCREEN: Change the window from 90 days to 1 year; point at the three summary
+cards — Expired, Critical (≤30d), and Warning, whose title follows the window
+(Warning (31–365d))]**
 
-> "Filter by certification type to focus on specific areas. If you need to know
-> exactly who needs Hazmat recertification in the next 90 days, this view tells
-> you instantly."
+> "The three cards add up to the list: expired, due within thirty days, and
+> everything else in the window. A card somebody has already renewed doesn't
+> show up as expired, and neither does anyone who has left."
 
-> "You can export this list as a CSV to share with your Chief or to plan your
-> training calendar."
+**[PRODUCTION NOTE — 2026-12-14. Narration rewritten against the screen. The
+previous take filtered by certification type and exported a CSV; the tab has
+neither, only the window picker. Since 2026-12-13 (#5151) the Warning card runs
+to the chosen window (it stopped at 90 days, so the 180-day and 1-year windows
+listed certificates no card counted), and the list leaves out renewed cards
+and former members. Re-film with the window changed to show the Warning title
+moving.]**
 
 ### COMPLIANCE MATRIX (3:30 – 4:00)
 
@@ -307,6 +315,14 @@ form pre-filled with its values]**
 > when their completion date is approaching the two-year mark.
 > **Required Hours:** If there's a minimum hour requirement, enter it here."
 
+**[PRODUCTION NOTE — 2026-12-14. Since 2026-12-13 (#5151) **Required Hours**
+shows only when **Requirement Type** is **Hours**; on a Certification or any
+other type the box is gone (a number typed there was never saved). Film this
+form with the type set to **Hours**, or drop the Required Hours line for a
+CPR/AED certification. The template picker's one-time templates now carry a
+white **One Time** badge (they read "Calendar Period"), and cards say **Every 2
+years** rather than "biannual"; re-film the picker if it is in shot.]**
+
 **[SCREEN: Scroll to the "Shift Credit" section of the form — the checkbox
 "Shift attendance satisfies this requirement"]**
 
@@ -390,8 +406,12 @@ _"The request page tells you how many the member has already had, before you
 decide."_ Since 2026-12-11 (#5146) a member excusing a whole recurring series
 sends it as one submission, and the deciding officer gets one notice and one
 email for the series with a single **Review requests** button, not one per
-session. Footage of a bell full of per-session waiver notices is out of date;
-each request is still decided on its own.]**
+session. Footage of a bell full of per-session waiver notices is out of date.
+Since 2026-12-12 (#5192) the Waiver Requests queue groups a series' waiting
+requests under one line with **Approve all**, which approves them earliest
+first up to the member's limit and tells the member once; denials are still
+one at a time. Do not narrate "each request is decided on its own" over the
+queue.]**
 
 **[PRODUCTION NOTE — 2026-11-05. New beat, about 45 seconds; re-time Chapter 3
 and record the requirement form and the create-session checklist. The override

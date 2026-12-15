@@ -647,7 +647,8 @@ centred at the top, a solid tab in the notice's accent naming its category with
 one piece of urgency on the right (a deadline or time limit), the title on a
 card tinted with the accent, the white message card, any callout cards under it,
 and a centred footer. Mail apps that honour `prefers-color-scheme` (Apple Mail,
-Outlook.com) get a dark rendering. Welcome emails are green; red is kept for
+Outlook.com) get a dark rendering, unless the department chose **Always
+light** ([2026-12-13](#light-or-dark-mail-and-the-previews-appearance-switch-2026-12-13)). Welcome emails are green; red is kept for
 official notices.
 
 - **Migration `15c5bc7700aa` reset every stored template of a shipped type**,
@@ -725,6 +726,88 @@ card, whenever the address is loopback or station-only. Startup logs a
 non-blocking warning for a station-only `FRONTEND_URL` when email is on. Detail
 in
 [EMAIL_DELIVERABILITY](https://github.com/thegspiro/the-logbook/blob/main/docs/EMAIL_DELIVERABILITY.md#links-inside-emails-2026-09-24).
+
+## Light or dark mail, and the preview's Appearance switch _(2026-12-13)_
+
+**Department setting (#5214).** Every email carries a `prefers-color-scheme:
+dark` stylesheet, so a reader whose mail app is in dark mode sees it dark.
+The **Footers** tab now opens with a **Light and dark mode** card:
+**Follow the reader's device** (the default, recommended) or **Always light**.
+It saves on change, with no Save button, and is read-only without permission.
+
+- Stored as `settings["email_appearance"]`; anything other than `light`
+  reads as `auto`, so a department that never chose keeps today's mail.
+- `email_theme.apply_email_appearance` removes the dark
+  `<style data-inline="false">` block and sets the `color-scheme` meta to
+  `light only`. `EmailService` applies it at both points a message is
+  finished (`send_email`, `build_batch_message`), before CSS inlining, so
+  every sender, test sends included, follows it. The preview endpoint applies
+  it too.
+- Gmail's apps and classic Outlook recolour mail themselves either way; the
+  card says so.
+- The save locks the organization row, deep-copies the settings JSON and
+  writes an `email_appearance_updated` audit event (category `settings`) with
+  the value before and after.
+
+```
+GET    /api/v1/email-templates/appearance     # { appearance: "auto" | "light" }
+PUT    /api/v1/email-templates/appearance     # settings.manage or organization.update_settings
+```
+
+**Preview switch (#5211).** The preview iframe answered
+`prefers-color-scheme` from the device, so an admin on a dark-mode laptop
+always saw the dark rendering while using the app in Light. The preview now
+rewrites the built-in stylesheet's dark media query to `@media all` /
+`@media not all` and starts on the app's theme (the root `dark` class).
+**Appearance:** **Light** / **Dark** above the subject line overrides it, and
+the pick survives an app theme change. The switch shows only when the
+document has a dark rendering: not in plain-text mode, and not when the
+department sends **Always light**.
+
+## Template wording and store plain text _(2026-12-13)_
+
+**Three wording fixes (#5212).** A review of all the default templates found
+three that said something wrong:
+
+- **Ballot Eligibility Summary** sent the secretary to "Organization
+  Settings > Membership Tiers"; it now says **Members > Settings > Membership
+  Tiers**, and its plain text names the Meeting Attendance panel as the HTML
+  did.
+- **Meeting Waiver Requested / Decided / Withdrawn** labelled the business
+  meeting "Session" (the training workflow's word); the fact row now reads
+  **Meeting**. Their descriptions no longer say "not sent until the meeting
+  workflow is available": the workflow is live.
+- **Leave Cover: Stand-in Named / Cleared** led with who set the cover up,
+  which read "Captain Lopez named you to decide leave requests in Captain
+  Lopez's place". The stand-in's duty now leads ("You have been named to
+  decide leave requests in … place … {{set_by_name}} set this up.").
+
+Migration `a27f674ca8d2` rewrites a stored row of those six types only when
+its subject and both bodies still match the previous default exactly; edited
+rows are untouched.
+
+**Store plain text (#5213).** The ten **Store —** templates' plain-text part
+was one sentence ("Order ORD-2026-0042 has a balance of $53.00."), with no
+items, pay link or window details. Each computed `_html` variable now has a
+`_text` twin (`items_table_text`, `payment_block_text`,
+`receipt_footer_text`, `window_extra_text`, `member_notes_text`,
+`cancellation_reason_text`, …) made by `fragment_text()`; a pay button keeps
+its URL. The default text bodies lay out the same parts as the HTML, and
+`storefront_notification_service._send` builds the text part from the
+department's edited text body, or else the default, filled from the same
+context, closing up blank runs left by an empty part. Migration
+`f162a6a51a9c` rewrites `text_body` only where it is exactly the previous
+default; subject and HTML are never touched.
+
+**History rows for a partly refused send (#5185).** A bulk send whose mail
+server refused some addresses used to be one SENT row naming every address.
+It is now two rows: a SENT row naming the addresses that went and a FAILED
+row naming the rest, "Failed to deliver to N of M recipient(s)". The
+Recipients tab therefore counts only members actually sent to. The weekly
+security report and the admin-only folder digest are now sent with
+`EmailService(organization=…)`, so they use the department's mail settings
+and carry its `organization_id` in History; the store's **Send this to me**
+records its `sent_by`, so Recipients leaves it out like **Send Test to Me**.
 
 ## Member emails and notification stacks _(2026-09-28)_
 

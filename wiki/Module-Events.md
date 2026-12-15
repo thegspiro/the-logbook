@@ -1427,7 +1427,14 @@ Administration → Community Outreach → Apparatus Events**
 - **Message crew** on the crew card (`POST /apparatus-events/events/{id}/crew-message`,
   `apparatus_events.manage`) emails and bells the members seated on that
   night only, as a required Department messages email, never a text. Each send
-  is recorded in `apparatus_event_crew_messages` and the card shows the last.
+  is recorded in `apparatus_event_crew_messages` and the card shows the last
+  (`sent_at` is kept to the microsecond, so two sends in one second still show
+  the later one). Only current members are reached: one who has left is
+  skipped even on a seat, and the board's `crew_recipients` counts the same
+  set, so the button and the dialog show who it reaches. Refused (400) on a
+  cancelled or draft night or with nobody seated; a blank message or one past
+  2,000 characters is 422 (`CrewMessageRequest`). Audited as
+  `apparatus_event_crew_messaged`.
 - **Email members** on the crew card emails chosen members about the run's
   open seats: one email listing every upcoming night a member can still take
   a seat on (`POST /apparatus-events/events/{id}/seat-call`). Each send is
@@ -1514,7 +1521,12 @@ opt-out applies. `GET /member-audience/options` and `POST
   whether photos were taken with the host's consent. The tab totals
   **Materials handed out** for the period, and the CSV export gains
   **Materials handed out**, **Photos** and **Outcome** columns; the printed
-  summary does not show them. _(2026-11-23)_ **Requester feedback**:
+  summary does not show them. _(2026-12-12, #5197)_ Photos recorded as taken
+  without consent put an amber **Do not publish photos** badge
+  (`NoPhotoConsentBadge`) in the event page header for everyone who can see
+  the event, on the event's row in Outreach Impact and in the printed
+  summary's event list; the CSV's **Photos** column reads "Without consent —
+  do not publish". A warning only: nothing in the app publishes photos. _(2026-11-23)_ **Requester feedback**:
   `request_pipeline.feedback_form_id` names a published form from Forms, and
   `feedback_rating_field_id` the question averaged as the rating
   (`GET /events/settings/feedback-forms`, `POST .../starter`, `events.manage`).
@@ -1676,7 +1688,14 @@ event type is not on it.
   outreach event with a live signup sheet shows a **Volunteer staffing** card
   listing one row per seat, as the shift crew board does: the holder, or
   **Open position** / **Optional position** with **Sign myself up** for the
-  seat's role. A member's own seat has **Give up my spot** (confirmed first);
+  seat's role. A member's own seat has **Give up my spot** (confirmed first)
+  and, for members holding `scheduling.swap` plus `scheduling.view` (the
+  baseline), **Offer to someone…** _(2026-12-12, #5195)_, which loads the
+  sheet and opens the schedule board's `GiveUpShiftModal` on **Offer it to
+  someone specific**: the colleague is chosen from those available and
+  qualified that day and the offer is a one-way swap request, so the member
+  keeps the seat until it is accepted. An offer is refused once member
+  signups have closed, since accepting is held to the signup window;
   users with `scheduling.assign` or the sheet-only
   `scheduling.assign_outreach` get **Assign someone** on an open seat (the
   Community Outreach Manager holds the sheet-only permission from
@@ -1758,9 +1777,15 @@ event type is not on it.
   button. _(2026-12-01, #4845)_ A failed cancel shows "We could not cancel
   your request. Try again." beside the button rather than replacing the page
   with "Request Not Found"; a cancel that worked shows "Your request was
-  cancelled." even when the refresh after it fails. Coordinators copy the status link from the request detail; neither
-  the form's confirmation nor the default emails carry it (reaffirmed
-  2026-11-21). The one exception _(2026-11-23)_: once the request is
+  cancelled." even when the refresh after it fails. Coordinators copy the status link from the request detail, or
+  _(2026-12-13, #5193)_ press **Email status link** (shown when the request
+  has an email address) to send the **Event Request Status Link** template
+  to the requester alone, with an optional note
+  (`POST /event-requests/{id}/status-link`, `events.manage`; a request with
+  no email is a 400). The page then reads "Status link emailed _when_"
+  (`status_link_sent_at`) and the activity log records it. Neither the
+  form's confirmation nor any automatic email carries the link (reaffirmed
+  2026-11-21 and 2026-12-12). The one exception _(2026-11-23)_: once the request is
   Completed, the built-in Completed email links to the status page to ask for
   feedback while a feedback form is set and none has been sent (see
   Requester feedback under [Analytics](#analytics)). A template the
@@ -1962,7 +1987,8 @@ Settings are stored in `organization.settings.events`; nested JSON writes use
 - **Guest applications opened by staff** land in no pipeline when the
   department has no default pipeline.
 - **Outreach requesters** are not sent their status link automatically; a
-  coordinator copies it from the request.
+  coordinator emails it with **Email status link** or copies it from the
+  request.
 - **Kiosk badge check-in** accepts a copied card unattended — see
   `docs/KNOWN_LIMITATIONS.md`.
 

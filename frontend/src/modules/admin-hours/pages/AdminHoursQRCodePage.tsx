@@ -6,8 +6,9 @@
  */
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { useParams, Link } from 'react-router';
+import { useParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
+import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 import { adminHoursCategoryService } from '../services/api';
 import type { AdminHoursQRData } from '../types';
 import { getErrorMessage } from '../../../utils/errorHandling';
@@ -15,6 +16,13 @@ import { NfcTagWriter } from '../../../components/nfc/NfcTagWriter';
 import { NfcTapHint } from '../../../components/nfc/NfcTapHint';
 import { useAuthStore } from '../../../stores/authStore';
 import { buildAdminHoursClockInUrl } from '../../../constants/nfc';
+
+/**
+ * Written out because the URL cannot supply it: `/admin-hours/categories` is
+ * not a page, and `/admin-hours` is the member's clock-in page, not the
+ * management screen this one is reached from.
+ */
+const QR_TRAIL = [{ label: 'Admin Hours', path: '/admin-hours/manage' }];
 
 const AdminHoursQRCodePage: React.FC = () => {
   const { categoryId } = useParams<{ categoryId: string }>();
@@ -59,13 +67,11 @@ const AdminHoursQRCodePage: React.FC = () => {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-2xl p-6">
+      <div className="max-w-2xl p-6">
+        <AdminPageHeader title="Admin Hours QR Code" breadcrumbs={QR_TRAIL} className="mb-6" />
         <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4" role="alert">
           <p className="text-red-700 dark:text-red-400">{error}</p>
         </div>
-        <Link to="/admin-hours/manage" className="text-blue-600 hover:text-blue-800 dark:hover:text-blue-400">
-          &larr; Back to Admin Hours
-        </Link>
       </div>
     );
   }
@@ -75,17 +81,9 @@ const AdminHoursQRCodePage: React.FC = () => {
   const clockInUrl = categoryId ? buildAdminHoursClockInUrl(categoryId) : '';
 
   return (
-    <div className="mx-auto min-h-screen max-w-4xl p-6">
+    <div className="min-h-screen max-w-4xl p-6">
       {/* Header */}
-      <div className="mb-6 print:hidden">
-        <Link
-          to="/admin-hours/manage"
-          className="mb-4 inline-block text-blue-600 hover:text-blue-800 dark:hover:text-blue-400"
-        >
-          &larr; Back to Admin Hours
-        </Link>
-        <h1 className="text-theme-text-primary text-3xl font-bold">Admin Hours QR Code</h1>
-      </div>
+      <AdminPageHeader title="Admin Hours QR Code" breadcrumbs={QR_TRAIL} className="mb-6 print:hidden" />
 
       {/* Category Info */}
       <div className="bg-theme-surface mb-6 rounded-lg p-6 shadow-md backdrop-blur-xs">

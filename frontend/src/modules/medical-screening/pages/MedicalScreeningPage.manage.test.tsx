@@ -17,6 +17,7 @@ const listRequirements = vi.fn();
 const listRecords = vi.fn();
 const getExpiringScreenings = vi.fn();
 const getInfoPage = vi.fn();
+const getSettings = vi.fn();
 
 vi.mock('../services/api', () => ({
   medicalScreeningService: {
@@ -24,6 +25,7 @@ vi.mock('../services/api', () => ({
     listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
     getInfoPage: (...a: unknown[]) => getInfoPage(...a) as unknown,
+    getSettings: (...a: unknown[]) => getSettings(...a) as unknown,
   },
 }));
 
@@ -37,6 +39,7 @@ const requirement: ScreeningRequirement = {
   frequency_months: 12,
   is_active: true,
   grace_period_days: 30,
+  required_for_duty: false,
   created_at: '2026-10-01T00:00:00Z',
   updated_at: '2026-10-01T00:00:00Z',
 };
@@ -91,6 +94,9 @@ describe('MedicalScreeningPage — write controls', () => {
     listRecords.mockReset();
     getExpiringScreenings.mockReset();
     getInfoPage.mockReset();
+    getSettings.mockReset();
+    // The info tab also shows what members see of their own screenings.
+    getSettings.mockResolvedValue({ member_view: 'standing' });
     getInfoPage.mockResolvedValue({ is_configured: false, faq_entries: [], documents: [] });
     listRequirements.mockResolvedValue([requirement]);
     listRecords.mockResolvedValue([record]);

@@ -57,11 +57,19 @@ def _integration(mappings):
 
 
 def _service(org, *, coordinator_found=True):
-    """A FormsService whose session answers the two lookups the path makes."""
+    """A FormsService whose session answers the three lookups the path makes."""
     db = AsyncMock()
     db.add = MagicMock()
-    # 1) the organization, 2) the default coordinator's org membership check
-    db.scalar.side_effect = [org, COORDINATOR_ID if coordinator_found else None]
+    # 1) a request this submission already filed (none), 2) the organization,
+    # 3) the default coordinator's org membership check
+    db.scalar.side_effect = [
+        None,
+        org,
+        COORDINATOR_ID if coordinator_found else None,
+    ]
+    # A plain MagicMock, so `async with db.begin_nested():` gets an async
+    # context manager rather than a coroutine.
+    db.begin_nested = MagicMock()
     # (first_name, last_name, preferred_name) for the coordinator's name
     db.execute.return_value = SimpleNamespace(first=lambda: ("Sam", "Ortiz", None))
     return FormsService(db), db

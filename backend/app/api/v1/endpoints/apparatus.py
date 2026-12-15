@@ -532,7 +532,7 @@ async def list_apparatus(
     total_pages = (total + page_size - 1) // page_size
 
     return PaginatedApparatusList(
-        items=items,
+        items=await service.to_graded_list_items(items, current_user.organization_id),
         total=total,
         page=page,
         page_size=page_size,
@@ -632,7 +632,7 @@ async def list_archived_apparatus(
     total_pages = (total + page_size - 1) // page_size
 
     return PaginatedApparatusList(
-        items=items,
+        items=await service.to_graded_list_items(items, current_user.organization_id),
         total=total,
         page=page,
         page_size=page_size,

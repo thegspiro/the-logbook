@@ -78,3 +78,29 @@ export function formatHoursExact(hours: number | null | undefined): string {
   if (hours == null || !Number.isFinite(hours)) return '0';
   return hoursFormatter.format(hours);
 }
+
+/** The backend's `HOURS_TARGET_TOLERANCE`: float drift, and nothing more. */
+const HOURS_TARGET_TOLERANCE = 1e-6;
+
+const reaches = (total: number, target: number): boolean =>
+  total >= target - HOURS_TARGET_TOLERANCE * Math.max(target, 1);
+
+/**
+ * An hours total as shown beside the target it is graded against.
+ *
+ * The backend grades a total on its quarter-hour rounding, or on the recorded
+ * figure when that already meets the target (`meets_required_hours`, owner
+ * decision 2026-12-12), so this prints the quarter-hour figure, except where
+ * rounding would drop a met total under an off-quarter prorated target: 1.83
+ * hours toward 1.83 rounds to 1.75 and is met, and printing 1.75 beside it
+ * would read short. The printed figure therefore reaches the target exactly
+ * when the requirement is met on hours.
+ */
+export function formatHoursTowardTarget(total: number | null | undefined, target: number): string {
+  const recorded = total != null && Number.isFinite(total) ? total : 0;
+  const rounded = roundHoursToQuarter(recorded);
+  if (!reaches(rounded, target) && reaches(recorded, target)) {
+    return formatHoursExact(recorded);
+  }
+  return hoursFormatter.format(rounded);
+}

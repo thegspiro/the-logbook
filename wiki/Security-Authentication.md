@@ -549,6 +549,19 @@ the IT manager; it is defined in `app/services/mfa_policy.py`.
   MFA it starts a 14-day clock (`MFA_GRACE_DAYS`), emails them, and shows a
   banner counting down. After it ends they can reach only the enrollment
   screens, as under the org-wide switch.
+- **Told once** _(2026-12-12, #5196)_. The clock starts with a conditional
+  `UPDATE users SET mfa_grace_started_at = :now WHERE id = :id AND
+mfa_grace_started_at IS NULL` in the request's own transaction, and only the
+  request whose update changed the row stages the notice. The in-app
+  `NotificationLog` row and the email are written after the outermost commit,
+  on sessions of their own (`deliver_security_notice`), so a request that rolls
+  back tells no one and a burst of first requests tells the member once.
+  Delivery is at most once: if the process dies between commit and delivery,
+  both are lost and the banner is the backstop. A request that loses the race
+  reads the stored start with a locking read, and the gate is measured from
+  `max(now, start)`, so a zero-day grace period cannot slip through. The
+  notice no longer holds the organization row's share lock for the rest of
+  the request.
 - **Losing and regaining privilege.** The clock is cleared when a member stops
   being privileged, so a later promotion gets a fresh period.
 

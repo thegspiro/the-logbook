@@ -1583,7 +1583,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                     <dt className="text-theme-text-muted">Where</dt>
                     <dd className="text-theme-text-primary flex items-start gap-1">
                       <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>
+                      <span className="min-w-0 wrap-break-word">
                         {getVenueLabel(detail.venue_preference)}
                         {detail.venue_address && ` · ${detail.venue_address}`}
                       </span>

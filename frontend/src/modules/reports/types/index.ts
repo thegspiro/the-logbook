@@ -186,8 +186,10 @@ export interface EventAttendanceEntry {
   event_title: string;
   event_date?: string;
   total_rsvps: number;
+  going: number;
   attended: number;
-  attendance_rate: number;
+  /** Checked in over Going; null for an event still to come or with nobody Going. */
+  attendance_rate: number | null;
 }
 
 export interface EventAttendanceReport {

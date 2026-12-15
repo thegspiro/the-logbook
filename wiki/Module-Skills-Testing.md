@@ -151,7 +151,11 @@ While a test is in progress:
 The examiner and the candidate on an **official** test must be different
 people, and nobody — officers included — can score, complete, validate, void
 or send back an official test in which they are the candidate. Practice runs
-are exempt.
+are exempt. Since 2026-12-13 the screens leave those actions out on an
+officer's own result: the result page's **Officer actions** says another
+training officer has to decide it, and its **Skills Test Records** row reads
+**Another officer decides this one**, with no validate or void icon and no bulk
+checkbox. **Release** is still offered.
 
 ## Pass or fail
 
@@ -197,7 +201,8 @@ To work the queue: **Skills Test Records**, status filter **Needs Validation**
 - **Void result** — the rejection path (see below). The candidate is not told
   either: an unvalidated submission that is voided keeps reading **Awaiting
   validation** to them, in the list rows as well as on the result page
-  _(2026-11-30, SKT17-1)_.
+  _(2026-11-30, SKT17-1)_. Since 2026-12-13 the void dialogs and the officer
+  panel say so, rather than warning that the member can read the reason.
 
 ## Practice mode
 

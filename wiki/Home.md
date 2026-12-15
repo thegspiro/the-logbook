@@ -94,6 +94,7 @@ members will use, follow the [production setup](Deployment-Production).
 - **[Compliance](Module-Compliance)** - Compliance tracking
 - **[Compliance Configuration](Compliance-Configuration)** - Thresholds, profiles and report settings
 - **[Training Compliance Calculations](Training-Compliance-Calculations)** - How a member's compliance figure is worked out
+- **[Calculations Reference](https://github.com/thegspiro/the-logbook/blob/main/docs/CALCULATIONS.md)** - Every calculation across the app in one place (quorum, elections, compliance, hours, grades, tests, finance, inventory), with its formula and exceptions
 - **[Skills Testing](Module-Skills-Testing)** - Skill evaluations, scorecards and officer sign-off
 - **[Medical Screening](Module-Medical-Screening)** - Physicals, fit tests and other screenings (PHI)
 - **[Performance Evaluations](Module-Evaluations)** - Yearly evaluations and check-ins: forms, figures, signing, PDFs, responses

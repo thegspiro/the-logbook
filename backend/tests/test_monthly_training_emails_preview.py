@@ -259,7 +259,8 @@ class TestThePreviewIsRateLimited:
     """Each preview sends an email; the settings screen's button must not be
     a way to mail the department's address at the caller as fast as they can
     click. Twenty an hour per member covers checking each kind after several
-    rounds of changes."""
+    rounds of changes, counted once wherever the member signs in from, so a
+    second network does not bring a second twenty."""
 
     async def test_a_preview_spends_the_callers_own_allowance(self, monkeypatch):
         from types import SimpleNamespace
@@ -297,6 +298,7 @@ class TestThePreviewIsRateLimited:
                     "lockout_seconds": 0,
                     "scope": "monthly_training_email_preview",
                     "account": str(caller.id),
+                    "across_addresses": True,
                 },
             )
         ]

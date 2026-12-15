@@ -2,6 +2,113 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Medical Screening — Duty Clearance, Standards and What Members See (Owner Decisions, 2026-12-14)
+
+The first of three changes connecting medical screening to scheduling. The
+owner chose:
+
+- **Only requirements marked "Required for duty" decide whether a member is
+  cleared for duty.** Everything else is still tracked and reminded but never
+  gates anything. Existing requirements start unmarked, so nothing changes on
+  upgrade until a department marks one.
+- **NFPA 1582 ships as a base library** ("Start from a standard" on the
+  Requirements tab); each department adopts the components it uses and
+  chooses which are required for duty. A state standard, which may be more
+  extensive, is added as ordinary requirements carrying the state code in
+  the new Standard field.
+- **Each department chooses what members see of their own screenings:** the
+  determination only, their requirements and due dates (the default and the
+  previous behaviour), or the full record with results. Set on the Info Page
+  tab.
+
+What it leaves open:
+
+- **The NFPA 1582 component list is a summary, not the standard's text.** It
+  was written from general knowledge of what the annual evaluation covers and
+  says so on screen. A department should check each component, and its
+  interval, against the edition it follows. Every adopted component starts
+  at 12 months with no grace period, including the chest X-ray, which NFPA
+  1582 treats as clinically indicated rather than annual.
+- **No state standard ships.** Nothing here knows any state's rules; a
+  department enters its own.
+- **Under "Determination only" a member cannot book or mark their own
+  physicals**, because they are not shown the requirements those actions
+  address. The medical officer does it for them.
+- **Nothing reads the clearance outside medical screening yet.** The
+  scheduling seat check, the officer override and the leader badges follow
+  in the next change; the email to the medical officer when a scheduled
+  member's clearance lapses before their shift follows after that.
+
+## Scheduling — Seats That Need Medical Clearance (Owner Decisions, 2026-12-14)
+
+The second of the three changes. Scheduling settings → Eligibility →
+Medical clearance marks the seat types a member must be cleared for duty to
+take, and sets enforcement to off (the default), warn or block. The owner
+chose:
+
+- **Per seat type**, not per shift or per apparatus.
+- **Block refuses the seat** on every path that seats a member — self
+  signup, officer assignment, an edit into the seat, swap review, offer
+  acceptance and open-swap pickup — graded on the shift's date, grace
+  periods included.
+- **A scheduling manager may override with a reason.** The reason is in the
+  audit log (`shift_seat_clearance_override`) and deliberately not on the
+  assignment's notes, which the whole crew reads.
+- **Warn seats anyone.** What it warns about is shown only to
+  `medical_screening.view` holders, as cleared / not-cleared badges on the
+  shift's crew. Every such read is audited.
+- **A member no duty requirement applies to is treated as cleared.**
+- **Only a scheduling manager or a medical screening viewer seats another
+  member in a marked seat** under block. Anyone else who can assign —
+  `scheduling.assign`, or the shift's officer — is refused every marked seat
+  for someone else, before clearance is looked at, so trying a member and
+  removing them reveals nothing. Members signing themselves up are
+  unchanged.
+- **A completion a member records themselves does not clear them for duty**
+  until someone with medical access saves the record. Compliance pages
+  still count it as before; the duty-clearance determination, including the
+  one on the member's own page, does not.
+- **The override's audit entry is shown only to medical screening
+  viewers.** The audit log screen, its detail view, its counts and the
+  security monitoring entries list leave it out for anyone else with
+  `audit.view`; the row is stored, chained and shipped like any other.
+
+What it leaves open:
+
+- **An audit export still carries the override entry.** The two export
+  routes (`audit.export`, behind step-up) hand over the sealed chain so it
+  can be verified offline, and a chain with rows taken out no longer
+  verifies. Whoever holds `audit.export` therefore receives these entries
+  whether or not they hold `medical_screening.view`.
+- **A refusal tells a manager something.** It never names medical
+  screening — it says the member "does not currently meet a requirement the
+  department set" for the seat — but anyone who can see which seats are
+  marked (scheduling settings) can infer that the requirement is the medical
+  one. Only the people who may override see it, and they need to tell a
+  clearance refusal from any other, so this was accepted rather than hidden.
+- **The override is offered on assignment, not on a position change.** An
+  edit that moves a member into a marked seat is refused the same way, and
+  the API accepts the override on it, but the shift screen's position editor
+  shows the refusal without offering the override; remove and reassign
+  instead.
+- **Naming a shift officer is refused, not overridden.** Designating the
+  shift officer seats them in the officer seat, and moves whoever held it
+  into a firefighter seat; under block, a shift create or edit that would
+  put a member who is not cleared in either seat is refused whole. Seat them
+  from the crew roster first, where the override is offered; an officer
+  already in the seat by override is not checked again.
+- **Moving a shift's date grades its crew again.** Under block, a date
+  change that would leave a member in a marked seat who is not cleared on
+  the new date is refused, naming them and their seat. That includes a
+  member seated by override: the override was given for the old date, so a
+  manager removes them and reseats them with a new one.
+- **Under warn, nobody is told at the moment of assignment.** The badges
+  are on the shift for the medical screening people to see; the email to
+  them when a scheduled member's clearance will lapse before the shift
+  follows in the next change.
+- **A shift generated from a pattern skips a seat a member is refused**,
+  as it does for any other refusal, rather than overriding.
+
 ## Reports to Google Sheets — Owner Decisions and What It Leaves Open (2026-12-12)
 
 The Reports page can save a report as a Google Sheet in a department Shared
@@ -471,7 +578,9 @@ on 2026-11-30.)
 None of these is a regression, and none was changed by the documentation
 pass, which records them so they are decided rather than rediscovered.
 
-- **A store window cannot be cancelled from the console.** #4513 rebuilt
+- ~~**A store window cannot be cancelled from the console.**~~ ✅ **Built
+  2026-12-12 (#5180):** the Windows tab has **Cancel window** and, for a
+  window that never took an order, **Delete**. #4513 rebuilt
   `POST /store/windows/{id}/cancel` so cancelling a window cancels its
   orders, but `StoreWindowsTab.tsx` has no Cancel control. The uncalled
   client method `storefrontService.cancelWindow` was removed on 2026-12-12
@@ -7118,7 +7227,21 @@ package per prospect is a behavior change that could break an intended
 a response-envelope/frontend-contract change, not a drop-in. (Security review
 MP-10, `docs/security-review/MP-08-membership-pipeline.md`.)
 
-## Membership Pipeline — A Document Delete Can Lose the File If the Commit Fails After `os.remove` Succeeds (2026-09-02)
+## Membership Pipeline — A Document Delete Can Lose the File If the Commit Fails After `os.remove` Succeeds (2026-09-02, narrowed 2026-12-14)
+
+**✅ `delete_prospect_document` resolved 2026-12-14 (PR #5243, owner-approved
+that day).** The document's file is now queued on `pending_file_deletions` in
+the delete's own commit and removed after that commit. A failed commit
+changes nothing (row, file, no queue row); a removal that fails after the
+commit leaves the queued row, and the hourly `PendingFileDeletionSweep`
+finishes it. This does not reopen MP-18: the reason below for rejecting
+commit-first was "an untracked orphaned PII file with no row left to explain
+it", and the committed queue row is that record now.
+`tests/test_delete_file_after_commit.py` holds both directions. The same PR
+moved the email template attachment delete (`delete_attachment`, MAIL-21) to
+the same order. **`purge_inactive_prospects` is the one site left** under the
+2026-10-05 acceptance below; the rest of this entry describes the original
+gap and still applies to it.
 
 `delete_prospect_document` (`membership_pipeline_service.py`) removes the
 prospect document's file from disk, then deletes the `ProspectDocument` row
@@ -13330,6 +13453,102 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
+## Events — How Events Are Calculated: App Review B17 Pass 10 (2026-12-15, in progress)
+
+A line-by-line read of the events module, backend and frontend, with the
+arithmetic first: series dates, attendance time, seats and the waitlist,
+deadlines and reminders. The pass runs over two days; this section grows as it
+goes. Details, scope read so far and what is still unread are in
+`docs/app-review/events.md` → Pass 10.
+
+### EV2-74 (MED) — A series' first event is the start date, even when the pattern does not fall on it
+
+**Open: the owner's decision.** `_generate_recurrence_dates`
+(`services/event_service.py`) always makes the start date the first occurrence
+and applies the pattern only from the second. The form asks for the start date
+and the pattern separately and does not compare them, so:
+
+- "Monthly, 2nd Tuesday" with a start of Wednesday 16 December 2026 creates
+  Wednesday 16 December, then Tuesday 12 January, 9 February and so on.
+- "Custom days: Monday and Wednesday" starting on a Tuesday creates that
+  Tuesday first.
+- "Annually, 4th Monday of July" with a start in January 2027 creates the
+  January date and then July **2028**. The step is always "next year", so
+  July 2027 is never created.
+
+Nothing is refused and nothing warns; the extra event looks like any other
+occurrence, and reminders go out for it.
+
+**The decision:** which of two rules a series follows. (a) The first
+occurrence is the first date on or after the start that fits the pattern, so
+the start date is "no earlier than". (b) A start date that does not fit the
+pattern is refused, and the form says which day would. Daily, weekly,
+every-two-weeks and same-date patterns are unaffected either way.
+
+### EV2-78 (MED) — Raising or removing an event's capacity leaves the waitlist where it was
+
+**Open: to be fixed in this pass.** `update_event` and `update_future_events`
+(`services/event_service.py`) write a new `max_attendees` and do nothing else.
+The waitlist only moves when a going member releases a seat, an attendee is
+removed, or an organizer presses Promote once per member. Raising the cap from
+10 to 20 with eight members waiting leaves all eight waiting beside ten empty
+seats. Removing the cap is worse: `promote_from_waitlist` returns at once for
+an event with no cap, so those members stay waitlisted on an event that no
+longer has a limit, and the Promote button does nothing for them.
+
+### EV2-75 (LOW) — A training session accepted negative check-in minutes
+
+**Fixed 2026-12-15, #5271.** `TrainingSessionCreate` bounded
+`check_in_minutes_before` and `check_in_minutes_after` by the column's range.
+A negative "minutes before" opened check-in after the session had started; a
+negative "minutes after" closed it before the end. Both now require 0 or more,
+as the event schemas do.
+
+### EV2-76 (MED) — A member who had declined jumped the waitlist
+
+**Fixed 2026-12-15, #5272.** The waitlist is ordered on `responded_at`, which
+was written once, at the member's first answer of any kind. A member who
+declined on the 1st and asked for a seat on the 10th was queued as of the 1st
+and promoted ahead of a member waiting since the 5th. A response now joins the
+queue at the moment it becomes waitlisted; a member already waiting who edits
+their response keeps their place. A going member who asks for more guests than
+fit gives up their seat as before and now joins the back of the queue.
+
+### EV2-77 (MED) — A going member lost their seat by editing their response on an over-capacity event
+
+**Fixed 2026-12-15, #5272.** An event is over its cap when an organizer lowers
+`max_attendees` below the seats taken, or adds attendees by hand. Every edit
+by a going member then re-ran the capacity check as if they were new and moved
+them to the waitlist: for a note, or for bringing fewer guests. A going member
+who asks for no more seats than they hold now keeps them.
+
+### EV2-70 (LOW/MED) — An annual by-weekday series ended at the first year without its ordinal
+
+**Fixed 2026-12-15, #5254.** "Fifth Friday of January, every year" from 2027
+to 2035 created one event and reported success, because January 2028 has no
+fifth Friday and the step stopped there. Years without the ordinal are now
+skipped, as months already were for the monthly form.
+
+### EV2-71 (LOW) — Ordinals and skipped dates no calendar has were accepted and ignored
+
+**Fixed 2026-12-15, #5254.** `recurrence_week_ordinal` took any integer and
+`recurrence_exceptions` any strings. An ordinal of 0 or 6 never matches a day,
+so the request created a single event; a skipped date not written `YYYY-MM-DD`
+never matched, so nothing was skipped. Both are refused (422) for event and
+training series. The forms only ever sent valid values.
+
+### EV2-72 (LOW) — A custom check-in window could not close as the event ends
+
+**Fixed 2026-12-15, #5256.** The event form read and wrote "Minutes after end"
+through `|| 15`: a stored 0 showed as 15 and a typed 0 saved as 15.
+
+### EV2-73 (LOW) — End Event worked on an event that had not started
+
+**Fixed 2026-12-15, #5261.** `POST /events/{id}/end` did not check the start.
+Before it, the call stored an end ahead of the start, credited every early
+check-in zero minutes and locked attendance. It is refused now; the page
+already offered the button only while the event runs.
+
 ## Events — Decisions From App Review B17 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/events.md` → Pass 9.
@@ -13357,7 +13576,11 @@ stores nothing, runs no integration, sends no email and spends none of the
 daily allowance, with one exception: a form submission whose integrations
 never finished (the first attempt failed after storing it) has them finished
 by the repeat, under the same row lock the first attempt takes, so only one of
-the two files the event request. That run keeps the public gates, so closed
+the two files the event request. A form that also runs a membership-interest
+integration releases that lock partway, when the prospect is committed, so
+there a unique key on `event_requests.form_submission_id` (revision
+`af7ce2cdcae0`, 2026-12-13) decides: whichever run is second files nothing
+and returns the request the other filed. That run keeps the public gates, so closed
 intake stays closed, but the daily allowance is charged once per submission:
 a repeat of an attempt that already took a slot is not charged again. Two
 copies landing within milliseconds of each other are settled by the unique
@@ -14059,6 +14282,12 @@ under about 150 days, they go straight onto the chief's "past the limit" list.
 next one starts a new clock (clear the row whenever the requirement is not
 graded unmet), or whether only being met does.
 
+**Resolved 2026-12-12 (#5194):** a spell ends the lapse. The row is cleared in
+the first month its lapse is not reported, so a later lapse starts a new clock.
+A new `last_reported_on` stamp keeps a retried send later in the same window
+from clearing a date the month's report already counted. A preview still
+writes and clears nothing.
+
 ### TR2-55 (LOW) — A lapse from an expiry or a catch-up deadline is dated a day early
 
 The monthly emails date an expired certificate's lapse from its expiry date,
@@ -14071,6 +14300,97 @@ and tests pin it.
 
 **The decision:** keep the spec's dates, or start both from the day after, so
 that every source dates the first day out.
+
+## Scheduling — Found by the Line-by-Line Review, Pass 10 (2026-12-15)
+
+The owner asked for a complete line-by-line review of the shifts module. It
+is read in tranches and this entry grows with each. What was read, and what
+has not been yet, is in `docs/app-review/scheduling.md` → Pass 10; a file not
+listed there has not been reviewed in this pass.
+
+Fixed in #5257 and not repeated here: a shift's crew, attendance and calls
+were readable by a member the shift's own detail refused (SCH2-71), and an
+assigner could staff a shift the schedule would not show them (SCH2-72).
+
+### SCH2-73 (LOW/MED) — A training seat is never held to medical clearance
+
+Scheduling settings mark the seat types a member must be cleared for duty to
+take. A training seat cannot be marked, and the gate skips every training
+seat. Under block, a member who is not cleared is refused the driver seat
+and can still be seated in the driver training seat beside it: by signing
+up, by an officer assigning them, or by "move to training seat". The
+cleared / not-cleared badges cover marked seats only, so the trainee shows
+none.
+
+**The decision:** whether a trainee needs the clearance the seat they train
+for needs. The options are to leave it (today's behaviour: the trainee is
+supervised and is not counted as crew), to gate a training seat whenever its
+own seat is marked, or to let a department mark training seats separately.
+
+### SCH2-74 (LOW) — The signup picker offers a seat the clearance gate will refuse
+
+The calendar, Open Shifts and the seat picker work out which seats a member
+can take from rank, qualifications, training and what is still open. None of
+them reads medical clearance; only the signup itself does. Under block, a
+member who is not cleared sees a marked seat as open, taps it and is told
+they do not meet a requirement the department set for it.
+
+**The decision:** whether to take the seat out of the member's own offer, as
+the trainer-only seats already are. Doing so shows a member their own
+clearance on the calendar. Under the "Determination only" setting they are
+shown that much already; the question is whether the calendar is where the
+department wants them to learn it.
+
+### SCH2-75 (NIT) — Three texts describe rules the code no longer has
+
+Open, to be corrected with the next tranche. The move-to-training-seat
+route's description says the outreach manager's grant allows it on a signup
+sheet; a signup sheet has no training seats and the move is always refused
+there. Two comments in the seat picker say a seat is a trainer's "while a
+trainee rides"; since 2026-12-11 it is a trainer's from the moment the shift
+has the training seat.
+
+### SCH2-76 (NIT) — Finalize audits an override that may have waived nothing
+
+Open. Closing out a shift with "override incomplete checks" or "override
+missing reports" set writes the override to the audit log whether or not a
+check or a report was missing. The log can show an override on a shift that
+needed none. The seat and clearance overrides are audited only when they
+waived something; finalize is not yet.
+
+### SCH2-77 (LOW) — A swap request for a specific shift is filed before anyone checks the member could work it
+
+Open. Found by the automated review of #5257. A member asking to swap into
+a specific shift picks it from the schedule, and the request is saved
+without checking that the member could take a seat on that shift. The
+check runs when an officer reviews the request, which then cannot be
+approved. A scheduling manager's picker has always listed every shift;
+since #5257 a `scheduling.assign` holder's does too. One-way offers and
+two-way exchanges with a named colleague are already checked when they are
+filed.
+
+**What a fix looks like:** check the requester against the requested shift
+when the request is filed, as the exchange path does, so the officer's
+queue never holds a request it cannot carry out.
+
+### SCH2-78 (LOW/MED) — A walk-on who could not sign up for a shift cannot open it from My Shifts
+
+Open. With roster-only check-in off (the default), a member can check in to
+a shift they hold no seat on. My Shifts then lists it under Past with a
+Details button. If the member could not have signed up for that shift, the
+panel now fails to load: #5257 holds the crew list to the rule that opens
+the shift, and the panel reads the crew before it shows anything. Before
+#5257 the panel showed that member the whole crew, which was the fault
+being closed.
+
+Opening the shift on the strength of an attendance record was tried in
+#5257 and taken out again on security review: a check-in is the member's
+own act, and finalizing a shift approves no attendance row one by one, so
+the record would have been a way to read a crew by checking in.
+
+**What a fix looks like:** the panel shows the member their own attendance
+on the shift and says the crew is not shown, instead of failing. That is a
+frontend change, planned for a later tranche of this review.
 
 ## Scheduling — Decisions From App Review B19 Pass 9 (2026-12-11)
 
@@ -14108,6 +14428,20 @@ failed sign-in to the mail server, or a timeout.
 give up the reason.
 
 ORU2-34 to ORU2-36 (pass 7) and ORU2-5 to ORU2-10 (pass 6) are unchanged.
+
+### Roles — a rank's mirror position does not set the rank's access (2026-12-14)
+
+Raised by #5151. Positions such as Captain that mirror a rank are stored and
+editable on Role Management, but a member's rank access comes from the
+built-in list for the rank (`get_rank_default_permissions`), not from that
+stored position. #5151 corrected only the wording: the mirror note used to say
+"edit its permissions here", and now says editing it does not change what the
+rank grants. An officer can still edit the mirror position's boxes, and the
+edit changes nothing a member gets from their **Rank** field.
+
+**The decision:** make a rank read its stored mirror position, so the screen
+edits the rank's access; or keep the built-in list and stop offering the
+mirror position's boxes as editable.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 9 (2026-12-11)
 

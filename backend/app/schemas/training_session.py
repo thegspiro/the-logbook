@@ -21,6 +21,7 @@ from app.models.training import TrainingType as ModelTrainingType
 from app.schemas.base import UTCResponseBase, as_utc
 from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, INT32_MIN
 from app.schemas.enum_validation import validate_enum_value
+from app.schemas.recurrence_fields import SkippedDate, WeekOrdinal
 
 
 def _training_type_value(v: str) -> str:
@@ -66,8 +67,8 @@ class TrainingSessionCreate(BaseModel):
     check_in_window_type: str = Field(
         default="flexible", description="flexible, strict, or window"
     )
-    check_in_minutes_before: int = Field(default=15, ge=INT32_MIN, le=INT32_MAX)
-    check_in_minutes_after: int = Field(default=15, ge=INT32_MIN, le=INT32_MAX)
+    check_in_minutes_before: int = Field(default=15, ge=0, le=INT32_MAX)
+    check_in_minutes_after: int = Field(default=15, ge=0, le=INT32_MAX)
     require_checkout: bool = Field(
         default=True,
         description="Require manual check-out for accurate duration tracking",
@@ -183,11 +184,9 @@ class RecurringTrainingSessionCreate(TrainingSessionCreate):
         le=6,
         description="For monthly_weekday/annually_weekday: weekday (0=Mon, 6=Sun)",
     )
-    recurrence_week_ordinal: Optional[int] = Field(
+    recurrence_week_ordinal: Optional[WeekOrdinal] = Field(
         None,
         description="Which occurrence: 1=first, 2=second, ..., 5=fifth, -1=last",
-        ge=INT32_MIN,
-        le=INT32_MAX,
     )
     recurrence_month: Optional[int] = Field(
         None,
@@ -195,7 +194,7 @@ class RecurringTrainingSessionCreate(TrainingSessionCreate):
         le=12,
         description="For annually_weekday: target month (1=Jan, 12=Dec)",
     )
-    recurrence_exceptions: Optional[List[str]] = Field(
+    recurrence_exceptions: Optional[List[SkippedDate]] = Field(
         None,
         description="ISO date strings (YYYY-MM-DD) of dates to skip",
     )

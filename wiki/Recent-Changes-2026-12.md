@@ -5,6 +5,92 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 13 – 14, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-13--14-2026).
+
+- **Administration pages.** Every administration page now has the same
+  header. Its trail starts at **Administration**, and a record's page shows the
+  record's name in the title instead of a **Back to …** link. The shift history
+  import review now opens inside the Scheduling Administration header. See
+  [Administration Pages](Administration-Pages).
+- **Elections.** Proxy votes are set up by choosing both members by name. A
+  member who can vote only for an office no ballot item covers now gets a
+  ballot, and **Preview Ballot** shows every race. See
+  [Elections](Module-Elections).
+- **Training.** The expiring-certificates screen covers the whole window you
+  pick, and renewed cards and former members are no longer listed as expired.
+  The forecast's last card counts certificates expiring in 90 days. The hours
+  box appears only on hours-based requirements, two-year requirements read
+  **Every 2 years**, the two review-notification checkboxes now work, and
+  expiry emails stop when Training is switched off. See
+  [Training](Module-Training).
+- **Skills testing.** Officers are no longer offered buttons to decide their
+  own results, and the void dialog says correctly when a member never sees the
+  reason. See [Skills Testing](Module-Skills-Testing).
+- **Public forms.** A form or outreach request sent twice by a double tap or a
+  dropped connection is saved once; the visitor sees the same thank-you.
+- **Apparatus.** The fleet list shows each unit's next expiration date, red
+  when expired and amber within 60 days. See [Apparatus](Module-Apparatus).
+- **Administration and security.** Role Management shows module-wide and
+  full-access positions correctly. Three modules that do nothing yet say
+  **Not in effect yet**. The setup checklist counts current members only, and
+  its integrations step can be finished. Security alerts name the member, the
+  Audit Log says "no matching account" for unknown sign-in names, and Error
+  Monitor names the scheduled task. **Check for updates** says it compares
+  with your server.
+- **Backups.** Administrators see a red notice when the nightly backup or its
+  restore check fails, or when no backup has run for two days. See
+  [Backup and Recovery](Backup-Recovery).
+- **Members, events and other screens.** Imported probationary members stay
+  Probationary, and statuses are spelled the same everywhere. Tapping
+  **Going** on a session ahead of your training phase asks **RSVP anyway?**.
+  Past events say how many replied going. Returned minutes read **Returned for
+  changes**. **Receive Stock** is available on a phone, and store email
+  previews show the email again.
+- **Installation guides.** Memory guidance now agrees everywhere: about 3 GB at
+  minimum, and 2 GB is not enough. The Raspberry Pi command includes the
+  production file.
+
+## Recent changes: December 12 – 13, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-12--13-2026).
+
+- **Outreach reminders.** Three days before an outreach event, the organizers
+  and Community Outreach Managers are emailed if essential volunteer roles are
+  still open. The morning after, one close-out reminder asks for whatever is
+  missing: the headcount, "How it went", or both. Both are under **Manage
+  Events → Settings → Outreach Reminders**. See [Events](Module-Events).
+- **Outreach requests and volunteers.** **Email status link** on a request's
+  page sends the requester their private status page, with an optional note. A
+  volunteer can **Offer to someone…** to hand their seat to a named colleague; a
+  full role has a waiting list; and an event whose photos were taken without
+  consent shows **Do not publish photos**. The Community Outreach Manager can
+  fill signup sheets but no longer duty shifts, and a sheet's time moves only
+  with its event.
+- **Training.** An officer can withdraw a qualification that came from
+  training; it stays on the profile marked **Withdrawn** until restored. A
+  waiver series can be approved at once with **Approve all**. Hours
+  requirements are graded on the hours shown (training programs still need the
+  full hours), and **Required** on the monthly training emails now saves with
+  **Save Configuration**. See [Training](Module-Training).
+- **Email.** **Email Templates → Footers** can make every email always light,
+  and the preview has a Light/Dark switch. Store emails carry the whole order
+  in plain text. See [Communications](Module-Communications).
+- **Administration.** The Audit Log has an **Export** button for officers
+  allowed to export it, and downloads of applicant documents and training
+  attachments are logged. A report can be sent to **Google Sheets** in a
+  department Shared Drive. A ranked-choice race whose final two finish level
+  is now a tie.
+- **Smaller changes.** An apparatus night's crew card has **Message crew**. A
+  store window can be cancelled (**Cancel window**) or, with no orders,
+  deleted. Grant compliance tasks and mistaken campaigns can be deleted; grant
+  opportunities and applications cannot. Apparatus custom fields, which no
+  screen showed, are gone. On Unraid, the backend's folders and the new audit
+  archive folder are owned correctly.
+
 ## Recent changes: December 11 – 12, 2026
 
 The engineering audit is

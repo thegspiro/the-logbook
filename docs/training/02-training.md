@@ -197,6 +197,10 @@ training record yet" it lists the three ways training reaches the page:
 It also offers **Submit External Training** and a link to the Learning Center's
 training walkthrough.
 
+The card shows only when nothing at all is on file. A member whose only results
+are skills tests no longer sees it _(2026-12-13; before, it appeared directly
+beneath their skills-test results)_.
+
 ![My Training for a brand-new member: Required Training reading None assigned with the line that nothing is asked of them yet, and the Nothing is on your training record yet panel with its three numbered ways, Submit External Training and the Learning Center walkthrough link](./images/02-123-my-training-new-member.png)
 
 > **What if a requirement says "Due by" a date instead of overdue?** Your
@@ -475,7 +479,11 @@ have to be the officer assigned to that shift.
 
 1. Enter the drill's topic, date and length.
 2. If you link a shift, check the people selected from its crew. Under
-   **Members present**, keep only the people who actually trained.
+   **Members present**, keep only the people who actually trained. If you then
+   pick a different shift, **Not tied to a shift** or a new date, the first
+   shift's crew is unticked again; anyone you ticked yourself stays ticked
+   _(2026-12-13; before, the first crew stayed ticked and would have been
+   credited)_.
 3. Select **Send for review**. **Sent for review** confirms how many member
    entries were created. None counts as credit yet.
 
@@ -687,6 +695,15 @@ built-in qualification, or changing a course away from one, also needs the
 **Manage member profiles** permission. Without it the built-in choices are
 greyed out, and the rest of the course can still be edited.
 
+> **Check it yourself (TR2-8, open).** That gate decides what a course
+> certifies, not who may record a completion of it. An officer who can manage
+> training can record their own completion of a course that certifies Driver /
+> Operator or Officer in Charge, and is then granted that qualification and
+> cleared for the seat, with no second officer involved. Until the department
+> decides whether self-recorded training needs a second officer, review
+> completions officers record for themselves on certifying courses. See
+> [Known Limitations](../KNOWN_LIMITATIONS.md).
+
 > **Screenshot needed** (`02-208-course-certifies-built-in-locked.png`): the
 > Course Library's course form, opened by a training officer without **Manage
 > member profiles**, with the **Certifies** list open: the built-in
@@ -742,6 +759,19 @@ preview did not show, it is refused and the file is checked again.
 
 A withdrawn card does not stop a department-defined qualification from being
 deleted.
+
+The confirmation is titled **Withdraw qualification?**, with a **Reason
+(optional)** box of up to 500 characters; **Restore** asks **Restore
+qualification?**, with **Restore** and **Leave withdrawn**. The import's error
+for a withdrawn card reads "this qualification was withdrawn from the member by
+an officer; restore it on their profile first". Withdrawing and restoring are
+recorded in the audit log.
+
+> **Screenshot needed** (`02-211-qualification-withdraw-dialog.png`): the
+> **Withdraw qualification?** confirmation on a member's **Qualifications**
+> card, with the sentence that the member will no longer be cleared for the
+> seats it unlocks, the optional **Reason** box filled in, and **Withdraw**
+> (#5186).
 
 A completion with no expiry date of its own takes its expiry from the
 course's renewal cycle. A completion with no completion date either, on a
@@ -1023,7 +1053,11 @@ For each class, choose:
   the make-up's attendance is finalized. If you cancel the make-up, the class
   asks for a decision again.
 
-Once a class is credited, you cannot undo the decision from this panel.
+**Credit as completed** asks first: **Credit this class?**, with **Credit as
+completed** and **Keep deciding**. The dialog is drawn as information, not as
+a deletion warning, because crediting adds a record and removes nothing
+_(2026-12-13; it used to show the red delete style)_. Once a class is credited,
+you cannot undo the decision from this panel.
 
 > **What students see on a cohort page.** A member on the roster opens the
 > cohort from **My classes** on My Training and sees its class schedule and
@@ -1716,7 +1750,10 @@ These actions credit pipeline progress without anyone editing the enrollment:
 ### Viewing Your Own Progress (Members)
 
 On **Training > My Training**, find your program in **Pipeline Progress** and
-select **View full progress**. The full progress page shows:
+select **View full progress**. On the card, each program and requirement
+carries a status in plain words — **Not started**, **On hold**, **Withdrawn**, **Waived**,
+**Verified** (green, as completed) or **Expired** (red) _(2026-12-13; these used
+to print as codes such as `on_hold`)_. The full progress page shows:
 
 - your **current phase**, marked **"You are here"**;
 - your **overall percentage** complete;
@@ -1837,7 +1874,9 @@ grandfathering date and catch-up deadline, and a year outside 2020–2100.
 | **Session Attendance** _(2026-11-04)_ | Attend a share of the training sessions linked to the requirement | **Sessions to Attend (%)**                                                  |
 
 The form shows the right value box for the type you choose, and checks it
-before saving.
+before saving. **Required Hours** appears only when the type is **Hours**
+_(2026-12-13)_. Before, the requirement editor showed it on every type, but a
+number typed there on any other type was quietly not saved.
 
 The four shift-evaluation types — **Evaluated Shifts**, **Transports**,
 **Refusals** and **Evaluated Calls** — count what submitted shift evaluations
@@ -1855,8 +1894,9 @@ drill and a four-hour drill count the same.
 
 1. Open **Training Admin → Curriculum → Requirements** and create a
    requirement.
-2. Set **Requirement Type** to **Session Attendance**. The **Training Type** and
-   **Required Hours** boxes disappear: this type reads neither.
+2. Set **Requirement Type** to **Session Attendance**. The **Training Type** box
+   disappears: this type does not read it. (**Required Hours** shows only on an
+   **Hours** requirement.)
 3. Enter **Sessions to Attend (%)**, from 1 to 100. It is required; the form
    refuses to save without it ("Attendance percentage must be set for a session
    attendance requirement").
@@ -2122,6 +2162,13 @@ Built-in templates:
 | NIMS/ICS Initial Certification         | FEMA NIMS             | Courses (ICS-100, ICS-200, IS-700, IS-800), one time |
 | New Member Orientation Checklist       | —                     | Checklist (5 items), one time, probationary members  |
 
+Each template in the picker carries the same badge as a requirement card:
+**One Time** for a one-off template (NIMS/ICS, New Member Orientation),
+otherwise **Rolling** or **Calendar Period**. Its frequency reads as the form
+words it (**Every 2 years**, **One time**), and a template that needs no hours
+shows no hours figure rather than a bare "0". _(2026-12-13: one-time templates
+used to be badged "Calendar Period".)_
+
 Templates based on a national standard show where they came from (NFPA,
 NREMT, OSHA, HIPAA, FEMA) with the standard or legal citation. Requirements
 made from them carry a source badge, so they do not look like rules your
@@ -2359,6 +2406,11 @@ uses the department's own name for the seat from Position Names. My Training
 and the matrix name the seat only on a **Shifts** requirement: they grade an
 Hours requirement from training records, which hold no seat, so its seat
 applies in Scheduling's Shift Compliance report alone.
+
+> **Screenshot needed** (`02-210-requirement-seat-named.png`): a member's
+> requirement card on **My Training** for a seat-limited Shifts requirement,
+> with **Only time as Driver/Operator counts** under its name and the "3 of
+> 12" progress beside it (#5200).
 
 ![Shift Credit on an Hours requirement with Shift attendance satisfies this requirement ticked: Only time in this seat set to Driver/Operator, with its help text](./images/02-181-requirement-seat-limit.png)
 
@@ -2639,6 +2691,14 @@ A plain approval sends nothing — the hours appearing on My Training is the
 answer. Nothing is sent when an officer decides their own submission.
 Withdrawing a submission archives its notifications.
 
+**Switching these off** _(2026-12-13)_. **Review Submissions → Settings →
+Notifications** has two checkboxes, and both now take effect. **Notify officer
+when a submission is created** controls the officers' prompts above, including
+the ones for crew training and for a decision being reversed. **Notify member
+when their submission is reviewed** controls the member's notices. Both are on
+until someone turns them off. Before, the boxes were saved but nothing read
+them, so the notifications went out whatever they said.
+
 ![The Training Officer's inbox: training submissions awaiting approval stacked, one opened to its message and Review Submission](./images/02-116-officer-review-prompts.png)
 
 > **Hint:** Submissions reviewed here are separate from finalizing a training
@@ -2688,7 +2748,9 @@ Both need **Manage training records** and are recorded in the audit log.
 > **What if you approved a submission by mistake?** There is no button on
 > screen to reverse an approval. Void the training record the approval created
 > on the member's **Training History** page, with a reason. Then ask the member
-> to submit again if part of it should count.
+> to submit again if part of it should count. If you also applied the
+> submission to a program requirement when you approved it, the void takes
+> that credit back too _(2026-12-13; before, the requirement stayed credited)_.
 
 ---
 
@@ -2712,7 +2774,8 @@ member is credited the time they attended:
 3. from check-in to the event's end.
 
 A member with no time to credit gets no record, and is named in the finalize
-message.
+message, which says to reopen attendance, set their times with **Edit Times**,
+then finalize again.
 
 What happens next depends on the session's **Require sign-off** box
 _(2026-11-11; it was called Require instructor confirmation, on the third
@@ -3263,6 +3326,15 @@ calls. A target of 3 shifts a year with half a month excused is 2.875, so the
 member owes 2. A target that rounds down to 0 is met. Hours targets keep two
 decimals.
 
+**Hours are graded on the figure you see** _(2026-12-12)_. Hours are shown to
+the nearest quarter hour, and an hours requirement is met when the shown total
+reaches the target: 7 hours 53 minutes shows as 8 and meets an 8-hour
+requirement. Before, it read "8 / 8 hrs" and still not met. This applies to
+training hours and to admin hours on a compliance profile. **A training
+program is the exception:** its hours step is complete only once the recorded
+hours reach the target, so a member 7 minutes short sees the requirement met on
+**My Training** but still in progress in the program _(2026-12-13)_.
+
 **Training done during leave still counts.** It is added to the member's total
 like any other training, and the monthly hours show it under the month's
 **Leave** label, so the leave and the hours are both on the record.
@@ -3482,22 +3554,41 @@ you switch it on and select **Save**.
 Each email has its own card with a switch and:
 
 - **Required — recipients cannot turn this off.** Ticked, members cannot
-  turn that email off in their own email settings. It saves the moment you
-  tick it, and only someone who can change **Member Emails & Texts** may tick
-  it; for anyone else it reads _"Changed on Member Emails & Texts by an
-  administrator"_. Switching **Chief's escalation** on ticks it for you.
+  turn that email off in their own email settings. Like the rest of the
+  section it takes effect when you select **Save Configuration** _(2026-12-12;
+  before, it saved the moment you ticked it)_, so a box ticked and then left
+  unsaved changes nothing. Only someone who can change **Member Emails &
+  Texts** may tick it; for anyone else it reads _"Changed on Member Emails &
+  Texts by an administrator"_. Switching **Chief's escalation** on ticks it
+  for you. If the settings save but the Required boxes do not, the page says
+  _"The settings were saved, but the Required boxes were not: …"_ and keeps
+  your ticks, so **Save Configuration** again tries them again.
 - **"Expiring soon" looks ahead (days)** (member summary only). Certificates
   expiring within this many days of month end are listed. It starts at 90.
 - **Send to positions** (officer report and chief's escalation). A member
   holding two of the ticked positions gets one copy. At least one position
-  must stay ticked.
+  must stay ticked. When no current member with an email address holds any
+  of the ticked positions, the card warns _"Nobody holds the selected
+  positions, so this email would reach no one. Choose a position a current
+  member holds."_ _(2026-12-12)_
 - **Requirements that escalate** (chief's escalation). The requirements that
   have a limit, with the limit in days, or _"None yet — set a limit on a
   requirement"_.
 - **Send me a preview** emails you this month's version, marked
   "[Preview]", from the saved settings. It records nothing, so the real email
   still goes out. The officer report and the chief's escalation name members,
-  so previewing them also needs training management access.
+  so previewing them also needs training management access. Each person may
+  send twenty previews an hour _(2026-12-12)_, counted once however many
+  networks or devices they use _(2026-12-13)_.
+
+**What the member summary says.** Its first line reads "_n_ of _m_
+requirements met". A member whose requirements are all in their catch-up
+period, or have had no session held yet, reads "None of your requirements are
+graded yet" instead of "0 of 0 requirements met" _(2026-12-12)_. Beneath the
+list, a **Needs your attention** box names lapsed requirements, and a
+**Missed last period** box names a periodic requirement whose window
+closed unmet, with the day that window ended, for example "You did not meet
+Annual Hours (period ended December 31, 2026)."
 
 **Setting a requirement's limit.** On a requirement's form, **Tell the chief
 after this many days out of compliance** sets how long a member may be out of
@@ -3508,7 +3599,9 @@ a requirement copies the limit _(2026-12-11; before, the copy had none)_.
 **How "out since" is worked out.** A lapse is dated from a certificate's
 expiry date, the day after a rolling requirement was last met, or a passed
 catch-up deadline. Otherwise it dates from the first month end the requirement
-was seen unmet. A periodic requirement whose period ended unmet in the month
+was seen unmet. That date starts again after any month in which the lapse was
+not reported (the member met the requirement, or it did not apply to them), so
+a later lapse is never dated from an earlier one _(2026-12-12)_. A periodic requirement whose period ended unmet in the month
 (an annual hours total, say) is listed once as missed, for example "Missed:
 38.5 of 48 hours", with no day count.
 
@@ -3521,14 +3614,6 @@ member turns off **Monthly training summary** under **My Account →
 Notifications → Emails you can turn off**, and an officer turns off **Monthly
 training officer report** or **Chief's training escalation** the same way. A
 required one is listed under **Always emailed to you** instead.
-
-> **Check it yourself (TR2-54, open).** A member's "out since" date is cleared
-> only when they meet the requirement. If the requirement stops applying to
-> them for a while (a catch-up deadline, or a profile change) and they later
-> fall short again, the email dates the new lapse from the old one, and the
-> member can land straight on the chief's list. Check a surprising "out since"
-> date against the member's history. See
-> [Known Limitations](../KNOWN_LIMITATIONS.md).
 
 > **Screenshot needed** (`02-203-monthly-training-emails-settings.png`): the
 > **Monthly training emails** section of the **Thresholds** tab, with the
@@ -3587,8 +3672,27 @@ date that passed earlier this month reads **Overdue** rather than upcoming.
 
 Open **Training Admin → Overview → Expiring Certs** to see certifications
 expiring soon. Choose the window: 30, 60, 90 (the default), 180 days or 1
-year. Summary cards count **Expired**, **Critical (≤30d)** and **Warning
-(31-90d)**.
+year. Summary cards count **Expired**, **Critical (≤30d)** and **Warning**.
+The Warning card runs from 31 days to the end of the window you chose, and its
+title says so: **Warning (31–90d)** at 90 days, **Warning (31–365d)** at 1
+year. With the 30-day window it reads just **Warning**. Every certificate in the
+list is counted on one of the three cards. _(2026-12-13: Warning used to stop at
+90 days, so the 180-day and 1-year windows listed certificates no card counted.)_
+
+> **Screenshot needed** (`02-214-expiring-certs-one-year.png`): **Training
+> Admin → Overview → Expiring Certs** with the window set to **1 year**: the
+> **Expired**, **Critical (≤30d)** and **Warning (31–365d)** cards above the
+> list. Demo data only.
+
+The list shows only each member's **latest** copy of a card, and only current
+members. A certificate the member has already renewed, or one held by a member
+who has left, is no longer listed as expired. The Administration hub's
+"_N_ certifications already expired" row, which links here, counts the same
+way, so the two agree. _(2026-12-13)_
+
+If a load fails, the tab shows "Failed to load expiring certifications". Choose
+another window, or reopen the tab, to try again: a later load that succeeds now
+replaces the message.
 
 The list shows:
 
@@ -3631,6 +3735,11 @@ _(2026-11-27)_ Alerts go only to current members, probationary included. A
 member who has left, or whose account is inactive, is no longer emailed or
 notified. The notice's **View Training** button and the email's link open the
 member's own **My Training** page; before, both opened a Not Found page.
+
+_(2026-12-13)_ The alerts also need the **Training** module switched on in
+**Settings → Modules**. A department that switched Training off kept receiving
+the daily expiry emails before; it no longer does, whatever the switch above
+says.
 
 ![The Expiry alert emails panel on the Expiring Certs tab: Email members when a certification is close to expiring ticked, with the two copy options for the expired notice available beneath it](./images/02-121-cert-alert-settings.png)
 
@@ -4044,6 +4153,20 @@ Then:
 There is no **Deny all**: a denial needs its own reason, so each one is denied
 on its own page. Documents filed with a series are still stored with each
 request.
+
+The confirmation is titled **Approve all _n_ requests?**, with **Approve all**
+and **Go back**. A toast then says how many were approved, for example "3
+requests approved".
+
+> **Screenshot needed** (`02-212-waiver-series-approve-all.png`): **Waiting
+> for a decision** on the Waiver Requests queue with a series grouped under
+> "Sam Member · Company Drill series · 3 sessions", its three requests beneath,
+> and **Approve all** on the line (#5192).
+
+> **Screenshot needed** (`02-213-waiver-series-left-waiting.png`): the same
+> queue after **Approve all**, with the inline note "1 request is still
+> waiting, to be decided on its own:" and the reason, for a member past the
+> department's cap (#5192).
 
 ### Asking a member for more information _(2026-11-13)_
 
@@ -4733,7 +4856,10 @@ Trainees see a personal totals card at the top of **About me**:
 Training officers control what trainees see in **Member Visibility Settings**
 on the My Training page. The panel is laid out as one card per group. While any
 change is unsaved, a bar at the bottom of the window shows "N unsaved changes"
-and **Save N Changes**. _(2026-11-27)_ If the save is refused, a message now
+and **Save N Changes**. The count is of real changes: put a setting back to
+its saved value and it stops counting, and once nothing differs the bar goes
+away _(2026-12-13; before, it counted every setting touched, and saving
+rewrote the unchanged ones)_. _(2026-11-27)_ If the save is refused, a message now
 says why (or _"Could not save the visibility settings."_) and your changes
 stay in the panel; before, the button returned with nothing said.
 
@@ -6016,6 +6142,11 @@ requires every requirement (**All required**), an average reads compliant only
 when every graded member is compliant at that point. A member measured against
 their profile's lower bar can therefore read green while the department card
 beside them reads red; that is intended.
+
+A fifth card, **Certs Expiring in 90 Days**, counts certificates, not members:
+the total of the **Expiring Certs** column. It is red when any are due. It used
+to be titled "At Risk" while counting members with a certificate expiring, which
+disagreed with the standing coloured on each row. _(2026-12-13)_
 
 ![Compliance forecast projecting each member's compliance over 90 days](./images/02-75-compliance-forecast.png)
 
@@ -7535,6 +7666,14 @@ Evaluations**: Waiting on You, Step Due Soon, Step Overdue, Finalized, Amended,
 Response, Deleted. They name the member, period, step, due date and a link, never
 a rating or comment. A daily task sends reminders and overdue notices once each.
 
+The member being evaluated is labelled **Member evaluated** in these emails
+_(2026-12-13; it was just **Member**)_, so an evaluator greeted by name is not
+taken for the one under review. Previewing one of these templates for a chosen
+member puts that member in the greeting only, as a test send does; the member
+evaluated stays the sample. A department that already has its own copy of a
+template keeps the old **Member** label until it uses **Reset to Default** on
+that template.
+
 ### Edge cases
 
 - Nobody evaluates, amends or deletes their own evaluation, and the evaluator
@@ -7598,8 +7737,12 @@ have moved, been renamed or work differently.
 - **Training Admin → Records → Shift Reports** has **New Report**, **Filed**
   and **My Reports** tabs. Reports are filed from Shift Scheduling's **Shift
   Reports** tab.
-- **The two-year frequency** reads **Every 2 Years** in the requirement form's Frequency list (it was "Biannual", and still shows as "biannual" on requirement cards and in the Compliance Matrix). It
-  means once every two years, not twice a year.
+- **The two-year frequency** reads **Every 2 Years** in the requirement form's Frequency list (it was "Biannual"). It
+  means once every two years, not twice a year. Since 2026-12-13 the
+  requirement and template cards on **Training Requirements** say **Every 2
+  years** too, and **One time** for a one-off. The Compliance Matrix, the
+  requirement library picker and the scheduling report's requirement list
+  still print "biannual".
 - **The member export period** "Lifetime" reads **All Time**.
 - **Create Session is the training-event form** _(2026-11-11)_. The same
   step-by-step form opens from **Events → Create Event** when the type is

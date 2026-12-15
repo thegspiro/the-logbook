@@ -178,7 +178,7 @@ export default function FacilityDetailPage() {
             <span className="flex flex-wrap items-center gap-2 text-sm">
               {facility.facilityNumber && <span>{facility.facilityNumber}</span>}
               {facility.facilityNumber && address && <span>·</span>}
-              {address && <span>{address}</span>}
+              {address && <span className="min-w-0 wrap-break-word">{address}</span>}
             </span>
           )
         }

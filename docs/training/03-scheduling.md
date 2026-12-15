@@ -635,6 +635,16 @@ own page. See the events guide,
 The role list puts the roles the event cannot run without first, and shows an
 optional role as, for example, **Greeter (1 open, optional)** _(2026-11-23)_.
 
+**An outreach sheet's waiting list, time and assigning** _(2026-12-12)_. A
+full role on a sheet has a waiting list, joined from the event's page, not
+from here: an open seat held for the line is not offered for signup on the
+schedule. The sheet's date and times follow its event, so **Edit Event** on
+the sheet refuses a new date or time with "This signup sheet follows its
+event. Change the date and time on the event and the sheet moves with it."
+The **Community Outreach Manager** can assign and remove members on a sheet,
+but not on a duty shift. See
+[Signing up to volunteer at an outreach event](./04-events-meetings.md#signing-up-to-volunteer-at-an-outreach-event-2026-11-22).
+
 **An outreach sheet is named by its event, not as a shift** _(2026-11-24)_. A
 station tour or school visit is staffed from the schedule but is not duty
 coverage. Everywhere in Scheduling — the Open Shifts card, the board's day
@@ -981,6 +991,8 @@ You need to be able to manage schedules for both of these.
 ![Scheduling Settings on Outside Apparatus: the Add a department field above Lakeside Volunteer Rescue with Ambulance 58, and Township Fire Company with Engine 21 on and Tanker 23 switched off and marked hidden from members; each department has its on/off switch, edit, merge and delete buttons and an Evaluate shifts box](./images/03-110-outside-apparatus-settings.png)
 
 ![Member Hours scrolled to Outside apparatus staffed, one row per outside unit with its shifts, hours and members, and below it Shifts with other departments with a Reject button on each counted row](./images/03-111-member-hours-outside-tables.png)
+
+![Shifts with other departments with Show set to Awaiting approval: two waiting entries, each with Approve and Reject](./images/03-167-outside-shifts-awaiting-approval.png)
 
 ![The Log a shift with another department dialog at phone width, filled in: Start, an End set with +12 hours, Counts as 12 hours, Township Fire Company, Engine 21 and Position Driver](./images/03-112-member-outside-dialog-driver.png)
 
@@ -1765,7 +1777,11 @@ Everything else in this section applies to both.
 
 - **Equipment checks.** How many end-of-shift checks are done, or a warning
   that some are not. If your account cannot read equipment checks, it says
-  so.
+  so. "No end-of-shift equipment checklist applies to this shift" appears only
+  when the shift has no end-of-shift check at all. When a required check is
+  still open, it is listed once, under **Must be resolved first**, and nothing
+  here contradicts it _(2026-12-13; before, this group could say no checklist
+  applied while a required one was pending)_.
 - **Attendance.** For example, "3 of 4 checked in, 2 checked out". It names
   how many never checked in.
 - **Anyone still checked in.** They are checked out automatically at the
@@ -2320,6 +2336,10 @@ _(2026-11-18)_ On a phone, the **Coverage**, **Call Volume** and
 **Availability** tables show each row as a labelled card, led by its date,
 period or member. Coverage and Availability do the same on a tablet with the
 side navigation open. The figures are unchanged.
+
+![Coverage on a 390px phone: each day a card headed by its date, with Total Shifts, Assigned, Confirmed and Understaffed labelled beneath and understaffed days counted in red](./images/03-168-coverage-report-phone.png)
+
+![Availability on a 390px phone: each member a card headed by their name with the email wrapping beneath, and Shifts Assigned, Time Off Days, Available Days and Unavailable Days labelled](./images/03-169-availability-report-phone.png)
 
 ### Member Hours: worked vs. scheduled
 
@@ -4479,6 +4499,8 @@ equipment check fails. Before, a department that had never saved the section
 alerted nobody, although the screen said otherwise. Email still goes only
 when **Also send email notification** is ticked.
 
+![Equipment Check Alerts as a department that never saved it sees them: Notify on equipment check failure and Notify the shift officer ticked, and Chief and Captain ticked among the ranks](./images/03-166-equipment-check-alerts-defaults.png)
+
 **Shift Assignment Alerts.** The in-app notice gives the seat, the shift date
 and its start time in your department's time zone. If the shift has
 start-of-shift checklists, it names them too.
@@ -4595,9 +4617,11 @@ beside the close-out settings.
 
 Every page in Scheduling Admin opens under the hub's header, with the area
 cards and page strip above it, in place of the back arrow and page title each
-one used to carry. The one exception is the review screen for a history
-import, which you reach from an import in the list and which keeps its own
-trail back to it.
+one used to carry. That includes the review screen for a history import
+_(2026-12-14)_: you still reach it from an import in the list, and it now
+opens under the same header, with **Shift History Import** marked in the page
+strip and **Review Shift History Import** and the file name above the review.
+Before, it had its own title and trail.
 
 ![A scheduling admin page under the hub's header: the area cards with its area chosen, and the strip naming the open page](./images/03-51-admin-subpage-header.png)
 
@@ -4816,7 +4840,9 @@ then your department's own.
 > training or an open position.
 
 **Which seats a qualification clears.** A qualification on a member's profile
-clears these seats while it is in force on the day of the shift:
+clears these seats while it is in force on the day of the shift. One an
+officer has withdrawn _(2026-12-12)_ clears nothing until it is restored; see
+[01 — Membership](./01-membership.md#entering-qualifications-directly).
 
 | Qualification               | Seats it clears                |
 | --------------------------- | ------------------------------ |

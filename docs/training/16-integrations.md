@@ -67,7 +67,8 @@ These are the names the Role Management screen shows.
 
 The page shows:
 
-- **Available Integrations** — how many entries the catalog has
+- **Available Integrations** — how many entries the catalog has, leaving out
+  those marked **Coming Soon** _(2026-12-13; before, they were counted too)_
 - **Active** — how many are connected or turned on
 - **Ready to Set Up** — how many you could connect today
 - A card for each integration. A connected one carries a green **Connected**
@@ -103,7 +104,7 @@ search", as if none existed.
 | **Messaging**      | Slack              | Posts new events, shifts and training records to a channel                                       |
 | **Messaging**      | Discord            | The same, to a Discord channel                                                                   |
 | **Messaging**      | Microsoft Teams    | The same, to a Teams channel                                                                     |
-| **CRM**            | Salesforce         | Sends members, training and events to Salesforce; can update contact details                     |
+| **CRM**            | Salesforce         | Sends members, events and training to Salesforce; brings contacts edited there back to members   |
 | **Documents**      | Documenso          | Sends documents for e-signature (an open-source DocuSign alternative)                            |
 | **Scheduling**     | Cal.com            | Shows bookings and moves applicants on after a meeting                                           |
 | **Payments**       | PayPal             | Matches incoming store payments to Department Store orders                                       |
@@ -170,9 +171,10 @@ webhooks, Cal.com and Documenso. Use the service's public web address.
 
 **Keys are needed before it connects** _(2026-10-28)_. PayPal, Documenso,
 Cal.com and Salesforce refuse to connect until their keys are filled in, with a
-message naming what is missing, such as "PayPal needs: `client_id`,
-`client_secret`". Before, they connected with blank keys and showed as connected
-until a test failed. Slack, Discord, Microsoft Teams and the generic webhook
+message naming what is missing by the box's label on the form, such as
+"PayPal needs: Client ID, Client Secret" _(2026-12-13; before, it named
+internal keys such as `client_id`)_. Before 2026-10-28, they connected with
+blank keys and showed as connected until a test failed. Slack, Discord, Microsoft Teams and the generic webhook
 likewise refuse to connect without the address to post to, with "Enter the
 webhook URL for {name}" _(2026-10-16)_.
 
@@ -721,6 +723,17 @@ Authorize the service account's client ID in the Google Admin console (**Securit
 
 **Reports folder.** Add the service account's email (from its key file) to the Shared Drive as a **Contributor**, then paste the folder's ID or address. This needs no extra domain-wide delegation scope: the account reaches the folder as itself. Anyone with access to that Shared Drive can read the reports sent there. **Test** checks the folder as well as the account settings. See [Reports to Google Sheets](../../wiki/Integration-Google-Workspace.md#reports-to-google-sheets-2026-12-12).
 
+What the folder field and **Test** tell you _(2026-12-13)_:
+
+- **A value that is not a folder ID** shows "Not a Drive folder ID. Paste the folder's ID or its drive.google.com/drive/folders/… address." under the field. The other settings still save, the previously saved folder is kept, and the form stays open with "… settings saved, but not the reports folder: it is not a Drive folder ID. Fix it and save again."
+- **Emptying the field** and saving removes the folder, and the **Google Sheets** button disappears from the Reports page.
+- **Test** fails when the folder does not work, and says account creation is still connected. The reason names the fix: the folder was not found, is in a personal My Drive rather than a Shared Drive, or the service account "can see the reports folder but cannot add to it" (give it **Contributor**).
+- How officers use the button is in [Admin & Reports → Sending a report to Google Sheets](./08-admin-reports.md#sending-a-report-to-google-sheets-2026-12-13).
+
+> **Screenshot needed** (`16-37-google-workspace-reports-folder.png`): the Google Workspace **Settings** form on a connected card, with **Reports folder for Google Sheets** filled in with a folder address and its hint about the Shared Drive and the Contributor role.
+
+> **Screenshot needed** (`16-38-google-workspace-test-folder-failed.png`): the Google Workspace card after **Test** with a reports folder in a personal My Drive, showing the failed test message that names the My Drive folder and says account creation is still connected.
+
 **To change these later**, an organization administrator selects **Settings** on the connected Google Workspace card. The form opens with the saved admin, domain, organizational unit, groups and retirement setting. The key is never shown: choose a key file only to replace it, and the saved key is kept otherwise. A save applies to the next member converted. Accounts already created are not moved or changed. The domain must still match **Organization Settings → Department Email**, or the save is refused.
 
 ![Google Workspace settings on a connected card: the service account key note saying a key is stored and a file is chosen only to replace it, the saved admin, domain, organizational unit and groups, the Suspend the account when a member retires box, and the notice that saved settings apply to the next member converted](./images/16-30-google-workspace-settings.png)
@@ -1083,6 +1096,11 @@ the system the department used before The Logbook: shifts on a unit, on-call
 6. **5. Training** _(2026-11-04)_. See [Importing training](#importing-training)
    below.
 7. **Download log**: one line per row saying what became of it.
+
+An opened import is titled with its file name, with the source system, row
+count, time zone and upload time beneath. The trail above leads back to
+**Integrations** and **Historical Data Import** _(2026-12-14; the **All
+integrations** and **All historical imports** links are gone)_.
 
 _(2026-12-06)_ If the list of imports cannot be loaded, the page says _"The
 imports could not be loaded."_ with **Try again**, instead of "No imports
@@ -2025,7 +2043,9 @@ Full setup detail, including Claude Code and Claude Desktop clients, is on the
 
 On the Integrations page, each card shows only whether it is **Connected**. To
 see how an integration is doing, select **Details** on its card. The health
-page shows:
+page is titled with the integration's name and its category, with its status
+badge on the right; the trail above leads back to **Integrations**
+_(2026-12-14; it replaces the **All integrations** link)_. It shows:
 
 - **Last sync** and **Last success**
 - **Failures in a row**

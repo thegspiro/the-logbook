@@ -273,7 +273,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
 
   if (loadError) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div className="max-w-4xl">
         {header}
         <p className="alert-warning rounded-md p-3 text-sm" role="alert">
           {loadError}
@@ -284,7 +284,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
 
   if (!settings || !form) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div className="max-w-4xl">
         {header}
         <div className="card space-y-3 p-4" aria-busy="true" aria-label="Loading the public website settings">
           <SkeletonText className="w-48" />
@@ -338,7 +338,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
   );
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="max-w-4xl">
       {header}
 
       <form

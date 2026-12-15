@@ -1,5 +1,89 @@
 # Screenshot currency
 
+## Queued by the December 13 – 14 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-13--14-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; ids were allocated in reserved ranges per
+reviewer and none collide. This pass also renamed the December 12 – 13
+placeholder `04-170-email-status-link-dialog` to `04-186-…` (below), because
+`04-170` is the captured Message crew image.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 08 | Edit Member on a laptop: trail "⌂ > Administration > …", the ADMINISTRATION label, "Edit Member: _name_" (#5234) | Create `08-200-admin-page-header` |
+| 06 | Apparatus list with the **Expirations** column: expired, expiring soon, next date only, **None recorded** (#5231) | Create `06-47-apparatus-list-expirations` |
+| 14 | **New Proxy Authorization** with the two name lists (#5151) | Create `14-39-proxy-authorization-form` |
+| 08 | Role Management, a module-wildcard position with its boxes ticked (#5151) | Create `08-189-role-wildcard-boxes` |
+| 08 | IT Manager position, every box ticked and locked, with the note (#5151) | Create `08-190-role-full-access-locked` |
+| 08 | A Security Alerts card with **Member:** (#5151) | Create `08-191-security-alert-member` |
+| 02 | Expiring Certs at the one-year window, Warning card titled to the window (#5151) | Create `02-214-expiring-certs-one-year` |
+| 09 | An officer's own result: no decide buttons, the "This is your own result…" panel (#5151) | Create `09-42-own-result-officer-actions` |
+| 04 | Events list quick **Going** with the **RSVP anyway?** dialog (#5151) | Create `04-176-quick-going-phase-gate` |
+| 18 | Store email preview, now no longer blank (#5151) | Create the existing placeholder `18-11-preview-cancellation`, which could not be shot before |
+| 01 | `01-07-admin-member-edit`: Back link gone, new trail and title (#5234) | Replace |
+| 01 | `01-08-member-audit-history`: Back link gone, trail ends at the member (#5234) | Replace |
+| 08 | `08-107-saved-reports`: back arrow gone, shared header (#5234) | Replace |
+| 06 | `06-01-apparatus-list`, `06-20-apparatus-badges`: new Expirations column (#5231) | Replace |
+| 02 | `02-75-compliance-forecast`: fifth card is now **Certs Expiring in 90 Days** (#5151) | Replace |
+| 01 | `01-06-import-members`: step 3 still says the sample row is imported if left in (#5151) | Replace |
+| 08 | `08-80-members-settings-tiers`: warning heading and text changed (#5151) | Replace |
+| 08 | `08-32-module-management`: three rows now say **Not in effect yet** (check first that the shot reaches them) (#5151) | Replace |
+| 05 | `19-33-label-printers`: intro gained the network allowlist paragraph (#5151) | Replace |
+| 08, 03, 05, 10, 18 | Admin hub tops, trail gains "Administration" (#5234): `08-90-training-admin-hub`, `08-91-members-admin-hub-phone`, `20-16-scheduling-admin-hub`, `20-17-staffing-gaps`, `03-51-admin-subpage-header`, `05-25-admin-hub`, `05-60-admin-hub-groups`, `05-54-admin-hub-assign`, `10-06-mobile-inventory-admin`, `18-02-store-admin` | Check |
+| 08, 07, 16 | Admin pages with the trail in frame (#5234): `20-05-members-settings-ranks`, `08-79-members-settings-ranks`, `08-34-email-templates`, `08-95-admin-hours-categories`, `19-22-admin-hours-summary-year`, `16-01-integrations-catalog` | Check |
+| 07, 15, 10, 08 | Narrow admin pages that lost centring, title now at the left edge (#5234): `07-31-member-emails-required`, `07-33-suggestion-boxes-list`, `15-10-pipeline-settings`, `19-38-check-in-station-armed`, `10-21-check-in-station-tablet`, `08-131-public-website-settings`, `08-136-public-website-news-list` | Check |
+| wiki | `wiki/images/history-import-*.png` (nine shots): the review page is now under the Scheduling Admin header (#5234) | Check |
+| 02, 10 | `02-21-expiring-certifications`, `10-30-expiring-certs-phone`: Warning title and renewed cards (#5151) | Check |
+| 01 | `01-01-member-directory`, `01-75-member-roster-tablet`: Probationary colour, On Leave label (#5151) | Check |
+| 09 | `09-11-validation-queue` (own row reads "Another officer decides this one"); `09-28-void-result-dialog`, `09-29-void-dialog-test-records` (wrong only if they show a pending submission) (#5151) | Check |
+| 10, 18, 07, 04 | `10-05-mobile-inventory` (FAB has three actions), `18-06-catalog-item-form` (placeholder text), `07-14-suggestion-box-dialog` (reviewer notice), `04-48-event-linked-prospects` (#5151) | Check |
+| 14, 07, 08 | `14-07-eligibility-roster` (Items column), `07-13-integrations` (Available count; also #5234 header), `08-01-setup-checklist`, `08-99-email-link-domain` (only if the server panel is open), `08-11-error-monitor` (#5151) | Check |
+| any | Full-page shots showing the app footer: it no longer says "End-to-end encrypted" (#5151) | Check |
+
+## Queued by the December 12 – 13 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-12--13-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; the ids were allocated in reserved ranges
+per reviewer and checked against `images/`, every guide and this file, and none
+collide.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 01 | A Qualifications card with a **Withdrawn** entry, its "Withdrawn _date_ by _name_: _reason_" line and **Restore** (#5186) | Create `01-97-qualification-withdrawn` |
+| 02 | My Training requirement card reading "Only time as Driver/Operator counts" (#5200) | Create `02-210-requirement-seat-named` |
+| 02 | **Withdraw qualification?** with the optional **Reason** (#5186) | Create `02-211-qualification-withdraw-dialog` |
+| 02 | Waiver queue with a series grouped under one line and **Approve all** (#5192) | Create `02-212-waiver-series-approve-all` |
+| 02 | The queue after **Approve all**, with the "1 request is still waiting…" note (#5192) | Create `02-213-waiver-series-left-waiting` |
+| 04 | An outreach request with the **Email the status link?** dialog (#5193) | Create `04-186-email-status-link-dialog` (renamed from `04-170-…`, which clashed with the captured `04-170-apparatus-message-crew`) |
+| 04 | Volunteer staffing card with a **Waiting list** box (#5173) | Create `04-171-volunteer-waiting-list` |
+| 04 | A member's own seat with **Offer to someone…** and the offer list (#5195) | Create `04-172-offer-spot-from-event` |
+| 04 | Event settings → **Outreach Reminders** (#5208) | Create `04-173-outreach-reminders-settings` |
+| 04 | Event header with the **Do not publish photos** badge (#5197) | Create `04-174-no-photo-consent-badge` |
+| 04 | An apparatus night's crew card with **Message crew** open and "Crew last messaged" (#5198) | Create `04-175-apparatus-night-message-crew` |
+| 08 | Template preview with **Appearance:** Dark (#5211) | Create `08-185-email-preview-appearance-dark` |
+| 08 | Footers tab, **Light and dark mode** card (#5214) | Create `08-186-email-appearance-card` |
+| 08 | Audit Log with **Export** and its toast (#5181) | Create `08-187-audit-log-export-button` |
+| 08 | A report with **Google Sheets** and the **Open the sheet** link (#5201) | Create `08-188-report-google-sheets-button` |
+| 12 | Compliance tab bin button and "Delete this compliance task?" (#5179) | Create `12-27-compliance-task-delete` |
+| 12 | Campaign card bin and the remove confirmation (#5179) | Create `12-28-campaign-remove` |
+| 14 | Ranked-choice results with a level final round shown as a tie (#5189) | Create `14-38-ranked-choice-final-round-tie` |
+| 16 | Google Workspace settings with the reports folder field (#5201) | Create `16-37-google-workspace-reports-folder` |
+| 16 | Google Workspace **Test** failing on a My Drive folder (#5201) | Create `16-38-google-workspace-test-folder-failed` |
+| 18 | Order Windows with **Cancel window** on one row and **Delete** on another (#5180) | Create `18-12-window-cancel-delete` |
+| 18 | The "Cancel _name_?" confirmation, **Cancel window** / **Keep window** (#5180) | Create `18-13-window-cancel-confirm` |
+| 08 | `08-64-email-footers-tab`: the appearance card now heads the tab (#5214) | Replace |
+| 12 | `12-07-application-compliance-tab`: rows now carry a bin button (#5179) | Replace |
+| 16 | `16-30-google-workspace-settings`: no reports folder field (#5201) | Replace |
+| 18 | `18-03-order-windows`: an open window with orders now shows **Cancel window** (#5180) | Replace |
+| 08 | `08-58-template-send-test`, `08-67-email-preview-design`: the **Appearance:** switch above the subject (#5211) | Check |
+| 08 | `08-19-audit-log`: **Export** for `audit.export` holders (#5181) | Check |
+| 12 | `12-09-campaign-detail`: a bin beside the pencil (#5179) | Check |
+| 04 | `04-105-event-volunteer-staffing`, `04-102-event-request-page`, `04-109-event-volunteer-signup` (#5195, #5193, #5173) | Check |
+| 02 | Placeholder `02-203`: **Required** now saves with **Save Configuration**; shoot with a held position (#5194) | Check |
+| 01 | Placeholder `01-96`: a training-record entry's bin is now **Withdraw** (#5186) | Check |
+
 ## Queued by the December 11 – 12 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-11--12-2026).
@@ -986,8 +1070,8 @@ of this pass; check them against `images/` before saving.
 | 14    | Certified results and pre-meeting package captures footed "Page N"                                                                                                                                                               | Optional: now "Page X of Y"                                                                                                                                                                                                                            |
 
 **Made wrong by this range:** `04-99`, `01-49`, `01-08`, `02-108`, `02-66`,
-`02-41`. All but `04-99` (still to be renamed) and `01-49` (still failing) were
-re-shot on 2026-11-21.
+`02-41`. All but `04-99` and `01-49` were re-shot on 2026-11-21. `04-99` was
+renamed `04-102-event-request-page` on 2026-11-23; `01-49` is still failing.
 
 ## Queued by the November 19 – 20 documentation pass
 
@@ -1039,8 +1123,8 @@ Nothing was captured by this pass.
 | 18    | A shipped order's progress steps reading **Ready to ship** / **Shipped**                                                                                         | Create                                                                            |
 | 18    | A cancelled order with the **Refund** section still shown (no Payment section)                                                                                   | Create; supersedes the November 14 – 15 row "only **Refund** left"                |
 | 18    | **Record payment** refusing an amount above the balance                                                                                                          | Optional                                                                          |
-| 03    | Settings → **Notifications**, Equipment Check Alerts group with **Chief** and **Captain** ticked in a department that never saved it                             | Create. `03-38` and `03-39` stay valid (they show assignment and reminder groups) |
-| 03    | Scheduling Reports at 390px: **Coverage** and **Availability** as labelled cards (long email wrapping under the name)                                            | Create. `03-14-scheduling-reports` shows Shift Compliance and stays valid         |
+| 03    | Settings → **Notifications**, Equipment Check Alerts group with **Chief** and **Captain** ticked in a department that never saved it                             | Created `03-166-equipment-check-alerts-defaults` 2026-12-14. `03-38` and `03-39` stay valid |
+| 03    | Scheduling Reports at 390px: **Coverage** and **Availability** as labelled cards (long email wrapping under the name)                                            | Created `03-168-coverage-report-phone`, `03-169-availability-report-phone` 2026-12-14. `03-14` stays valid |
 | 04    | **Attendance Requests** page with the **Sent to me** / **All events** toggle (was **My events**) and its new empty-state text                                    | Create. `04-53-attendance-requests-card` is the event card and stays valid        |
 | 02    | Event card or page for a session linked only to a deactivated attendance requirement, with no **Counts toward attendance** badge                                 | Optional                                                                          |
 | 02    | Training Admin → Integrations → **Sync History** with a run labelled **Manual pull** beside a **Scheduled pull**                                                 | Create. `02-42-external-integrations` stays valid                                 |
@@ -1273,7 +1357,7 @@ Nothing was captured by this pass.
 
 | Guide  | Screen                                                                                                                                                                                         | Action                        |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| 03     | Shift list with the **Awaiting approval** filter and **Approve**                                                                                                                               | Create                        |
+| 03     | Shift list with the **Awaiting approval** filter and **Approve**                                                                                                                               | Created `03-167-outside-shifts-awaiting-approval` 2026-12-14 |
 | 02     | Session Attendance requirement form                                                                                                                                                            | Create                        |
 | 16     | Historical Data Import, **5. Training**                                                                                                                                                        | Create                        |
 | 01     | Member profile **Shift & Call History**                                                                                                                                                        | Create                        |

@@ -148,6 +148,13 @@ refused is retried the next day, up to the 7th. Each email goes to each person
 at most once per month, and a member holding two of the chosen positions gets
 one copy.
 
+**The member summary's standing line** reads "_n_ of _m_ requirements met",
+or, when every requirement that applies is still in its catch-up period or has
+had no session held, "None of your requirements are graded yet" _(2026-12-12,
+#5194; before, "0 of 0 requirements met")_. A lapse gets a **Needs your
+attention** callout; a periodic window that closed unmet gets a **Missed last
+period** callout naming the requirement and the day its window ended.
+
 **Escalation limits are set on each requirement**, in its edit form: "Tell the
 chief after this many days out of compliance". Blank never escalates; 0
 escalates at the next month end. Days are counted from the day the lapse
@@ -176,7 +183,7 @@ box is read-only. Switching the chief's escalation on makes it required.
 still goes out. The officer report and chief's escalation list members'
 compliance by name, so previewing either also needs training management
 access, the same as the compliance matrix. Each person may send twenty
-previews an hour.
+previews an hour, counted once however many networks they use.
 
 ---
 

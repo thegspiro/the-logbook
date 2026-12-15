@@ -1225,6 +1225,14 @@ no longer matches the screen. **Excel** downloads an `.xlsx` with the same
 columns as the CSV, typed number and date cells and a frozen, filterable
 header. Narration now names the Excel workbook; about 2 seconds longer.]**
 
+**[PRODUCTION NOTE — 2026-12-13. Since #5201 a fourth button, **Google
+Sheets**, appears when the department's Google Workspace integration has a
+reports folder set; it sends the report to that Shared Drive folder and shows
+**Open the sheet**. Record the export shot on a demo department without a
+reports folder so the three buttons match the narration, or add: "If your
+department connected Google Workspace, Google Sheets sends it straight to your
+shared drive."]**
+
 ### SHIFT REPORTS (23:45 – 24:15)
 
 **[SCREEN: Scheduling → Shift Reports tab. Show the view strip — About me,

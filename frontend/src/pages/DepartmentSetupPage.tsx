@@ -130,7 +130,7 @@ const DepartmentSetupPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="max-w-4xl space-y-8">
       <AdminPageHeader
         title="Department Setup"
         description="Complete these steps to get your department fully operational."

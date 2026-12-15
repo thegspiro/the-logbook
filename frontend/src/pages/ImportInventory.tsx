@@ -194,6 +194,7 @@ const ImportInventory: React.FC = () => {
     <div className="min-h-screen">
       <div data-page-main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         <OperationsPageHeader
+          adminHeader
           underHub="/inventory/admin"
           icon={Upload}
           title="Import Inventory from CSV"

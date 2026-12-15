@@ -27,6 +27,7 @@ import { ApparatusTypeDefaultsCard } from './ApparatusTypeDefaultsCard';
 import { ResourceTypeDefaultsCard } from './ResourceTypeDefaultsCard';
 import { DepartmentDefaultsCard } from './DepartmentDefaultsCard';
 import { PositionNamesCard } from './PositionNamesCard';
+import { MedicalClearanceCard } from './MedicalClearanceCard';
 import { SeatTrainersCard } from './SeatTrainersCard';
 import { CallTypesCard } from './CallTypesCard';
 import { OutreachCreditCard } from './OutreachCreditCard';
@@ -839,6 +840,7 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
             allPositionOptions={allPositionOptions}
           />
           <SeatTrainersCard settings={settings} onSettingsChange={setSettings} />
+          <MedicalClearanceCard settings={settings} onSettingsChange={setSettings} />
 
           <OutreachCreditCard />
         </div>

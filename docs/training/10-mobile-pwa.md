@@ -434,9 +434,14 @@ The dashboard stacks its panels into a single column:
 
 The inventory items list shows cards instead of table rows. On the inventory
 items page, **officers who can manage inventory** also get a round floating
-button in the bottom-right corner on a phone. It opens two actions: **Add Item**
-and **Distribute Items**. Members without that permission do not see the
-button.
+button in the bottom-right corner on a phone. It opens three actions: **Add
+Item**, **Distribute Items** and **Receive Stock** _(2026-12-13; Receive Stock
+was only a header button, hidden on a phone, so a delivery could not be logged
+from one)_. Members without that permission do not see the button.
+
+On a short screen, such as a phone turned sideways, the list of quick actions
+stays below the top bar and scrolls if it does not fit _(2026-12-13; before,
+the top action could sit under the bar, and a tap reached the bar instead)_.
 
 ![Inventory items list on a phone, rendered as cards instead of table rows](./images/10-05-mobile-inventory.png)
 
@@ -590,9 +595,11 @@ stuck on an old version, **My Account → App** is the place to go. It shows:
 - **Installed version.** The version this device is running, and when it was
   released. Read it out when you report a problem. It tells whoever is helping
   exactly which version you are seeing.
-- **Check for updates.** Asks The Logbook whether a newer version has been
-  released. If one has, the app updates and reloads onto it. If not, it says
-  **"You're on the latest version."** That is useful too: it rules the app out.
+- **Check for updates.** Asks your department's server whether it has a newer
+  version than this device. If it has, the app updates and reloads onto it. If
+  not, it says **"This device is running the version your server has."** That
+  is useful too: it rules the device out. It does not look for new releases of
+  The Logbook. Those reach your server only when whoever runs it updates it.
 - **Force refresh.** The last resort. It deletes every stored copy of the app on
   this device, then reloads it fresh. You confirm first, in a
   **"Force refresh this device?"** dialog.
@@ -860,6 +867,16 @@ The Logbook reaches you three ways:
 
 Push and in-app notices are added on top of email. Turning one off never leaves
 you without the notice itself.
+
+**Emails in dark mode** _(2026-12-13)_. If your phone or mail app is set to
+dark mode, The Logbook's emails show dark too, unless your department chose to
+send them **Always light** (an administrator's setting under **Email Templates
+→ Footers**; see
+[Light and dark mode](./08-admin-reports.md#light-and-dark-mode-2026-12-13)).
+Gmail's apps and older Outlook change the colours of mail themselves, so
+there an email can look different from what the department chose. The text
+version of a store email now carries the whole notice, items and pay links
+included, for a mail app that shows only text.
 
 Push goes only to current members _(2026-11-30)_. Once a member's account is
 no longer active or probationary, their phone stops receiving The Logbook's
@@ -1181,7 +1198,7 @@ had open.
 | Offline work did not send | Get back online, open **More**, and select **pending sync — retry**. That sends everything except equipment checks, which it asks the browser to send in the background where it can; if it cannot, open an equipment check. A skills evaluation that was not accepted shows a red banner on the test with the reason. Then check the result where it belongs. Only seven kinds of item are saved offline; anything else must be re-entered. |
 | App icon disappeared from the home screen                        | Some phones remove app icons after a system update or storage clean-up. Install it again.                                                                                                                                        |
 | Dark mode not as expected                                        | Choose **Light**, **Dark**, **System** or **High Contrast** in **My Account → Appearance**. **System** follows your phone's setting. The choice is stored on each device separately.                                            |
-| No "new version" bar appears                                     | Open **My Account → App → Check for updates**. It answers the question directly, and reloads onto the new version if there is one.                                                                                              |
+| No "new version" bar appears                                     | Open **My Account → App → Check for updates**. It answers the question directly, and reloads onto the server's newer version if there is one.                                                                                              |
 | A page looks wrong on a phone                                    | Use **My Account → App → Force refresh** to load the latest version. For wide tables, turn the phone sideways. If it still scrolls sideways, report the page.                                                                   |
 | Sign-in page says "Too many failed attempts"                     | Wait for the countdown to finish before trying again.                                                                                                                                                                            |
 | A page shows "could not load" or "Something went wrong"          | Often station Wi-Fi with a sign-in page, or a carrier page, answering instead of The Logbook. Get a proper connection and select retry. If it keeps happening, note the page and report it; your IT manager can see these failures on the **Error Monitor** page. |

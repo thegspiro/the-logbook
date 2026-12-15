@@ -89,9 +89,8 @@ describe('EmailLinkDomainCard', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Changing it on the server instead/ }));
     const cloudItem = screen
       .getAllByRole('listitem')
-      .filter((item) => /A cloud virtual machine/.test(item.textContent ?? ''));
-    expect(cloudItem).toHaveLength(1);
-    expect(cloudItem[0]).toHaveTextContent(
+      .find((item) => item.textContent?.startsWith('A cloud virtual machine'));
+    expect(cloudItem).toHaveTextContent(
       'A cloud virtual machine (AWS, Azure, Google Cloud, DigitalOcean): the Docker Compose steps above apply.'
     );
     expect(screen.queryByText(/task definition/)).not.toBeInTheDocument();

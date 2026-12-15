@@ -25,6 +25,7 @@ import {
   FileSpreadsheet,
   FileBarChart,
 } from 'lucide-react';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { useFinanceStore } from '../store/financeStore';
 import { formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { Skeleton } from '@/components/ux/Skeleton';
@@ -151,10 +152,7 @@ const FinanceDashboardPage: React.FC = () => {
   if (isLoading && !dashboard) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-theme-text-primary text-2xl font-bold">Finance</h1>
-          <p className="text-theme-text-secondary mt-1 text-sm">Budgets, spending, and requests at a glance</p>
-        </div>
+        <AdminPageHeader title="Finance" description="Budgets, spending, and requests at a glance" />
         <DashboardSkeleton />
       </div>
     );
@@ -168,11 +166,7 @@ const FinanceDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-theme-text-primary text-2xl font-bold">Finance</h1>
-        <p className="text-theme-text-secondary mt-1 text-sm">Budgets, spending, and requests at a glance</p>
-      </div>
+      <AdminPageHeader title="Finance" description="Budgets, spending, and requests at a glance" />
 
       {/* Error Banner */}
       {error && (

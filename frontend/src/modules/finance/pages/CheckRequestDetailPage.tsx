@@ -453,7 +453,7 @@ const CheckRequestDetailPage: React.FC = () => {
         {cr.payeeAddress && (
           <div className="border-theme-surface-border mt-4 border-t pt-4">
             <p className="text-theme-text-secondary text-xs font-medium">Payee Address</p>
-            <p className="text-theme-text-primary mt-1 text-sm">{cr.payeeAddress}</p>
+            <p className="text-theme-text-primary mt-1 text-sm wrap-break-word">{cr.payeeAddress}</p>
           </div>
         )}
 

@@ -33,6 +33,17 @@ def _department_today(monkeypatch):
     )
 
 
+@pytest.fixture(autouse=True)
+def _no_medical_clearance_rule(monkeypatch):
+    """No seat needs medical clearance here. The rule is read before the seat
+    counts and is not what these tests are about; the stub session below
+    replays only the queries they are."""
+    monkeypatch.setattr(
+        "app.services.scheduling_service.load_medical_clearance_rule",
+        AsyncMock(return_value=("off", frozenset())),
+    )
+
+
 ORG = uuid4()
 USER = uuid4()
 

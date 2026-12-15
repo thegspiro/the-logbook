@@ -124,6 +124,59 @@ describe('OperationsPageHeader', () => {
     });
   });
 
+  describe('as an officer page (adminHeader)', () => {
+    const crumbLabels = () =>
+      within(screen.getByRole('navigation', { name: /breadcrumb/i }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent?.trim() ?? '')
+        .filter(Boolean);
+
+    it('keeps the strip and draws the admin title and eyebrow', () => {
+      grant('inventory.manage');
+      renderAt(
+        '/inventory/storage-areas',
+        <OperationsPageHeader adminHeader icon={Truck} title="Storage Areas" underHub="/inventory/admin" />
+      );
+
+      expect(screen.getByRole('navigation', { name: 'Operations sections' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Storage Areas' })).toBeInTheDocument();
+      expect(screen.getByText('Administration', { selector: 'p' })).toBeInTheDocument();
+      // One trail, above the strip, as on every administration page.
+      expect(screen.getAllByRole('navigation', { name: /breadcrumb/i })).toHaveLength(1);
+    });
+
+    it('runs the trail from Administration through the hub it was opened from', () => {
+      grant('inventory.manage');
+      renderAt(
+        '/inventory/storage-areas',
+        <OperationsPageHeader adminHeader icon={Truck} title="Storage Areas" underHub="/inventory/admin" />
+      );
+
+      // Ends at the parent: the heading names the page.
+      expect(crumbLabels()).toEqual(['Administration', 'Inventory', 'Inventory Administration']);
+      expect(screen.getByRole('link', { name: 'Inventory Administration' })).toHaveAttribute(
+        'href',
+        '/inventory/admin'
+      );
+    });
+
+    it('runs the trail through the record a page sits below', () => {
+      grant('apparatus.view');
+      renderAt(
+        '/apparatus/a-1/edit',
+        <OperationsPageHeader
+          adminHeader
+          icon={Truck}
+          title="Edit E-1"
+          parentCrumbs={[{ label: 'E-1', path: '/apparatus/a-1' }]}
+        />
+      );
+
+      expect(crumbLabels()).toEqual(['Administration', 'Apparatus', 'E-1']);
+      expect(screen.getByRole('link', { name: 'E-1' })).toHaveAttribute('href', '/apparatus/a-1');
+    });
+  });
+
   it('draws the title, subtitle and actions', () => {
     renderAt(
       '/facilities',

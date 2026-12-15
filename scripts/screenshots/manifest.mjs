@@ -5323,6 +5323,8 @@ function demoApparatusCrew(withRequests) {
       allow_self_signup: true, require_signup_approval: withRequests, show_on_schedule: true,
       night_number: 2, night_count: 4, my_seat_id: "demo-seat-1", my_request: null,
       can_manage: true, can_sign_up: true, warnings: [], last_seat_call: null,
+      // Jordan, Dana and Riley hold seats, so Message crew reaches three.
+      last_crew_message: null, crew_recipients: 3,
       series: [[5, 3], [3, 2], [0, 0], [4, 3]].map(([filled, essential], i) => ({
         event_id: i === 1 ? eventId : `demo-night-${i}`, start_datetime: date(i + 2),
         filled, total: 6, essential_filled: essential, essential_total: 3,
@@ -5661,6 +5663,20 @@ export const SHOTS = [
       prepare: openMonthlyMeeting("?tab=staffing"),
     },
   )),
+  eventScreenshot("04-170-apparatus-message-crew", 2231, {
+    // The panel, not the full-screen [role="dialog"] wrapper, so the shot is
+    // the dialog alone rather than the whole page behind it.
+    route: "/events", selector: '[data-testid="modal-panel"]', expect: "Send to crew",
+    anchor: "__placed-by-hand-04-170__",
+    alt: "Message crew, with a note to the night's three crew members typed in, explains it goes to this night's crew by email and in the app",
+    beforeNavigate: demoApparatusCrew(false),
+    prepare: async (page) => {
+      await openMonthlyMeeting("?tab=staffing")(page);
+      await page.getByRole("button", { name: "Message crew", exact: true }).click();
+      await page.getByRole("dialog").getByRole("textbox")
+        .fill("Meet at Station 1 at 5:30. The suit is in the closet by the bay door.");
+    },
+  }),
   eventScreenshot("04-127-crr-repeat-visit-card", 4053, {
     route: "/events/crr-activities", fullPage: true,
     expect: "1 earlier visit to this address",
@@ -6819,6 +6835,92 @@ export const SHOTS = [
     route: "/scheduling/admin/settings/general",
     expect: "Reset shift settings?",
     prepare: (page) => page.getByRole("button", { name: "Reset to defaults" }).click(),
+  },
+  {
+    // The demo department never saves Equipment Check Alerts, so this is the
+    // default the guide describes: the screen and the alert both use Chief and
+    // Captain until someone saves the group.
+    id: "03-166-equipment-check-alerts-defaults",
+    doc: "03-scheduling.md",
+    line: 4496,
+    anchor: "03-166-equipment-check-alerts-defaults.png",
+    alt: "Equipment Check Alerts as a department that never saved it sees them: Notify on equipment check failure and Notify the shift officer ticked, and Chief and Captain ticked among the ranks",
+    route: "/scheduling/admin/settings/notifications",
+    selector: 'div:has(> div > h4:text-is("Equipment Check Alerts"))',
+    expect: { selector: 'h4:text-is("Equipment Check Alerts")' },
+  },
+  {
+    // The seeder logs two outside shifts while approval is switched on and
+    // then switches it off again, so these wait while the settings shots keep
+    // the default. Nothing is approved: the shot only picks the filter.
+    id: "03-167-outside-shifts-awaiting-approval",
+    doc: "03-scheduling.md",
+    line: 985,
+    anchor: "03-167-outside-shifts-awaiting-approval.png",
+    alt: "Shifts with other departments with Show set to Awaiting approval: two waiting entries, each with Approve and Reject",
+    route: "/scheduling/admin/reports",
+    selector: 'section[aria-labelledby="external-shifts-review-heading"]',
+    expect: "Shifts with other departments",
+    prepare: async (page) => {
+      await page.locator("#external-shifts-status").selectOption("pending");
+      await page
+        .locator('section[aria-labelledby="external-shifts-review-heading"]')
+        .getByRole("button", { name: /^Approve/ })
+        .first()
+        .waitFor({ timeout: 15_000 });
+    },
+  },
+  {
+    id: "03-168-coverage-report-phone",
+    doc: "03-scheduling.md",
+    line: 2329,
+    anchor: "03-168-coverage-report-phone.png",
+    // The first day with shifts, which prepare scrolls to the top: the days
+    // above it are scrolled out of frame.
+    expect: {
+      selector:
+        '[aria-label="Daily coverage"] tbody tr:has(td[data-label="Total Shifts"]:not(:text-is("0")))',
+    },
+    alt: "Coverage on a 390px phone: each day a card headed by its date, with Total Shifts, Assigned, Confirmed and Understaffed labelled beneath and understaffed days counted in red",
+    route: "/scheduling/admin/reports",
+    viewport: { width: 390, height: 844 },
+    // The phone's own frame, scrolled to the cards: the report runs to
+    // several screens, and an element crop puts the sticky bars over it.
+    fullPage: false,
+    prepare: async (page) => {
+      await page.getByRole("tab", { name: /^Coverage/ }).click();
+      const table = page.getByRole("region", { name: "Daily coverage" });
+      await table.waitFor({ timeout: 20_000 });
+      // The report opens on the 1st and the seeded shifts start ten days
+      // before today, so lead with the first day that has any.
+      await table.evaluate((node) => {
+        const row = Array.from(node.querySelectorAll("tbody tr")).find(
+          (tr) => tr.querySelector('td[data-label="Total Shifts"]')?.textContent?.trim() !== "0",
+        );
+        (row ?? node).scrollIntoView({ block: "start" });
+      });
+      await page.evaluate(() => window.scrollBy(0, -80));
+      await page.waitForTimeout(600);
+    },
+  },
+  {
+    id: "03-169-availability-report-phone",
+    doc: "03-scheduling.md",
+    line: 2333,
+    anchor: "03-169-availability-report-phone.png",
+    expect: { selector: '[aria-label="Member availability"] tbody td[data-label="Member"]' },
+    alt: "Availability on a 390px phone: each member a card headed by their name with the email wrapping beneath, and Shifts Assigned, Time Off Days, Available Days and Unavailable Days labelled",
+    route: "/scheduling/admin/reports",
+    viewport: { width: 390, height: 844 },
+    fullPage: false,
+    prepare: async (page) => {
+      await page.getByRole("tab", { name: /^Availability/ }).click();
+      const table = page.getByRole("region", { name: "Member availability" });
+      await table.waitFor({ timeout: 20_000 });
+      await table.evaluate((node) => node.scrollIntoView({ block: "start" }));
+      await page.evaluate(() => window.scrollBy(0, -80));
+      await page.waitForTimeout(600);
+    },
   },
   {
     id: "04-144-account-event-needs",

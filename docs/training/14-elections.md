@@ -225,10 +225,12 @@ member sees, look the same on a phone as before.
   in the minutes with the result. See
   [Voter Rules by Member Type](#voter-rules-by-member-type-2026-11-13).
 
-> **What if the hint says ballots are sent separately?** The hint under **Open
-> Automatically at Start Time** says ballot emails are still sent separately.
-> In fact, a scheduled opening does email the ballots. See
-> [Opening an Election](#opening-an-election).
+The hint under **Open Automatically at Start Time** says that voting opens
+without anyone selecting **Open Election**, and that the ballots are emailed
+when it opens. See [Opening an Election](#opening-an-election).
+
+If you pick a **Linked Meeting** after a save was refused for missing dates,
+the dates it fills clear their own error messages.
 
 ### How is the Winner Determined?
 
@@ -317,7 +319,8 @@ An item's own rules replace the election's rules for that item, on the
 roster, the ballot send and the vote check alike.
 
 You can drag items to change their order. Select **Preview Ballot** to see the
-ballot as a voter will.
+ballot as a voter will. An office on the election that no ballot item covers
+is its own race: the preview lists it after the items, as the ballot does.
 
 ![Ballot item configuration with its position and candidate settings](./images/14-04-ballot-configuration.png)
 
@@ -781,6 +784,10 @@ The override is listed by name.
 
 The **Eligibility** section shows who needs one. Each member who will not get a
 ballot is explained row by row, and the panel points you to **Overrides**.
+The **Items** column counts each office that no ballot item covers as a race of
+its own, so a member who may vote only for that office is shown as getting a
+ballot. An election with offices only and no separate ballot items shows a
+dash there instead of a count.
 
 **An override extends a specific voter list.** On an election limited to a
 named list, an override for someone not on it lets them in as if they were.
@@ -1313,18 +1320,24 @@ it on in **Election Settings → Proxy Voting** first.
 2. Select **+ Add Authorization**.
 3. Fill in the **New Proxy Authorization** form:
 
-| Field                               | What to enter                                    |
-| ----------------------------------- | ------------------------------------------------ |
-| **Delegating Member (Absent)**      | The absent member's user ID                      |
-| **Proxy Member (Voting on behalf)** | The user ID of the member who will vote for them |
-| **Type**                            | **Single Election** or **Regular (Ongoing)**     |
-| **Reason**                          | Why, for example medical leave or out of town    |
+| Field                               | What to enter                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| **Delegating Member (Absent)**      | Choose the absent member by name (**Select the absent member…**)          |
+| **Proxy Member (Voting on behalf)** | Choose the member who will vote for them (**Select who votes for them…**) |
+| **Type**                            | **Single Election** or **Regular (Ongoing)**                              |
+| **Reason**                          | Why, for example medical leave or out of town                             |
 
 4. Select **Add Authorization**.
 
-> **What if I do not know a member's user ID?** These two boxes ask for the
-> member's user ID rather than offering a list, and no screen shows user IDs.
-> Ask your administrator to look them up.
+Both lists show the department's active members by name. The member you pick
+in one list is left out of the other. Two members who share a name show their
+email beside it, so you can tell them apart.
+
+> **Screenshot needed** (`14-39-proxy-authorization-form.png`): the **New
+> Proxy Authorization** form open on an election's **Proxy Voting** section,
+> with **Delegating Member (Absent)** and **Proxy Member (Voting on behalf)**
+> as name lists, one member chosen in each, then **Type** and **Reason**
+> (#5151).
 
 Nothing is sent to the proxy holder at this point. When ballots go out, the
 proxy holder is copied on the absent member's ballot email (their own ballot
@@ -1539,6 +1552,25 @@ you create it:
 With any option except co-winners, the results flag the tie clearly, no
 winner is declared, and the close records the tie in the audit log.
 
+**Ranked-choice races tie too** _(2026-12-13)_. When the last two candidates
+in a **Ranked Choice Voting** race finish the final round level, the race is
+a tie and the tie rule decides it, as in any other race: under **Declare all
+tied candidates winners** both win, and under the other three rules no winner
+is declared. Before, the count quietly dropped one of the two, the other won,
+and the results read 10–0 for a 5–5 race. A ranked race nobody voted in now
+elects nobody; before, it named a winner.
+
+> **Screenshot needed** (`14-38-ranked-choice-final-round-tie.png`): a closed
+> test election's **Results** for a ranked-choice race whose final round ended
+> 5–5, with both candidates marked tied and the tie line naming the tie rule
+> (for example "Tie — runoff round"), instead of one 10–0 winner.
+
+> **Check it yourself (open, owner decision pending): a tie for last place
+> in an earlier round.** When two candidates tie for fewest votes in an
+> earlier round of a ranked race, the count drops one of them in an order
+> that has nothing to do with the votes. If your race could come down to
+> that, check the round counts by hand and settle it under your bylaws.
+
 _(2026-12-05)_ When the election's quorum was not met, no winner is declared
 whatever the tie rule, and the results say so for a tied race: _"Tie for
 (race) — quorum was not met, so no winner is declared and the tie is not
@@ -1643,11 +1675,12 @@ close (including an early close):
 
 ### What if …?
 
-| What happened                     | What it means                                                |
-| --------------------------------- | ------------------------------------------------------------ |
-| The runoff ties too               | Another runoff is created, up to the maximum rounds          |
-| Every candidate is below the rule | The runoff includes every candidate                          |
-| Runoffs are off                   | The election closes with no winner. The secretary handles it |
+| What happened                               | What it means                                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| The runoff ties too                         | Another runoff is created, up to the maximum rounds                                                        |
+| Every candidate is below the rule           | **Top Two** takes the two with the most votes; **Eliminate Lowest** drops only the last                    |
+| The race was left without a winner by a tie | The runoff is between the tied candidates and anyone who finished above them, whatever the **Runoff Type** |
+| Runoffs are off                             | The election closes with no winner. The secretary handles it                                               |
 
 ---
 

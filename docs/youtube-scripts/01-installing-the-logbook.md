@@ -71,6 +71,14 @@ calendar all visible. Quick montage of clicking through different modules.]**
 > Elasticsearch for advanced search and MinIO for S3-compatible file storage —
 > nice to have, but not required."
 
+**[PRODUCTION NOTE — 2026-12-14. The "1–2 GB" minimal tier is out of date. The
+low-memory override shrinks the application to about 1 GB, but ClamAV runs
+unchanged and uses 1.5–3 GB, so the floor is about 3 GB in total and a 2 GB
+machine is not enough (wiki Deployment-Docker → Memory Profiles; #5151 corrected
+the Synology table and the ARM override to match). A Raspberry Pi means a Pi 4
+or 5 with 4 GB or more; the Pi 3 is not supported. Re-record the callout and
+the profile beat in Chapter 3 with "minimal (about 3 GB)" before release.]**
+
 ### SOFTWARE REQUIREMENTS (2:30 – 4:00)
 
 **[SCREEN: Terminal showing `docker --version` and `docker compose version`
@@ -205,6 +213,12 @@ curl -sSL https://raw.githubusercontent.com/thegspiro/the-logbook/main/scripts/u
 
 **[CALLOUT: Three boxes showing: "minimal (1–2 GB)" → "standard (4 GB)" → "full (8+ GB)"]**
 
+**[PRODUCTION NOTE — 2026-12-14. The memory figures above are not the shipped
+ones: the base limits are MySQL 1024 MB, Redis 128 MB, backend 768 MB, and the
+minimal override sets MySQL 256 MB, Redis 96 MB and a single 384 MB backend
+worker. Neither touches ClamAV. Fix the narration and the callout ("minimal
+(about 3 GB)") together; see the note under Chapter 2's tier table.]**
+
 **[TRANSITION: Fade to next section]**
 
 ---
@@ -307,7 +321,7 @@ python3 -c "import secrets; print(secrets.token_hex(16))"
 
 > "**Timezone** — set `TZ` to your IANA timezone. For example,
 > `America/New_York`, `America/Chicago`, or `America/Los_Angeles`. That only
-> sets the containers' clock, though. The department's own dates — when a
+> sets the bundled database container's clock, though. The department's own dates — when a
 > certificate expires, what 'today' is, and every time printed in an email or
 > an export — come from the timezone you pick in the setup wizard, which you
 > can change later under Settings, General, Profile. Get that one right."
@@ -445,15 +459,25 @@ docker compose logs backend --tail 50
 **[SCREEN: Show the command]**
 
 ```bash
-docker compose -f docker-compose.yml \
-  -f docker-compose.minimal.yml \
-  -f docker-compose.arm.yml \
-  up -d
+# in .env:
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.minimal.yml:docker-compose.arm.yml
+
+docker compose up -d --build
 ```
 
-> "This stacks three compose files: the base configuration, the minimal memory
-> settings, and the ARM overrides. The ARM file switches from MySQL to MariaDB,
-> which has better ARM64 support and lower memory usage."
+> "This stacks four compose files: the base configuration, the production
+> override, the minimal memory settings, and the ARM overrides. Leave out the
+> production override and it starts in its development configuration. The ARM
+> file switches from MySQL to MariaDB, which has better ARM64 support. Use a
+> Pi 4 or 5 with 4 gigabytes or more and a 64-bit OS; the Pi 3 isn't
+> supported."
+
+**[PRODUCTION NOTE — 2026-12-14. Command and narration corrected to match
+wiki Deployment-Docker → ARM and Raspberry Pi and the corrected usage comment
+in `docker-compose.arm.yml` (#5151): the old three `-f` command left out
+`docker-compose.prod.yml` and started the development configuration, and the
+override no longer claims the Raspberry Pi 3. "Lower memory usage" is not a
+claim the repository makes; dropped. Re-record this beat.]**
 
 > "Second, I'd recommend using an SSD instead of an SD card for the database.
 > SD cards can wear out from frequent writes, and the database does a lot of

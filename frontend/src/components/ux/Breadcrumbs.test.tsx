@@ -316,5 +316,63 @@ describe('Breadcrumbs', () => {
 
       expect(within(trail()).getByText('Programs')).toHaveAttribute('aria-current', 'page');
     });
+
+    it('does not call an explicit trail that ends in a link the current page', () => {
+      // An admin record page's trail ends at its parent list, a link; marking
+      // that link aria-current would say the viewer is on the list.
+      renderAt(
+        '/members/admin/edit/8f14e45f-ceea-467a-9f6b-1a2b3c4d5e6f',
+        <Breadcrumbs omitCurrentPage items={[{ label: 'Members Administration', path: '/members/admin' }]} />
+      );
+
+      expect(currentCrumbs()).toHaveLength(0);
+      expect(crumbLinks()).toEqual(['/members/admin']);
+    });
+
+    it('keeps the parent list when the URL ends in a record id', () => {
+      // No crumb names the record, so the last crumb is already the parent.
+      // Dropping it left /integrations/:id with no trail at all.
+      grant('settings.manage');
+      renderAt('/integrations/8f14e45f-ceea-467a-9f6b-1a2b3c4d5e6f', <Breadcrumbs omitCurrentPage />);
+
+      expect(crumbLinks()).toEqual(['/integrations']);
+      expect(currentCrumbs()).toHaveLength(0);
+    });
+  });
+
+  describe('rootCrumb', () => {
+    const root = { label: 'Administration' };
+
+    it('leads a generated trail', () => {
+      grant('members.manage');
+      renderAt('/members/admin/waivers', <Breadcrumbs omitCurrentPage rootCrumb={root} />);
+
+      const labels = within(trail())
+        .getAllByRole('listitem')
+        .map((item) => item.textContent);
+      expect(labels).toEqual(['', 'Administration', 'Members', 'Members Administration']);
+    });
+
+    it('is not repeated when the URL already starts with it', () => {
+      renderAt('/admin/audit-log', <Breadcrumbs omitCurrentPage rootCrumb={root} />);
+
+      expect(within(trail()).getAllByText('Administration')).toHaveLength(1);
+    });
+
+    it('gives a top-level page a trail, without calling the root the current page', () => {
+      // /setup trims to nothing; the root alone is still the way the page is
+      // placed, and it is not a page named "Administration".
+      renderAt('/setup', <Breadcrumbs omitCurrentPage rootCrumb={root} />);
+
+      expect(within(trail()).getByText('Administration')).not.toHaveAttribute('aria-current');
+      expect(currentCrumbs()).toHaveLength(0);
+    });
+
+    it('leads an explicit empty trail', () => {
+      renderAt('/settings', <Breadcrumbs omitCurrentPage items={[]} rootCrumb={root} />);
+
+      expect(within(trail()).getByText('Administration')).toBeInTheDocument();
+      expect(currentCrumbs()).toHaveLength(0);
+    });
   });
 });

@@ -289,6 +289,13 @@ from early October the 90-day column, and from early November the 60-day
 column, fall in next year's period, where every annual requirement reads unmet.
 That is correct but needs explaining on camera.]**
 
+**[PRODUCTION NOTE — 2026-12-14. A fifth card sits beside the four averages
+(#5151, 2026-12-13): **Certs Expiring in 90 Days**, counting certificates. It
+used to read "At Risk" while counting members with an expiring certificate.
+Footage showing an "At Risk" card is out of date. The narration can stay; if
+the card is in shot, add: "and the last card counts certificates expiring in
+the next ninety days — certificates, not people."]**
+
 ### COMPLIANCE REQUIREMENTS CONFIGURATION (6:15 – 7:15)
 
 **[SCREEN: Training Admin → Settings & Data → Compliance, then the
@@ -396,7 +403,11 @@ Chapter 3 and the clip table. They go out in the first week of the month,
 graded as of the month before's last day. Switching the chief's escalation on
 ticks Required for it. Previewing the officer report or the chief's
 escalation needs training management access, because they name members.
-Details: docs/training/02-training.md, "Monthly Training Emails".]**
+Details: docs/training/02-training.md, "Monthly Training Emails".
+Since 2026-12-12 (#5194) the **Required** box, like the rest of the card, takes
+effect only on **Save Configuration**: if the beat shows ticking it, show the
+save too. A card whose positions nobody holds now carries a warning; film with
+a position someone holds.]**
 
 ### GENERATING COMPLIANCE REPORTS (7:15 – 8:15)
 
@@ -859,5 +870,10 @@ correct. If a card on the member profile is shown, an officer-entered one
 with **Also supported by completed training until …** is the clearest
 example. Details: docs/training/02-training.md, "Department
 Qualifications".]**
+
+**[PRODUCTION NOTE — 2026-12-12 (#5186). If a **From a training record** card
+is shown, its remove button is now **Withdraw**: the card stays on the profile
+marked **Withdrawn**, and only an officer's **Restore** brings it back. Do not
+narrate "remove it" over that button.]**
 
 **EDITOR:** Add 1:45 and re-time Chapters 2–4 and the clip table. Keep Script 15 as the canonical detailed skills-testing demonstration.

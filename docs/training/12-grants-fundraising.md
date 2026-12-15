@@ -189,6 +189,10 @@ To see retired programs, tick **Show retired**. They are marked **Retired** and
 have no **Start Application** button. Select **Reinstate** on one to bring it
 back.
 
+An opportunity cannot be deleted. Retire it instead. _(2026-12-12)_ The
+unused delete behind the scenes was removed too, so nothing can delete a
+program and leave the applications started from it without one (#5178).
+
 ![The opportunities library with Show retired ticked: the department's programs, each card with its edit (pencil) and Retire buttons and Start Application, and the Volunteer Fire Assistance Grant marked Retired with Reinstate and no Start Application](./images/12-03-opportunities.png)
 
 ---
@@ -261,6 +265,13 @@ it is in now:
 | Reporting                                 | Active or Closed                               |
 | Denied                                    | Researching (try again next cycle)             |
 | Closed                                    | Reporting (a report asked for after closeout)  |
+
+**An application cannot be deleted.** Its budget lines, expenditures,
+compliance tasks and notes are the records a grant audit asks for, so they are
+kept. An application that went nowhere moves to **Denied**; one that is over
+moves to **Closed**. Both take it out of the working stages. _(2026-12-12)_
+The unused delete behind the scenes, which removed all of those records with
+the application, was taken out (#5178).
 
 So a submitted application cannot slip back into drafting, and a closed grant
 cannot return to Researching. Any other move is refused with a message naming
@@ -467,6 +478,18 @@ dates and frequency, then move it to Awarded, or add the tasks yourself with
    **Add Task**.
 3. Change a task's status as the work moves along, and select **Mark Complete**
    when it is done.
+4. _(2026-12-12)_ To take a task off the grant, select the bin (**Delete**)
+   at the end of its row. "Delete this compliance task?" asks first, and
+   reminds you to mark the task complete instead if the work was actually
+   done. Select **Delete task**, or **Keep it** to back out. Use it for a
+   task added by mistake, or a duplicate of one created at the award. A
+   deleted task is gone; it is not kept as completed. Only people who can
+   manage fundraising see the button.
+
+> **Screenshot needed** (`12-27-compliance-task-delete.png`): the **Compliance
+> & Follow-Up** tab with a task's status list, **Mark Complete** and the bin
+> button, and the "Delete this compliance task?" confirmation with **Keep it**
+> and **Delete task** (#5179)
 
 ### Task Reminders
 
@@ -559,6 +582,33 @@ did not give for a stated purpose."
 
 ![Fundraising campaign detail with the goal progress bar and donations](./images/12-09-campaign-detail.png)
 
+### Removing a campaign entered by mistake _(2026-12-12)_
+
+**Required Permission:** Manage fundraising
+
+Each campaign card has a bin (**Remove campaign**) beside its pencil. It is
+for a campaign created by mistake, such as a duplicate or a test, that nothing
+has been recorded against.
+
+1. Select the bin on the campaign's card.
+2. "Remove this campaign?" explains that the campaign will disappear from the
+   campaign list, the dashboard and the campaign pickers, and **cannot be
+   brought back from the app**.
+3. Select **Remove campaign**, or **Keep it** to back out.
+
+A campaign that has been used cannot be removed. If it has donations, pledges,
+fundraising events, a Zeffy fundraiser link, a linked grant application, or a
+Finance purchase request, expense line or check request charged to it, the
+removal is refused and the message names what is in the way, for example "This
+campaign has donations and pledges recorded against it, so it cannot be
+removed. Set its status to Completed or Cancelled instead." To end a campaign
+that was used, change its **Status** to **Completed** or **Cancelled**; its
+totals, donations and restricted-fund balance keep working.
+
+> **Screenshot needed** (`12-28-campaign-remove.png`): a campaign card with its
+> pencil and bin buttons, and the "Remove this campaign?" confirmation with
+> **Keep it** and **Remove campaign** (#5179)
+
 ### Showing a campaign on the public website _(2026-12-05)_
 
 **Required Permission:** Manage fundraising
@@ -609,9 +659,9 @@ were on the Support page.
   before the upgrade were given an address by it.
 - **The page follows the same rules as the Support page.** It is there only
   while the campaign is listed. The moment the campaign is paused, completed,
-  cancelled, unmarked or deleted, or **List fundraising goals** or the Support
+  cancelled, unmarked or removed, or **List fundraising goals** or the Support
   page is switched off, the address shows "Page not found".
-- A deleted campaign keeps its address, so the address can never come to show
+- A removed campaign keeps its address, so the address can never come to show
   a different campaign.
 
 > **Screenshot needed** (`12-25-campaign-public-page.png`): a campaign's own
@@ -749,6 +799,7 @@ selected.
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A campaign passes its goal or its end date      | Nothing changes by itself. The campaign keeps its status                                                                                                                                                          |
 | A campaign's status needs to change             | Use the **Status** list on the campaign's card (managers only). Nothing moves it by itself                                                                                                                        |
+| A campaign cannot be removed                    | _(2026-12-12)_ Something is recorded against it. Set its status to **Completed** or **Cancelled** instead. See [Removing a campaign entered by mistake](#removing-a-campaign-entered-by-mistake-2026-12-12)       |
 | A donation is not linked to a campaign          | It does not count toward any campaign's total                                                                                                                                                                     |
 | The list cannot be loaded                       | _(2026-12-01)_ The page says _"The campaigns could not be loaded."_ with **Try again**. Before, it looked like you had no campaigns                                                                               |
 | A marked campaign is not on the website         | It must be **Active**, the website's **List fundraising goals** must be on, and the Support page must be on. See [Showing a campaign on the public website](#showing-a-campaign-on-the-public-website-2026-12-05) |
@@ -1412,6 +1463,11 @@ work differently from what they may say.
   promise reminders about opportunity or application deadlines. The Logbook
   does not send them. See [Task Reminders](#task-reminders) and
   [Pledge Reminders](#pledge-reminders) for what is sent.
+- **Campaigns and compliance tasks can be removed from their screens**
+  _(2026-12-12)_. Older notes may say neither could be. A campaign can be
+  removed only if nothing is recorded against it. Opportunities and
+  applications still cannot be deleted: retire an opportunity, and move an
+  application to **Denied** or **Closed**.
 - **Zeffy dues payments are no longer credited by themselves** _(2026-11-21)_.
   Older material says a membership payment is credited to the member matched
   by email, and that an unmatched one shows **No member match**. Every dues

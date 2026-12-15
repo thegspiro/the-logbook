@@ -5,6 +5,8 @@
  * sub-components (PositionListEditor, ApparatusTypeDefaultsCard, etc.).
  */
 
+import { MedicalClearanceEnforcement } from '../../../constants/enums';
+
 // ─── Built-in position options ───────────────────────────────────────────────
 
 export interface PositionOption {
@@ -132,6 +134,18 @@ export interface ShiftSettings {
    * for seats the department no longer defines.
    */
   trainerQualifications: Record<string, string>;
+  /**
+   * Seat values (built-in or a custom seat's `value`) a member must be
+   * medically cleared for duty to take. The server drops seats the department
+   * no longer defines and refuses training seats.
+   */
+  medicalClearancePositions: string[];
+  /**
+   * `off` checks nothing; `warn` seats anyone and shows medical screening
+   * viewers who is not cleared; `block` also refuses the seat, with an officer
+   * override.
+   */
+  medicalClearanceEnforcement: MedicalClearanceEnforcement;
   apparatusTypeDefaults: Record<string, ApparatusTypeDefaults>;
   resourceTypeDefaults: Record<string, ResourceTypeDefaults>;
 }
@@ -167,6 +181,8 @@ export const DEFAULT_SETTINGS: ShiftSettings = {
   enabledPositions: ['officer', 'driver', 'firefighter', 'ems', 'captain', 'lieutenant'],
   customPositions: [],
   trainerQualifications: { ...DEFAULT_TRAINER_QUALIFICATIONS },
+  medicalClearancePositions: [],
+  medicalClearanceEnforcement: MedicalClearanceEnforcement.OFF,
   apparatusTypeDefaults: { ...DEFAULT_APPARATUS_TYPE_POSITIONS },
   resourceTypeDefaults: { ...DEFAULT_RESOURCE_TYPE_POSITIONS },
 };

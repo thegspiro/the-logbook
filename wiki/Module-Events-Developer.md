@@ -308,7 +308,7 @@ PUT    /events/{id}/guest-headcount              # Set or clear the guests count
 PUT    /events/{id}/outreach-closeout            # Replace the outreach close-out: outcome note, apparatus, materials, photos (manage)
 GET    /events/{id}/staffing                     # The volunteer signup sheet staffing this event, its own or its request's (manage)
 POST   /events/{id}/staffing                     # Open a signup sheet on an outreach event with no request behind it (manage)
-GET    /events/{id}/staffing/seats               # The live sheet seat by seat: role, holder or open, is_me, essential (events.view; 404 for a hidden draft, no live sheet, or cancelled)
+GET    /events/{id}/staffing/seats               # The live sheet seat by seat: role, holder or open, is_me, essential; waitlist and waitable_roles since 2026-12-12 (events.view; 404 for a hidden draft, no live sheet, or cancelled)
 POST   /events/{id}/volunteer-call               # Email the membership for help with the event's own sheet (manage; email only)
 GET    /events/outreach-calendar?start=&end=     # Outreach events in a range (<= 93 days) with sheet and crew fill, for the Outreach Overview (manage)
 POST   /events/{id}/end-event                    # End now + bulk checkout + finalize durations (manage, or training.manage on Training)
@@ -483,6 +483,7 @@ PATCH  /event-requests/{id}/schedule                  # Schedule with room booki
 PATCH  /event-requests/{id}/postpone                  # Postpone
 PATCH  /event-requests/{id}/tasks                     # Toggle pipeline task
 POST   /event-requests/{id}/send-email                # Send template email
+POST   /event-requests/{id}/status-link               # Email the requester their status link, optional note; 400 with no email (manage; 2026-12-13)
 GET    /event-requests/{id}/staffing                  # Volunteer signups (manage)
 POST   /event-requests/{id}/staffing                  # Open volunteer signup sheet (manage)
 POST   /event-requests/{id}/volunteer-call            # Email members for volunteers (manage)
@@ -631,6 +632,76 @@ DELETE /event-requests/email-templates/{id}           # Delete
   the duplicate error as applied, logs it at ERROR and records it in the
   startup status, and runs the rest; see `docs/UPGRADING.md`.
 
+**Outreach changes of 2026-12-12 and 2026-12-13 (#5173, #5187, #5188, #5193,
+#5195, #5197, #5208):**
+
+- **Sheet waiting list** (#5173, migration `99c298b044c6`).
+  `shift_waitlist_entries`, one row per member still waiting, ordered by a
+  microsecond `created_at`. `sheet_waitlist_service.py` joins, leaves and
+  promotes; `promote_waitlist` runs from `SchedulingService._sync_outreach_rsvps`,
+  so a seat freed by any path is offered to the line, and seats each member
+  through `resolve_outreach_signup_role` and `create_assignment(self_signup=True)`.
+  `POST` / `DELETE /scheduling/shifts/{id}/waitlist` (any member, own place
+  only). `GET /events/{id}/staffing/seats` adds `waitlist` (in order) and
+  `waitable_roles` (what the server would accept; empty once member signups
+  close). `_lock_sheet_roles` / `_role_seats_taken` are shared by both role
+  resolvers, so "full" means the same to both.
+- **Promotion email limit** (#5188). `_waitlist_seat_email_allowed`: one "A
+  seat opened up for you" email per member per sheet in 24 hours and three
+  across sheets, counted from the in-app notices, which are always written.
+- **A sheet follows its event's time** (#5188). `update_shift` refuses a
+  change to a sheet's date, start or end while `sheet_owner_times` ties it to
+  an event or an event request ("This signup sheet follows its event…"); an
+  edit that puts a drifted sheet back on its owner's time is accepted.
+  `move_event_staffing` and `sync_staffing_shift_date` note the moved sheet,
+  and after the commit `retry_waitlists_of_moved_sheets` tries its line and
+  the lines of sheets near the old and new dates.
+- **`scheduling.assign_outreach`** (#5188, migration `b7d2f4a91c35`). Honoured
+  by the scheduling assignment, late-signup and unavailable-members endpoints
+  only where the stored shift is a signup sheet; the seeded `public_outreach`
+  position holds it instead of `scheduling.assign`. `VolunteerSeatBoard`,
+  `ShiftDetailPanel` and `OpenShiftsTab` check it per shift; the training-seat
+  fields of the assign form stay behind `scheduling.assign` or the shift
+  officer.
+- **Request row locks** (#5187, EV-33). `schedule_request`,
+  `update_event_request_status` and `postpone_request` read the
+  `EventRequest` with `.with_for_update()`, so a double-submitted PATCH blocks
+  and is then refused by `VALID_TRANSITIONS` instead of creating a second
+  calendar event. `tests/test_event_request_schedule_race.py`.
+- **Email status link** (#5193, migration `f3c81d27a6e4`).
+  `POST /event-requests/{id}/status-link` (`events.manage`, resolved through
+  `_load_request_for_staffing`) calls `send_status_link`, which sends the
+  `event_request_status_link` template to the requester alone, stamps
+  `event_requests.status_link_sent_at` (nullable, returned on the request
+  response) and writes a `status_link_sent` activity; a request with no
+  `contact_email` is a 400. The type is in `ALWAYS_SENT_TYPES`, because it is
+  only ever sent by a button press. `status_page_url()` is the one builder of
+  the link (`feedback_link()` uses it). No automatic send path may be added
+  (`docs/KNOWN_LIMITATIONS.md`).
+- **Offer a seat from the event page** (#5195). `VolunteerSeatBoard` opens
+  `GiveUpShiftModal` with `initialChoice="trade"` after
+  `schedulingService.getShift`; the offer is the board's existing one-way
+  `createSwapRequest`. `create_swap_request` now refuses a one-way offer to a
+  named colleague once member signups have closed (the PR text says "no
+  backend change"; this check is the exception).
+- **Do not publish photos** (#5197, frontend only). `NoPhotoConsentBadge`
+  where `outreach_photos == "not_consented"`: event header, Outreach Impact
+  row, print page; the CSV label is "Without consent — do not publish".
+- **Outreach reminders** (#5208, migrations `a7d3e95c1f42`, `c4e81a6f2d93`).
+  `events.outreach_reminders` (`unfilled_roles_enabled`,
+  `unfilled_roles_days_before`, `closeout_enabled`, `closeout_days_after`;
+  1–30, defaults 3 and 1, nulls refused), read defensively by
+  `app/utils/outreach_reminders.py`. `outreach_unfilled_roles_service.py`
+  (task `outreach_unfilled_roles_reminders`, daily 07:50) reads
+  `get_event_staffing` and counts only essential roles; marker
+  `custom_fields.outreach_unfilled_roles_reminder_sent`, cleared by a postpone
+  or a start move and not copied. `guest_headcount_reminder_service.py` is the
+  close-out reminder (`still_missing`: headcount and/or "How it went").
+  Recipients for both come from `outreach_reminder_recipients.py`: organizer
+  and alternate holding `events.manage` (else the creator), plus every
+  `public_outreach` position holder who has it. Send, then stamp. The Event
+  Request Status default ends on `{{closing}}` (`request_status_closing()`).
+
 All event response schemas inherit from `UTCResponseBase`, so datetimes are
 serialized with an explicit UTC offset.
 
@@ -744,7 +815,9 @@ Backend counterparts: `api/v1/endpoints/events.py`,
 `api/public/display.py`; services `event_service.py`,
 `event_attendance_petition_service.py`, `event_organizer_service.py`,
 `guest_check_in_service.py`, `event_request_service.py`; scheduled tasks
-`series_end_reminders` and `rolling_recurrence_extend` in `scheduled_tasks.py`.
+`series_end_reminders`, `rolling_recurrence_extend`,
+`guest_headcount_reminders` (the outreach close-out reminder) and
+`outreach_unfilled_roles_reminders` in `scheduled_tasks.py`.
 
 Cache: `/events/missed-mandatory` and `/attendance-petitions` are in
 `UNCACHEABLE_PREFIXES` (`utils/apiCache.ts`); the QR check-in payload is

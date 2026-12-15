@@ -134,6 +134,12 @@ real email — logo, order table, Venmo button. Toggling to phone width.]**
 
 **[CALLOUT: "Preview shows YOUR settings, not a mock-up."]**
 
+**[PRODUCTION NOTE — 2026-12-14. Until 2026-12-13 (#5151) every store email
+preview opened blank: the frame never received the email. This shot could not
+have been filmed on an earlier build. Film it on a build from 2026-12-13 or
+later, and check the email is actually showing in the modal before rolling. The
+same fix applies to Short 13k.]**
+
 > "And you don't have to guess. Every one of them has a **Preview** — that's the
 > actual email, with your logo, your handle, your wording, on a sample order.
 > Flip it to phone width, because that's where it'll be read."
@@ -342,6 +348,20 @@ time" ticked. Then the Order Windows list with the window reading Scheduled.]**
 **[PRODUCTION NOTE — 2026-11-23 PASS. New beat, about 15 seconds (W67b-15,
 W67b-16). Before 2026-11-22 a draft given an opening time later never opened,
 and members could keep ordering for up to 15 minutes past the closing time.]**
+
+**[SCREEN: The Order Windows list. A window with orders showing **Cancel
+window**; a never-used draft showing **Delete**. The "Cancel …?" confirmation
+with **Keep window** and **Cancel window**.]**
+
+> "Plans change. A window that's taken orders gets Cancel window — every open
+> order is cancelled and each member gets an email. If somebody's already paid,
+> it stops and tells you whose money to refund first. A window nobody ordered
+> from just gets Delete."
+
+**[PRODUCTION NOTE — 2026-12-13 PASS. New beat, about 15 seconds (#5180).
+Before 2026-12-12 the console had no way to call a window off. Any Order
+Windows footage of a window with orders now also shows a **Cancel window**
+button.]**
 
 **[TRANSITION: The member's side]**
 
