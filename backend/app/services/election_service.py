@@ -4462,11 +4462,17 @@ class ElectionService:
         # ballot, and cast_vote refuses to rank it. Left in the count it sat
         # at zero, and two such nominees level at the bottom stopped a
         # count under the runoff rule that should have elected somebody.
-        # It is still listed in the results, with no votes.
+        # It is still listed in the results, with no votes. A candidate
+        # holding ballots is in the field whatever its status: an officer
+        # can merge write-ins into a pending nomination, and the results
+        # pass has already moved those ballots onto it.
+        voted_for = {str(v.candidate_id) for v in votes}
         active_candidates = {
             str(c.id)
             for c in candidates
-            if getattr(c, "accepted", True) or getattr(c, "is_write_in", False)
+            if getattr(c, "accepted", True)
+            or getattr(c, "is_write_in", False)
+            or str(c.id) in voted_for
         }
 
         # Group votes into ballots: an electronic ballot by its voter, a

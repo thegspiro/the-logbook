@@ -581,6 +581,33 @@ class TestRankedChoiceTieForLastPlace:
         assert _winners(results) == {"A"}
         assert not any(r.is_tied or r.tied_for_last for r in results)
 
+    async def test_votes_merged_onto_a_pending_nominee_still_count(self):
+        # An officer can merge write-ins into a nomination that was still
+        # pending; the results pass has already remapped those ballots to
+        # it. A candidate holding ballots is in the field whatever its
+        # nomination status: 3 for Bob beat 2 for Alice.
+        alice = _candidate("Alice")
+        bob = SimpleNamespace(
+            id=str(uuid4()),
+            name="Bob",
+            position="Chief",
+            accepted=False,
+            is_write_in=False,
+        )
+        votes = [_vote(bob, f"w{i}", rank=1) for i in range(3)]
+        votes += [_vote(alice, f"a{i}", rank=1) for i in range(2)]
+        election = _election(voting_method="ranked_choice")
+
+        results = await _service()._calculate_candidate_results(
+            [alice, bob], votes, election, total_eligible=5
+        )
+
+        assert _winners(results) == {"Bob"}
+        assert {r.candidate_name: r.vote_count for r in results} == {
+            "Alice": 2,
+            "Bob": 3,
+        }
+
     def test_the_close_report_says_tie_for_last_place(self):
         from app.services.election_service import ElectionService
 
