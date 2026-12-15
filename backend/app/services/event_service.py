@@ -220,6 +220,24 @@ CANCELLED_SHEET_REASON = "The outreach event this covered was cancelled."
 DELETED_SHEET_REASON = "The outreach event this covered was deleted."
 
 
+def rsvp_deadline_after_move(
+    deadline: Optional[datetime],
+    old_start: datetime,
+    new_start: datetime,
+    tz: ZoneInfo,
+) -> Optional[datetime]:
+    """Where an RSVP deadline belongs once its event moves to ``new_start``.
+
+    The deadline keeps its wall-clock lead before the start, the rule a series
+    follows for each occurrence. Left on its old date, a postponed event's
+    RSVPs stayed closed for the whole time it had been moved by.
+    """
+    if deadline is None:
+        return None
+    lead = rsvp_deadline_lead(deadline, _wall_time(old_start, tz), tz)
+    return rsvp_deadline_at(new_start, lead, tz)
+
+
 def rsvp_seats(rsvp: Any) -> int:
     """Attendee seats a going RSVP takes against ``max_attendees``.
 
@@ -2300,6 +2318,11 @@ class EventService:
             guest.checked_in_at = None
 
         old_end = event.end_datetime
+        if event.rsvp_deadline is not None:
+            tz = await resolve_scheduling_timezone(self.db, organization_id)
+            event.rsvp_deadline = rsvp_deadline_after_move(
+                event.rsvp_deadline, old_start, new_start, tz
+            )
         event.start_datetime = new_start
         event.end_datetime = new_end
         event.actual_start_time = None
