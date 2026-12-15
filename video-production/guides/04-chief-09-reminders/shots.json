@@ -1,0 +1,50 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — AUGUST 14 RELEASE INSERTS",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 3",
+  "title": "Who Gets Event Reminders",
+  "callout": "Who is reminded is its own choice",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "where",
+      "section": "Who is reminded",
+      "say": "Who gets an event's reminders is chosen on its own, separately from when they go out. For an optional event, it starts at Members who sign up."
+    },
+    {
+      "id": "signups",
+      "say": "That means anyone who answered Going or Maybe. Not the waitlist, and not anyone who has not answered."
+    },
+    {
+      "id": "mandatory",
+      "say": "Tick Mandatory attendance, and the audience follows it, to All active members."
+    },
+    {
+      "id": "all",
+      "say": "That is everyone active in this department. For a training session or a business meeting, anyone on leave that day is skipped, unless they answered anyway."
+    },
+    {
+      "id": "choose",
+      "say": "Pick an audience yourself, and it stays put. Untick Mandatory, tick it again, and your choice is still there."
+    },
+    {
+      "id": "none",
+      "say": "And No reminders sends none at all for this event."
+    },
+    {
+      "id": "email",
+      "section": "Email",
+      "say": "The bell reminder goes to that whole group. Email also follows each member's own Event reminders switch."
+    },
+    {
+      "id": "require",
+      "say": "To send reminder emails to everyone regardless, open Member Emails and Texts, under Forms and Comms, and require Event reminders for every member."
+    }
+  ]
+}
