@@ -13485,14 +13485,42 @@ the start date is "no earlier than". (b) A start date that does not fit the
 pattern is refused, and the form says which day would. Daily, weekly,
 every-two-weeks and same-date patterns are unaffected either way.
 
-### EV2-75 (LOW) — A training series accepts a check-in window that opens after the start
+### EV2-78 (MED) — Raising or removing an event's capacity leaves the waitlist where it was
 
-**Open: to be fixed in this pass.** `TrainingSessionCreate`
-(`schemas/training_session.py:69-70`) bounds `check_in_minutes_before` and
-`check_in_minutes_after` by the column's range, so a negative number is
-accepted. The event schemas require 0 or more. A negative "minutes before"
-makes `_get_check_in_window` open check-in after the event has started; a
-negative "minutes after" closes it before the end.
+**Open: to be fixed in this pass.** `update_event` and `update_future_events`
+(`services/event_service.py`) write a new `max_attendees` and do nothing else.
+The waitlist only moves when a going member releases a seat, an attendee is
+removed, or an organizer presses Promote once per member. Raising the cap from
+10 to 20 with eight members waiting leaves all eight waiting beside ten empty
+seats. Removing the cap is worse: `promote_from_waitlist` returns at once for
+an event with no cap, so those members stay waitlisted on an event that no
+longer has a limit, and the Promote button does nothing for them.
+
+### EV2-75 (LOW) — A training session accepted negative check-in minutes
+
+**Fixed 2026-12-15, #5271.** `TrainingSessionCreate` bounded
+`check_in_minutes_before` and `check_in_minutes_after` by the column's range.
+A negative "minutes before" opened check-in after the session had started; a
+negative "minutes after" closed it before the end. Both now require 0 or more,
+as the event schemas do.
+
+### EV2-76 (MED) — A member who had declined jumped the waitlist
+
+**Fixed 2026-12-15, #5272.** The waitlist is ordered on `responded_at`, which
+was written once, at the member's first answer of any kind. A member who
+declined on the 1st and asked for a seat on the 10th was queued as of the 1st
+and promoted ahead of a member waiting since the 5th. A response now joins the
+queue at the moment it becomes waitlisted; a member already waiting who edits
+their response keeps their place. A going member who asks for more guests than
+fit gives up their seat as before and now joins the back of the queue.
+
+### EV2-77 (MED) — A going member lost their seat by editing their response on an over-capacity event
+
+**Fixed 2026-12-15, #5272.** An event is over its cap when an organizer lowers
+`max_attendees` below the seats taken, or adds attendees by hand. Every edit
+by a going member then re-ran the capacity check as if they were new and moved
+them to the waitlist: for a note, or for bringing fewer guests. A going member
+who asks for no more seats than they hold now keeps them.
 
 ### EV2-70 (LOW/MED) — An annual by-weekday series ended at the first year without its ordinal
 

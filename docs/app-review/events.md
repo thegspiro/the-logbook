@@ -16,12 +16,14 @@ TypeError) left open.
 
 ---
 
-## Pass 10 (2026-12-15, in progress) — how events are calculated: 4 fixed, 1 flagged, 1 open so far
+## Pass 10 (2026-12-15, in progress) — how events are calculated: 7 fixed, 1 flagged, 1 open so far
 
 A line-by-line read of the whole module, backend and frontend, asked for by
 the owner with the arithmetic first. It runs over two days in several
 sittings; this entry is updated at each one. Ids run from EV2-70. Each fix is
-its own pull request with a test that was red on the unfixed code.
+its own pull request with a test that was red on the unfixed code. Each
+merges on its own once CI passes, so an entry here can land before the fix it
+names; the pull request number is the place to check.
 
 ### Scope read so far (first sitting, at `6c9b7593`)
 
@@ -36,6 +38,13 @@ its own pull request with a test that was red on the unfixed code.
 - Frontend: `components/event-form/sections/ScheduleSection.tsx` (recurrence
   controls), `CheckInSection.tsx`, and the recurrence payload in
   `useEventFormModel.ts` (700-720).
+- Second sitting (at `4edca439`): `create_or_update_rsvp` and
+  `_withdraw_excuse_requests` (3509-3951), `promote_from_waitlist`,
+  `_email_waitlist_promotion` and `rsvp_to_series` (4019-4327),
+  `update_event`, `_apply_training_details`, `_follow_event_length`, the
+  stranded check-in rule, `complete_deferred_writes`, `publish_event` and
+  `_refuse_series_room_clashes` (1321-1733), and the `EventRSVP` seat and time
+  columns.
 
 ### Fixed
 
@@ -76,6 +85,33 @@ then finalized. **Fix:** refused at or before the recorded start, or the
 scheduled one when none is recorded. **Test:**
 `test_event_end_before_start.py` (new).
 
+#### EV2-75 — LOW — A training session accepted negative check-in minutes — ✅ FIXED (#5271)
+
+**Where:** `schemas/training_session.py:69-70`, `ge=INT32_MIN` on
+`check_in_minutes_before` and `check_in_minutes_after`. `_get_check_in_window`
+subtracts the first from the start and adds the second to the end. **Fix:**
+`ge=0`, as on the event schemas. **Test:**
+`test_training_session_check_in_minutes.py` (new).
+
+#### EV2-76 — MED — A member who had declined jumped the waitlist — ✅ FIXED (#5272)
+
+**Where:** `event_service.py` `create_or_update_rsvp`. The queue is ordered on
+`EventRSVP.responded_at` (there and in `promote_from_waitlist`), a column with
+a server default that no update wrote. A row that had been declined, then
+re-answered "going" on a full event, was waitlisted with its original time.
+**Fix:** `responded_at` is set when the row's status becomes waitlisted from
+any other status. **Test:** `test_event_waitlist_rejoin_order.py` (new).
+
+#### EV2-77 — MED — A going member lost their seat by editing on an over-capacity event — ✅ FIXED (#5272)
+
+**Where:** the same function's capacity check, `occupied_seats +
+requested_seats <= max_attendees`, applied to a member already counted as
+going. Nothing stops an organizer lowering `max_attendees` below the seats
+taken, and `manager_add_attendee` does not read the cap, so the sum can
+already exceed it. **Fix:** a going member asking for no more seats than
+`previous_seats` keeps them. **Test:**
+`test_event_rsvp_keeps_seat_over_capacity.py` (new).
+
 ### Flagged — owner decision (`KNOWN_LIMITATIONS.md`)
 
 - **EV2-74 (MED) —** the first occurrence of a series is always the start
@@ -87,10 +123,10 @@ scheduled one when none is recorded. **Test:**
 
 ### Open (to be fixed in this pass)
 
-- **EV2-75 (LOW) —** `TrainingSessionCreate.check_in_minutes_before` and
-  `check_in_minutes_after` accept negative numbers
-  (`schemas/training_session.py:69-70`), which opens the window after the
-  start or closes it before the end.
+- **EV2-78 (MED) —** `update_event` and `update_future_events` write a new
+  `max_attendees` without promoting the waitlist. A raised cap leaves members
+  waiting beside empty seats; a removed cap strands them, because
+  `promote_from_waitlist` returns at once when there is no cap.
 
 ### Verified good ✅ (so far)
 
@@ -108,13 +144,24 @@ scheduled one when none is recorded. **Test:**
   Event, finalize); negative results floor at 0.
 - **Stored and incoming times compare safely:** the ORM load hook stamps
   stored times as UTC and the request schemas normalise through `as_utc`.
+- **Seats:** every count goes through `rsvp_seats` or `rsvp_seats_sql`
+  (member plus guests, a volunteer's own place excluded); `guest_count` is NOT
+  NULL with a default, so the SQL sum cannot lose a row to a NULL. Capacity
+  and the head-of-queue read are locking reads under the event row lock, and
+  the queue order is `(responded_at, id)` in both places that use it.
+- **Series RSVP:** each occurrence goes through the single-event path, so the
+  cap, guests rule, deadline and lock apply per date, and a refused date is
+  rolled back before the next.
+- **Moving an event:** refused when it would leave an existing check-in
+  outside the new check-in window; sent reminders are forgotten when the start
+  moves.
 - **Manual reminders:** current members only (`User.is_active`, which is
   `ACTIVE_ACCOUNT_STATUSES` and not deleted), minus members on leave.
 
 ### Not read yet
 
-Everything else in `event_service.py` (create, update, series edits, cancel
-and postpone, RSVP and the waitlist, attendance override, finalize beyond the
+Everything else in `event_service.py` (create, `update_future_events`, cancel
+and postpone, attendance override, finalize beyond the
 derive loop, QR and self check-in, templates, CSV import, analytics,
 notifications), `endpoints/events.py`, `event_requests.py`, petitions,
 staffing, organizers and leave, the scheduled reminder and rolling-extension
