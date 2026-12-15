@@ -17,6 +17,57 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **This pass's own PR, not yet open at the time of this edit — see below.**
+Step 0 (`gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=100`,
+run fresh, then re-run immediately before pushing) returned zero
+`claude/security-review-` heads both times. PR #5298 (Feature 25, Messaging &
+notifications, pass 19) was confirmed merged via `gh api .../pulls/5298` →
+`merged: true`, `merged_at` `2026-12-15T20:22:53Z`. That PR's diff is
+Messaging's own (see its superseded note below); nothing in it touches this
+feature's declared scope files.
+
+**Watchdog pickup:** the dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable (`ListAgents`, "No
+reachable agents") at this iteration's start, roughly 80 minutes after
+PR #5298's merge with no new `claude/security-review-*` PR opened in that
+window — this iteration (a scheduled watchdog check running every 30
+minutes) picked the rotation up from there.
+
+**Migration chain, checked fresh per standing routine:**
+`validate_migrations.py --strict` found a single head (`dc537c0b4489`, 909
+revisions) before any review work started this iteration.
+
+Row 26 (Forms) was confirmed the next `⬜` row on a freshly fetched
+`origin/main` and flipped to `🔄`, now `✅ (pending this PR's merge)`. This
+iteration worked **26 (Forms), pass 19** — 0 fixed, 0 new findings. A
+substantial, real delta since pass 18's baseline (`90946a57d`): the EV2-64
+public-submission idempotency key (owner decision, Events & requests app
+review B17 pass 9 — `docs/KNOWN_LIMITATIONS.md`'s EV2-64 entry), landed
+directly to `main` 2026-12-12→14 across several self-correcting commits, adds
+a `submission_key` column/unique-constraint pair to `form_submissions` (and,
+Feature 16's own, to `event_requests`), a claim-before-integrations lock
+pattern on the submission row, and a savepoint-guarded equipment-assignment
+integration — all read end to end against this checklist's seven dimensions,
+not cited from the commit messages. Also in scope: audit logging added to
+`publish_form`/`archive_form` (previously unaudited), and the public-submit
+honeypot path now returns the identical response shape as a real submission
+in every recruitment-pause state (closes the one remaining asymmetry a bot
+could have used to infer pause state, per this file's pass-18 note on the
+same mechanism). No new route (still 25, re-enumerated by AST), no
+permission string changed, no by-id query added without an org filter, no
+weakened check anywhere in the delta. Full write-up:
+[`FORM-26-forms.md`](./FORM-26-forms.md)'s **Pass 19** section.
+
+**Next feature:** 27 (Integrations) — ⬜, once this PR merges.
+
+**PR (this pass, pass 19):** recorded below once opened (Step 8) — this edit
+rides along on that PR's own branch, per the skill's "no PR for `PROGRESS.md`
+alone" rule.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 25, Messaging &
+notifications, pass 19, PR #5298), preserved for history</summary>
+
+**This pass's own PR, not yet open at the time of this edit — see below.**
 Step 0 (`gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
 per_page=100`, run fresh, then re-run immediately before pushing) returned
 zero `claude/security-review-` heads both times. PR #5288 (Feature 24,
@@ -3558,7 +3609,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 26, unchanged from pass 25), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | ✅ (pending this PR's merge) |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (21, up from 19 at pass 19 — `POST /series` + `POST /series/{batch_id}/approve` added pass 20), `api/public/minutes.py` (2) — 102 total, re-enumerated by AST pass 20 (up from pass 19's 100); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training; absorbed this pass's waiver-series "approve all" arc)                                                                                                                                                                                                                                                                                                                                                                                                                | ✅ (pending this PR's merge) |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes, unchanged), `message_history.py` (298 L → larger, 3 routes, up from 2 — `GET /recipients` added pass 19), `notifications.py` (564 L, 20 routes, unchanged), `email_templates.py` (1,435 L → larger, 20 routes, up from 17 — `PUT /member-email-policy/kinds/{kind}`, `GET /appearance`, `PUT /appearance` added pass 19) — 56 total, re-enumerated by AST pass 19 (up from pass 18's 52); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                                                                                                                                                      | ✅ (pending this PR's merge) |
-| 26  | Forms                     | FORM   | `endpoints/forms.py` (904 L, 22 routes), `public/forms.py` (324 L, 3 routes) — 25 total, re-enumerated by AST pass 18 (unchanged from pass 17); `forms_service.py` (3,959 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                           |
+| 26  | Forms                     | FORM   | `endpoints/forms.py` (22 routes, +audit logging on publish/archive, pass 19), `public/forms.py` (3 routes, honeypot response now identical to a real submission in every pause state, pass 19) — 25 total, re-enumerated by AST pass 19 (unchanged from pass 18); `forms_service.py` (EV2-64 submission-key idempotency, claim-before-integrations locking, savepoint-guarded equipment integration, pass 19), `models/forms.py` (+`submission_key`, pass 19), `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                                                                                          | ✅ (pending this PR's merge) |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 18 (unchanged since pass 16); `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14)                                                                                                                                                                                                                                                                                                                                                                                             | ⬜                           |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 18 (unchanged from pass 17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ⬜                           |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19; `evaluations.py` (50 routes, `evaluation_service.py`/`evaluation_document_service.py`/`evaluation_template_service.py`/`evaluation_data_service.py`/`evaluation_notice_service.py`/`evaluation_grading.py`/`evaluation_starters.py`/`evaluation_data_sources.py`, `models/evaluation.py`, `schemas/evaluation.py`; frontend `modules/reports/pages/Evaluation*`, `services/evaluationsApi.ts`) formally folded in pass 20 — its frontend was already `modules/reports/*` and its route growth (34→50 since SEC-00's pass-13/14 introduction) had been flagged unabsorbed since pass 17 | ⬜                           |
@@ -3755,6 +3806,8 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-15 — Feature 25 (Messaging & notifications, pass 19) merged (PR #5298, 1 fixed, 0 new flags — see its own log entry below for detail); Feature 26 (Forms, pass 19): 0 fixed, 0 new findings; real, substantial delta since pass 18's doc-only zero (the EV2-64 public-submission idempotency key, owned by Feature 16/Events & requests per its app-review B17 pass 9 decision, landed directly to `main` across 9 commits 2026-12-12→14) — read Forms' own call sites (the new `submission_key` column/unique-constraint pair, the claim-before-integrations row-locking shape, a savepoint-guarded equipment-assignment integration, and the public-submit honeypot path now answering identically to a real submission in every recruitment-pause state) end to end against all seven checklist dimensions rather than cited from the commit messages; route count re-enumerated by AST unchanged at 25; FORM2-3/36/37/38/39 re-confirmed still open at their current line ranges (all outside this pass's diff); this iteration was a scheduled watchdog check (every 30 minutes) picking the rotation up after roughly 80 minutes with no new `claude/security-review-*` PR following #5298's merge
 
 ### 2026-12-15 — Feature 23 (Medical supplies, pass 26) merged (PR #5253, docs-only diff — `PROGRESS.md` and its own findings file — so nothing beyond clearing the row was recorded from it); Feature 24 (Meetings & minutes, pass 20): 0 fixed, 0 new findings; real delta since pass 19's zero (a 9-commit waiver-series "approve all" arc plus 3 quorum-bar-recording commits, all already internally reviewed and red-before-fix tested before this pass began) re-traced against all seven checklist dimensions rather than accepted on citation — confirmed the "approve all" `request_ids` intersection is bounded by an org-scoped query (not a second trust boundary), the HEIC-conversion-before-lock reorder closes a real lock-wait DoS surface without reopening the malware-scan-before-convert order, and the decision-page cap fields are gated on an authorization check rather than role possession; route count re-enumerated by AST at 102 (up from 100 — `meeting_waiver_requests.py`'s two new self-service routes), training/meeting mirror re-confirmed in sync; `minutes.view_executive`, MM2-3, the `reports_service.py` `open_meeting_items` gap (flagged for Feature 29), MM6-18–22, MM7-8–10 and `KNOWN_LIMITATIONS.md`'s MM-9/MM-17/MM-19/MM-20/MM5-4 entries all re-confirmed unchanged
 

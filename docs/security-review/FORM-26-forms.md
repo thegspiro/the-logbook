@@ -1,6 +1,280 @@
 # Security Review — Forms
 
-**Prefix:** `FORM` · **Iteration:** 26 · **Reviewed:** 2026-08-27 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-30 (pass 16), 2026-12-04 (pass 17), 2026-12-07 (pass 18) · **PR:** [#1908](https://github.com/thegspiro/the-logbook/pull/1908) (pass 1), [#2085](https://github.com/thegspiro/the-logbook/pull/2085) (pass 2), [#4806](https://github.com/thegspiro/the-logbook/pull/4806) (pass 16), [#4904](https://github.com/thegspiro/the-logbook/pull/4904) (pass 17)
+**Prefix:** `FORM` · **Iteration:** 26 · **Reviewed:** 2026-08-27 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-30 (pass 16), 2026-12-04 (pass 17), 2026-12-07 (pass 18), 2026-12-15 (pass 19) · **PR:** [#1908](https://github.com/thegspiro/the-logbook/pull/1908) (pass 1), [#2085](https://github.com/thegspiro/the-logbook/pull/2085) (pass 2), [#4806](https://github.com/thegspiro/the-logbook/pull/4806) (pass 16), [#4904](https://github.com/thegspiro/the-logbook/pull/4904) (pass 17)
+
+---
+
+## Pass 19 (2026-12-15) — a substantial EV2-64 idempotency delta (Events & requests app-review B17 pass 9's own decision) since pass 18, fully re-verified; 0 fixed, 0 new findings (watchdog pickup)
+
+**Watchdog pickup:** the dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable (`ListAgents`, "No
+reachable agents"). A fresh `gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=100`
+found zero `claude/security-review-` heads, roughly 80 minutes after PR
+#5298 (Feature 25, Messaging & notifications, pass 19) merged
+(`merged_at` `2026-12-15T20:22:53Z`) with no new rotation PR opened in that
+window — confirmed via `gh api repos/thegspiro/the-logbook/pulls/5298`
+(`merged: true`). Row 26 (Forms) was confirmed the next pending `⬜` row in
+`PROGRESS.md`'s rotation table on a freshly fetched `origin/main`.
+
+**Scope:** loaded prior art before touching code — `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`, `docs/module-audit/forms.md` (no open
+items), `docs/app-review/forms.md`, `docs/KNOWN_LIMITATIONS.md`'s EV2-64
+entry (Events & requests app-review B17 pass 9, 2026-12-11 — the owner
+decision this pass's delta implements), and this file's passes 1-18.
+
+**Baseline:** pass 18's merge, `90946a57d` (PR #5043,
+`claude/security-review-forms-p18`, confirmed by `git log --oneline` on the
+merge-commit message, not assumed). `git merge-base --is-ancestor
+90946a57d origin/main` confirms it is an ancestor. `git diff --stat
+90946a57d..origin/main` restricted to this feature's six declared backend
+scope files (`endpoints/forms.py`, `api/public/forms.py`,
+`forms_service.py`, `models/forms.py`, `schemas/forms.py`,
+`utils/embed_origins.py`) plus the frontend forms/embed/public-form surface
+(`modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`)
+shows a real, substantial delta: `api/public/forms.py` (+13/-12),
+`endpoints/forms.py` (+24), `models/forms.py` (+9), `schemas/forms.py`
+(+5/-3), `forms_service.py` (+364/-69 net), and six frontend files
+(`FieldRenderer.tsx`, `FormBuilder.tsx`, `SubmissionViewer.tsx`,
+`PublicFormPage.tsx`, plus three new test files). `utils/embed_origins.py`
+is byte-identical to pass 18 (confirmed empty `git diff --stat`).
+
+**Source of the delta:** a single owner-decided feature, EV2-64 (public
+submission idempotency), landed directly to `main` across nine non-merge
+commits 2026-12-12 → 2026-12-14 (`36799cf58`, `fd17c9d71`, `63b2f44767`,
+`3072de5b1`, `339544740`, `60d0fa8d5`, `05923f996`, `cc7c871e1`,
+`064f7beb1`) — several of them explicit self-corrections ("EV2-64 review")
+landed the same week, read in full rather than trusted from the commit
+messages, since a change touching submission storage, locking and an
+equipment-assignment integration is exactly the shape that can narrow or
+widen a security boundary quietly. **Owned by Feature 16 (Events &
+requests)** per `docs/KNOWN_LIMITATIONS.md`'s EV2-64 write-up (the decision
+and most of the mechanism live in `event_request_service.py`/
+`models/event_request.py`, outside this feature's scope) — this pass reviews
+only Forms' own files, which are a caller of the shared mechanism, matching
+this file's pass-11/14 precedent for `follow_up_forms.py` and
+`event_request_service.py`.
+
+- **`models/forms.py` — `FormSubmission.submission_key`
+  (`models/forms.py:357-363, 392-394`):** a nullable `String(64)` holding the
+  key's SHA-256 digest, with `UniqueConstraint("form_id", "submission_key")`.
+  Confirmed never the raw key: `app/utils/submission_keys.py`'s
+  `hash_submission_key` is the only writer (grepped `submission_key=` across
+  `forms_service.py`), and its own docstring explains why an unsalted SHA-256
+  is enough here — the key is 16-64 random characters from the page, not a
+  low-entropy value worth salting against precomputation. MySQL/MariaDB allow
+  any number of NULLs in a unique index, so an authenticated in-app
+  submission (which never sends a key) does not collide with another. **No
+  finding.**
+- **`schemas/forms.py` — `PublicFormSubmissionCreate.submission_key`
+  (`schemas/forms.py:381-386`):** `Optional[str]` anchored to
+  `SUBMISSION_KEY_PATTERN` (`schemas/base.py:140`,
+  `r"^[A-Za-z0-9_-]{16,64}$"`) — no character outside a restricted,
+  injection-inert alphabet can reach the column. Confirmed the authenticated
+  submission schema (`FormSubmissionCreate`) carries no such field: the key is
+  public-path-only, matching the migration's own scope (`form_submissions`
+  and `event_requests`, both public-submission-adjacent tables).
+- **`frontend/src/utils/submissionKey.ts` (new file, read in full):**
+  `crypto.getRandomValues` over 16 bytes (32 hex chars, inside the
+  server's 16-64 bound) — not `Math.random()`, and deliberately not
+  `crypto.randomUUID()` either, per the file's own comment: the latter
+  requires a secure context, and this app can be served over plain HTTP on a
+  department's own network, where a silently-skipped key would turn the
+  protection off with no visible symptom. Sound reasoning, and the right
+  primitive for a value that only needs to be unguessable, not a UUID's
+  layout.
+- **`api/public/forms.py` — `submit_public_form` (`:218-327`):** read the
+  full function against the diff, not just the two changed hunks. Two
+  changes:
+  - **The pause-closed check's `and not submission.hp_website` exclusion is
+    removed (`:264-270`).** At pass 18 this exclusion was read as deliberate
+    (so a honeypot-tripped submission always got the generic fake-success
+    reply, never the pause-specific 409, so a bot cannot learn the
+    department's pause state from which response it got). Traced this
+    change's actual effect rather than assuming a regression from the
+    removed exclusion: the honeypot branch (`:296-305`) now also builds its
+    response from `form.name`/`success_message` instead of the hardcoded
+    `"Form"`/`"Thank you for your submission!"` it used before. Net effect:
+    a honeypot-tripped submission and a real one now receive **the
+    identical response in every pause state** — both get the 409 when
+    paused-closed, both get the same success body otherwise — closing the
+    one state (paused-closed) where the two previously diverged and a probe
+    comparing a honeypot-tripping request against a clean one could have
+    told them apart. This is a tightening of the same dimension-6 property
+    pass 18 praised, not a weakening of it. **No finding.**
+  - **`submission_key=submission.submission_key` passed through
+    (`:291`)** to `service.submit_public_form` — plumbing only, validated at
+    the schema layer above.
+- **`forms_service.py` — `submit_public_form`/`_create_public_submission`/
+  `_answer_repeat`/`_submission_by_key`/`_lock_submission`
+  (`:1851-2250` region, read in full, not sampled):** the idempotency shape
+  matches CLAUDE.md Pitfall #36 exactly — a lookup for the common case, a
+  unique constraint for two copies racing past it (caught via
+  `IntegrityError` and re-resolved to the winner's row, not raised to the
+  caller), and a **locking** re-lookup (`.with_for_update()`) before a
+  rejection (daily-cap, one-response) is returned, which is Pitfall #27's
+  rule applied to a read that must not trust a REPEATABLE-READ snapshot
+  older than a racing commit. Verified each of the three paths independently
+  rather than trusting the docstring:
+  - the honeypot trap (`honeypot_caught`) is now sprung **after** the
+    answers are validated but **before** the daily-cap reservation
+    (`:2165-2168`), matching the existing "answer a caught submission
+    exactly as a real one would be, at every prior check" invariant and
+    additionally not spending a legitimate submitter's daily allowance on
+    bot traffic;
+  - `_has_integration_to_run` (`:1955-1972`) is read as a pure predicate
+    over the form's own `integrations`/`integration_type` — no DB write, no
+    client-supplied id, so it cannot be used to probe anything;
+  - `_lock_submission` (`:2040-2051`) re-selects by `id` **and**
+    `organization_id` under `.with_for_update()` with `populate_existing`,
+    so a locked re-read cannot cross an org boundary and cannot return a
+    stale in-memory copy;
+  - `_submission_by_key` (`:2053-2075`) scopes the lookup to
+    `organization_id` **and** `form_id` **and** the caller's own
+    `submitted_by` (or `IS NULL` for anonymous) before matching the key —
+    confirmed a key minted for one organization's form cannot be replayed
+    against another organization's form of the same slug pattern, and an
+    authenticated caller's key cannot answer for a different caller's
+    submission.
+- **`forms_service.py` — equipment-assignment integration
+  (`:3587-3605`):** `assign_item_to_user(..., commit=False)` inside
+  `self.db.begin_nested()` — `commit` is a pre-existing, keyword-only
+  parameter on `InventoryService.assign_item_to_user`
+  (`inventory_service.py:4182-4193`, default `True`, unrelated to this
+  delta and unchanged by it), so every other call site
+  (`inventory_service.py:6785,12149,13174`, `endpoints/inventory.py:2411`)
+  is unaffected. The savepoint is what makes Pitfall #36 hold here: a repeat
+  under the same submission key re-runs an integration still marked
+  unprocessed, and without the savepoint a failed assignment write would
+  roll back the **whole** transaction rather than just this one integration,
+  losing the other integrations' already-recorded results. **Self-corrected
+  within the delta, not left for this pass to find:** the commit immediately
+  before this one (`cc7c871e1`) had added an "already assigned" check
+  reading any active `ItemAssignment` for the member/item pair to make a
+  repeat idempotent; `064f7beb1` removed it one commit later for two
+  findings from the delta's own review — a temporary loan satisfied a
+  permanent-assignment form, and the submit response (visible to the
+  submitting member) let a member enumerate which colleague holds which
+  item, a query otherwise gated behind `inventory.manage`. Read both commits
+  in full to confirm the removal is complete (no residual branch references
+  `ItemAssignment` in this method) and that the residual risk the removal
+  commit's own message accepts (a repeat may show a refusal for an
+  assignment the first run already made, rather than silently re-confirming
+  success) is a correctness nit, not a security gap — the inventory service
+  itself still refuses an item no longer available, so no repeat can assign
+  an item twice. **No finding** (the delta's own self-correction verified
+  sound; nothing left to flag).
+- **`endpoints/forms.py` — `publish_form`/`archive_form` now call
+  `log_audit_event` (`:413-426, 452-465`) after their respective service
+  calls succeed:** ids only (`form_id`), matching every other audit call in
+  this file (6 existing call sites, unchanged) and CLAUDE.md Pitfall #33.
+  Closes a real audit-coverage gap this file had not previously flagged:
+  publish/archive are `forms.manage`-gated state transitions with no
+  tracked history before this. **No finding** (closes a gap; not
+  itself a security boundary issue so not treated as a new numbered finding
+  — the write path's permission and org-scoping were already correct and
+  unchanged).
+- **Frontend (`FieldRenderer.tsx`, `FormBuilder.tsx`, `SubmissionViewer.tsx`,
+  `PublicFormPage.tsx`):** read every diff in full.
+  `grep`-checked for `dangerouslySetInnerHTML`/`fetch(`/`axios.`/`window.`/
+  `eval(`/`innerHTML` across all four changed files: zero matches.
+  `FieldRenderer.tsx`/`FormBuilder.tsx` are a responsive-width fix (a
+  `half`/`third` field now stacks full-width below the `sm:` breakpoint
+  instead of staying half/third-width on a phone) — purely cosmetic.
+  `SubmissionViewer.tsx` splits a delete/reprocess failure into its own
+  `actionError` state rather than overloading the list's own `error` state
+  (which previously replaced the entire submission list with the error
+  banner on a single row's failed action) — a correctness/UX fix, same
+  `formsService.deleteSubmission`/`reprocessSubmission` calls, same
+  permission gate. `PublicFormPage.tsx` mints one key per distinct set of
+  answers (`newSubmissionKey()` from the new util), reusing the key on a
+  retry of the _same_ answers and minting a fresh one when the answers
+  change after a failed attempt or on "Submit Another Response" — read the
+  comparison logic (`JSON.stringify` of the sorted visible-answer entries)
+  directly: it compares only the fields actually sent (filtered to
+  `visibleFieldIds`, matching the existing conditional-visibility logic
+  this file's pass-1/BXC-1 review already covers), so a field hidden by a
+  condition cannot silently change the key. **No finding.**
+- **New/changed test files** (`FieldRenderer.p9.test.tsx`,
+  `SubmissionViewer.delete.test.tsx`, `SubmissionViewer.p9.test.tsx`):
+  skimmed their full assertion lists — cover exactly the fixes above, not
+  weakened or special-cased.
+
+### Route inventory (re-enumerated by AST, not diffed)
+
+Wrote a fresh AST script (not reused from a prior pass) walking both
+endpoint files' `@router.get/post/put/patch/delete` decorators: **22**
+routes in `endpoints/forms.py` + **3** in `api/public/forms.py` = **25
+total**, unchanged from pass 18 (confirmed no `@router.` line added or
+removed in either file's diff). Every dependency re-checked by grep, not
+assumed: `forms.view` ×3, `forms.manage` ×17, bare `get_current_user` ×2
+(`member_lookup`, `submit_form`); the three public routes unchanged in
+dependency shape.
+
+### Re-verified this pass, directly against the current code (not by citation)
+
+- **FORM2-3 (HIGH, open, app-review-tracked)** — `_process_event_registration`
+  is outside this pass's diff range (confirmed: no hunk falls inside its line
+  range); still **OPEN**, unchanged.
+- **FORM2-37 (MED, open)** — `_sanitize_submission_data`'s
+  `validation_pattern` check is outside this pass's diff range; still
+  **OPEN**, unchanged.
+- **FORM2-36 (MED, open)** — re-checked `frontend/nginx.conf`: no new
+  CAPTCHA-provider CSP entries in this pass's commit range. Still **OPEN**.
+- **FORM2-38 / FORM2-39 (LOW, open)** — `archive_form` (now also audited,
+  above) and `PATCH /{form_id}` still do not check `follow_up_form_id`
+  against a pipeline step; `reprocess_submission_integrations`'s
+  equipment-assignment path still re-assigns a returned item. Both **OPEN**,
+  unchanged (the equipment-assignment change this pass touches is
+  `_process_equipment_assignment`'s _idempotency_, not its return-item
+  check — different code path, confirmed by line range).
+- **FORM-4** — re-grepped `dangerouslySetInnerHTML`: zero matches, unchanged.
+- **FORM-12** — closed at pass 18 (FORM2-40); not reopened by this delta.
+- BXC-1, sensitive-field sealing/row-locking, LIKE escaping
+  (`FormsService.search_members`), and the admin CSV export — none of this
+  pass's commits touch any file these findings concern; nothing regressed.
+
+No new route, no permission string changed, no by-id query added without an
+org filter, no `LIKE` call added without `escape=LIKE_ESCAPE_CHAR`. New
+migrations on this feature's adjacent scope: `5c467f71e7e0`
+(`submission_key` columns/constraints) and `af7ce2cdcae0` (one event request
+per form submission) — both read in full under `docs/rules/migrations.md`'s
+"tolerates `create_all`-only tables" and Pitfall #35's "settles existing
+rows" rules: every step is guarded by table/column/constraint existence
+(`event_requests` is `create_all`-only), every added column is nullable with
+no backfill needed (NULL does not collide in a unique index), and
+`af7ce2cdcae0`'s one-time dedup (keep the earliest `EventRequest` per
+`form_submission_id`, unlink the rest to NULL rather than deleting them) is
+read in full and correctly ordered (materializes the duplicate-id set before
+the `UPDATE ... JOIN` that uses it, avoiding MySQL error 1093). The Alembic
+head moved to `dc537c0b4489` (store-tax-rate precision, unrelated to Forms).
+
+### Update the docs
+
+No change to `docs/KNOWN_LIMITATIONS.md`'s Forms entries — nothing this pass
+found changes FORM2-3/36/37/38/39's standing disposition. The EV2-64 entry
+itself belongs to Events & requests (Feature 16) and was not edited here;
+this pass only confirms Forms' own call sites into the shared mechanism are
+sound.
+
+### Completion gate (pass 19)
+
+| Check                                                                                                                               | Result                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `flake8` on `app/ tests/ alembic/`                                                                                                  | ✅ 0 violations                                                   |
+| `black --check app/ tests/ alembic/`                                                                                                | ✅ clean, 3987 files unchanged                                    |
+| `isort --check-only app/ tests/ alembic/`                                                                                           | ✅ clean                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                                   | ✅ 909 revisions, single head `dc537c0b4489`                      |
+| `pytest tests/ -q -k "form or applicant_field or sensitive_field or embed or event_request or recruitment_pause or submission_key"` | ✅ 2194 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                                  | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint`                                                                                                       | ✅ exit 0, 0 warnings                                             |
+| `npx vitest run src/components/forms src/pages/FormsPage.*.test.tsx src/pages/PublicFormPage.*.test.tsx src/hooks/useRanks.test.ts` | ✅ 32 files, 123 tests passed                                     |
+
+No backend or frontend source file needed a fix this pass — the EV2-64 delta
+and its own self-corrections were already correct, and the new audit calls
+and response-symmetry fix are improvements this pass verified rather than
+introduced: this pass's own diff is documentation-only (this findings file,
+`PROGRESS.md`). The scoped `pytest` run and both frontend checks were still
+run in full, not skipped, because CI runs them regardless.
 
 ---
 
