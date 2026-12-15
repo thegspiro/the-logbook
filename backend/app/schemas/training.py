@@ -1458,6 +1458,8 @@ class BulkImportResponse(BaseModel):
     skipped: int
     failed: int
     errors: List[str]
+    # Rows skipped as already recorded or held for review, with the reason.
+    notices: List[str] = []
 
 
 # ============================================
@@ -1492,6 +1494,13 @@ class HistoricalImportParsedRow(BaseModel):
     passed: Optional[bool] = None
     notes: Optional[str] = None
     errors: List[str] = []
+    # Matches a record already accepted (or an earlier row of the same file)
+    # with the same hours: not imported, and this says why.
+    duplicate_reason: Optional[str] = Field(None, max_length=500)
+    # Matches one by member, course and date but with different hours: held
+    # until the officer sets import_anyway (owner decision 2026-12-15).
+    review_reason: Optional[str] = Field(None, max_length=500)
+    import_anyway: bool = False
 
 
 class UnmatchedCourse(BaseModel):
@@ -1555,6 +1564,8 @@ class HistoricalImportResult(BaseModel):
     skipped: int
     failed: int
     errors: List[str]
+    # Rows skipped as already recorded or held for review, with the reason.
+    notices: List[str] = []
 
 
 # ============================================

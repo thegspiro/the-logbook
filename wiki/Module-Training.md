@@ -144,7 +144,15 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 - **External Integrations** — Vector Solutions, Target Solutions, Lexipol,
   I Am Responding and Custom API providers with category and user mapping. See
   [External Training Integration](Module-Training-Developer#external-training-integration)
-- **Historical Import** — CSV import with preview and per-row validation
+- **Historical Import** — CSV import with preview and per-row validation.
+  A row's hours come from `start_time` and `end_time` when it has both, and
+  from its `hours` or `duration` column otherwise (`2`, `1:30`, `90 min` and
+  `2 hrs` all read; anything else is refused with the reason). A row matching
+  a record already accepted — same member, course and completion date — is
+  skipped as already recorded; one whose hours differ is held for review and
+  imported only when the officer ticks **Import anyway**. Repeats within the
+  same file are caught the same way, and the confirm step checks again, so a
+  re-uploaded file imports nothing twice.
 - **Registry Integration** — NFPA Standards, NREMT Certifications and Pro Board
   one-click import with source URL citations and last-updated timestamps
 - **National Registry Standard Linkage** — Training categories link to NREMT

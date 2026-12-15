@@ -2647,6 +2647,11 @@ export interface HistoricalImportParsedRow {
   passed?: boolean;
   notes?: string;
   errors: string[];
+  /** Matches a record already accepted (or an earlier row) with the same hours: not imported. */
+  duplicate_reason?: string | null;
+  /** Matches one by member, course and date with other hours: imported only with import_anyway. */
+  review_reason?: string | null;
+  import_anyway?: boolean;
 }
 
 export interface UnmatchedCourse {
@@ -2687,6 +2692,8 @@ export interface HistoricalImportResult {
   skipped: number;
   failed: number;
   errors: string[];
+  /** Rows skipped as already recorded or held for review, with the reason. */
+  notices?: string[];
 }
 
 // ==================== Recertification Pathway Types ====================

@@ -155,6 +155,11 @@ from app.services.training_credit_duplicates import (
     list_open_flags,
     submission_record_ids,
 )
+from app.services.training_import_rows import (
+    RepeatCheck,
+    hours_between,
+    parse_hours_text,
+)
 from app.services.training_record_notices import (
     CHANGED,
     VOIDED,
@@ -3349,6 +3354,8 @@ async def parse_historical_import(
     col_hours = find_col(
         ["hours_completed", "hours", "duration", "credit_hours", "total_hours"]
     )
+    col_start = find_col(["start_time", "time_in", "start", "started", "begin_time"])
+    col_end = find_col(["end_time", "time_out", "end", "ended", "finish_time"])
     col_credit = find_col(["credit_hours", "credits", "ceu", "ce_hours"])
     col_cert = find_col(
         ["certification_number", "cert_number", "cert_no", "certificate"]
@@ -3545,13 +3552,37 @@ async def parse_historical_import(
             return number
 
         def parse_hours(val: str | None) -> float | None:
-            hours_value = parse_float(val)
-            if hours_value is not None and hours_value < 0:
-                row_errors.append(f"Hours cannot be negative: {(val or '').strip()}")
+            if not val or not val.strip():
+                return None
+            try:
+                hours_value = parse_hours_text(val)
+            except ValueError as unreadable:
+                row_errors.append(str(unreadable))
+                return None
+            if hours_value < 0:
+                row_errors.append(f"Hours cannot be negative: {val.strip()}")
                 return None
             return hours_value
 
-        hours = parse_hours(raw_row.get(col_hours) if col_hours else None)
+        # Start and end times, when a row has both, are the hours; the hours
+        # or duration column is read only without them (owner decision
+        # 2026-12-15).
+        start_val = (raw_row.get(col_start) or "").strip() if col_start else ""
+        end_val = (raw_row.get(col_end) or "").strip() if col_end else ""
+        if start_val and end_val:
+            try:
+                hours: float | None = hours_between(start_val, end_val)
+            except ValueError as bad_times:
+                row_errors.append(str(bad_times))
+                hours = None
+        elif start_val:
+            row_errors.append("A start time needs an end time")
+            hours = None
+        elif end_val:
+            row_errors.append("An end time needs a start time")
+            hours = None
+        else:
+            hours = parse_hours(raw_row.get(col_hours) if col_hours else None)
         credit = parse_hours(raw_row.get(col_credit) if col_credit else None)
         score = parse_float(raw_row.get(col_score) if col_score else None)
 
@@ -3611,6 +3642,30 @@ async def parse_historical_import(
             for e in row_errors:
                 parse_errors.append(f"Row {row_num}: {e}")
 
+    # Repeats of records already accepted, and of earlier rows in this file.
+    # Only a row that would otherwise import is checked: one with errors or
+    # no member says so already.
+    repeat_check = await RepeatCheck.load(
+        db,
+        str(current_user.organization_id),
+        (
+            (r.user_id, r.completion_date)
+            for r in rows
+            if r.user_id and r.completion_date and not r.errors
+        ),
+    )
+    for r in rows:
+        if not r.user_id or r.completion_date is None or r.errors:
+            continue
+        r.duplicate_reason, r.review_reason = repeat_check.check(
+            r.row_number,
+            r.user_id,
+            r.completion_date,
+            r.matched_course_id,
+            r.course_name,
+            r.hours_completed or 0,
+        )
+
     from app.schemas.training import HistoricalImportParseResponse, UnmatchedCourse
 
     unmatched_courses = [
@@ -3624,7 +3679,14 @@ async def parse_historical_import(
 
     return HistoricalImportParseResponse(
         total_rows=row_num,
-        valid_rows=sum(1 for r in rows if not r.errors and r.member_matched),
+        valid_rows=sum(
+            1
+            for r in rows
+            if not r.errors
+            and r.member_matched
+            and r.duplicate_reason is None
+            and r.review_reason is None
+        ),
         members_matched=len(members_matched_set),
         members_unmatched=len(members_unmatched_set),
         courses_matched=sum(1 for r in rows if r.course_matched),
@@ -3682,6 +3744,7 @@ async def confirm_historical_import(
     skipped = 0
     failed = 0
     errors = []
+    notices: list[str] = []
     imported_records: list[TrainingRecord] = []
 
     # Validate every targeted user is a member of this org — the client-supplied
@@ -3717,6 +3780,22 @@ async def confirm_historical_import(
             .where(TrainingCourse.organization_id == str(current_user.organization_id))
         )
         valid_course_ids = {str(cid) for (cid,) in course_result.all()}
+
+    # The preview's repeat check is asked again here, against the records as
+    # they are now: the rows come back from the client, and a second confirm
+    # of the same preview (a double click, a re-upload) must not import
+    # anything twice (pitfall #36).
+    repeat_check = await RepeatCheck.load(
+        db,
+        str(current_user.organization_id),
+        (
+            (str(r.user_id), r.completion_date)
+            for r in request.rows
+            if r.user_id
+            and str(r.user_id) in valid_member_ids
+            and r.completion_date is not None
+        ),
+    )
 
     for row in request.rows:
         # Skip rows without matched member
@@ -3799,6 +3878,26 @@ async def confirm_historical_import(
             else request.default_training_type
         )
 
+        if row.completion_date is not None:
+            duplicate_reason, review_reason = repeat_check.check(
+                row.row_number,
+                str(row.user_id),
+                row.completion_date,
+                str(course_id) if course_id else None,
+                course_name,
+                row.hours_completed or 0,
+            )
+            if duplicate_reason is not None:
+                skipped += 1
+                notices.append(f"Row {row.row_number} skipped: {duplicate_reason}")
+                continue
+            if review_reason is not None and not row.import_anyway:
+                skipped += 1
+                notices.append(
+                    f"Row {row.row_number} skipped: needs review. {review_reason}"
+                )
+                continue
+
         try:
             async with db.begin_nested():
                 if new_course_name is not None:
@@ -3877,6 +3976,7 @@ async def confirm_historical_import(
         skipped=skipped,
         failed=failed,
         errors=errors[:20],
+        notices=notices[:50],
     )
 
 

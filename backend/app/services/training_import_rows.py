@@ -1,0 +1,240 @@
+"""Reading hours and finding earlier records for the historical CSV import.
+
+The owner's rules (2026-12-15):
+
+- A row's hours come from its start and end times when it has both, and from
+  its hours or duration column otherwise.
+- A duration may be written ``1:30``, ``90 min`` or ``2 hrs`` as well as a
+  plain number of hours. Anything else is refused with the reason, never read
+  as zero.
+- A row is a repeat of a record the department already accepted when the
+  member, the course and the completion date all match. A repeat with the
+  same hours is skipped as already recorded; one whose hours differ is held
+  for the officer to review, because either figure could be the right one.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from typing import Iterable, Optional
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.training import TrainingRecord, TrainingStatus
+
+_HOUR_UNITS = r"(?:h|hr|hrs|hour|hours)"
+_MINUTE_UNITS = r"(?:m|min|mins|minute|minutes)"
+_NUMBER = r"(\d+(?:\.\d+)?)"
+
+_CLOCK = re.compile(r"^(\d+):([0-5]\d)$")
+_HOURS_ONLY = re.compile(rf"^{_NUMBER}\s*{_HOUR_UNITS}$", re.IGNORECASE)
+_MINUTES_ONLY = re.compile(rf"^{_NUMBER}\s*{_MINUTE_UNITS}$", re.IGNORECASE)
+_HOURS_AND_MINUTES = re.compile(
+    rf"^{_NUMBER}\s*{_HOUR_UNITS}\s*{_NUMBER}\s*{_MINUTE_UNITS}$", re.IGNORECASE
+)
+
+_TIME_FORMATS = ("%H:%M", "%H:%M:%S", "%I:%M %p", "%I:%M%p", "%I %p", "%I%p")
+_DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%m-%d-%Y", "%m/%d/%y", "%Y/%m/%d")
+
+
+def parse_hours_text(text: str) -> float:
+    """Hours written as a number, ``h:mm``, or with an hours or minutes unit.
+
+    Raises ``ValueError`` with the message the preview shows.
+    """
+    value = text.strip()
+    try:
+        number = float(value)
+    except ValueError:
+        number = None
+    if number is not None:
+        # float() reads "nan" and "inf", which no hours cell can hold.
+        if not math.isfinite(number):
+            raise ValueError(f"Invalid number: {value}")
+        return number
+    if match := _CLOCK.match(value):
+        return int(match.group(1)) + int(match.group(2)) / 60
+    if match := _HOURS_ONLY.match(value):
+        return float(match.group(1))
+    if match := _MINUTES_ONLY.match(value):
+        return float(match.group(1)) / 60
+    if match := _HOURS_AND_MINUTES.match(value):
+        return float(match.group(1)) + float(match.group(2)) / 60
+    raise ValueError(f"Unreadable hours: {value}")
+
+
+def _parse_moment(text: str) -> time | datetime | None:
+    value = " ".join(text.strip().split())
+    for fmt in _TIME_FORMATS:
+        try:
+            return datetime.strptime(value.upper(), fmt).time()
+        except ValueError:
+            continue
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        pass
+    for date_fmt in _DATE_FORMATS:
+        for time_fmt in _TIME_FORMATS:
+            try:
+                return datetime.strptime(value.upper(), f"{date_fmt} {time_fmt}")
+            except ValueError:
+                continue
+    return None
+
+
+def hours_between(start_text: str, end_text: str) -> float:
+    """Hours from a start time to an end time.
+
+    Both are clock times, or both carry a date. Clock times that run past
+    midnight (22:00 to 02:00) are a session that ran overnight. Raises
+    ``ValueError`` with the message the preview shows.
+    """
+    start = _parse_moment(start_text)
+    if start is None:
+        raise ValueError(f"Unreadable start time: {start_text.strip()}")
+    end = _parse_moment(end_text)
+    if end is None:
+        raise ValueError(f"Unreadable end time: {end_text.strip()}")
+    if isinstance(start, datetime) and isinstance(end, datetime):
+        if start.tzinfo is not None or end.tzinfo is not None:
+            if start.tzinfo is None or end.tzinfo is None:
+                raise ValueError(
+                    "Start and end times must both give a time zone, or neither"
+                )
+        span = end - start
+        if span <= timedelta(0):
+            raise ValueError("End time is before the start time")
+        return span.total_seconds() / 3600
+    if isinstance(start, datetime) or isinstance(end, datetime):
+        raise ValueError("Start and end times must both include a date, or neither")
+    day = date(2000, 1, 1)
+    span = datetime.combine(day, end) - datetime.combine(day, start)
+    if span <= timedelta(0):
+        span += timedelta(days=1)
+    return span.total_seconds() / 3600
+
+
+def format_hours(hours: float) -> str:
+    return f"{round(hours, 2):g}"
+
+
+def _same_hours(a: float, b: float) -> bool:
+    return round(a, 2) == round(b, 2)
+
+
+@dataclass(frozen=True)
+class _Prior:
+    course_id: Optional[str]
+    course_name: str
+    hours: float
+
+
+def _course_matches(prior: _Prior, course_id: Optional[str], course_name: str) -> bool:
+    if course_id and prior.course_id and str(prior.course_id) == str(course_id):
+        return True
+    return prior.course_name == course_name.strip().lower()
+
+
+class RepeatCheck:
+    """Earlier records for one import, and the rows already seen in its file.
+
+    Loaded with one query for every member and date in the file, then asked
+    once per row in file order.
+    """
+
+    def __init__(self, priors: dict[tuple[str, date], list[_Prior]]):
+        self._priors = priors
+        self._seen: dict[tuple[str, date], list[tuple[int, _Prior]]] = {}
+
+    @classmethod
+    async def load(
+        cls,
+        db: AsyncSession,
+        organization_id: str,
+        keys: Iterable[tuple[str, date]],
+    ) -> "RepeatCheck":
+        wanted = {(str(user_id), day) for user_id, day in keys}
+        priors: dict[tuple[str, date], list[_Prior]] = {}
+        if not wanted:
+            return cls(priors)
+        result = await db.execute(
+            select(
+                TrainingRecord.user_id,
+                TrainingRecord.completion_date,
+                TrainingRecord.course_id,
+                TrainingRecord.course_name,
+                TrainingRecord.hours_completed,
+            ).where(
+                TrainingRecord.organization_id == str(organization_id),
+                TrainingRecord.user_id.in_({user_id for user_id, _ in wanted}),
+                TrainingRecord.completion_date.in_({day for _, day in wanted}),
+                # A cancelled record was taken back; re-importing it is the
+                # way to restore it, not a repeat.
+                TrainingRecord.status != TrainingStatus.CANCELLED,
+            )
+        )
+        for user_id, day, course_id, course_name, hours in result.all():
+            key = (str(user_id), day)
+            if key not in wanted:
+                continue
+            priors.setdefault(key, []).append(
+                _Prior(
+                    str(course_id) if course_id else None,
+                    (course_name or "").strip().lower(),
+                    float(hours or 0),
+                )
+            )
+        return cls(priors)
+
+    def check(
+        self,
+        row_number: int,
+        user_id: str,
+        day: date,
+        course_id: Optional[str],
+        course_name: str,
+        hours: float,
+    ) -> tuple[Optional[str], Optional[str]]:
+        """``(duplicate_reason, review_reason)`` for one row; at most one set.
+
+        Every row asked about counts as seen, so a later row in the same file
+        is compared with it.
+        """
+        key = (str(user_id), day)
+        this = _Prior(course_id, course_name.strip().lower(), hours)
+        duplicate: Optional[str] = None
+        review: Optional[str] = None
+        for prior in self._priors.get(key, []):
+            if not _course_matches(prior, course_id, course_name):
+                continue
+            if _same_hours(prior.hours, hours):
+                duplicate = (
+                    f"Already recorded for {day.isoformat()} "
+                    f"({format_hours(prior.hours)} hours)"
+                )
+                break
+            review = review or (
+                f"Already recorded for {day.isoformat()} with "
+                f"{format_hours(prior.hours)} hours; this row has "
+                f"{format_hours(hours)}"
+            )
+        if duplicate is None and review is None:
+            for earlier_row, earlier in self._seen.get(key, []):
+                if not _course_matches(earlier, course_id, course_name):
+                    continue
+                if _same_hours(earlier.hours, hours):
+                    duplicate = f"Same as row {earlier_row} in this file"
+                else:
+                    review = (
+                        f"Row {earlier_row} in this file has the same member, "
+                        f"course and date with {format_hours(earlier.hours)} "
+                        f"hours; this row has {format_hours(hours)}"
+                    )
+                break
+        self._seen.setdefault(key, []).append((row_number, this))
+        return duplicate, review
