@@ -128,6 +128,27 @@ number of members is met at that number or more; a fractional number rounds up
 and the requirement is never below one _(2026-11-26; it rounded down)_. The roll can start from a suggestion: the linked event's
 check-ins (guests included), or the active member list with everyone absent.
 
+**Adopted minutes keep the bar they were graded against** _(2026-12-15,
+#5260)_. `meeting_minutes` gains `quorum_required` and `quorum_basis` (the
+description, such as "50.0% of 40 active members = 20 required"; migration
+`5d393e8331be`, nullable, no backfill). `QuorumService.calculate_quorum`
+writes them beside `quorum_met` / `quorum_count` on every calculation and, for
+approved minutes that have them, returns all four as stored without reading
+the roster. Before, the result was stored but the required count and its
+description were rebuilt from today's roster, so a department that had grown
+could read "quorum met, 20 present, 30 required" on a ratified record. Minutes
+approved before the bar was recorded fall back to today's figures. The two
+values are sealed into the approved-version snapshot when present, so a
+snapshot sealed before still verifies. The `/quorum` response shape is
+unchanged; the minutes page shows only Met / Not Met and the count.
+
+**"Quorum checking not enabled" is no result, not a pass.** With the rule
+off, a draft's stored `quorum_met`, `quorum_count` and `quorum_required` are
+cleared and `quorum_basis` reads "Quorum checking not enabled", so the minutes
+page, the printed minutes and the published copy state no quorum result
+instead of an earlier one. Approved minutes are never rewritten; `/quorum`
+still answers met with 0 / 0.
+
 What the minutes **print** can be narrower than what they record — all statuses,
 present and excused, or present only — set under **Minutes → Settings →
 Attendance** and overridable per set of minutes. The roll is always recorded in

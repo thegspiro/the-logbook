@@ -311,7 +311,7 @@ POST   /events/{id}/staffing                     # Open a signup sheet on an out
 GET    /events/{id}/staffing/seats               # The live sheet seat by seat: role, holder or open, is_me, essential; waitlist and waitable_roles since 2026-12-12 (events.view; 404 for a hidden draft, no live sheet, or cancelled)
 POST   /events/{id}/volunteer-call               # Email the membership for help with the event's own sheet (manage; email only)
 GET    /events/outreach-calendar?start=&end=     # Outreach events in a range (<= 93 days) with sheet and crew fill, for the Outreach Overview (manage)
-POST   /events/{id}/end-event                    # End now + bulk checkout + finalize durations (manage, or training.manage on Training)
+POST   /events/{id}/end-event                    # End now + bulk checkout + finalize durations (manage, or training.manage on Training); 400 before the event has started (2026-12-15)
 POST   /events/{id}/finalize-attendance          # Finalize attendance (manage, or training.manage on Training)
 POST   /events/{id}/reopen-attendance            # Reopen (events.reopen_attendance, or training.manage on Training)
 ```

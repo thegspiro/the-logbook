@@ -370,7 +370,13 @@ total.
 
 **Grading date (`as_of`).** Today, or the last day of last month when the
 department (or the requirement) excludes the current month. Every window is
-measured from `as_of`, never from the viewer's clock.
+measured from `as_of`, never from the viewer's clock. A record dated after
+`as_of` is not counted, even where an annual, quarterly or biannual window
+runs past it, so the month rows add up to the total. A certificate's expiry
+is the exception: it is read against the department's real date, so a card
+that lapsed earlier this month is expired while the month is excluded (owner
+decision D2, 2026-12-14). A compliance-officer report for a period that has
+ended is graded as of its last day with that last month counted.
 
 **Freshness (`recency_days`).** Narrows the window further: a completion
 older than `as_of − recency_days` does not count. A record with no completion
@@ -378,15 +384,15 @@ date never counts when a freshness window is set.
 
 ### Whether one requirement is met
 
-| Type                                         | Met when                                                           |
-| -------------------------------------------- | ------------------------------------------------------------------ |
-| Hours                                        | raw hours in the window ≥ prorated target (`meets_required_hours`) |
-| Shifts, calls                                | count in the window ≥ prorated target (whole units, rounded down)  |
-| Courses                                      | every listed course completed in the window                        |
-| Certification                                | a current, unexpired certificate                                   |
-| Session attendance                           | sessions attended ≥ `ceil(required_pct × sessions_charged / 100)`  |
-| Evaluated shifts/calls, transports, refusals | credited units in the window ≥ prorated target                     |
-| Skills evaluation, knowledge test            | a credited result in the window                                    |
+| Type                                         | Met when                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Hours                                        | hours in the window, to the quarter hour, ≥ prorated target (`meets_required_hours`; see [Reporting hours](#reporting-hours)) |
+| Shifts, calls                                | count in the window ≥ prorated target (whole units, rounded down)                                                             |
+| Courses                                      | every listed course completed in the window                                                                                   |
+| Certification                                | a certificate not expired as of the real date (not `as_of`)                                                                   |
+| Session attendance                           | sessions attended ≥ `ceil(required_pct × sessions_charged / 100)`                                                             |
+| Evaluated shifts/calls, transports, refusals | credited units in the window ≥ prorated target                                                                                |
+| Skills evaluation, knowledge test            | a credited result in the window                                                                                               |
 
 **Exceptions.**
 
@@ -454,6 +460,11 @@ needed  = base target / months in the window     (72 hours over 12 months = 6)
 The needed pace uses the unprorated target: leave lowers what a member owes,
 not the pace the department set.
 
+**Year-crossing window.** For an annual window such as November to January,
+"months in the window" is the configured cycle (three), not the window kept
+open afterwards for late completions (`proration_window`). A month row after
+the cycle adds its hours to the average but not a month.
+
 ---
 
 ## Leave and waiver proration
@@ -490,6 +501,10 @@ adjusted target = base target × active months / total months
   has already met.
 - Course-count targets are not prorated: two of four required courses is 50%
   however much of the period was excused.
+- **Year-crossing window.** The window prorated over is the configured cycle
+  (`proration_window` in `training_compliance.py`), not the window stretched
+  to keep late completions counting: 12 hours over November to January with
+  December on leave owes 8 on 1 February as on 31 January.
 
 ---
 
@@ -528,8 +543,15 @@ by `frontend/src/utils/hoursFormatting.ts`.
   98.5%. The target is compared as entered, since a
   prorated target is not on the quarter, and a total that meets it as
   recorded meets it too: rounding only ever helps (1.83 recorded against a
-  1.83 target is met although it shows as 1.75). A member graded as meeting
+  1.83 target is met although it rounds to 1.75). A member graded as meeting
   it reads 100% on the shift compliance report in that case too.
+- **Screens print the graded figure.** My Training's card, monthly panel and
+  upcoming list, the Compliance Matrix, the profile's admin hours and the
+  department overview print the quarter-hour total, except that a total
+  rounding would drop below an off-quarter target it meets is printed as
+  recorded (`formatHoursTowardTarget`), so the printed figure reaches the
+  target exactly when the requirement is met. A met matrix cell draws a full
+  bar.
 - **Programs are the exception.** A training program's hours requirement is
   complete only once the recorded total reaches the target
   (`compliance_projection`, `meets_recorded_hours`), because completing a

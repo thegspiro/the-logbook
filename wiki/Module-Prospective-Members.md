@@ -195,6 +195,18 @@ it with its documents, interviews and form answers
 `pending_file_deletions`). An event guest check-in that created the prospect
 (`event_external_attendees.prospect_id`) is kept, as it is on Purge.
 
+**Removing one applicant document** _(2026-12-15, #5243)_.
+`MembershipPipelineService.delete_prospect_document` used to unlink the file
+before the row's delete committed, so a failed commit left the document listed
+and no longer downloadable. It now queues the confined path
+(`StorageArea.APPLICANTS`, reason `PROSPECT_DOCUMENT_DELETED`) on
+`pending_file_deletions`, logs the activity, deletes the row and commits, then
+removes the file. A removal that fails after the commit no longer raises
+"Could not delete the document file; please try again": the delete succeeds
+and the hourly `PendingFileDeletionSweep` finishes it. A file another row
+still names is kept, which the old direct unlink did not check. No migration:
+`reason` is a `String(40)`, not a database enum.
+
 ### Status page and conversion settings
 
 - **Public Application Status Page** — "Let applicants check their

@@ -460,6 +460,13 @@ requirement and a compliance profile that lists an optional requirement. Any
 earlier take showing "1/1" or "0/1" on a certification card, or an hours card
 headed only by its total, is dated.]**
 
+**[PRODUCTION NOTE — 2026-12-15. Footage check, no narration change required.
+Since #5241 and #5268 the card's total, the **Show monthly hours** summary and
+the upcoming list all print hours at the quarter hour the requirement is
+graded on: "62.75/72 hrs total", not "62.8". A take with an off-quarter total
+to one decimal, or a monthly panel whose total differs from the card's, is
+dated. The "69/72" figure in the cue above is whole, so it still holds.]**
+
 **[B-ROLL: A brand-new member's My Training — "Nothing is on your training
 record yet", with the three ways training reaches the page and the "Submit
 External Training" button. Added 2026-10-04; about 10 seconds, re-time

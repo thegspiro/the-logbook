@@ -2403,6 +2403,12 @@ not head counts of members.
 - a percentage; and
 - whether the member is compliant.
 
+_(2026-12-15)_ On an **hours** row the percentage is of the completed figure
+shown, which is rounded to the quarter hour, and a compliant member always
+reads **100%**. Before, it was worked out from the exact minutes, so a member
+with 53 minutes against a one-hour target read 1.0 hours and compliant
+beside **88.3%**.
+
 A requirement no member is held to reads **Not applicable**. Members a
 requirement exempts, because they joined before it, are left out. See
 [Training](./02-training.md).
@@ -4214,13 +4220,18 @@ themselves. It is off unless you turn it on. **Weeks ahead** sets how far
 
 **When automatic generation leaves a seat empty** _(2026-10-31)_, everyone who
 can manage schedules gets a bell notification, _"Automatic shift generation
-left N seats unfilled"_. It names each pattern, date and member, with the
-reason. Those who keep **Scheduling officer duties** email also get the list by
-email. A seat is left empty for the same reasons a manual **Generate** reports
-one: the member's rank, qualifications or open positions don't fit the seat,
-the seat is full, the member is on leave or already working, or the driver
-seat needs an EVOC level the member does not hold. The seats stay open on the
-schedule for you to fill.
+left N seats unfilled"_. That includes _(2026-12-15)_ members who can manage
+schedules only through their rank, such as a captain or lieutenant with no
+position that grants it; before, they were left out. It names each pattern,
+date and member, with the reason. Those who keep **Scheduling officer duties**
+email also get the list by email. A seat is left empty for the same reasons a
+manual **Generate** reports one: the member's rank, qualifications or open
+positions don't fit the seat, the seat is full, the member is on leave or
+already working, the driver seat needs an EVOC level the member does not
+hold, or _(2026-12-14)_ the seat
+[needs medical clearance](#seats-that-need-medical-clearance-2026-12-14) the
+member does not have under **Block**. The seats stay open on the schedule for
+you to fill.
 
 #### Pausing a pattern and reactivating a template _(2026-10-25)_
 
@@ -4417,6 +4428,7 @@ settings** to go ahead, or **Keep settings**. Before, one tap reset them.
 | **Community outreach hours**                              | _(2026-11-24)_ A one-off catch-up that credits time worked on outreach signup sheets before outreach hours were credited through their events. See [Crediting past outreach sheets](#crediting-past-outreach-sheets) |
 | **Position Names**                                        | Add your own seats under **Add Custom Position**, and tick the **Certifications that qualify** for each _(2026-11-05)_. See [Your department's own seats](#your-departments-own-seats). The on/off ticks for built-in seats are saved but marked **Not in effect yet**: templates and shifts still offer the full built-in list                                                                  |
 | **Seat trainers** | _(2026-12-11)_ The qualification that makes a member a seat's trainer, per seat. Defaults to **Driver Trainer** and **Officer Trainer** on those two seats. See [Trainers for other seats](#trainers-for-other-seats-2026-12-11) |
+| **Medical clearance** | _(2026-12-14)_ The seats a member must be medically cleared for duty to take, and whether that is **Off** (the default), **Warn** or **Block**. See [Seats that need medical clearance](#seats-that-need-medical-clearance-2026-12-14) |
 
 **The typed numbers are checked** _(2026-11-20)_. **Hours limit** (0 to 336),
 **Window (days)** (1 to 31) and **Weeks ahead** (1 to 52) must be whole
@@ -4979,6 +4991,104 @@ shift and assign them again from **Assign someone** instead.
 To stop needing the override, grant the seat: a rank, a certification under
 **Position Names**, or **Open Positions**.
 
+### Seats that need medical clearance _(2026-12-14)_
+
+**Who can do this:** officers who can manage schedules.
+
+Your department can require a member to be **medically cleared for duty**
+before they take certain seats, such as the interior firefighter seats. A
+member is cleared when they meet every medical screening requirement marked
+**Required for duty** that applies to them, grace periods included. Those
+requirements are set up in Medical Screening; see
+[13 — Medical Screening](./13-medical-screening.md#required-for-duty-2026-12-14).
+
+**To set it up:**
+
+1. Open **Scheduling Settings → General** and find the **Medical clearance**
+   card, below **Seat trainers**.
+2. Under **Enforcement**, choose:
+   - **Off**: nobody is checked. The default.
+   - **Warn**: anyone can take the seats. People who can view medical
+     screening see who is not cleared.
+   - **Block**: a member who is not cleared cannot take the seats. A
+     scheduling manager can seat them anyway with a reason, which is
+     recorded in the audit log.
+3. Under **Seats that need clearance**, tick each seat. Every seat your
+   department uses is listed, your own seats included; training seats are
+   not. With **Warn** or **Block** chosen and no seat ticked, the card says
+   "No seat is marked, so nobody is checked yet."
+4. Save with the **Save Settings** bar at the foot of General.
+
+**How a member is graded.** Clearance is checked for the **date of the
+shift**, not today, so a member whose physical lapses next week can be
+refused a shift next month. A member who has no **Required for duty**
+requirement that applies to them has nothing to meet and can take the seat.
+
+**Under Block, what each person sees:**
+
+- **A member signing up** is refused with _"You do not currently meet a
+  requirement the department set for the … seat, so you cannot take it. An
+  officer can tell you what is needed."_ The seat still shows as open in the
+  sign-up picker, on the calendar and on **Open Shifts**: they learn only when
+  they select it.
+- **A scheduling manager assigning** a member who is not cleared gets the
+  **Seat by officer override?** window, with _"This member does not currently
+  meet a requirement the department set for the … seat."_ (support code
+  **LB-SCHED-005**) and a required **Reason** (for example, "Chief approved
+  until the requirement is met"). Select **Assign anyway** to seat them, or
+  **Keep the seat open**. The reason goes **only** to the audit log, never on
+  the assignment's notes, which the whole crew can read. A member who also
+  needs the [officer override for a seat nothing grants](#seating-a-member-by-officer-override-2026-11-05)
+  is asked about each in turn, with a separate reason.
+- **Anyone else who can assign** (a delegated assigner, or the shift's
+  officer) cannot put another member in a marked seat at all, cleared or
+  not: _"Only a scheduling manager can seat another member in the … seat."_
+  This stops anyone finding out a member's clearance by trying to seat them.
+  A role that can view medical screening can seat a cleared member, but only a
+  scheduling manager can override.
+- **No message names medical screening.** Anyone who can see which seats are
+  marked can still work out what the requirement is.
+
+The same check applies however a member reaches the seat: signing up, an
+officer's assignment, changing their seat, a swap, an offer or an open-swap
+pickup. A shift generated from a pattern leaves the seat empty, as it does for
+any other refusal, and reports it. Changing a member's seat into a marked one
+is refused the same way, but the screen offers no override there: remove them
+and assign them again from **Assign someone**.
+
+**Who sees who is cleared.** Under **Warn** or **Block**, a person who can
+view medical screening sees **Medically cleared** or **Not medically
+cleared** beside each member in a marked seat, on the crew board and the crew
+list. Nobody else sees either badge, and every look at them is written to
+the audit log. If the badges cannot be loaded, the panel says "Medical
+clearance could not be loaded, so no seat shows whether its member is
+cleared." A member who needs no clearance gets no badge.
+
+| What if …                                                                   | What happens                                                                                                                                                                  |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| You name a shift officer who is not cleared for the officer seat            | Under **Block** the shift save is refused. It is refused too if the member it moves out of the officer seat is not cleared for the firefighter seat. Seat them from the crew board first, where the override is offered |
+| You move a shift to another date                                            | Under **Block**, the move is refused if a member in a marked seat is not cleared on the new date, naming them and the seat. That includes one seated by override: remove and reseat them |
+| A member marked their own physical done                                     | It does not clear them for duty until someone who can manage medical screenings saves the record                                                                              |
+| A member who is not cleared is put in the matching training seat            | Allowed: training seats are never checked, and the trainee gets no badge                                                                                                     |
+| **Warn** is chosen                                                          | Nobody is told at the moment of assignment. The badges on the shift are the only warning                                                                                     |
+
+> **Screenshot needed** (`03-636-medical-clearance-card.png`): **Scheduling
+> Settings → General**, the **Medical clearance** card below **Seat
+> trainers**, with **Block** chosen under **Enforcement** and **Firefighter**
+> and **Officer** ticked under **Seats that need clearance**.
+
+> **Screenshot needed** (`03-637-clearance-override-prompt.png`): the **Seat
+> by officer override?** window as a scheduling manager, with "This member
+> does not currently meet a requirement the department set for the
+> Firefighter seat.", a **Reason** filled in, the hint "Saved in the audit log
+> only, not on the assignment.", and **Keep the seat open** / **Assign
+> anyway**.
+
+> **Screenshot needed** (`03-638-crew-clearance-badges.png`): a shift's crew
+> board as someone who can view medical screening, with **Medically cleared**
+> under one firefighter and **Not medically cleared** under another, and no
+> badge on the driver seat, which is not marked.
+
 ### Eligibility settings
 
 **Scheduling Settings → Eligibility** is a different control from rank
@@ -4991,6 +5101,9 @@ eligibility. Don't confuse the two:
 | **Members can sign up until** | When a shift stops taking sign-ups: when it starts, or 15 minutes to 1 day before                                                    |
 
 Select **Save Eligibility Settings** to save the first two.
+
+The seats that need medical clearance are not set here but under **General**;
+see [Seats that need medical clearance](#seats-that-need-medical-clearance-2026-12-14).
 
 - **Administrative members** can take only seats marked **Administrative
   access** on the template.
@@ -5643,6 +5756,14 @@ have moved, been renamed or work differently.
   **Set All to Par** asks first when it would raise a count.
 - **The call volume report counts a call once** even when several units logged
   it. A figure quoted from an older report may count shared calls twice.
+- **Seats can require medical clearance** _(2026-12-14)_. A member refused a
+  seat they could always take, with "does not currently meet a requirement
+  the department set", is not cleared for duty in Medical Screening. It is
+  **Off** after an upgrade, so nothing changes until someone turns it on. See
+  [Seats that need medical clearance](#seats-that-need-medical-clearance-2026-12-14).
+- **A compliant member reads 100% on an hours row of the Shift Compliance
+  report** _(2026-12-15)_. A percentage quoted from an older report may be a
+  little lower for the same hours.
 
 ### Things to check if your department has used The Logbook for a while
 

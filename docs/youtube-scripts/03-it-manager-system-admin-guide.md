@@ -1017,6 +1017,14 @@ Chapter 7. Needs a demo department with some sent email in the last 30 days.
 In-app subject lines show only if the recording account also has Manage
 Notifications.]**
 
+**[PRODUCTION NOTE — 2026-12-15 (#5259). Narration unchanged. Since this date
+every email the system sends is recorded in History, so the daily low-stock
+alert, the other inventory reminders, election ballots and the finance
+approval link now appear here and on Recipients; only the medical screening
+notices are left out. A test ballot is no longer counted as a real ballot.
+Footage of the By position view recorded before this date may show lower
+counts; re-record if the Chief's row is in frame.]**
+
 ### CALENDAR SYNC (25:30 – 26:00)
 
 > "The calendar sync integration lets members export their events and shifts

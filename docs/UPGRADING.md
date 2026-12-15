@@ -148,6 +148,52 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Medical screening: duty clearance, and seats that need it (2026-12-14)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `aafef1947a51` adds three columns to
+  `screening_requirements`: `required_for_duty` (NOT NULL, server default 0,
+  so every existing requirement is unmarked), and the nullable
+  `standard_reference` and `standard_component_key`, with a unique key on
+  `(organization_id, standard_component_key)` that existing NULL rows satisfy.
+  Migration `df95a3406a8d` adds the nullable
+  `scheduling_module_configs.medical_clearance_positions` and
+  `medical_clearance_enforcement`; NULL reads as no seats, enforcement off. No
+  existing row is rewritten, and both downgrades drop what they added.
+- **Behaviour, off until a department turns it on.** Nobody is cleared or
+  refused anything until a requirement is marked **Required for duty** in
+  Medical Screening and seats are marked under **Scheduling Settings →
+  General → Medical clearance**. What members see of their own screenings
+  defaults to **Requirements and due dates**, the previous behaviour.
+- **Audit readers.** A clearance override (`shift_seat_clearance_override`)
+  is hidden from audit log readers without `medical_screening.view`; an
+  `audit.export` still carries it.
+- **Rolling back.** The previous image ignores the new columns and the
+  `medical_screening.member_view` settings key.
+
+### Meeting minutes record the quorum bar with the result (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `5d393e8331be` adds two nullable columns to
+  `meeting_minutes`: `quorum_required` and `quorum_basis` (the description,
+  such as "50.0% of 40 active members = 20 required"). Existing rows get
+  NULL, so nothing is settled first. Each step is guarded, so a re-run does
+  nothing. Its downgrade drops both columns.
+- **Behaviour.** Every quorum check writes both columns beside `quorum_met`
+  and `quorum_count`, and approved minutes report the bar as recorded instead
+  of rebuilding it from today's roster. Minutes approved before the upgrade
+  have no recorded bar and report today's, as before. With quorum checking
+  turned off, a draft's stored result is cleared at its next check, so the
+  minutes and their printed copy no longer state one.
+- **Rolling back.** The previous image ignores both columns, but minutes
+  approved on the new image sealed the two values into their approved
+  version. The previous image rebuilds that snapshot without them, so those
+  minutes read "Needs attention" in the approved-versions panel until the
+  new image is back. If minutes were approved after the upgrade, roll back
+  with the backup taken before it.
+
 ### Backups: a failed restore drill fails the run, and administrators are told (2026-12-13)
 
 Nothing blocks a restart.

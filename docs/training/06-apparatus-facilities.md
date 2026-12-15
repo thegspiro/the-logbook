@@ -369,13 +369,13 @@ permissions as for logging maintenance.
 
 If you enter gallons and price per gallon, The Logbook fills in the total cost
 for you. If you enter the mileage or engine hours, the vehicle's current
-mileage or hours update to match.
-
-> **Caution.** The reading is replaced even when it is lower. Entering last
-> month's receipt at 48,000 miles on a truck now at 52,000 sets the vehicle
-> back to 48,000. Enter late receipts without the mileage, or correct the
-> vehicle's reading on its edit page afterwards. This is an open decision for
-> the project; see [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+mileage or hours move up to match, **never down** _(2026-12-14)_. A receipt
+entered late keeps its own reading on the log but does not roll the vehicle
+back: last month's receipt at 48,000 miles on a truck now at 52,000 leaves the
+truck at 52,000. Before, it set the truck back to 48,000. To correct a reading
+that really is wrong, such as after an odometer is replaced, edit the vehicle
+and enter its **Current Mileage** or **Current Hours**; the edit page, and a
+status change that asks for a reading, set the figure as you enter it.
 
 The tab's table shows **Date**, **Fuel Type**, **Gallons**, **Price/Gal**,
 **Cost**, **Mileage** and **Full Tank**. The Logbook does not work out miles

@@ -312,6 +312,12 @@ only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
 - **Compliance tasks due** lists pending, in-progress and overdue-status tasks
   due within 30 days or already past due (first 10 by due date); tasks marked
   overdue were filtered out before.
+- **Grant report compliance summary** _(2026-12-14, #5267)_ —
+  `GET /grants/reports/grants` counts `overdue` as tasks with status
+  `overdue` plus `pending` / `in_progress` tasks whose `due_date` is before
+  the department's today; `pending` is the open tasks not yet past due. A
+  task's stored status is unchanged. Before, `overdue` counted the status
+  alone, so a late task sat under `pending`.
 - `PUT /grants/pledges/{id}` re-settles `status` through `pledge_status_after`
   when the pledged or fulfilled amount changes and no `status` is sent.
 - A budget item's `amountRemaining` is set on create and update, not only when

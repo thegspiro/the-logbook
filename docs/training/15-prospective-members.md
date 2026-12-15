@@ -772,6 +772,14 @@ Before, the tick showed green for it and **Advance** then refused with
 To remove a document, select its delete button and confirm with **Remove
 document**.
 
+_(2026-12-15)_ The document leaves the list as soon as the removal is saved.
+The stored file is removed straight after; if the file store cannot be
+reached at that moment, The Logbook tries again every hour until the file is
+gone, and the removal still succeeds. Before, a file that could not be
+removed stopped the whole removal with "Could not delete the document file;
+please try again", and a failure while saving could leave the document listed
+with its file already gone, so it no longer downloaded.
+
 ### Downloading Documents
 
 Coordinators can download any uploaded document from the **Documents**

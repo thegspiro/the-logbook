@@ -503,7 +503,22 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   an instant runoff finish level, the race is a tie: both are flagged
   `is_tied` and the tie policy decides it, as in a plurality race. The count
   used to eliminate one of them by candidate id and report a 5-5 race as
-  10-0. A ranked race with no ballots elects nobody.
+  10-0. A ranked race with no ballots elects nobody. _(2026-12-15, #5255)_
+  Any round in which every remaining candidate is level is a tie the same
+  way, however many remain. A tie for last place is broken backwards: of the
+  candidates level at the bottom, the one with fewest votes in the most
+  recent earlier round that separated them is eliminated; only a tie no
+  earlier round separates falls to the lowest candidate id, a fixed draw
+  every recount repeats. It used to go to the lowest id outright.
+- **Percentage bars on the count** _(2026-12-14, #5249)_ — `supermajority`
+  and a `threshold` given as `victory_percentage` are checked as
+  `votes × 100 ≥ bar × total_votes` (`_clears_bar`); no votes never clears a
+  bar. A candidate's `percentage` is cut, not rounded, to two decimals
+  (`share_percentage`, integer arithmetic), so 136 of 203 shows 66.99 and does
+  not clear 67. The bar used to be compared with the share rounded to two
+  decimals (67.00), which passed it. The emailed results report prints that
+  two-decimal share with trailing zeros dropped ("70%", "66.99%") instead of
+  one decimal. Turnout is still rounded (`round_percentage`).
 - **Approve/Deny items on a ranked ballot** _(2026-11-24, ELEC2-11)_ — a
   motion or membership item is never counted by instant runoff, whatever the
   election's method: it takes the plurality/threshold path with one seat and

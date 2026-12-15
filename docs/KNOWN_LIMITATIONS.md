@@ -52,14 +52,13 @@ What it leaves open:
 - **Under "Determination only" a member cannot book or mark their own
   physicals**, because they are not shown the requirements those actions
   address. The medical officer does it for them.
-- **Nothing reads the clearance outside medical screening yet.** The
-  scheduling seat check, the officer override and the leader badges follow
-  in the next change; the email to the medical officer when a scheduled
-  member's clearance lapses before their shift follows after that.
+- **The email to the medical officer when a scheduled member's clearance
+  lapses before their shift has not shipped.** The scheduling seat check, the
+  officer override and the badges shipped in #5246 (see the next entry).
 
 ## Scheduling — Seats That Need Medical Clearance (Owner Decisions, 2026-12-14)
 
-The second of the three changes. Scheduling settings → Eligibility →
+The second of the three changes. Scheduling settings → General →
 Medical clearance marks the seat types a member must be cleared for duty to
 take, and sets enforcement to off (the default), warn or block. The owner
 chose:
@@ -223,6 +222,10 @@ send records, which is the owner's to decide:
   send to record the recipient's member id beside the fingerprint — a new
   column on `message_history`, filled by every sender that knows who it is
   mailing. **Owner decision pending.**
+- ✅ **Fixed 2026-12-15 (#5259).** The two items below no longer hold: a test
+  ballot is recorded with the requesting officer as sender and left out of the
+  Recipients tab, and the finance approval request writes a history row like
+  every other send. As recorded:
 - **Election test ballots count as real sends.** A test ballot email is
   logged under the live template type with a `[TEST]` subject and no sender,
   which is also how a department announcement titled `[TEST] …` is logged.
@@ -11315,6 +11318,12 @@ Findings, code references and failure scenarios are in
 
 ### AP2-13 — The odometer and engine hours can move backwards
 
+**Partly settled 2026-12-15 (#5264).** A fuel log now only ever raises the
+vehicle's reading: a lower one is kept on the log and leaves the odometer
+alone. A status change and an apparatus edit still set the reading as
+entered, on purpose, so a replaced or mis-entered odometer can be corrected
+there. What follows is the entry as recorded.
+
 A fuel log, a status change and an apparatus edit each overwrite the vehicle's
 `current_mileage` / `current_hours` with whatever was entered, and stamp the
 `*_updated_at` time with now even when the fill was backdated. Entering last
@@ -12225,6 +12234,10 @@ accepts it.
 Details in `docs/app-review/reports-analytics.md` → Pass 6.
 
 ### RPT2-30 — The Event Attendance report and the events dashboard disagree
+
+**✅ Fixed 2026-12-15 (#5269).** The report now follows W21-6 as the dashboard
+does: checked-in ÷ Going over ended events that were not cancelled or drafts,
+with a **Going** column and `-` for an event with no rate. As recorded:
 
 The report counts cancelled, draft and future events, divides check-ins by
 every RSVP (Not going, Maybe and Waitlisted included), and averages in a 0 for
@@ -13607,7 +13620,7 @@ through `|| 15`: a stored 0 showed as 15 and a typed 0 saved as 15.
 
 ### EV2-73 (LOW) — End Event worked on an event that had not started
 
-**Fixed 2026-12-15, #5261.** `POST /events/{id}/end` did not check the start.
+**Fixed 2026-12-15, #5261.** `POST /events/{id}/end-event` did not check the start.
 Before it, the call stored an end ahead of the start, credited every early
 check-in zero minutes and locked attendance. It is refused now; the page
 already offered the button only while the event runs.
