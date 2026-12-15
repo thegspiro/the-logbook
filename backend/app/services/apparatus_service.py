@@ -1562,11 +1562,21 @@ class ApparatusService:
 
         self.db.add(fuel_log)
 
-        # Update apparatus mileage/hours if provided
-        if fuel_data.mileage_at_fill:
+        # A fill only ever advances the readings. Fills are often entered from
+        # receipts after the fact, and one logged late carries a lower reading
+        # than the apparatus already shows; taking it would roll the odometer
+        # back under every mileage-due check. A wrong reading is corrected on
+        # the apparatus itself.
+        if fuel_data.mileage_at_fill and (
+            apparatus.current_mileage is None
+            or fuel_data.mileage_at_fill > apparatus.current_mileage
+        ):
             apparatus.current_mileage = fuel_data.mileage_at_fill
             apparatus.mileage_updated_at = datetime.now(timezone.utc)
-        if fuel_data.hours_at_fill:
+        if fuel_data.hours_at_fill and (
+            apparatus.current_hours is None
+            or fuel_data.hours_at_fill > apparatus.current_hours
+        ):
             apparatus.current_hours = fuel_data.hours_at_fill
             apparatus.hours_updated_at = datetime.now(timezone.utc)
 
