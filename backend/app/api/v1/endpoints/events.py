@@ -5381,7 +5381,7 @@ async def send_event_reminders(
 
     service = EventService(db)
     try:
-        _due_ids, error = await service.send_event_reminders(
+        due_ids, error = await service.send_event_reminders(
             event_id=event_id,
             organization_id=current_user.organization_id,
             reminder_type=body.reminder_type,
@@ -5394,9 +5394,20 @@ async def send_event_reminders(
     if error:
         raise HTTPException(status_code=400, detail=error)
 
+    if not due_ids:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "There is nobody to remind: every member has already responded."
+                if body.reminder_type == "non_respondents"
+                else "There is nobody to remind."
+            ),
+        )
+
     # send_event_reminders only works out who is due one. The notice and the
-    # email go through the organizer-notification path, whose audiences are
-    # the same: "Send reminders" used to answer "sent" and send nothing.
+    # email go through the organizer-notification path, to exactly those
+    # members: its own audience "all" is every member, and would remind the
+    # members on leave this list leaves out (event_leave, 2026-12-01).
     try:
         delivered, _summary = await service.send_event_notification(
             event_id=event_id,
@@ -5405,6 +5416,7 @@ async def send_event_reminders(
             target=(
                 "not_responded" if body.reminder_type == "non_respondents" else "all"
             ),
+            recipients=due_ids,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))

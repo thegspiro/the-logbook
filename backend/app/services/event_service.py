@@ -8331,6 +8331,8 @@ class EventService:
         notification_type: str,
         target: str = "all",
         message: Optional[str] = None,
+        *,
+        recipients: Optional[Collection[str]] = None,
     ) -> Tuple[int, str]:
         """
         Build a recipient list for an event notification and log it.
@@ -8343,6 +8345,9 @@ class EventService:
             target: Target audience — all, going, not_responded,
                     checked_in, not_checked_in.
             message: Optional custom message body.
+            recipients: The members to send to, in place of ``target``, for
+                a caller that has already decided who is due the notice
+                (Send reminders). Still limited to current members.
 
         Returns:
             Tuple of (recipients_count, human-readable summary message).
@@ -8438,6 +8443,13 @@ class EventService:
                 if r.status == RSVPStatus.GOING
                 and uid not in checked_in_ids
                 and uid in all_member_ids
+            ]
+
+        if recipients is not None:
+            # The caller's list, not a second answer to "who": Send reminders
+            # leaves out members on leave, and the audience "all" does not.
+            recipient_ids = [
+                str(uid) for uid in recipients if str(uid) in all_member_ids
             ]
 
         # Two kinds say something about the member, so the audience picked
