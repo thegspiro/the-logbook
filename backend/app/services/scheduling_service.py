@@ -1670,8 +1670,14 @@ class SchedulingService:
         end_date: Optional[date] = None,
         skip: int = 0,
         limit: int = 100,
+        sees_every_signup_sheet: bool = False,
     ) -> Tuple[List[Shift], int]:
         """Filter by signup eligibility before counting and paginating.
+
+        ``sees_every_signup_sheet`` keeps each community outreach signup sheet
+        whatever the member could sign up for. It is the caller's answer to
+        whether the member holds the sheet-only assignment grant, which seats
+        volunteers on every sheet; this service knows nothing of permissions.
 
         Eligibility depends on the member's rank, held positions, training and
         qualifications, none of which the shift row carries, so it cannot be a
@@ -1717,6 +1723,9 @@ class SchedulingService:
             if eligibility.get(str(shift.id), [])
             or str(shift.id) in seated
             or str(shift.shift_officer_id or "") == str(user.id)
+            or (
+                sees_every_signup_sheet and getattr(shift, "is_outreach", False) is True
+            )
         ]
         return visible[skip : skip + limit], len(visible)
 
