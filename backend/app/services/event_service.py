@@ -3769,7 +3769,15 @@ class EventService:
             # the event at all was already refused above, before this function
             # touched the session.)
             requested_seats = member_seat + effective_guest_count
-            would_fit = occupied_seats + requested_seats <= event.max_attendees
+            # A going member who asks for no more seats than they hold keeps
+            # them. An event goes over its cap when an organizer lowers it or
+            # adds attendees by hand, and without this every edit by somebody
+            # already going (a note, or fewer guests) found no room and moved
+            # them to the waitlist.
+            would_fit = (
+                occupied_seats + requested_seats <= event.max_attendees
+                or 0 < requested_seats <= previous_seats
+            )
 
             # EV-24: a member resubmitting an RSVP that is *already* waitlisted
             # (editing notes, say) reaches this same capacity check the modal
@@ -3822,6 +3830,16 @@ class EventService:
             if (not would_fit or queue_jump) and not volunteer:
                 # Auto-waitlist instead of rejecting
                 rsvp.status = RSVPStatus.WAITLISTED
+                # The queue is ordered on responded_at, here and in
+                # promote_from_waitlist. A row that joins the queue from
+                # another status joins it now: left alone, a member who
+                # declined last week and asks for a seat today would be
+                # promoted ahead of everyone who has waited since.
+                if (
+                    existing_rsvp is not None
+                    and old_status != RSVPStatus.WAITLISTED.value
+                ):
+                    rsvp.responded_at = datetime.now(dt_timezone.utc)
 
         # Flush to ensure rsvp.id is available for history record
         await self.db.flush()
