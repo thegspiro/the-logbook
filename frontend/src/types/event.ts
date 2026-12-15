@@ -611,6 +611,12 @@ export interface RSVP {
    * roster listing only; Edit Times pre-fills it.
    */
   credited_check_out_at?: string | null | undefined;
+  /**
+   * Minutes the member has been corrected or measured to, as finalize will
+   * credit them; null while nothing is measured yet. Reported by the roster
+   * listing only.
+   */
+  credited_duration_minutes?: number | null | undefined;
   override_check_in_at?: string | undefined;
   override_check_out_at?: string | undefined;
   override_duration_minutes?: number | undefined;

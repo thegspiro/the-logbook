@@ -724,8 +724,9 @@ def _names_to_resolve(event, current_user) -> Dict[str, str]:
 def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
     """Build an RSVPResponse from an EventRSVP model and optional User.
 
-    ``credited_check_in_at`` and ``credited_check_out_at`` need the event's
-    schedule, so they are reported only when the caller passes the event.
+    ``credited_check_in_at``, ``credited_check_out_at`` and
+    ``credited_duration_minutes`` need the event's schedule, so they are
+    reported only when the caller passes the event.
     """
     status_val = rsvp.status.value if hasattr(rsvp.status, "value") else rsvp.status
     return RSVPResponse(
@@ -751,6 +752,13 @@ def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
         ),
         credited_check_out_at=(
             EventService.credited_check_out_time(event, rsvp)
+            if event is not None
+            else None
+        ),
+        credited_duration_minutes=(
+            EventService.measured_minutes(
+                event, rsvp, EventService.effective_end(event)
+            )
             if event is not None
             else None
         ),

@@ -997,6 +997,10 @@ class RSVPResponse(RSVPBase, UTCResponseBase):
     # check-out clamped back to the event's end, for the same dialog and the
     # same reason. Only the roster listing reports it; None elsewhere.
     credited_check_out_at: Optional[datetime] = None
+    # Minutes the member has been corrected or measured to, as finalize will
+    # credit them (``EventService.measured_minutes``); None while nothing is
+    # measured yet. Only the roster listing reports it; None elsewhere.
+    credited_duration_minutes: Optional[int] = None
 
     # Override fields (for manager adjustments)
     override_check_in_at: Optional[datetime] = None
