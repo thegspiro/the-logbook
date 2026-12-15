@@ -4636,7 +4636,13 @@ class EventService:
         # duration above the taps, so a correction to one time that left the
         # duration alone was saved and then ignored. Edit Times sends only the
         # time a manager changed, so one-sided corrections are the norm.
-        if corrects_times:
+        # Minutes chosen on purpose (they differ from the span of the times)
+        # still stand when one time is corrected or cleared: a training
+        # officer's approved 0 must not turn back into the tapped span.
+        # Setting both times replaces them, as it always has.
+        chosen = rsvp.override_duration_minutes is not None and not previous_was_derived
+        both_times = bool(rsvp.override_check_in_at and rsvp.override_check_out_at)
+        if corrects_times and (both_times or not chosen):
             span = self._override_span(event, rsvp)
             if span is not None:
                 rsvp.override_duration_minutes = span

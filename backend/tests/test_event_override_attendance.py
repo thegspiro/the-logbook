@@ -204,3 +204,41 @@ class TestCorrectingOneTime:
             RSVPOverride(override_check_in_at=_at(18, 15)),
         )
         assert rsvp.override_duration_minutes is None
+
+
+class TestApprovedMinutesSurviveACorrection:
+    """Minutes an officer approved (here or in a training session's review)
+    differ from the span of the times, and stand on their own. Clearing or
+    correcting one time does not replace them; setting both times still does,
+    as it always has."""
+
+    def _approved(self, minutes: int) -> SimpleNamespace:
+        return SimpleNamespace(
+            override_check_in_at=_at(18, 10),
+            override_check_out_at=_at(19, 15),
+            override_duration_minutes=minutes,
+            checked_in=True,
+            checked_in_at=_at(18),
+            checked_out_at=_at(19, 30),
+        )
+
+    async def test_clearing_one_time_keeps_an_approved_zero(self):
+        rsvp = await _override(
+            self._approved(0), RSVPOverride(override_check_in_at=None)
+        )
+        assert rsvp.override_check_in_at is None
+        assert rsvp.override_duration_minutes == 0
+
+    async def test_correcting_one_time_keeps_approved_minutes(self):
+        rsvp = await _override(
+            self._approved(30),
+            RSVPOverride(override_check_in_at=None, override_check_out_at=_at(19)),
+        )
+        assert rsvp.override_duration_minutes == 30
+
+    async def test_setting_both_times_replaces_them(self):
+        rsvp = await _override(
+            self._approved(30),
+            RSVPOverride(override_check_in_at=_at(18), override_check_out_at=_at(19)),
+        )
+        assert rsvp.override_duration_minutes == 60
