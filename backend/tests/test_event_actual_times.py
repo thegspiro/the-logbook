@@ -20,6 +20,7 @@ BASE_TIME = datetime(2026, 8, 22, 12, 0, tzinfo=timezone.utc)
 def _service(actual_start=None, actual_end=None):
     event = SimpleNamespace(
         is_cancelled=False,
+        start_datetime=BASE_TIME - timedelta(days=1),
         actual_start_time=actual_start,
         actual_end_time=actual_end,
         updated_at=None,
@@ -176,6 +177,7 @@ async def test_correcting_the_end_undoes_end_event_s_bulk_check_out():
         id="event-1",
         organization_id="org-1",
         is_cancelled=False,
+        start_datetime=BASE_TIME,
         actual_start_time=BASE_TIME,
         actual_end_time=ended_late,
         updated_at=None,

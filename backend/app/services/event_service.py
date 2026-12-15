@@ -5244,6 +5244,32 @@ class EventService:
         if attendance_is_finalized(event):
             return None, attendance_locked_error("recording actual times")
 
+        # These record what happened. An end still to come would finalize now,
+        # crediting every member to a time that has not been reached, and on a
+        # Training event it was saved while the finalize it promised refused.
+        now = datetime.now(dt_timezone.utc)
+        for sent in (actual_start_time, actual_end_time):
+            sent_at = self._as_utc(sent)
+            if sent_at is not None and sent_at > now:
+                return None, "Actual times cannot be in the future"
+
+        # With no actual start, the scheduled one is where credit runs from
+        # (_credited_check_in_time). An end at or before it finalizes everyone
+        # at zero minutes behind the lock, the pair End Event refuses too.
+        scheduled_start = self._as_utc(event.start_datetime)
+        ends_at = self._as_utc(actual_end_time)
+        if (
+            ends_at is not None
+            and actual_start_time is None
+            and event.actual_start_time is None
+            and scheduled_start is not None
+            and ends_at <= scheduled_start
+        ):
+            return None, (
+                "Actual end time must be after the event's start. If the event "
+                "began early, record its actual start time too."
+            )
+
         # Validate the resulting pair, including a previously recorded value when
         # this request updates only one side of the interval.
         effective_start = (
