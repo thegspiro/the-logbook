@@ -21,7 +21,7 @@ column so it is safe on a database ``create_all`` built and safe to run
 twice.
 
 Revision ID: d24c57dfaceb
-Revises: 28d4027b4355
+Revises: dc537c0b4489
 Create Date: 2026-12-14 19:33:00.000000
 """
 
@@ -29,7 +29,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "d24c57dfaceb"
-down_revision = "28d4027b4355"
+down_revision = "dc537c0b4489"
 branch_labels = None
 depends_on = None
 
