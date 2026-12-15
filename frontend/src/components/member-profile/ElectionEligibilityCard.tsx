@@ -125,7 +125,13 @@ const KindSection: React.FC<{ kind: MyMeetingKindEligibility }> = ({ kind }) => 
   );
 };
 
-export const ElectionEligibilityCard: React.FC = () => {
+interface ElectionEligibilityCardProps {
+  /** Change it to read the eligibility again: a secretary on their own
+   *  profile can save a waiver in the card beside this one. */
+  refreshKey?: number | undefined;
+}
+
+export const ElectionEligibilityCard: React.FC<ElectionEligibilityCardProps> = ({ refreshKey }) => {
   const [data, setData] = useState<MyElectionEligibility | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -147,7 +153,7 @@ export const ElectionEligibilityCard: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refreshKey]);
 
   if (loadError) {
     return (

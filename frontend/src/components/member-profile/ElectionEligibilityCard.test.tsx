@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { renderWithRouter } from '../../test/utils';
 import type { MyElectionEligibility, MyMeetingKindEligibility } from '../../types/election';
 import { formatCalendarDate } from '../../utils/dateFormatting';
@@ -317,6 +317,20 @@ describe('ElectionEligibilityCard', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load election eligibility');
     expect(screen.getByRole('heading', { name: 'Election eligibility' })).toBeInTheDocument();
+  });
+
+  it('reads the eligibility again when the page says it changed', async () => {
+    const { rerender } = renderWithRouter(<ElectionEligibilityCard refreshKey={0} />);
+    expect(within(await section('Annual meeting')).getByText('Not eligible')).toBeInTheDocument();
+
+    getMyEligibility.mockResolvedValue({
+      ...structuredClone(regularMember),
+      kinds: regularMember.kinds.map((k) => kind({ meeting_kind: k.meeting_kind })),
+    });
+    rerender(<ElectionEligibilityCard refreshKey={1} />);
+
+    await waitFor(() => expect(getMyEligibility).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText('Not eligible')).not.toBeInTheDocument());
   });
 
   it('asks only for the signed-in member', async () => {

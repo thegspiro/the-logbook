@@ -222,6 +222,9 @@ export const MemberProfilePage: React.FC = () => {
   const trainingEnabled = !modules.isLoading && modules.isModuleOn('training');
   const schedulingEnabled = !modules.isLoading && modules.isModuleOn('scheduling');
   const electionsEnabled = !modules.isLoading && modules.isModuleOn('elections');
+  // Bumped when the secretary's override card saves, so the member's own
+  // eligibility card beside it (their own profile) reads the result again.
+  const [eligibilityRefreshKey, setEligibilityRefreshKey] = useState(0);
 
   // Going from one member's profile to another (search, back/forward) keeps
   // this page mounted, so an answer for the member just left can land after
@@ -1601,12 +1604,16 @@ export const MemberProfilePage: React.FC = () => {
                 only: the endpoint answers for the signed-in member whoever's
                 profile is open, so anywhere else it would show the viewer's
                 standing under someone else's name. */}
-            {isSelf && electionsEnabled && <ElectionEligibilityCard />}
+            {isSelf && electionsEnabled && <ElectionEligibilityCard refreshKey={eligibilityRefreshKey} />}
 
             {/* The member's voting waiting period and the secretary's
                 override of it. elections.manage only, matching the endpoint. */}
             {userId && canManageElections && (
-              <VotingEligibilitySection userId={userId} memberName={displayNameOf(user)} />
+              <VotingEligibilitySection
+                userId={userId}
+                memberName={displayNameOf(user)}
+                onSaved={() => setEligibilityRefreshKey((key) => key + 1)}
+              />
             )}
 
             {/* Quick Stats — only when the viewer can see at least one of the
