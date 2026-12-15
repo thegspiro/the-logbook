@@ -4147,7 +4147,19 @@ class EventService:
         # waiting now is the most this can do. Bounded for the reason
         # MAX_WAITLIST_PROMOTIONS_PER_RELEASE exists, but not by that figure:
         # a removed cap can rightly admit more than fifty.
-        waiting = (
+        waiting = await self._waitlist_size(event_id, organization_id)
+        admitted = 0
+        for _ in range(waiting):
+            if not await self.promote_from_waitlist(event_id, organization_id):
+                break
+            admitted += 1
+        return admitted
+
+    async def _waitlist_size(
+        self, event_id: UUID | str, organization_id: UUID | str
+    ) -> int:
+        """How many responses are on an event's waitlist now."""
+        waiting: int = (
             await self.db.execute(
                 select(func.count())
                 .select_from(EventRSVP)
@@ -4156,12 +4168,7 @@ class EventService:
                 .where(EventRSVP.status == RSVPStatus.WAITLISTED)
             )
         ).scalar_one()
-        admitted = 0
-        for _ in range(waiting):
-            if not await self.promote_from_waitlist(event_id, organization_id):
-                break
-            admitted += 1
-        return admitted
+        return waiting
 
     async def promote_from_waitlist(
         self,
@@ -4748,7 +4755,10 @@ class EventService:
         passing_over = [
             str(rsvp.id) for rsvp in moved if rsvp.status == RSVPStatus.WAITLISTED
         ]
-        for _ in range(MAX_WAITLIST_PROMOTIONS_PER_RELEASE):
+        # Bounded by the waitlist, as admit_from_waitlist is, and not by
+        # MAX_WAITLIST_PROMOTIONS_PER_RELEASE: one request can set 200
+        # members to Not going and free more than fifty seats.
+        for _ in range(await self._waitlist_size(event_id, organization_id)):
             if not await self.promote_from_waitlist(
                 event_id, organization_id, passing_over=passing_over
             ):

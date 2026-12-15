@@ -1069,6 +1069,14 @@ class BulkAddAttendees(BaseModel):
         default="going", description="RSVP status: going, not_going, maybe"
     )
 
+    @field_validator("user_ids")
+    @classmethod
+    def _each_member_once(cls, user_ids: List[UUID]) -> List[UUID]:
+        # A member listed twice was set twice. The second pass found them no
+        # longer Going and reported no seat freed, so nothing was filled
+        # from the waitlist, and the count of members added was one too many.
+        return list(dict.fromkeys(user_ids))
+
 
 class RSVPOverride(BaseModel):
     """Schema for manager overriding attendance details"""

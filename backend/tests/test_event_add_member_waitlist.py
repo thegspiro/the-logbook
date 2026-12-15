@@ -11,11 +11,13 @@ fault EV2-76 fixed for a member's own response). DB mocked; no MySQL.
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
 
 import pytest
 from sqlalchemy.dialects import mysql
 
 from app.models.event import RSVPStatus
+from app.schemas.event import BulkAddAttendees
 from app.services.event_service import EventService
 
 pytestmark = pytest.mark.unit
@@ -66,6 +68,7 @@ def _service(event, rsvp):
     db.flush = AsyncMock()
     service = EventService(db)
     service.promote_from_waitlist = AsyncMock(side_effect=[object(), object(), None])
+    service._waitlist_size = AsyncMock(return_value=3)
     return service
 
 
@@ -181,6 +184,7 @@ async def test_a_caller_setting_many_answers_is_told_and_left_to_fill_the_seats(
 async def test_filling_seats_passes_over_only_the_rows_moved_to_the_waitlist():
     service = EventService(MagicMock())
     service.promote_from_waitlist = AsyncMock(return_value=None)
+    service._waitlist_size = AsyncMock(return_value=2)
     declined = _rsvp(RSVPStatus.NOT_GOING)
     declined.id = "rsvp-declined"
     waiting = _rsvp(RSVPStatus.WAITLISTED)
@@ -213,3 +217,25 @@ async def test_the_head_of_the_queue_is_read_without_the_rows_passed_over():
         )
     )
     assert "event_rsvps.id NOT IN ('rsvp-1')" in sql
+
+
+async def test_filling_seats_goes_on_for_as_many_members_as_are_waiting():
+    # Sixty Going members set to Not going in one request free sixty seats;
+    # a ceiling of fifty left ten of them empty with members still waiting.
+    service = EventService(MagicMock())
+    service._waitlist_size = AsyncMock(return_value=60)
+    service.promote_from_waitlist = AsyncMock(return_value=object())
+
+    await service.fill_freed_seats("event-1", "org-1")
+
+    assert service.promote_from_waitlist.await_count == 60
+
+
+def test_a_member_listed_twice_in_one_request_is_set_once():
+    # The second pass over a member found them no longer Going and reported
+    # no seat freed, so the request filled nothing from the waitlist.
+    first, second = uuid4(), uuid4()
+
+    request = BulkAddAttendees(user_ids=[first, second, first], status="not_going")
+
+    assert request.user_ids == [first, second]
