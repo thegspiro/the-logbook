@@ -59,9 +59,11 @@ weakened check anywhere in the delta. Full write-up:
 
 **Next feature:** 27 (Integrations) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19):** recorded below once opened (Step 8) — this edit
-rides along on that PR's own branch, per the skill's "no PR for `PROGRESS.md`
-alone" rule.
+**PR (this pass, pass 19):** [#5313](https://github.com/thegspiro/the-logbook/pull/5313)
+(`claude/security-review-forms-p19`). The race guard was re-run immediately
+before pushing (after fast-forwarding onto a newer `origin/main` that had
+picked up an unrelated scheduling merge, #5309) and found no other open
+`claude/security-review-*` PR.
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 25, Messaging &
