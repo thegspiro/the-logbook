@@ -24,7 +24,7 @@ import type { AttendanceWaiverStatus } from '../../constants/enums';
 import { useTimezone } from '../../hooks/useTimezone';
 import type { AttendanceWaiverReportFilters, AttendanceWaiverReportRow } from '../../types/attendanceWaiver';
 import type { PageHeaderProps } from '../../components/layout/SectionPageHeader';
-import { formatCalendarDate, formatDateTime } from '../../utils/dateFormatting';
+import { formatCalendarDate, formatDateTime, formatTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { saveBlob } from '../../utils/saveBlob';
 import { TRAINING_WAIVER_WORKFLOW, type AttendanceWaiverWorkflow } from '../../utils/attendanceWaiverWorkflows';
@@ -43,7 +43,10 @@ const ReportRow: React.FC<{ row: AttendanceWaiverReportRow; timezone: string }> 
     <div className="min-w-0 flex-1">
       <p className="text-theme-text-primary font-medium">{row.member_name ?? 'A former member'}</p>
       <p className="text-theme-text-secondary text-sm">
-        {row.event_title} · {formatCalendarDate(row.session_date, { month: 'short', day: 'numeric', year: 'numeric' })}
+        {/* The department's calendar date (what the filter matches) and the
+            start, so two same-titled sessions on one day stay apart. */}
+        {row.event_title} · {formatCalendarDate(row.session_date, { month: 'short', day: 'numeric', year: 'numeric' })}{' '}
+        at {formatTime(row.event_start, timezone)}
       </p>
       <p className="text-theme-text-muted text-xs">
         Asked {formatDateTime(row.submitted_at, timezone)}
@@ -208,7 +211,7 @@ export const AttendanceWaiverReportPage: React.FC<AttendanceWaiverReportPageProp
 
       {error ? (
         <LoadFailedNotice message={error} onRetry={() => void load()} />
-      ) : loading ? (
+      ) : loading && rows.length === 0 ? (
         <SkeletonCard />
       ) : rows.length === 0 ? (
         <EmptyState
@@ -218,10 +221,14 @@ export const AttendanceWaiverReportPage: React.FC<AttendanceWaiverReportPageProp
         />
       ) : (
         <>
+          {/* A later page keeps the list and its pagination mounted while it
+              loads, so the Next button a keyboard user pressed keeps focus. */}
           <p className="text-theme-text-muted text-sm" aria-live="polite">
-            {total === 1 ? '1 request' : `${total} requests`}. The reason and category stay on each request.
+            {loading
+              ? 'Loading…'
+              : `${total === 1 ? '1 request' : `${total} requests`}. The reason and category stay on each request.`}
           </p>
-          <ul className="card divide-theme-surface-border divide-y">
+          <ul className="card divide-theme-surface-border divide-y aria-busy:opacity-60" aria-busy={loading}>
             {rows.map((row) => (
               <ReportRow key={row.id} row={row} timezone={tz} />
             ))}

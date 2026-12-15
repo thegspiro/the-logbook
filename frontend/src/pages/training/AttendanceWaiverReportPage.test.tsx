@@ -129,6 +129,47 @@ describe('AttendanceWaiverReportPage', () => {
     expect(mockSaveBlob).toHaveBeenCalledWith(blob, 'session-waiver-requests.csv');
   });
 
+  it('tells two same-titled sessions on one day apart by their start', async () => {
+    mockTrainingReport.mockResolvedValue(
+      page([
+        row('am', { event_start: '2026-12-15T09:00:00Z', session_date: '2026-12-15' }),
+        row('pm', { event_start: '2026-12-15T18:00:00Z', session_date: '2026-12-15', status: 'denied' }),
+      ])
+    );
+    renderWithRouter(<AttendanceWaiverReportPage embedded />);
+
+    expect(await screen.findByText(/Ladder Drill · Dec 15, 2026 at 9:00\sAM/)).toBeInTheDocument();
+    expect(screen.getByText(/Ladder Drill · Dec 15, 2026 at 6:00\sPM/)).toBeInTheDocument();
+  });
+
+  it('keeps the Next button, and its focus, while the next page loads', async () => {
+    const user = userEvent.setup();
+    const first = Array.from({ length: 50 }, (_, i) => row(`r${i}`));
+    let releaseSecond: (value: unknown) => void = () => undefined;
+    mockTrainingReport.mockReset();
+    mockTrainingReport.mockResolvedValueOnce(page(first, 120));
+    mockTrainingReport.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseSecond = resolve;
+        })
+    );
+    renderWithRouter(<AttendanceWaiverReportPage embedded />);
+    await screen.findByText('Member r0');
+
+    const next = screen.getByRole('button', { name: 'Next page' });
+    next.focus();
+    await user.keyboard('{Enter}');
+
+    expect(mockTrainingReport).toHaveBeenLastCalledWith(expect.objectContaining({ skip: 50, limit: 50 }));
+    expect(screen.getByRole('button', { name: 'Next page' })).toBe(next);
+    expect(next).toHaveFocus();
+
+    releaseSecond(page([row('second-page')], 120));
+    expect(await screen.findByText('Member second-page')).toBeInTheDocument();
+    expect(next).toHaveFocus();
+  });
+
   it('serves the meeting workflow from the meeting API', async () => {
     const user = userEvent.setup();
     mockMeetingReport.mockResolvedValue(page([row('m', { event_title: 'Monthly Business Meeting' })]));
