@@ -313,6 +313,55 @@ class TestTheReport:
         (month,) = built.members
         assert _status(month, req) != "completed"
 
+    async def test_certificate_in_force_on_the_report_date_is_not_a_lapse(
+        self, db_session
+    ):
+        # The flag-off grading runs with the next day (Dec 1) so the cut-off
+        # lands on Nov 30. Expiry is read against the real day (owner decision
+        # 2026-12-14), and in a month-end report the real day is the report's
+        # own date: a card valid through Nov 30 was in force for all of
+        # November and must not read as lapsed in the November email.
+        from app.models.training import (
+            RequirementFrequency,
+            RequirementType,
+            TrainingRecord,
+            TrainingStatus,
+            TrainingType,
+        )
+
+        org, member = await _department(db_session)
+        req = await _requirement(
+            db_session,
+            org,
+            name="CPR",
+            requirement_type=RequirementType.CERTIFICATION,
+            required_hours=None,
+            training_type=TrainingType.CERTIFICATION,
+            frequency=RequirementFrequency.ONE_TIME,
+            include_current_month=False,
+        )
+        db_session.add(
+            TrainingRecord(
+                id=str(uuid.uuid4()),
+                organization_id=org.id,
+                user_id=member.id,
+                course_name="CPR",
+                training_type=TrainingType.CERTIFICATION,
+                status=TrainingStatus.COMPLETED,
+                completion_date=date(2024, 11, 30),
+                expiration_date=AS_OF,
+                hours_completed=4.0,
+            )
+        )
+        await db_session.flush()
+
+        built = await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        (month,) = built.members
+        assert _status(month, req) == "completed"
+        assert month.lapses == ()
+
     async def test_unmet_since_written_once_and_cleared_when_met(self, db_session):
         from app.models.training import DueDateType, TrainingUnmetSince
 

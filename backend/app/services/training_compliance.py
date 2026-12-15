@@ -1244,6 +1244,7 @@ def evaluate_member_requirement_detail(
     evaluation_credits: Optional[EvaluationCredits] = None,
     credited_hours: Optional[Sequence[CreditedHours]] = None,
     knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
+    expiry_as_of: Optional[date] = None,
 ) -> RequirementEvaluation:
     """Evaluate one member against one requirement, honouring a catch-up period.
 
@@ -1283,6 +1284,7 @@ def evaluate_member_requirement_detail(
         evaluation_credits=evaluation_credits,
         credited_hours=credited_hours,
         knowledge_test_attempts=knowledge_test_attempts,
+        expiry_as_of=expiry_as_of,
     )
     # Measured against the real day rather than the evaluation cut-off: the
     # deadline is a calendar promise to the member, not a period boundary.
@@ -1309,6 +1311,7 @@ def _grade_member_requirement(
     evaluation_credits: Optional[EvaluationCredits] = None,
     credited_hours: Optional[Sequence[CreditedHours]] = None,
     knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
+    expiry_as_of: Optional[date] = None,
 ) -> RequirementEvaluation:
     """
     Evaluate a single member's status for a single requirement.
@@ -1323,6 +1326,12 @@ def _grade_member_requirement(
     (falling back to ``org_include_current_month``). When a requirement opts
     to stop at the previous month, the in-progress month is excluded from the
     window, proration, and overdue checks.
+
+    ``expiry_as_of`` is the day a certificate's expiry is read against, which
+    defaults to ``today``. Only a caller that passes a shifted ``today`` to
+    move the cut-off sets it: the month-end report grades with the next day
+    so the cut-off lands on its own date, and a card valid through that date
+    was in force for the whole month it reports on.
 
     When *waivers* is provided, required hours/shifts/calls are adjusted
     for waived months so members on leave are not penalised.
@@ -1356,7 +1365,7 @@ def _grade_member_requirement(
     # Expiry is a calendar fact, read against the real day: a certificate
     # that lapsed this month is lapsed now, whatever cut-off the counts are
     # graded through (owner decision 2026-12-14).
-    real_today = today
+    real_today = expiry_as_of or today
     today = requirement_as_of(req, today, org_include_current_month)
     start_date, end_date = get_requirement_date_window(req, today)
     # What a waiver or leave prorates the target over; the window itself is
@@ -3446,6 +3455,8 @@ async def grade_org_members(
     org_id: str,
     today: date,
     config: Optional[ComplianceConfig] = None,
+    *,
+    expiry_as_of: Optional[date] = None,
 ) -> List[MemberCompliance]:
     """Grade every active, non-exempt member, keeping each requirement's detail.
 
@@ -3491,6 +3502,7 @@ async def grade_org_members(
         ComplianceGrading.from_config(config),
         waivers_by_user=await fetch_org_waivers(db, str(org_id)),
         held_sessions=await load_held_sessions(db, str(org_id), requirements),
+        expiry_as_of=expiry_as_of,
     )
 
 
@@ -3504,6 +3516,7 @@ async def grade_members(
     *,
     waivers_by_user: Mapping[str, Sequence[WaiverPeriod]],
     held_sessions: Mapping[str, Sequence[HeldSession]],
+    expiry_as_of: Optional[date] = None,
 ) -> List[MemberCompliance]:
     """Grade ``members`` against ``requirements``, in the order given.
 
@@ -3553,6 +3566,7 @@ async def grade_members(
                     held_sessions=held_sessions,
                     evaluation_credits=evaluations_by_user.get(str(member.id), {}),
                     knowledge_test_attempts=kt_attempts_by_user.get(str(member.id), {}),
+                    expiry_as_of=expiry_as_of,
                 ),
             )
             for req in member_grading.requirements
