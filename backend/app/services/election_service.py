@@ -633,6 +633,32 @@ def round_percentage(value: float) -> float:
     return round(float(value), 2)
 
 
+def share_percentage(votes: int, total: int) -> float:
+    """A candidate's share of ``total``, cut (not rounded) to two decimals.
+
+    Owner rule (2026-12-12): a pass/fail bar is judged on the figure shown.
+    A share rounded to the nearest hundredth could show a bar it falls short
+    of (136 of 203 is 66.995%, which rounds to 67.00), so the share is cut:
+    it shows 66.99, and a whole-number bar is met by the figure shown exactly
+    when it is met by the count (:func:`_clears_bar`). Integer arithmetic, so
+    float drift cannot cut an exact share (2 of 3) a hundredth low.
+    """
+    if total <= 0:
+        return 0.0
+    return (votes * 10000 // total) / 100
+
+
+def _clears_bar(result: Any, bar_pct: float, total_votes: int) -> bool:
+    """Whether ``result``'s votes reach ``bar_pct`` percent of ``total_votes``.
+
+    Compared on the counts. The share shown beside it is cut to two decimals
+    (:func:`share_percentage`), so for any whole-number bar the figure shown
+    and the count agree. Meeting quorum draws the same line by rounding its
+    head-count up (``QuorumService``).
+    """
+    return total_votes > 0 and result.vote_count * 100 >= bar_pct * total_votes
+
+
 def _member_tier(user: Any, org: Any) -> Optional[Dict[str, Any]]:
     """The rung of ``org``'s ladder ``user`` stands on, judged by their status.
 
@@ -4237,15 +4263,13 @@ class ElectionService:
         results = []
         for candidate in candidates:
             vote_count = vote_counts.get(candidate.id, 0)
-            percentage = (vote_count / total_votes * 100) if total_votes > 0 else 0
-
             results.append(
                 CandidateResult(
                     candidate_id=candidate.id,
                     candidate_name=candidate.name,
                     position=candidate.position,
                     vote_count=vote_count,
-                    percentage=round_percentage(percentage),
+                    percentage=share_percentage(vote_count, total_votes),
                     is_winner=False,
                 )
             )
@@ -4330,14 +4354,18 @@ class ElectionService:
             qualifying = [r for r in results if r.vote_count >= required]
         elif victory_condition == "supermajority":
             bar = victory_percentage or 67
-            qualifying = [r for r in results if r.percentage >= bar]
+            qualifying = [r for r in results if _clears_bar(r, bar, total_votes)]
         elif victory_condition == "threshold":
             if election.victory_threshold:
                 qualifying = [
                     r for r in results if r.vote_count >= election.victory_threshold
                 ]
             elif victory_percentage:
-                qualifying = [r for r in results if r.percentage >= victory_percentage]
+                qualifying = [
+                    r
+                    for r in results
+                    if _clears_bar(r, victory_percentage, total_votes)
+                ]
             else:
                 qualifying = []
         else:
@@ -4475,15 +4503,13 @@ class ElectionService:
         for candidate in candidates:
             cid = str(candidate.id)
             vote_count = final_counts.get(cid, 0)
-            percentage = (vote_count / total_counted * 100) if total_counted > 0 else 0
-
             results.append(
                 CandidateResult(
                     candidate_id=candidate.id,
                     candidate_name=candidate.name,
                     position=candidate.position,
                     vote_count=vote_count,
-                    percentage=round_percentage(percentage),
+                    percentage=share_percentage(vote_count, total_counted),
                     is_winner=(
                         cid == winner_id
                         or (cid in tied_ids and tie_policy == "co_winners")
@@ -10786,7 +10812,9 @@ class ElectionService:
             won = "Winner" if is_motion else "Elected"
             for candidate in pos_result.candidates:
                 name = html.escape(candidate.candidate_name)
-                pct = f"{candidate.percentage:.1f}%"
+                # The two-decimal share as the results screen prints it (70,
+                # 57.9, 66.99): one decimal rounded 66.99 back onto a 67% bar.
+                pct = f"{candidate.percentage:.2f}".rstrip("0").rstrip(".") + "%"
                 if candidate.is_winner and candidate.is_tied:
                     result_label = f"\u2705 {won} (tie \u2014 co-winner)"
                     winner_text = f" \u2014 {won.upper()} (tie \u2014 co-winner)"

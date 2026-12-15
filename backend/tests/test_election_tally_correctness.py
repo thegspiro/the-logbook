@@ -13,7 +13,7 @@ from uuid import uuid4
 import pytest
 
 from app.schemas.election import CandidateResult, ElectionResults, PositionResults
-from app.services.election_service import ElectionService
+from app.services.election_service import ElectionService, share_percentage
 
 pytestmark = pytest.mark.unit
 
@@ -299,3 +299,54 @@ class TestPackageStatusFollowsTheResult:
         package = await self._sync(approve_wins=True)
 
         assert package.status == "elected"
+
+
+class TestAPercentageBarIsComparedOnTheCount:
+    """A percentage bar was compared with the percentage rounded to two
+    decimals, so a share just under the bar rounded up onto it and won.
+    136 of 203 is 66.995%: short of a 67% bar. The share is now cut to two
+    decimals, so the figure shown (66.99) and the outcome agree, as the owner
+    rule that bars are judged on the figure shown requires."""
+
+    @staticmethod
+    def _race(yes: int, no: int):
+        a, b = _candidate("Yes"), _candidate("No")
+        yes_votes = [_vote(a, f"y{i}") for i in range(yes)]
+        no_votes = [_vote(b, f"n{i}") for i in range(no)]
+        return [a, b], yes_votes + no_votes
+
+    @pytest.mark.parametrize(
+        "condition",
+        [{"victory_condition": "supermajority"}, {"victory_condition": "threshold"}],
+    )
+    async def test_a_share_that_rounds_onto_the_bar_does_not_clear_it(self, condition):
+        candidates, votes = self._race(136, 67)
+        election = _election(victory_percentage=67, **condition)
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=203
+        )
+
+        assert next(r for r in results if r.candidate_name == "Yes").percentage == 66.99
+        assert _winners(results) == set()
+
+    @pytest.mark.parametrize(
+        "condition",
+        [{"victory_condition": "supermajority"}, {"victory_condition": "threshold"}],
+    )
+    async def test_a_share_exactly_on_the_bar_clears_it(self, condition):
+        candidates, votes = self._race(67, 33)
+        election = _election(victory_percentage=67, **condition)
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=100
+        )
+
+        assert _winners(results) == {"Yes"}
+
+    @pytest.mark.parametrize(
+        ("votes", "total", "shown"),
+        [(136, 203, 66.99), (2, 3, 66.66), (67, 100, 67.0), (1, 1, 100.0), (0, 0, 0.0)],
+    )
+    def test_the_share_shown_is_cut_not_rounded(self, votes, total, shown):
+        assert share_percentage(votes, total) == shown

@@ -189,9 +189,12 @@ method, condition and percentage; the item's rule is the one applied.
   `threshold`, two candidates clearing the bar (possible in approval voting)
   do not both win; the seat goes to the higher count, and a tie for it
   follows the tie policy.
-- **Supermajority and threshold percentages are compared after rounding to
-  two decimals.** 66.995% displays as 67.00% and passes a 67% bar, by the
-  owner's rule that bars compare the figure shown.
+- **A candidate's share is cut, not rounded, to two decimals.** 136 of 203
+  (66.995%) shows as 66.99% and fails a 67% bar; it used to show 67.00% and
+  pass. The bar is checked on the counts (`votes x 100 >= bar x total`), and
+  cutting the share keeps the figure shown in agreement with it, as the
+  owner's rule that bars compare the figure shown requires. 2 of 3 shows as
+  66.66%.
 - **`victory_percentage` is a whole number.** An exact two-thirds cannot be
   expressed: at 67, 6 of 9 (66.67%) fails; at 66, 66.0% passes. Owner
   decision pending.
