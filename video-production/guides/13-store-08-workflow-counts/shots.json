@@ -1,0 +1,34 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/13-department-store.md — AUGUST 14 RELEASE INSERTS",
+  "series": "The Department Store",
+  "chapter": "Chapter 6",
+  "title": "Counts That Open the Queue",
+  "callout": "Select a count, work that exact queue",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "overview",
+      "section": "Order workflow",
+      "say": "Start on the store's overview. Order workflow counts every order by where it stands. Six awaiting payment, and two ready for pickup."
+    },
+    {
+      "id": "open",
+      "say": "Each count opens that exact queue. Select Ready for pickup, and the Orders tab opens already filtered."
+    },
+    {
+      "id": "same",
+      "say": "The count and the list read the same orders, so the two you selected are the two you get."
+    },
+    {
+      "id": "money",
+      "section": "Two statuses",
+      "say": "Ready says where the item is, not the money. Riley's hoodie is on the shelf and still unpaid. Payment keeps its own badge."
+    }
+  ]
+}

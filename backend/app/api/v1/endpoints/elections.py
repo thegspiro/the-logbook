@@ -2906,11 +2906,11 @@ async def record_manual_ballots(
     required = await service.get_required_attestations(current_user.organization_id)
     if required > 0:
         message = (
-            f"Recorded {recorded} paper ballot(s) — awaiting {required} "
+            f"Recorded {recorded} paper vote(s) — awaiting {required} "
             f"officer attestation(s) before they count in results"
         )
     else:
-        message = f"Recorded {recorded} paper ballot(s)"
+        message = f"Recorded {recorded} paper vote(s)"
     return {
         "recorded": recorded,
         "batch_id": batch_id,
@@ -3027,7 +3027,7 @@ async def void_manual_ballots(
         raise HTTPException(status_code=status_code, detail=error)
     return {
         "voided": voided,
-        "message": f"Voided {voided} paper ballot(s) from batch",
+        "message": f"Voided {voided} paper vote(s) from batch",
     }
 
 
@@ -3647,6 +3647,11 @@ async def delete_candidate(
     candidate_name = candidate.name
     candidate_position = candidate.position
     released = await service.release_merged_write_ins(election_id, candidate.id)
+    # The candidate's test ballots were chained like real votes. Removed
+    # here rather than by the relationship's cascade, so the chain is
+    # re-sealed and the integrity check does not read their removal as
+    # tampering.
+    await service.remove_candidate_test_votes(election, candidate_id)
     await db.delete(candidate)
     await db.commit()
 
@@ -5778,23 +5783,49 @@ class VoteReceiptVerifyRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def _receipt_contest_label(
+    ballot_items: Optional[List[Any]], position: Optional[str]
+) -> Optional[str]:
+    """The contest a receipt's vote was cast in, as the ballot named it.
+
+    A vote on a question with no office of its own (an Approve/Deny item
+    without ``position``) is stored under the item's id, which means nothing
+    to the member checking their receipt; show the item's title instead.
+    """
+    for item in ballot_items or []:
+        if (
+            isinstance(item, dict)
+            and item.get("id") == position
+            and not item.get("position")
+        ):
+            return item.get("title") or position
+    return position
+
+
 async def _verify_receipt(db: AsyncSession, election_id: UUID, receipt: str) -> dict:
     # Voided rows are fetched too: a voter whose ballot an officer voided
     # was otherwise told no such vote existed, which reads as a bogus
     # receipt rather than the sanctioned action it was (W50-54).
+    # The election is reached through the matched vote, so the receipt is
+    # what gates the read of its ballot items (a public endpoint has no
+    # caller organization to scope by).
     result = await db.execute(
-        select(Vote)
+        select(Vote, Election.ballot_items)
+        .join(Election, Election.id == Vote.election_id)
         .where(Vote.election_id == str(election_id))
         .where(Vote.receipt_hash == receipt)
     )
-    vote = result.scalar_one_or_none()
+    row = result.one_or_none()
 
-    if not vote:
+    if not row:
         return {
             "verified": False,
             "counted": False,
             "message": "No matching vote found for this receipt",
         }
+
+    vote, ballot_items = row
+    contest = _receipt_contest_label(ballot_items, vote.position)
 
     if vote.deleted_at is not None:
         return {
@@ -5803,7 +5834,7 @@ async def _verify_receipt(db: AsyncSession, election_id: UUID, receipt: str) -> 
             "voided": True,
             "message": "This vote was voided by an officer",
             "voted_at": vote.voted_at.isoformat(),
-            "position": vote.position,
+            "position": contest,
         }
 
     # A test-ballot vote is stored (so its receipt verifies) but excluded
@@ -5818,7 +5849,7 @@ async def _verify_receipt(db: AsyncSession, election_id: UUID, receipt: str) -> 
                 "toward the election results."
             ),
             "voted_at": vote.voted_at.isoformat(),
-            "position": vote.position,
+            "position": contest,
         }
 
     return {
@@ -5826,7 +5857,7 @@ async def _verify_receipt(db: AsyncSession, election_id: UUID, receipt: str) -> 
         "counted": True,
         "message": "Your vote has been recorded and is counted",
         "voted_at": vote.voted_at.isoformat(),
-        "position": vote.position,
+        "position": contest,
     }
 
 

@@ -101,7 +101,7 @@ describe('RecordPaperBallotsModal ranked-choice entry', () => {
     // The form is ready for the next ballot.
     expect(screen.getByLabelText('1st choice for Chief')).toHaveValue('');
 
-    await user.click(screen.getByRole('button', { name: 'Record 3 Ballots' }));
+    await user.click(screen.getByRole('button', { name: 'Record 3 Votes' }));
     expect(onSubmit).toHaveBeenCalledWith([], [{ rankings: ['alex', 'blair'], count: 3 }], '', false, undefined);
   });
 
@@ -150,7 +150,7 @@ describe('RecordPaperBallotsModal ranked-choice entry', () => {
     await user.click(screen.getByRole('button', { name: 'Remove' }));
 
     expect(screen.queryByRole('list', { name: 'Ballots entered for Chief' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Record 0 Ballots' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Record 0 Votes' })).toBeDisabled();
   });
 });
 

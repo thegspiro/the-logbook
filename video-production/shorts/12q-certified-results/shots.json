@@ -1,0 +1,57 @@
+{
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — SHORT 12q",
+  "title": "The Certified Results Package",
+  "callout": "Tallies + attestations + integrity check + signatures = done",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Last night's officer election is closed. Nine of ten members voted. Now make it official.",
+      "caption": "The election is closed"
+    },
+    {
+      "id": "download",
+      "say": "Once an election is closed, its main button becomes Certified Results, as a PDF, for anyone who manages elections.",
+      "caption": "Certified Results (PDF)"
+    },
+    {
+      "id": "letterhead",
+      "say": "Page one carries the department's letterhead, a report number that's on every page, and when the election closed.",
+      "caption": "Letterhead and report number"
+    },
+    {
+      "id": "turnout",
+      "say": "Then turnout and quorum, measured against the voter roll that was frozen when voting opened.",
+      "caption": "Turnout and quorum"
+    },
+    {
+      "id": "results",
+      "say": "Then every office, with its tally and its winner. A tie is flagged under its office, with the tie rule that settles it.",
+      "caption": "Every office, every winner"
+    },
+    {
+      "id": "paper",
+      "say": "Page two lists every paper ballot batch, who recorded it, and the officers who attested it. A voided batch stays on the list, marked excluded.",
+      "caption": "Paper batches and attestations"
+    },
+    {
+      "id": "integrity",
+      "say": "Then the integrity check, run the moment the file was made: every vote's signature, and the chain that links them. This one passed.",
+      "caption": "Integrity check: PASS"
+    },
+    {
+      "id": "sign",
+      "say": "Last come the signature lines, for the president, the chief, the secretary, and the date. Sign it at the meeting, and file it with the minutes.",
+      "caption": "Sign it, file it"
+    },
+    {
+      "id": "close",
+      "say": "Next time someone asks, are we sure about that count, you hand them a document, not an argument.",
+      "caption": "A document, not an argument"
+    }
+  ]
+}

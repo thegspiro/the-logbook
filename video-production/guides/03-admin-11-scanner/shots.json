@@ -1,0 +1,34 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — AUGUST 14 RELEASE INSERTS",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 4",
+  "title": "Directory and Scanner Are Different Permissions",
+  "callout": "Members view opens the directory. Scanning needs more.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "directory",
+      "section": "Members view",
+      "say": "Directory access and scanning are kept apart on purpose. A position with Members view opens the member directory."
+    },
+    {
+      "id": "missing",
+      "say": "But there is no ID card scanner in this menu. Scanning a card brings up a member's profile, so it takes Users view, or Manage members."
+    },
+    {
+      "id": "added",
+      "section": "Users view",
+      "say": "Add Users view to the position, and after a refresh, Scan Member ID appears, under Administration, then Members."
+    },
+    {
+      "id": "same",
+      "say": "The menu and the page itself check the same rule, so a missing Scanner is the permission doing its job, not a broken menu. And do not hand out broad user access just to make a menu item appear."
+    }
+  ]
+}

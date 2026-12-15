@@ -110,7 +110,7 @@ const listItem = (p: (typeof PEOPLE)[number]) => {
     days_in_stage: p.days,
     days_in_pipeline: 30,
     days_since_activity: 1,
-    inactivity_alert_level: 'none',
+    inactivity_alert_level: 'normal',
     inactivity_timeout_days: null,
     target_role_name: null,
     contact_change_pending: false,
