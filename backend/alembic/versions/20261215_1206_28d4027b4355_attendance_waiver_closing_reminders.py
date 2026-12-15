@@ -7,8 +7,9 @@ Create Date: 2026-12-15 12:06:46.621895
 ``attendance_waiver_closing_reminders``: one row per pending request listed in
 a warning to its deciders that it is about to close undecided (owner decision
 2026-12-15: two days before its last open day, and on that day). Unique on
-``(request_id, stage)`` so a request is listed in each warning once, however
-many sweeps see it (CLAUDE.md pitfall #36).
+``(request_id, stage, closes_on)`` so a request is listed in each warning once
+for each day it is due to close, however many sweeps see it (CLAUDE.md
+pitfall #36); a session that moves gives its request a new closing day.
 
 A new, empty table: no existing row is touched, so nothing needs settling
 (pitfall #35). The step is guarded on the table being missing and the tables
@@ -37,7 +38,7 @@ REMINDERS = "attendance_waiver_closing_reminders"
 # at scratch copies.
 ORGANIZATIONS = "organizations"
 REQUESTS = "attendance_waiver_requests"
-UQ_REQUEST_STAGE = "uq_attendance_waiver_closing_reminders_request_stage"
+UQ_REQUEST_STAGE_DAY = "uq_attendance_waiver_closing_reminders_request_stage_day"
 IX_ORG = "ix_attendance_waiver_closing_reminders_org"
 
 
@@ -65,6 +66,7 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("stage", sa.String(16), nullable=False),
+        sa.Column("closes_on", sa.Date(), nullable=False),
         sa.Column("sent_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
             "created_at",
@@ -72,7 +74,9 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.func.now(),
         ),
-        sa.UniqueConstraint("request_id", "stage", name=UQ_REQUEST_STAGE),
+        sa.UniqueConstraint(
+            "request_id", "stage", "closes_on", name=UQ_REQUEST_STAGE_DAY
+        ),
     )
     op.create_index(IX_ORG, REMINDERS, ["organization_id"])
 

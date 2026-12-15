@@ -590,10 +590,13 @@ stage, listing every request of theirs due, linking to the queue. The hourly
 the department's clock. Left out: a request waiting on reconfirmation, and
 one submitted on or after the first day of the window it would be listed in.
 A sweep missed on the first day of the two-day window still warns on the day
-before. Once per request and stage, enforced by the unique key on
-`attendance_waiver_closing_reminders` (migration `28d4027b4355`); claimed and
-committed before sending, so a crash loses a warning rather than repeating
-one. `app/services/attendance_waiver_closing_reminders.py`.
+before. A request that closes at an hour rather than at midnight (a session
+over several days) is listed with that hour. Once per request, stage and
+closing day, enforced by the unique key on
+`attendance_waiver_closing_reminders` (migration `28d4027b4355`), so a request
+whose session moves is warned about again for its new closing day; claimed
+and committed before sending, so a crash loses a warning rather than
+repeating one. `app/services/attendance_waiver_closing_reminders.py`.
 
 **An expired request is an absence.** Nothing excuses it: the graders and the
 meeting attendance figures read only approved requests. It can no longer be

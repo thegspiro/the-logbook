@@ -8,7 +8,7 @@ session is left out, as is one made inside the window it would be listed in.
 A second run, or a later one the same day, lists nothing again (pitfall #36).
 """
 
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
@@ -17,6 +17,7 @@ from sqlalchemy import select
 
 from app.models.attendance_waiver import (
     AttendanceWaiverClosingReminder,
+    AttendanceWaiverRequest,
     AttendanceWaiverStatus,
 )
 from app.models.notification import NotificationLog
@@ -92,7 +93,9 @@ class TestTheWording:
 
     def test_one_request_closing_today(self):
         listing = _Listing(decider=SimpleNamespace())
-        listing.today.append(self._request("m1", "Company Drill", date(2026, 11, 20)))
+        listing.today[None].append(
+            self._request("m1", "Company Drill", date(2026, 11, 20))
+        )
 
         subject, sentences = closing_notice(listing, {"m1": "Sam Member"})
 
@@ -108,8 +111,10 @@ class TestTheWording:
 
     def test_several_on_different_days_and_never_the_reason(self):
         listing = _Listing(decider=SimpleNamespace())
-        listing.today.append(self._request("m1", "Company Drill", date(2026, 11, 20)))
-        listing.later[date(2026, 11, 29)].append(
+        listing.today[None].append(
+            self._request("m1", "Company Drill", date(2026, 11, 20))
+        )
+        listing.later[(date(2026, 11, 29), None)].append(
             self._request("m2", "Pump Drill", date(2026, 11, 22))
         )
 
@@ -125,6 +130,31 @@ class TestTheWording:
         text = " ".join(sentences)
         assert "Knee" not in text
         assert "Medical" not in text
+
+    def test_a_request_that_closes_before_midnight_says_when(self):
+        # A session running over several days closes seven days after it
+        # ends, at that hour, not at the end of the day: "the end of" would
+        # send a decider to it after it had closed.
+        listing = _Listing(decider=SimpleNamespace())
+        listing.today[time(17, 0)].append(
+            self._request("m1", "Company Drill", date(2026, 11, 20))
+        )
+        listing.later[(date(2026, 11, 29), time(9, 30))].append(
+            self._request("m2", "Pump Drill", date(2026, 11, 22))
+        )
+
+        _, sentences = closing_notice(
+            listing, {"m1": "Sam Member", "m2": "Alex Member"}
+        )
+
+        assert sentences[1] == (
+            'Closing at 5:00 PM today: Sam Member, "Company Drill" on '
+            "November 20, 2026."
+        )
+        assert sentences[2] == (
+            "Closing at 9:30 AM on Sunday, November 29, 2026: Alex Member, "
+            '"Pump Drill" on November 22, 2026.'
+        )
 
 
 @pytest.mark.unit
@@ -190,6 +220,7 @@ async def dept(db_session, clock):
         other=await load(db_session, other),
         officer=await load(db_session, officer),
         drill=drill,
+        requirement=requirement,
     )
 
 
@@ -358,6 +389,48 @@ class TestTheSweep:
 
         assert early["requests_listed"] == 0
         assert late["requests_listed"] == 1
+
+    async def test_a_moved_session_is_warned_about_for_its_new_closing_day(
+        self, db_session, dept, outbox
+    ):
+        request = await _submit(db_session, dept)
+        await _sweep(db_session, dept, TWO_DAYS_BEFORE)
+        # The session moved a week later and the member confirmed it: the
+        # request now closes a week later, and its deciders are owed both
+        # warnings again for that day.
+        stored = await db_session.get(AttendanceWaiverRequest, str(request.id))
+        stored.session_date = stored.session_date + timedelta(days=7)
+        await db_session.commit()
+        outbox.clear()
+
+        result = await _sweep(db_session, dept, TWO_DAYS_BEFORE + timedelta(days=7))
+
+        assert result["requests_listed"] == 1
+        (email,) = _to_officer(outbox, dept)
+        assert "Friday, December 4, 2026" in email.text_body
+
+    async def test_a_session_over_several_days_closes_at_its_hour(
+        self, db_session, dept, outbox
+    ):
+        # Ends 16:00 on the 22nd in New York; seven days later, at 16:00 on
+        # the 29th, is later than the end of the 27th, so that is when its
+        # request closes.
+        long_one = await make_session(
+            db_session, dept.org, DRILL, hours=46, link=[dept.requirement]
+        )
+        await db_session.flush()
+        await AttendanceWaiverService(db_session).submit(
+            dept.org, dept.member, long_one, None, "Knee surgery"
+        )
+        outbox.clear()
+
+        await _sweep(db_session, dept, ON_THE_DAY)
+
+        (notice,) = await _warnings(db_session, dept)
+        assert (
+            "Closing at 4:00 PM on Sunday, November 29, 2026: Sam Member"
+            in notice.message
+        )
 
     async def test_nothing_once_the_request_has_closed(self, db_session, dept, outbox):
         await _submit(db_session, dept)

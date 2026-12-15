@@ -4111,7 +4111,10 @@ your department's timezone and links to **Waiver Requests**. Left off it:
 - a request made inside those two days, whose deciders were only just sent
   it.
 
-Each request is listed at most once two days ahead and once on the day.
+Each request is listed at most once two days ahead and once on the day, or
+again for its new day if its session moves. A session that runs over several
+days can close at an hour other than midnight; the list then gives that
+time.
 
 ### Finding the requests you decide _(2026-11-14)_
 

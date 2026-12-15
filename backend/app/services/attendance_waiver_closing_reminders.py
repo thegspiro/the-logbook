@@ -25,7 +25,7 @@ arrives in the morning wherever the department is. Both workflows.
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo
 
@@ -75,16 +75,21 @@ class _Due:
     request_id: str
     stage: str
     closing_day: date
+    # None when the request closes at the end of its last day.
+    closing_time: Optional[time]
 
 
 @dataclass
 class _Listing:
-    """One decider's warning: the requests that close today, and those that
-    close on a later day, by that day."""
+    """One decider's warning: the requests that close today, by the hour
+    they close, and those that close on a later day, by day and hour. An hour
+    of None is the end of the day."""
 
     decider: User
-    today: List[AttendanceWaiverRequest] = field(default_factory=list)
-    later: Dict[date, List[AttendanceWaiverRequest]] = field(
+    today: Dict[Optional[time], List[AttendanceWaiverRequest]] = field(
+        default_factory=lambda: defaultdict(list)
+    )
+    later: Dict[Tuple[date, Optional[time]], List[AttendanceWaiverRequest]] = field(
         default_factory=lambda: defaultdict(list)
     )
 
@@ -94,6 +99,20 @@ def closing_day(expires_at: datetime, tz: ZoneInfo) -> date:
     whose end is ``expires_at`` (a local midnight, or the deadline itself
     when a later one keeps it open)."""
     return local_date(expires_at - timedelta(microseconds=1), tz)
+
+
+def closing_time(expires_at: datetime, tz: ZoneInfo) -> Optional[time]:
+    """The hour a request closes on its last day, or None for the end of it.
+
+    Usually a local midnight. A session running over several days closes
+    seven days after it ends, at that hour (``expires_at_for``), and a notice
+    saying "the end of" that day would send a decider to it after it had
+    closed.
+    """
+    local = expires_at.astimezone(tz)
+    if local.time() == time(0):
+        return None
+    return local.time().replace(second=0, microsecond=0)
 
 
 def stage_for(today: date, last_day: date, submitted_on: date) -> Optional[str]:
@@ -121,13 +140,33 @@ def _weekday(day: date) -> str:
     return f"{day.strftime('%A')}, {engine._day_label(day)}"
 
 
+def _clock(at: time) -> str:
+    return at.strftime("%I:%M %p").lstrip("0")
+
+
+def _when(day: Optional[date], at: Optional[time]) -> str:
+    """'the end of today', '5:00 PM today', 'the end of Sunday, November
+    29, 2026' or '5:00 PM on Sunday, November 29, 2026'."""
+    if day is None:
+        return "the end of today" if at is None else f"{_clock(at)} today"
+    if at is None:
+        return f"the end of {_weekday(day)}"
+    return f"{_clock(at)} on {_weekday(day)}"
+
+
+def _end_last(at: Optional[time]) -> Tuple[int, time]:
+    return (1, time(0)) if at is None else (0, at)
+
+
 def closing_notice(listing: _Listing, names: Dict[str, str]) -> Tuple[str, List[str]]:
     """The subject and sentences, shared by the email and the in-app row.
 
     Names, session titles and dates only, as the request email has: never a
     reason, a category or a note, which may be medical.
     """
-    count = len(listing.today) + sum(len(v) for v in listing.later.values())
+    count = sum(len(v) for v in listing.today.values()) + sum(
+        len(v) for v in listing.later.values()
+    )
     if listing.today and not listing.later:
         subject = (
             "A waiver request closes today"
@@ -149,16 +188,16 @@ def closing_notice(listing: _Listing, names: Dict[str, str]) -> Tuple[str, List[
         )
         + " still waiting for a decision."
     ]
-    if listing.today:
+    for at in sorted(listing.today, key=_end_last):
         sentences.append(
-            "Closing at the end of today: "
-            + "; ".join(_entry(r, names) for r in listing.today)
+            f"Closing at {_when(None, at)}: "
+            + "; ".join(_entry(r, names) for r in listing.today[at])
             + "."
         )
-    for day in sorted(listing.later):
+    for day, at in sorted(listing.later, key=lambda k: (k[0], _end_last(k[1]))):
         sentences.append(
-            f"Closing at the end of {_weekday(day)}: "
-            + "; ".join(_entry(r, names) for r in listing.later[day])
+            f"Closing at {_when(day, at)}: "
+            + "; ".join(_entry(r, names) for r in listing.later[(day, at)])
             + "."
         )
     sentences.append(
@@ -183,7 +222,7 @@ class AttendanceWaiverClosingReminders:
         ``organization_ids``, for a manual run of one).
 
         Idempotent (pitfall #36): each listed request claims its
-        ``(request, stage)`` row, committed, before anything is sent, and the
+        ``(request, stage, closing day)`` row, committed, before anything is sent, and the
         unique key refuses a second claim, so a second run, or a second
         worker, lists nothing again.
 
@@ -301,10 +340,12 @@ class AttendanceWaiverClosingReminders:
             events = {str(e.id): e for e in found.scalars().all()}
         claimed = (
             {
-                (str(c.request_id), c.stage)
+                (str(c.request_id), c.stage, c.closes_on)
                 for c in (
                     await self.db.execute(
-                        select(reminded.request_id, reminded.stage).where(
+                        select(
+                            reminded.request_id, reminded.stage, reminded.closes_on
+                        ).where(
                             reminded.organization_id == org_id,
                             reminded.request_id.in_([str(r.id) for r in rows]),
                         )
@@ -326,9 +367,9 @@ class AttendanceWaiverClosingReminders:
                 continue
             last_day = closing_day(expires, tz)
             stage = stage_for(today, last_day, local_date(row.submitted_at, tz))
-            if stage is None or (str(row.id), stage) in claimed:
+            if stage is None or (str(row.id), stage, last_day) in claimed:
                 continue
-            due.append(_Due(str(row.id), stage, last_day))
+            due.append(_Due(str(row.id), stage, last_day, closing_time(expires, tz)))
         return due
 
     async def _claim(self, org_id: str, item: _Due) -> Optional[str]:
@@ -341,6 +382,7 @@ class AttendanceWaiverClosingReminders:
                 organization_id=org_id,
                 request_id=item.request_id,
                 stage=item.stage,
+                closes_on=item.closing_day,
             )
         )
         try:
@@ -400,9 +442,9 @@ class AttendanceWaiverClosingReminders:
                     continue
                 listing = listings.setdefault(str(decider.id), _Listing(decider))
                 if item.stage == STAGE_TODAY:
-                    listing.today.append(request)
+                    listing.today[item.closing_time].append(request)
                 else:
-                    listing.later[item.closing_day].append(request)
+                    listing.later[(item.closing_day, item.closing_time)].append(request)
         names = {
             str(u.id): u.display_name
             for u in (
