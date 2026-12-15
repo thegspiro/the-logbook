@@ -25,8 +25,11 @@ from app.api.v1.endpoints.training import get_compliance_summary
 from app.api.v1.endpoints.training_module_config import get_member_requirements
 from app.models.training import TrainingRecord, TrainingStatus
 from app.models.user import User, UserStatus
+from app.services.training_service import TrainingService
 from tests.test_profile_card_standing import (
     HOURS_TYPES,
+    _cert,
+    _cert_req,
     _config,
     _hours_reqs,
     _load,
@@ -146,3 +149,45 @@ async def test_a_current_member_is_still_graded_on_both(db_session, status):
     assert view["standing"] is None
     assert view["standing_label"] is None
     assert view["requirements_summary"]["met_requirements"] == 2
+
+
+async def test_a_certificate_earned_after_leaving_does_not_count(db_session):
+    """A one-time certification has no window, so the grader takes the
+    latest matching record whenever it was completed. Graded as of the day
+    a member left, a certificate earned after it is not theirs to count --
+    on the card, the officer's view or the member's own report."""
+    org, today = await _org(db_session)
+    await _config(db_session, org)
+    req = await _cert_req(db_session, org)
+    user = await _member(db_session, org, "Former")
+    left = today - timedelta(days=1)
+    await _cert(
+        db_session,
+        org,
+        user,
+        completed=today,
+        expires=today + timedelta(days=700),
+    )
+    user.status = UserStatus.RETIRED
+    user.status_changed_at = datetime(
+        left.year, left.month, left.day, 12, tzinfo=timezone.utc
+    )
+    await db_session.flush()
+    user = await _load(db_session, user.id)
+    caller = User(id=user.id, organization_id=org.id)
+
+    card = await get_compliance_summary(
+        user_id=UUID(user.id), db=db_session, current_user=caller
+    )
+    view = await get_member_requirements(
+        user_id=user.id, db=db_session, current_user=caller
+    )
+    report = await TrainingService(db_session).generate_training_report(
+        org.id, today - timedelta(days=365), today, user_id=UUID(user.id)
+    )
+
+    assert (card.requirements_met, card.requirements_total) == (0, 1)
+    summary = view["requirements_summary"]
+    assert (summary["met_requirements"], summary["total_requirements"]) == (0, 1)
+    assert [str(r) for r in report.requirements_met] == []
+    assert [str(r) for r in report.requirements_pending] == [str(req.id)]

@@ -129,6 +129,7 @@ from app.services.training_compliance import (
     ComplianceGrading,
     OrgComplianceTally,
     _load_compliance_config,
+    credit_through,
     evaluate_member_requirement,
     get_requirement_date_window,
     grade_members,
@@ -2999,6 +3000,19 @@ async def get_compliance_summary(
             db, str(org_id), [str(user_id)], requirements
         )
     ).get(str(user_id), {})
+    if graded_as_of is not None:
+        # Nothing done after their last day counts toward it.
+        credit = credit_through(
+            graded_as_of,
+            records=member_records,
+            shift_dates=shift_dates,
+            evaluation_credits=evaluation_credits,
+            knowledge_test_attempts=knowledge_test_attempts,
+        )
+        member_records = credit.records
+        shift_dates = credit.shift_dates
+        evaluation_credits = credit.evaluation_credits
+        knowledge_test_attempts = credit.knowledge_test_attempts
 
     # Fetch waivers
     waivers = await fetch_user_waivers(db, str(org_id), str(user_id))

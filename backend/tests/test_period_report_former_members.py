@@ -14,8 +14,15 @@ from typing import Any
 
 import pytest
 
-from app.models.training import TrainingRecord, TrainingStatus
-from app.models.user import UserStatus
+from app.models.training import (
+    DueDateType,
+    RequirementFrequency,
+    RequirementType,
+    TrainingRecord,
+    TrainingRequirement,
+    TrainingStatus,
+)
+from app.models.user import MemberServicePeriod, UserStatus
 from app.services.compliance_officer_service import AnnualComplianceReportService
 from app.services.period_roster import FORMER_MEMBER_SUFFIX
 from app.services.reports_service import ReportsService
@@ -189,3 +196,84 @@ async def test_a_member_who_left_after_the_period_counts_in_its_figures(
     assert summary["total_members"] == 2
     assert summary["fully_compliant_members"] == 1
     assert summary["overall_compliance_pct"] == 50.0
+
+
+async def test_a_member_hired_after_the_period_is_not_in_it(db_session):
+    """Joined and left this year: nothing to do with last year's report."""
+    org = await _seed(db_session)
+    later = await _member(db_session, org, "Newcomer")
+    later.hire_date = date(YEAR + 1, 1, 1)
+    await _leave(db_session, later, UserStatus.DROPPED_VOLUNTARY, date(YEAR + 1, 1, 2))
+
+    report = await AnnualComplianceReportService(db_session).generate_annual_report(
+        org.id, YEAR
+    )
+
+    names = {row["name"] for row in report["member_compliance"]}
+    assert f"Newcomer Member{FORMER_MEMBER_SUFFIX}" not in names
+    assert report["executive_summary"]["total_members"] == 1
+
+
+async def test_a_member_away_at_the_period_end_is_not_counted_in_it(db_session):
+    """Served Jan-Mar, away from April, back this year and gone again: listed
+    for what they did, but not serving on December 31."""
+    org = await _seed(db_session)
+    returner = await _member(db_session, org, "Returner")
+    await _record(db_session, org, returner, HOURS_TYPES[0], date(YEAR, 2, 1))
+    for start, end in (
+        (date(YEAR - 5, 1, 1), date(YEAR, 3, 31)),
+        (date(YEAR + 1, 1, 1), date(YEAR + 1, 1, 2)),
+    ):
+        db_session.add(
+            MemberServicePeriod(
+                id=_uid(),
+                organization_id=org.id,
+                user_id=returner.id,
+                start_date=start,
+                end_date=end,
+            )
+        )
+    await _leave(db_session, returner, UserStatus.RETIRED, date(YEAR + 1, 1, 2))
+
+    report = await AnnualComplianceReportService(db_session).generate_annual_report(
+        org.id, YEAR
+    )
+
+    rows = _by_name(report["member_compliance"], "name")
+    row = rows[f"Returner Member{FORMER_MEMBER_SUFFIX}"]
+    assert row["counted"] is False
+    assert report["executive_summary"]["total_members"] == 1
+
+
+async def test_a_former_member_is_graded_on_the_window_they_left_in(db_session):
+    """A quarterly requirement met in May by a member who left June 30: the
+    year's report grades them on the second quarter, so May's training has
+    to be loaded for them, not only the fourth quarter's."""
+    org, _today = await _org(db_session)
+    await _config(db_session, org)
+    db_session.add(
+        TrainingRequirement(
+            id=_uid(),
+            organization_id=org.id,
+            name="Quarterly hours",
+            requirement_type=RequirementType.HOURS,
+            training_type=HOURS_TYPES[0],
+            required_hours=4,
+            frequency=RequirementFrequency.QUARTERLY,
+            due_date_type=DueDateType.CALENDAR_PERIOD,
+            applies_to_all=True,
+            active=True,
+        )
+    )
+    former = await _member(db_session, org, "Former")
+    await _record(db_session, org, former, HOURS_TYPES[0], date(YEAR, 5, 10))
+    await _leave(db_session, former, UserStatus.RETIRED, date(YEAR, 6, 30))
+
+    report = await AnnualComplianceReportService(db_session).generate_annual_report(
+        org.id, YEAR
+    )
+
+    row = _by_name(report["member_compliance"], "name")[
+        f"Former Member{FORMER_MEMBER_SUFFIX}"
+    ]
+    assert (row["requirements_met"], row["requirements_total"]) == (1, 1)

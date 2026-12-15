@@ -44,6 +44,7 @@ from app.services.training_compliance import (
     MemberGrading,
     _load_compliance_config,
     compute_org_compliance_pct,
+    credit_through,
     evaluate_member_requirement,
     load_credited_shift_dates,
     load_evaluation_credits,
@@ -901,11 +902,6 @@ class _CountingItsLastMonth:
         return getattr(self._requirement, name)
 
 
-def _through(records: List[Any], day: date) -> List[Any]:
-    """The records completed by ``day`` (or with no completion date)."""
-    return [r for r in records if r.completion_date is None or r.completion_date <= day]
-
-
 class AnnualComplianceReportService:
     """Generates comprehensive annual compliance reports."""
 
@@ -1002,6 +998,7 @@ class AnnualComplianceReportService:
             self.db,
             organization_id,
             start_date,
+            end_date,
             criteria=(User.compliance_exempt.is_(False),),
             options=(selectinload(User.positions),),
         )
@@ -1040,43 +1037,59 @@ class AnnualComplianceReportService:
                 )
             )
             year_records = records_result.scalars().all()
-
-            # The records the standing grades from, bounded by each
-            # requirement's window, plus every completed certificate: the
-            # active/expired certificate counts below read all of them.
-            all_records = await load_graded_records(
-                self.db,
-                organization_id,
-                member_ids,
-                requirements,
-                today,
-                org_include_current,
-                also=(
-                    and_(
-                        TrainingRecord.status == TrainingStatus.COMPLETED,
-                        TrainingRecord.certification_number.isnot(None),
-                    ),
-                ),
-            )
         else:
             year_records = []
-            all_records = []
-        shifts_by_user = await load_credited_shift_dates(
-            self.db,
-            organization_id,
-            member_ids,
-            requirements,
-            today,
-            org_include_current,
-        )
-        evaluations_by_user = await load_evaluation_credits(
-            self.db,
-            organization_id,
-            member_ids,
-            requirements,
-            today,
-            org_include_current,
-        )
+
+        # The records the standing grades from are bounded by each
+        # requirement's window as of the day a member is graded, so they are
+        # loaded per grading day: today for those serving, and a former
+        # member's last day of service for them. Loaded at today's windows
+        # alone, a former member's own window would never reach the grader.
+        # Every completed certificate is loaded too: the active/expired
+        # certificate counts below read all of them.
+        ids_by_day: Dict[date, List[str]] = defaultdict(list)
+        for member in members:
+            ids_by_day[roster.as_of(member.id, today)].append(member.id)
+        all_records: List[Any] = []
+        shifts_by_user: Dict[str, List[date]] = {}
+        evaluations_by_user: Dict[str, Dict[str, List[Any]]] = {}
+        for grading_day, day_ids in ids_by_day.items():
+            all_records.extend(
+                await load_graded_records(
+                    self.db,
+                    organization_id,
+                    day_ids,
+                    requirements,
+                    grading_day,
+                    org_include_current,
+                    also=(
+                        and_(
+                            TrainingRecord.status == TrainingStatus.COMPLETED,
+                            TrainingRecord.certification_number.isnot(None),
+                        ),
+                    ),
+                )
+            )
+            shifts_by_user.update(
+                await load_credited_shift_dates(
+                    self.db,
+                    organization_id,
+                    day_ids,
+                    requirements,
+                    grading_day,
+                    org_include_current,
+                )
+            )
+            evaluations_by_user.update(
+                await load_evaluation_credits(
+                    self.db,
+                    organization_id,
+                    day_ids,
+                    requirements,
+                    grading_day,
+                    org_include_current,
+                )
+            )
         held_sessions = await load_held_sessions(
             self.db, str(organization_id), requirements
         )
@@ -1137,26 +1150,23 @@ class AnnualComplianceReportService:
             # nothing they did after leaving grades them or adds to their
             # hours.
             member_today = roster.as_of(member.id, today)
-            user_records = _through(records_by_user.get(member.id, []), member_today)
-            user_year_records = _through(
-                year_records_by_user.get(member.id, []), member_today
+            credit = credit_through(
+                member_today,
+                records=records_by_user.get(member.id, []),
+                shift_dates=shifts_by_user.get(str(member.id), []),
+                evaluation_credits=evaluations_by_user.get(str(member.id), {}),
+                knowledge_test_attempts=knowledge_attempts_by_user.get(
+                    str(member.id), {}
+                ),
             )
+            user_records = credit.records
+            user_year_records = credit_through(
+                member_today, records=year_records_by_user.get(member.id, [])
+            ).records
             user_waivers = waivers_by_user.get(str(member.id), [])
-            user_shifts = [
-                d for d in shifts_by_user.get(str(member.id), []) if d <= member_today
-            ]
-            user_evaluations = {
-                req_id: [(d, units) for d, units in credits if d <= member_today]
-                for req_id, credits in evaluations_by_user.get(
-                    str(member.id), {}
-                ).items()
-            }
-            user_attempts = {
-                req_id: [a for a in attempts if a[0] <= member_today]
-                for req_id, attempts in knowledge_attempts_by_user.get(
-                    str(member.id), {}
-                ).items()
-            }
+            user_shifts = credit.shift_dates
+            user_evaluations = credit.evaluation_credits
+            user_attempts = credit.knowledge_test_attempts
 
             hours = sum(r.hours_completed or 0 for r in user_year_records)
 

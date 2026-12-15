@@ -11,7 +11,7 @@ listing current members only.
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Dict, Iterable, List, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,6 +34,9 @@ class PeriodRoster:
     # A former member's last day of service, by user id. Absent for a
     # current member.
     left_on: Dict[str, date] = field(default_factory=dict)
+    # A former member's stints of service, oldest first: (first day, last
+    # day). A first day of None is unknown and read as open-ended.
+    served: Dict[str, List[Tuple[Optional[date], date]]] = field(default_factory=dict)
 
     def is_former(self, user_id: Any) -> bool:
         return str(user_id) in self.left_on
@@ -57,10 +60,14 @@ class PeriodRoster:
         ended one's count everyone still serving on its last day, so a
         member who left after it ended counts in the period they served.
         """
-        last = self.left_on.get(str(user_id))
-        if last is None:
+        if str(user_id) not in self.left_on:
             return True
-        return closed_on is not None and last >= closed_on
+        if closed_on is None:
+            return False
+        return any(
+            (first is None or first <= closed_on) and closed_on <= last
+            for first, last in self.served.get(str(user_id), [])
+        )
 
     def serving_ids(self, closed_on: date | None) -> List[str]:
         return [str(m.id) for m in self.members if self.serving_on(m.id, closed_on)]
@@ -73,11 +80,19 @@ async def members_during(
     db: AsyncSession,
     organization_id: str,
     period_start: date,
+    period_end: Optional[date] = None,
     *,
     criteria: Sequence[Any] = (),
     options: Iterable[Any] = (),
 ) -> PeriodRoster:
-    """Every member serving at some point from ``period_start`` on.
+    """Every member serving at some point in ``[period_start, period_end]``.
+
+    A former member is listed when one of their stints of service overlaps
+    the period: their recorded service periods, or with none recorded, from
+    their hire date to their last day of service. An unknown first day is
+    read as open-ended, rather than guessed from the day the account was
+    created, which for an imported roster is the import. ``period_end`` of
+    None is open-ended.
 
     ``criteria`` narrows both the current and the former members (for
     example, leaving out exempt members); ``options`` are loader options for
@@ -112,6 +127,7 @@ async def members_during(
         .all()
     )
     left_on: Dict[str, date] = {}
+    served: Dict[str, List[Tuple[Optional[date], date]]] = {}
     former: List[User] = []
     if candidates:
         periods = await MemberServiceHistoryService(db).periods_by_user(
@@ -120,10 +136,28 @@ async def members_during(
         tz = await resolve_scheduling_timezone(db, organization_id)
         today = today_in(tz)
         for member in candidates:
-            last = last_day_of_service(
-                member, periods.get(str(member.id), []), today, tz
-            )
-            if last >= period_start:
+            stints = periods.get(str(member.id), [])
+            last = last_day_of_service(member, stints, today, tz)
+            spans = _service_spans(member, stints, last)
+            if any(
+                end >= period_start
+                and (start is None or period_end is None or start <= period_end)
+                for start, end in spans
+            ):
                 left_on[str(member.id)] = last
+                served[str(member.id)] = spans
                 former.append(member)
-    return PeriodRoster(members=current + former, left_on=left_on)
+    return PeriodRoster(members=current + former, left_on=left_on, served=served)
+
+
+def _service_spans(
+    member: User, stints: Sequence[Any], last: date
+) -> List[Tuple[Optional[date], date]]:
+    """A former member's stints as (first day, last day), never past ``last``."""
+    hire_date: Optional[date] = getattr(member, "hire_date", None)
+    if not stints:
+        return [(hire_date, last)]
+    return [
+        (stint.start_date or hire_date, min(stint.end_date or last, last))
+        for stint in stints
+    ]

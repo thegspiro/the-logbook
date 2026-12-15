@@ -60,6 +60,7 @@ from app.services.training_compliance import (
     STANDING_NOT_CURRENT_MEMBER_LABEL,
     ComplianceGrading,
     _load_compliance_config,
+    credit_through,
     is_current_member,
     load_credited_shift_dates,
     load_evaluation_credits,
@@ -288,8 +289,12 @@ async def _evaluate_member_requirements(
     org_id: str,
     today: date,
     include_course_checklist: bool = True,
+    credit_cutoff: date | None = None,
 ) -> tuple[list[dict[str, Any]], list[str], float, list[dict[str, Any]]]:
     """Every active requirement that grades ``member``, evaluated.
+
+    ``credit_cutoff`` is a former member's last day of service: their
+    records, shifts, evaluations and test attempts after it are left out.
 
     ``include_course_checklist`` loads the course names a COURSES
     requirement's ``course_checklist`` lists. A caller that will not return
@@ -383,6 +388,19 @@ async def _evaluate_member_requirements(
     knowledge_test_attempts = (
         await load_knowledge_test_attempts(db, str(org_id), [user_id], evaluated)
     ).get(user_id, {})
+    if credit_cutoff is not None:
+        # A former member: nothing done after their last day counts.
+        credit = credit_through(
+            credit_cutoff,
+            records=member_records,
+            shift_dates=shift_dates,
+            evaluation_credits=evaluation_credits,
+            knowledge_test_attempts=knowledge_test_attempts,
+        )
+        member_records = credit.records
+        shift_dates = credit.shift_dates
+        evaluation_credits = credit.evaluation_credits
+        knowledge_test_attempts = credit.knowledge_test_attempts
     course_catalog = (
         await load_required_course_catalog(db, str(org_id), evaluated)
         if include_course_checklist
@@ -965,7 +983,14 @@ async def get_member_requirements(
     else:
         today = await MemberServiceHistoryService(db).last_day_of_service_for(member)
     requirements_detail, statuses, total_progress_pct, optional_detail = (
-        await _evaluate_member_requirements(db, member, member, org_id, today)
+        await _evaluate_member_requirements(
+            db,
+            member,
+            member,
+            org_id,
+            today,
+            credit_cutoff=None if current else today,
+        )
     )
     met_count, total_reqs = tally_standing(statuses)
 

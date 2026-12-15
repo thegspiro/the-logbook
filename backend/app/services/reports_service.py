@@ -349,6 +349,7 @@ class ReportsService:
             self.db,
             str(organization_id),
             start_date or date.min,
+            end_date,
             criteria=(User.compliance_exempt.is_(False),),
             options=(selectinload(User.positions),),
         )
@@ -795,6 +796,7 @@ class ReportsService:
             self.db,
             str(organization_id),
             start_date,
+            end_date,
             criteria=(User.compliance_exempt.is_(False),),
         )
         users = sorted(
