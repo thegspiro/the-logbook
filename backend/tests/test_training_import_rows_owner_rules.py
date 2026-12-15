@@ -26,6 +26,7 @@ from app.models.training import (
     TrainingType,
 )
 from app.schemas.training import HistoricalImportConfirmRequest
+from app.services.training_import_rows import RepeatCheck
 from tests.test_training_import_undated_rows import _member, _officer, _parse
 
 pytestmark = pytest.mark.integration
@@ -391,3 +392,46 @@ class TestAlreadyRecordedOnConfirm:
         result = await self._confirm(db_session, officer, [row])
         assert (result.imported, result.skipped) == (0, 1)
         assert len(await self._records(db_session, member)) == 1
+
+
+class TestEarlierRecordLookup:
+    async def test_only_the_rows_member_and_date_pairs_are_fetched(
+        self, db_session, setup_org_and_admin
+    ):
+        """Security review: the lookup matched any listed member against any
+        listed date, so n member/date pairs could fetch n² stored records
+        before the exact pairs were picked out. It now asks for the pairs."""
+        org_id, _admin_id = setup_org_and_admin
+        first = await _member(db_session, org_id)
+        second = await _member(db_session, org_id)
+        day_one, day_two = date(2019, 5, 1), date(2019, 5, 2)
+        for member in (first, second):
+            for day in (day_one, day_two):
+                await _record(db_session, member, "Hazmat", day, 2)
+
+        fetched: list[int] = []
+        execute = db_session.execute
+
+        async def counting_execute(statement, *args, **kwargs):
+            result = await execute(statement, *args, **kwargs)
+            rows = result.all()
+            fetched.append(len(rows))
+
+            class _Rows:
+                def all(self):
+                    return rows
+
+            return _Rows()
+
+        db_session.execute = counting_execute
+        try:
+            check = await RepeatCheck.load(
+                db_session, org_id, [(first.id, day_one), (second.id, day_two)]
+            )
+        finally:
+            del db_session.execute
+
+        assert sum(fetched) == 2
+        duplicate, _review = check.check(1, first.id, day_one, None, "Hazmat", 2.0)
+        assert duplicate is not None
+        assert check.check(2, second.id, day_two, None, "Hazmat", 2.0)[0] is not None

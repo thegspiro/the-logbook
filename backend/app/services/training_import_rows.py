@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Iterable, Optional
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.training import TrainingRecord, TrainingStatus
@@ -86,6 +86,8 @@ _YEAR_LAST = re.compile(rf"(\d{{1,2}})([-/]){_DAY}\2(\d{{4}}|\d{{2}})")
 _DATE_THEN_TIME = re.compile(
     rf"(\d{{4}}[-/]\d{{1,2}}[-/]{_DAY}|\d{{1,2}}[-/]{_DAY}[-/](?:\d{{4}}|\d{{2}})) (.+)"
 )
+# Member/date pairs per earlier-records query, keeping each IN list modest.
+_PAIR_CHUNK = 500
 # Longer than any time a cell can hold; refused before it is read.
 _MOMENT_MAX_LENGTH = 64
 
@@ -289,33 +291,40 @@ class RepeatCheck:
         priors: dict[tuple[str, date], list[_Prior]] = {}
         if not wanted:
             return cls(priors)
-        result = await db.execute(
-            select(
-                TrainingRecord.user_id,
-                TrainingRecord.completion_date,
-                TrainingRecord.course_id,
-                TrainingRecord.course_name,
-                TrainingRecord.hours_completed,
-            ).where(
-                TrainingRecord.organization_id == str(organization_id),
-                TrainingRecord.user_id.in_({user_id for user_id, _ in wanted}),
-                TrainingRecord.completion_date.in_({day for _, day in wanted}),
-                # A cancelled record was taken back; re-importing it is the
-                # way to restore it, not a repeat.
-                TrainingRecord.status != TrainingStatus.CANCELLED,
-            )
-        )
-        for user_id, day, course_id, course_name, hours in result.all():
-            key = (str(user_id), day)
-            if key not in wanted:
-                continue
-            priors.setdefault(key, []).append(
-                _Prior(
-                    str(course_id) if course_id else None,
-                    (course_name or "").strip().lower(),
-                    float(hours or 0),
+        # The exact (member, date) pairs, a chunk at a time. Two separate IN
+        # lists would match every member against every date, so n pairs could
+        # fetch n squared records before they were filtered (security review).
+        pairs = sorted(wanted)
+        for start in range(0, len(pairs), _PAIR_CHUNK):
+            chunk = pairs[start : start + _PAIR_CHUNK]
+            result = await db.execute(
+                select(
+                    TrainingRecord.user_id,
+                    TrainingRecord.completion_date,
+                    TrainingRecord.course_id,
+                    TrainingRecord.course_name,
+                    TrainingRecord.hours_completed,
+                ).where(
+                    TrainingRecord.organization_id == str(organization_id),
+                    tuple_(TrainingRecord.user_id, TrainingRecord.completion_date).in_(
+                        chunk
+                    ),
+                    # A cancelled record was taken back; re-importing it is
+                    # the way to restore it, not a repeat.
+                    TrainingRecord.status != TrainingStatus.CANCELLED,
                 )
             )
+            for user_id, day, course_id, course_name, hours in result.all():
+                # A matched pair always has a date; the column is nullable.
+                if day is None:
+                    continue
+                priors.setdefault((str(user_id), day), []).append(
+                    _Prior(
+                        str(course_id) if course_id else None,
+                        (course_name or "").strip().lower(),
+                        float(hours or 0),
+                    )
+                )
         return cls(priors)
 
     def check(
