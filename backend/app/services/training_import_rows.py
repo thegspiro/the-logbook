@@ -203,32 +203,6 @@ class _Prior:
     hours: float
 
 
-def _course_matches(prior: _Prior, course_id: Optional[str], course_name: str) -> bool:
-    # The catalog allows two courses with one name, told apart by code, and
-    # the import resolves a row by code before name. So two known ids decide
-    # on their own; the name is the fallback only when one side has none.
-    if course_id and prior.course_id:
-        return str(prior.course_id) == str(course_id)
-    return prior.course_name == course_name.strip().lower()
-
-
-def _is_namesake(prior: _Prior, course_id: Optional[str], course_name: str) -> bool:
-    """A record under a different catalog course with this row's name.
-
-    Not a repeat, since the catalog allows two courses with one name, but
-    not safely new either: when a course is deactivated, its code no longer
-    resolves and the row falls back to an active namesake, so a re-upload of
-    a recorded completion would arrive under the other course's id. Held for
-    review so the officer decides, rather than credited twice.
-    """
-    return bool(
-        course_id
-        and prior.course_id
-        and str(prior.course_id) != str(course_id)
-        and prior.course_name == course_name.strip().lower()
-    )
-
-
 class _SeenRows:
     """The rows of one file sharing a member, day and course, in file order.
 
@@ -261,6 +235,30 @@ class _SeenRows:
         return self._first_other
 
 
+class _FirstIds:
+    """The stored records of one name that carry a course id, in load order.
+
+    Keeps the first record and the first under a different course, which
+    between them give the earliest record under any course but a given one.
+    """
+
+    def __init__(self) -> None:
+        self._first: Optional[tuple[int, str, float]] = None
+        self._first_other: Optional[tuple[int, str, float]] = None
+
+    def add(self, order: int, course_id: str, hours: float) -> None:
+        if self._first is None:
+            self._first = (order, course_id, hours)
+        elif self._first_other is None and course_id != self._first[1]:
+            self._first_other = (order, course_id, hours)
+
+    def first_other_than(self, course_id: str) -> Optional[tuple[int, float]]:
+        for entry in (self._first, self._first_other):
+            if entry is not None and entry[1] != course_id:
+                return entry[0], entry[2]
+        return None
+
+
 class RepeatCheck:
     """Earlier records for one import, and the rows already seen in its file.
 
@@ -270,13 +268,38 @@ class RepeatCheck:
     """
 
     def __init__(self, priors: dict[tuple[str, date], list[_Prior]]):
-        self._priors = priors
+        # Stored records, indexed the same way and for the same reason: a scan
+        # of every record for the member and day, once per row, let a member
+        # with many records on one day tie up the worker (security review).
+        # Each is numbered in load order, so the index answers exactly as the
+        # scan did: the earliest record decides which warning a row gets.
+        self._stored_by_id: dict[tuple[str, date, str], _SeenRows] = {}
+        self._stored_by_name: dict[tuple[str, date, str], _SeenRows] = {}
+        self._stored_by_name_without_id: dict[tuple[str, date, str], _SeenRows] = {}
+        self._stored_ids_by_name: dict[tuple[str, date, str], _FirstIds] = {}
+        for key, records in priors.items():
+            for order, prior in enumerate(records):
+                by_name = (*key, prior.course_name)
+                self._stored_by_name.setdefault(by_name, _SeenRows()).add(
+                    order, prior.hours
+                )
+                if prior.course_id:
+                    self._stored_by_id.setdefault(
+                        (*key, str(prior.course_id)), _SeenRows()
+                    ).add(order, prior.hours)
+                    self._stored_ids_by_name.setdefault(by_name, _FirstIds()).add(
+                        order, str(prior.course_id), prior.hours
+                    )
+                else:
+                    self._stored_by_name_without_id.setdefault(
+                        by_name, _SeenRows()
+                    ).add(order, prior.hours)
         # Rows already seen in the file, indexed so a check is constant work
         # whatever the file holds: a scan of every earlier row for the member
         # and day let one small upload of a single course with distinct hours
         # tie up the worker for seconds (security review). A row with a
         # course id is found under that id and, when it has none, under its
-        # name; ``_course_matches`` decides which buckets a new row reads.
+        # name; ``_stored`` explains which buckets a new row reads.
         self._by_id: dict[tuple[str, date, str], _SeenRows] = {}
         self._by_name: dict[tuple[str, date, str], _SeenRows] = {}
         self._by_name_without_id: dict[tuple[str, date, str], _SeenRows] = {}
@@ -346,28 +369,7 @@ class RepeatCheck:
         """
         key = (str(user_id), day)
         name = course_name.strip().lower()
-        duplicate: Optional[str] = None
-        review: Optional[str] = None
-        for prior in self._priors.get(key, []):
-            if not _course_matches(prior, course_id, course_name):
-                if _is_namesake(prior, course_id, course_name):
-                    review = review or (
-                        f"Already recorded for {day.isoformat()} under another "
-                        f"course with the same name "
-                        f"({format_hours(prior.hours)} hours)"
-                    )
-                continue
-            if _same_hours(prior.hours, hours):
-                duplicate = (
-                    f"Already recorded for {day.isoformat()} "
-                    f"({format_hours(prior.hours)} hours)"
-                )
-                break
-            review = review or (
-                f"Already recorded for {day.isoformat()} with "
-                f"{format_hours(prior.hours)} hours; this row has "
-                f"{format_hours(hours)}"
-            )
+        duplicate, review = self._stored(key, course_id, name, hours)
         if course_id:
             buckets = [
                 self._by_id.get((*key, str(course_id))),
@@ -393,6 +395,69 @@ class RepeatCheck:
                         f"hours; this row has {format_hours(hours)}"
                     )
         return duplicate, review
+
+    def _stored(
+        self,
+        key: tuple[str, date],
+        course_id: Optional[str],
+        name: str,
+        hours: float,
+    ) -> tuple[Optional[str], Optional[str]]:
+        """Compare a row with the stored records for its member and day.
+
+        A record is of the row's course when both carry a course id and the
+        ids agree. When either has none, the names decide. The catalog allows
+        two courses with one name, told apart by code, and the import resolves
+        a row by code before name. One with the same hours makes the row a
+        duplicate.
+
+        Otherwise the earliest record that differs, or that is a namesake,
+        holds the row for review. A namesake is a record under another catalog
+        course with this row's name. It is not a repeat, but it is not safely
+        new either: when a course is deactivated its code no longer resolves,
+        so a re-upload of a recorded completion arrives under an active
+        namesake's id. The officer decides rather than crediting it twice.
+        """
+        if course_id:
+            matching = [
+                self._stored_by_id.get((*key, str(course_id))),
+                self._stored_by_name_without_id.get((*key, name)),
+            ]
+        else:
+            matching = [self._stored_by_name.get((*key, name))]
+        seen = [bucket for bucket in matching if bucket is not None]
+        for bucket in seen:
+            if bucket.same_as(hours) is not None:
+                return (
+                    f"Already recorded for {key[1].isoformat()} "
+                    f"({format_hours(hours)} hours)"
+                ), None
+        found: list[tuple[int, str]] = []
+        differing = [d for d in (b.differs(hours) for b in seen) if d]
+        if differing:
+            _order, stored_hours = min(differing)
+            found.append(
+                (
+                    _order,
+                    f"Already recorded for {key[1].isoformat()} with "
+                    f"{format_hours(stored_hours)} hours; this row has "
+                    f"{format_hours(hours)}",
+                )
+            )
+        if course_id:
+            namesakes = self._stored_ids_by_name.get((*key, name))
+            namesake = namesakes.first_other_than(str(course_id)) if namesakes else None
+            if namesake is not None:
+                _order, stored_hours = namesake
+                found.append(
+                    (
+                        _order,
+                        f"Already recorded for {key[1].isoformat()} under "
+                        f"another course with the same name "
+                        f"({format_hours(stored_hours)} hours)",
+                    )
+                )
+        return None, (min(found)[1] if found else None)
 
     def add(
         self,
