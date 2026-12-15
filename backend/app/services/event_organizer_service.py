@@ -24,7 +24,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.dependencies import user_has_permission
+from app.api.dependencies import duty_holders, user_has_permission
 from app.core.config import settings
 from app.core.utils import generate_uuid
 from app.models.event import Event
@@ -270,11 +270,12 @@ class EventOrganizerService:
             .options(selectinload(User.positions))
             .where(User.organization_id == organization_id, User.is_active)
         )
-        return [
-            user
-            for user in without_requester(result.scalars().all())
-            if user_has_permission(user, EVENT_MANAGER_PERMISSION)
-        ]
+        # Anyone who manages events may still decide (``can_manage_organizers``);
+        # who is *asked* leaves out the wildcard holders unless no one else
+        # manages events.
+        return duty_holders(
+            without_requester(result.scalars().all()), EVENT_MANAGER_PERMISSION
+        )
 
     async def may_decide_attendance_request(
         self, event: Event, user: User, requester_id: str

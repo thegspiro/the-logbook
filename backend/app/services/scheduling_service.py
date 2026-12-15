@@ -2497,7 +2497,7 @@ class SchedulingService:
         means the same occurrence is not generated, and so not skipped, twice.
         Returns the number of officers notified.
         """
-        from app.api.dependencies import user_has_permission
+        from app.api.dependencies import duty_holders
         from app.core.config import settings
         from app.models.user import ACTIVE_ACCOUNT_STATUSES
         from app.services.email_service import EmailService, wrap_email_body
@@ -2517,9 +2517,7 @@ class SchedulingService:
         ).scalars()
         # Resolved as a request resolves it: a rank's default grants count,
         # so a captain with no position of their own is still a scheduler.
-        schedulers = [
-            user for user in users if user_has_permission(user, "scheduling.manage")
-        ]
+        schedulers = duty_holders(users, "scheduling.manage")
         if not schedulers:
             return 0
 

@@ -219,10 +219,16 @@ class TestWithdrawalNoticeRecipients:
         member = _user("member@x.org", ("member", ["events.view"]))
         svc = _svc_with_users([chief, it_manager, member])
 
-        assert await svc._withdrawal_notice_recipients("org1") == [
-            chief,
-            it_manager,
-        ]
+        # The IT Manager's "*" is not the pipeline's duty (owner decision,
+        # 2026-12-15).
+        assert await svc._withdrawal_notice_recipients("org1") == [chief]
+
+    async def test_the_it_manager_hears_when_nobody_else_manages_the_pipeline(self):
+        it_manager = _user("it@x.org", ("it_manager", ["*"]))
+        member = _user("member@x.org", ("member", ["events.view"]))
+        svc = _svc_with_users([it_manager, member])
+
+        assert await svc._withdrawal_notice_recipients("org1") == [it_manager]
 
     async def test_members_without_an_address_are_skipped(self):
         coordinator = _user("", ("membership_coordinator", _MANAGE))

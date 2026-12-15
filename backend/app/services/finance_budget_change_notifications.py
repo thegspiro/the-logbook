@@ -19,8 +19,8 @@ and the pending queue (``/finance/budget-amendments``) and the owner's screen
 show the same thing. Both kinds are optional and on by default.
 
 Recipients are resolved inside the department (#14), through the same rules
-the gates use: ``user_has_permission`` for who may confirm (wildcards and
-legacy aliases count as at the confirm endpoint) and ``finance_budget_ownership``
+the gates use: ``duty_holders`` for who may confirm (legacy aliases count as
+at the confirm endpoint; the global wildcard only when nobody else holds it) and ``finance_budget_ownership``
 for who owns a line (#29). A notice that fails to send is logged and dropped;
 it never fails the action that caused it.
 
@@ -152,17 +152,23 @@ def _record(
         )
 
 
-async def confirmers(db: AsyncSession, org_id: str) -> list[User]:
-    """Active members who may confirm an amendment: the confirm gate's holders."""
-    from app.api.dependencies import user_has_permission
+async def confirmers(
+    db: AsyncSession, org_id: str, exclude: Optional[str] = None
+) -> list[User]:
+    """The officers who own confirming an amendment, other than ``exclude``.
+
+    The confirm gate's holders, less anyone who reaches it only through the
+    global wildcard unless nobody else can confirm (``duty_holders``). The
+    member who entered the amendment is left out before that choice, so the
+    wildcard holders hear when the enterer is the only other confirmer.
+    """
+    from app.api.dependencies import duty_holders
     from app.services.finance_approver_matching import ApproverDirectory
 
     members = await ApproverDirectory(db, org_id).active_members()
-    return [
-        m
-        for m in members
-        if any(user_has_permission(m, p) for p in CONFIRMER_PERMISSIONS)
-    ]
+    if exclude is not None:
+        members = [m for m in members if str(m.id) != str(exclude)]
+    return duty_holders(members, *CONFIRMER_PERMISSIONS)
 
 
 # ============================================
@@ -210,7 +216,9 @@ async def notify_amendment_pending(
             return 0
         org = await db.get(Organization, org_id)
         recipients = _who_receive(
-            _unique(await confirmers(db, org_id), exclude=entered_by),
+            _unique(
+                await confirmers(db, org_id, exclude=entered_by), exclude=entered_by
+            ),
             EmailKind.FINANCE_DUTIES,
             org,
         )

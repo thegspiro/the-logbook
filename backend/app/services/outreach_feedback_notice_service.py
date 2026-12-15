@@ -39,7 +39,7 @@ from sqlalchemy import ColumnElement, SQLColumnExpression, false, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.dependencies import user_has_permission
+from app.api.dependencies import duty_holders
 from app.core.config import settings
 from app.core.utils import generate_uuid
 from app.models.email_template import EmailTemplateType
@@ -191,7 +191,7 @@ class OutreachFeedbackNoticeService:
         if user_id is not None:
             query = query.where(User.id == user_id)
         users = (await self.db.execute(query)).scalars().all()
-        return [u for u in users if user_has_permission(u, EVENT_MANAGER_PERMISSION)]
+        return duty_holders(users, EVENT_MANAGER_PERMISSION)
 
     @staticmethod
     def _request_title(event_request: EventRequest) -> str:
