@@ -383,6 +383,41 @@ class TestBudgetService:
         assert summary["total_remaining"] == 50000.00
         assert summary["percent_used"] == 0
 
+    async def test_budget_summary_counts_committed_money_as_used(
+        self, db_session: AsyncSession, sample_org_data
+    ):
+        """The summary's share used is spent plus committed, as on each line.
+
+        Remaining already subtracts both, so a percentage of spending alone
+        read 20% used beside a budget only half left.
+        """
+        service = FinanceService(db_session)
+        org_id = sample_org_data["id"]
+        user_id = sample_org_data.get("admin_id", "test-user-id")
+        fy = await service.create_fiscal_year(
+            org_id=org_id,
+            created_by=user_id,
+            name="FY2027",
+            start_date=datetime(2027, 1, 1, tzinfo=timezone.utc),
+            end_date=datetime(2027, 12, 31, tzinfo=timezone.utc),
+        )
+        cat = await service.create_budget_category(org_id=org_id, name="Apparatus")
+        budget = await service.create_budget(
+            org_id=org_id,
+            created_by=user_id,
+            fiscal_year_id=fy.id,
+            category_id=cat.id,
+            amount_budgeted=1000.00,
+        )
+        budget.amount_spent = 200
+        budget.amount_encumbered = 300
+        await db_session.flush()
+
+        summary = await service.get_budget_summary(org_id, fy.id)
+
+        assert summary["total_remaining"] == 500
+        assert summary["percent_used"] == 50.0
+
 
 class TestBudgetMutationPolicy:
     """Database-backed coverage of the hard, non-overridable budget ceiling."""

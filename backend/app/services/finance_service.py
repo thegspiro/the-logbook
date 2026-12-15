@@ -2855,7 +2855,14 @@ class FinanceService:
         total_spent = row.total_spent
         total_encumbered = row.total_encumbered
         total_remaining = total_budgeted - total_spent - total_encumbered
-        percent_used = (total_spent / total_budgeted * 100) if total_budgeted > 0 else 0
+        # Spent plus committed, as every budget line and the remaining figure
+        # beside it count it: spending alone read 20% used beside a budget
+        # only half left.
+        percent_used = (
+            ((total_spent + total_encumbered) / total_budgeted * 100)
+            if total_budgeted > 0
+            else 0
+        )
         return {
             "total_budgeted": total_budgeted,
             "total_spent": total_spent,
