@@ -108,6 +108,7 @@ from app.services.integration_services.notification_dispatch import (
     notify_entity_created,
     notify_summary,
 )
+from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.qualification_service import (
     QUALIFICATIONS,
@@ -2941,21 +2942,18 @@ async def get_compliance_summary(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
-    # The matrix lists only current members, so a former member gets no
-    # grade here either; checked before the exemption, which a member who has
-    # left may still carry.
-    if not is_current_member(target_user):
-        return ComplianceSummary(
-            user_id=user_id,
-            requirements_met=0,
-            requirements_total=0,
-            certs_expiring_soon=stats.expiring_soon,
-            certs_expired=stats.expired,
-            compliance_status=_STANDING_COLOR[STANDING_NOT_CURRENT_MEMBER],
-            compliance_label=_STANDING_LABEL[STANDING_NOT_CURRENT_MEMBER],
-            hours_this_year=stats.hours_this_year,
-            active_certifications=stats.active_certifications,
+    # A former member is graded as of the last day they served and labelled
+    # "Not a Current Member", so a member who returns finds the figures they
+    # left with (owner decision 2026-12-15). The live matrix still lists
+    # current members only. The label is decided before the exemption, which a
+    # member who has left may still carry.
+    is_current = is_current_member(target_user)
+    graded_as_of: date | None = None
+    if not is_current:
+        today = await MemberServiceHistoryService(db).last_day_of_service_for(
+            target_user
         )
+        graded_as_of = today
 
     # An exempt member is graded like anyone else and labelled Exempt at the
     # end, so the figures are there the day the exemption ends (owner decision
@@ -3032,8 +3030,14 @@ async def get_compliance_summary(
     # out is the end of last month. A certificate the department grades
     # already lowers the tally through its requirement's "expired" status.
     standing, _ = grading.classify(member_grading, requirements_met, requirements_total)
-    compliance_status = "exempt" if is_exempt else _STANDING_COLOR[standing]
-    compliance_label = "Exempt" if is_exempt else _STANDING_LABEL[standing]
+    if not is_current:
+        standing = STANDING_NOT_CURRENT_MEMBER
+    compliance_status = (
+        "exempt" if is_exempt and is_current else _STANDING_COLOR[standing]
+    )
+    compliance_label = (
+        "Exempt" if is_exempt and is_current else _STANDING_LABEL[standing]
+    )
     certs_expiring_soon = stats.expiring_soon
     certs_expired = stats.expired
 
@@ -3048,6 +3052,7 @@ async def get_compliance_summary(
         hours_this_year=stats.hours_this_year,
         active_certifications=stats.active_certifications,
         is_exempt=is_exempt,
+        graded_as_of=graded_as_of,
     )
 
 

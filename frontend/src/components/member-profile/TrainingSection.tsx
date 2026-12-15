@@ -89,60 +89,59 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({
                 {complianceSummary.compliance_label}
               </span>
             </div>
-            {complianceSummary.compliance_status === 'not_current_member' ? (
-              <p className="text-theme-text-muted text-sm">
-                This person is not a current member of the department, so their training is not graded against the
-                department&apos;s requirements.
-              </p>
-            ) : (
-              <>
-                {complianceSummary.is_exempt && (
-                  <p className="text-theme-text-muted mb-3 text-sm">
-                    This member is exempt from compliance requirements, so this progress is not held against them or
-                    counted in the department&apos;s figures.
+            <>
+              {complianceSummary.compliance_status === 'not_current_member' && (
+                <p className="text-theme-text-muted mb-3 text-sm">
+                  This person is not a current member of the department. Their requirements are graded as of{' '}
+                  {formatCalendarDate(complianceSummary.graded_as_of)}, their last day of service.
+                </p>
+              )}
+              {complianceSummary.compliance_status !== 'not_current_member' && complianceSummary.is_exempt && (
+                <p className="text-theme-text-muted mb-3 text-sm">
+                  This member is exempt from compliance requirements, so this progress is not held against them or
+                  counted in the department&apos;s figures.
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <div>
+                  <p className="text-theme-text-muted text-xs">Requirements</p>
+                  <p className="text-theme-text-primary text-lg font-semibold">
+                    {complianceSummary.requirements_met}/{complianceSummary.requirements_total}
                   </p>
-                )}
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  <div>
-                    <p className="text-theme-text-muted text-xs">Requirements</p>
-                    <p className="text-theme-text-primary text-lg font-semibold">
-                      {complianceSummary.requirements_met}/{complianceSummary.requirements_total}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-theme-text-muted text-xs">Hours (YTD)</p>
-                    <p className="text-theme-text-primary text-lg font-semibold">
-                      {formatHours(complianceSummary.hours_this_year)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-theme-text-muted text-xs">Active Certs</p>
-                    <p className="text-theme-text-primary text-lg font-semibold">
-                      {complianceSummary.active_certifications}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-theme-text-muted text-xs">Expiring Soon</p>
-                    <p
-                      className={`text-lg font-semibold ${
-                        complianceSummary.certs_expiring_soon > 0
-                          ? 'text-yellow-700 dark:text-yellow-400'
-                          : complianceSummary.certs_expired > 0
-                            ? 'text-red-700 dark:text-red-400'
-                            : 'text-theme-text-primary'
-                      }`}
-                    >
-                      {complianceSummary.certs_expiring_soon}
-                      {complianceSummary.certs_expired > 0 && (
-                        <span className="ml-1 text-sm text-red-700 dark:text-red-400">
-                          ({complianceSummary.certs_expired} expired)
-                        </span>
-                      )}
-                    </p>
-                  </div>
                 </div>
-              </>
-            )}
+                <div>
+                  <p className="text-theme-text-muted text-xs">Hours (YTD)</p>
+                  <p className="text-theme-text-primary text-lg font-semibold">
+                    {formatHours(complianceSummary.hours_this_year)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-theme-text-muted text-xs">Active Certs</p>
+                  <p className="text-theme-text-primary text-lg font-semibold">
+                    {complianceSummary.active_certifications}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-theme-text-muted text-xs">Expiring Soon</p>
+                  <p
+                    className={`text-lg font-semibold ${
+                      complianceSummary.certs_expiring_soon > 0
+                        ? 'text-yellow-700 dark:text-yellow-400'
+                        : complianceSummary.certs_expired > 0
+                          ? 'text-red-700 dark:text-red-400'
+                          : 'text-theme-text-primary'
+                    }`}
+                  >
+                    {complianceSummary.certs_expiring_soon}
+                    {complianceSummary.certs_expired > 0 && (
+                      <span className="ml-1 text-sm text-red-700 dark:text-red-400">
+                        ({complianceSummary.certs_expired} expired)
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+            </>
           </div>
         </div>
       )}

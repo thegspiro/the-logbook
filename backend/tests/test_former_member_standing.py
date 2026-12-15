@@ -1,23 +1,32 @@
 """
-A former member is not graded on the profile card or the officer's view.
+A former member is graded up to the day they left, on the profile card and
+the officer's view.
 
 The compliance matrix lists only current members (``ACTIVE_ACCOUNT_STATUSES``,
 CLAUDE.md pitfall 32), but the profile card
 (``GET /training/compliance-summary/{user_id}``) and the training officer's
 member view (``GET /training/module-config/members/{user_id}/requirements``)
 graded anyone in the department. A member who had left read green or red on
-those two screens with no matrix row to agree with (pitfall 29). Both now
-report a "not a current member" standing instead of a grade.
+those two screens with no matrix row to agree with (pitfall 29). Both then
+reported a "not a current member" standing with no grade at all, which lost
+the figures a returning member would need.
+
+Owner decision 2026-12-15: a former member keeps their grade up to the point
+they left, labelled "Not a Current Member"; the matrix still lists current
+members only.
 """
 
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import pytest
 
 from app.api.v1.endpoints.training import get_compliance_summary
 from app.api.v1.endpoints.training_module_config import get_member_requirements
+from app.models.training import TrainingRecord, TrainingStatus
 from app.models.user import User, UserStatus
 from tests.test_profile_card_standing import (
+    HOURS_TYPES,
     _config,
     _hours_reqs,
     _load,
@@ -25,6 +34,7 @@ from tests.test_profile_card_standing import (
     _member,
     _org,
     _rows,
+    _uid,
 )
 
 pytestmark = [pytest.mark.integration]
@@ -37,22 +47,47 @@ FORMER_STATUSES = [
 ]
 
 
-async def _former_member_meeting_everything(db, status: UserStatus):
+async def _record(db, org, user, training_type, day) -> None:
+    db.add(
+        TrainingRecord(
+            id=_uid(),
+            organization_id=org.id,
+            user_id=user.id,
+            course_name="Company Drill",
+            training_type=training_type,
+            status=TrainingStatus.COMPLETED,
+            completion_date=day,
+            hours_completed=4.0,
+        )
+    )
+    await db.flush()
+
+
+async def _member_who_left_yesterday(db, status: UserStatus):
+    """Met one requirement the day they left, the other only after it."""
     org, today = await _org(db)
     await _config(db, org)
     await _hours_reqs(db, org, 2)
     user = await _member(db, org, "Former")
-    await _meet(db, org, user, 2, today)
+    left = today - timedelta(days=1)
+    await _record(db, org, user, HOURS_TYPES[0], left)
+    await _record(db, org, user, HOURS_TYPES[1], today)
     user.status = status
+    # The department runs on UTC; noon on the day they left.
+    user.status_changed_at = datetime(
+        left.year, left.month, left.day, 12, tzinfo=timezone.utc
+    )
     await db.flush()
-    return org, await _load(db, user.id)
+    return org, await _load(db, user.id), left
 
 
 @pytest.mark.parametrize("status", FORMER_STATUSES)
-async def test_the_profile_card_does_not_grade_a_former_member(db_session, status):
-    org, user = await _former_member_meeting_everything(db_session, status)
+async def test_the_profile_card_grades_a_former_member_to_their_departure(
+    db_session, status
+):
+    org, user, left = await _member_who_left_yesterday(db_session, status)
 
-    # The matrix has no row for them, so no colour on the card can agree.
+    # The live matrix still lists current members only.
     assert user.id not in await _rows(db_session, org)
 
     caller = User(id=user.id, organization_id=org.id)
@@ -62,12 +97,16 @@ async def test_the_profile_card_does_not_grade_a_former_member(db_session, statu
 
     assert card.compliance_status == "not_current_member"
     assert card.compliance_label == "Not a Current Member"
-    assert (card.requirements_met, card.requirements_total) == (0, 0)
+    # The record after they left does not count.
+    assert (card.requirements_met, card.requirements_total) == (1, 2)
+    assert card.graded_as_of == left
 
 
 @pytest.mark.parametrize("status", FORMER_STATUSES)
-async def test_the_officer_view_does_not_grade_a_former_member(db_session, status):
-    org, user = await _former_member_meeting_everything(db_session, status)
+async def test_the_officer_view_grades_a_former_member_to_their_departure(
+    db_session, status
+):
+    org, user, left = await _member_who_left_yesterday(db_session, status)
 
     view = await get_member_requirements(
         user_id=user.id,
@@ -77,13 +116,10 @@ async def test_the_officer_view_does_not_grade_a_former_member(db_session, statu
 
     assert view["standing"] == "not_current_member"
     assert view["standing_label"] == "Not a Current Member"
-    assert view["requirements_detail"] == []
-    assert view["optional_requirements_detail"] == []
-    assert view["requirements_summary"] == {
-        "total_requirements": 0,
-        "met_requirements": 0,
-        "avg_compliance": None,
-    }
+    assert view["as_of"] == str(left)
+    assert len(view["requirements_detail"]) == 2
+    summary = view["requirements_summary"]
+    assert (summary["met_requirements"], summary["total_requirements"]) == (1, 2)
 
 
 @pytest.mark.parametrize("status", [UserStatus.ACTIVE, UserStatus.PROBATIONARY])

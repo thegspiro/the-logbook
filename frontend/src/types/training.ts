@@ -625,16 +625,20 @@ export interface ComplianceSummary {
   /**
    * The member's compliance matrix standing: green compliant, yellow at risk,
    * red non-compliant. `not_applicable`: no requirement grades the member,
-   * whatever their certificates say. `not_current_member`: the member has
-   * left (their account status is not a current one), so they are not graded
-   * and the compliance matrix has no row for them. The certificate counts
-   * above are informational and do not set it.
+   * whatever their certificates say. `exempt`: the department exempts the
+   * member; the counts above are still their real grade.
+   * `not_current_member`: the member has left (their account status is not a
+   * current one); the counts above are graded as of `graded_as_of`, and the
+   * compliance matrix has no row for them. The certificate counts are
+   * informational and do not set it.
    */
   compliance_status: 'green' | 'yellow' | 'red' | 'exempt' | 'not_applicable' | 'not_current_member';
   compliance_label: string;
   hours_this_year: number;
   active_certifications: number;
   is_exempt?: boolean | undefined;
+  /** For a member who has left: their last day of service, the day the counts are graded through. */
+  graded_as_of?: string | null | undefined;
 }
 
 /**
@@ -2432,9 +2436,9 @@ export interface MemberRequirementsResponse {
   user_id: string;
   as_of: string;
   /**
-   * `not_current_member` when the member has left: nothing is graded and the
-   * requirement lists are empty. Null for a current member. Absent from a
-   * server older than the field.
+   * `not_current_member` when the member has left: the requirements are
+   * graded as of `as_of`, their last day of service. Null for a current
+   * member. Absent from a server older than the field.
    */
   standing?: 'not_current_member' | null;
   standing_label?: string | null;

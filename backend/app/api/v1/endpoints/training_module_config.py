@@ -49,6 +49,7 @@ from app.schemas.training_module_config import (
     TrainingModuleConfigResponse,
     TrainingModuleConfigUpdate,
 )
+from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.requirement_seat import credited_seat_labels
 from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.skills_testing_service import member_skill_expirations
@@ -954,22 +955,18 @@ async def get_member_requirements(
     if member is None:
         raise HTTPException(status_code=404, detail="Member not found")
 
-    today = await resolve_org_today(db, org_id)
-    # A former member is not graded: the matrix lists only current members
-    # (pitfall 32), so any grade here would have no matrix row to agree with.
-    # ``standing`` is None for a current member, whose grade is the summary.
+    # A former member is graded as of the last day they served, so a member
+    # who returns finds the figures they left with (owner decision
+    # 2026-12-15); ``standing`` labels them. It is None for a current member,
+    # whose grade is the summary.
     current = is_current_member(member)
     if current:
-        requirements_detail, statuses, total_progress_pct, optional_detail = (
-            await _evaluate_member_requirements(db, member, member, org_id, today)
-        )
+        today = await resolve_org_today(db, org_id)
     else:
-        requirements_detail, statuses, total_progress_pct, optional_detail = (
-            [],
-            [],
-            0.0,
-            [],
-        )
+        today = await MemberServiceHistoryService(db).last_day_of_service_for(member)
+    requirements_detail, statuses, total_progress_pct, optional_detail = (
+        await _evaluate_member_requirements(db, member, member, org_id, today)
+    )
     met_count, total_reqs = tally_standing(statuses)
 
     return {

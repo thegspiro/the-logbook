@@ -1012,8 +1012,9 @@ class ComplianceSummary(BaseModel):
     certs_expired: int
     # The member's compliance matrix standing in traffic-light form:
     # compliant "green", at_risk "yellow", non_compliant "red",
-    # "not_applicable"; "exempt" for a compliance-exempt member; or
-    # "not_current_member" for one who has left, who is not graded.
+    # "not_applicable"; "exempt" for a compliance-exempt member, graded all
+    # the same; or "not_current_member" for one who has left, graded as of
+    # ``graded_as_of``.
     compliance_status: str
     # "Compliant", "At Risk", "Non-Compliant", "Exempt", "Not Applicable",
     # "Not a Current Member"
@@ -1021,6 +1022,10 @@ class ComplianceSummary(BaseModel):
     hours_this_year: float
     active_certifications: int
     is_exempt: bool = False
+    # Set for a member who has left: the last day they served, through which
+    # requirements_met / requirements_total were graded. None for a current
+    # member, graded as of today.
+    graded_as_of: Optional[date] = None
 
 
 # ============================================
