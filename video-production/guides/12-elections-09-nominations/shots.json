@@ -1,0 +1,112 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTER 14",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapter 14",
+  "title": "Nominations: Let the Membership Build the Ballot",
+  "callout": "Nominated is not on the ballot. The nominee accepts, or the name stays off.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Turning nominations on",
+      "say": "A year on, the next annual meeting is four weeks away, and Quinn Hollister, the secretary, has drafted next year's officer election. This time the members will build the ballot themselves, by nominating."
+    },
+    {
+      "id": "switch",
+      "say": "Election Settings, Features, holds the Nomination phase switch, and it starts on. Turned off, the Open Nominations button disappears, and the server refuses any nomination."
+    },
+    {
+      "id": "draft",
+      "say": "On the draft's Overview, Open Nominations sits under Lifecycle. Only a draft can take nominations, and only one with positions: a ballot of questions alone has no candidates to nominate."
+    },
+    {
+      "id": "confirm",
+      "say": "It asks first. Every active member is emailed that nominations are open, unless they have turned election emails off, and the election leaves draft until nominations close."
+    },
+    {
+      "id": "opened",
+      "say": "Open nominations and email members. The progress bar gains a Nominations step. The email goes out in the background, one message per member, and the banner reports how many were reached. If anyone is missed, the managers are emailed."
+    },
+    {
+      "id": "window",
+      "say": "No screen here sets a deadline, so nominations stay open until an officer presses Close Nominations, at the top of the page. Voting can't open in the meantime: only a draft can open."
+    },
+    {
+      "id": "member-view",
+      "section": "Submitting a nomination",
+      "say": "Drew Vance, a life member, follows the link in the announcement. He sees Submit a Nomination, and every nomination so far. Dana Morales has put herself forward for President, and three others are waiting on their nominees."
+    },
+    {
+      "id": "form",
+      "say": "Any member can nominate. Position lists the election's offices. Nominee starts at Myself, and lists the department's current members. The statement is optional, up to two thousand characters."
+    },
+    {
+      "id": "nominate",
+      "say": "Nominate. Sam Whitaker is Pending, because someone else nominated him. He gets an email and a notice in his bell, and reaches the ballot only if he accepts."
+    },
+    {
+      "id": "self",
+      "say": "Drew also puts himself forward for Vice President, leaving Nominee on Myself. A nomination of yourself is accepted at once."
+    },
+    {
+      "id": "refused",
+      "say": "The server checks every nomination. Dana is already nominated for President, so a second one is refused. A nominee must be an active member, and no member may have more than ten nominations of others waiting on a reply in one election."
+    },
+    {
+      "id": "nominee",
+      "section": "Accepting or declining",
+      "say": "Sam opens the link in his email, which lands on the Nominations tab. Each nomination of his that's waiting has Accept and Decline. Riley Grant nominated him for Vice President, too."
+    },
+    {
+      "id": "accept",
+      "say": "He accepts Treasurer, and the badge turns to Accepted. The server checks again that his membership tier may hold office. Until nominations close, he can still decline it."
+    },
+    {
+      "id": "decline-ask",
+      "say": "He won't run for both, so he declines Vice President. It asks first: the nomination will be removed, and Riley would have to nominate him again."
+    },
+    {
+      "id": "declined",
+      "say": "Decline nomination. The entry is gone for everyone, and the audit log keeps the record."
+    },
+    {
+      "id": "review",
+      "section": "Reviewing nominations",
+      "say": "Back with Quinn. The Nominations tab lists every nomination, Accepted or Pending. Priya Nandakumar and Casey Lindqvist still haven't answered."
+    },
+    {
+      "id": "candidates",
+      "say": "The Candidates tab groups them by office. A nomination still waiting is shaded, with Accept on their behalf beside Edit and Remove."
+    },
+    {
+      "id": "on-behalf",
+      "say": "Priya told Quinn in person that she'll stand. Accept on their behalf marks her Accepted by manager, and emails her to say so."
+    },
+    {
+      "id": "close",
+      "section": "Closing nominations",
+      "say": "When the window ends, press Close Nominations. There's no confirmation. The election returns to draft, and the slate is final."
+    },
+    {
+      "id": "frozen",
+      "say": "Casey never answered, so she stays off the ballot, marked Not accepted before nominations closed. Nobody can accept or decline now, and the server refuses to remove a candidate. To change the slate, open nominations again, which emails the members again."
+    },
+    {
+      "id": "ballot",
+      "say": "Only accepted candidates reach the ballot: Dana for President, Priya and Drew for Vice President, and Sam for Treasurer. From here, order the ballot and open voting as usual."
+    },
+    {
+      "id": "outro",
+      "say": "Every name on this ballot agreed to run. Next in this guide: paper ballots and attestation."
+    }
+  ]
+}
