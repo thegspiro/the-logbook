@@ -66,8 +66,8 @@ class TrainingSessionCreate(BaseModel):
     check_in_window_type: str = Field(
         default="flexible", description="flexible, strict, or window"
     )
-    check_in_minutes_before: int = Field(default=15, ge=INT32_MIN, le=INT32_MAX)
-    check_in_minutes_after: int = Field(default=15, ge=INT32_MIN, le=INT32_MAX)
+    check_in_minutes_before: int = Field(default=15, ge=0, le=INT32_MAX)
+    check_in_minutes_after: int = Field(default=15, ge=0, le=INT32_MAX)
     require_checkout: bool = Field(
         default=True,
         description="Require manual check-out for accurate duration tracking",
