@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8AP",
+  "title": "Build a Check Template in One List",
+  "callout": "One list, in walking order. Publish now puts it back.",
+  "screen": { "width": 820, "height": 1180 },
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "canvas",
+      "say": "A check template is one list, in the order the crew walks the rig. The name, the answer type, and the number it's graded against are all on the row.",
+      "caption": "One list, in walking order"
+    },
+    {
+      "id": "enter",
+      "say": "Every location has one box. Type an item and press Enter.",
+      "caption": "Type, then Enter"
+    },
+    {
+      "id": "paste",
+      "say": "Or paste the whole list. A preview shows every line before you press Add all.",
+      "caption": "Paste a list, check the preview"
+    },
+    {
+      "id": "blockers",
+      "say": "Publish stays greyed out until the list is clean, and Review shows you what's left. Tap one, and it opens the location and puts your cursor in the empty field.",
+      "caption": "Tap a problem to fix it"
+    },
+    {
+      "id": "live",
+      "say": "One warning. Editing a published checklist takes it off every shift it was on. Crews can't see it until you press Publish now.",
+      "caption": "Editing takes it off shifts"
+    },
+    {
+      "id": "leave",
+      "say": "Try to leave, and the page asks first.",
+      "caption": "Leaving asks first"
+    },
+    {
+      "id": "used-on",
+      "say": "And under Checks, the template lists the truck it is used on, so you know which one is waiting.",
+      "caption": "Used on: the truck that's waiting"
+    }
+  ]
+}
