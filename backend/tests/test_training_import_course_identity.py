@@ -1,0 +1,72 @@
+"""A historical-import repeat is the same course, not the same course name.
+
+The catalog allows two courses with one name (told apart by code), and the
+import resolves a row's course by code before name. So when the row and the
+earlier record both carry a course id, the ids decide; the name is compared
+only when one side has no id (a free-text record, or a row whose course the
+catalog did not match).
+"""
+
+import time
+from datetime import date
+
+import pytest
+
+from app.services.training_import_rows import RepeatCheck, _Prior
+
+pytestmark = pytest.mark.unit
+
+DAY = date(2026, 3, 1)
+
+
+def _check(prior: _Prior, course_id, course_name="Pump Ops", hours=3.0):
+    return RepeatCheck({("user-1", DAY): [prior]}).check(
+        2, "user-1", DAY, course_id, course_name, hours
+    )
+
+
+def test_two_catalog_courses_with_one_name_are_not_a_repeat():
+    prior = _Prior("course-a", "pump ops", 3.0)
+    assert _check(prior, "course-b") == (None, None)
+
+
+def test_the_same_catalog_course_is_a_repeat():
+    prior = _Prior("course-a", "pump ops", 3.0)
+    duplicate, review = _check(prior, "course-a", course_name="Renamed")
+    assert duplicate is not None
+    assert review is None
+
+
+@pytest.mark.parametrize(
+    ("prior_id", "row_id"),
+    [(None, "course-a"), ("course-a", None), (None, None)],
+)
+def test_without_an_id_on_both_sides_the_name_decides(prior_id, row_id):
+    prior = _Prior(prior_id, "pump ops", 3.0)
+    duplicate, _ = _check(prior, row_id)
+    assert duplicate is not None
+    assert _check(prior, row_id, course_name="Ladder Ops") == (None, None)
+
+
+def test_two_file_rows_for_different_catalog_courses_are_not_a_repeat():
+    repeats = RepeatCheck({})
+    assert repeats.check(2, "user-1", DAY, "course-a", "Pump Ops", 3.0) == (
+        None,
+        None,
+    )
+    assert repeats.check(3, "user-1", DAY, "course-b", "Pump Ops", 3.0) == (
+        None,
+        None,
+    )
+
+
+def test_many_rows_for_one_member_and_day_are_checked_in_linear_time():
+    """Security review: every row compared with every earlier row for the
+    same member and day made one small upload quadratic work on the worker
+    (8,000 rows of one course with distinct hours took about 29 seconds).
+    The earlier rows are indexed, so each check is constant work."""
+    repeats = RepeatCheck({})
+    started = time.perf_counter()
+    for row in range(20_000):
+        repeats.check(row + 2, "user-1", DAY, None, "Pump Ops", 1 + row / 100)
+    assert time.perf_counter() - started < 2.0

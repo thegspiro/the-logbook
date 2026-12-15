@@ -140,9 +140,44 @@ class _Prior:
 
 
 def _course_matches(prior: _Prior, course_id: Optional[str], course_name: str) -> bool:
-    if course_id and prior.course_id and str(prior.course_id) == str(course_id):
-        return True
+    # The catalog allows two courses with one name, told apart by code, and
+    # the import resolves a row by code before name. So two known ids decide
+    # on their own; the name is the fallback only when one side has none.
+    if course_id and prior.course_id:
+        return str(prior.course_id) == str(course_id)
     return prior.course_name == course_name.strip().lower()
+
+
+class _SeenRows:
+    """The rows of one file sharing a member, day and course, in file order.
+
+    Keeps only what a later row is compared on: the first row with each
+    number of hours, and the earliest row whose hours differ from a given
+    number. That is the first row unless it has those very hours, in which
+    case it is the first row whose hours differ from the first row's.
+    """
+
+    def __init__(self) -> None:
+        self._first_with_hours: dict[float, int] = {}
+        self._first: Optional[tuple[int, float]] = None
+        self._first_other: Optional[tuple[int, float]] = None
+
+    def add(self, row_number: int, hours: float) -> None:
+        self._first_with_hours.setdefault(round(hours, 2), row_number)
+        if self._first is None:
+            self._first = (row_number, hours)
+        elif self._first_other is None and not _same_hours(self._first[1], hours):
+            self._first_other = (row_number, hours)
+
+    def same_as(self, hours: float) -> Optional[int]:
+        return self._first_with_hours.get(round(hours, 2))
+
+    def differs(self, hours: float) -> Optional[tuple[int, float]]:
+        if self._first is None:
+            return None
+        if not _same_hours(self._first[1], hours):
+            return self._first
+        return self._first_other
 
 
 class RepeatCheck:
@@ -154,7 +189,15 @@ class RepeatCheck:
 
     def __init__(self, priors: dict[tuple[str, date], list[_Prior]]):
         self._priors = priors
-        self._seen: dict[tuple[str, date], list[tuple[int, _Prior]]] = {}
+        # Rows already seen in the file, indexed so a check is constant work
+        # whatever the file holds: a scan of every earlier row for the member
+        # and day let one small upload of a single course with distinct hours
+        # tie up the worker for seconds (security review). A row with a
+        # course id is found under that id and, when it has none, under its
+        # name; ``_course_matches`` decides which buckets a new row reads.
+        self._by_id: dict[tuple[str, date, str], _SeenRows] = {}
+        self._by_name: dict[tuple[str, date, str], _SeenRows] = {}
+        self._by_name_without_id: dict[tuple[str, date, str], _SeenRows] = {}
 
     @classmethod
     async def load(
@@ -211,7 +254,7 @@ class RepeatCheck:
         is compared with it.
         """
         key = (str(user_id), day)
-        this = _Prior(course_id, course_name.strip().lower(), hours)
+        name = course_name.strip().lower()
         duplicate: Optional[str] = None
         review: Optional[str] = None
         for prior in self._priors.get(key, []):
@@ -228,24 +271,37 @@ class RepeatCheck:
                 f"{format_hours(prior.hours)} hours; this row has "
                 f"{format_hours(hours)}"
             )
+        if course_id:
+            buckets = [
+                self._by_id.get((*key, str(course_id))),
+                self._by_name_without_id.get((*key, name)),
+            ]
+        else:
+            buckets = [self._by_name.get((*key, name))]
+        seen = [bucket for bucket in buckets if bucket is not None]
         if duplicate is None:
             # An exact repeat anywhere in the file outranks a difference with
             # an earlier row: a review can be overridden, a repeat cannot.
-            in_file_review: Optional[str] = None
-            for earlier_row, earlier in self._seen.get(key, []):
-                if not _course_matches(earlier, course_id, course_name):
-                    continue
-                if _same_hours(earlier.hours, hours):
-                    duplicate = f"Same as row {earlier_row} in this file"
-                    break
-                in_file_review = in_file_review or (
-                    f"Row {earlier_row} in this file has the same member, "
-                    f"course and date with {format_hours(earlier.hours)} "
-                    f"hours; this row has {format_hours(hours)}"
-                )
-            if duplicate is not None:
+            repeats = [r for r in (b.same_as(hours) for b in seen) if r is not None]
+            if repeats:
+                duplicate = f"Same as row {min(repeats)} in this file"
                 review = None
             else:
-                review = review or in_file_review
-        self._seen.setdefault(key, []).append((row_number, this))
+                differing = [d for d in (b.differs(hours) for b in seen) if d]
+                if differing and review is None:
+                    earlier_row, earlier_hours = min(differing)
+                    review = (
+                        f"Row {earlier_row} in this file has the same member, "
+                        f"course and date with {format_hours(earlier_hours)} "
+                        f"hours; this row has {format_hours(hours)}"
+                    )
+        if course_id:
+            self._by_id.setdefault((*key, str(course_id)), _SeenRows()).add(
+                row_number, hours
+            )
+        else:
+            self._by_name_without_id.setdefault((*key, name), _SeenRows()).add(
+                row_number, hours
+            )
+        self._by_name.setdefault((*key, name), _SeenRows()).add(row_number, hours)
         return duplicate, review
