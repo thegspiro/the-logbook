@@ -113,7 +113,7 @@ class TestSummarize:
             tz=timezone.utc,
         )
         assert summary.periods[0].end == date(2020, 1, 1)
-        assert summary.credited_days == (date(2020, 1, 1) - hire).days
+        assert summary.credited_days == (date(2020, 1, 1) - hire).days + 1
         assert summary.is_estimated is True
 
     def test_time_away_is_not_counted(self):
@@ -128,6 +128,7 @@ class TestSummarize:
 
         assert summary.credited_days == (
             (date(2020, 9, 24) - date(2015, 9, 24)).days
+            + 1
             + (TODAY - date(2024, 9, 24)).days
         )
         assert summary.credited_years == 7
@@ -144,7 +145,41 @@ class TestSummarize:
 
         assert summary.credited_years == 2
         assert summary.effective_service_start == date(2024, 9, 24)
-        assert summary.prior_days == (date(2020, 9, 24) - date(2015, 9, 24)).days
+        assert summary.prior_days == (date(2020, 9, 24) - date(2015, 9, 24)).days + 1
+
+    def test_a_closed_stints_end_date_is_a_day_served(self):
+        # The end date is entered as the member's last day of service, so a
+        # stint from 1 January 2000 to 31 December 2019 is twenty full years,
+        # not nineteen years and 364 days (Gabriel, 2026-12-15).
+        stints = [
+            _stint(date(2000, 1, 1), date(2019, 12, 31), sep="retired"),
+        ]
+        summary = summarize(
+            _member(hire_date=date(2000, 1, 1), status=UserStatus.RETIRED),
+            stints,
+            TODAY,
+            tz=timezone.utc,
+        )
+
+        assert summary.periods[0].days == 7305
+        assert summary.credited_years == 20
+
+    def test_a_one_day_stint_counts_one_day(self):
+        stints = [_stint(date(2020, 1, 1), date(2020, 1, 1), sep="retired")]
+        summary = summarize(
+            _member(status=UserStatus.RETIRED), stints, TODAY, tz=timezone.utc
+        )
+        assert summary.credited_days == 1
+
+    def test_an_open_stint_counts_through_yesterday(self):
+        # Unchanged: an open stint is measured to today, so a member hired a
+        # year ago today has exactly one year -- what the hire-date rule and
+        # tier advancement always gave them.
+        summary = summarize(
+            _member(), [_stint(date(2025, 9, 24))], TODAY, tz=timezone.utc
+        )
+        assert summary.credited_days == (TODAY - date(2025, 9, 24)).days
+        assert summary.credited_years == 1
 
     def test_a_hire_linked_stint_follows_the_hire_date(self):
         stints = [_stint(None, date(2020, 1, 1)), _stint(date(2022, 1, 1))]
@@ -154,7 +189,7 @@ class TestSummarize:
 
         first = summary.periods[0]
         assert (first.start, first.start_is_hire_date) == (date(2010, 1, 1), True)
-        assert first.days == (date(2020, 1, 1) - date(2010, 1, 1)).days
+        assert first.days == (date(2020, 1, 1) - date(2010, 1, 1)).days + 1
 
 
 @pytest.mark.unit
@@ -492,7 +527,7 @@ class TestLifecycleHooks:
         assert prior.separation_status == "dropped_voluntary"
         summary = summarize(member, [prior, current], TODAY, tz=timezone.utc)
         assert summary.credited_years == 2
-        assert summary.prior_days == (date(2020, 9, 24) - date(2015, 9, 24)).days
+        assert summary.prior_days == (date(2020, 9, 24) - date(2015, 9, 24)).days + 1
 
     async def test_rejoin_uses_the_department_default(self, db_session):
         org = await _org(
@@ -771,7 +806,7 @@ class TestEndpoints:
         )
 
         assert result.is_recorded is True
-        assert result.prior_days == (date(2015, 1, 1) - date(2010, 1, 1)).days
+        assert result.prior_days == (date(2015, 1, 1) - date(2010, 1, 1)).days + 1
         assert result.periods[0].separation_status == "retired"
         assert result.periods[0].notes is None
 
@@ -1050,7 +1085,8 @@ class TestStatusChangeWritesStints:
 @pytest.mark.integration
 class TestHireDateEdit:
     """A stint with a NULL start begins on the hire date, so editing the hire
-    date moves it -- and must not be able to move it onto or past its end."""
+    date moves it -- and must not be able to move it past its end. Onto its
+    end is a one-day stint, since the last day counts as served."""
 
     async def _edit(self, db, monkeypatch, officer, member, hire_date):
         from app.api.v1.endpoints import users as ep
@@ -1090,7 +1126,7 @@ class TestHireDateEdit:
         return officer, member
 
     @pytest.mark.parametrize(
-        "new_hire", [date(2014, 6, 30), date(2016, 1, 1)], ids=["on-end", "after-end"]
+        "new_hire", [date(2014, 7, 1), date(2016, 1, 1)], ids=["day-after", "later"]
     )
     async def test_moving_the_hire_date_past_the_first_stint_is_refused(
         self, db_session, monkeypatch, new_hire
@@ -1113,6 +1149,16 @@ class TestHireDateEdit:
 
         assert exc.value.status_code == 400
         assert "cannot be cleared" in exc.value.detail
+
+    async def test_a_hire_date_on_the_stints_last_day_is_saved(
+        self, db_session, monkeypatch
+    ):
+        officer, member = await self._setup(db_session)
+
+        await self._edit(db_session, monkeypatch, officer, member, date(2014, 6, 30))
+
+        await db_session.refresh(member)
+        assert member.hire_date == date(2014, 6, 30)
 
     async def test_a_hire_date_inside_the_stint_is_saved(self, db_session, monkeypatch):
         officer, member = await self._setup(db_session)

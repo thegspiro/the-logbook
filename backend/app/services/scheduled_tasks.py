@@ -666,6 +666,12 @@ SCHEDULE = {
         "recommended_time": "every hour",
         "cron": "35 * * * *",
     },
+    "attendance_waiver_closing_reminders": {
+        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. Once per request per warning.",
+        "frequency": "hourly",
+        "recommended_time": "every hour",
+        "cron": "40 * * * *",
+    },
     "attendance_waiver_decline_reminders": {
         "description": "Remind members who answered Not going to a training session or business meeting that counts against them, and have not asked to be excused, 24 hours before the request deadline, or at once for a later decline (owner decisions 2026-11-29 and 2026-11-30). Once per member per session, in-app and by email under Training reminders or Event reminders. Nothing for a department whose waiver policy is off.",
         "frequency": "every 15 minutes",
@@ -5334,6 +5340,21 @@ async def run_attendance_waiver_expiry(db: AsyncSession) -> Dict[str, Any]:
     return result
 
 
+async def run_attendance_waiver_closing_reminders(db: AsyncSession) -> Dict[str, Any]:
+    """Warn deciders about waiver requests that will close undecided.
+
+    See app/services/attendance_waiver_closing_reminders.py. Sweeps every
+    department and commits each claim itself; a second run lists nothing again.
+    """
+    from app.services.attendance_waiver_closing_reminders import (
+        AttendanceWaiverClosingReminders,
+    )
+
+    result = await AttendanceWaiverClosingReminders(db).sweep()
+    result["task"] = "attendance_waiver_closing_reminders"
+    return result
+
+
 async def run_attendance_waiver_decline_reminders(db: AsyncSession) -> Dict[str, Any]:
     """Remind members who declined a session that counts to ask to be excused.
 
@@ -9454,6 +9475,7 @@ TASK_RUNNERS = {
         run_attendance_waiver_attachment_retention
     ),
     "attendance_waiver_expiry": run_attendance_waiver_expiry,
+    "attendance_waiver_closing_reminders": run_attendance_waiver_closing_reminders,
     "attendance_waiver_decline_reminders": run_attendance_waiver_decline_reminders,
     "stored_file_malware_scan": run_stored_file_malware_scan,
     "pending_file_deletions": run_pending_file_deletions,
@@ -9680,6 +9702,11 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # hour in each timezone. Idempotent: the expiry is guarded on status
     # pending under the request's lock (attendance_waiver_expiry.sweep).
     "attendance_waiver_expiry": 3600,
+    # Hourly, so each department's lists go out within the hour after 08:00
+    # on its own clock. Idempotent: each listed request claims its unique
+    # (request, stage) row before anything is sent
+    # (attendance_waiver_closing_reminders.sweep).
+    "attendance_waiver_closing_reminders": 3600,
     # Every 15 minutes, so a decline inside the last 24 hours before the
     # deadline is reminded within 15 minutes. Idempotent: each reminder claims
     # its unique (event, member, workflow) row before it sends

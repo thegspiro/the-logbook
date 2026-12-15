@@ -260,6 +260,20 @@ def series_what(sessions: Sequence[Tuple[str, date]]) -> str:
     )
 
 
+SEVERAL_SESSIONS = "Several sessions, listed above"
+
+
+def series_title(titles: Sequence[str]) -> str:
+    """The Session line of a series notice's facts table, which prints beside
+    the Date line: the series' title when every session shares it, otherwise
+    a pointer to the summary, which pairs each title with its own dates.
+    Naming the first title there would file the others' dates under it."""
+    distinct = set(titles)
+    if len(distinct) == 1:
+        return next(iter(distinct))
+    return SEVERAL_SESSIONS
+
+
 def review_buttons_html(workflow: AttendanceWaiverWorkflow, request_id: str) -> str:
     """The Approve and Deny buttons, as markup safe to insert unescaped.
 
@@ -370,6 +384,37 @@ class AttendanceWaiverEmails:
                 )
             return 0
 
+    async def send_for_series_withdrawal(
+        self, organization_id: str, action_ids: Sequence[str]
+    ) -> int:
+        """The officers' one email for a member withdrawing several requests
+        of a series at once; the count sent.
+
+        ``action_ids`` are the WITHDRAWN rows one "Withdraw all" wrote
+        (``AttendanceWaiverService.withdraw_series``). The email is the
+        department's withdrawn template, filled with every session withdrawn
+        (owner decision 2026-12-15), sent to the officers the series request
+        reached, and claimed against the earliest request's row, so a second
+        call sends nothing more. Never raises.
+        """
+        try:
+            return await self._send_for_series_withdrawal(
+                str(organization_id), [str(a) for a in action_ids]
+            )
+        except Exception:
+            logger.exception(
+                "Failed to email about withdrawing a waiver series starting with "
+                "action {}",
+                action_ids[0] if action_ids else None,
+            )
+            try:
+                await self.db.rollback()
+            except Exception:
+                logger.exception(
+                    "Failed to reset the session after a series withdrawal email"
+                )
+            return 0
+
     async def _series_pairs(
         self, org_id: str, action_ids: List[str], action: AttendanceWaiverAction
     ) -> List[Tuple[AttendanceWaiverRequestAction, AttendanceWaiverRequest]]:
@@ -431,6 +476,45 @@ class AttendanceWaiverEmails:
                 f"{base}{member_path}",
                 any(action.note for action, _ in pairs),
             )
+            if await self._send_once(
+                service,
+                org_id,
+                anchor,
+                anchor_action,
+                recipient,
+                template_type,
+                context,
+            ):
+                sent += 1
+        return sent
+
+    async def _send_for_series_withdrawal(
+        self, org_id: str, action_ids: List[str]
+    ) -> int:
+        pairs = await self._series_pairs(
+            org_id, action_ids, AttendanceWaiverAction.WITHDRAWN
+        )
+        if not pairs:
+            return 0
+        anchor_action, anchor = pairs[0]
+        requests = [request for _, request in pairs]
+        template_type = _TEMPLATES.get(anchor.workflow, {}).get(_WITHDRAWN)
+        organization = await self.db.get(Organization, org_id)
+        if template_type is None or organization is None:
+            return 0
+        # The officers the series request reached (``_asked`` counts the
+        # series' one request email for each of its requests).
+        primary = await self._primary(
+            org_id, organization, anchor, anchor_action, _WITHDRAWN
+        )
+        copies = await self._copies(org_id, template_type, primary)
+        names = await self._names(org_id, [anchor.user_id])
+        member_name = names.get(str(anchor.user_id), "A member")
+
+        service = EmailService(organization)
+        sent = 0
+        for recipient in primary + copies:
+            context = self._series_withdrawn_context(requests, recipient, member_name)
             if await self._send_once(
                 service,
                 org_id,
@@ -746,7 +830,7 @@ class AttendanceWaiverEmails:
         return {
             "recipient_name": recipient.name or "there",
             "member_name": member_name,
-            "session_title": first.event_title_snapshot,
+            "session_title": series_title([r.event_title_snapshot for r in requests]),
             "session_date": dates,
             "summary": f"{member_name} asked to be excused from {what}."
             + (
@@ -786,7 +870,6 @@ class AttendanceWaiverEmails:
         """The decided template's values for several approvals at once: the
         same keys as one decision's, so a template a department edited still
         fills in, with every approved date and a link to the member's list."""
-        first = requests[0]
         several = len(requests) > 1
         what = series_what([(r.event_title_snapshot, r.session_date) for r in requests])
         noun = "requests" if several else "request"
@@ -799,7 +882,7 @@ class AttendanceWaiverEmails:
         return {
             "recipient_name": recipient.name or "there",
             "member_name": member_name,
-            "session_title": first.event_title_snapshot,
+            "session_title": series_title([r.event_title_snapshot for r in requests]),
             "session_date": series_dates([r.session_date for r in requests]),
             "summary": f"{whose} to be excused from {what} "
             f"{'were' if several else 'was'} approved."
@@ -815,6 +898,31 @@ class AttendanceWaiverEmails:
                 else (NOTE_BEHIND_SIGN_IN if noted else "None")
             ),
             "request_url": member_url,
+        }
+
+    @staticmethod
+    def _series_withdrawn_context(
+        requests: Sequence[AttendanceWaiverRequest],
+        recipient: _Recipient,
+        member_name: str,
+    ) -> Dict[str, str]:
+        """The withdrawn template's values for several withdrawals at once:
+        the same keys as one withdrawal's, so a template a department edited
+        still fills in, naming every session withdrawn."""
+        several = len(requests) > 1
+        what = series_what([(r.event_title_snapshot, r.session_date) for r in requests])
+        copy_note = (
+            " You are receiving a copy for the department's records; no action "
+            "is needed from you."
+        )
+        return {
+            "recipient_name": recipient.name or "there",
+            "member_name": member_name,
+            "session_title": series_title([r.event_title_snapshot for r in requests]),
+            "session_date": series_dates([r.session_date for r in requests]),
+            "summary": f"{member_name} withdrew their "
+            f"{'requests' if several else 'request'} to be excused from {what}."
+            + (copy_note if recipient.is_copy else ""),
         }
 
     # ------------------------------------------------------------------

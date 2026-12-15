@@ -100,6 +100,7 @@ async def test_a_deciders_list_is_logged(db_session, dept):
     page = await list_attendance_waiver_requests(
         status_filter=None,
         state=None,
+        series=None,
         skip=0,
         limit=50,
         db=db_session,

@@ -53,6 +53,17 @@ export function spanFromDays(days: number, today: string): ServiceSpan {
   return spanBetween(fromUtcMs(end - days * DAY_MS), today);
 }
 
+/**
+ * The span of a stint `days` long: a closed one ends on `lastDay`, an open one
+ * runs to `today`. The backend counts a closed stint's last day as served, so
+ * its length is measured up to the day after it, the first day not served --
+ * the same anchor `service_since` uses (member_service_history_service.py).
+ */
+export function spanServed(days: number, lastDay: string | null, today: string): ServiceSpan {
+  const last = lastDay ? toUtcMs(lastDay) : null;
+  return spanFromDays(days, last === null ? today : fromUtcMs(last + DAY_MS));
+}
+
 /** "7 years, 3 months", "1 year", "5 months", or "Less than a month". */
 export function formatServiceSpan(span: ServiceSpan): string {
   const parts: string[] = [];

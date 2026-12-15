@@ -113,12 +113,22 @@ run the lock check, where before they skipped both for `MANAGER`.
 `canAssignNow` and the notes editor, without waiting for settings to load.
 Reopen the shift to correct its crew.
 
+**Who can open a shift** _(2026-12-15)_. `scheduling.manage` and
+`scheduling.assign` see every shift, and `scheduling.assign_outreach` every
+signup sheet. Any other member sees a shift they hold a seat on, are the
+officer of, or could sign up for. An attendance record alone opens nothing: a check-in is
+the member's own claim. `_ensure_member_can_view_shift` decides it
+for `GET /shifts/{id}` and, through `_visible_shift`, for the shift's
+assignments, attendance and calls: 404 outside the department, 403 for a
+shift the detail route refuses. `_member_visible_shifts` and
+`get_member_visible_shifts` apply the same rule to the calendar and the list.
+
 ### Signup, assignments and standing shifts
 
 ```
 POST   /shifts/{id}/signup              # Self-signup (allowed during a leave of absence; approved time off refuses)
 DELETE /shifts/{id}/signup              # Withdraw
-GET    /shifts/{id}/assignments         # List assignments (scheduling.view)
+GET    /shifts/{id}/assignments         # List assignments (scheduling.view, and able to open the shift)
 POST   /shifts/{id}/assignments         # Assign member (scheduling.assign or officer)
 PATCH  /assignments/{id}                # Edit assignment
 DELETE /assignments/{id}                # Remove assignment
@@ -237,7 +247,7 @@ does nothing until an apparatus names a `required_evoc_level_id`.
 
 ```
 POST   /shifts/{id}/attendance          # Add attendance (manage or officer)
-GET    /shifts/{id}/attendance          # List attendance (scheduling.view)
+GET    /shifts/{id}/attendance          # List attendance (scheduling.view, and able to open the shift)
 PATCH  /attendance/{id}                 # Edit attendance (scheduling.manage); duration_minutes 0–2880; locks shift, then row
 DELETE /attendance/{id}                 # Remove attendance (scheduling.manage)
 POST   /shifts/{id}/check-in            # Member check-in
@@ -270,8 +280,8 @@ PATCH  /shifts/{id}/closeout/attendance # Step 1 — who was on, and when
 PATCH  /shifts/{id}/closeout/calls      # Step 2 — how many calls
 POST   /shifts/{id}/finalize            # Step 3 — confirm and close
 POST   /shifts/{id}/calls               # Log a call (detailed mode)
-GET    /shifts/{id}/calls               # List a shift's calls (scheduling.view)
-GET    /calls/{id}                      # One call (scheduling.view)
+GET    /shifts/{id}/calls               # List a shift's calls (scheduling.view, and able to open the shift)
+GET    /calls/{id}                      # One call (scheduling.view, and able to open its shift)
 PATCH  /calls/{id}                      # Edit a call (scheduling.manage)
 DELETE /calls/{id}                      # Delete a call (scheduling.manage)
 ```
