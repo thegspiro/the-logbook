@@ -889,8 +889,16 @@ class AnnualComplianceReportService:
         pathways/tasks, instructor qualifications, multi-agency exercises,
         and effectiveness evaluations.
         """
+        # Capped at the year's last day: a past year is graded on its own
+        # windows. Graded as of today, a requirement that follows the
+        # calendar was measured against this year's window, beside hours
+        # summed for the year asked for. The current year is still as of today.
         return await self._generate_period_report(
-            organization_id, date(year, 1, 1), date(year, 12, 31), year
+            organization_id,
+            date(year, 1, 1),
+            date(year, 12, 31),
+            year,
+            as_of_cap=date(year, 12, 31),
         )
 
     async def generate_monthly_report(
@@ -928,9 +936,8 @@ class AnnualComplianceReportService:
     ) -> Dict[str, Any]:
         """The report body for one period.
 
-        ``as_of_cap`` (monthly reports) evaluates standing as of that day, or
-        today if sooner, and ignores records completed after it. Without it
-        (annual reports) standing is as of today, as it always was.
+        ``as_of_cap`` (the period's last day) evaluates standing as of that
+        day, or today if sooner, and ignores records completed after it.
         """
         # The department's date, as the compliance matrix uses, so the annual
         # report and the screen agree about the same member on the same day.

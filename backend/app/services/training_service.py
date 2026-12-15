@@ -618,10 +618,16 @@ class TrainingService:
         # satisfy a requirement whose frequency window is unbounded (one_time).
         completed = apply_recency(req, completed, today)
         if start_date and end_date:
+            # Annual, quarterly and biannual windows run past the evaluation date.
+            # A record after it is not counted: with the current month excluded
+            # the month is out of the grade, and the month rows (which stop at
+            # the evaluation date) must add up to the total shown.
+            counted_through = min(end_date, today)
             windowed = [
                 r
                 for r in completed
-                if r.completion_date and start_date <= r.completion_date <= end_date
+                if r.completion_date
+                and start_date <= r.completion_date <= counted_through
             ]
         else:
             windowed = completed

@@ -12,6 +12,7 @@ import uuid
 from datetime import date
 
 import pytest
+from sqlalchemy import select
 
 from app.models.training import (
     DueDateType,
@@ -129,3 +130,26 @@ async def test_the_annual_report_still_covers_the_year(db_session):
 
     assert report["executive_summary"]["total_training_hours"] == 12.0
     assert report["report_type"] == "annual_compliance"
+
+
+async def test_a_past_years_annual_report_grades_that_year(db_session):
+    # A requirement with no fixed year follows the calendar: graded as of
+    # today it is this year's window, which holds none of 2025's records.
+    # The 2025 report grades the 2025 window, as of its last day.
+    org = await _seed(db_session)
+    requirement = (
+        await db_session.execute(
+            select(TrainingRequirement).where(
+                TrainingRequirement.organization_id == org.id
+            )
+        )
+    ).scalar_one()
+    requirement.year = None
+    await db_session.flush()
+
+    report = await AnnualComplianceReportService(db_session).generate_annual_report(
+        org.id, YEAR
+    )
+
+    assert report["as_of"] == f"{YEAR}-12-31"
+    assert _only_member(report)["requirements_met"] == 1

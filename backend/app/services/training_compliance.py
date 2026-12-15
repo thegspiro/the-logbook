@@ -1392,10 +1392,15 @@ def _grade_member_requirement(
     # — including a one_time requirement, whose frequency window is unbounded.
     completed = apply_recency(req, completed, today)
     if start_date and end_date:
+        # Annual, quarterly and biannual windows run past the evaluation date.
+        # A record after it is not counted: with the current month excluded
+        # the month is out of the grade, and the month rows (which stop at
+        # the evaluation date) must add up to the total shown.
+        counted_through = min(end_date, today)
         windowed = [
             r
             for r in completed
-            if r.completion_date and start_date <= r.completion_date <= end_date
+            if r.completion_date and start_date <= r.completion_date <= counted_through
         ]
     else:
         windowed = completed
@@ -1411,7 +1416,7 @@ def _grade_member_requirement(
                 h
                 for h in apply_recency(req, list(credited_hours), today)
                 if not (start_date and end_date)
-                or start_date <= h.completion_date <= end_date
+                or start_date <= h.completion_date <= min(end_date, today)
             ]
 
         total_hours = sum(r.hours_completed or 0 for r in type_matched)
