@@ -90,3 +90,26 @@ def test_a_motions_section_is_sealed_only_when_it_has_one():
     assert first["section_key"] == "adjournment"
     assert "section_key" not in second
     assert "section_key" not in third
+
+
+def test_the_quorum_bar_is_sealed_when_recorded():
+    snap = build_snapshot(
+        _minutes(
+            quorum_met=True,
+            quorum_count=20,
+            quorum_required=20,
+            quorum_basis="50.0% of 40 active members = 20 required",
+        ),
+        [],
+        [],
+    )
+
+    assert snap["quorum_required"] == 20
+    assert snap["quorum_basis"] == "50.0% of 40 active members = 20 required"
+
+
+def test_a_snapshot_without_a_quorum_bar_keeps_its_earlier_shape():
+    snap = build_snapshot(_minutes(), [], [])
+
+    assert "quorum_required" not in snap
+    assert "quorum_basis" not in snap

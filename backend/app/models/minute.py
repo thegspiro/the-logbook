@@ -621,6 +621,11 @@ class MeetingMinutes(Base):
     )
     quorum_met: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     quorum_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # The bar quorum_met was graded against, and how it was reached, recorded
+    # with each calculation so approved minutes keep the bar of the meeting
+    # rather than one rebuilt from today's roster.
+    quorum_required: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    quorum_basis: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
 
     # Quorum configuration for this meeting
     # quorum_type: "count" (absolute headcount) or "percentage" (of active members)
