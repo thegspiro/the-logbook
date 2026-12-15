@@ -56,7 +56,7 @@
     },
     {
       "id": "guard",
-      "say": "Record forty seven ballots. It's refused. This would put President at forty five votes, but only ten members are eligible. The cap is eligible voters times the votes each may cast, and it includes the votes already counted."
+      "say": "Record forty seven votes. It's refused. This would put President at forty five votes, but only ten members are eligible. The cap is eligible voters times the votes each may cast, and it includes the votes already counted."
     },
     {
       "id": "override",
@@ -64,7 +64,7 @@
     },
     {
       "id": "recorded",
-      "say": "Record eleven ballots. Eleven, because four sheets across three offices hold eleven marks. The batch is Pending, zero of two, with its totals, who recorded it and when, and the note."
+      "say": "Record eleven votes: four sheets across three offices hold eleven marks. The card reads four ballots, eleven votes. The batch is Pending, zero of two, with its totals, who recorded it and when, and the note."
     },
     {
       "id": "stored",

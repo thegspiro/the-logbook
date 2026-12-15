@@ -1196,7 +1196,7 @@ test('capture 12-elections-10-paper', async ({ page }) => {
       await expect(record.locator('input[id^="paper-count-"]')).toHaveCount(4);
       await expect(countFor(CASEY_ROW)).toHaveCount(0);
       await expect(record.getByText('Dana Morales (President)')).toBeVisible();
-      await expect(record.getByRole('button', { name: 'Record 0 Ballots', exact: true })).toBeDisabled();
+      await expect(record.getByRole('button', { name: 'Record 0 Votes', exact: true })).toBeDisabled();
       await centre(page, sheets);
       await page.waitForTimeout(2500);
       await tap(page, notes);
@@ -1215,7 +1215,7 @@ test('capture 12-elections-10-paper', async ({ page }) => {
     });
 
     await shot('guard', async () => {
-      await tap(page, record.getByRole('button', { name: 'Record 47 Ballots', exact: true }));
+      await tap(page, record.getByRole('button', { name: 'Record 47 Votes', exact: true }));
       await expect
         .poll(() => state.records)
         .toEqual([
@@ -1244,7 +1244,7 @@ test('capture 12-elections-10-paper', async ({ page }) => {
     });
 
     await shot('recorded', async () => {
-      await tap(page, record.getByRole('button', { name: `Record ${MARKS} Ballots`, exact: true }));
+      await tap(page, record.getByRole('button', { name: `Record ${MARKS} Votes`, exact: true }));
       await expect.poll(() => state.records.length).toBe(2);
       expect(state.records[1]).toEqual({ entries: PAPER, notes: QUINN_NOTE, ballots_cast: SHEETS });
       await expect(
