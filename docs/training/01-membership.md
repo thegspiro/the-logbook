@@ -3026,6 +3026,8 @@ actually in the department:
   the **Service History** card on their profile.
 - Leave of absence, suspension and inactive status still count as membership,
   so that time keeps counting.
+- A stint's end date is the member's last day of service, and it counts as a
+  day served: a stint from 1 January 2000 to 31 December 2019 is 20 years.
 
 ### Former Members Who Rejoin
 

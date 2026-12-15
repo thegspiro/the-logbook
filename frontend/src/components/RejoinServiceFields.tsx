@@ -11,7 +11,7 @@ import React from 'react';
 import { RejoinServiceCredit } from '../constants/enums';
 import type { RejoinServiceState } from '../hooks/useRejoinServiceOptions';
 import { formatCalendarDate } from '../utils/dateFormatting';
-import { formatServiceSpan, spanFromDays } from '../utils/serviceLength';
+import { formatServiceSpan, spanServed } from '../utils/serviceLength';
 
 /** Earlier service in days, as it will stand once the member is back. */
 function earlierServiceDays(state: RejoinServiceState): number {
@@ -20,7 +20,9 @@ function earlierServiceDays(state: RejoinServiceState): number {
   if (state.needsPreviousServiceEnd && history.hire_date && state.previousServiceEnd) {
     const start = Date.parse(`${history.hire_date}T00:00:00Z`);
     const end = Date.parse(`${state.previousServiceEnd}T00:00:00Z`);
-    return Number.isNaN(start) || Number.isNaN(end) ? 0 : Math.max(0, Math.round((end - start) / 86_400_000));
+    // The last day is a day served, as the backend's `_days` counts a closed
+    // stint (member_service_history_service.py); keep the two in step.
+    return Number.isNaN(start) || Number.isNaN(end) ? 0 : Math.max(0, Math.round((end - start) / 86_400_000) + 1);
   }
   return history.credited_days + history.prior_days;
 }
@@ -46,7 +48,9 @@ export const RejoinServiceFields: React.FC<RejoinServiceFieldsProps> = ({ state,
     );
   }
 
-  const earlier = formatServiceSpan(spanFromDays(earlierServiceDays(state), state.previousServiceEnd || state.today));
+  const earlier = formatServiceSpan(
+    spanServed(earlierServiceDays(state), state.previousServiceEnd || null, state.today)
+  );
   const noReturnDateYet = state.earliestReturnDate > state.today;
   const isDefault = (value: RejoinServiceCredit) =>
     state.history?.default_rejoin_credit === value ? ' (department default)' : '';

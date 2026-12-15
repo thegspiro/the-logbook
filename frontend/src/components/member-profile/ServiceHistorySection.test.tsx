@@ -64,6 +64,23 @@ describe('ServiceHistorySection', () => {
     expect(screen.queryByText('Prior service (not counted)')).not.toBeInTheDocument();
   });
 
+  it('shows a closed stint through its last day', async () => {
+    // 2020-03-01 through 2021-02-28 is 365 days served, a full year.
+    const closed: ServicePeriod = {
+      ...IMPLIED_STINT,
+      id: 'p1',
+      start_date: '2020-03-01',
+      start_is_hire_date: false,
+      end_date: '2021-02-28',
+      separation_status: 'retired',
+      days: 365,
+    };
+    mockGetServiceHistory.mockResolvedValue({ ...IMPLIED, periods: [closed], is_recorded: true });
+    renderSection();
+
+    expect(await screen.findByText('1 year')).toBeInTheDocument();
+  });
+
   it('offers no editing without members.manage', async () => {
     renderSection(false);
 
