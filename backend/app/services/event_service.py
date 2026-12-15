@@ -3572,10 +3572,17 @@ class EventService:
         # client omits it (e.g. a PATCH-shaped `{"status": "going"}`), so
         # `rsvp_data.guest_count` (which defaults to 0) and the row's true
         # post-update guest_count can now genuinely differ.
+        #
+        # A locking read that replaces any loaded copy, like the capacity
+        # count: the seats this row holds decide below whether a going member
+        # keeps them without a capacity check, and a plain read answers from a
+        # snapshot that can predate the event row lock taken above.
         existing_result = await self.db.execute(
             select(EventRSVP)
             .where(EventRSVP.event_id == str(event_id))
             .where(EventRSVP.user_id == str(user_id))
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         existing_rsvp = existing_result.scalar_one_or_none()
 

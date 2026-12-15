@@ -95,3 +95,39 @@ async def test_asking_for_more_seats_than_held_is_still_waitlisted():
     rsvp = await _edit(guests_held=0, occupied_by_others=5, guest_count=1)
 
     assert rsvp.status == RSVPStatus.WAITLISTED
+
+
+async def test_the_seats_a_member_holds_are_read_under_a_lock():
+    """The seats held decide whether the capacity check applies, so they are
+    read as the capacity is: a locking read that replaces a stale loaded row.
+    A plain read answers from the transaction's snapshot, which predates the
+    event row lock (pitfall #27)."""
+    from sqlalchemy.dialects import mysql
+
+    existing = SimpleNamespace(
+        id="r1",
+        status=RSVPStatus.GOING,
+        guest_count=0,
+        responded_at=datetime.now(timezone.utc),
+        notes=None,
+        dietary_restrictions=None,
+        accessibility_needs=None,
+        updated_at=None,
+    )
+    db = MagicMock()
+    db.execute = AsyncMock(side_effect=[_one(_event()), _one(existing), _scalar(4)])
+    db.add = MagicMock()
+    db.flush = AsyncMock()
+    db.commit = AsyncMock()
+    db.refresh = AsyncMock()
+    service = EventService(db)
+    service._evaluate_session_phase_warning = AsyncMock(return_value=None)
+    service._remember_event_needs = AsyncMock()
+    service._withdraw_excuse_requests = AsyncMock(return_value=False)
+    service.promote_from_waitlist = AsyncMock(return_value=None)
+
+    await service.create_or_update_rsvp("e1", "u1", RSVPCreate(status="going"), "org-1")
+
+    existing_read = db.execute.await_args_list[1].args[0]
+    assert "FOR UPDATE" in str(existing_read.compile(dialect=mysql.dialect()))
+    assert existing_read.get_execution_options().get("populate_existing") is True
