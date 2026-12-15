@@ -163,6 +163,19 @@ describe('ReactivateMemberModal', () => {
     expect(await screen.findByRole('group', { name: 'Earlier service (5 years)' })).toBeInTheDocument();
   });
 
+  it('measures earlier service up to the day after the last day', async () => {
+    const user = userEvent.setup();
+    mockGetServiceHistory.mockResolvedValue({ ...UNRECORDED, hire_date: '2020-03-01' });
+    renderModal();
+
+    const lastDay = await screen.findByLabelText('Last day of previous service');
+    await user.clear(lastDay);
+    // 365 days served across a leap day is a full year.
+    await user.type(lastDay, '2021-02-28');
+
+    expect(await screen.findByRole('group', { name: 'Earlier service (1 year)' })).toBeInTheDocument();
+  });
+
   it('offers a restart, defaulting to the department setting', async () => {
     const user = userEvent.setup();
     mockGetServiceHistory.mockResolvedValue({ ...UNRECORDED, default_rejoin_credit: 'restart' });

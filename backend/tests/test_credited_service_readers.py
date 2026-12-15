@@ -110,6 +110,12 @@ class TestServiceSince:
         assert service_since(member, [], date(2026, 11, 4), UTC) == HIRED
         assert service_since(member, [], date(2028, 1, 1), UTC) == HIRED
 
+    def test_a_separated_member_with_no_status_change_time_stays_at_hire(self):
+        # With no status_changed_at the separation is taken to be today; the
+        # anchor's shift to the day after must not move that day along too.
+        member = _member(status=UserStatus.RETIRED, status_changed_at=None)
+        assert service_since(member, [], date(2026, 11, 4), UTC) == HIRED
+
     def test_no_hire_date_and_no_stints_has_no_date(self):
         assert (
             service_since(_member(hire_date=None), [], date(2026, 11, 4), UTC) is None

@@ -213,11 +213,15 @@ def summarize(
     periods: Sequence[MemberServicePeriod],
     today: date,
     tz: tzinfo,
+    *,
+    implicit_end: Optional[date] = None,
 ) -> ServiceSummary:
     """Credited and prior service for ``member`` from their recorded stints.
 
     ``today`` and ``tz`` are the department's date and timezone; the caller
-    resolves them.
+    resolves them. ``implicit_end`` fixes the estimated last day of a
+    separated member with no stints, for a caller measuring to a ``today``
+    other than the real one.
     """
     hire_date = getattr(member, "hire_date", None)
     resolved: List[ResolvedPeriod] = []
@@ -240,7 +244,9 @@ def summarize(
             )
     elif hire_date:
         separated = is_separated(getattr(member, "status", None))
-        end = implicit_separation_date(member, today, tz) if separated else None
+        end = None
+        if separated:
+            end = implicit_end or implicit_separation_date(member, today, tz)
         is_estimated = separated
         resolved.append(
             ResolvedPeriod(
@@ -304,7 +310,13 @@ def service_since(
             last_day = max(p.end_date for p in periods if p.end_date is not None)
             anchor = last_day + timedelta(days=1)
         elif not periods:
-            anchor = implicit_separation_date(member, today, tz) + timedelta(days=1)
+            # Resolved against the real today: with no status_changed_at the
+            # estimate falls back to its ``today``, which must not be the
+            # shifted anchor or the last day moves along with it.
+            last_day = implicit_separation_date(member, today, tz)
+            return summarize(
+                member, periods, last_day + timedelta(days=1), tz, implicit_end=last_day
+            ).effective_service_start
     return summarize(member, periods, anchor, tz).effective_service_start
 
 

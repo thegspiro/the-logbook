@@ -11,7 +11,7 @@ import React from 'react';
 import { RejoinServiceCredit } from '../constants/enums';
 import type { RejoinServiceState } from '../hooks/useRejoinServiceOptions';
 import { formatCalendarDate } from '../utils/dateFormatting';
-import { formatServiceSpan, spanFromDays } from '../utils/serviceLength';
+import { formatServiceSpan, spanServed } from '../utils/serviceLength';
 
 /** Earlier service in days, as it will stand once the member is back. */
 function earlierServiceDays(state: RejoinServiceState): number {
@@ -48,7 +48,9 @@ export const RejoinServiceFields: React.FC<RejoinServiceFieldsProps> = ({ state,
     );
   }
 
-  const earlier = formatServiceSpan(spanFromDays(earlierServiceDays(state), state.previousServiceEnd || state.today));
+  const earlier = formatServiceSpan(
+    spanServed(earlierServiceDays(state), state.previousServiceEnd || null, state.today)
+  );
   const noReturnDateYet = state.earliestReturnDate > state.today;
   const isDefault = (value: RejoinServiceCredit) =>
     state.history?.default_rejoin_credit === value ? ' (department default)' : '';
