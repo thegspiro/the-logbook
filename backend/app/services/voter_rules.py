@@ -433,15 +433,17 @@ async def attendance_reason(
 class AttendanceCheck:
     """Where a member stands against one attendance rule, pass or fail.
 
-    A count rule fills ``attended``, ``considered``, ``required`` and
-    ``waived``; a percent rule fills ``actual_pct``, ``min_pct`` and
-    ``period_months``.
+    A count rule fills ``attended``, ``considered``, ``looked_back``,
+    ``required`` and ``waived``; a percent rule fills ``actual_pct``,
+    ``min_pct`` and ``period_months``. ``looked_back`` is the window and
+    ``considered`` what is left of it once waived meetings are taken out.
     """
 
     mode: str
     met: bool
     attended: Optional[int] = None
     considered: Optional[int] = None
+    looked_back: Optional[int] = None
     required: Optional[int] = None
     waived: Optional[int] = None
     actual_pct: Optional[float] = None
@@ -485,6 +487,7 @@ async def attendance_check(
             met=recent.attended >= required,
             attended=recent.attended,
             considered=recent.considered,
+            looked_back=recent.looked_back,
             required=required,
             waived=recent.waived,
         )

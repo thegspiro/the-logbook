@@ -52,8 +52,6 @@ vi.mock('../modules/membership/components/MemberIdCardsPanel', () => ({
   MemberIdCardsPanel: () => null,
 }));
 
-// Pin the department timezone so assigned-date formatting is stable and does
-// not depend on the org-settings store the page normally reads it from.
 // Each eligibility card has its own suite; here they only need to show
 // which of the two the profile put in front of this viewer.
 vi.mock('../components/member-profile/ElectionEligibilityCard', () => ({
@@ -63,6 +61,8 @@ vi.mock('../components/member-profile/VotingEligibilitySection', () => ({
   VotingEligibilitySection: () => <div data-testid="voting-eligibility-section" />,
 }));
 
+// Pin the department timezone so assigned-date formatting is stable and does
+// not depend on the org-settings store the page normally reads it from.
 vi.mock('../hooks/useTimezone', () => ({
   useTimezone: () => 'America/New_York',
 }));

@@ -63,6 +63,8 @@ async def test_a_waived_meeting_shortens_what_is_counted():
         1,
         False,
     )
+    # The window is still the last 12; the waiver shortens what is counted.
+    assert check.looked_back == 12
 
 
 async def test_no_meetings_yet_is_met_with_zeroes():

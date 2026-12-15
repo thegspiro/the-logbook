@@ -148,6 +148,8 @@ export interface MyAttendanceCheck {
   met: boolean;
   attended?: number | null;
   considered?: number | null;
+  /** The window: `considered` plus the waived meetings in it. */
+  looked_back?: number | null;
   required?: number | null;
   waived?: number | null;
   actual_pct?: number | null;

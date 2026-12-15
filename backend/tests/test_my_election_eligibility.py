@@ -139,6 +139,28 @@ class TestMyElectionEligibility:
         assert r.as_of == org_today(org)
         assert r.member_type_label == "Regular"
 
+    async def test_the_member_type_names_the_rows_that_judge_them(self, db_session):
+        # A prospective member has a row of their own and may vote under the
+        # built-in defaults, so "not a voting member type" above four
+        # "Eligible" verdicts would be the card contradicting itself.
+        org = await _org(db_session)
+        prospective = await _member(
+            db_session,
+            org,
+            "pro",
+            member_class="operational",
+            member_status="prospective",
+        )
+        r = await get_my_election_eligibility(db=db_session, current_user=prospective)
+        assert r.member_type_label == "Prospective"
+        assert all(k.eligible for k in r.kinds)
+
+        administrative = await _administrative(db_session, org)
+        r = await get_my_election_eligibility(
+            db=db_session, current_user=administrative
+        )
+        assert r.member_type_label == "Regular · Administrative"
+
     async def test_annual_short_on_attendance_reports_the_numbers(self, db_session):
         org = await _org(db_session, ANNUAL_NEEDS_6_OF_12)
         me = await _regular(db_session, org)

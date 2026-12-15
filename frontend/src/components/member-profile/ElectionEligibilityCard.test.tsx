@@ -91,16 +91,44 @@ describe('ElectionEligibilityCard', () => {
     expect(annual.queryByRole('list')).not.toBeInTheDocument();
   });
 
-  it('says how many meetings were waived', async () => {
+  // The window stays the last 12 when one is waived; "6 of the last 11"
+  // would tell the member an older meeting had been pulled in.
+  it('names the window as well as the count when a meeting was waived', async () => {
     getMyEligibility.mockResolvedValue(
       withRegular({
-        attendance: [{ mode: 'count', met: true, attended: 6, considered: 11, required: 6, waived: 1 }],
+        attendance: [
+          { mode: 'count', met: true, attended: 6, considered: 11, looked_back: 12, required: 6, waived: 1 },
+        ],
       })
     );
     renderWithRouter(<ElectionEligibilityCard />);
 
     expect(
-      await screen.findByText('Attendance: 6 of the last 11 meetings. 6 are required. 1 waived.')
+      await screen.findByText('Attendance: 6 of 11 meetings counted (the last 12, 1 waived). 6 are required.')
+    ).toBeInTheDocument();
+  });
+
+  it('says "is required" for a single meeting', async () => {
+    getMyEligibility.mockResolvedValue(
+      withRegular({
+        attendance: [{ mode: 'count', met: true, attended: 2, considered: 3, looked_back: 3, required: 1, waived: 0 }],
+      })
+    );
+    renderWithRouter(<ElectionEligibilityCard />);
+
+    expect(await screen.findByText('Attendance: 2 of the last 3 meetings. 1 is required.')).toBeInTheDocument();
+  });
+
+  it('rounds a fractional minimum percentage', async () => {
+    getMyEligibility.mockResolvedValue(
+      withRegular({
+        attendance: [{ mode: 'percent', met: true, actual_pct: 75, min_pct: 66.6667, period_months: 12 }],
+      })
+    );
+    renderWithRouter(<ElectionEligibilityCard />);
+
+    expect(
+      await screen.findByText('Attendance: 75.0% over the last 12 months. 66.67% is required.')
     ).toBeInTheDocument();
   });
 

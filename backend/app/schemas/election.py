@@ -2432,6 +2432,7 @@ class MyAttendanceCheck(BaseModel):
     met: bool
     attended: Optional[int] = None
     considered: Optional[int] = None
+    looked_back: Optional[int] = None
     required: Optional[int] = None
     waived: Optional[int] = None
     actual_pct: Optional[float] = None

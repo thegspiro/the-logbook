@@ -178,6 +178,7 @@ from app.services.election_service import (
 from app.services.membership_tier_service import MembershipTierService
 from app.services.voter_rules import (
     RowWait,
+    member_row_keys,
     row_labels,
     row_wait_reason,
     row_waits,
@@ -1942,6 +1943,22 @@ async def get_my_election_eligibility(
         else member.member_status_since
     )
 
+    # Named by the rows that judge the member, not by voter_type_key: that
+    # key has no entry for a prospective member or a department tier with no
+    # "Counts as", who still have a row and may vote, and "not a voting
+    # member type" above "Eligible" verdicts would contradict itself.
+    regular_types = _defaults_for_kind(org_settings, "regular").rules.model_dump()[
+        "types"
+    ]
+    row_names = [
+        labels[key]
+        for key in member_row_keys(member, regular_types, ranks_as)
+        if key in labels
+    ]
+    member_type_label = " · ".join(row_names) or (
+        VOTER_TYPE_LABELS.get(type_key) if type_key else None
+    )
+
     kinds = []
     for kind in ("regular", *_OWN_DEFAULT_KINDS):
         defaults = _defaults_for_kind(org_settings, kind)
@@ -1990,7 +2007,7 @@ async def get_my_election_eligibility(
             )
         )
     return MyElectionEligibilityResponse(
-        member_type_label=VOTER_TYPE_LABELS.get(type_key) if type_key else None,
+        member_type_label=member_type_label,
         type_since=local_date(stamp, tz) if stamp is not None else None,
         as_of=today,
         kinds=kinds,

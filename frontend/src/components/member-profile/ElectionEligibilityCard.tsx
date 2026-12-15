@@ -36,10 +36,20 @@ const waitLine = (wait: MyMeetingKindEligibility['wait']): string | null => {
 
 const attendanceLine = (check: MyAttendanceCheck): string => {
   if (check.mode === 'percent') {
-    return `Attendance: ${(check.actual_pct ?? 0).toFixed(1)}% over the last ${check.period_months ?? 0} months. ${check.min_pct ?? 0}% is required.`;
+    // Two decimals at most: a rule of two-thirds is stored as 66.6667.
+    const minimum = Number((check.min_pct ?? 0).toFixed(2));
+    return `Attendance: ${(check.actual_pct ?? 0).toFixed(1)}% over the last ${check.period_months ?? 0} months. ${minimum}% is required.`;
   }
-  const waived = (check.waived ?? 0) > 0 ? ` ${check.waived ?? 0} waived.` : '';
-  return `Attendance: ${check.attended ?? 0} of the last ${check.considered ?? 0} meetings. ${check.required ?? 0} are required.${waived}`;
+  const attended = check.attended ?? 0;
+  const considered = check.considered ?? 0;
+  const required = check.required ?? 0;
+  const waived = check.waived ?? 0;
+  const requirement = `${required} ${required === 1 ? 'is' : 'are'} required.`;
+  // A waived meeting stays in the window and is not counted, so the window
+  // is named beside the count, as the ballot's own refusal does.
+  return waived > 0
+    ? `Attendance: ${attended} of ${considered} meetings counted (the last ${check.looked_back ?? considered + waived}, ${waived} waived). ${requirement}`
+    : `Attendance: ${attended} of the last ${considered} meetings. ${requirement}`;
 };
 
 const PositionRow: React.FC<{ name: string; mayVote: boolean }> = ({ name, mayVote }) => (
