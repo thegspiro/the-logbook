@@ -214,6 +214,26 @@ describe('Withdraw all on a business meeting in a series', () => {
     expect(screen.queryByRole('button', { name: /Withdraw all/ })).not.toBeInTheDocument();
   });
 
+  it('is offered beside Confirm when the series moved, without confirming first', async () => {
+    const moved = { reconfirm_requested_at: '2026-11-13T12:00:00Z', can_confirm: true };
+    meeting.get.mockResolvedValue({ ...nov, ...moved });
+    meeting.listMine.mockResolvedValue([
+      { ...jan, ...moved },
+      { ...dec, ...moved },
+      { ...nov, ...moved },
+    ]);
+    meeting.withdrawSeries.mockResolvedValue([]);
+    const user = userEvent.setup();
+    render();
+
+    expect(await screen.findByText(/This meeting moved to/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Withdraw all 3' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Withdraw all' }));
+    await waitFor(() => expect(meeting.withdrawSeries).toHaveBeenCalledWith(BATCH, ['req-1', 'req-2', 'req-3']));
+    expect(meeting.confirm).not.toHaveBeenCalled();
+  });
+
   it('is left to My Training for a training session', async () => {
     training.getEligibility.mockResolvedValue(pendingHere);
     training.get.mockResolvedValue({ ...nov, workflow: 'training_session' });

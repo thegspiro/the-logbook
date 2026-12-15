@@ -3587,6 +3587,9 @@ withdrawn; one already decided stays as it is, and the toast says how many
 were left that way. Each is withdrawn as withdrawing it alone would be, so you
 can ask again for any of them before its deadline. The officers your requests
 reached get **one** email for the batch, naming every meeting withdrawn.
+When the meetings were moved and the card asks whether you still need to be
+excused, **Withdraw all _n_** is there beside **Confirm** too: you do not have
+to confirm a moved meeting before withdrawing the series.
 
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
 

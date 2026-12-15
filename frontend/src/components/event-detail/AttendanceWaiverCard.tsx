@@ -229,6 +229,20 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
     await load();
   };
 
+  // Beside the single Withdraw in both pending views: a series that moved
+  // waits on the member to confirm each meeting, and withdrawing all of it
+  // must not need confirming any first.
+  const withdrawAllButton = seriesWaiting.length > 1 && (
+    <button
+      type="button"
+      onClick={() => void handleWithdrawAll()}
+      disabled={withdrawing}
+      className="btn-secondary text-sm font-medium disabled:opacity-50"
+    >
+      Withdraw all {seriesWaiting.length}
+    </button>
+  );
+
   if (request && request.can_confirm) {
     return (
       <div className="split-row alert-warning gap-3 rounded-lg p-4 text-sm sm:items-center" role="status">
@@ -254,6 +268,7 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
               Withdraw
             </button>
           )}
+          {withdrawAllButton}
         </span>
       </div>
     );
@@ -300,16 +315,7 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
                 {withdrawing ? 'Withdrawing...' : 'Withdraw request'}
               </button>
             )}
-            {seriesWaiting.length > 1 && (
-              <button
-                type="button"
-                onClick={() => void handleWithdrawAll()}
-                disabled={withdrawing}
-                className="btn-secondary text-sm font-medium disabled:opacity-50"
-              >
-                Withdraw all {seriesWaiting.length}
-              </button>
-            )}
+            {withdrawAllButton}
           </span>
         )}
       </div>
