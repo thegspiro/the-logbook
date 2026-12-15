@@ -4630,10 +4630,31 @@ class EventService:
         now = datetime.now(dt_timezone.utc)
 
         was_update = existing_rsvp is not None
+        new_status = RSVPStatus(status)
+        was_going = False
+        # A member recorded as present is made Going below whatever answer
+        # was sent, so that answer gives up nothing.
+        stays_present = checked_in or bool(existing_rsvp and existing_rsvp.checked_in)
 
         if existing_rsvp:
-            # Update existing RSVP
-            existing_rsvp.status = RSVPStatus(status)
+            was_going = existing_rsvp.status == RSVPStatus.GOING
+            # The queue is ordered on responded_at, so a member put on the
+            # waitlist joins at the back, as on the member's own path; one
+            # already waiting keeps their place.
+            if (
+                new_status == RSVPStatus.WAITLISTED
+                and existing_rsvp.status != RSVPStatus.WAITLISTED
+            ):
+                existing_rsvp.responded_at = now
+            # Only a Going or waitlisted response carries guests; left on a
+            # Maybe or Not going row they come back as seats nobody asked for
+            # when the answer next changes.
+            if not stays_present and new_status in (
+                RSVPStatus.NOT_GOING,
+                RSVPStatus.MAYBE,
+            ):
+                existing_rsvp.guest_count = 0
+            existing_rsvp.status = new_status
             if notes is not None:
                 existing_rsvp.notes = notes
             existing_rsvp.updated_at = now
@@ -4651,7 +4672,7 @@ class EventService:
                 organization_id=organization_id,
                 event_id=event_id,
                 user_id=user_id,
-                status=RSVPStatus(status),
+                status=new_status,
                 guest_count=0,
                 notes=notes,
                 responded_at=now,
@@ -4679,6 +4700,13 @@ class EventService:
         # Transient attribute the endpoint reads to audit-log overwrites.
         # Not a mapped column; lost when the object is detached.
         rsvp.was_update = was_update
+
+        # The seats a Going member gave up go to the waitlist, as they do when
+        # the member changes their own answer or is removed.
+        if was_going and rsvp.status != RSVPStatus.GOING and event.max_attendees:
+            for _ in range(MAX_WAITLIST_PROMOTIONS_PER_RELEASE):
+                if not await self.promote_from_waitlist(event_id, organization_id):
+                    break
 
         return rsvp, None
 
