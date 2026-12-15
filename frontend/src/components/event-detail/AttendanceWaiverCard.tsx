@@ -4,7 +4,9 @@
  *
  * A member whose workflow has no list of their requests (business meetings)
  * works from here: an officer's question is answered on this card rather than
- * through a link to My Training.
+ * through a link to My Training, and a request made as part of a series offers
+ * "Withdraw all" for the series' requests still waiting (owner decision
+ * 2026-12-15), as My Training does for training sessions.
  *
  * Whether the member may ask is the server's answer (`GET .../eligibility`),
  * never worked out here (CLAUDE.md pitfall #29): it alone knows which
@@ -25,7 +27,13 @@ import { AttendanceWaiverStatus } from '../../constants/enums';
 import type { AttendanceWaiverEligibility, AttendanceWaiverRequest } from '../../types/attendanceWaiver';
 import { formatDateTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
-import { capSummary, latestDecisionNote } from '../../utils/attendanceWaivers';
+import {
+  capSummary,
+  latestDecisionNote,
+  seriesDatesText,
+  seriesSessionsText,
+  seriesWithdrawnText,
+} from '../../utils/attendanceWaivers';
 import AttendanceWaiverRequestDialog from './AttendanceWaiverRequestDialog';
 
 /**
@@ -82,16 +90,44 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
   const [request, setRequest] = useState<AttendanceWaiverRequest | null>(null);
   const [showDialog, setShowDialog] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  /** This request's series, the requests in it that can still be withdrawn, earliest first. */
+  const [seriesWaiting, setSeriesWaiting] = useState<AttendanceWaiverRequest[]>([]);
   const { confirm } = useConfirm();
+
+  /**
+   * The series' requests the member can still withdraw, when this pending
+   * request is one of a series and the workflow has no list of requests to
+   * do it from. Each one's `can_withdraw` is the server's answer; nothing is
+   * worked out here. Empty, so no button, when the list cannot be read: the
+   * single Withdraw still works.
+   */
+  const seriesStillWaiting = useCallback(
+    async (existing: AttendanceWaiverRequest | null): Promise<AttendanceWaiverRequest[]> => {
+      const batchId = existing?.series_batch_id;
+      if (!existing || !batchId || workflow.memberListPath) return [];
+      if (existing.status !== AttendanceWaiverStatus.PENDING) return [];
+      try {
+        const mine = await service.listMine();
+        return mine
+          .filter((r) => r.series_batch_id === batchId && r.can_withdraw)
+          .sort((a, b) => a.session_date.localeCompare(b.session_date));
+      } catch {
+        return [];
+      }
+    },
+    [service, workflow.memberListPath]
+  );
 
   const load = useCallback(
     async (isCancelled: () => boolean = () => false) => {
       try {
         const answer = await service.getEligibility(eventId);
         const existing = answer.existing_request_id ? await service.get(answer.existing_request_id) : null;
+        const waiting = await seriesStillWaiting(existing);
         if (isCancelled()) return;
         setEligibility(answer);
         setRequest(existing);
+        setSeriesWaiting(waiting);
         onEligibility?.(answer);
       } catch {
         // Non-critical: with no answer the page offers nothing rather than a
@@ -99,10 +135,11 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
         if (isCancelled()) return;
         setEligibility(null);
         setRequest(null);
+        setSeriesWaiting([]);
         onEligibility?.(null);
       }
     },
-    [eventId, service, onEligibility]
+    [eventId, service, onEligibility, seriesStillWaiting]
   );
 
   useEffect(() => {
@@ -146,6 +183,35 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
     }
     // The server's answer replaces ours either way: after a refusal the
     // request may have been decided in the meantime.
+    await load();
+  };
+
+  const handleWithdrawAll = async () => {
+    const [first] = seriesWaiting;
+    const batchId = first?.series_batch_id;
+    if (!batchId) return;
+    const confirmed = await confirm({
+      title: `Withdraw ${seriesWaiting.length} requests?`,
+      message: `You will no longer be asking to be excused from ${seriesSessionsText(seriesWaiting, sessionWord)} on ${seriesDatesText(seriesWaiting)}, and each will count toward ${attendanceMeasure}. The officers get one email naming every ${sessionWord} withdrawn. You can ask again for any of them before its deadline.`,
+      confirmLabel: 'Withdraw all',
+      cancelLabel: 'Keep them',
+      variant: 'warning',
+    });
+    if (!confirmed) return;
+    setWithdrawing(true);
+    try {
+      // The waiting requests the member was shown, never the whole series:
+      // one decided since the card loaded is left as it is.
+      const withdrawn = await service.withdrawSeries(
+        batchId,
+        seriesWaiting.map((r) => r.id)
+      );
+      toast.success(seriesWithdrawnText(withdrawn.length, seriesWaiting.length));
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Your requests could not be withdrawn'));
+    } finally {
+      setWithdrawing(false);
+    }
     await load();
   };
 
@@ -222,15 +288,29 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
             </span>
           )}
         </span>
-        {request.can_withdraw && (
-          <button
-            type="button"
-            onClick={() => void handleWithdraw()}
-            disabled={withdrawing}
-            className="split-row-aside btn-secondary text-sm font-medium disabled:opacity-50"
-          >
-            {withdrawing ? 'Withdrawing...' : 'Withdraw request'}
-          </button>
+        {(request.can_withdraw || seriesWaiting.length > 1) && (
+          <span className="split-row-aside flex flex-wrap gap-2">
+            {request.can_withdraw && (
+              <button
+                type="button"
+                onClick={() => void handleWithdraw()}
+                disabled={withdrawing}
+                className="btn-secondary text-sm font-medium disabled:opacity-50"
+              >
+                {withdrawing ? 'Withdrawing...' : 'Withdraw request'}
+              </button>
+            )}
+            {seriesWaiting.length > 1 && (
+              <button
+                type="button"
+                onClick={() => void handleWithdrawAll()}
+                disabled={withdrawing}
+                className="btn-secondary text-sm font-medium disabled:opacity-50"
+              >
+                Withdraw all {seriesWaiting.length}
+              </button>
+            )}
+          </span>
         )}
       </div>
     );

@@ -3522,7 +3522,8 @@ rather than showing nothing _(2026-12-02)_.
 excused** while the deadline is open, and the same card shows the request
 afterwards: waiting, approved or not approved. A question from an officer is
 answered on that card, and a moved meeting is confirmed or withdrawn there
-too, since meetings have no list like My Training's.
+too, since meetings have no list like My Training's. A series is withdrawn
+there as well (see "Withdrawing a whole series of meeting requests" below).
 
 **Deciding.** Everyone who decides is emailed a link to the request. The list
 of requests waiting for you is **Governance → Waiver Requests**, which appears
@@ -3573,6 +3574,19 @@ meeting request.
   Opening a second request from a notification or the back button while one
   is on screen starts afresh: a note or question typed on the first is not
   carried over. Both apply to training waiver requests too.
+
+### Withdrawing a whole series of meeting requests _(2026-12-15)_
+
+Meetings have no list like My Training's, so a series is withdrawn from a
+meeting's page. When the request on that page was made for several meetings
+of a series in one go, and two or more of them are still waiting, the card
+has **Withdraw all _n_** beside **Withdraw request**. You confirm first, in a
+dialog titled **Withdraw _n_ requests?** that names every date, with
+**Withdraw all** and **Keep them**. Only the waiting requests named are
+withdrawn; one already decided stays as it is, and the toast says how many
+were left that way. Each is withdrawn as withdrawing it alone would be, so you
+can ask again for any of them before its deadline. The officers your requests
+reached get **one** email for the batch, naming every meeting withdrawn.
 
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
 
