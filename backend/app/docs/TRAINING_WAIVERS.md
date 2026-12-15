@@ -600,6 +600,26 @@ whose session moves is warned about again for its new closing day; claimed
 and committed before sending, so a crash loses a warning rather than
 repeating one. `app/services/attendance_waiver_closing_reminders.py`.
 
+**Escalating on the last day** _(owner decision, 2026-12-15)_. With the
+"today" list, the Chief (`AttendanceWaiverService.closing_escalation`), and
+for a business meeting the President too, gets a list of the requests still
+undecided that close that day, in the `attendance_waiver_closing_escalation`
+category under the decider email kind. Left out: a request the officer was
+already sent as a decider, and the Chief's or President's own request (both
+excluded, since either may decide the other's). No permission changes: both
+may already decide every member's request but their own.
+
+**Reminding the member** _(owner decision, 2026-12-15)_. A pending request
+waiting on its member, an officer's question (`info_requested_at`) or a moved
+session to confirm (`reconfirm_requested_at`), gets the same two reminders on
+the same days and hours, sent to the member: stages `member_two_days` and
+`member_today` in the same claim table, category
+`attendance_waiver_member_reminder`, the member-record email kind, one notice
+per member and stage listing every such request, linking to where they
+answer it (My Training, or the meeting's page). A request asked of the member
+on or after the first day of a window is left out of that window, as for the
+deciders. Claimed and committed before sending, like the deciders' lists.
+
 **An expired request is an absence.** Nothing excuses it: the graders and the
 meeting attendance figures read only approved requests. It can no longer be
 approved, denied or withdrawn, and the Chief's override applies only to a

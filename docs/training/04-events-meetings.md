@@ -3741,6 +3741,12 @@ department's timezone. A request waiting on the member to confirm a moved
 meeting, or made inside those two days, is left off. The same list covers
 training sessions; see [Training](./02-training.md#requests-nobody-decides-close-after-seven-days-2026-11-13).
 
+On the last day, the Chief and the President also get a list of the meeting
+requests still undecided that close that day, unless they were already sent
+them or the request is their own. A member whose request waits on them, to
+answer a question or confirm a moved meeting, gets the same two reminders and
+a link to the meeting's page.
+
 ### Requests from the Chief or the President _(2026-11-13)_
 
 When members ask to be excused from a business meeting, the Chief and the
