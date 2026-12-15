@@ -6,6 +6,7 @@ and compliance tracking for active members and prospective members.
 """
 
 from typing import List, Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
@@ -44,6 +45,7 @@ from app.schemas.medical_screening import (
     ScreeningRequirementUpdate,
     ScreeningStandardResponse,
     ScreeningSubjects,
+    ShiftClearanceResponse,
     StandardAdoption,
     StandardAdoptionResult,
     StandardComponentResponse,
@@ -62,6 +64,7 @@ from app.services.screening_standards import (
     adopt_components,
     adopted_components,
 )
+from app.services.seat_clearance_service import shift_seat_clearance
 from app.utils.org_scoping import is_in_org
 
 router = APIRouter()
@@ -949,6 +952,44 @@ async def adopt_standard(
     return StandardAdoptionResult(
         created=[ScreeningRequirementResponse.model_validate(r) for r in created],
         skipped=skipped,
+    )
+
+
+@router.get("/shifts/{shift_id}/clearance", response_model=ShiftClearanceResponse)
+async def get_shift_clearance(
+    shift_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.view")),
+):
+    """Cleared or not for each member in a seat that needs medical clearance.
+
+    The roster's badges (owner decisions, 2026-12-14). Only the medical
+    screening people read it, so the roster everyone else sees carries
+    nothing about any member's status. Audited as a PHI read (MS-12), naming
+    the members whose state it returned.
+
+    **Permissions required:** medical_screening.view
+    """
+    clearance = await shift_seat_clearance(
+        db, current_user.organization_id, str(shift_id)
+    )
+    if clearance is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Shift not found"
+        )
+    if clearance.seats:
+        await _audit_phi_read(
+            db,
+            current_user,
+            "medical_screening.shift_clearance_viewed",
+            {
+                "shift_id": str(shift_id),
+                "subject_user_ids": sorted({seat.user_id for seat in clearance.seats}),
+            },
+        )
+    return ShiftClearanceResponse(
+        enforcement=clearance.enforcement,
+        seats=[seat.__dict__ for seat in clearance.seats],
     )
 
 

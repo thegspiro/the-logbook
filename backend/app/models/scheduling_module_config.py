@@ -68,6 +68,20 @@ class SchedulingModuleConfig(Base):
         JSON, nullable=True
     )
 
+    # -- Medical clearance for seats (owner decisions, 2026-12-14) --
+    # ["firefighter", "driver"] — the seats a member must be medically cleared
+    # for duty to take, graded on the shift's date by the screening
+    # requirements marked required for duty. NULL means never saved: no seat.
+    medical_clearance_positions: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True
+    )
+    # "off" | "warn" | "block". Warn seats the member and shows the medical
+    # screening people a badge; block refuses, and a scheduling manager may
+    # still seat the member with an audited override. NULL reads as "off".
+    medical_clearance_enforcement: Mapped[Optional[str]] = mapped_column(
+        String(10), nullable=True
+    )
+
     # -- Crew defaults per apparatus / event-resource type --
     # Nested keys are stored camelCase (e.g. "minStaffing") — the wire and
     # frontend shape — so the JSON round-trips without a mapping layer.

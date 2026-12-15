@@ -1113,6 +1113,9 @@ class MedicalScreeningService:
         caller can ask whether a member will still be cleared on the day of a
         shift. Ids that are not members of this organization get no entry.
 
+        A record the member entered themselves is left out until a medical
+        screening person saves it, which clears ``self_recorded``.
+
         Deliberately returns a state per member and no requirement names,
         dates or results: callers show it to people who may see a
         determination and not the screening behind it.
@@ -1152,6 +1155,13 @@ class MedicalScreeningService:
         )
         by_user: Dict[str, List[ScreeningRecord]] = {}
         for record in record_rows.scalars().all():
+            # A member's own entry does not clear them for duty until someone
+            # with medical access saves it (owner decision, 2026-12-14): it
+            # would otherwise let a member seat themselves past the gate, over
+            # an earlier failed result. Compliance views still count it, as
+            # they did before; _grade itself is unchanged.
+            if record.self_recorded:
+                continue
             by_user.setdefault(str(record.user_id), []).append(record)
 
         day = as_of or await resolve_org_today(self.db, organization_id)

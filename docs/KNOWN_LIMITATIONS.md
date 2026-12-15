@@ -39,6 +39,76 @@ What it leaves open:
   in the next change; the email to the medical officer when a scheduled
   member's clearance lapses before their shift follows after that.
 
+## Scheduling — Seats That Need Medical Clearance (Owner Decisions, 2026-12-14)
+
+The second of the three changes. Scheduling settings → Eligibility →
+Medical clearance marks the seat types a member must be cleared for duty to
+take, and sets enforcement to off (the default), warn or block. The owner
+chose:
+
+- **Per seat type**, not per shift or per apparatus.
+- **Block refuses the seat** on every path that seats a member — self
+  signup, officer assignment, an edit into the seat, swap review, offer
+  acceptance and open-swap pickup — graded on the shift's date, grace
+  periods included.
+- **A scheduling manager may override with a reason.** The reason is in the
+  audit log (`shift_seat_clearance_override`) and deliberately not on the
+  assignment's notes, which the whole crew reads.
+- **Warn seats anyone.** What it warns about is shown only to
+  `medical_screening.view` holders, as cleared / not-cleared badges on the
+  shift's crew. Every such read is audited.
+- **A member no duty requirement applies to is treated as cleared.**
+- **Only a scheduling manager or a medical screening viewer seats another
+  member in a marked seat** under block. Anyone else who can assign —
+  `scheduling.assign`, or the shift's officer — is refused every marked seat
+  for someone else, before clearance is looked at, so trying a member and
+  removing them reveals nothing. Members signing themselves up are
+  unchanged.
+- **A completion a member records themselves does not clear them for duty**
+  until someone with medical access saves the record. Compliance pages
+  still count it as before; the duty-clearance determination, including the
+  one on the member's own page, does not.
+- **The override's audit entry is shown only to medical screening
+  viewers.** The audit log screen, its detail view, its counts and the
+  security monitoring entries list leave it out for anyone else with
+  `audit.view`; the row is stored, chained and shipped like any other.
+
+What it leaves open:
+
+- **An audit export still carries the override entry.** The two export
+  routes (`audit.export`, behind step-up) hand over the sealed chain so it
+  can be verified offline, and a chain with rows taken out no longer
+  verifies. Whoever holds `audit.export` therefore receives these entries
+  whether or not they hold `medical_screening.view`.
+- **A refusal tells a manager something.** It never names medical
+  screening — it says the member "does not currently meet a requirement the
+  department set" for the seat — but anyone who can see which seats are
+  marked (scheduling settings) can infer that the requirement is the medical
+  one. Only the people who may override see it, and they need to tell a
+  clearance refusal from any other, so this was accepted rather than hidden.
+- **The override is offered on assignment, not on a position change.** An
+  edit that moves a member into a marked seat is refused the same way, and
+  the API accepts the override on it, but the shift screen's position editor
+  shows the refusal without offering the override; remove and reassign
+  instead.
+- **Naming a shift officer is refused, not overridden.** Designating the
+  shift officer seats them in the officer seat, and moves whoever held it
+  into a firefighter seat; under block, a shift create or edit that would
+  put a member who is not cleared in either seat is refused whole. Seat them
+  from the crew roster first, where the override is offered; an officer
+  already in the seat by override is not checked again.
+- **Moving a shift's date grades its crew again.** Under block, a date
+  change that would leave a member in a marked seat who is not cleared on
+  the new date is refused, naming them and their seat. That includes a
+  member seated by override: the override was given for the old date, so a
+  manager removes them and reseats them with a new one.
+- **Under warn, nobody is told at the moment of assignment.** The badges
+  are on the shift for the medical screening people to see; the email to
+  them when a scheduled member's clearance will lapse before the shift
+  follows in the next change.
+- **A shift generated from a pattern skips a seat a member is refused**,
+  as it does for any other refusal, rather than overriding.
+
 ## Reports to Google Sheets — Owner Decisions and What It Leaves Open (2026-12-12)
 
 The Reports page can save a report as a Google Sheet in a department Shared

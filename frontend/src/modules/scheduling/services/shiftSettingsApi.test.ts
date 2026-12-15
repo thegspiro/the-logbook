@@ -145,6 +145,45 @@ describe('loadShiftSettings', () => {
     });
   });
 
+  it('keeps the medical clearance rule the department saved', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        settings: {
+          ...serverSettings,
+          medicalClearancePositions: ['firefighter', 'rescue_tech'],
+          medicalClearanceEnforcement: 'block',
+        },
+        stored: true,
+      },
+    });
+    const result = await loadShiftSettings();
+    expect(result.medicalClearancePositions).toEqual(['firefighter', 'rescue_tech']);
+    expect(result.medicalClearanceEnforcement).toBe('block');
+  });
+
+  it.each([
+    ['are missing', undefined, undefined],
+    ['are null', null, null],
+    ['are the wrong shape', 'firefighter', 'strict'],
+  ])('reads the medical clearance rule as off when the stored values %s', async (_case, seats, enforcement) => {
+    // A mirror written before the fields existed, read back while offline.
+    const { medicalClearancePositions: _seats, medicalClearanceEnforcement: _mode, ...older } = serverSettings;
+    localStorage.setItem(
+      mirrorKeyFor('org-a'),
+      JSON.stringify(
+        seats === undefined
+          ? older
+          : { ...older, medicalClearancePositions: seats, medicalClearanceEnforcement: enforcement }
+      )
+    );
+    mockGet.mockRejectedValue(new Error('network down'));
+
+    const result = await loadShiftSettings();
+
+    expect(result.medicalClearancePositions).toEqual([]);
+    expect(result.medicalClearanceEnforcement).toBe('off');
+  });
+
   it('does not attempt the migration PUT without migrateLocal, but still uses the local copy', async () => {
     localStorage.setItem(mirrorKeyFor('org-a'), JSON.stringify(localOnly));
     mockGet.mockResolvedValue({ data: { settings: DEFAULT_SETTINGS, stored: false } });

@@ -723,6 +723,24 @@ export const EXCHANGE_NOT_QUALIFIED_CODE = 'LB-SCHED-002';
  */
 export const SEAT_NOT_GRANTED_CODE = 'LB-SCHED-004';
 
+/**
+ * Support code for an officer assignment to a seat the department requires
+ * medical clearance for, under block enforcement, of a member who is not
+ * cleared on the shift's date. A scheduling manager's assign flow keys its
+ * override offer off this. The refusal deliberately does not say "medical":
+ * it reaches schedulers who may not see members' medical status.
+ */
+export const SEAT_REQUIREMENT_NOT_MET_CODE = 'LB-SCHED-005';
+
+/** How a department enforces medical clearance on the seats it marks. */
+export const MedicalClearanceEnforcement = {
+  OFF: 'off',
+  WARN: 'warn',
+  BLOCK: 'block',
+} as const;
+export type MedicalClearanceEnforcement =
+  (typeof MedicalClearanceEnforcement)[keyof typeof MedicalClearanceEnforcement];
+
 // The qualification a course certifies its holder in. Values must match
 // QUALIFICATIONS in backend/app/services/qualification_service.py — a course
 // that names a code the backend does not know grants nothing, so a test parses

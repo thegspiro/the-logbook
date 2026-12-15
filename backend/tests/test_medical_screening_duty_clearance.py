@@ -195,6 +195,47 @@ class TestDutyClearance:
 
         assert await _clearance(db_session, org, member) == "cleared"
 
+    async def test_a_members_own_entry_does_not_clear_them(self, db_session):
+        """Not even over the failed result it was entered to replace."""
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        physical = await _requirement(db_session, org)
+        await _passed(
+            db_session,
+            org,
+            member,
+            physical,
+            _today() - timedelta(days=20),
+            status=ScreeningStatus.FAILED,
+        )
+        await _passed(
+            db_session,
+            org,
+            member,
+            physical,
+            _today() - timedelta(days=2),
+            self_recorded=True,
+        )
+
+        assert await _clearance(db_session, org, member) == "not_cleared"
+
+    async def test_their_entry_clears_them_once_reviewed(self, db_session):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        physical = await _requirement(db_session, org)
+        entry = await _passed(
+            db_session,
+            org,
+            member,
+            physical,
+            _today() - timedelta(days=2),
+            self_recorded=True,
+        )
+        entry.self_recorded = False
+        await db_session.flush()
+
+        assert await _clearance(db_session, org, member) == "cleared"
+
     async def test_an_unmet_requirement_not_for_duty_does_not_count(self, db_session):
         org = await _org(db_session)
         member = await _member(db_session, org)

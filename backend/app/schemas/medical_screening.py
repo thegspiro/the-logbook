@@ -823,3 +823,23 @@ class StandardAdoptionResult(BaseModel):
         default_factory=list,
         description="Component keys already adopted, left untouched.",
     )
+
+
+class SeatClearanceResponse(BaseModel):
+    """One member in a seat that needs medical clearance, and their state."""
+
+    assignment_id: str
+    user_id: str
+    position: str
+    state: DutyClearanceState
+
+
+class ShiftClearanceResponse(BaseModel):
+    """The badges for a shift's gated seats (owner decisions, 2026-12-14).
+
+    Only for holders of ``medical_screening.view``. Empty while enforcement is
+    off or no seat is gated.
+    """
+
+    enforcement: Literal["off", "warn", "block"]
+    seats: List[SeatClearanceResponse] = Field(default_factory=list)

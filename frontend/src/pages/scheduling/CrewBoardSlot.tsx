@@ -16,6 +16,8 @@ import type { Assignment } from '../../types/scheduling';
 import type { ShiftAttendanceRecord } from '../../modules/scheduling/services/api';
 import { AssignmentActions } from './AssignmentActions';
 import { PositionEditor } from './PositionEditor';
+import { SeatClearanceBadge } from './SeatClearanceBadge';
+import type { DutyClearance } from '../../modules/medical-screening/types';
 
 interface CrewBoardSlotProps {
   position: string;
@@ -46,6 +48,11 @@ interface CrewBoardSlotProps {
   canSignUp: boolean;
   positionOptions: [string, string][];
   attendanceRecord: ShiftAttendanceRecord | undefined;
+  /**
+   * The holder's medical clearance for this seat, when the seat needs it and
+   * the viewer may see it; otherwise undefined and nothing is shown.
+   */
+  clearance?: DutyClearance | undefined;
   tz: string;
   pendingStates: {
     confirming: boolean;
@@ -75,6 +82,7 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
   canSignUp,
   positionOptions,
   attendanceRecord,
+  clearance,
   tz,
   pendingStates,
   onConfirm,
@@ -118,6 +126,7 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
                 editable={canAssign && !isPast && !rosterLocked && !outreachRoleLabel}
                 updatingPosition={pendingStates.updatingPosition}
               />
+              <SeatClearanceBadge state={clearance} />
               {assignment.on_leave && (
                 // Signed up while on a leave of absence, which a member may
                 // (owner decision 2026-12-01).

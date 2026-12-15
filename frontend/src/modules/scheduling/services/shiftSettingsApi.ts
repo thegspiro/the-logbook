@@ -16,6 +16,7 @@
  * shared factory, which carries the standard cookie/CSRF/refresh setup.
  */
 
+import { MedicalClearanceEnforcement } from '../../../constants/enums';
 import { useAuthStore } from '../../../stores/authStore';
 import { createApiClient } from '../../../utils/createApiClient';
 import type { ShiftSettings } from '../types/shiftSettings';
@@ -70,10 +71,23 @@ const trainerQualificationsOf = (value: unknown): Record<string, string> => {
   return cards;
 };
 
+/**
+ * The stored medical clearance rule, or the default (off, no seat) when a
+ * value is not one. A mirror written before the fields existed has neither
+ * key, and anything else would otherwise be saved back by the panel.
+ */
+const clearanceSeatsOf = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((seat): seat is string => typeof seat === 'string' && seat !== '') : [];
+
+const clearanceEnforcementOf = (value: unknown): MedicalClearanceEnforcement =>
+  Object.values(MedicalClearanceEnforcement).find((known) => known === value) ?? MedicalClearanceEnforcement.OFF;
+
 const mergeWithDefaults = (partial: Partial<ShiftSettings>): ShiftSettings => ({
   ...DEFAULT_SETTINGS,
   ...partial,
   trainerQualifications: trainerQualificationsOf(partial.trainerQualifications),
+  medicalClearancePositions: clearanceSeatsOf(partial.medicalClearancePositions),
+  medicalClearanceEnforcement: clearanceEnforcementOf(partial.medicalClearanceEnforcement),
 });
 
 /** The mirror's localStorage key, or null when there is no organization to

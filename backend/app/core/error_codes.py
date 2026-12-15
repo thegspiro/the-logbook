@@ -96,6 +96,7 @@ class ErrorCode(str, Enum):
     SCHED_EXCHANGE_NOT_QUALIFIED = "LB-SCHED-002"
     SCHED_UNKNOWN_SEAT = "LB-SCHED-003"
     SCHED_SEAT_NOT_GRANTED = "LB-SCHED-004"
+    SCHED_SEAT_REQUIREMENT_NOT_MET = "LB-SCHED-005"
 
     # --- Documents -------------------------------------------------------
     DOC_FOLDER_ADMIN_ONLY = "LB-DOC-001"
@@ -684,6 +685,23 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
             "Grant the seat: add it to a rank's eligible positions, map a "
             "certification to it under Scheduling → Position Names, or add it "
             "to the open positions list.",
+            "For a one-off, a member holding scheduling.manage can assign the "
+            "member anyway with the officer override and a reason; the "
+            "override is recorded on the assignment and in the audit log.",
+        ),
+    ),
+    # Worded without naming the requirement on purpose: the refusal reaches
+    # schedulers who may not see members' medical status, and the code's text
+    # is published (owner decisions, 2026-12-14).
+    ErrorCode.SCHED_SEAT_REQUIREMENT_NOT_MET: ErrorCodeInfo(
+        title="The member does not meet this seat's requirement",
+        description=(
+            "The department requires something of every member in this seat "
+            "(Scheduling → Settings → Eligibility), and this member does not "
+            "currently meet it on the shift's date."
+        ),
+        resolution=(
+            "Seat a member who meets it.",
             "For a one-off, a member holding scheduling.manage can assign the "
             "member anyway with the officer override and a reason; the "
             "override is recorded on the assignment and in the audit log.",

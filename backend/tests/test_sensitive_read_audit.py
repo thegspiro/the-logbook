@@ -17,8 +17,14 @@ pytestmark = [pytest.mark.unit]
 
 
 def _user(user_id="officer-1"):
+    # positions/rank: the audit views check medical_screening.view.
     return SimpleNamespace(
-        id=user_id, organization_id="org-1", username="officer", full_name="O"
+        id=user_id,
+        organization_id="org-1",
+        username="officer",
+        full_name="O",
+        positions=[],
+        rank=None,
     )
 
 

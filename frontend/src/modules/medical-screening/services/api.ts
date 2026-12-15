@@ -28,6 +28,7 @@ import type {
   ScreeningStandard,
   StandardAdoption,
   StandardAdoptionResult,
+  ShiftClearance,
 } from '../types';
 import { asArray, expectArray } from '../../../utils/asArray';
 
@@ -165,6 +166,12 @@ export const medicalScreeningService = {
   async getMyRecords(): Promise<ScreeningRecord[]> {
     const { data } = await api.get<ScreeningRecord[]>(`${BASE}/my/records`);
     return expectArray(data, 'my screening records');
+  },
+
+  /** Who in a shift's gated seats is cleared on its date; medical_screening.view only. */
+  async getShiftClearance(shiftId: string): Promise<ShiftClearance> {
+    const { data } = await api.get<ShiftClearance>(`${BASE}/shifts/${encodeURIComponent(shiftId)}/clearance`);
+    return { ...data, seats: asArray(data.seats) };
   },
 
   // --- Department settings and standards ---
