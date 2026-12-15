@@ -15,7 +15,7 @@ import { trainingService } from '../services/trainingServices';
 import type { MemberComplianceStatusColor, MemberPeriodStatusRow } from '../types/training';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatDate, getTodayLocalDate } from '../utils/dateFormatting';
-import { formatHours, sumHoursToQuarter } from '../utils/hoursFormatting';
+import { formatHours, roundHoursToQuarter, sumHoursToQuarter } from '../utils/hoursFormatting';
 import { escapeCsvCell } from '../utils/csv';
 import { SkeletonCard } from '../components/ux/Skeleton';
 import { EmptyState } from '../components/ux/EmptyState';
@@ -226,7 +226,8 @@ const MemberTrainingStatusPage: React.FC = () => {
       [
         escapeCsvCell(r.member_name),
         r.trainings_completed,
-        r.hours_completed,
+        // As the table prints it; formatHours would add thousands separators.
+        roundHoursToQuarter(r.hours_completed),
         r.last_activity ? formatDate(r.last_activity, tz) : '',
         STATUS_META[r.compliance_status].label,
         r.requirements_met,
