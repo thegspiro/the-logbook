@@ -19,6 +19,7 @@ from typing import (
     Any,
     Collection,
     Dict,
+    Iterable,
     List,
     Optional,
     Sequence,
@@ -229,6 +230,17 @@ MAX_WAITLIST_PROMOTIONS_PER_RELEASE = 50
 # goes away — one event or a whole series, the same words.
 CANCELLED_SHEET_REASON = "The outreach event this covered was cancelled."
 DELETED_SHEET_REASON = "The outreach event this covered was deleted."
+
+
+# A waitlisted member is waiting to hear whether a seat opens, so an event
+# called off or moved is news to them as much as to a member who is Going.
+TOLD_OF_A_CHANGE = (RSVPStatus.GOING, RSVPStatus.MAYBE, RSVPStatus.WAITLISTED)
+
+
+def members_to_tell_of_a_change(rsvps: Iterable[Any]) -> List[str]:
+    """The members a cancellation or postponement notice goes to: everyone
+    who has not declined."""
+    return [str(rsvp.user_id) for rsvp in rsvps if rsvp.status in TOLD_OF_A_CHANGE]
 
 
 def rsvp_deadline_after_move(
@@ -2170,13 +2182,7 @@ class EventService:
         # down, so the sheet's own notice can leave exactly these members out
         # and tell the rest: with notices off, that is everyone on it.
         notify_ids = (
-            [
-                str(rsvp.user_id)
-                for rsvp in rsvps_to_notify
-                if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
-            ]
-            if send_notifications
-            else []
+            members_to_tell_of_a_change(rsvps_to_notify) if send_notifications else []
         )
         self.cancellation_told = list(notify_ids)
         await self._stand_down_own_staffing(
@@ -2398,11 +2404,7 @@ class EventService:
             event.updated_by = str(postponed_by)
         event.updated_at = now
 
-        notify_ids = [
-            str(rsvp.user_id)
-            for rsvp in event.rsvps
-            if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
-        ]
+        notify_ids = members_to_tell_of_a_change(event.rsvps)
         # A postponement is never a correction of a held session: it did not
         # happen, so its waiver approvals always reopen (owner decision
         # 2026-11-30).
