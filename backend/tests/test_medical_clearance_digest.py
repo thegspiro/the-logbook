@@ -634,6 +634,44 @@ class TestTheSubject:
             "https://cdn.example.org/crest.png" in mailer.await_args.kwargs["html_body"]
         )
 
+    async def test_a_template_placing_an_uploaded_logo_itself_still_sends(
+        self, db_session, mailer, viewers, monkeypatch
+    ):
+        # An uploaded logo is stored as a data URI. A template that writes
+        # {{organization_logo}} into its own image tag must get the hosted
+        # address the built-in logo markup uses, or the send check finds a
+        # link it does not recognise and nobody receives the digest.
+        from app.core.config import settings
+
+        scene = await _department(db_session, viewers)
+        await db_session.execute(
+            text("UPDATE organizations SET logo = :logo WHERE id = :id"),
+            {"logo": "data:image/png;base64,iVBORw0KGgo=", "id": scene.org},
+        )
+        await _seat(db_session, scene.org, scene.uncleared, days=3)
+        db_session.add(
+            EmailTemplate(
+                id=_uid(),
+                organization_id=scene.org,
+                template_type=EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
+                name="Medical Clearance Digest",
+                subject="Clearance",
+                html_body='<img src="{{organization_logo}}" alt="">{{members_html}}',
+                is_active=True,
+            )
+        )
+        await db_session.commit()
+
+        monkeypatch.setattr(settings, "FRONTEND_URL", "https://logbook.example.org")
+        counts = await _run(db_session, scene.org)
+
+        assert counts == {**counts, "digests_sent": 1, "errors": 0}
+        html = mailer.await_args.kwargs["html_body"]
+        assert (
+            "https://logbook.example.org/api/public/v1/branding/email-logo?v=" in html
+        )
+        assert "data:image" not in html
+
     @pytest.mark.parametrize("variable", ["members_text", "members_html"])
     async def test_the_editor_refuses_the_list_in_the_subject(
         self, db_session, variable

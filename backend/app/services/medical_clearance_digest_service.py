@@ -320,6 +320,11 @@ class MedicalClearanceDigestService:
             r for r in await self._recipients(org) if r.user_id not in already
         ]
         email_service = EmailService(org)
+        # An uploaded logo is stored as a data URI; the built-in logo markup
+        # links to the hosted copy instead. A template that writes
+        # {{organization_logo}} into its own image tag gets that same address,
+        # which is also the one outside link the send check below allows.
+        logo = email_logo_src(getattr(org, "logo", None))
 
         for recipient in recipients:
             if not await self._claim(org_id, recipient.user_id, day):
@@ -332,6 +337,7 @@ class MedicalClearanceDigestService:
                     "members_html": members_html,
                     "members_text": members_text,
                     "screening_url": f"{settings.FRONTEND_URL}{SCREENING_PATH}",
+                    "organization_logo": logo,
                 }
                 _subject, html_body, text_body = (
                     await template_service.render_stored_or_default(
@@ -350,7 +356,6 @@ class MedicalClearanceDigestService:
                 # it became. A department's logo address is the one link
                 # outside this system the email may carry, and it holds no
                 # member's data.
-                logo = email_logo_src(getattr(org, "logo", None))
                 if any(
                     link != logo for link in protected_template_link_problems(html_body)
                 ):
