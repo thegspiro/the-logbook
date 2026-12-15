@@ -76,6 +76,8 @@ async function mockStore(page: Page) {
     state.order = base({
       amountPaid: state.order.total,
       balanceDue: '0.00',
+      // Settling the balance also moves an awaiting-payment order to Paid.
+      status: 'paid',
       paymentStatus: 'paid',
       paidAt: '2027-09-14T01:10:00Z',
       paymentReference: 'CA-7Q2K9',

@@ -127,12 +127,16 @@ export const find = (id: string) => state.orders.find((o) => o.id === id);
 /** An order with `paid` recorded against it, its badges and balance following. */
 export function record(o: Order, paid: number, extra: Record<string, unknown> = {}): Order {
   const total = Number(o.total);
+  const settled = paid >= total;
   const next = {
     ...o,
+    // record_payment moves an order still waiting on its money to Paid once
+    // the balance is cleared; one already ordered or on the shelf stays put.
+    status: settled && ['submitted', 'awaiting_payment'].includes(o.status) ? 'paid' : o.status,
     amountPaid: paid.toFixed(2),
     balanceDue: Math.max(total - paid, 0).toFixed(2),
-    paymentStatus: paid >= total ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
-    paidAt: paid >= total ? '2027-09-17T00:30:00Z' : o.paidAt,
+    paymentStatus: settled ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
+    paidAt: settled ? '2027-09-17T00:30:00Z' : o.paidAt,
     ...extra,
   };
   state.orders = state.orders.map((candidate) => (candidate.id === o.id ? next : candidate));
