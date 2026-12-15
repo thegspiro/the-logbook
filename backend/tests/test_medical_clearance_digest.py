@@ -558,6 +558,65 @@ class TestTheDepartmentsSwitches:
 
 
 @pytest.mark.integration
+class TestTheSubject:
+    async def test_a_subject_naming_the_list_is_sent_without_it(
+        self, db_session, mailer, viewers
+    ):
+        # EmailService logs the subject, so the member list must never reach
+        # it, even from a template saved before the editor refused it.
+        scene = await _department(db_session, viewers)
+        await _seat(db_session, scene.org, scene.uncleared, days=3)
+        db_session.add(
+            EmailTemplate(
+                id=_uid(),
+                organization_id=scene.org,
+                template_type=EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
+                name="Medical Clearance Digest",
+                subject="Clearance: {{members_text}}{{members_html}}",
+                html_body="<p>{{members_html}}</p>",
+                text_body="{{members_text}}",
+                is_active=True,
+            )
+        )
+        await db_session.commit()
+
+        await _run(db_session, scene.org)
+
+        kwargs = mailer.await_args.kwargs
+        assert "Uncleared" not in kwargs["subject"]
+        assert "Uncleared Crew" in kwargs["text_body"]
+
+    @pytest.mark.parametrize("variable", ["members_text", "members_html"])
+    async def test_the_editor_refuses_the_list_in_the_subject(
+        self, db_session, variable
+    ):
+        from app.services.email_template_service import (
+            EmailTemplateService,
+            TemplateFieldsRefusedError,
+        )
+
+        org_id = await _org(db_session)
+        service = EmailTemplateService(db_session)
+        await service.ensure_default_templates(org_id)
+        template = (
+            await db_session.execute(
+                select(EmailTemplate).where(
+                    EmailTemplate.organization_id == org_id,
+                    EmailTemplate.template_type
+                    == EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
+                )
+            )
+        ).scalar_one()
+
+        with pytest.raises(TemplateFieldsRefusedError) as refused:
+            await service.update_template(
+                template.id, org_id, subject=f"Clearance: {{{{{variable}}}}}"
+            )
+
+        assert set(refused.value.fields) == {"subject"}
+
+
+@pytest.mark.integration
 class TestRunTwice:
     async def test_a_second_run_the_same_day_sends_nothing(
         self, db_session, mailer, viewers

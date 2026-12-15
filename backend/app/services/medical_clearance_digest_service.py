@@ -321,19 +321,26 @@ class MedicalClearanceDigestService:
             if not await self._claim(org_id, recipient.user_id, day):
                 continue
             try:
-                subject, html_body, text_body = (
+                context = {
+                    "recipient_name": recipient.name,
+                    "member_count": str(len(listed)),
+                    "window_days": str(WINDOW_DAYS),
+                    "members_html": members_html,
+                    "members_text": members_text,
+                    "screening_url": f"{settings.FRONTEND_URL}{SCREENING_PATH}",
+                }
+                _subject, html_body, text_body = (
                     await template_service.render_stored_or_default(
-                        org,
-                        TEMPLATE,
-                        {
-                            "recipient_name": recipient.name,
-                            "member_count": str(len(listed)),
-                            "window_days": str(WINDOW_DAYS),
-                            "members_html": members_html,
-                            "members_text": members_text,
-                            "screening_url": f"{settings.FRONTEND_URL}{SCREENING_PATH}",
-                        },
+                        org, TEMPLATE, context
                     )
+                )
+                # The subject is rendered again without the list: send_email
+                # logs it, and the editor's refusal (digest_subject_problems)
+                # does not reach a template saved some other way.
+                subject, _html, _text = await template_service.render_stored_or_default(
+                    org,
+                    TEMPLATE,
+                    {**context, "members_html": "", "members_text": ""},
                 )
                 # No db=: the message-history row keeps the subject
                 # unencrypted, and a department may reword the subject with

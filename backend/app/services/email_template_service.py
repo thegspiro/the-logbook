@@ -4304,6 +4304,25 @@ class TemplateFieldsRefusedError(ValueError):
         self.fields = fields
 
 
+_DIGEST_LIST_VARIABLE = re.compile(r"\{\{\s*members_(?:html|text)\s*\}\}")
+
+
+def digest_subject_problems(subject: Optional[str]) -> dict[str, str]:
+    """Why a medical clearance digest subject cannot be saved, by field.
+
+    The member list names members who are not medically cleared. The subject
+    is written to the application log on every send, outside the medical
+    screening permission, so the list belongs in the message only.
+    """
+    if subject and _DIGEST_LIST_VARIABLE.search(subject):
+        return {
+            "subject": (
+                "Keep the member list out of the subject; put it in the message."
+            )
+        }
+    return {}
+
+
 def status_link_template_problems(
     subject: Optional[str], html_body: Optional[str], text_body: Optional[str]
 ) -> dict[str, str]:
@@ -4926,6 +4945,13 @@ class EmailTemplateService:
                 fields.get("html_body", template.html_body),
                 fields.get("text_body", template.text_body),
             )
+            if problems:
+                raise TemplateFieldsRefusedError(problems)
+        if (
+            template.template_type == EmailTemplateType.MEDICAL_CLEARANCE_DIGEST
+            and "subject" in fields
+        ):
+            problems = digest_subject_problems(fields["subject"])
             if problems:
                 raise TemplateFieldsRefusedError(problems)
         if "html_body" in fields and is_always_sent(template.template_type):
