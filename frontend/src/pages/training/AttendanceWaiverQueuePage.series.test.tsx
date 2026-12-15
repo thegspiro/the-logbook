@@ -144,3 +144,94 @@ describe('AttendanceWaiverQueuePage — a series submission', () => {
     expect(mockList.mock.calls.filter(([params]) => (params as { state: string }).state === 'pending')).toHaveLength(2);
   });
 });
+
+describe('AttendanceWaiverQueuePage — a series that runs past the loaded page', () => {
+  // Newest first, as the server sends them: a lone request, then the first
+  // session of a three-session series, then one more request. The page holds
+  // two of the five.
+  const FIRST_PAGE = [
+    request('alone', { member_name: 'Alex Other', user_id: 'user-alex' }),
+    request('s1', { series_batch_id: 'batch-1', session_date: '2026-11-20' }),
+  ];
+  const WHOLE_SERIES = [
+    request('s1', { series_batch_id: 'batch-1', session_date: '2026-11-20' }),
+    request('s2', { series_batch_id: 'batch-1', session_date: '2026-11-27' }),
+    request('s3', { series_batch_id: 'batch-1', session_date: '2026-12-04' }),
+  ];
+
+  beforeEach(() => {
+    mockList.mockReset();
+    mockApproveSeries.mockReset();
+    mockList.mockImplementation((params: { state?: string; series?: string }) => {
+      if (params.series === 'batch-1') return Promise.resolve({ ...page(WHOLE_SERIES), limit: 200 });
+      if (params.state === 'pending') return Promise.resolve({ ...page(FIRST_PAGE), total: 5 });
+      return Promise.resolve(page([]));
+    });
+    mockApproveSeries.mockResolvedValue({ approved: [], left_pending: [] } satisfies AttendanceWaiverSeriesApproval);
+  });
+
+  it('offers to load the rest of the series, then approves every session in it', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AttendanceWaiverQueuePage />);
+
+    // One request of the series is loaded, but more of it are waiting further
+    // down, so it is shown as a series rather than as a lone request.
+    const group = await screen.findByRole('list', { name: /Sam Member · Company Drill series/ });
+    expect(within(group).getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByText(/More sessions of this series are further down the queue/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Show all sessions/ }));
+
+    expect(mockList).toHaveBeenCalledWith({ state: 'pending', series: 'batch-1', skip: 0, limit: 200 });
+    const whole = await screen.findByRole('list', { name: 'Sam Member · Company Drill series · 3 sessions' });
+    expect(
+      within(whole)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'))
+    ).toEqual(['/attendance-waivers/s1', '/attendance-waivers/s2', '/attendance-waivers/s3']);
+    expect(screen.queryByRole('button', { name: /Show all sessions/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/further down the queue/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Approve all/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Approve all' }));
+    expect(mockApproveSeries).toHaveBeenCalledWith('batch-1', ['s1', 's2', 's3']);
+  });
+
+  it('carries on paging after the loaded series', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AttendanceWaiverQueuePage />);
+
+    await user.click(await screen.findByRole('button', { name: /Show all sessions/ }));
+    await screen.findByRole('list', { name: 'Sam Member · Company Drill series · 3 sessions' });
+    await user.click(screen.getByRole('button', { name: 'Show more waiting requests' }));
+
+    // The series is contiguous in the queue's order, so the next page starts
+    // after every request now shown.
+    expect(mockList).toHaveBeenLastCalledWith({ state: 'pending', skip: 4, limit: 50 });
+  });
+
+  it('says so when the rest of the series cannot be loaded', async () => {
+    mockList.mockImplementation((params: { state?: string; series?: string }) => {
+      if (params.series) return Promise.reject(new Error('Network down'));
+      if (params.state === 'pending') return Promise.resolve({ ...page(FIRST_PAGE), total: 5 });
+      return Promise.resolve(page([]));
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<AttendanceWaiverQueuePage />);
+
+    await user.click(await screen.findByRole('button', { name: /Show all sessions/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network down');
+    expect(screen.getByRole('button', { name: /Show all sessions/ })).toBeInTheDocument();
+  });
+
+  it('offers nothing to load when the whole queue is on screen', async () => {
+    mockList.mockImplementation((params: { state?: string }) =>
+      Promise.resolve(params.state === 'pending' ? page(WHOLE_SERIES) : page([]))
+    );
+    renderWithRouter(<AttendanceWaiverQueuePage />);
+
+    await screen.findByRole('list', { name: 'Sam Member · Company Drill series · 3 sessions' });
+    expect(screen.queryByRole('button', { name: /Show all sessions/ })).not.toBeInTheDocument();
+  });
+});

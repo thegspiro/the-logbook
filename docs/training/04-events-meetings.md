@@ -3680,8 +3680,9 @@ waiting requests together, with **Approve all**: the requests are approved
 earliest first, any that cannot be (past the member's limit, for example) stay
 waiting with the reason shown, and the member gets one notice and one email for
 the batch. Approving a meeting this way writes each waiver onto its minutes
-record, as approving it alone does; see [Training — approving a whole series at
-once](./02-training.md) for the rest. When a
+record, as approving it alone does. A series that runs past the loaded list
+offers **Show all sessions** to load the rest of it first _(2026-12-15)_; see
+[Training — approving a whole series at once](./02-training.md) for the rest. When a
 leave of absence covers the meeting you cannot ask, because the leave already
 excuses it; the **Notes** box then starts filled in with _"On an approved
 leave of absence"_, which you can change. The **Can't** button on the

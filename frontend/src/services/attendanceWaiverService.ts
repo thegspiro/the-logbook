@@ -165,11 +165,13 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
 
   /** The requests the caller may decide or has decided. `state` splits them on
    *  the server: `pending`, or `decided` (every other status), so `total` and
-   *  the pages count only that list. */
+   *  the pages count only that list. `series` narrows it to one series
+   *  submission's requests. */
   async list(
     params: {
       status?: AttendanceWaiverStatus | undefined;
       state?: 'pending' | 'decided' | undefined;
+      series?: string | undefined;
       skip?: number;
       limit?: number;
     } = {}
