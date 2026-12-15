@@ -14604,22 +14604,9 @@ clearance on the calendar. Under the "Determination only" setting they are
 shown that much already; the question is whether the calendar is where the
 department wants them to learn it.
 
-### SCH2-75 (NIT) — Three texts describe rules the code no longer has
-
-Open, to be corrected with the next tranche. The move-to-training-seat
-route's description says the outreach manager's grant allows it on a signup
-sheet; a signup sheet has no training seats and the move is always refused
-there. Two comments in the seat picker say a seat is a trainer's "while a
-trainee rides"; since 2026-12-11 it is a trainer's from the moment the shift
-has the training seat.
-
-### SCH2-76 (NIT) — Finalize audits an override that may have waived nothing
-
-Open. Closing out a shift with "override incomplete checks" or "override
-missing reports" set writes the override to the audit log whether or not a
-check or a report was missing. The log can show an override on a shift that
-needed none. The seat and clearance overrides are audited only when they
-waived something; finalize is not yet.
+Fixed in #5297 and not repeated here: three texts that described rules the
+code no longer has (SCH2-75), and close-out writing an override to the audit
+log when nothing was waived (SCH2-76).
 
 ### SCH2-77 (LOW) — A swap request for a specific shift is filed before anyone checks the member could work it
 
@@ -14673,20 +14660,39 @@ officer and `scheduling.manage`.
 
 ### SCH2-81 (MEDIUM) — Naming a shift officer seats them without the checks every other seat gets
 
-Open. Editing a shift to name its shift officer puts that member in the
-officer seat on the roster. The edit checks that the member is active and,
-under block, medically cleared. It does not check what an assignment from
-the roster checks: that the member is not on an overlapping shift, not on
-leave or approved time off, and holds what the officer seat requires. The
-member who held the officer seat is moved to a firefighter seat, also
-without those checks and whether or not the shift has a free firefighter
-seat. The roster records the new officer as having assigned themselves, not
-the officer who made the edit.
+Editing a shift to name its shift officer puts that member in the officer
+seat on the roster. The edit checks that the member is active and, under
+block, medically cleared. It does not check what an assignment from the
+roster checks: that the member is not on an overlapping shift, not on leave
+or approved time off, and holds what the officer seat requires. The member
+who held the officer seat is moved to a firefighter seat, also without those
+checks and whether or not the shift has a free firefighter seat.
 
-**What a fix looks like:** the officer change runs the same validation as
-an assignment and refuses with the same message, and the row records who
-made the edit. Planned for a later tranche, once the validation it calls has
-been read in this pass.
+One part is fixed (#5311): the roster recorded the new officer as having
+assigned themselves, and now records who named them.
+
+The checks were not added without the owner, because they change what a
+scheduler may do. Running the roster's validation here would refuse naming
+one officer on two shifts that overlap, and would refuse an officer who is
+on leave that day or whose rank does not clear the officer seat. A
+department where one duty officer is named on two units' shifts at once
+would lose that.
+
+**The decision:** whether naming a shift officer is held to the same checks
+as seating a member from the roster (overlap, leave, time off, eligibility
+for the officer seat), to some of them, or stays as it is.
+
+### SCH2-83 (LOW) — The scheduling summary counts signup sheets as shifts
+
+The scheduling page shows "Shifts on record", "Shifts this week" and "Shifts
+this month" beside "Hours worked this month". The three counts include
+community outreach signup sheets. The hours figure covers duty shifts only.
+A department that runs many signup sheets sees shift counts its duty
+schedule does not explain. (Cancelled shifts were also counted in the week
+and month figures; that is fixed in #5309, SCH2-82.)
+
+**The decision:** whether the three counts are duty shifts only, to match
+the hours figure, or stay as every shift and sheet on record.
 
 Fixed in #5275 and not repeated here: the notice that tells schedulers which
 seats the scheduled generation run left empty went only to members who hold
