@@ -4738,6 +4738,22 @@ secrets redacted for non-admins. See
   department's run, and forecast grading cost. Gate clean. See training.md →
   Pass 9. Next: B19 scheduling.
 
+- **B17 events 🔄 (pass 10, in progress, 2026-12-15).** A line-by-line read
+  of the whole module asked for by the owner, with how events are calculated
+  first; it runs over two days. Two sittings so far: series date generation,
+  credited attendance time, the check-in window, End Event and Record Times,
+  RSVP seats and the waitlist, `update_event`, and the recurrence and check-in
+  controls of the event form. **7 fixed, 1 flagged, 1 open:** EV2-70 (an
+  annual by-weekday series ended at the first year without its ordinal,
+  #5254), EV2-71 (impossible ordinals and skipped dates were accepted and
+  ignored, #5254), EV2-72 ("Minutes after end" could not be 0, #5256), EV2-73
+  (End Event worked before the start, #5261), EV2-75 (a training session
+  accepted negative check-in minutes, #5271), EV2-76 (a member who had
+  declined jumped the waitlist, #5272), EV2-77 (a going member lost their seat
+  by editing on an over-capacity event, #5272); EV2-74 flagged (a series'
+  first event is the start date even when the pattern does not fall on it);
+  EV2-78 open (raising or removing the capacity does not move the waitlist).
+  See events.md → Pass 10 for what is still unread.
 - **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
   follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync
   to upcoming RSVPs, 30-day retention, the recorded export), the apparatus
