@@ -864,6 +864,7 @@ class ReportsService:
 
         # Process shift reports
         shift_hours_by_trainee: Dict[str, float] = {}
+        member_shift_hours = 0.0
         total_calls = 0
         ratings = []
 
@@ -871,6 +872,7 @@ class ReportsService:
             uid = str(sr.trainee_id)
             if uid in member_data:
                 member_data[uid]["shift_hours"] += float(sr.hours_on_shift or 0)
+                member_shift_hours += float(sr.hours_on_shift or 0)
                 member_data[uid]["shifts_completed"] += 1
                 member_data[uid]["calls_responded"] += int(sr.calls_responded or 0)
 
@@ -929,10 +931,12 @@ class ReportsService:
                 "total_completions": total_completions,
                 "total_calls_responded": total_calls,
                 # An average is not recorded time and is not constrained to the
-                # increment, so it keeps its own precision.
+                # increment, so it keeps its own precision. Numerator and
+                # divisor are the same members (owner decision 2026-12-15):
+                # a shift report whose trainee is not on this roster counts in
+                # the department's shift total, not in the members' average.
                 "avg_hours_per_member": round_hours_exact(
-                    (total_hours + sum(shift_hours_by_trainee.values()))
-                    / max(1, len(users))
+                    (total_hours + member_shift_hours) / max(1, len(users))
                 ),
                 "avg_performance_rating": (
                     round(sum(ratings) / len(ratings), 1) if ratings else None
@@ -2003,6 +2007,35 @@ class ReportsService:
         )
         total_training_hours = float(hours_result.scalar() or 0)
 
+        # The average is over the members compliance grades -- current and not
+        # exempt -- with their own hours on top (owner decision 2026-12-15).
+        # The department total above still counts every completed record.
+        graded = (
+            User.organization_id == org_id,
+            User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+            User.deleted_at.is_(None),
+            User.compliance_exempt.is_(False),
+        )
+        graded_members = (
+            await self.db.execute(select(func.count(User.id)).where(*graded))
+        ).scalar() or 0
+        graded_hours = float(
+            (
+                await self.db.execute(
+                    select(func.coalesce(func.sum(TrainingRecord.hours_completed), 0))
+                    .join(User, User.id == TrainingRecord.user_id)
+                    .where(
+                        *graded,
+                        TrainingRecord.organization_id == org_id,
+                        TrainingRecord.status == TrainingStatus.COMPLETED,
+                        TrainingRecord.completion_date >= period_start,
+                        TrainingRecord.completion_date <= period_end,
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+
         # ── Events ──
         events_result = await self.db.execute(
             select(func.count(Event.id)).where(
@@ -2099,8 +2132,8 @@ class ReportsService:
                 "completion_rate": training_rate,
                 "total_hours": round_hours_to_quarter(total_training_hours),
                 "avg_hours_per_member": (
-                    round_hours_exact(total_training_hours / active_members)
-                    if active_members > 0
+                    round_hours_exact(graded_hours / graded_members)
+                    if graded_members > 0
                     else 0
                 ),
             },
