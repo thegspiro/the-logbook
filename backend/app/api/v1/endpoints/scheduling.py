@@ -1338,7 +1338,9 @@ async def finalize_shift(
             status_code=400,
             detail=_safe_detail("Unable to finalize shift.", error),
         )
-    if body.override_missing_reports:
+    # Audited only when the override let the close-out past something: a
+    # ticked box on a shift with nothing outstanding waived nothing.
+    if service.last_finalize_waived_reports:
         await log_audit_event(
             db=db,
             event_type="shift_finalized_report_override",
@@ -1352,7 +1354,7 @@ async def finalize_shift(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-    if body.override_incomplete_checks:
+    if service.last_finalize_waived_checks:
         await log_audit_event(
             db=db,
             event_type="shift_finalized_check_override",
@@ -3402,8 +3404,8 @@ async def move_assignment_to_training_seat(
     changes, the added seat included.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
-    On a community outreach signup sheet, scheduling.assign_outreach also
-    allows it.
+    A community outreach signup sheet has no training seats, so the move is
+    always refused there.
     """
     service = SchedulingService(db)
     before = await _authorize_assignment_management(
@@ -5111,8 +5113,8 @@ async def get_eligible_positions(
                     if position not in crew_positions
                     and str(position).casefold() in seats.training
                 )
-            # While a trainee rides a training seat, the real seat beside it
-            # is a designated trainer's. Taken out of the offer for a member
+            # Once a shift has a training seat, the real seat beside it is a
+            # designated trainer's. Taken out of the offer for a member
             # without the card, who would only be refused on signup.
             trainer_only = (
                 await scheduling_service.trainer_gated_seats(
@@ -5179,7 +5181,7 @@ async def get_eligible_positions_bulk(
     )
     # The calendar claims straight from this answer, so the trainer rule is
     # applied here as it is to the single-shift picker above: a seat beside a
-    # trainee is offered only to a member holding the trainer card.
+    # training seat is offered only to a member holding the trainer card.
     scheduling_service = SchedulingService(db)
     training_shifts = (
         list(
