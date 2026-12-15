@@ -75,6 +75,10 @@ class ImportedRecordKind(str, Enum):
     SHIFT_ASSIGNMENT = "shift_assignment"
     EVENT = "event"
     EVENT_RSVP = "event_rsvp"
+    # A business meeting the import made from the export's meeting rows; its
+    # source_id is engine.meeting_source_id(date). Its paired calendar event
+    # is ledgered as EVENT under engine.meeting_event_source_id(date).
+    MEETING = "meeting"
 
 
 class HistoricalImport(Base):
@@ -142,6 +146,11 @@ class HistoricalImport(Base):
     # left out) and which of the department's seats or outreach roles each
     # seat title means. See ``historical_staffing_mapping.Decisions``. Kept on
     # the import, not the staffing file, so replacing a file keeps them.
+    # How business meetings are found in the export: engine.MeetingSettings.
+    # NULL means detect from the headers.
+    meeting_settings: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True
+    )
     staffing_settings: Mapped[Optional[dict[str, Any]]] = mapped_column(
         JSON, nullable=True
     )
