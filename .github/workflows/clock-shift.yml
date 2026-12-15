@@ -36,7 +36,11 @@ jobs:
   backend:
     name: Backend at ${{ matrix.at }} UTC
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The selected modules take about 35 minutes against the MySQL service
+    # (a leg reached 77% at 27 minutes on 2026-12-15). At 30 minutes every
+    # backend leg was cancelled before reporting, every night from at least
+    # 2026-12-05, so this class of bug went unchecked.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
