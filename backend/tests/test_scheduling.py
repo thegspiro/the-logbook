@@ -969,6 +969,43 @@ class TestCalendarHelpers:
         # Sunday the 18th and Saturday the 24th; not Sunday the 25th.
         assert summary["shifts_scheduled_this_week"] == 2
 
+    async def test_summary_periods_leave_out_a_cancelled_shift(
+        self, db_session, setup_org_and_users
+    ):
+        """A cancelled shift did not run, so it is not one of this week's or
+        this month's shifts. It stays in the all-dates figure, which counts
+        the shifts on record."""
+        from app.models.training import ShiftStatus
+        from app.services import scheduling_service as module
+
+        org_id, user_id, _ = setup_org_and_users
+        svc = SchedulingService(db_session)
+        created = []
+        for day in (date(2026, 10, 19), date(2026, 10, 20)):
+            shift, _ = await svc.create_shift(
+                uuid.UUID(org_id),
+                {
+                    "shift_date": day,
+                    "start_time": datetime(day.year, day.month, day.day, 7, 0),
+                },
+                uuid.UUID(user_id),
+            )
+            created.append(shift)
+        created[1].status = ShiftStatus.CANCELLED
+        await db_session.flush()
+
+        class _Wednesday(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 10, 21, 12, 0, tzinfo=tz)
+
+        with patch.object(module, "datetime", _Wednesday):
+            summary = await svc.get_summary(uuid.UUID(org_id))
+
+        assert summary["shifts_scheduled_this_week"] == 1
+        assert summary["shifts_scheduled_this_month"] == 1
+        assert summary["shifts_scheduled"] == 2
+
     async def test_summary_counts_active_templates_for_the_setup_guide(
         self, db_session, setup_org_and_users
     ):

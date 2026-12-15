@@ -4217,12 +4217,17 @@ class SchedulingService:
         total_result = await self.db.execute(select(func.count(Shift.id)).where(*scope))
         total_shifts = total_result.scalar() or 0
 
+        # A cancelled shift did not run, so it is not one of a period's
+        # shifts. The all-dates figure above counts what is on record and
+        # keeps it.
+        ran = Shift.status != ShiftStatus.CANCELLED
+
         # Shifts this week
         this_week_start = sunday_week_start(today)
         week_end = this_week_start + timedelta(days=6)
         week_result = await self.db.execute(
             select(func.count(Shift.id))
-            .where(*scope)
+            .where(*scope, ran)
             .where(Shift.shift_date >= this_week_start)
             .where(Shift.shift_date <= week_end)
         )
@@ -4238,7 +4243,7 @@ class SchedulingService:
             next_month_first = first_of_month.replace(month=first_of_month.month + 1)
         month_result = await self.db.execute(
             select(func.count(Shift.id))
-            .where(*scope)
+            .where(*scope, ran)
             .where(Shift.shift_date >= first_of_month)
             .where(Shift.shift_date < next_month_first)
         )
