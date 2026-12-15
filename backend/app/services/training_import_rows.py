@@ -114,7 +114,12 @@ def hours_between(start_text: str, end_text: str) -> float:
         raise ValueError("Start and end times must both include a date, or neither")
     day = date(2000, 1, 1)
     span = datetime.combine(day, end) - datetime.combine(day, start)
-    if span <= timedelta(0):
+    # Without dates, an end earlier than the start runs past midnight. The
+    # same time at both ends could be nothing or a full day; neither is a
+    # safe guess, so the row is refused with the reason.
+    if span == timedelta(0):
+        raise ValueError("End time is the same as the start time")
+    if span < timedelta(0):
         span += timedelta(days=1)
     return span.total_seconds() / 3600
 
@@ -223,18 +228,24 @@ class RepeatCheck:
                 f"{format_hours(prior.hours)} hours; this row has "
                 f"{format_hours(hours)}"
             )
-        if duplicate is None and review is None:
+        if duplicate is None:
+            # An exact repeat anywhere in the file outranks a difference with
+            # an earlier row: a review can be overridden, a repeat cannot.
+            in_file_review: Optional[str] = None
             for earlier_row, earlier in self._seen.get(key, []):
                 if not _course_matches(earlier, course_id, course_name):
                     continue
                 if _same_hours(earlier.hours, hours):
                     duplicate = f"Same as row {earlier_row} in this file"
-                else:
-                    review = (
-                        f"Row {earlier_row} in this file has the same member, "
-                        f"course and date with {format_hours(earlier.hours)} "
-                        f"hours; this row has {format_hours(hours)}"
-                    )
-                break
+                    break
+                in_file_review = in_file_review or (
+                    f"Row {earlier_row} in this file has the same member, "
+                    f"course and date with {format_hours(earlier.hours)} "
+                    f"hours; this row has {format_hours(hours)}"
+                )
+            if duplicate is not None:
+                review = None
+            else:
+                review = review or in_file_review
         self._seen.setdefault(key, []).append((row_number, this))
         return duplicate, review

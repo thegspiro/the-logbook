@@ -1236,7 +1236,12 @@ class XAPIService:
                 seconds += float(weeks.group(1)) * 7 * 86400
             if days:
                 seconds += float(days.group(1)) * 86400
-            if re.search(r"\d(?:\.\d+)?[YM]", date_part):
+            # Only a year or month that is not zero: P0Y0M0DT1H30M0S is the
+            # 90 minutes its time part says.
+            if any(
+                float(value) > 0
+                for value in re.findall(r"(\d+(?:\.\d+)?)[YM]", date_part)
+            ):
                 seconds += XAPI_MAX_CREDITED_HOURS * 3600 + 1
             hours = re.search(r"(\d+(?:\.\d+)?)H", time_part)
             minutes = re.search(r"(\d+(?:\.\d+)?)M", time_part)

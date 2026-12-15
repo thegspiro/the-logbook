@@ -27,6 +27,8 @@ pytestmark = pytest.mark.unit
         ("P3D", 3 * 86400),
         ("P1W", 7 * 86400),
         ("PT1H30M", 5400),
+        # Zero years and months are no time at all, not a calendar span.
+        ("P0Y0M0DT1H30M0S", 5400),
     ],
 )
 def test_the_days_part_of_a_duration_is_read(duration, seconds):

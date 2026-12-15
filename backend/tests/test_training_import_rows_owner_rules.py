@@ -99,6 +99,9 @@ class TestStartAndEndTimes:
                 "2019-05-01 08:00",
                 "End time is before the start time",
             ),
+            # The same clock time either way is a zero-length entry, not a
+            # full day: crediting 24 hours would be a guess.
+            ("08:00", "08:00", "End time is the same as the start time"),
         ],
     )
     async def test_a_half_or_unreadable_pair_is_an_error(
@@ -232,6 +235,26 @@ class TestAlreadyRecordedOnParse:
             "2 hours; this row has 4"
         )
         assert result.valid_rows == 1
+
+    async def test_an_exact_repeat_in_the_file_wins_over_a_difference(
+        self, db_session, setup_org_and_admin
+    ):
+        """2, 3 and 3 hours: the third row repeats the second exactly, so it
+        is held back, not offered for review beside it -- approving both
+        would credit the same 3 hours twice."""
+        member, officer = await _setup(db_session, setup_org_and_admin)
+        result = await _parse(
+            db_session,
+            officer,
+            f"{HEADER},hours\n"
+            f"{member.email},Hazmat,2019-05-01,2\n"
+            f"{member.email},Hazmat,2019-05-01,3\n"
+            f"{member.email},Hazmat,2019-05-01,3\n",
+        )
+        _first, second, third = result.rows
+        assert second.review_reason is not None
+        assert third.duplicate_reason == "Same as row 2 in this file"
+        assert third.review_reason is None
 
 
 class TestAlreadyRecordedOnConfirm:
