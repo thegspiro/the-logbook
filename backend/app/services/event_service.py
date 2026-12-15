@@ -86,6 +86,7 @@ from app.schemas.training_session import (
     TrainingSessionAttach,
     TrainingSessionDetailsUpdate,
 )
+from app.services import event_attendance_rate as attendance_rule
 from app.services.admin_hours_service import AdminHoursService
 from app.services.email_policy import (
     EmailKind,
@@ -3578,6 +3579,15 @@ class EventService:
             .where(EventRSVP.user_id == str(user_id))
         )
         existing_rsvp = existing_result.scalar_one_or_none()
+        # The seats this row holds decide below whether a going member keeps
+        # them without a capacity check, and the read above answers from a
+        # snapshot that can predate the event row lock. So a row that exists
+        # is re-read by its key under a lock. The lookup itself is left plain
+        # on purpose: a locking read that finds no row locks the index gap
+        # instead, and two first responses to different events sharing that
+        # gap would deadlock at their inserts.
+        if existing_rsvp is not None:
+            await self.db.refresh(existing_rsvp, with_for_update=True)
 
         # The count every guest/capacity check below must use: the incoming
         # value when the client actually sent one (a new RSVP always counts
@@ -3769,7 +3779,15 @@ class EventService:
             # the event at all was already refused above, before this function
             # touched the session.)
             requested_seats = member_seat + effective_guest_count
-            would_fit = occupied_seats + requested_seats <= event.max_attendees
+            # A going member who asks for no more seats than they hold keeps
+            # them. An event goes over its cap when an organizer lowers it or
+            # adds attendees by hand, and without this every edit by somebody
+            # already going (a note, or fewer guests) found no room and moved
+            # them to the waitlist.
+            would_fit = (
+                occupied_seats + requested_seats <= event.max_attendees
+                or 0 < requested_seats <= previous_seats
+            )
 
             # EV-24: a member resubmitting an RSVP that is *already* waitlisted
             # (editing notes, say) reaches this same capacity check the modal
@@ -3822,6 +3840,16 @@ class EventService:
             if (not would_fit or queue_jump) and not volunteer:
                 # Auto-waitlist instead of rejecting
                 rsvp.status = RSVPStatus.WAITLISTED
+                # The queue is ordered on responded_at, here and in
+                # promote_from_waitlist. A row that joins the queue from
+                # another status joins it now: left alone, a member who
+                # declined last week and asks for a seat today would be
+                # promoted ahead of everyone who has waited since.
+                if (
+                    existing_rsvp is not None
+                    and old_status != RSVPStatus.WAITLISTED.value
+                ):
+                    rsvp.responded_at = datetime.now(dt_timezone.utc)
 
         # Flush to ensure rsvp.id is available for history record
         await self.db.flush()
@@ -7808,30 +7836,27 @@ class EventService:
 
         # W21-6 (owner decision): "Avg Attendance Rate" is the mean of each
         # past event's own rate, over events that have ended and had anyone
-        # Going. Pooling every check-in over every Going RSVP counted an
-        # upcoming event's Going members as no-shows, so the figure fell
-        # whenever members RSVP'd ahead, and was not an average at all. The
-        # per-event rate is the same checked-in / Going ratio Top Events
-        # reports below.
-        going_expr = func.sum(case((EventRSVP.status == RSVPStatus.GOING, 1), else_=0))
-        checked_in_expr = func.sum(case((EventRSVP.checked_in.is_(True), 1), else_=0))
+        # Going. The rule lives in event_attendance_rate, which the event
+        # attendance report reads too, so the two cannot drift.
+        going_expr = attendance_rule.going_count()
         per_event_q = (
             select(
                 going_expr.label("going_count"),
-                checked_in_expr.label("checked_in_count"),
+                attendance_rule.checked_in_count().label("checked_in_count"),
             )
             .join(Event, Event.id == EventRSVP.event_id)
-            .where(*rsvp_filter, Event.end_datetime <= datetime.now(dt_timezone.utc))
+            .where(
+                *rsvp_filter, attendance_rule.ended_by(datetime.now(dt_timezone.utc))
+            )
             .group_by(Event.id)
             .having(going_expr > 0)
         )
-        per_event_rates = [
-            (r.checked_in_count or 0) / r.going_count
+        avg_attendance_rate = attendance_rule.average_attendance_rate(
+            attendance_rule.checked_in_share(
+                int(r.going_count), int(r.checked_in_count or 0)
+            )
             for r in (await self.db.execute(per_event_q)).all()
             if r.going_count
-        ]
-        avg_attendance_rate = (
-            sum(per_event_rates) / len(per_event_rates) if per_event_rates else 0.0
         )
         check_in_rate = checked_in_count / total_rsvps if total_rsvps > 0 else 0.0
 
