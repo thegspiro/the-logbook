@@ -1702,6 +1702,105 @@ class AttendanceWaiverService:
         await self._email(org_id, request, withdrawn_id)
         return request
 
+    async def withdraw_series(
+        self,
+        organization_id: str,
+        member: User,
+        batch_id: str,
+        *,
+        request_ids: Sequence[str],
+    ) -> List[AttendanceWaiverRequest]:
+        """Take back the member's own pending requests of one series
+        submission (owner decision 2026-12-15); the requests withdrawn,
+        earliest session first.
+
+        Each is withdrawn, logged and audited as ``withdraw`` does one. Only
+        ``request_ids`` are withdrawn, the requests the member was shown when
+        they confirmed; one decided meanwhile is left as it is. The officers
+        the series request reached get one email for the batch, naming every
+        session withdrawn, instead of one per request.
+
+        A second call finds nothing pending and is refused, so it sends
+        nothing more (#36): the email is also claimed against the earliest
+        withdrawal's log row.
+        """
+        org_id = str(organization_id)
+        rows = (
+            await self.db.execute(
+                select(
+                    AttendanceWaiverRequest.id,
+                    AttendanceWaiverRequest.status,
+                    AttendanceWaiverRequest.user_id,
+                )
+                .where(
+                    AttendanceWaiverRequest.organization_id == org_id,
+                    AttendanceWaiverRequest.workflow == self.workflow,
+                    AttendanceWaiverRequest.series_batch_id == str(batch_id),
+                )
+                .order_by(
+                    AttendanceWaiverRequest.session_date,
+                    AttendanceWaiverRequest.event_start_snapshot,
+                    AttendanceWaiverRequest.id,
+                )
+            )
+        ).all()
+        if not rows:
+            raise AttendanceWaiverNotFound("Series not found")
+        # A series is one member's: whoever is not that member is told what
+        # ``withdraw`` would tell them about any one of its requests.
+        if str(rows[0].user_id) != str(member.id):
+            first = await self._find(org_id, str(rows[0].id))
+            if first is not None and await self._may_view(org_id, member, first):
+                raise PermissionError("Only the member who asked can withdraw it.")
+            raise AttendanceWaiverNotFound("Series not found")
+        reviewed = {str(i) for i in request_ids}
+        pending = [
+            str(row.id)
+            for row in rows
+            if row.status == AttendanceWaiverStatus.PENDING and str(row.id) in reviewed
+        ]
+        if not pending:
+            raise ValueError("Nothing in this series is waiting to be withdrawn.")
+
+        withdrawn: List[AttendanceWaiverRequest] = []
+        actions: List[str] = []
+        try:
+            for request_id in pending:
+                request = await self._locked_request(org_id, request_id)
+                if request.status != AttendanceWaiverStatus.PENDING:
+                    # Decided since the list was read.
+                    await self._release()
+                    continue
+                # As ``withdraw``: declining a moved session is withdrawing it.
+                request.reconfirm_requested_at = None
+                request.status = AttendanceWaiverStatus.WITHDRAWN
+                request.live_key = None
+                request.info_requested_at = None
+                action = self._action(request, AttendanceWaiverAction.WITHDRAWN, member)
+                actions.append(str(action.id))
+                self.db.add(action)
+                await self._audit(
+                    "attendance_waiver_request_withdrawn", member, self._ids(request)
+                )
+                await self.db.commit()
+                await self.db.refresh(request)
+                await self._archive_prompts(org_id, request)
+                withdrawn.append(request)
+        finally:
+            # Whatever stopped the loop, the officers hear about what was
+            # withdrawn.
+            if actions:
+                sent = await AttendanceWaiverEmails(self.db).send_for_series_withdrawal(
+                    org_id, actions
+                )
+                logger.info(
+                    "Waiver series {}: {} withdrawal email(s) sent", batch_id, sent
+                )
+                # A failed send rolls the session back, expiring the requests
+                # and the member the caller still describes.
+                await self._reload(member, *withdrawn)
+        return withdrawn
+
     # ------------------------------------------------------------------
     # Decisions
     # ------------------------------------------------------------------

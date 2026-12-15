@@ -12,9 +12,14 @@ queue in one action:
   each CC position holder one copy, never one per request;
 * a second "Approve all" finds nothing waiting and is refused, and sends
   nothing more.
+
+The member can take a series back the same way (owner decision 2026-12-15):
+each listed pending request is withdrawn as withdrawing it alone would, and
+the officers the series request reached get one email naming every session
+withdrawn.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import List
 from unittest.mock import patch
@@ -657,3 +662,233 @@ class TestRoutes:
             )
         assert done.status_code == 200, done.text
         assert [r["event_id"] for r in done.json()["approved"]] == ids
+
+
+URL = "/api/v1/training/waivers/requests/series/{}/withdraw"
+
+
+async def _live_prompts(db, officer_id: str):
+    """The officer's review prompts not yet archived (an archived one has
+    expired)."""
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    return [
+        n
+        for n in await _notices(db, officer_id, REVIEW_PROMPT_CATEGORY)
+        if n.expires_at is None or n.expires_at.replace(tzinfo=None) > now
+    ]
+
+
+async def _withdraw_all(db, dept, batch, ids=None):
+    return await _svc(db).withdraw_series(
+        dept.org,
+        dept.member,
+        batch,
+        request_ids=ids if ids is not None else await _ids_in(db, batch),
+    )
+
+
+class TestWithdrawAll:
+    async def test_every_listed_pending_request_is_withdrawn_and_logged(
+        self, db_session, dept, outbox
+    ):
+        batch, ids = await _submitted(db_session, dept, 3)
+
+        withdrawn = await _withdraw_all(db_session, dept, batch)
+
+        assert [r.event_id for r in withdrawn] == ids
+        stored = await _requests(db_session, dept.org)
+        assert {r.status for r in stored} == {AttendanceWaiverStatus.WITHDRAWN}
+        # The session is free again, so the member may ask once more.
+        assert {r.live_key for r in stored} == {None}
+        logged = await db_session.execute(
+            select(AttendanceWaiverRequestAction.request_id).where(
+                AttendanceWaiverRequestAction.action == AttendanceWaiverAction.WITHDRAWN
+            )
+        )
+        assert sorted(logged.scalars().all()) == sorted(r.id for r in stored)
+
+    async def test_only_the_requests_the_member_was_shown(
+        self, db_session, dept, outbox
+    ):
+        batch, ids = await _submitted(db_session, dept, 3)
+        stored = await _requests(db_session, dept.org)
+        shown = [str(stored[0].id), str(stored[1].id)]
+
+        withdrawn = await _withdraw_all(db_session, dept, batch, shown)
+
+        assert [r.event_id for r in withdrawn] == ids[:2]
+        stored = await _requests(db_session, dept.org)
+        assert [r.status for r in stored] == [
+            AttendanceWaiverStatus.WITHDRAWN,
+            AttendanceWaiverStatus.WITHDRAWN,
+            AttendanceWaiverStatus.PENDING,
+        ]
+
+    async def test_a_decided_request_is_left_as_it_is(self, db_session, dept, outbox):
+        batch, ids = await _submitted(db_session, dept, 3)
+        first = (await _requests(db_session, dept.org))[0]
+        await _svc(db_session).approve(dept.org, dept.officer, str(first.id))
+
+        withdrawn = await _withdraw_all(db_session, dept, batch)
+
+        assert [r.event_id for r in withdrawn] == ids[1:]
+        stored = await _requests(db_session, dept.org)
+        assert [r.status for r in stored] == [
+            AttendanceWaiverStatus.APPROVED,
+            AttendanceWaiverStatus.WITHDRAWN,
+            AttendanceWaiverStatus.WITHDRAWN,
+        ]
+
+    async def test_the_officers_prompt_goes_once_nothing_waits(
+        self, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 2)
+        assert await _live_prompts(db_session, dept.officer.id)
+
+        await _withdraw_all(db_session, dept, batch)
+
+        assert await _live_prompts(db_session, dept.officer.id) == []
+
+    async def test_a_decider_is_refused_and_anyone_else_finds_nothing(
+        self, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 2)
+        ids = await _ids_in(db_session, batch)
+
+        with pytest.raises(PermissionError):
+            await _svc(db_session).withdraw_series(
+                dept.org, dept.officer, batch, request_ids=ids
+            )
+        with pytest.raises(AttendanceWaiverNotFound):
+            await _svc(db_session).withdraw_series(
+                dept.org, dept.keeper, batch, request_ids=ids
+            )
+        with pytest.raises(AttendanceWaiverNotFound):
+            await _svc(db_session).withdraw_series(
+                dept.org, dept.member, "no-such-series", request_ids=ids
+            )
+        stored = await _requests(db_session, dept.org)
+        assert {r.status for r in stored} == {AttendanceWaiverStatus.PENDING}
+
+
+class TestOneEmailForTheBatch:
+    async def test_the_officers_get_one_email_naming_every_session(
+        self, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 3)
+        outbox.sent.clear()
+
+        await _withdraw_all(db_session, dept, batch)
+
+        (email,) = outbox.sent
+        assert email.to == dept.officer.email
+        assert email.context["session_date"] == (
+            "November 20, November 27 and December 4, 2026"
+        )
+        assert email.context["summary"] == (
+            "Sam Member withdrew their requests to be excused from 3 sessions of "
+            '"Company Drill": November 20, November 27 and December 4, 2026.'
+        )
+
+    async def test_the_email_names_only_what_was_withdrawn(
+        self, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 3)
+        first = (await _requests(db_session, dept.org))[0]
+        await _svc(db_session).approve(dept.org, dept.officer, str(first.id))
+        outbox.sent.clear()
+
+        await _withdraw_all(db_session, dept, batch)
+
+        (email,) = outbox.sent
+        assert email.context["summary"] == (
+            "Sam Member withdrew their requests to be excused from 2 sessions of "
+            '"Company Drill": November 27 and December 4, 2026.'
+        )
+
+    async def test_one_withdrawal_reads_as_one_and_a_retry_sends_nothing(
+        self, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 2)
+        first = (await _requests(db_session, dept.org))[0]
+        outbox.sent.clear()
+
+        await _withdraw_all(db_session, dept, batch, [str(first.id)])
+        with pytest.raises(ValueError, match="Nothing in this series is waiting"):
+            await _withdraw_all(db_session, dept, batch, [str(first.id)])
+
+        (email,) = outbox.sent
+        assert email.context["summary"] == (
+            'Sam Member withdrew their request to be excused from "Company Drill" '
+            "on November 20, 2026."
+        )
+
+
+class TestWithdrawRoutes:
+    async def test_the_route_withdraws_and_returns_the_requests(
+        self, as_user, db_session, dept, outbox
+    ):
+        batch, ids = await _submitted(db_session, dept, 2)
+        async with as_user(dept.member) as client:
+            resp = await client.post(
+                URL.format(batch),
+                json={"request_ids": await _ids_in(db_session, batch)},
+            )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert [r["event_id"] for r in body] == ids
+        assert {r["status"] for r in body} == {"withdrawn"}
+
+    async def test_the_route_needs_the_requests_the_member_saw(
+        self, as_user, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 2)
+        async with as_user(dept.member) as client:
+            resp = await client.post(URL.format(batch), json={})
+        assert resp.status_code == 422
+        stored = await _requests(db_session, dept.org)
+        assert {r.status for r in stored} == {AttendanceWaiverStatus.PENDING}
+
+    async def test_a_decider_gets_403(self, as_user, db_session, dept, outbox):
+        batch, _ = await _submitted(db_session, dept, 2)
+        async with as_user(dept.officer) as client:
+            resp = await client.post(
+                URL.format(batch),
+                json={"request_ids": await _ids_in(db_session, batch)},
+            )
+        assert resp.status_code == 403
+
+    async def test_the_meetings_route_answers_too(
+        self, as_user, db_session, dept, outbox
+    ):
+        async with as_user(dept.member) as client:
+            resp = await client.post(
+                "/api/v1/meetings/waiver-requests/series/no-such-series/withdraw",
+                json={},
+            )
+        # Validated before anything is read: the route exists and needs the
+        # requests the member saw, as the training one does.
+        assert resp.status_code == 422
+
+    async def test_a_failed_email_still_returns_the_withdrawn_requests(
+        self, as_user, db_session, dept, outbox
+    ):
+        batch, ids = await _submitted(db_session, dept, 2)
+
+        async def broken(self, *args, **kwargs):
+            # Fails after reading, so its rollback ends an open transaction
+            # and expires what the session had loaded.
+            await self.db.execute(select(AttendanceWaiverRequest.id).limit(1))
+            raise RuntimeError("mail server down")
+
+        with patch.object(
+            engine.AttendanceWaiverEmails, "_send_for_series_withdrawal", broken
+        ):
+            async with as_user(dept.member) as client:
+                resp = await client.post(
+                    URL.format(batch),
+                    json={"request_ids": await _ids_in(db_session, batch)},
+                )
+
+        assert resp.status_code == 200, resp.text
+        assert [r["event_id"] for r in resp.json()] == ids

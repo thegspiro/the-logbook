@@ -245,6 +245,15 @@ class AttendanceWaiverSeriesApprove(BaseModel):
     note: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
 
 
+class AttendanceWaiverSeriesWithdraw(BaseModel):
+    """ "Withdraw all" for one series: the requests the member was shown when
+    they confirmed. Only those are withdrawn."""
+
+    request_ids: List[
+        Annotated[str, StringConstraints(min_length=1, max_length=36)]
+    ] = Field(..., min_length=1, max_length=MAX_SERIES_REQUESTS)
+
+
 class AttendanceWaiverOverride(BaseModel):
     # Blank is refused by the service, which trims first.
     note: str = Field(..., max_length=MAX_TEXT_LENGTH)

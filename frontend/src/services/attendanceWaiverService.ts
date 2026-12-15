@@ -210,6 +210,19 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
   },
 
   /**
+   * Withdraw the listed requests of the member's own series submission (those
+   * shown when they confirmed) that are still waiting. The officers get one
+   * email naming every session withdrawn.
+   */
+  async withdrawSeries(batchId: string, requestIds: string[]): Promise<AttendanceWaiverRequest[]> {
+    const response = await api.post<AttendanceWaiverRequest[]>(
+      `${BASE}/series/${encodeURIComponent(batchId)}/withdraw`,
+      { request_ids: requestIds }
+    );
+    return asArray(response.data).map(normalizeRequest);
+  },
+
+  /**
    * Approve `requestIds` of one series submission, earliest first: the ones
    * the decider was shown, and only those. Any the server cannot approve
    * (past the member's limit, closed, waiting on the member) stay pending and
