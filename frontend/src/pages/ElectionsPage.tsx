@@ -28,6 +28,7 @@ import {
   WINNER_RULES,
   describeQuorum,
   electionDefaultsFrom,
+  RCV_LAST_PLACE_TIE_RULES,
   type ElectionFormDefaults,
 } from '../utils/electionDefaults';
 import { formatDate, formatForDateTimeInput, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
@@ -72,7 +73,6 @@ const blankElectionForm = (defaults: ElectionFormDefaults): ElectionCreate => ({
   auto_open: false,
   reminder_hours_before_close: undefined,
   tie_policy: 'co_winners',
-  rcv_last_place_tie: 'eliminate_all',
   // Held at a regular business meeting unless the officer says otherwise,
   // or links an annual meeting record.
   meeting_kind: MeetingKind.REGULAR,
@@ -1476,7 +1476,7 @@ export const ElectionsPage: React.FC = () => {
                         </label>
                         <select
                           id="election-rcv-last-place-tie"
-                          value={formData.rcv_last_place_tie ?? 'eliminate_all'}
+                          value={formData.rcv_last_place_tie ?? BUILT_IN_ELECTION_DEFAULTS.rcv_last_place_tie}
                           onChange={(e) =>
                             setFormData({
                               ...formData,
@@ -1485,12 +1485,16 @@ export const ElectionsPage: React.FC = () => {
                           }
                           className="form-input mt-1 shadow-xs"
                         >
-                          <option value="eliminate_all">Remove all of the tied candidates</option>
-                          <option value="runoff">Stop the count and hold a runoff</option>
+                          {RCV_LAST_PLACE_TIE_RULES.map((r) => (
+                            <option key={r.value} value={r.value}>
+                              {r.label}
+                            </option>
+                          ))}
                         </select>
                         <p className="text-theme-text-muted mt-1 text-xs">
-                          A runoff stops the count with no winner, and the candidates still in the count go to a runoff
-                          round. A tie between the last two candidates follows the tie rule above.
+                          {RCV_LAST_PLACE_TIE_RULES.find((r) => r.value === formData.rcv_last_place_tie)?.hint} Starts
+                          from the department&apos;s choice in Election Settings. A tie between the last two candidates
+                          follows the tie rule above.
                         </p>
                       </div>
                     )}

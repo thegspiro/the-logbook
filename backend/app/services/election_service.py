@@ -6561,7 +6561,7 @@ class ElectionService:
             victory_percentage=source.victory_percentage,
             tie_policy=getattr(source, "tie_policy", None) or "co_winners",
             rcv_last_place_tie=getattr(source, "rcv_last_place_tie", None)
-            or "eliminate_all",
+            or "earlier_rounds",
             enable_runoffs=source.enable_runoffs,
             runoff_type=source.runoff_type,
             max_runoff_rounds=source.max_runoff_rounds,
@@ -7750,7 +7750,7 @@ class ElectionService:
             # parent's "runoff" policy promised (W50-34).
             tie_policy=getattr(election, "tie_policy", None) or "co_winners",
             rcv_last_place_tie=getattr(election, "rcv_last_place_tie", None)
-            or "eliminate_all",
+            or "earlier_rounds",
             runoff_type=election.runoff_type,
             max_runoff_rounds=election.max_runoff_rounds,
             is_runoff=True,

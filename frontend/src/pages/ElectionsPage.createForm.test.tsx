@@ -65,8 +65,10 @@ describe('ElectionsPage create form', () => {
     expect(select.className).not.toMatch(/\btext-white\b/);
   });
 
-  // Owner decision 2026-12-14: a ranked-choice election says what a tie for
-  // last place in a round means. Only ranked choice has rounds.
+  // Owner decisions 2026-12-14 and 2026-12-15: a ranked-choice election says
+  // what a tie for last place in a round means, starting from the
+  // department's rule (earlier rounds when none is set). Only ranked choice
+  // has rounds.
   it('offers the last-place tie rule only for ranked choice', async () => {
     await openCreateDialog();
     const label = /If Candidates Tie for Last in a Round/;
@@ -74,7 +76,7 @@ describe('ElectionsPage create form', () => {
 
     await userEvent.selectOptions(screen.getByLabelText(/How is the Winner Determined\?/), 'ranked_choice|majority');
     const rule = screen.getByLabelText(label);
-    expect(rule).toHaveValue('eliminate_all');
+    expect(rule).toHaveValue('earlier_rounds');
     await userEvent.selectOptions(rule, 'runoff');
     expect(rule).toHaveValue('runoff');
   });

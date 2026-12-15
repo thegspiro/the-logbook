@@ -1,13 +1,16 @@
 """Ranked choice: what a tie for last place in a middle round means.
 
 Adds ``elections.rcv_last_place_tie``. When two or more candidates tie for
-the fewest votes in a round that is not the last, the instant runoff used
-to eliminate whichever had the lowest internal id, so the winner could turn
-on a random id. The department now chooses per election (owner decision
-2026-12-14):
+the fewest votes in a round that is not the last, the department chooses
+how the count settles it (owner decisions 2026-12-14 and 2026-12-15). Each
+election stores the rule, starting from the department's default:
 
-- ``eliminate_all`` (default) — every candidate tied for last is dropped in
-  that round together.
+- ``earlier_rounds`` (default) — the tied candidate with fewer votes in the
+  most recent round that separated them is dropped, then a fixed draw. This
+  is the rule the count used before the choice existed (#5255), so existing
+  elections keep their results.
+- ``eliminate_all`` — every candidate tied for last is dropped in that round
+  together.
 - ``runoff`` — the count stops with no winner, the tie is flagged, and the
   candidates still in the count go to a runoff under the election's runoff
   settings.
@@ -18,7 +21,7 @@ column so it is safe on a database ``create_all`` built and safe to run
 twice.
 
 Revision ID: d24c57dfaceb
-Revises: af7ce2cdcae0
+Revises: df95a3406a8d
 Create Date: 2026-12-14 19:33:00.000000
 """
 
@@ -26,7 +29,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "d24c57dfaceb"
-down_revision = "af7ce2cdcae0"
+down_revision = "df95a3406a8d"
 branch_labels = None
 depends_on = None
 
@@ -54,7 +57,7 @@ def upgrade() -> None:
             COLUMN,
             sa.String(20),
             nullable=False,
-            server_default="eliminate_all",
+            server_default="earlier_rounds",
         ),
     )
 

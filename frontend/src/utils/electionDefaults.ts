@@ -12,7 +12,7 @@
  */
 
 import { QuorumType, VictoryCondition, VotingMethod } from '../constants/enums';
-import type { ElectionSettings } from '../types/election';
+import type { ElectionSettings, RcvLastPlaceTie } from '../types/election';
 
 interface WinnerRule {
   value: string;
@@ -39,6 +39,29 @@ export const WINNER_RULES: readonly WinnerRule[] = [
   rule('Custom Threshold', VotingMethod.SIMPLE_MAJORITY, VictoryCondition.THRESHOLD),
 ];
 
+/**
+ * How a ranked-choice count settles a tie for last place in a round that is
+ * not the last. The department picks one (owner decision 2026-12-15); each
+ * election starts from it and an officer can change it for one election.
+ */
+export const RCV_LAST_PLACE_TIE_RULES: readonly { value: RcvLastPlaceTie; label: string; hint: string }[] = [
+  {
+    value: 'earlier_rounds',
+    label: 'Look back at earlier rounds',
+    hint: 'The tied candidate with fewer votes in the most recent round that separated them is removed. If no round did, a fixed draw decides.',
+  },
+  {
+    value: 'eliminate_all',
+    label: 'Remove all of the tied candidates',
+    hint: 'Every candidate tied for last is removed in that round together.',
+  },
+  {
+    value: 'runoff',
+    label: 'Stop the count and hold a runoff',
+    hint: 'The count stops with no winner, and the candidates still in the count go to a runoff round.',
+  },
+];
+
 export interface ElectionFormDefaults {
   voting_method: VotingMethod;
   victory_condition: VictoryCondition;
@@ -47,6 +70,7 @@ export interface ElectionFormDefaults {
   allow_write_ins: boolean;
   quorum_type: QuorumType;
   quorum_value: number | undefined;
+  rcv_last_place_tie: RcvLastPlaceTie;
 }
 
 /** The create form's starting values when the department has set none. */
@@ -58,6 +82,7 @@ export const BUILT_IN_ELECTION_DEFAULTS: ElectionFormDefaults = {
   allow_write_ins: false,
   quorum_type: QuorumType.NONE,
   quorum_value: undefined,
+  rcv_last_place_tie: 'earlier_rounds',
 };
 
 const isWholeAtLeastOne = (value: unknown): value is number =>
@@ -95,6 +120,9 @@ export function electionDefaultsFrom(settings: ElectionSettings): ElectionFormDe
     allow_write_ins: settings.default_allow_write_ins ?? built.allow_write_ins,
     quorum_type: quorumValid ? qType : QuorumType.NONE,
     quorum_value: quorumValid ? qValue : undefined,
+    rcv_last_place_tie: RCV_LAST_PLACE_TIE_RULES.some((r) => r.value === settings.default_rcv_last_place_tie)
+      ? (settings.default_rcv_last_place_tie ?? built.rcv_last_place_tie)
+      : built.rcv_last_place_tie,
   };
 }
 

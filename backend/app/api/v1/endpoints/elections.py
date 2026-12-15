@@ -56,6 +56,7 @@ from app.schemas.column_bounds import INT32_MAX
 from app.schemas.election import (
     VALID_MEETING_TYPES,
     VALID_QUORUM_TYPES,
+    VALID_RCV_LAST_PLACE_TIES,
     VALID_VICTORY_CONDITIONS,
     VALID_VOTING_METHODS,
     AttendeeCheckIn,
@@ -512,6 +513,10 @@ async def create_election(
     await _apply_eligibility_defaults(
         db, current_user.organization_id, election, election_data
     )
+    if election_data.get("rcv_last_place_tie") is None:
+        election_data["rcv_last_place_tie"] = await _department_rcv_last_place_tie(
+            db, current_user.organization_id
+        )
     # Convert UUID objects to strings for JSON-serializable storage
     if election_data.get("eligible_voters"):
         election_data["eligible_voters"] = [
@@ -992,6 +997,7 @@ _ELECTION_DEFAULT_CHOICES = {
     "default_voting_method": VALID_VOTING_METHODS,
     "default_victory_condition": VALID_VICTORY_CONDITIONS,
     "default_quorum_type": VALID_QUORUM_TYPES,
+    "default_rcv_last_place_tie": VALID_RCV_LAST_PLACE_TIES,
 }
 
 
@@ -1031,6 +1037,12 @@ def _election_defaults_view(stored) -> dict:
         "default_allow_write_ins": flag("allow_write_ins", False),
         "default_quorum_type": choice("quorum_type", VALID_QUORUM_TYPES, "none"),
         "default_quorum_value": positive("quorum_value"),
+        # How a ranked-choice count settles a tie for last place, chosen by
+        # the department (owner decision 2026-12-15). earlier_rounds is the
+        # rule the count used before the department could choose.
+        "default_rcv_last_place_tie": choice(
+            "rcv_last_place_tie", VALID_RCV_LAST_PLACE_TIES, "earlier_rounds"
+        ),
     }
 
 
@@ -1044,6 +1056,7 @@ class ElectionSettingsUpdate(BaseModel):
     default_allow_write_ins: Optional[bool] = None
     default_quorum_type: Optional[str] = None
     default_quorum_value: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_rcv_last_place_tie: Optional[str] = None
     # The settings screen's 1-10 range was advisory only: the browser flagged
     # rangeOverflow and the API still stored 111 behind "All changes saved".
     # 0 would silently refuse every delegation, so the floor is 1.
@@ -1076,6 +1089,7 @@ class ElectionSettingsUpdate(BaseModel):
         "default_voting_method",
         "default_victory_condition",
         "default_quorum_type",
+        "default_rcv_last_place_tie",
     )
     @classmethod
     def defaults_must_be_known_choices(cls, value, info):
@@ -1362,6 +1376,21 @@ async def _org_settings(db: AsyncSession, organization_id: Any) -> dict:
     return (org.settings or {}) if org else {}
 
 
+async def _department_rcv_last_place_tie(db: AsyncSession, organization_id: Any) -> str:
+    """The department's rule for a ranked-choice tie for last place.
+
+    A new election that does not name a rule takes this one, so a request
+    from anywhere but the form (the API, a template) follows the
+    department's choice too (owner decision 2026-12-15).
+    """
+    org_result = await db.execute(
+        select(Organization).where(Organization.id == str(organization_id))
+    )
+    org = org_result.scalar_one_or_none()
+    stored = ((org.settings or {}) if org else {}).get("election_defaults")
+    return _election_defaults_view(stored)["default_rcv_last_place_tie"]
+
+
 async def _apply_eligibility_defaults(
     db: AsyncSession,
     organization_id: Any,
@@ -1590,6 +1619,7 @@ async def update_election_settings(
         "default_allow_write_ins": "allow_write_ins",
         "default_quorum_type": "quorum_type",
         "default_quorum_value": "quorum_value",
+        "default_rcv_last_place_tie": "rcv_last_place_tie",
     }
 
     for api_field, settings_field in default_fields.items():

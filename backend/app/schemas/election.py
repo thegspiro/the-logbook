@@ -33,7 +33,7 @@ VALID_VICTORY_CONDITIONS = {
 VALID_RUNOFF_TYPES = {"top_two", "eliminate_lowest"}
 VALID_QUORUM_TYPES = {"none", "percentage", "count"}
 VALID_TIE_POLICIES = {"co_winners", "runoff", "revote", "chair_decides"}
-VALID_RCV_LAST_PLACE_TIES = {"eliminate_all", "runoff"}
+VALID_RCV_LAST_PLACE_TIES = {"earlier_rounds", "eliminate_all", "runoff"}
 VALID_BALLOT_ITEM_TYPES = {"membership_approval", "officer_election", "general_vote"}
 VALID_VOTE_TYPES = {"approval", "candidate_selection"}
 
@@ -868,13 +868,15 @@ class ElectionBase(BaseModel):
             "(the last three declare no winner and flag the tie)"
         ),
     )
-    rcv_last_place_tie: str = Field(
-        default="eliminate_all",
+    rcv_last_place_tie: Optional[str] = Field(
+        default=None,
         description=(
             "Ranked choice, a tie for last place in a round that is not the "
-            "last: eliminate_all (every tied candidate is dropped together) "
-            "or runoff (the count stops and the remaining field goes to a "
-            "runoff)"
+            "last: earlier_rounds (the candidate with fewer votes in the most "
+            "recent round that separated them is dropped), eliminate_all "
+            "(every tied candidate is dropped together) or runoff (the count "
+            "stops and the remaining field goes to a runoff). Omitted on "
+            "create, the department's default applies."
         ),
     )
 
@@ -885,7 +887,7 @@ class ElectionBase(BaseModel):
 
     @field_validator("rcv_last_place_tie")
     @classmethod
-    def validate_rcv_last_place_tie(cls, v: str) -> str:
+    def validate_rcv_last_place_tie(cls, v: Optional[str]) -> Optional[str]:
         return _validate_choice(
             v, VALID_RCV_LAST_PLACE_TIES, "ranked-choice last-place tie rule"
         )
@@ -1190,7 +1192,7 @@ class ElectionResponse(UTCResponseBase):
     # Resolved by the endpoint.
     nominations_announcement: Optional["BallotSendJobResponse"] = None
     tie_policy: str = "co_winners"
-    rcv_last_place_tie: str = "eliminate_all"
+    rcv_last_place_tie: str = "earlier_rounds"
     status: str
     created_by: Optional[UUID] = None
     # Actual close, distinct from the scheduled end_date. closed_by is None
@@ -2393,6 +2395,7 @@ class ElectionSettingsResponse(BaseModel):
     default_allow_write_ins: Optional[bool] = False
     default_quorum_type: Optional[str] = "none"
     default_quorum_value: Optional[int] = None
+    default_rcv_last_place_tie: str = "earlier_rounds"
     proxy_voting_enabled: Optional[bool] = False
     max_proxies_per_person: Optional[int] = 1
     # Per-department feature toggles (all default ON)

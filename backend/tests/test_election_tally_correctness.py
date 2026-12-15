@@ -451,8 +451,9 @@ class TestRankedChoiceTieForLastPlace:
     """A=4, B=3, C=3 first choices. C's voters rank B second and B's voters
     rank A second. Eliminating C elects B; eliminating B elects A. The count
     used to drop whichever tied candidate had the lowest id, so the winner
-    followed a random id. The department now chooses per election (owner
-    decision 2026-12-14)."""
+    followed a random id alone. The department chooses the rule (owner
+    decisions 2026-12-14 and 2026-12-15): earlier rounds then a fixed draw
+    (the default), drop every tied candidate, or stop for a runoff."""
 
     @staticmethod
     def _race():
@@ -488,7 +489,10 @@ class TestRankedChoiceTieForLastPlace:
         assert _winners(results) == {"A"}
         assert not any(r.is_tied for r in results)
 
-    async def test_eliminate_all_is_the_default(self):
+    async def test_earlier_rounds_is_the_default(self):
+        # The rule the count used before the department could choose
+        # (#5255): no earlier round separates B and C, so the fixed draw
+        # drops the lower id, C, and C's voters elect B.
         candidates, votes = self._race()
         election = _election(voting_method="ranked_choice")
 
@@ -496,7 +500,20 @@ class TestRankedChoiceTieForLastPlace:
             candidates, votes, election, total_eligible=10
         )
 
-        assert _winners(results) == {"A"}
+        assert _winners(results) == {"B"}
+
+    async def test_earlier_rounds_named_explicitly_matches_the_default(self):
+        candidates, votes = self._race()
+        election = _election(
+            voting_method="ranked_choice", rcv_last_place_tie="earlier_rounds"
+        )
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=10
+        )
+
+        assert _winners(results) == {"B"}
+        assert not any(r.tied_for_last for r in results)
 
     async def test_runoff_stops_the_count_and_names_the_tie(self):
         candidates, votes = self._race()

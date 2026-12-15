@@ -296,16 +296,20 @@ class Election(Base):
     )
 
     # Ranked choice: what a tie for last place in a round that is not the
-    # last means (owner decision 2026-12-14). The final two-way tie for the
-    # seat is the tie_policy's, not this:
+    # last means, chosen by the department (owner decisions 2026-12-14 and
+    # 2026-12-15). A round where everyone left is level is a tie for the
+    # seat and the tie_policy's, not this:
+    #   earlier_rounds — the tied candidate with fewer votes in the most
+    #                    recent round that separated them is dropped (then a
+    #                    fixed draw)
     #   eliminate_all — every candidate tied for last is dropped together
     #   runoff — the count stops with no winner; the remaining field goes to
     #            a runoff under the election's runoff settings
     rcv_last_place_tie: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
-        default="eliminate_all",
-        server_default="eliminate_all",
+        default="earlier_rounds",
+        server_default="earlier_rounds",
     )
 
     # Voter roll frozen when the election opens: list of user ids eligible

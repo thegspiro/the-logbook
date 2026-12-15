@@ -22,7 +22,7 @@ export type { ElectionStatus, VotingMethod, VictoryCondition, BallotChoice, Runo
 
 export type TiePolicy = 'co_winners' | 'runoff' | 'revote' | 'chair_decides';
 /** Ranked choice: a tie for last place in a round that is not the last. */
-export type RcvLastPlaceTie = 'eliminate_all' | 'runoff';
+export type RcvLastPlaceTie = 'earlier_rounds' | 'eliminate_all' | 'runoff';
 
 export interface BallotItem {
   id: string;
@@ -895,6 +895,8 @@ export interface ElectionSettings {
   default_allow_write_ins?: boolean;
   default_quorum_type?: QuorumType;
   default_quorum_value?: number | null;
+  /** How a ranked-choice count settles a tie for last place (owner decision 2026-12-15). */
+  default_rcv_last_place_tie?: RcvLastPlaceTie;
   proxy_voting_enabled?: boolean;
   max_proxies_per_person?: number;
   // Per-department feature toggles (all default ON)
