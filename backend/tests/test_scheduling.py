@@ -35,6 +35,7 @@ from app.models.notification import NotificationLog
 from app.models.training import (
     AssignmentStatus,
     PatternType,
+    ShiftAssignment,
     ShiftAttendance,
     ShiftStatus,
     SwapRequestStatus,
@@ -2235,6 +2236,60 @@ class TestAssignmentManagement:
             uuid.UUID(shift.id), uuid.UUID(org_id)
         )
         assert updated_shift.shift_officer_id == user_id  # unchanged
+
+    async def test_the_roster_records_who_named_the_shift_officer(
+        self, db_session, setup_org_and_users
+    ):
+        """Naming a shift officer seats them on the crew board. The seat's
+        ``assigned_by`` is whoever named them, not the officer themselves:
+        the roster said the officer had assigned themselves."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        seats = [{"position": "officer", "required": True}]
+
+        created, error = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+                "positions": seats,
+                "shift_officer_id": user2_id,
+            },
+            uuid.UUID(user_id),
+        )
+        assert error is None
+        seat = await db_session.scalar(
+            select(ShiftAssignment).where(ShiftAssignment.shift_id == created.id)
+        )
+        assert seat.user_id == user2_id
+        assert seat.assigned_by == user_id
+
+        tomorrow = today + timedelta(days=1)
+        edited, error = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": tomorrow,
+                "start_time": datetime(
+                    tomorrow.year, tomorrow.month, tomorrow.day, 7, 0
+                ),
+                "positions": seats,
+            },
+            uuid.UUID(user_id),
+        )
+        assert error is None
+        _, error = await svc.update_shift(
+            uuid.UUID(edited.id),
+            uuid.UUID(org_id),
+            {"shift_officer_id": user2_id},
+            updated_by=user_id,
+        )
+        assert error is None
+        seat = await db_session.scalar(
+            select(ShiftAssignment).where(ShiftAssignment.shift_id == edited.id)
+        )
+        assert seat.user_id == user2_id
+        assert seat.assigned_by == user_id
 
     @pytest.mark.asyncio
     async def test_firefighter_assignment_does_not_set_shift_officer(
