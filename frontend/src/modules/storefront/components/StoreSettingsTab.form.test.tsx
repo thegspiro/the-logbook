@@ -112,6 +112,41 @@ describe('StoreSettingsTab — the settings form', () => {
     expect(mockUpdateSettings).toHaveBeenCalledTimes(1);
   });
 
+  // A stored 7.25% read back as 7.249999999999999 (floating point), and a
+  // rate stated to a thousandth of a percent, such as New York City's
+  // 8.875%, has to reach the server as 0.08875.
+  it('shows a stored rate as the percentage it is', async () => {
+    mockGetSettings.mockResolvedValue(settings({ taxRate: '0.07250' }));
+    render(<StoreSettingsTab onChanged={vi.fn()} />);
+    expect(await screen.findByRole('spinbutton', { name: /Sales tax/ })).toHaveValue(7.25);
+  });
+
+  it('sends a three-decimal percentage as its exact fraction', async () => {
+    const user = userEvent.setup();
+    render(<StoreSettingsTab onChanged={vi.fn()} />);
+    const tax = await screen.findByRole('spinbutton', { name: /Sales tax/ });
+    await user.clear(tax);
+    await user.type(tax, '8.875');
+
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+
+    await waitFor(() => expect(mockUpdateSettings).toHaveBeenCalledTimes(1));
+    expect(mockUpdateSettings).toHaveBeenCalledWith(expect.objectContaining({ taxRate: 0.08875 }));
+  });
+
+  it('names a rate finer than a thousandth of a percent', async () => {
+    const user = userEvent.setup();
+    render(<StoreSettingsTab onChanged={vi.fn()} />);
+    const tax = await screen.findByRole('spinbutton', { name: /Sales tax/ });
+    await user.clear(tax);
+    await user.type(tax, '8.8755');
+
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+
+    expect(tax).toHaveAccessibleDescription(/at most three decimal places/);
+    expect(mockUpdateSettings).not.toHaveBeenCalled();
+  });
+
   it('saves on Enter, as a form', async () => {
     const user = userEvent.setup();
     render(<StoreSettingsTab onChanged={vi.fn()} />);

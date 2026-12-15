@@ -12075,7 +12075,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `payroll_deduction_instructions` | TEXT | yes |  |  |  |
 | `other_payment_instructions` | TEXT | yes |  |  |  |
 | `payment_instructions` | TEXT | yes |  |  |  |
-| `tax_rate` | NUMERIC(6, 4) | no |  | `0` |  |
+| `tax_rate` | NUMERIC(7, 5) | no |  | `0` |  |
 | `shipping_flat_rate` | NUMERIC(10, 2) | yes |  |  |  |
 | `allow_pickup` | BOOL | no |  | `1` |  |
 | `allow_shipping` | BOOL | no |  | `0` |  |
