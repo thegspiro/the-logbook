@@ -240,19 +240,20 @@ Documented in `KNOWN_LIMITATIONS.md` and shipped as known:
 Currently missing entirely — there are no tags, so there is no established
 process to follow.
 
-| #   | Item                                                                                                                         |
-| --- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 3.1 | Decide and document the versioning scheme (`1.0.0-rc.1` → `1.0.0`)                                                           |
-| 3.2 | Cut `[Unreleased]` into a dated `1.0.0-rc.1` CHANGELOG section                                                               |
-| 3.3 | Align `package.json` / `frontend/package.json` versions with the tag                                                         |
-| 3.4 | Tag `v1.0.0-rc.1` and publish matching Docker image tags                                                                     |
-| 3.5 | Write release notes aimed at a fire chief, not a developer — what's supported, what's known-limited, how to report a problem |
-| 3.6 | Define the RC feedback loop: who runs it, for how long, how bugs come back, what promotes RC → GA                            |
+| #   | Item                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 3.1 | Decide and document the versioning scheme (`1.0.0-rc.2` → `1.0.0`; see [RELEASING.md](RELEASING.md))                            |
+| 3.2 | Retitle the closed CHANGELOG's untagged `1.0.0-rc.1` section, and its February `[1.0.0]` section, so neither reads as a release |
+| 3.3 | Align `package.json` / `frontend/package.json` versions with the tag                                                            |
+| 3.4 | Tag `v1.0.0-rc.2` and publish matching Docker image tags                                                                        |
+| 3.5 | Write release notes aimed at a fire chief, not a developer — what's supported, what's known-limited, how to report a problem    |
+| 3.6 | Define the RC feedback loop: who runs it, for how long, how bugs come back, what promotes RC → GA                               |
 
 ### Exit criteria
 
 - [ ] A tagged, installable artifact exists
-- [ ] A named pilot department and a defined soak period
+- [x] A named pilot department and a defined soak period (2026-12-15:
+      Falls Church Volunteer Fire Department, six months)
 - [ ] A written rule for what promotes the RC to GA
 
 ---
@@ -283,12 +284,29 @@ short.
 integration, contract and Docker jobs have run at least once, the size of
 Phase 1 is genuinely unknown.
 
-## Open decisions needed
+## Owner decisions for the release (2026-12-15)
 
-1. **Pilot** — which department runs the RC, and for how long?
+The pilot question this section used to hold is answered, together with the
+rest of the release's scope:
 
-That is the only one left. Every other Phase 2 item is either fixed or
-explicitly accepted, and none of the remaining work needs a policy call.
+1. **Pilot** — the Falls Church Volunteer Fire Department runs the candidate,
+   for six months from its install.
+2. **Scope** — the pull requests open on 2026-12-15 land before the candidate,
+   new features included.
+3. **First tag** — `v1.0.0-rc.2`. `1.0.0-rc.1` was named in the changelog and
+   the release notes on 2026-12-06 but never tagged or published, and `main`
+   has moved well past those notes, so the first published build is rc.2 with
+   fresh notes. rc.1 is not tagged retroactively.
+4. **AWS** — 1.0.0 ships a first-class AWS deployment, not only "Compose on an
+   AWS host". Its design (compute, infrastructure tool, managed services) is
+   still being settled, and whether it is in rc.2 or a later candidate is
+   not yet decided; 1.0.0 does not ship without it.
+5. **Owner decisions** — every open entry in
+   [OWNER_DECISIONS.md](OWNER_DECISIONS.md) and every open question in
+   [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) is answered before 1.0.0.
+6. **Review rotations** — the scheduled app-review and security-review
+   rotations pause once the work above has landed, so the candidate stops
+   moving underneath the pilot.
 
 > **Note on how these were triaged.** Phase 2 was first assembled from the
 > audit write-ups in `docs/module-audit/` rather than the implementations, and
