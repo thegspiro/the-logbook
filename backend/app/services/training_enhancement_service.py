@@ -8,6 +8,7 @@ report exports, and xAPI ingestion.
 
 import asyncio
 import io
+import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import (
@@ -107,6 +108,9 @@ def _stringify_uuids(data: dict) -> dict:
 
 # Days ahead the compliance forecast projects each member's standing.
 FORECAST_HORIZONS = (30, 60, 90)
+
+# The most an xAPI completion is credited (owner decision 2026-12-15).
+XAPI_MAX_CREDITED_HOURS = 48.0
 
 
 def _member_batches(members: Sequence[User]) -> List[Sequence[User]]:
@@ -1172,6 +1176,19 @@ class XAPIService:
         tz = await resolve_scheduling_timezone(self.db, organization_id)
 
         for stmt in statements:
+            reported_hours = (stmt.duration_seconds or 0) / 3600
+            notes = (
+                f"Imported from xAPI ({stmt.context_platform or 'unknown platform'})"
+            )
+            # A learning system's duration over two days is how long the
+            # course sat open, not time spent on it (owner decision
+            # 2026-12-15). Credit the cap and say so, so an officer can enter
+            # the real figure.
+            if reported_hours > XAPI_MAX_CREDITED_HOURS:
+                notes += (
+                    f". Reported duration of {reported_hours:g} hours was capped"
+                    f" at {XAPI_MAX_CREDITED_HOURS:g} hours; check the real figure."
+                )
             # Create training record from completed xAPI statement
             record = TrainingRecord(
                 organization_id=organization_id,
@@ -1179,7 +1196,7 @@ class XAPIService:
                 course_name=stmt.object_name or "External Course",
                 training_type="continuing_education",
                 status="completed",
-                hours_completed=(stmt.duration_seconds or 0) / 3600,
+                hours_completed=min(reported_hours, XAPI_MAX_CREDITED_HOURS),
                 completion_date=(
                     local_date(stmt.statement_timestamp, tz)
                     if stmt.statement_timestamp
@@ -1187,7 +1204,7 @@ class XAPIService:
                 ),
                 score=stmt.score_raw,
                 passed=stmt.success,
-                notes=f"Imported from xAPI ({stmt.context_platform or 'unknown platform'})",
+                notes=notes,
             )
             self.db.add(record)
             await self.db.flush()
@@ -1201,15 +1218,26 @@ class XAPIService:
 
     @staticmethod
     def _parse_iso_duration(duration_str: str) -> Optional[int]:
-        """Parse ISO 8601 duration to seconds"""
+        """Parse ISO 8601 duration to seconds.
+
+        Reads weeks and days as well as the time part; a year or month has no
+        fixed length, and either one is far past the credit cap anyway, so it
+        is read as the cap's worth of days.
+        """
         if not duration_str or not duration_str.startswith("P"):
             return None
         try:
-            # Simple parser for common formats: PT1H30M, PT45M, PT3600S
+            # Common formats: PT1H30M, PT45M, PT3600S, P1DT2H, P1W
             seconds: float = 0
-            time_part = duration_str.split("T")[-1] if "T" in duration_str else ""
-            import re
-
+            date_part, _, time_part = duration_str[1:].partition("T")
+            weeks = re.search(r"(\d+(?:\.\d+)?)W", date_part)
+            days = re.search(r"(\d+(?:\.\d+)?)D", date_part)
+            if weeks:
+                seconds += float(weeks.group(1)) * 7 * 86400
+            if days:
+                seconds += float(days.group(1)) * 86400
+            if re.search(r"\d(?:\.\d+)?[YM]", date_part):
+                seconds += XAPI_MAX_CREDITED_HOURS * 3600 + 1
             hours = re.search(r"(\d+(?:\.\d+)?)H", time_part)
             minutes = re.search(r"(\d+(?:\.\d+)?)M", time_part)
             secs = re.search(r"(\d+(?:\.\d+)?)S", time_part)
