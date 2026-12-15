@@ -13485,16 +13485,51 @@ the start date is "no earlier than". (b) A start date that does not fit the
 pattern is refused, and the form says which day would. Daily, weekly,
 every-two-weeks and same-date patterns are unaffected either way.
 
-### EV2-78 (MED) — Raising or removing an event's capacity leaves the waitlist where it was
+### EV2-80 (LOW) — A waitlisted party with guests is promoted after the event stops allowing guests
 
-**Open: to be fixed in this pass.** `update_event` and `update_future_events`
-(`services/event_service.py`) write a new `max_attendees` and do nothing else.
-The waitlist only moves when a going member releases a seat, an attendee is
-removed, or an organizer presses Promote once per member. Raising the cap from
-10 to 20 with eight members waiting leaves all eight waiting beside ten empty
-seats. Removing the cap is worse: `promote_from_waitlist` returns at once for
-an event with no cap, so those members stay waitlisted on an event that no
-longer has a limit, and the Promote button does nothing for them.
+**Open: the owner's decision.** `promote_from_waitlist`
+(`services/event_service.py`) checks that the head of the queue fits and does
+not read `allow_guests`. An organizer who turns guests off while a member and
+two guests are waiting has that party of three promoted at the next free
+seats, on an event where a new RSVP with guests is refused. The same function
+runs for the Promote button, which also works on a draft event and then sends
+the member a notice and an email about an event they cannot open. (A capacity
+change does not promote on a draft; see EV2-78.)
+
+**The decisions:** for a party with guests on an event that no longer allows
+them, (a) hold it on the waitlist until the member changes their response, or
+(b) admit the member alone and drop the guests. And whether Promote should be
+refused on a draft.
+
+### EV2-81 (LOW) — Two first RSVPs to different capped events can deadlock
+
+**Open: needs a test against a real database.** On an event with a capacity,
+the seat count is a locking read over that event's going RSVPs. When the event
+has none yet, InnoDB locks the index gap instead, and the event row lock does
+not serialize requests for different events. Two members answering two
+different, still-empty capped events at the same moment can each hold the gap
+and block the other's insert; MySQL then rolls one back and that member sees a
+server error. Found in review of #5272, where the same hazard on the
+member's-own-RSVP read was removed. Not reproduced: it needs two database
+sessions, which the review environment does not have.
+
+### EV2-78 (MED) — Raising or removing an event's capacity left the waitlist where it was
+
+**Fixed 2026-12-15, #5282.** `update_event` and `update_future_events` wrote a
+new `max_attendees` and did nothing else, so a cap raised from 10 to 20 left
+members waiting beside ten empty seats, and a removed cap left them waitlisted
+for good (`promote_from_waitlist` returned at once for an event with no cap).
+A save that raises or removes the cap now promotes until the queue stops
+moving, for one event and for each occurrence of a series edit, and Promote
+works on an event with no cap. Nobody is admitted on a draft or on an event
+that has ended.
+
+### EV2-79 (MED) — A postponed event kept its RSVP deadline on the old date
+
+**Fixed 2026-12-15, #5284.** Postponing wrote the new start and end and left
+`rsvp_deadline` alone, so a drill moved three weeks out had RSVPs closed for
+the whole three weeks. The deadline now keeps its lead before the start, as
+each occurrence of a series does.
 
 ### EV2-75 (LOW) — A training session accepted negative check-in minutes
 
