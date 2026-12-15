@@ -594,6 +594,33 @@ describe('rankMembers', () => {
 describe('rollUpRequirements', () => {
   const reqs = new Map<string, ComplianceMatrixRequirement>([['r1', requirement()]]);
 
+  // Owner decision 2026-12-15: an exempt member is graded and shown, and
+  // counted in no department figure.
+  it("leaves an exempt member out of a requirement's percentage and behind-list", () => {
+    const graded = evaluateMember(
+      member({ user_id: 'u1', member_name: 'Boyle', requirements: [cell({ status: 'completed' })] }),
+      reqs,
+      AS_OF
+    );
+    const exempt = evaluateMember(
+      member({
+        user_id: 'u2',
+        member_name: 'Grady',
+        standing: Standing.EXEMPT,
+        requirements: [cell({ status: 'in_progress', progress_current: 2, progress_required: 6 })],
+      }),
+      reqs,
+      AS_OF
+    );
+
+    expect(exempt.standing).toBe(Standing.EXEMPT);
+    expect(exempt.open).toBe(1);
+    const [rollup] = rollUpRequirements([graded, exempt], [requirement()]);
+    expect(rollup?.total).toBe(1);
+    expect(rollup?.met).toBe(1);
+    expect(rollup?.behind).toEqual([]);
+  });
+
   it('scores a requirement against the members it actually applies to', () => {
     const applies = evaluateMember(
       member({ user_id: 'u1', member_name: 'Boyle', requirements: [cell({ status: 'expired' })] }),

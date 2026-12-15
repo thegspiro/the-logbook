@@ -2871,6 +2871,11 @@ async def get_user_stats(
 # "not_applicable", not green: no screen may show a member as passing what
 # nobody measured (TR4-4). Both maps cover every classify_standing() output,
 # so a new standing raises KeyError rather than being shown under a wrong one.
+# A member the department exempts from compliance: graded, listed, and
+# counted in no department figure (owner decision 2026-12-15).
+STANDING_EXEMPT = "exempt"
+
+
 # A former member is never graded and reads "not_current_member" (pitfall 32).
 _STANDING_COLOR = {
     "compliant": "green",
@@ -4047,7 +4052,8 @@ class MemberComplianceRow(BaseModel):
     requirements_total: int = 0
     # "compliant" | "at_risk" | "non_compliant" | "not_applicable", from
     # classify_standing with the org's configured thresholds so the matrix
-    # agrees with the dashboard.
+    # agrees with the dashboard; "exempt" for a member the department exempts,
+    # whose requirements and counts are still their real grade.
     standing: str = "compliant"
 
 
@@ -4244,7 +4250,9 @@ async def get_compliance_matrix(
     """
     org_id = current_user.organization_id
 
-    # Get all active members (exclude compliance-exempt members).
+    # Every current member. An exempt member is graded and listed with the
+    # standing "exempt" (owner decision 2026-12-15), so their figures are there
+    # the day the exemption ends; the screen counts them in nothing.
     # positions is eager-loaded because _find_matching_profile reads it for
     # every member below, and it is a lazy relationship: touching it unloaded
     # on an AsyncSession raises MissingGreenlet. Only the *caller* arrives with
@@ -4256,7 +4264,6 @@ async def get_compliance_matrix(
         .where(
             User.organization_id == org_id,
             User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-            User.compliance_exempt.is_(False),
             User.deleted_at.is_(None),
         )
         .order_by(User.last_name, User.first_name)
@@ -4358,6 +4365,8 @@ async def get_compliance_matrix(
             item.status for item in req_statuses
         )
         standing, pct = compliance.standing, compliance.pct
+        if member.compliance_exempt:
+            standing = STANDING_EXEMPT
         member_name = (
             f"{member.last_name}, {member.first_name}"
             if member.last_name
