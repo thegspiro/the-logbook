@@ -591,7 +591,9 @@ the department's clock. Left out: a request waiting on reconfirmation, and
 one submitted on or after the first day of the window it would be listed in.
 A sweep missed on the first day of the two-day window still warns on the day
 before. A request that closes at an hour rather than at midnight (a session
-over several days) is listed with that hour. Once per request, stage and
+over several days) is listed with that hour; one closing by 09:00, before
+the first list of its last day can run (`warning_day`), gets both warnings a
+day earlier. Once per request, stage and
 closing day, enforced by the unique key on
 `attendance_waiver_closing_reminders` (migration `28d4027b4355`), so a request
 whose session moves is warned about again for its new closing day; claimed

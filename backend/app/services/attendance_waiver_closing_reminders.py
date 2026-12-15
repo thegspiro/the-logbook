@@ -101,6 +101,20 @@ def closing_day(expires_at: datetime, tz: ZoneInfo) -> date:
     return local_date(expires_at - timedelta(microseconds=1), tz)
 
 
+def warning_day(expires_at: datetime, tz: ZoneInfo) -> date:
+    """The day the last warning is due: the last open day, or the day before
+    it when the request closes before that day's list can reach anyone.
+
+    Lists go out from ``SEND_FROM_HOUR`` on the hourly sweep, so the first
+    one of a day can run as late as an hour after that. A request closing by
+    then (an overnight session ends early in the morning, and its request
+    closes at that hour seven days later) is warned about the day before, so
+    the last warning still arrives while it can be decided.
+    """
+    first_list_by = timedelta(hours=SEND_FROM_HOUR + 1)
+    return local_date(expires_at - first_list_by - timedelta(microseconds=1), tz)
+
+
 def closing_time(expires_at: datetime, tz: ZoneInfo) -> Optional[time]:
     """The hour a request closes on its last day, or None for the end of it.
 
@@ -366,7 +380,9 @@ class AttendanceWaiverClosingReminders:
                 # The expiry sweep closes it within the hour.
                 continue
             last_day = closing_day(expires, tz)
-            stage = stage_for(today, last_day, local_date(row.submitted_at, tz))
+            stage = stage_for(
+                today, warning_day(expires, tz), local_date(row.submitted_at, tz)
+            )
             if stage is None or (str(row.id), stage, last_day) in claimed:
                 continue
             due.append(_Due(str(row.id), stage, last_day, closing_time(expires, tz)))
@@ -431,6 +447,7 @@ class AttendanceWaiverClosingReminders:
             .scalars()
             .all()
         }
+        today = local_date(now, tz)
         listings: Dict[str, _Listing] = {}
         for _, item in claims:
             request = by_id.get(item.request_id)
@@ -441,7 +458,9 @@ class AttendanceWaiverClosingReminders:
                 if str(decider.id) == str(request.user_id) or not decider.is_active:
                     continue
                 listing = listings.setdefault(str(decider.id), _Listing(decider))
-                if item.stage == STAGE_TODAY:
+                # By the day it closes, not by the stage: a request closing
+                # early tomorrow morning gets its last warning today.
+                if item.closing_day == today:
                     listing.today[item.closing_time].append(request)
                 else:
                     listing.later[(item.closing_day, item.closing_time)].append(request)

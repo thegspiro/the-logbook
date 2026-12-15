@@ -4114,7 +4114,8 @@ your department's timezone and links to **Waiver Requests**. Left off it:
 Each request is listed at most once two days ahead and once on the day, or
 again for its new day if its session moves. A session that runs over several
 days can close at an hour other than midnight; the list then gives that
-time.
+time. One that closes by 9:00 in the morning, before that day's list could
+reach anyone, is listed a day earlier each time.
 
 ### Finding the requests you decide _(2026-11-14)_
 

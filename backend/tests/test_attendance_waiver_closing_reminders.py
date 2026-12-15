@@ -432,6 +432,44 @@ class TestTheSweep:
             in notice.message
         )
 
+    async def test_a_request_closing_before_the_morning_list_is_warned_the_day_before(
+        self, db_session, dept, outbox
+    ):
+        # An overnight session ending 06:00 on the 21st in New York closes at
+        # 06:00 on the 28th, before any list could go out that day, so both
+        # warnings move a day earlier.
+        overnight = await make_session(
+            db_session, dept.org, DRILL, hours=12, link=[dept.requirement]
+        )
+        await db_session.flush()
+        await AttendanceWaiverService(db_session).submit(
+            dept.org, dept.member, overnight, None, "Knee surgery"
+        )
+
+        two_days = await _sweep(db_session, dept, TWO_DAYS_BEFORE)
+        last = await _sweep(db_session, dept, ON_THE_DAY)
+
+        assert two_days["requests_listed"] == 1
+        assert last["requests_listed"] == 1
+        stages = (
+            (
+                await db_session.execute(
+                    select(AttendanceWaiverClosingReminder.stage).where(
+                        AttendanceWaiverClosingReminder.organization_id == dept.org
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert sorted(stages) == [STAGE_TODAY, STAGE_TWO_DAYS]
+        final = [
+            n
+            for n in await _warnings(db_session, dept)
+            if "6:00 AM on Saturday, November 28, 2026" in n.message
+        ]
+        assert len(final) == 2
+
     async def test_nothing_once_the_request_has_closed(self, db_session, dept, outbox):
         await _submit(db_session, dept)
 
