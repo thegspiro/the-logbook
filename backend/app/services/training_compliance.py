@@ -281,7 +281,17 @@ def monthly_pace(
     """
     hours = 0.0
     active_months = 0.0
+    first = f"{window_start:%Y-%m}" if window_start else None
+    last = f"{window_end:%Y-%m}" if window_end else None
     for row in rows:
+        # A year-crossing requirement's rows run past its cycle into the gap
+        # that still takes late training (_get_custom_annual_window). Those
+        # hours count, but ``needed`` is spread over the cycle's months only,
+        # so a gap month is not one the member was due to train in.
+        month = row.get("month")
+        if month and ((first and month < first) or (last and month > last)):
+            hours += float(row.get("hours") or 0)
+            continue
         # A row flagged waived without a share predates the share: whole month.
         if not row.get("waived"):
             share = 0.0

@@ -16,9 +16,9 @@ description: >-
 # mirror longer. With the .debs cached, apt still runs `update` and still
 # verifies and installs every package, but downloads only what the cache lacks.
 #
-# On ubuntu-24.04, which ships ffmpeg, the script installs nothing and the
-# saved archive is empty; the release in the key keeps it from being restored
-# on 26.04.
+# ubuntu-24.04 no longer ships ffmpeg either (image ubuntu24/20261129.29, seen
+# on #5224), so the script installs it there too. The release in the key keeps
+# one release's archive from being restored on the other.
 #
 # A run whose install failed does not save: actions/cache saves only when the
 # job succeeds, so a half-downloaded archive never becomes the cached one.
