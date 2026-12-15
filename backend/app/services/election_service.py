@@ -7010,6 +7010,7 @@ class ElectionService:
                 {
                     "batch_id": b["batch_id"],
                     "status": b["status"],
+                    "ballots_cast": b["ballots_cast"],
                     "total_ballots": b["total_ballots"],
                     "recorded_by_name": b["recorded_by_name"],
                     "attester_names": [
