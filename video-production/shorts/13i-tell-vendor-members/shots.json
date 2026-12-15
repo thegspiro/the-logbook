@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13i (Chapter 8, Tell the Vendor, Then Tell the Members)",
+  "title": "Tell the Vendor, Tell the Members, One Click",
+  "callout": "One action: stamped, advanced, announced.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You've placed the shirt order with your vendor. Now record it, and the members hear about it too.",
+      "caption": "Ordered from the vendor"
+    },
+    {
+      "id": "record",
+      "say": "Record the vendor order. Who you ordered from, their order number, and when you expect it.",
+      "caption": "Who, what number, when"
+    },
+    {
+      "id": "three",
+      "say": "Leave the email box ticked. One press does three things. It marks the window as ordered, moves every eligible order along, and emails those members the delivery date.",
+      "caption": "Stamped, advanced, announced"
+    },
+    {
+      "id": "skipped",
+      "say": "Press it. Unpaid orders held back are skipped, not moved along. They weren't on the sheet the vendor got, and the message says how many.",
+      "caption": "Held back, and counted"
+    },
+    {
+      "id": "wanted",
+      "say": "That email is the one members actually want. It saves six weeks of people asking you in the bay.",
+      "caption": "No more asking in the bay"
+    }
+  ]
+}
