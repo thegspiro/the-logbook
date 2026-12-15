@@ -1388,7 +1388,8 @@ async def _department_rcv_last_place_tie(db: AsyncSession, organization_id: Any)
     )
     org = org_result.scalar_one_or_none()
     stored = ((org.settings or {}) if org else {}).get("election_defaults")
-    return _election_defaults_view(stored)["default_rcv_last_place_tie"]
+    rule: str = _election_defaults_view(stored)["default_rcv_last_place_tie"]
+    return rule
 
 
 async def _apply_eligibility_defaults(
