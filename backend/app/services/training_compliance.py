@@ -2576,6 +2576,56 @@ NOT_YET_HELD_STATUS = "not_applicable"
 UNGRADED_STATUSES = frozenset({CATCH_UP_STATUS, NOT_YET_HELD_STATUS})
 
 
+@dataclass(frozen=True)
+class CreditThrough:
+    """A member's credit, cut off after the last day it may count.
+
+    A member who has left is graded as of their last day of service (owner
+    decision 2026-12-15). Moving the grading date is not enough on its own:
+    a certification or a one-time requirement has no window, so the grader
+    takes the latest matching record whenever it was completed, and a course
+    finished after leaving would meet a requirement as of a day before it.
+    Every reader grading a former member passes its credit through this.
+    """
+
+    records: List[Any]
+    shift_dates: List[date]
+    evaluation_credits: Dict[str, List[Tuple[date, float]]]
+    knowledge_test_attempts: Dict[str, List[Tuple[date, bool, bool]]]
+
+
+def credit_through(
+    day: date,
+    *,
+    records: Sequence[Any] = (),
+    shift_dates: Sequence[date] = (),
+    evaluation_credits: Optional[EvaluationCredits] = None,
+    knowledge_test_attempts: Optional[
+        Mapping[str, Sequence[Tuple[date, bool, bool]]]
+    ] = None,
+) -> CreditThrough:
+    """Only what was completed, worked or attempted on or before ``day``.
+
+    A record with no completion date is kept, as the graders read it.
+    """
+    return CreditThrough(
+        records=[
+            r
+            for r in records
+            if getattr(r, "completion_date", None) is None or r.completion_date <= day
+        ],
+        shift_dates=[d for d in shift_dates if d <= day],
+        evaluation_credits={
+            req_id: [(d, units) for d, units in credits if d <= day]
+            for req_id, credits in (evaluation_credits or {}).items()
+        },
+        knowledge_test_attempts={
+            req_id: [a for a in attempts if a[0] <= day]
+            for req_id, attempts in (knowledge_test_attempts or {}).items()
+        },
+    )
+
+
 def member_join_date(member) -> Optional[date]:
     """The date a member joined the department, for grandfathering.
 

@@ -1677,16 +1677,11 @@ class TrainingSessionService:
             # which _finalize_training_records computes from the same interval.
             # `is None`, not truthiness: an explicit 0 is "no credit" and must
             # not fall through to the measured minutes (credited_minutes).
+            # One corrected time counts too, from it to the member's other tap,
+            # as credited_minutes measures it.
             duration = rsvp.override_duration_minutes
-            if (
-                duration is None
-                and rsvp.override_check_in_at
-                and rsvp.override_check_out_at
-            ):
-                span = (
-                    rsvp.override_check_out_at - rsvp.override_check_in_at
-                ).total_seconds() / 60
-                duration = max(0, int(span))
+            if duration is None:
+                duration = EventService.override_span(event, rsvp, effective_end)
             if duration is None:
                 duration = rsvp.attendance_duration_minutes
             if not check_in or not check_out or duration is None or duration <= 0:

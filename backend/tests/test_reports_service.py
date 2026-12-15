@@ -317,6 +317,7 @@ class TestTrainingSummaryCompletionRate:
                 hours_completed=None,
                 course_id=None,
                 course_name=None,
+                completion_date=None,
             )
 
         records = [
@@ -326,11 +327,13 @@ class TestTrainingSummaryCompletionRate:
         ]
 
         db = AsyncMock()
-        # Sequence with no requirements: records, users, course-count, requirements.
+        # Sequence with no requirements: records, current users, members who
+        # have left (none), course-count, requirements.
         db.execute = AsyncMock(
             side_effect=[
                 _scalars_all(records),
                 _scalars_all([user]),
+                _scalars_all([]),
                 _scalar(5),
                 _scalars_all([]),
             ]

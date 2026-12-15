@@ -54,11 +54,30 @@ _IN = datetime(2030, 4, 15, 18, 10, tzinfo=timezone.utc)
 _OUT = datetime(2030, 4, 15, 19, 25, tzinfo=timezone.utc)
 
 
-async def _override(rsvp: SimpleNamespace, data: RSVPOverride) -> SimpleNamespace:
-    event_result = MagicMock()
-    event_result.scalar_one_or_none.return_value = SimpleNamespace(
-        actual_start_time=None, actual_end_time=None
+_START = datetime(2030, 4, 15, 18, 0, tzinfo=timezone.utc)
+_END = datetime(2030, 4, 15, 20, 0, tzinfo=timezone.utc)
+
+
+def _event(end: datetime = _END) -> SimpleNamespace:
+    return SimpleNamespace(
+        start_datetime=_START,
+        end_datetime=end,
+        actual_start_time=None,
+        actual_end_time=None,
     )
+
+
+def _credited(event: SimpleNamespace, rsvp: SimpleNamespace) -> int | None:
+    return EventService.credited_minutes(event, rsvp, EventService.effective_end(event))
+
+
+async def _override(
+    rsvp: SimpleNamespace,
+    data: RSVPOverride,
+    event: SimpleNamespace | None = None,
+) -> SimpleNamespace:
+    event_result = MagicMock()
+    event_result.scalar_one_or_none.return_value = event or _event()
     rsvp_result = MagicMock()
     rsvp_result.scalar_one_or_none.return_value = rsvp
     db = AsyncMock()
@@ -76,7 +95,9 @@ def _overridden_rsvp(duration: int | None, **times) -> SimpleNamespace:
         override_check_out_at=times.get("check_out", _OUT),
         override_duration_minutes=duration,
         checked_in=True,
-        checked_in_at=_IN,
+        checked_in_at=times.get("tap_in", _IN),
+        checked_out_at=times.get("tap_out"),
+        attendance_duration_minutes=None,
     )
 
 
@@ -96,12 +117,20 @@ class TestClearingAnOverrideTime:
         assert rsvp.override_check_in_at == _IN
         assert rsvp.override_duration_minutes is None
 
-    async def test_clearing_check_in_drops_the_duration_it_derived(self):
+    async def test_clearing_check_in_measures_from_the_tap_instead(self):
+        # The corrected check-out still stands, so the credit runs from the
+        # member's own check-in to it rather than keeping the old span.
         rsvp = await _override(
-            _overridden_rsvp(75), RSVPOverride(override_check_in_at=None)
+            _overridden_rsvp(
+                75,
+                tap_in=datetime(2030, 4, 15, 18, 30, tzinfo=timezone.utc),
+                tap_out=datetime(2030, 4, 15, 19, 50, tzinfo=timezone.utc),
+            ),
+            RSVPOverride(override_check_in_at=None),
         )
         assert rsvp.override_check_in_at is None
         assert rsvp.override_duration_minutes is None
+        assert _credited(_event(), rsvp) == 55
 
     async def test_a_duration_entered_on_purpose_survives_the_clear(self):
         # 30 is not the 75-minute span of the old pair, so it was set
@@ -127,3 +156,120 @@ class TestClearingAnOverrideTime:
             RSVPOverride(override_check_in_at=_IN, override_check_out_at=None),
         )
         assert rsvp.override_duration_minutes == 75
+
+
+def _tapped_rsvp(tap_in: datetime, tap_out: datetime | None) -> SimpleNamespace:
+    return SimpleNamespace(
+        override_check_in_at=None,
+        override_check_out_at=None,
+        override_duration_minutes=None,
+        checked_in=True,
+        checked_in_at=tap_in,
+        checked_out_at=tap_out,
+        attendance_duration_minutes=None,
+    )
+
+
+def _at(hour: int, minute: int = 0) -> datetime:
+    return datetime(2030, 4, 15, hour, minute, tzinfo=timezone.utc)
+
+
+class TestCorrectingOneTime:
+    """Edit Times sends only the time a manager changed.
+
+    A correction to one time stores no minutes. It is credited when read,
+    from the corrected time to the member's other credited time, so a later
+    change to the event's end still moves it. Finalize skips re-measuring a
+    row with any override, so this is the only place it is measured.
+    """
+
+    async def test_a_corrected_check_out_alone_sets_the_credit(self):
+        rsvp = await _override(
+            _tapped_rsvp(_at(18), _at(19, 30)),
+            RSVPOverride(override_check_out_at=_at(19)),
+        )
+        assert rsvp.override_check_in_at is None
+        assert rsvp.override_duration_minutes is None
+        assert _credited(_event(), rsvp) == 60
+
+    async def test_an_early_tap_still_counts_from_the_scheduled_start(self):
+        rsvp = await _override(
+            _tapped_rsvp(_at(17, 30), _at(19, 30)),
+            RSVPOverride(override_check_out_at=_at(19)),
+        )
+        assert _credited(_event(), rsvp) == 60
+
+    async def test_a_corrected_check_in_alone_runs_to_the_tapped_check_out(self):
+        rsvp = await _override(
+            _tapped_rsvp(_at(18, 30), _at(19, 30)),
+            RSVPOverride(override_check_in_at=_at(18, 15)),
+        )
+        assert rsvp.override_check_out_at is None
+        assert _credited(_event(), rsvp) == 75
+
+    async def test_a_late_arrival_corrected_alone_earns_nothing_past_the_end(self):
+        # Tapped in and out after the 20:00 end: the check-out counts only to
+        # the end, which is before even the corrected check-in.
+        rsvp = await _override(
+            _tapped_rsvp(_at(20, 4), _at(20, 10)),
+            RSVPOverride(override_check_in_at=_at(20, 3)),
+        )
+        assert _credited(_event(), rsvp) == 0
+
+    async def test_a_corrected_check_in_with_no_check_out_runs_to_the_end(self):
+        rsvp = await _override(
+            _tapped_rsvp(_at(18, 30), None),
+            RSVPOverride(override_check_in_at=_at(18, 15)),
+        )
+        assert _credited(_event(), rsvp) == 105
+
+    async def test_an_extended_end_moves_a_correction_made_before_it(self):
+        # 18:00-19:00, tapped out at 19:30: the check-out counts to 19:00.
+        # The event is then extended to 19:45 and corrected again; the credit
+        # follows the new end rather than a number stored under the old one.
+        rsvp = _tapped_rsvp(_at(18), _at(19, 30))
+        first = _event(end=_at(19))
+        await _override(rsvp, RSVPOverride(override_check_in_at=_at(18, 15)), first)
+        assert _credited(first, rsvp) == 45
+
+        extended = _event(end=_at(19, 45))
+        await _override(rsvp, RSVPOverride(override_check_in_at=_at(18, 30)), extended)
+        assert _credited(extended, rsvp) == 60
+
+
+class TestApprovedMinutesSurviveACorrection:
+    """Minutes an officer approved (here or in a training session's review)
+    differ from the span of the times, and stand on their own. Clearing or
+    correcting one time does not replace them; setting both times still does,
+    as it always has."""
+
+    def _approved(self, minutes: int) -> SimpleNamespace:
+        return SimpleNamespace(
+            override_check_in_at=_at(18, 10),
+            override_check_out_at=_at(19, 15),
+            override_duration_minutes=minutes,
+            checked_in=True,
+            checked_in_at=_at(18),
+            checked_out_at=_at(19, 30),
+        )
+
+    async def test_clearing_one_time_keeps_an_approved_zero(self):
+        rsvp = await _override(
+            self._approved(0), RSVPOverride(override_check_in_at=None)
+        )
+        assert rsvp.override_check_in_at is None
+        assert rsvp.override_duration_minutes == 0
+
+    async def test_correcting_one_time_keeps_approved_minutes(self):
+        rsvp = await _override(
+            self._approved(30),
+            RSVPOverride(override_check_in_at=None, override_check_out_at=_at(19)),
+        )
+        assert rsvp.override_duration_minutes == 30
+
+    async def test_setting_both_times_replaces_them(self):
+        rsvp = await _override(
+            self._approved(30),
+            RSVPOverride(override_check_in_at=_at(18), override_check_out_at=_at(19)),
+        )
+        assert rsvp.override_duration_minutes == 60

@@ -600,6 +600,19 @@ class TestTheReport:
         assert month.hours_logged == 7.0
         assert month.sessions_logged == ("Pump ops", "Ladders")
 
+    async def test_hours_logged_are_on_the_quarter(self, db_session):
+        """Owner decision 2026-12-15: the email shows recorded time on the
+        quarter hour, as every screen does."""
+        org, member = await _department(db_session)
+        await _requirement(db_session, org)
+        await _record(db_session, org, member, date(2026, 11, 3), 1.1, "Pump ops")
+        await _record(db_session, org, member, date(2026, 11, 4), 1.1, "Ladders")
+
+        built = await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        assert built.members[0].hours_logged == 2.25
+
     async def test_a_custom_window_ending_mid_month_is_missed_once(self, db_session):
         org, member = await _department(db_session)
         await _requirement(

@@ -568,15 +568,17 @@ class TestCardAgreesWithTheMatrix:
 
 
 class TestGuards:
-    async def test_exempt_member_unchanged(self, db_session):
+    async def test_exempt_member_is_graded_then_labelled(self, db_session):
+        # Owner decision 2026-12-15: an exempt member is still graded, so the
+        # figures are there the day the exemption ends; the label says Exempt.
         org, today = await _org(db_session)
         await _hours_reqs(db_session, org, 2)
         member = await _member(db_session, org, "Whiskey", compliance_exempt=True)
+        await _meet(db_session, org, member, 1, today)
 
         card = await _card(db_session, member)
 
         assert card.compliance_status == "exempt"
         assert card.compliance_label == "Exempt"
         assert card.is_exempt is True
-        assert (card.requirements_met, card.requirements_total) == (0, 0)
-        assert member.id not in await _rows(db_session, org)
+        assert (card.requirements_met, card.requirements_total) == (1, 2)

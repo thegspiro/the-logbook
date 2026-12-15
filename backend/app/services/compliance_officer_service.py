@@ -37,12 +37,14 @@ from app.models.training import (
     TrainingStatus,
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
+from app.services.period_roster import members_during
 from app.services.training_compliance import (
     STANDING_NOT_APPLICABLE,
     ComplianceGrading,
     MemberGrading,
     _load_compliance_config,
     compute_org_compliance_pct,
+    credit_through,
     evaluate_member_requirement,
     load_credited_shift_dates,
     load_evaluation_credits,
@@ -57,8 +59,11 @@ from app.utils.hours import (
     hours_from_minutes,
     meets_required_hours,
     round_hours_exact,
+    round_hours_to_quarter,
+    sum_hours_to_quarter,
 )
 from app.utils.org_timezone import (
+    local_date,
     local_day_start_utc,
     resolve_org_today,
     resolve_scheduling_timezone,
@@ -357,7 +362,11 @@ class ISOReadinessService:
                     "avg_hours_completed": round_hours_exact(avg_hours),
                     # The dashboard prints this next to the average; without it
                     # the card read "Dept Total: hrs" with the number missing.
-                    "total_department_hours": round(total_hours, 1),
+                    # Recorded time: the sum of each member's quarter-hour
+                    # figure, so it agrees with the rows it totals.
+                    "total_department_hours": sum_hours_to_quarter(
+                        member_hours.values()
+                    ),
                     "members_meeting_requirement": members_meeting,
                     "total_members": total_members,
                     "compliance_pct": compliance_pct,
@@ -841,9 +850,9 @@ class ContributedHoursService:
 
         for member in members:
             uid = str(member.id)
-            t_hrs = round(training_by_user.get(uid, 0.0), 1)
+            t_hrs = round_hours_to_quarter(training_by_user.get(uid, 0.0))
             a_hrs = admin_by_user.get(uid, 0.0)
-            combined = round(t_hrs + a_hrs, 1)
+            combined = sum_hours_to_quarter([t_hrs, a_hrs])
             total_training += t_hrs
             total_admin += a_hrs
 
@@ -865,9 +874,12 @@ class ContributedHoursService:
 
         return {
             "year": year,
-            "total_training_hours": round(total_training, 1),
-            "total_admin_hours": round(total_admin, 1),
-            "total_contributed_hours": round(total_training + total_admin, 1),
+            # Sums of the quarter-hour figures in the member list.
+            "total_training_hours": round_hours_to_quarter(total_training),
+            "total_admin_hours": round_hours_to_quarter(total_admin),
+            "total_contributed_hours": sum_hours_to_quarter(
+                [total_training, total_admin]
+            ),
             "total_members": len(members),
             "members": member_list,
             "admin_hours_by_category": admin_by_category,
@@ -974,24 +986,32 @@ class AnnualComplianceReportService:
         grading = ComplianceGrading.from_config(
             await _load_compliance_config(self.db, organization_id)
         )
-        org_include_current = grading.include_current_month or period_closed
 
-        # Get active members (exclude compliance-exempt). `positions` is
-        # eager-loaded because profile matching and the applicability filter
-        # read it for every member, and touching the lazy relationship on an
-        # AsyncSession raises MissingGreenlet.
-        members_result = await self.db.execute(
-            select(User)
-            .options(selectinload(User.positions))
-            .where(
-                User.organization_id == organization_id,
-                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-                User.compliance_exempt.is_(False),
-                User.deleted_at.is_(None),
-            )
+        # The non-exempt members serving at some point in the period. A
+        # member who left during it is listed and graded as of their last day
+        # (owner decision 2026-12-15); the department's figures below count
+        # the members serving today. `positions` is eager-loaded because
+        # profile matching and the applicability filter read it for every
+        # member, and touching the lazy relationship on an AsyncSession
+        # raises MissingGreenlet.
+        roster = await members_during(
+            self.db,
+            organization_id,
+            start_date,
+            end_date,
+            criteria=(User.compliance_exempt.is_(False),),
+            options=(selectinload(User.positions),),
         )
-        members = members_result.scalars().all()
-        total_members = len(members)
+        members = roster.members
+        # Serving at the end of a period that has ended (a member who left
+        # after it served all of it), or now for one still running.
+        current_members = [
+            m
+            for m in members
+            if roster.serving_on(m.id, today if period_closed else None)
+        ]
+        counted_ids = {str(m.id) for m in current_members}
+        total_members = len(current_members)
         member_ids = [m.id for m in members]
 
         # Get active requirements
@@ -1002,8 +1022,26 @@ class AnnualComplianceReportService:
             )
         )
         requirements: Sequence[Any] = reqs_result.scalars().all()
-        if period_closed:
-            requirements = [_CountingItsLastMonth(req) for req in requirements]
+        closed_requirements: Sequence[Any] = (
+            [_CountingItsLastMonth(req) for req in requirements]
+            if period_closed
+            else requirements
+        )
+
+        def rules_on(day: date) -> tuple[Sequence[Any], bool]:
+            """The requirements and include-current-month flag to grade by
+            as of ``day``.
+
+            Only a member graded on the last day of a closed period has that
+            month counted. A former member is graded on the day they left,
+            when their month had not ended, so they get the department's
+            setting, as their profile and the officer view grade them.
+            Otherwise closing the report would move their grading window and
+            could turn a met requirement into an unmet one.
+            """
+            if period_closed and day == today:
+                return closed_requirements, True
+            return requirements, grading.include_current_month
 
         # Get completed training records for the year
         if member_ids:
@@ -1017,43 +1055,60 @@ class AnnualComplianceReportService:
                 )
             )
             year_records = records_result.scalars().all()
-
-            # The records the standing grades from, bounded by each
-            # requirement's window, plus every completed certificate: the
-            # active/expired certificate counts below read all of them.
-            all_records = await load_graded_records(
-                self.db,
-                organization_id,
-                member_ids,
-                requirements,
-                today,
-                org_include_current,
-                also=(
-                    and_(
-                        TrainingRecord.status == TrainingStatus.COMPLETED,
-                        TrainingRecord.certification_number.isnot(None),
-                    ),
-                ),
-            )
         else:
             year_records = []
-            all_records = []
-        shifts_by_user = await load_credited_shift_dates(
-            self.db,
-            organization_id,
-            member_ids,
-            requirements,
-            today,
-            org_include_current,
-        )
-        evaluations_by_user = await load_evaluation_credits(
-            self.db,
-            organization_id,
-            member_ids,
-            requirements,
-            today,
-            org_include_current,
-        )
+
+        # The records the standing grades from are bounded by each
+        # requirement's window as of the day a member is graded, so they are
+        # loaded per grading day: today for those serving, and a former
+        # member's last day of service for them. Loaded at today's windows
+        # alone, a former member's own window would never reach the grader.
+        # Every completed certificate is loaded too: the active/expired
+        # certificate counts below read all of them.
+        ids_by_day: Dict[date, List[str]] = defaultdict(list)
+        for member in members:
+            ids_by_day[roster.as_of(member.id, today)].append(member.id)
+        all_records: List[Any] = []
+        shifts_by_user: Dict[str, List[date]] = {}
+        evaluations_by_user: Dict[str, Dict[str, List[Any]]] = {}
+        for grading_day, day_ids in ids_by_day.items():
+            day_requirements, day_include_current = rules_on(grading_day)
+            all_records.extend(
+                await load_graded_records(
+                    self.db,
+                    organization_id,
+                    day_ids,
+                    day_requirements,
+                    grading_day,
+                    day_include_current,
+                    also=(
+                        and_(
+                            TrainingRecord.status == TrainingStatus.COMPLETED,
+                            TrainingRecord.certification_number.isnot(None),
+                        ),
+                    ),
+                )
+            )
+            shifts_by_user.update(
+                await load_credited_shift_dates(
+                    self.db,
+                    organization_id,
+                    day_ids,
+                    day_requirements,
+                    grading_day,
+                    day_include_current,
+                )
+            )
+            evaluations_by_user.update(
+                await load_evaluation_credits(
+                    self.db,
+                    organization_id,
+                    day_ids,
+                    day_requirements,
+                    grading_day,
+                    day_include_current,
+                )
+            )
         held_sessions = await load_held_sessions(
             self.db, str(organization_id), requirements
         )
@@ -1103,7 +1158,6 @@ class AnnualComplianceReportService:
         fully_compliant = 0
         not_applicable_members = 0
         member_compliance: List[Dict[str, Any]] = []
-        total_hours = 0.0
         total_certs_active = 0
         total_certs_expired = 0
         # Each member's requirements and thresholds, kept for the
@@ -1111,19 +1165,37 @@ class AnnualComplianceReportService:
         gradings: Dict[str, MemberGrading] = {}
 
         for member in members:
-            user_records = records_by_user.get(member.id, [])
-            user_year_records = year_records_by_user.get(member.id, [])
+            # Today, or a former member's last day of service if earlier:
+            # nothing they did after leaving grades them or adds to their
+            # hours.
+            member_today = roster.as_of(member.id, today)
+            credit = credit_through(
+                member_today,
+                records=records_by_user.get(member.id, []),
+                shift_dates=shifts_by_user.get(str(member.id), []),
+                evaluation_credits=evaluations_by_user.get(str(member.id), {}),
+                knowledge_test_attempts=knowledge_attempts_by_user.get(
+                    str(member.id), {}
+                ),
+            )
+            user_records = credit.records
+            user_year_records = credit_through(
+                member_today, records=year_records_by_user.get(member.id, [])
+            ).records
             user_waivers = waivers_by_user.get(str(member.id), [])
+            user_shifts = credit.shift_dates
+            user_evaluations = credit.evaluation_credits
+            user_attempts = credit.knowledge_test_attempts
 
             hours = sum(r.hours_completed or 0 for r in user_year_records)
-            total_hours += hours
 
             # A matching compliance profile narrows the requirements and may
             # override the thresholds, and a requirement that does not apply
             # to the member is dropped -- exactly as compute_org_compliance_pct
             # and get_compliance_matrix resolve it, through the one shared
             # definition rather than a copy of it (CLAUDE.md pitfall 29).
-            member_grading = grading.for_member(member, list(requirements))
+            member_requirements, member_include_current = rules_on(member_today)
+            member_grading = grading.for_member(member, list(member_requirements))
             gradings[str(member.id)] = member_grading
             applicable_reqs = member_grading.requirements
 
@@ -1132,16 +1204,14 @@ class AnnualComplianceReportService:
                 evaluate_member_requirement(
                     req,
                     user_records,
-                    today,
+                    member_today,
                     waivers=user_waivers,
-                    org_include_current_month=org_include_current,
+                    org_include_current_month=member_include_current,
                     join_date=join_date,
-                    shift_dates=shifts_by_user.get(str(member.id), []),
+                    shift_dates=user_shifts,
                     held_sessions=held_sessions,
-                    evaluation_credits=evaluations_by_user.get(str(member.id), {}),
-                    knowledge_test_attempts=knowledge_attempts_by_user.get(
-                        str(member.id), {}
-                    ),
+                    evaluation_credits=user_evaluations,
+                    knowledge_test_attempts=user_attempts,
                 )[0]
                 for req in applicable_reqs
             )
@@ -1159,23 +1229,29 @@ class AnnualComplianceReportService:
                 if r.certification_number and r.status == TrainingStatus.COMPLETED
             ]
             expired = sum(
-                1 for r in certs if r.expiration_date and r.expiration_date < today
+                1
+                for r in certs
+                if r.expiration_date and r.expiration_date < member_today
             )
             active = len(certs) - expired
-            total_certs_active += active
-            total_certs_expired += expired
+            is_former = roster.is_former(member.id)
+            counted = str(member.id) in counted_ids
+            if counted:
+                total_certs_active += active
+                total_certs_expired += expired
 
-            # A member with no applicable requirements is outside the
-            # org-wide percentage altogether, matching
-            # compute_org_compliance_pct (TR4-4).
-            if member_status == STANDING_NOT_APPLICABLE:
-                not_applicable_members += 1
-            elif member_status == "compliant":
-                fully_compliant += 1
+                # A member with no applicable requirements is outside the
+                # org-wide percentage altogether, matching
+                # compute_org_compliance_pct (TR4-4).
+                if member_status == STANDING_NOT_APPLICABLE:
+                    not_applicable_members += 1
+                elif member_status == "compliant":
+                    fully_compliant += 1
 
-            name = (
+            name = roster.display_name(
+                member.id,
                 f"{member.first_name or ''} {member.last_name or ''}".strip()
-                or "Unknown"
+                or "Unknown",
             )
 
             member_compliance.append(
@@ -1183,11 +1259,18 @@ class AnnualComplianceReportService:
                     "user_id": str(member.id),
                     "name": name,
                     "compliance_pct": compliance_pct,
-                    "hours_completed": round(hours, 1),
+                    "hours_completed": round_hours_to_quarter(hours),
                     "requirements_met": met_count,
                     "requirements_total": req_total,
                     "expired_certifications": expired,
                     "status": member_status,
+                    "former": is_former,
+                    "left_on": (
+                        roster.left_on[str(member.id)].isoformat()
+                        if is_former
+                        else None
+                    ),
+                    "counted": counted,
                 }
             )
 
@@ -1204,14 +1287,21 @@ class AnnualComplianceReportService:
         # Aggregate the per-member status buckets. Without these the report's
         # executive summary (and its email) always reported 0 at-risk and 0
         # non-compliant members, silently understating risk.
-        at_risk_members = sum(1 for m in member_compliance if m["status"] == "at_risk")
+        at_risk_members = sum(
+            1 for m in member_compliance if m["status"] == "at_risk" and m["counted"]
+        )
         non_compliant_members = sum(
-            1 for m in member_compliance if m["status"] == "non_compliant"
+            1
+            for m in member_compliance
+            if m["status"] == "non_compliant" and m["counted"]
         )
 
         # Requirement analysis
         requirement_analysis: List[Dict[str, Any]] = []
-        for req in requirements:
+        # Only the members serving at the period's end are analysed, all
+        # graded as of ``today``.
+        analysis_requirements, analysis_include_current = rules_on(today)
+        for req in analysis_requirements:
             # The members whose grading above includes this requirement: its
             # "members_total" is the members it actually grades -- by scope and
             # by profile -- not the org's whole active roster, or an "officers
@@ -1219,7 +1309,7 @@ class AnnualComplianceReportService:
             # never meant to grade.
             applicable_members = [
                 member
-                for member in members
+                for member in current_members
                 if any(r.id == req.id for r in gradings[str(member.id)].requirements)
             ]
             # Members still inside their catch-up period drop out of both
@@ -1230,7 +1320,7 @@ class AnnualComplianceReportService:
                     records_by_user.get(member.id, []),
                     today,
                     waivers=waivers_by_user.get(str(member.id), []),
-                    org_include_current_month=org_include_current,
+                    org_include_current_month=analysis_include_current,
                     join_date=member_join_date(member),
                     shift_dates=shifts_by_user.get(str(member.id), []),
                     held_sessions=held_sessions,
@@ -1294,7 +1384,7 @@ class AnnualComplianceReportService:
 
         # Admin hours summary for the year
         admin_hours_data = await self._get_admin_hours_summary(
-            organization_id, start_date, end_date, member_ids
+            organization_id, start_date, end_date, member_ids, left_on=roster.left_on
         )
 
         # Extract per-field counts for the record_completeness section
@@ -1308,13 +1398,19 @@ class AnnualComplianceReportService:
             user_admin = admin_by_user.get(mc["user_id"], {})
             mc["admin_hours_approved"] = user_admin.get("approved_hours", 0.0)
             mc["admin_hours_pending"] = user_admin.get("pending_hours", 0.0)
-            mc["total_contributed_hours"] = round(
-                mc["hours_completed"] + user_admin.get("approved_hours", 0.0),
-                1,
+            mc["total_contributed_hours"] = sum_hours_to_quarter(
+                [mc["hours_completed"], user_admin.get("approved_hours", 0.0)]
             )
 
+        # Totals are the sums of the quarter-hour figures beside them
+        # (owner decision 2026-12-15), not the raw sum rounded.
+        total_training_hours = sum_hours_to_quarter(
+            mc["hours_completed"] for mc in member_compliance
+        )
         total_admin_hours_approved = admin_hours_data.get("total_approved_hours", 0.0)
-        total_contributed = round(total_hours + total_admin_hours_approved, 1)
+        total_contributed = sum_hours_to_quarter(
+            [total_training_hours, total_admin_hours_approved]
+        )
 
         return {
             "report_type": "annual_compliance",
@@ -1332,7 +1428,7 @@ class AnnualComplianceReportService:
                 "fully_compliant_members": fully_compliant,
                 "at_risk_members": at_risk_members,
                 "non_compliant_members": non_compliant_members,
-                "total_training_hours": round(total_hours, 1),
+                "total_training_hours": total_training_hours,
                 "total_admin_hours": total_admin_hours_approved,
                 "total_contributed_hours": total_contributed,
                 "total_certifications_active": total_certs_active,
@@ -1372,10 +1468,14 @@ class AnnualComplianceReportService:
         start_date: date,
         end_date: date,
         member_ids: List[str],
+        *,
+        left_on: Optional[Dict[str, date]] = None,
     ) -> Dict[str, Any]:
         """Get admin hours summary for the year, broken out by category and member.
 
         Only counts approved and pending entries with a computed duration.
+        ``left_on`` maps a former member to their last day of service; their
+        entries after it are left out, as their training credit is.
         """
         if not member_ids:
             return {
@@ -1415,58 +1515,76 @@ class AnnualComplianceReportService:
         )
         categories = {c.id: c for c in cats_result.scalars().all()}
 
-        total_approved_mins = 0
-        total_pending_mins = 0
-        total_entries = len(entries)
-        cat_mins: Dict[str, Dict[str, int]] = defaultdict(
-            lambda: {"approved": 0, "pending": 0, "entries": 0}
-        )
-        user_mins: Dict[str, Dict[str, float]] = {}
+        if left_on:
+            org_tz = await resolve_scheduling_timezone(self.db, organization_id)
+            entries = [
+                e
+                for e in entries
+                if str(e.user_id) not in left_on
+                or local_date(e.clock_in_at, org_tz) <= left_on[str(e.user_id)]
+            ]
 
+        # Minutes per member per category per status. Each of those is
+        # rounded to the quarter once, and the member rows, the category rows
+        # and the totals are all sums of the same rounded amounts (owner
+        # decision 2026-12-15): rounding pooled minutes for one of them gave
+        # a figure the others beside it did not add up to.
+        mins: Dict[tuple[str, str, str], int] = defaultdict(int)
+        cat_entries: Dict[str, int] = defaultdict(int)
         for entry in entries:
-            mins = entry.duration_minutes or 0
-            cat_id = entry.category_id
             uid = str(entry.user_id)
-
-            cat_mins[cat_id]["entries"] += 1
-            if entry.status == AdminHoursEntryStatus.APPROVED:
-                total_approved_mins += mins
-                cat_mins[cat_id]["approved"] += mins
-            else:
-                total_pending_mins += mins
-                cat_mins[cat_id]["pending"] += mins
-
-            if uid not in user_mins:
-                user_mins[uid] = {"approved_hours": 0.0, "pending_hours": 0.0}
-            if entry.status == AdminHoursEntryStatus.APPROVED:
-                user_mins[uid]["approved_hours"] += mins / 60.0
-            else:
-                user_mins[uid]["pending_hours"] += mins / 60.0
-
-        # Round user-level values
-        for uid in user_mins:
-            user_mins[uid]["approved_hours"] = round(
-                user_mins[uid]["approved_hours"], 1
+            status = (
+                "approved_hours"
+                if entry.status == AdminHoursEntryStatus.APPROVED
+                else "pending_hours"
             )
-            user_mins[uid]["pending_hours"] = round(user_mins[uid]["pending_hours"], 1)
+            mins[(uid, entry.category_id, status)] += entry.duration_minutes or 0
+            cat_entries[entry.category_id] += 1
+
+        user_hours: Dict[str, Dict[str, List[float]]] = defaultdict(
+            lambda: {"approved_hours": [], "pending_hours": []}
+        )
+        cat_hours: Dict[str, Dict[str, List[float]]] = defaultdict(
+            lambda: {"approved_hours": [], "pending_hours": []}
+        )
+        for (uid, cat_id, status), minutes in mins.items():
+            hours = round_hours_to_quarter(minutes / 60.0)
+            user_hours[uid][status].append(hours)
+            cat_hours[cat_id][status].append(hours)
+
+        user_mins: Dict[str, Dict[str, float]] = {
+            uid: {
+                status: sum_hours_to_quarter(parts)
+                for status, parts in statuses.items()
+            }
+            for uid, statuses in user_hours.items()
+        }
 
         by_category: List[Dict[str, Any]] = []
-        for cat_id, counts in cat_mins.items():
+        for cat_id, count in cat_entries.items():
             cat = categories.get(cat_id)
             by_category.append(
                 {
                     "category_id": cat_id,
                     "category_name": cat.name if cat else "Unknown",
-                    "approved_hours": hours_from_minutes(counts["approved"]),
-                    "pending_hours": hours_from_minutes(counts["pending"]),
-                    "total_entries": counts["entries"],
+                    "approved_hours": sum_hours_to_quarter(
+                        cat_hours[cat_id]["approved_hours"]
+                    ),
+                    "pending_hours": sum_hours_to_quarter(
+                        cat_hours[cat_id]["pending_hours"]
+                    ),
+                    "total_entries": count,
                 }
             )
 
         return {
-            "total_approved_hours": hours_from_minutes(total_approved_mins),
-            "total_pending_hours": hours_from_minutes(total_pending_mins),
-            "total_entries": total_entries,
+            "total_approved_hours": sum_hours_to_quarter(
+                u["approved_hours"] for u in user_mins.values()
+            ),
+            "total_pending_hours": sum_hours_to_quarter(
+                u["pending_hours"] for u in user_mins.values()
+            ),
+            "total_entries": len(entries),
             "by_category": by_category,
             "by_user": user_mins,
         }
