@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TemplatePreview } from './TemplatePreview';
 
@@ -160,7 +160,10 @@ describe('TemplatePreview', () => {
       act(() => document.documentElement.classList.add('dark'));
 
       expect(await screen.findByRole('button', { name: 'Dark', pressed: true })).toBeInTheDocument();
-      expect(written()).toContain('@media all');
+      // The theme change arrives from a MutationObserver, outside act(), so
+      // the frame is rewritten by a passive effect that can run after the
+      // button's commit. Under a loaded CI shard the synchronous read beat it.
+      await waitFor(() => expect(written()).toContain('@media all'));
     });
 
     it('keeps an appearance the admin picked when the app theme changes', async () => {
