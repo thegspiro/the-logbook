@@ -2034,29 +2034,20 @@ class HistoricalImportService:
                         recorded_via=AttendanceRecordedVia.HISTORICAL_IMPORT,
                     )
                 )
-            for kind, source_id, record_id in (
-                (
-                    ImportedRecordKind.MEETING,
-                    engine.meeting_source_id(day.day),
-                    meeting.id,
-                ),
-                (
-                    ImportedRecordKind.EVENT,
-                    engine.meeting_event_source_id(day.day),
-                    event.id,
-                ),
-            ):
-                self.db.add(
-                    ImportedSourceRecord(
-                        id=generate_uuid(),
-                        organization_id=org_id,
-                        source_system=record.source_system,
-                        source_id=source_id,
-                        record_kind=kind.value,
-                        record_id=record_id,
-                        historical_import_id=record.id,
-                    )
+            # Only the meeting is ledgered; its event is reached through
+            # meeting.event_id, as a drill's is through its session. An EVENT
+            # entry would be read by the staffing roster's undo as its own.
+            self.db.add(
+                ImportedSourceRecord(
+                    id=generate_uuid(),
+                    organization_id=org_id,
+                    source_system=record.source_system,
+                    source_id=engine.meeting_source_id(day.day),
+                    record_kind=ImportedRecordKind.MEETING.value,
+                    record_id=meeting.id,
+                    historical_import_id=record.id,
                 )
+            )
             snapshots[meeting.id] = {"present": present, "absent": absent}
             counts["meetings_created"] += 1
             counts["present"] += len(present)

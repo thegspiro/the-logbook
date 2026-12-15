@@ -293,7 +293,9 @@ class TestMeetingCommit:
         ).scalars()
         kinds = list(ledger)
         assert kinds.count(ImportedRecordKind.MEETING.value) == 3
-        assert kinds.count(ImportedRecordKind.EVENT.value) == 3
+        # The event is reached through its meeting, as a drill's is through
+        # its session: an EVENT entry would be the staffing roster's to undo.
+        assert kinds.count(ImportedRecordKind.EVENT.value) == 0
 
     async def test_a_deleted_meeting_is_not_recreated(self, db_session):
         service, org, admin, record, _, _ = await _meeting_world(db_session)

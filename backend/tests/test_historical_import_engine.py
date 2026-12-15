@@ -502,12 +502,8 @@ class TestMeetingRules:
         assert engine.MeetingSettings.from_stored(s.to_stored()) == s
         assert engine.MeetingSettings.from_stored(None).mode == "schedule"
 
-    def test_source_ids(self):
+    def test_source_id(self):
         assert engine.meeting_source_id(date(2026, 1, 12)) == "meeting:2026-01-12"
-        assert (
-            engine.meeting_event_source_id(date(2026, 1, 12))
-            == "meeting-event:2026-01-12"
-        )
 
     def test_a_day_qualifies_on_distinct_members(self):
         day = engine.MeetingDay(day=date(2026, 1, 12), user_ids={"a", "b"})

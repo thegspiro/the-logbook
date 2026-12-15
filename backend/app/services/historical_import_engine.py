@@ -991,7 +991,6 @@ DEFAULT_MEETING_WEEKDAY = 0  # Monday, as date.weekday() counts
 DEFAULT_MEETING_START = time(20)
 DEFAULT_MEETING_END = time(21)
 MEETING_SOURCE_PREFIX = "meeting:"
-MEETING_EVENT_SOURCE_PREFIX = "meeting-event:"
 
 _MEETING_SPELLINGS = (
     "business_meeting",
@@ -1140,11 +1139,6 @@ def is_meeting_row(
 def meeting_source_id(day: date) -> str:
     """The ledger key of the meeting record the import makes for a date."""
     return f"{MEETING_SOURCE_PREFIX}{day.isoformat()}"
-
-
-def meeting_event_source_id(day: date) -> str:
-    """The ledger key of the calendar event paired with that meeting."""
-    return f"{MEETING_EVENT_SOURCE_PREFIX}{day.isoformat()}"
 
 
 @dataclass
