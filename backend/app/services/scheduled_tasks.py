@@ -668,7 +668,7 @@ SCHEDULE = {
         "cron": "35 * * * *",
     },
     "attendance_waiver_closing_reminders": {
-        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. Once per request per warning.",
+        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. On the last day the Chief (and, for a meeting, the President) is told of any request still undecided, unless it is their own or they were already sent it. The member whose request waits on them (an officer's question, or a moved session to confirm) gets the same two reminders, in-app and by email. Once per request per warning.",
         "frequency": "hourly",
         "recommended_time": "every hour",
         "cron": "40 * * * *",

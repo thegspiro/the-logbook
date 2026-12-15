@@ -2570,6 +2570,25 @@ class AttendanceWaiverService:
             .all()
         )
 
+    async def closing_escalation(
+        self, organization_id: str, policy: AttendanceWaiverPolicy
+    ) -> Tuple[Set[str], Set[str]]:
+        """Who is told on a request's last day while nobody has decided it,
+        and whose requests are never escalated.
+
+        Owner decision 2026-12-15: the Chief for training sessions, the
+        Chief and the President for business meetings. Either may decide any
+        request but their own (``_decidable_requesters``), so the notice
+        asks of them something they can do. The Chief's and the President's
+        own requests are not escalated: each is already routed to the other
+        office (``_officer_route``).
+        """
+        pool = await self._pool(str(organization_id), policy)
+        told = set(pool.chiefs)
+        if self.workflow == MEETING_WORKFLOW:
+            told |= pool.presidents
+        return told, pool.chiefs | pool.presidents
+
     async def _decidable_requesters(
         self, org_id: str, pool: _DeciderPool, actor: User
     ) -> Optional[Set[str]]:
