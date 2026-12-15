@@ -126,6 +126,33 @@ describe('PaymentOptions', () => {
     expect(writeText).toHaveBeenCalledWith('@FallsChurchFire');
   });
 
+  it('wraps a payee name at its spaces, breaking inside a word only when it must', () => {
+    render(
+      <PaymentOptions
+        instructions={instructions({
+          options: [
+            option(),
+            option({
+              method: 'check',
+              label: 'Check',
+              handle: 'Oakville Fire Department',
+              paymentUrl: null,
+              prefillsReference: false,
+            }),
+          ],
+        })}
+        amount={45}
+      />
+    );
+
+    // A check's "handle" is who it is payable to: words, in a tile a third of
+    // a phone wide. break-all split it as "Oakville Fi / re Departme / nt";
+    // wrap-anywhere keeps the words whole and still breaks a long email.
+    const payee = screen.getByText('Oakville Fire Department');
+    expect(payee).toHaveClass('wrap-anywhere');
+    expect(payee).not.toHaveClass('break-all');
+  });
+
   it('still shows the reference when nothing is configured', () => {
     render(<PaymentOptions instructions={instructions({ options: [] })} amount={45} />);
 
