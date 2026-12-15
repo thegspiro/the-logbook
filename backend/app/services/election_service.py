@@ -4457,8 +4457,17 @@ class ElectionService:
         runoff. A round in which every remaining candidate is level is a tie
         for the seat under every rule.
         """
-        candidate_map = {str(c.id): c for c in candidates}
-        active_candidates = set(candidate_map.keys())
+        # The field is who stood: a nomination still pending (or declined)
+        # when nominations closed stays in the candidate table but off the
+        # ballot, and cast_vote refuses to rank it. Left in the count it sat
+        # at zero, and two such nominees level at the bottom stopped a
+        # count under the runoff rule that should have elected somebody.
+        # It is still listed in the results, with no votes.
+        active_candidates = {
+            str(c.id)
+            for c in candidates
+            if getattr(c, "accepted", True) or getattr(c, "is_write_in", False)
+        }
 
         # Group votes into ballots: an electronic ballot by its voter, a
         # ranked paper ballot by its paper_ballot_id, and any other paper

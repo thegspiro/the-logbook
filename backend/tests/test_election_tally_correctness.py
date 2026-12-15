@@ -552,6 +552,35 @@ class TestRankedChoiceTieForLastPlace:
         assert _winners(results) == set()
         assert all(r.is_tied and not r.tied_for_last for r in results)
 
+    async def test_nominees_left_off_the_ballot_do_not_stop_the_count(self):
+        # Closing nominations leaves pending nominees off the ballot but
+        # in the candidate table. Two of them level at zero are not a tie
+        # anybody could have ranked: the count goes on, C's voters move to
+        # A, and A wins 6-3.
+        a, b, c = (_candidate(n) for n in "ABC")
+        pending = [
+            SimpleNamespace(
+                id=str(uuid4()),
+                name=f"Pending {n}",
+                position="Chief",
+                accepted=False,
+                is_write_in=False,
+            )
+            for n in (1, 2)
+        ]
+        votes = [_vote(a, f"a{i}", rank=1) for i in range(4)]
+        votes += [_vote(b, f"b{i}", rank=1) for i in range(3)]
+        for i in range(2):
+            votes += [_vote(c, f"c{i}", rank=1), _vote(a, f"c{i}", rank=2)]
+        election = _election(voting_method="ranked_choice", rcv_last_place_tie="runoff")
+
+        results = await _service()._calculate_candidate_results(
+            [a, b, c, *pending], votes, election, total_eligible=9
+        )
+
+        assert _winners(results) == {"A"}
+        assert not any(r.is_tied or r.tied_for_last for r in results)
+
     def test_the_close_report_says_tie_for_last_place(self):
         from app.services.election_service import ElectionService
 
