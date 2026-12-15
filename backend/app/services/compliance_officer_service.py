@@ -1488,8 +1488,6 @@ class AnnualComplianceReportService:
         )
         categories = {c.id: c for c in cats_result.scalars().all()}
 
-        total_approved_mins = 0
-        total_pending_mins = 0
         total_entries = len(entries)
         cat_mins: Dict[str, Dict[str, int]] = defaultdict(
             lambda: {"approved": 0, "pending": 0, "entries": 0}
@@ -1503,10 +1501,8 @@ class AnnualComplianceReportService:
 
             cat_mins[cat_id]["entries"] += 1
             if entry.status == AdminHoursEntryStatus.APPROVED:
-                total_approved_mins += mins
                 cat_mins[cat_id]["approved"] += mins
             else:
-                total_pending_mins += mins
                 cat_mins[cat_id]["pending"] += mins
 
             if uid not in user_mins:
@@ -1538,9 +1534,16 @@ class AnnualComplianceReportService:
                 }
             )
 
+        # The totals add up the members' quarter-hour figures, as the
+        # training totals do (owner decision 2026-12-15): rounding the raw
+        # minutes once gave a total the member rows beside it did not sum to.
         return {
-            "total_approved_hours": hours_from_minutes(total_approved_mins),
-            "total_pending_hours": hours_from_minutes(total_pending_mins),
+            "total_approved_hours": sum_hours_to_quarter(
+                u["approved_hours"] for u in user_mins.values()
+            ),
+            "total_pending_hours": sum_hours_to_quarter(
+                u["pending_hours"] for u in user_mins.values()
+            ),
             "total_entries": total_entries,
             "by_category": by_category,
             "by_user": user_mins,

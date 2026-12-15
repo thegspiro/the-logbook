@@ -1683,3 +1683,38 @@ class TestAdminHoursSummary:
         assert result["by_category"][0]["pending_hours"] == 1.0
         assert result["by_user"]["user-1"]["approved_hours"] == 2.0
         assert result["by_user"]["user-1"]["pending_hours"] == 1.0
+
+    async def test_totals_add_up_the_members_quarter_hour_rows(self):
+        """6, 6 and 18 minutes read 0, 0 and 0.25 hours per member, so the
+        total beside them is 0.25, not the 0.5 the raw half hour rounds to
+        (owner decision 2026-12-15: totals are sums of the rows)."""
+        mock_db = AsyncMock()
+        entries = []
+        for user_id, minutes in (("user-1", 6), ("user-2", 6), ("user-3", 18)):
+            for status in (
+                AdminHoursEntryStatus.APPROVED,
+                AdminHoursEntryStatus.PENDING,
+            ):
+                entry = MagicMock()
+                entry.category_id = "cat-1"
+                entry.user_id = user_id
+                entry.duration_minutes = minutes
+                entry.status = status
+                entries.append(entry)
+        entries_result = MagicMock()
+        entries_result.scalars.return_value.all.return_value = entries
+        cats_result = MagicMock()
+        cats_result.scalars.return_value.all.return_value = []
+        mock_db.execute = AsyncMock(side_effect=[entries_result, cats_result])
+
+        result = await AnnualComplianceReportService(mock_db)._get_admin_hours_summary(
+            "org-1",
+            date(2025, 1, 1),
+            date(2025, 12, 31),
+            ["user-1", "user-2", "user-3"],
+        )
+
+        rows = [u["approved_hours"] for u in result["by_user"].values()]
+        assert sorted(rows) == [0.0, 0.0, 0.25]
+        assert result["total_approved_hours"] == 0.25
+        assert result["total_pending_hours"] == 0.25
