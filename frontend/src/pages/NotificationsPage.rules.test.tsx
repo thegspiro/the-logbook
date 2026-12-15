@@ -116,6 +116,7 @@ describe('NotificationsPage rules', () => {
       'suggestion_submitted',
       'equipment_request_update',
       'medical_screening_expiry',
+      'medical_clearance_digest',
     ]);
   });
 
@@ -126,6 +127,15 @@ describe('NotificationsPage rules', () => {
 
     await user.selectOptions(screen.getByLabelText(/trigger event/i), 'medical_screening_expiry');
     expect(await screen.findByText(/before one of their medical screenings falls due/i)).toBeInTheDocument();
+  });
+
+  it('describes the medical clearance digest rule', async () => {
+    const user = userEvent.setup();
+    renderRules([]);
+    await openCreateModal(user);
+
+    await user.selectOptions(screen.getByLabelText(/trigger event/i), 'medical_clearance_digest');
+    expect(await screen.findByText(/who will not be cleared on the day of their shift/i)).toBeInTheDocument();
   });
 
   it('describes what the rule will do instead of a channel it does not control', async () => {

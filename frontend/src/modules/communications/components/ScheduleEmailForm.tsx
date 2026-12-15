@@ -143,8 +143,9 @@ const ScheduleEmailForm: React.FC<ScheduleEmailFormProps> = ({ templates, onClos
   // table, balance. Scheduled, there is no order to read, and the email would
   // go out announcing "Order  received" with an empty table. They are edited
   // in Email Templates and sent by the store, never scheduled by hand. So are
-  // the private status-link emails (never_scheduled): the link is built for
-  // one applicant or requester when it is sent, and the server refuses them.
+  // the emails marked never_scheduled: a private status link built for one
+  // applicant or requester, or the medical clearance digest's member list,
+  // is made by whatever sends it, and the server refuses them.
   const templateTypes = [
     ...new Set(
       templates

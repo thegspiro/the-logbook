@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13a (Chapter 5, Paying)",
+  "title": "Pay Your Store Order From Your Phone",
+  "callout": "Your order number ties the money to the order.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your store order is in. Here's how to pay for it from your phone.",
+      "caption": "Pay from your phone"
+    },
+    {
+      "id": "owes",
+      "say": "My Orders shows what you owe, and a button for every method your department set up.",
+      "caption": "What you owe"
+    },
+    {
+      "id": "venmo",
+      "say": "Tap Venmo, and Venmo opens with the amount and your order number already in the note.",
+      "caption": "Venmo fills in the number"
+    },
+    {
+      "id": "cashapp",
+      "say": "Cash App has no note field, so it can't carry the number. The screen shows it right here for you to type.",
+      "caption": "Cash App: type the number"
+    },
+    {
+      "id": "change",
+      "say": "Picked Venmo, but only have Cash App tonight? Change it. The money just has to arrive.",
+      "caption": "You're not locked in"
+    },
+    {
+      "id": "number",
+      "say": "Whichever you use, that order number is what ties your payment to your order.",
+      "caption": "Keep the order number"
+    }
+  ]
+}

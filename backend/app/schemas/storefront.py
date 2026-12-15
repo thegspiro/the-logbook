@@ -7,7 +7,7 @@ order-update timeline.
 """
 
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -113,6 +113,16 @@ class StoreSettingsUpdate(BaseModel):
 
     terms_text: Optional[str] = None
     receipt_footer: Optional[str] = None
+
+    @field_validator("tax_rate")
+    @classmethod
+    def _tax_rate_to_column(cls, v: Optional[Decimal]) -> Optional[Decimal]:
+        # The column holds five places (a thousandth of a percent). A browser
+        # dividing a percentage by 100 can send 0.043500000000000004, so the
+        # value is settled here rather than left to the database's rounding.
+        if v is None:
+            return v
+        return v.quantize(Decimal("0.00001"), rounding=ROUND_HALF_UP)
 
     @field_validator("currency")
     @classmethod

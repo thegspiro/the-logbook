@@ -4198,6 +4198,19 @@ days can close at an hour other than midnight; the list then gives that
 time. One that closes by 9:00 in the morning, before that day's list could
 reach anyone, is listed a day earlier each time.
 
+_(2026-12-15)_ **On the last day, the Chief hears about it too.** With the
+second list, the Chief gets one of the requests still undecided that close
+that day, so somebody who can decide any request knows. The Chief is left
+off for a request already sent to them, and for their own.
+
+_(2026-12-15)_ **The member is reminded when the request waits on them.** If
+an officer asked you a question, or your session moved and you have not yet
+confirmed you still need to be excused, you get the same friendly reminder
+two days before the request closes and again on that day, in the app and by
+email, from 8:00. It lists each request waiting on you and links to where you
+answer it. Answer, confirm or withdraw before the time it gives: a request
+still waiting then closes, and the session counts as missed.
+
 ### Finding the requests you decide _(2026-11-14)_
 
 **Who sees it:** anyone who decides session waiver requests: a holder of a
@@ -4544,6 +4557,21 @@ Overview**. It shows:
 - where each waiver came from: **Auto (LOA)** for waivers created from a leave,
   **Manual** for waivers created on their own;
 - links to the full Waivers page.
+
+### The Waiver Report _(2026-12-15)_
+
+**Who can do this:** training officers (`training.manage`).
+
+**Training Admin → Records → Waiver Report** lists every waiver request in the
+department, latest session first: the member, the session and its date, the
+status, when it was asked, and who decided it and when. Filter it by session
+dates and status, and **Export CSV** downloads the same rows, with times on the
+department's clock.
+
+The member's reason and category are not in the report or the file, because
+either can be medical. Open the request from **Waiver Requests** to read them.
+Each page of the report you view, and each export, is recorded in the audit
+log.
 
 ### Copying Waiver Request Decisions to Positions _(2026-11-13)_
 

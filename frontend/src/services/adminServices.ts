@@ -533,7 +533,7 @@ export interface EmailTemplate {
    * name a member's medical screening, which go to the member alone.
    */
   never_copied?: boolean;
-  /** Carries a private link built for one record when sent, so it cannot be scheduled. */
+  /** Built by the action or task that sends it (a private link, a digest's list), so it cannot be scheduled. */
   never_scheduled?: boolean;
   created_at: string;
   updated_at: string;

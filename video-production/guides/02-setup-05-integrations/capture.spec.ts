@@ -120,8 +120,8 @@ const RANKS = [
 
 interface Written {
   body: Record<string, unknown>;
-  session?: string;
-  csrf?: string;
+  session: string | undefined;
+  csrf: string | undefined;
 }
 
 interface State {

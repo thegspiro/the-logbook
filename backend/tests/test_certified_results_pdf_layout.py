@@ -169,3 +169,44 @@ def test_the_vote_total_is_labelled_votes_not_ballots():
     text = _text(_render())
     assert "Votes cast" in text
     assert "Ballots cast" not in text
+
+
+def test_batch_ballots_column_prints_the_attested_sheet_count():
+    """A batch's ``total_ballots`` sums every race's tally, so a four-sheet
+    batch over three offices printed "Ballots 11". The Ballots column is the
+    attested sheet count; the vote total sits beside it as Votes."""
+    data = _data()
+    data["batches"] = [
+        {
+            "status": "confirmed",
+            "ballots_cast": 4,
+            "total_ballots": 11,
+            "recorded_by_name": "Bob Brown",
+            "attester_names": ["Alice Anderson"],
+        }
+    ]
+    text = _text(_render(data))
+    section = text[text.index("Paper-Ballot Batches") :]
+    assert "Votes" in section
+    row = section[section.index("Confirmed") : section.index("Bob Brown")]
+    assert row.split() == ["Confirmed", "4", "11"]
+
+
+def test_batch_without_an_attested_count_prints_a_dash_for_ballots():
+    data = _data()
+    data["batches"][0]["ballots_cast"] = None
+    text = _text(_render(data))
+    section = text[text.index("Paper-Ballot Batches") :]
+    start = section.index("from results") + len("from results")
+    row = section[start : section.index("Bob Brown")]
+    assert row.split() == ["—", "2"]
+
+
+def test_void_reason_ending_in_a_full_stop_is_not_doubled():
+    data = _data()
+    data["integrity"]["voids"] = [
+        {"count": 1, "voided_by_name": "Alice Anderson", "reason": "Cast twice."}
+    ]
+    text = _text(_render(data))
+    assert "Cast twice. Voided votes are kept" in " ".join(text.split())
+    assert "Cast twice.." not in text

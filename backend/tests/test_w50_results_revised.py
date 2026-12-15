@@ -167,6 +167,7 @@ class TestResultsRevisedMark(TestElectionSetup):
         (revision,) = election.results_revisions
         assert revision["action"] == "paper_batch_voided"
         assert "tally sheet double-counted" in revision["detail"]
+        assert revision["detail"].startswith("2 paper vote(s)")
 
     async def test_the_certified_pdf_prints_the_revision(
         self, db_session: AsyncSession, setup_election

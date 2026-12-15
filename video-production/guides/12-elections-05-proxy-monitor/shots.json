@@ -1,0 +1,105 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTERS 9–10",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapters 9–10",
+  "title": "Proxy Voting and Watching the Vote",
+  "callout": "Authorize with a reason, let the proxy cast the ballot, then watch turnout and remind.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Turning proxy voting on",
+      "say": "Voting is open. Morgan Tate, a life member, checked in, then was called out on a run, so another member will vote for him. Proxy voting is off until Allow proxy voting is turned on in Election Settings. Max Proxies Per Person caps how many members one person may vote for: two here."
+    },
+    {
+      "id": "tab",
+      "section": "Authorizing a proxy",
+      "say": "On the election, the Proxy Voting tab confirms that proxies are enabled. There are no authorizations yet, so press Add Authorization."
+    },
+    {
+      "id": "members",
+      "say": "Choose the absent member and the member who votes for them. Both lists come from the eligibility roster, and neither offers the other's choice. Type is only a label: either way, it covers this election. A reason is required."
+    },
+    {
+      "id": "anonymous",
+      "say": "This election is anonymous, but a proxy ballot isn't: the holder sees every choice, and the ballot is stored linked to Morgan. Add Authorization waits until you confirm Morgan was told and accepts it."
+    },
+    {
+      "id": "added",
+      "say": "Morgan, via Riley Grant, is now active, with the reason, the date and who authorized it. Morgan's eligibility is checked when Riley votes, not now."
+    },
+    {
+      "id": "limits",
+      "say": "Sam Whitaker may leave early, so Riley takes his proxy too: two, the most one member may hold. A third would be refused, as would a second proxy for the same member."
+    },
+    {
+      "id": "revoke",
+      "say": "Sam stays after all. Revoke asks first, and the authorization moves to Revoked. Once a proxy has voted under an authorization, it can't be revoked, and no vote is ever taken back."
+    },
+    {
+      "id": "told",
+      "section": "Who is told",
+      "say": "Morgan is emailed that Riley may vote for him, with the anonymity warning. Riley gets no email. Any ballot email sent to Morgan from now on is copied to Riley, and says whose ballot the link opens."
+    },
+    {
+      "id": "holder",
+      "section": "Casting a proxy ballot",
+      "say": "Riley signs in. Like any member, he sees no turnout and no results while voting is open. Because he holds a proxy, his ballot starts with Voting for, set to Myself."
+    },
+    {
+      "id": "proxy-ballot",
+      "say": "He chooses Morgan Tate. This ballot is judged by Morgan's eligibility: Morgan checked in, and as a life member he may vote on the purchase and the amendment, which Riley can't. Morgan voted for president before he left, and that vote stands."
+    },
+    {
+      "id": "proxy-choose",
+      "say": "Riley picks Priya, approves the camera, denies the amendment and abstains on Treasurer. The confirmation names Morgan's ballot and each choice."
+    },
+    {
+      "id": "proxy-cast",
+      "say": "Three votes are recorded and Treasurer stays open. Each item now says Morgan Tate has already voted on it, and the receipts appear below."
+    },
+    {
+      "id": "stored",
+      "say": "Each vote is stored as Morgan's, with the member who cast it and the authorization used. Its receipt checks like any other, and it keeps its exact time, since it's linked to Morgan anyway. If Morgan opens his emailed link, casting it is refused."
+    },
+    {
+      "id": "audit",
+      "say": "Back as the secretary, Integrity and Audit logs each authorization, revocation and proxy vote. Granting a proxy is logged as a warning."
+    },
+    {
+      "id": "turnout",
+      "section": "Watching the vote",
+      "say": "While voting is open, the card under the title shows turnout: five voted. Live Turnout shows ballots received against nine eligible voters, and the fifty one percent quorum, now met."
+    },
+    {
+      "id": "sealed",
+      "say": "It refreshes every fifteen seconds, or now with the refresh button, and fills the screen for a projector. Candidate tallies stay sealed, and there's no Results tab until close, unless the election shows results immediately."
+    },
+    {
+      "id": "roster",
+      "say": "The Eligibility roster marks who has voted, and Already Voted filters to them. There's no list of who hasn't: an eligible member without the mark is still to vote."
+    },
+    {
+      "id": "remind",
+      "section": "Reminders",
+      "say": "On the Overview, Remind Non-Voters counts every active member with no ballot on file: six, including two who may not vote. Reminders go at most once an hour."
+    },
+    {
+      "id": "reminded",
+      "say": "Each gets a fresh link, and their old link stops working once the new email is handed off. Four were sent, and Jordan and Avery were skipped, with the reason. An automatic reminder sends only if none has gone out."
+    },
+    {
+      "id": "outro",
+      "say": "The proxy is used and the reminders are out. Next in this guide: closing the election and reading the results."
+    }
+  ]
+}

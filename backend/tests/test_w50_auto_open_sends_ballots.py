@@ -109,8 +109,9 @@ class TestAutoOpenSendsBallots(TestElectionSetup):
         async def _reject(batch):
             return [False] * len(batch)
 
-        def _is_manager(user, permission):
-            return permission == "elections.manage" and str(user.id) == data["user1_id"]
+        def _managers(users, *permissions):
+            assert permissions == ("elections.manage",)
+            return [u for u in users if str(u.id) == data["user1_id"]]
 
         with (
             patch(
@@ -122,7 +123,7 @@ class TestAutoOpenSendsBallots(TestElectionSetup):
                 new_callable=AsyncMock,
                 return_value=(1, 0),
             ) as alert,
-            patch("app.api.dependencies.user_has_permission", side_effect=_is_manager),
+            patch("app.api.dependencies.duty_holders", side_effect=_managers),
         ):
             async with capture_queued_sends(db_session) as sends:
                 await ElectionService(db_session).process_election_lifecycle(
@@ -162,7 +163,10 @@ class TestAutoOpenSendsBallots(TestElectionSetup):
                 new_callable=AsyncMock,
                 return_value=(1, 0),
             ) as alert,
-            patch("app.api.dependencies.user_has_permission", return_value=True),
+            patch(
+                "app.api.dependencies.duty_holders",
+                side_effect=lambda users, *permissions: list(users),
+            ),
         ):
             async with capture_queued_sends(db_session) as sends:
                 await ElectionService(db_session).process_election_lifecycle(

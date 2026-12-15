@@ -47,6 +47,7 @@ const TrainingWaiversTab = lazyWithRetry(() => import('./TrainingWaiversTab'));
 
 const ReviewSubmissionsPage = lazyWithRetry(() => import('./ReviewSubmissionsPage'));
 const AttendanceWaiverQueuePage = lazyWithRetry(() => import('./training/AttendanceWaiverQueuePage'));
+const AttendanceWaiverReportPage = lazyWithRetry(() => import('./training/AttendanceWaiverReportPage'));
 const CreateTrainingSessionPage = lazyWithRetry(() => import('./CreateTrainingSessionPage'));
 const ShiftReportPage = lazyWithRetry(() => import('./ShiftReportPage'));
 const ManualEntrySettingsPanel = lazyWithRetry(() => import('./training/ManualEntrySettingsPanel'));
@@ -113,6 +114,8 @@ const TabContent: React.FC<{
       return <ReviewSubmissionsPage onQueueChanged={onQueueChanged} />;
     case 'waiver-requests':
       return <AttendanceWaiverQueuePage embedded />;
+    case 'waiver-report':
+      return <AttendanceWaiverReportPage embedded />;
     case 'sessions':
       return <CreateTrainingSessionPage />;
     case 'double-credit':

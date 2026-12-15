@@ -171,8 +171,10 @@ class HistoryClearanceService:
         return [str(u.id) for u in result.scalars().unique().all()]
 
     async def administrators(self, organization_id: str) -> list[str]:
-        """Active members holding ``settings.manage``, wildcards counted."""
-        from app.api.dependencies import user_has_permission
+        """The officers told the clearance list changed: active members who
+        own ``settings.manage``, the global wildcard only when nobody else
+        holds it (``duty_holders``)."""
+        from app.api.dependencies import duty_holders
 
         result = await self.db.execute(
             select(User)
@@ -181,8 +183,7 @@ class HistoryClearanceService:
         )
         return [
             str(u.id)
-            for u in result.scalars().unique().all()
-            if user_has_permission(u, "settings.manage")
+            for u in duty_holders(result.scalars().unique().all(), "settings.manage")
         ]
 
     # ------------------------------------------------------------------

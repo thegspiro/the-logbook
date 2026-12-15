@@ -124,10 +124,12 @@ class TestTheChiefIsActuallyReachable:
         # work for, which is the opposite of a fix.
         assert set(CHIEF_POSITION_SLUGS) == {"fire_chief", "chief"}
 
-    def test_the_admin_group_names_the_system_owner(self):
-        # "admin" was never a position. it_manager is the one that holds "*".
-        assert "it_manager" in ADMIN_NOTIFY_ROLE_SLUGS
+    def test_the_admin_group_leaves_out_the_system_owner(self):
+        # "admin" was never a position. The IT Manager holds "*" for access,
+        # not to be copied on officer notices (owner decision, 2026-12-15).
+        assert "it_manager" not in ADMIN_NOTIFY_ROLE_SLUGS
         assert "admin" not in ADMIN_NOTIFY_ROLE_SLUGS
+        assert set(ADMIN_NOTIFY_ROLE_SLUGS) >= {"quartermaster", "fire_chief"}
 
 
 class TestTheResolver:

@@ -791,7 +791,7 @@ class TestEmailAttachments:
         self, roots
     ):
         uploads, _ = roots
-        template = SimpleNamespace(allow_attachments=True)
+        template = SimpleNamespace(template_type="custom", allow_attachments=True)
         db = _db_returning(template)
         await email_templates_endpoint.upload_attachment(
             "tpl-1",
@@ -811,7 +811,9 @@ class TestEmailAttachments:
 
     async def test_upload_refuses_an_extension_that_disagrees(self, roots):
         uploads, _ = roots
-        db = _db_returning(SimpleNamespace(allow_attachments=True))
+        db = _db_returning(
+            SimpleNamespace(template_type="custom", allow_attachments=True)
+        )
         with pytest.raises(HTTPException) as refused:
             await email_templates_endpoint.upload_attachment(
                 "tpl-1",
@@ -828,7 +830,9 @@ class TestEmailAttachments:
         attachment = SimpleNamespace(
             id="att-1", template_id="tpl-1", filename="a.pdf", storage_path=str(theirs)
         )
-        db = _db_returning(attachment)
+        db = _db_returning(
+            SimpleNamespace(id="tpl-1", template_type="custom"), attachment
+        )
         await email_templates_endpoint.delete_attachment(
             "tpl-1", "att-1", db=db, current_user=_user("settings.manage")
         )

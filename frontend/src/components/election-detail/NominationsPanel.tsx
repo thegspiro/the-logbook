@@ -19,7 +19,8 @@ interface NominationsPanelProps {
 /**
  * Member-facing nomination phase panel: nominate a member (or yourself)
  * for a position, see all nominations with their acceptance state, and
- * accept or decline your own pending nominations.
+ * accept or decline your own pending nominations, or decline one already
+ * accepted while nominations are open.
  */
 const NominationsPanel: React.FC<NominationsPanelProps> = ({
   electionId,
@@ -273,17 +274,23 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
                   ) : (
                     <span className="badge bg-amber-500/10 text-amber-800 dark:text-amber-300">Pending</span>
                   )}
-                  {!c.accepted && currentUserId && c.user_id === currentUserId && (
+                  {currentUserId && c.user_id === currentUserId && (!c.accepted || nominationsOpen) && (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void handleRespond(c, true);
-                        }}
-                        className="btn-success rounded-md px-3 py-1.5 text-xs"
-                      >
-                        Accept
-                      </button>
+                      {!c.accepted && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void handleRespond(c, true);
+                          }}
+                          className="btn-success rounded-md px-3 py-1.5 text-xs"
+                        >
+                          Accept
+                        </button>
+                      )}
+                      {/* Also on an accepted nomination, while nominations are
+                          open: the email sent after "Accept on their behalf"
+                          tells the nominee to decline here, and a
+                          self-nomination is accepted the moment it is made. */}
                       <button
                         type="button"
                         onClick={() => {

@@ -206,9 +206,9 @@ async def _active_members(db: AsyncSession, org_id: str) -> list[User]:
 
 
 def _managers(members: Iterable[User]) -> list[User]:
-    from app.api.dependencies import user_has_permission
+    from app.api.dependencies import duty_holders
 
-    return [m for m in members if user_has_permission(m, "fundraising.manage")]
+    return duty_holders(members, "fundraising.manage")
 
 
 def _can_open_grants(user: User) -> bool:

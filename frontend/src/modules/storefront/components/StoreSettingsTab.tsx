@@ -96,7 +96,7 @@ const toForm = (settings: StoreSettings): FormState => ({
   paymentInstructions: settings.paymentInstructions ?? '',
   // Stored as a fraction; shown as a percentage because that's how a treasurer
   // reads a tax rate.
-  taxRatePercent: String(Number(settings.taxRate) * 100),
+  taxRatePercent: taxPercentFromRate(settings.taxRate),
   shippingFlatRate: settings.shippingFlatRate != null ? String(settings.shippingFlatRate) : '',
   allowPickup: settings.allowPickup,
   allowShipping: settings.allowShipping,
@@ -278,6 +278,20 @@ const SETTINGS_LIMITS: Partial<Record<SettingsField, number>> = {
   pickupLocation: 300,
 };
 
+// A tax rate is stored as a fraction to five places, which is a percentage to
+// three: many US rates are stated that finely (New York City's is 8.875%).
+// Both directions round, because 0.0725 * 100 is 7.249999999999999 in floating
+// point and 4.35 / 100 is 0.043500000000000004.
+const TAX_PERCENT_PRECISION = /^\d*(\.\d{0,3})?$/;
+
+function taxPercentFromRate(rate: string | number): string {
+  return String(Number((Number(rate) * 100).toFixed(3)));
+}
+
+function taxRateFromPercent(percent: string): number {
+  return Number((Number(percent || 0) / 100).toFixed(5));
+}
+
 /**
  * What the form can tell before anything is sent: each check mirrors a bound
  * StoreSettingsUpdate enforces, so it is said on the field rather than coming
@@ -288,6 +302,8 @@ function checkSettings(form: FormState): FieldErrors<SettingsField> {
   const tax = form.taxRatePercent.trim();
   if (tax && !(Number(tax) >= 0 && Number(tax) <= 100))
     problems.taxRatePercent = 'Enter a percentage from 0 to 100, or leave it empty for no tax.';
+  else if (tax && !TAX_PERCENT_PRECISION.test(tax))
+    problems.taxRatePercent = 'Enter the percentage with at most three decimal places, such as 8.875.';
   const shipping = form.shippingFlatRate.trim();
   if (shipping && !(Number(shipping) >= 0)) problems.shippingFlatRate = 'Enter an amount, 0 or more.';
   const days = form.paymentReminderDays.trim();
@@ -391,7 +407,7 @@ export const StoreSettingsTab: React.FC<StoreSettingsTabProps> = ({ onChanged })
       payrollDeductionInstructions: blankToNull(form.payrollDeductionInstructions),
       otherPaymentInstructions: blankToNull(form.otherPaymentInstructions),
       paymentInstructions: blankToNull(form.paymentInstructions),
-      taxRate: Number(form.taxRatePercent || 0) / 100,
+      taxRate: taxRateFromPercent(form.taxRatePercent),
       shippingFlatRate: numberOrNull(form.shippingFlatRate),
       allowPickup: form.allowPickup,
       allowShipping: form.allowShipping,
@@ -810,7 +826,7 @@ export const StoreSettingsTab: React.FC<StoreSettingsTabProps> = ({ onChanged })
                 inputMode: 'decimal',
                 min: '0',
                 max: '100',
-                step: '0.01',
+                step: '0.001',
               })}
             </div>
             <div>

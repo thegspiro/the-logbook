@@ -16,7 +16,7 @@ TypeError) left open.
 
 ---
 
-## Pass 10 (2026-12-15, in progress) — how events are calculated: 9 fixed, 2 flagged, 2 open so far
+## Pass 10 (2026-12-15, in progress) — how events are calculated: 14 fixed, 5 flagged, 2 open so far
 
 A line-by-line read of the whole module, backend and frontend, asked for by
 the owner with the arithmetic first. It runs over two days in several
@@ -48,6 +48,19 @@ names; the pull request number is the place to check.
 - Third sitting (at `f6c1406a`): `update_future_events` (1735-2028),
   `postpone_event`, `_notify_postponement` and `current_member_ids`
   (2165-2439), and `promote_from_waitlist` again for the uncapped case.
+- Fourth sitting (at `18a27af1`): `cancel_event` and `cancel_series`
+  (2081-2760), `duplicate_event`, `_lock_series`, `_promote_series_successor`,
+  `delete_event` and `delete_event_series` (2800-3337), `manager_add_attendee`,
+  `override_rsvp_attendance`, `remove_attendee` and `check_in_attendee`
+  (4561-5127), `get_event_stats`, `record_actual_times`, the whole of
+  `finalize_event_attendance_detailed`, `credit_admin_hours_for_rsvp` and
+  `reopen_event_attendance` (5129-5926), `get_qr_check_in_data`, the credited
+  time helpers and the check-in window again (6021-6553), `self_check_in`,
+  `_auto_create_training_record` and `get_check_in_monitoring_stats`
+  (6555-6953), `get_analytics_summary` (7898-8100), and
+  `services/event_attendance_rate.py`. Frontend: `EventLateAttendeeForm.tsx`,
+  `EventRecordTimesModal.tsx`, and the figures on
+  `EventCheckInMonitoringPage.tsx` and `EventAnalyticsPage.tsx`.
 
 ### Fixed
 
@@ -136,6 +149,57 @@ lead before the new start, from `rsvp_deadline_lead` and `rsvp_deadline_at`.
 **Tests:** `test_event_postpone_rsvp_deadline.py` (new, unit) and one case in
 `test_event_postpone.py` (integration).
 
+#### EV2-82 — LOW — A deadline in the skipped hour of a clock change fell after the start — ✅ FIXED (#5300), one part open
+
+**Where:** `event_service.py` `rsvp_deadline_at`. `_stored_time` reads a
+wall-clock time that does not exist with the offset from before the change.
+**Fix:** a deadline that lands on the other side of the start from its lead is
+the start. **Test:** `test_event_rsvp_deadline_skipped_hour.py` (new).
+**Open:** `scheduled_tasks.py` rebuilds a rolling series' lead from its latest
+occurrence, so an adjusted occurrence hands on a lead of zero; storing the
+lead on the series is a schema change (review of #5300).
+
+#### EV2-78 follow-up — a series save judged "has ended" before moving the occurrence — ✅ FIXED (#5301)
+
+Part of EV2-78, not a finding of its own, and not counted separately in the
+totals above. **Where:** `update_future_events`, `_capacity_opened` called
+before the time shift. **Fix:** called after it. **Test:** two cases added to
+`test_event_capacity_change_waitlist.py`.
+
+#### EV2-85 — LOW/MED — Record Times accepted times the event could not have had — ✅ FIXED (#5303)
+
+**Where:** `event_service.py` `record_actual_times`: no comparison with the
+clock, and a lone end compared with nothing when no actual start was recorded.
+The auto-finalize's result is not read, so a Training event with a future end
+saved the time, refused the finalize and returned 200. **Fix:** a time later
+than now is refused; a lone end at or before the scheduled start is refused.
+**Tests:** `test_event_record_times_bounds.py` (new). The stand-ins in
+`test_event_actual_times.py` gained a `start_datetime`, and
+`test_event_lifecycle.py` records its end as now, not an hour ahead.
+
+#### EV2-87 — LOW — No average arrival when it was exactly the start — ✅ FIXED (#5304)
+
+**Where:** `get_check_in_monitoring_stats`, `round(avg) if avg else None`.
+**Fix:** `is not None`. **Test:** `test_event_monitoring_average_arrival.py`
+(new).
+
+#### EV2-88 — LOW — Waitlisted members were not told of a cancellation or postponement — ✅ FIXED (#5305)
+
+**Where:** `cancel_event` and `postpone_event`, each with its own
+`status in (GOING, MAYBE)` filter. **Fix:** one `members_to_tell_of_a_change`
+for both, which includes waitlisted members. **Tests:**
+`test_event_change_tells_the_waitlist.py` (new, unit) and one case in
+`test_event_postpone.py` (integration).
+
+#### EV2-89 — MED — A series cancel or delete left admin hours on the ledger — ✅ FIXED (#5306)
+
+**Where:** `cancel_series` and `delete_event_series` called
+`_void_training_credit_before_removal`; the single-event paths call
+`_revoke_event_attendance_credit`, which also removes admin-hours entries.
+**Fix:** `_revoke_series_attendance_credit`, with
+`AdminHoursService.delete_event_attendance_entries_for_events` (one read for
+the batch). **Test:** `test_event_series_removal_takes_back_hours.py` (new).
+
 ### Flagged — owner decision (`KNOWN_LIMITATIONS.md`)
 
 - **EV2-74 (MED) —** the first occurrence of a series is always the start
@@ -149,16 +213,31 @@ lead before the new start, from `rsvp_deadline_lead` and `rsvp_deadline_at`.
   off; and Promote works on a draft, sending a notice about an event the
   member cannot open.
 
+- **EV2-83 (MED) —** a check-in leaves a Maybe, Not going or waitlisted answer
+  in place. Finalize credits the row, `get_event_stats` leaves it out of the
+  checked-in count, and `event_attendance_rate` counts it above the line only,
+  so a rate can pass 100%. #5302 (a check-in makes the member Going) is held
+  as a draft: review found it would seat a waitlisted party on a full event
+  and carry the changed answer through a postponement. Also whether a
+  self check-in with no RSVP at a full event should be recorded as Going, as
+  it is today.
+- **EV2-84 (MED) —** `_credited_check_in_time` clamps to `start_datetime` and
+  never reads `actual_start_time`, while the Record Times dialog says credit
+  is based on both recorded times.
+- **EV2-86 (LOW/MED) —** `get_analytics_summary`'s `check_in_rate` divides by
+  every RSVP row, including Not going, waitlisted and events still to come;
+  and both average-arrival figures read officer check-ins as zero minutes.
+
 ### Open
 
+- **EV2-90 (LOW) —** `manager_add_attendee`: changing a Going member's answer
+  frees seats without promoting; waitlisting a member keeps their old
+  `responded_at`; the API-only `checked_in: true` stamps the moment of the
+  call, not the scheduled start. To be fixed in this pass.
 - **EV2-81 (LOW) —** the seat count on a capped event is a locking range read
   (`create_or_update_rsvp`), which on an event with no going RSVPs yet takes a
   gap lock; two first RSVPs to different capped events can then deadlock. Not
   reproduced; it needs two database sessions.
-- **EV2-82 (LOW) —** `rsvp_deadline_at` builds a deadline from wall-clock
-  time, and a time in the hour the clocks skip is read as the hour after, so
-  a deadline under an hour before a start just past that gap is stored after
-  the start. Series occurrences and postponed events both use it.
 
 ### Verified good ✅ (so far)
 
@@ -199,14 +278,32 @@ lead before the new start, from `rsvp_deadline_lead` and `rsvp_deadline_at`.
 - **Manual reminders:** current members only (`User.is_active`, which is
   `ACTIVE_ACCOUNT_STATUSES` and not deleted), minus members on leave.
 
+- **Attendance locks and reads:** every attendance writer takes the event row
+  lock with `populate_existing`; finalize's roster read is a locking read;
+  the close and the credit land in one transaction; reopen clears only
+  derived durations and End Event's bulk check-outs.
+- **Override times:** a duration derived from two override times is dropped
+  when either is cleared; an explicit 0 is honoured as no credit in
+  `credited_minutes` and in the admin-hours resync.
+- **Removals:** removing an attendee, cancelling, deleting and postponing one
+  event each take back admin hours and training credit; a deleted series
+  parent hands the series to its earliest live occurrence; a "this and future"
+  delete or cancel ends the series at the last kept occurrence and switches
+  rolling extension off.
+- **Duplicate:** always a draft, with no RSVPs, lifecycle markers, actual
+  times or recurrence carried over.
+- **Attendance rate:** one definition in `event_attendance_rate.py`, used by
+  the dashboard and the report; only ended events with a Going answer are
+  graded (but see EV2-83 for what it counts above the line).
+- **Monthly counts:** grouped by the department's month, not the UTC month.
+
 ### Not read yet
 
-Everything else in `event_service.py` (create, cancel, duplicate, delete,
-attendance override, finalize beyond the
-derive loop, QR and self check-in, templates, CSV import, analytics,
-notifications), `endpoints/events.py`, `event_requests.py`, petitions,
-staffing, organizers and leave, the scheduled reminder and rolling-extension
-tasks, and the frontend apart from the three form files above. No completion
+The rest of `event_service.py` (`create_event`, `list_events` and the
+missed-mandatory figures, templates, CSV import, `send_event_notification`,
+the RSVP-needs retention), `endpoints/events.py`, `event_requests.py`,
+petitions, staffing, organizers and leave, the scheduled reminder and
+rolling-extension tasks, and the frontend apart from the files named above. No completion
 gate is recorded until the pass is finished.
 
 ## Pass 9 (2026-12-11) — RSVP needs after the RSVP, the TBD re-schedule crew, outreach privacy and pass 8's open list: 5 fixed, 2 flagged

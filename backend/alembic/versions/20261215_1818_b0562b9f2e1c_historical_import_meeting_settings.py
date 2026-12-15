@@ -12,7 +12,7 @@ The downgrade drops the column, losing only those settings; meetings an import
 already created are kept.
 
 Revision ID: b0562b9f2e1c
-Revises: 28d4027b4355
+Revises: 2a8162d2a25c
 Create Date: 2026-12-15 18:18:35.544192
 
 """
@@ -24,7 +24,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b0562b9f2e1c"
-down_revision: Union[str, None] = "28d4027b4355"
+down_revision: Union[str, None] = "2a8162d2a25c"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

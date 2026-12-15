@@ -1133,6 +1133,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     permissions: ['meetings.manage'],
     expectText: 'Positions copied on waiver decisions',
   },
+  {
+    path: '/minutes/attendance/waiver-report',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['meetings.manage'],
+    expectText: 'Jordan Alvarez',
+  },
   // No permission of its own: the queue lists only requests routed to the
   // viewer, and the fixture marks the pending one as theirs to decide.
   { path: '/meetings/waiver-requests', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Waiting for a decision (1)' },

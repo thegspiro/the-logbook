@@ -1068,6 +1068,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         module: 'minutes',
       },
       {
+        path: '/minutes/attendance/waiver-report',
+        label: 'Meeting waiver request report',
+        permission: 'meetings.manage',
+        module: 'minutes',
+      },
+      {
         path: '/meetings/waiver-requests',
         label: 'Meeting waiver requests',
         module: 'minutes',

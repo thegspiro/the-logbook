@@ -378,6 +378,55 @@ class TestTheSweepFindsThem:
         await db_session.refresh(claim)
         assert claim.status == "failed"
 
+    async def test_a_failure_recovering_a_claim_logs_the_exception_type_not_its_text(
+        self, db_session, monkeypatch
+    ):
+        """The per-message loop calls ``_targeted_users`` directly — unlike
+        ``MessageDeliveryService.deliver()``'s own call to it, which already
+        logs type-only (see ``test_a_failed_fan_out_is_logged_by_message_not_
+        by_its_text`` in ``test_message_delivery_service.py``) — so whatever
+        it raises past this loop's ``except`` reached the log as raw text. A
+        member's own email address stands in for the kind of text a session
+        or driver failure can carry (pitfall #33).
+        """
+        from loguru import logger as loguru_logger
+
+        from app.services import scheduled_tasks
+
+        org = await _org(db_session)
+        author = await _user(db_session, org)
+        member = await _user(db_session, org)
+        message = await _message(db_session, org, author)
+        await _claim_row(db_session, message, member)
+        # Captured now: the handler's own rollback on the raised exception
+        # expires these ORM instances, and refreshing them needs an await
+        # this synchronous assertion code cannot give.
+        message_id = str(message.id)
+        member_email = member.email
+
+        async def _boom(self, msg, org_id):
+            raise RuntimeError(f"lookup failed for {member_email}")
+
+        monkeypatch.setattr(
+            "app.services.messaging_service.MessagingService._targeted_users",
+            _boom,
+        )
+
+        lines: list[str] = []
+        sink = loguru_logger.add(lambda m: lines.append(str(m)), level="WARNING")
+        try:
+            result = await scheduled_tasks.run_recover_stranded_message_deliveries(
+                db_session
+            )
+        finally:
+            loguru_logger.remove(sink)
+
+        assert result["failed"] == 1
+        logged = "".join(lines)
+        assert message_id in logged
+        assert "RuntimeError" in logged
+        assert member_email not in logged
+
 
 class TestPublishScheduledMessagesSkipsDeactivatedOrgs:
     """`run_publish_scheduled_messages` shares `DepartmentMessage` with the

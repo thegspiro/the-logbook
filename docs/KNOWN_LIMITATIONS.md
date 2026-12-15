@@ -120,11 +120,70 @@ What it leaves open:
   member seated by override: the override was given for the old date, so a
   manager removes them and reseats them with a new one.
 - **Under warn, nobody is told at the moment of assignment.** The badges
-  are on the shift for the medical screening people to see; the email to
-  them when a scheduled member's clearance will lapse before the shift
-  follows in the next change.
+  are on the shift for the medical screening people to see, and the daily
+  digest below lists the member from the next morning.
 - **A shift generated from a pattern skips a seat a member is refused**,
   as it does for any other refusal, rather than overriding.
+
+## Medical Clearance Digest (Owner Decisions, 2026-12-15)
+
+The third of the three changes. Each morning (task `medical_clearance_digest`,
+06:20) everyone who holds `medical_screening.view` is emailed the members
+seated in a marked seat over the next 14 days, today included, who will not be
+cleared on the day of their shift. Decided by the owner:
+
+- **Recipients:** current members holding `medical_screening.view`, the
+  people who already see the roster badges.
+- **Window:** 14 days, fixed.
+- **One digest a day**, not one email per member or per shift; nothing is
+  sent on a day with nobody to list.
+- **Marked seats only**, and only while the seat gate is set to warn or block.
+
+How it is built:
+
+- **Who counts as not cleared** is the seat gate's own answer
+  (`duty_clearance` on the shift's date), so the digest, the badges and a
+  refusal agree. A member inside a grace period is cleared and not listed.
+- **It names the member, the shift date and the seat**, never the
+  requirement, a result or the date the screening lapses. The subject names
+  nobody. It is never copied to anyone, has no bell entry and no text, and
+  is not kept in Message History (its subject could be reworded to carry the
+  list).
+- **Department switches:** the Medical Screening module, a **Medical
+  Clearance Digest** notification rule (on when there is none), and the
+  email template's own on/off. A recipient can mute it under **Scheduling
+  officer duties**.
+- **Sent once per recipient per day.** A second run the same day sends
+  nothing; a failed send is tried again on the next run.
+- **The list stays out of the subject.** The application log records every
+  subject, so the editor refuses `{{members_text}}` / `{{members_html}}`
+  there, and the digest builds its subject without the list whatever the
+  template says. It cannot be scheduled by hand from Scheduled Emails.
+- **Who may change the medical emails** _(owner decision, 2026-12-15)_.
+  Editing any of the five medical screening templates (the four screening
+  notices and this digest), switching one off, or changing its attachments
+  needs `medical_screening.view` as well as the settings permission; a
+  settings editor without it gets a refusal. Their HTML may link only to
+  this system's own address, a placeholder on its own, `mailto:` or `tel:`,
+  the rule the credential templates already follow, so no edit can load the
+  list into a request to another server. A markup-carrying value such as the
+  digest's member list may not sit inside a tag either: once filled in, its
+  quotes would close the attribute and turn text written after it into live
+  markup. The digest also checks the email as rendered, before each send, and
+  sends nothing if it links outside this system (the department's logo apart).
+  A refused link is flagged on the HTML field, and the rest of the edit saves. Resetting one to its built-in text
+  still needs only the settings permission: it can only remove an edit.
+
+What it leaves open:
+
+- **It repeats.** A member stays on each morning's digest until they are
+  cleared, moved or the shift passes; there is no "already told" state.
+- **A member already not cleared today is listed too**, not only one whose
+  clearance lapses before the shift: either way they will not be cleared on
+  the day, which is what the list is for.
+- **It does not say why.** A recipient opens Medical Screening to see which
+  requirement is missing; the email will not carry it.
+- **The window is not a setting.** Changing 14 days is a code change.
 
 ## Reports to Google Sheets — Owner Decisions and What It Leaves Open (2026-12-12)
 
@@ -13516,6 +13575,92 @@ the start date is "no earlier than". (b) A start date that does not fit the
 pattern is refused, and the form says which day would. Daily, weekly,
 every-two-weeks and same-date patterns are unaffected either way.
 
+### EV2-83 (MED) — A member who checks in without a Going answer is counted three different ways
+
+**Open: the owner's decision.** A member who answered Maybe or Not going, or
+who is on the waitlist, and then comes to the event is checked in with that
+answer left in place (`check_in_attendee`, `self_check_in`,
+`manager_add_attendee` and `override_rsvp_attendance` in
+`services/event_service.py`). Three numbers then disagree about the same
+person:
+
+- Finalize credits their hours: it credits every checked-in row.
+- The event page's checked-in count leaves them out: `get_event_stats` counts
+  check-ins among Going rows only. The monitoring page counts them.
+- The attendance rate, on the dashboard and in the event attendance report, is
+  every check-in over the Going answers (`services/event_attendance_rate.py`).
+  They count above the line and not below it, so five Going members who all
+  came plus two Maybes who came read **140%**.
+
+An approved attendance request and a signup-sheet check-in already change the
+member's answer to Going. A member can also change their own answer after
+they are checked in, which produces the same rows.
+
+**The decision:** which rule a check-in follows.
+
+- (a) A check-in makes the member Going. #5302 does this and is held as a
+  draft, because review of it found what the rule would also do: a waitlisted
+  member who checks in would take a seat, with any guests on their waitlisted
+  response, on a full event; and a postponed event, which clears check-ins and
+  keeps answers, would carry the changed answer to the new date. Each of those
+  needs its own answer before (a) can merge.
+- (b) Answers are left alone and the counts are made to agree: the rate counts
+  a check-in only for a Going member, and the event page shows every check-in.
+
+Either way, one more question from the same review: a member with **no** RSVP
+who checks themselves in at a full event is recorded as Going today, with no
+capacity check. Refuse it, record the member as present without a seat, or
+keep it as it is.
+
+### EV2-84 (MED) — A recorded actual start time does not change anyone's credit
+
+**Open: the owner's decision.** The Record Times dialog says "All checked-in
+members will be credited for attendance based on these times" and shows the
+duration between the two. Only the end is used. Credit runs from the later of
+the member's check-in and the **scheduled** start
+(`_credited_check_in_time`), whatever actual start is recorded. A class
+scheduled 7pm to 9pm and recorded as running 7:30pm to 9:30pm credits a member
+who was there at 7pm with 150 minutes for a 120-minute class; one that began
+early credits nobody for the early part.
+
+**The decision:** (a) credit runs from the recorded actual start when there is
+one. A member's own check-out stores its duration at the tap, before any
+actual start is recorded, so those rows would need recomputing when one is,
+and the signup-sheet mirror uses the same clamp. Or (b) credit keeps running
+from the scheduled start, and the dialog says that only the end time changes
+credit. An officer who checks a member in after the start is recorded at the
+scheduled start (owner decision, 2026-11-16), which (a) would also need to
+follow.
+
+### EV2-86 (LOW/MED) — The dashboard's "Check-in Rate" counts answers that cannot be check-ins
+
+**Open: the owner's decision.** `get_analytics_summary` reports two rates.
+"Avg Attendance Rate" follows the W21-6 rule. "Check-in Rate" is every
+check-in over every RSVP row in the period: Not going and waitlisted answers
+are in the denominator, and so are the RSVPs to events that have not happened
+yet. The figure falls whenever members answer early for next month's events
+and rises again as those events pass. **The decision:** what this tile should
+measure; the nearest sound reading is check-ins over Going answers for events
+that have ended, pooled, which differs from the average beside it only in
+weighting large events more.
+
+The "members check in on average N minutes before the start" line on the same
+page, and the average on the monitoring page, both read the stored check-in
+time. An officer's check-in after the start is stored as the scheduled start,
+so every such row counts as zero minutes and pulls the average toward the
+start.
+
+### EV2-90 (LOW) — Add a member can free or queue a seat without the waitlist following
+
+**Open: to be fixed in this pass.** `manager_add_attendee` writes the answer
+it is given onto an existing response. Changing a Going member to another
+answer frees their seats and promotes nobody; putting a member on the waitlist
+keeps their old `responded_at`, so they join ahead of members already waiting
+(the fault EV2-76 fixed for a member's own response). The route's
+`checked_in: true`, which the app does not send, records the check-in at the
+moment of the call and not at the scheduled start as an officer's check-in
+does, so after the event has ended it credits nothing.
+
 ### EV2-80 (LOW) — A waitlisted party with guests is promoted after the event stops allowing guests
 
 **Open: the owner's decision.** `promote_from_waitlist`
@@ -13544,15 +13689,23 @@ server error. Found in review of #5272, where the same hazard on the
 member's-own-RSVP read was removed. Not reproduced: it needs two database
 sessions, which the review environment does not have.
 
-### EV2-82 (LOW) — An RSVP deadline that lands in the skipped hour of a clock change falls after the start
+### EV2-82 (LOW) — An RSVP deadline that lands in the skipped hour of a clock change fell after the start
 
-**Open: to be fixed in this pass.** `rsvp_deadline_at`
-(`services/event_service.py`) places a deadline by wall-clock time. When that
-time does not exist, the hour the clocks skip in spring, it is read as the
-hour after. For a deadline less than an hour before an event that starts just
-after the skipped hour, the stored deadline is then later than the start, and
-RSVPs stay open into the event. It applies to every occurrence of a series
-and, since #5284, to a postponed event. Found in review of #5284.
+**Fixed 2026-12-15, #5300, with one part open.** `rsvp_deadline_at`
+(`services/event_service.py`) places a deadline by wall-clock time. A time in
+the hour the clocks skip in spring was read as the hour after, so a deadline
+less than an hour before an event starting just past that hour was stored
+after the start; the reverse happened in the repeated hour in autumn. A
+deadline that would cross the start is now the start. It applies to series
+occurrences and postponed events.
+
+**Still open:** the nightly job that extends a rolling series works out the
+lead from the latest occurrence's stored start and deadline. If that latest
+occurrence is the one adjusted above, the occurrences added after it inherit a
+lead of zero (before the fix they inherited a deadline after the start). It
+needs a rolling series whose latest occurrence starts within an hour after the
+clock change. The cure is to store the lead on the series, which is a schema
+change. Found in review of #5300.
 
 ### EV2-78 (MED) — Raising or removing an event's capacity left the waitlist where it was
 
@@ -13563,7 +13716,8 @@ for good (`promote_from_waitlist` returned at once for an event with no cap).
 A save that raises or removes the cap now promotes until the queue stops
 moving, for one event and for each occurrence of a series edit, and Promote
 works on an event with no cap. Nobody is admitted on a draft or on an event
-that has ended.
+that has ended. A series save that also moves the occurrences judges "has
+ended" at the times it leaves them with (#5301).
 
 ### EV2-79 (MED) — A postponed event kept its RSVP deadline on the old date
 
@@ -13571,6 +13725,39 @@ that has ended.
 `rsvp_deadline` alone, so a drill moved three weeks out had RSVPs closed for
 the whole three weeks. The deadline now keeps its lead before the start, as
 each occurrence of a series does.
+
+### EV2-89 (MED) — Cancelling or deleting a series left its occurrences' admin hours on the ledger
+
+**Fixed 2026-12-15, #5306.** An occurrence that was finalized and then
+reopened still has its attendees' admin hours, waiting for a re-finalize to
+correct them. Cancelling or deleting that one event removes them. Cancelling
+or deleting the series it belongs to voided the training credit only, so every
+attendee kept hours for an event that was cancelled or no longer existed. Both
+series paths now remove them, under the same rule: an entry a member or
+officer has taken over by hand stays.
+
+### EV2-85 (LOW/MED) — Record Times accepted times the event could not have had
+
+**Fixed 2026-12-15, #5303.** Saving an actual end finalizes attendance and
+locks the event. An end still in the future credited every member up to a time
+not yet reached, and on a Training event was saved while the finalize the
+dialog promises was refused, with a success response. An end at or before the
+scheduled start, with no actual start recorded, finalized everyone at zero
+minutes. Both are refused; an event that really began and ended early is
+recorded by giving both times.
+
+### EV2-88 (LOW) — Waitlisted members were not told their event was cancelled or postponed
+
+**Fixed 2026-12-15, #5305.** Both notices went to Going and Maybe answers. A
+member waiting for a seat heard nothing when the event was called off or
+moved. Everyone who has not declined is now told.
+
+### EV2-87 (LOW) — The monitoring page showed no average arrival when it was exactly the start
+
+**Fixed 2026-12-15, #5304.** The average was tested for truth, so zero minutes
+was sent as "no average". A roster an officer checks in after the start
+averages exactly zero, because those check-ins are recorded at the scheduled
+start.
 
 ### EV2-75 (LOW) — A training session accepted negative check-in minutes
 

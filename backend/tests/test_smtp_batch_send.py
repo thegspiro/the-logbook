@@ -169,6 +169,39 @@ class TestReconnectFailure:
         assert results == [True, False, False]
 
 
+class _PartlyRefusingServer(FakeServer):
+    """Takes the message but refuses some of its addresses, as smtplib
+    reports it: no exception, the refused addresses in the returned dict."""
+
+    def __init__(self, refuse: List[str]):
+        super().__init__([])
+        self.refuse = refuse
+
+    def sendmail(self, from_addr: str, to_addrs: Any, msg: str) -> dict:
+        self.sent.append(msg)
+        return {a: (550, b"5.1.1 No such user") for a in to_addrs if a in self.refuse}
+
+
+class TestPartlyRefusedMessage:
+    def _send(self, refuse: List[str]) -> List[bool]:
+        service = make_service()
+        server = _PartlyRefusingServer(refuse)
+        with (
+            patch.object(service, "_smtp_connect", return_value=server),
+            patch("app.services.email_service.time.sleep"),
+        ):
+            return service._smtp_send_batch(
+                [(["voter@example.com", "proxy@example.com"], "ballot")]
+            )
+
+    def test_a_refused_member_is_not_sent_when_only_the_copy_was_taken(self):
+        # A ballot that reached the proxy alone has not reached the voter.
+        assert self._send(["voter@example.com"]) == [False]
+
+    def test_a_refused_copy_does_not_fail_the_members_message(self):
+        assert self._send(["proxy@example.com"]) == [True]
+
+
 class TestReplyHelpers:
     def test_recipients_refused_replies_omit_addresses(self):
         refused = smtplib.SMTPRecipientsRefused(

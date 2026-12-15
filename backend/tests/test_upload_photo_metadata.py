@@ -503,7 +503,9 @@ async def _prospect_document(monkeypatch, upload):
 
 
 async def _email_attachment(monkeypatch, upload):
-    template = SimpleNamespace(id="tpl-1", allow_attachments=True)
+    template = SimpleNamespace(
+        id="tpl-1", template_type="custom", allow_attachments=True
+    )
     await email_templates.upload_attachment(
         template_id="tpl-1",
         file=upload,

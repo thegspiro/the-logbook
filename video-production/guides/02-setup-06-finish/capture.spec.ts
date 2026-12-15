@@ -362,8 +362,8 @@ function checklist(acknowledged: ReadonlySet<string>) {
 
 interface Written {
   body: unknown;
-  session?: string;
-  csrf?: string;
+  session: string | undefined;
+  csrf: string | undefined;
 }
 
 interface State {

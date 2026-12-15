@@ -530,6 +530,11 @@ class SchedulingService:
         # medically cleared for the seat by officer override, so the endpoint
         # audits it only when the override actually waived the gate.
         self.last_assignment_overrode_clearance = False
+        # Whether the last close-out's overrides let it past an outstanding
+        # equipment check, or a missing trainee report or evaluation, so the
+        # endpoint audits an override only when it waived something.
+        self.last_finalize_waived_checks = False
+        self.last_finalize_waived_reports = False
 
     # ============================================
     # Generic Helpers
@@ -2497,7 +2502,7 @@ class SchedulingService:
         means the same occurrence is not generated, and so not skipped, twice.
         Returns the number of officers notified.
         """
-        from app.api.dependencies import user_has_permission
+        from app.api.dependencies import duty_holders
         from app.core.config import settings
         from app.models.user import ACTIVE_ACCOUNT_STATUSES
         from app.services.email_service import EmailService, wrap_email_body
@@ -2517,9 +2522,7 @@ class SchedulingService:
         ).scalars()
         # Resolved as a request resolves it: a rank's default grants count,
         # so a captain with no position of their own is still a scheduler.
-        schedulers = [
-            user for user in users if user_has_permission(user, "scheduling.manage")
-        ]
+        schedulers = duty_holders(users, "scheduling.manage")
         if not schedulers:
             return 0
 
@@ -4214,12 +4217,17 @@ class SchedulingService:
         total_result = await self.db.execute(select(func.count(Shift.id)).where(*scope))
         total_shifts = total_result.scalar() or 0
 
+        # A cancelled shift did not run, so it is not one of a period's
+        # shifts. The all-dates figure above counts what is on record and
+        # keeps it.
+        ran = Shift.status != ShiftStatus.CANCELLED
+
         # Shifts this week
         this_week_start = sunday_week_start(today)
         week_end = this_week_start + timedelta(days=6)
         week_result = await self.db.execute(
             select(func.count(Shift.id))
-            .where(*scope)
+            .where(*scope, ran)
             .where(Shift.shift_date >= this_week_start)
             .where(Shift.shift_date <= week_end)
         )
@@ -4235,7 +4243,7 @@ class SchedulingService:
             next_month_first = first_of_month.replace(month=first_of_month.month + 1)
         month_result = await self.db.execute(
             select(func.count(Shift.id))
-            .where(*scope)
+            .where(*scope, ran)
             .where(Shift.shift_date >= first_of_month)
             .where(Shift.shift_date < next_month_first)
         )
@@ -13244,6 +13252,8 @@ class SchedulingService:
         report for this shift, unless ``override_missing_reports`` is set (only
         a scheduling admin may, and the caller audit-logs it).
         """
+        self.last_finalize_waived_checks = False
+        self.last_finalize_waived_reports = False
         try:
             # for_update=True for lock-ordering consistency with
             # member_check_in, not because finalization itself has a
@@ -13314,56 +13324,63 @@ class SchedulingService:
                 )
 
             # Enforce end-of-shift equipment checks when the org requires it.
-            if not override_incomplete_checks:
-                require_checks = bool(
-                    ((org.settings or {}) if org else {})
-                    .get("scheduling", {})
-                    .get("require_end_of_shift_checks", False)
+            # Each gate below is worked out even under its override, so the
+            # audit log can tell an override that waived something from a
+            # ticked box on a close-out that needed none.
+            require_checks = bool(
+                ((org.settings or {}) if org else {})
+                .get("scheduling", {})
+                .get("require_end_of_shift_checks", False)
+            )
+            if require_checks:
+                outstanding = await self._count_incomplete_end_checks(
+                    shift_id, organization_id
                 )
-                if require_checks:
-                    outstanding = await self._count_incomplete_end_checks(
-                        shift_id, organization_id
-                    )
-                    if outstanding > 0:
+                if outstanding > 0:
+                    if not override_incomplete_checks:
                         return None, (
                             f"{outstanding} end-of-shift equipment check(s) "
                             "are incomplete. Complete them, or finalize with "
                             "an override."
                         )
+                    self.last_finalize_waived_checks = True
 
-            if not override_missing_reports and self.trainee_reports_required(org):
+            if self.trainee_reports_required(org):
                 missing = await self.missing_trainee_reports(shift_id, organization_id)
                 if missing:
-                    return None, list_within_detail_limit(
-                        "A shift completion report is still needed for: ",
-                        [name for _, name in missing],
-                        suffix=". File it, or ask a scheduling admin to close "
-                        "out with an override.",
-                    )
+                    if not override_missing_reports:
+                        return None, list_within_detail_limit(
+                            "A shift completion report is still needed for: ",
+                            [name for _, name in missing],
+                            suffix=". File it, or ask a scheduling admin to "
+                            "close out with an override.",
+                        )
+                    self.last_finalize_waived_reports = True
 
             # Shift evaluations are required whenever a program's form (or a
             # required general form) calls for one, whatever the report
             # setting says: attaching a form is the department's opt-in, and a
             # department that has attached none sees no change. The same
             # admin override, with its audited reason, closes out without them.
-            if not override_missing_reports:
-                from app.services.shift_evaluation_service import (
-                    ShiftEvaluationService,
-                )
+            from app.services.shift_evaluation_service import (
+                ShiftEvaluationService,
+            )
 
-                # store=False: committing here would release the lock on the
-                # shift mid-close-out. The evaluations it checked are set on
-                # the shift and stored by this close-out's own commit.
-                missing_evaluations = await ShiftEvaluationService(
-                    self.db
-                ).missing_required(shift_id, organization_id, store=False)
-                if missing_evaluations:
+            # store=False: committing here would release the lock on the
+            # shift mid-close-out. The evaluations it checked are set on
+            # the shift and stored by this close-out's own commit.
+            missing_evaluations = await ShiftEvaluationService(
+                self.db
+            ).missing_required(shift_id, organization_id, store=False)
+            if missing_evaluations:
+                if not override_missing_reports:
                     return None, list_within_detail_limit(
                         "A shift evaluation is still needed for: ",
                         [label for _, label in missing_evaluations],
                         suffix=". Fill it in from the shift report, or ask a "
                         "scheduling admin to close out with an override.",
                     )
+                self.last_finalize_waived_reports = True
 
             # Create attendance records for manually-entered hours
             #

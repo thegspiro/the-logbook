@@ -338,7 +338,9 @@ async def _org_row(db, dept) -> Organization:
 class TestRequestSubmitted:
     async def test_the_treasurers_are_told(self, db_session, dept, mailer):
         await _submit(db_session, dept)
-        assert mailer.to("Budget request to review") == _emails(dept, "treasurer", "it")
+        # The IT Manager's "*" is not a treasurer's duty (owner decision,
+        # 2026-12-15).
+        assert mailer.to("Budget request to review") == _emails(dept, "treasurer")
 
     async def test_says_what_and_who_and_links_to_review(
         self, db_session, dept, mailer
@@ -1119,8 +1121,8 @@ class TestYearDueEmails:
         self, db_session, dept, mailer
     ):
         org = await self._close_due(db_session, dept)
-        assert await year_due.send_year_due_reminders(db_session, org) == 2
-        assert mailer.to("FY2026 has ended") == _emails(dept, "treasurer", "it")
+        assert await year_due.send_year_due_reminders(db_session, org) == 1
+        assert mailer.to("FY2026 has ended") == _emails(dept, "treasurer")
         assert "year-end close" in mailer.sends[0]["text"]
         assert await year_due.send_year_due_reminders(db_session, org) == 0
         assert len(mailer.sends) == 1
@@ -1129,8 +1131,8 @@ class TestYearDueEmails:
         self, db_session, dept, mailer
     ):
         org = await self._start_due(db_session, dept)
-        assert await year_due.send_year_due_reminders(db_session, org) == 2
-        assert mailer.to("FY2027 can be started") == _emails(dept, "treasurer", "it")
+        assert await year_due.send_year_due_reminders(db_session, org) == 1
+        assert mailer.to("FY2027 can be started") == _emails(dept, "treasurer")
         # FY2026 is still active: the Treasurer is told to close it first.
         assert "FY2026" in mailer.sends[0]["text"]
         assert await year_due.send_year_due_reminders(db_session, org) == 0
@@ -1163,16 +1165,13 @@ class TestYearDueEmails:
         fy = await db_session.get(FiscalYear, dept["active"])
         fy.end_date = _midnight(org_today(org) - timedelta(days=2))
         await db_session.flush()
-        assert await year_due.send_year_due_reminders(db_session, org) == 2
+        assert await year_due.send_year_due_reminders(db_session, org) == 1
 
     async def test_the_send_is_recorded_per_treasurer(self, db_session, dept, mailer):
         org = await self._close_due(db_session, dept)
         await year_due.send_year_due_reminders(db_session, org)
         logs = await _year_logs(db_session, dept)
-        assert {log.recipient_id for log in logs} == {
-            dept["treasurer"].id,
-            dept["it"].id,
-        }
+        assert {log.recipient_id for log in logs} == {dept["treasurer"].id}
         assert all(log.channel == NotificationChannel.EMAIL for log in logs)
         assert {log.notification_metadata["fiscal_year_id"] for log in logs} == {
             dept["active"]

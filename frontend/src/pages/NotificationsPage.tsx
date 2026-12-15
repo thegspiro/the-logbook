@@ -93,6 +93,11 @@ const TRIGGER_DISPLAY: Record<string, { icon: React.ReactNode; color: string; la
     color: 'text-rose-700 dark:text-rose-400',
     label: 'Medical Screening Expiry',
   },
+  medical_clearance_digest: {
+    icon: <Stethoscope className="h-5 w-5" />,
+    color: 'text-rose-700 dark:text-rose-400',
+    label: 'Medical Clearance Digest',
+  },
 };
 
 // Dropdown options for the create modal.
@@ -140,6 +145,12 @@ const TRIGGER_OPTIONS = [
     effect:
       'Emails a member 90, 60, 30 and 7 days before one of their medical screenings falls due, when the Medical Screening module is on. On unless a rule for it is disabled; the Compliance tab still shows what is due.',
   },
+  {
+    label: 'Medical Clearance Digest',
+    value: 'medical_clearance_digest',
+    effect:
+      'Emails everyone who can view medical screening, each morning, the members in seats that need medical clearance over the next 14 days who will not be cleared on the day of their shift. Needs the Medical Screening module and the seat gate set to warn or block. On unless a rule for it is disabled; the roster badges still show who is cleared.',
+  },
 ];
 
 // Category mapping from trigger to category
@@ -153,6 +164,7 @@ const TRIGGER_CATEGORY_MAP: Record<string, string> = {
   suggestion_submitted: 'general',
   equipment_request_update: 'general',
   medical_screening_expiry: 'general',
+  medical_clearance_digest: 'general',
 };
 
 function getTriggerDisplay(trigger: string) {

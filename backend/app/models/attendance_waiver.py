@@ -450,9 +450,13 @@ class AttendanceWaiverDeclineReminder(Base):
 
 
 class AttendanceWaiverClosingReminder(Base):
-    """One warning to the deciders that a pending request is about to close
-    undecided (owner decision 2026-12-15): ``stage`` "two_days" two days
-    before the request's last open day, "today" on that day.
+    """One warning that a pending request is about to close undecided
+    (owner decisions 2026-12-15). ``stage`` "two_days" (two days before the
+    request's last open day) and "today" (on that day) warn its deciders,
+    and on that day the Chief, and the President for a meeting;
+    "member_two_days" and "member_today" remind the member when the request
+    is waiting on them, for an answer to an officer's question or to confirm
+    a moved session.
 
     **The idempotency key is ``(request_id, stage, closes_on)``**, unique: a
     request is listed in each warning once for each day it is due to close,
@@ -470,7 +474,9 @@ class AttendanceWaiverClosingReminder(Base):
 
     No member or decider column: the deciders are whoever the request is
     routed to when the warning goes out, and the request row already says
-    whose it is. Both references cascade.
+    whose it is. The member's reminders take their own stages rather than
+    sharing the deciders' claim, so neither can use up the other's. Both
+    references cascade.
     """
 
     __tablename__ = "attendance_waiver_closing_reminders"

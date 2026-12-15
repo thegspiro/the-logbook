@@ -8874,7 +8874,7 @@ class MembershipPipelineService:
         members instead — a withdrawal must never be announced to no one, since
         nothing else tells the department.
         """
-        from app.core.permissions import permission_matches_any
+        from app.core.permissions import pick_duty_holders
 
         result = await self.db.execute(
             select(User)
@@ -8895,14 +8895,15 @@ class MembershipPipelineService:
         if coordinators:
             return coordinators
 
-        managers: List[User] = []
-        for user in users:
-            granted: set[str] = set()
-            for position in user.positions or []:
-                granted.update(position.permissions or [])
-            if permission_matches_any(("prospective_members.manage",), granted):
-                managers.append(user)
-        return managers
+        return pick_duty_holders(
+            users,
+            ("prospective_members.manage",),
+            lambda user: {
+                p
+                for position in user.positions or []
+                for p in position.permissions or []
+            },
+        )
 
     async def _confirm_withdrawal_to_applicant(
         self, prospect: ProspectiveMember
