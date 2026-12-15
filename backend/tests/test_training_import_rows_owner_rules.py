@@ -665,6 +665,19 @@ class TestRecheckAfterCourseMapping(_ConfirmSteps):
         assert again.review_reason == first.review_reason
         assert again.import_anyway is False
 
+    async def test_the_rows_sent_are_checked_in_place_not_copied(
+        self, db_session, setup_org_and_admin
+    ):
+        # The request is this call's own; a deep copy of every row doubled
+        # the memory a large upload held (security review).
+        _member_, officer, row, mapping = await self._mapped(
+            db_session, setup_org_and_admin, stored_hours=2, hours=3
+        )
+
+        (rechecked,) = (await self._recheck(db_session, officer, [row], [mapping])).rows
+
+        assert rechecked is row
+
     async def test_a_course_outside_the_catalog_is_an_error(
         self, db_session, setup_org_and_admin
     ):

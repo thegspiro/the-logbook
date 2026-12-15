@@ -3940,7 +3940,9 @@ async def recheck_historical_import(
     **Requires permission: training.manage**
     """
     courses = await _ImportCourses.load(db, request, str(current_user.organization_id))
-    rows = [row.model_copy(deep=True) for row in request.rows]
+    # Checked in place: the parsed request is this call's own, and a deep copy
+    # of every row doubled what a large upload held in memory (security review).
+    rows = request.rows
     repeat_check = await RepeatCheck.load(
         db,
         str(current_user.organization_id),
