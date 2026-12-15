@@ -3263,6 +3263,34 @@ class _UnmatchedCourseTally(TypedDict):
     count: int
 
 
+def _read_csv_rows(text: str) -> tuple[list[str], list[dict[str, str]]]:
+    """A CSV upload's headers and rows, read in full before any is used.
+
+    The csv reader raises ``csv.Error`` mid-iteration on a malformed file,
+    most often a cell over its 131,072-character field limit. Reading every
+    row up front turns that into one 400 before anything is matched or
+    saved, rather than a 500 partway through the rows.
+    """
+    reader = csv.DictReader(io.StringIO(text))
+    rows: list[dict[str, str]] = []
+    fieldnames: list[str] | None = None
+    try:
+        fieldnames = list(reader.fieldnames or [])
+        for row in reader:
+            rows.append(row)
+    except csv.Error as exc:
+        # Counted in records, not lines: a quoted cell can span lines, and
+        # the reader's line count is not advanced for the line that failed.
+        # reader.fieldnames is not asked again here: on a header that
+        # failed, it would try to read the next line as the header.
+        where = "the header" if fieldnames is None else f"data row {len(rows) + 1}"
+        raise HTTPException(
+            status_code=400,
+            detail=f"The CSV file could not be read at {where}: {exc}",
+        )
+    return fieldnames, rows
+
+
 @router.post("/import/parse")
 async def parse_historical_import(
     file: UploadFile = File(...),
@@ -3287,9 +3315,6 @@ async def parse_historical_import(
 
     **Requires permission: training.manage**
     """
-    import csv
-    import io
-
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted")
 
@@ -3323,11 +3348,9 @@ async def parse_historical_import(
             detail="CSV file exceeds the 10MB limit.",
         )
 
-    reader = csv.DictReader(io.StringIO(decoded))
-    if not reader.fieldnames:
+    column_headers, csv_rows = _read_csv_rows(decoded)
+    if not column_headers:
         raise HTTPException(status_code=400, detail="CSV file has no headers")
-
-    column_headers = list(reader.fieldnames)
 
     # Normalize header lookup: lowercase stripped
     header_map = {h.strip().lower().replace(" ", "_"): h for h in column_headers}
@@ -3437,7 +3460,7 @@ async def parse_historical_import(
     members_unmatched_set = set()
     row_num = 0
 
-    for raw_row in reader:
+    for raw_row in csv_rows:
         row_num += 1
         row_errors = []
 
@@ -4747,13 +4770,13 @@ async def import_training_csv(
     except UnicodeDecodeError:
         text = content.decode("latin-1")
 
-    reader = csv.DictReader(io.StringIO(text))
-    if not reader.fieldnames:
+    fieldnames, csv_rows = _read_csv_rows(text)
+    if not fieldnames:
         raise HTTPException(
             status_code=400, detail="CSV file is empty or has no headers"
         )
 
-    lower_fields = [f.strip().lower() for f in reader.fieldnames]
+    lower_fields = [f.strip().lower() for f in fieldnames]
     required = {
         "memberemail",
         "coursename",
@@ -4769,7 +4792,7 @@ async def import_training_csv(
         )
 
     # Build a column-name → index map (case-insensitive)
-    col_map = {f.strip().lower(): f.strip() for f in reader.fieldnames}
+    col_map = {f.strip().lower(): f.strip() for f in fieldnames}
 
     # Pre-load all org users keyed by lowercase email for fast lookup
     result = await db.execute(
@@ -4783,7 +4806,7 @@ async def import_training_csv(
     failures: list[dict] = []
     imported_records: list[TrainingRecord] = []
 
-    for row_num, row in enumerate(reader, start=2):  # row 1 is header
+    for row_num, row in enumerate(csv_rows, start=2):  # row 1 is header
         try:
             email = (row.get(col_map.get("memberemail", ""), "") or "").strip().lower()
             if not email:

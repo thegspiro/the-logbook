@@ -36,6 +36,10 @@ _MINUTES_ONLY = re.compile(rf"^{_NUMBER}\s*{_MINUTE_UNITS}$", re.IGNORECASE)
 _HOURS_AND_MINUTES = re.compile(
     rf"^{_NUMBER}\s*{_HOUR_UNITS}\s*{_NUMBER}\s*{_MINUTE_UNITS}$", re.IGNORECASE
 )
+# Longer than any duration a cell can hold ("12 hours 30 minutes" is 19).
+# Refused on its length before it is converted or matched, and not echoed
+# back, since a cell can run to the csv module's 131,072-character limit.
+_HOURS_MAX_LENGTH = 32
 
 
 def parse_hours_text(text: str) -> float:
@@ -44,6 +48,8 @@ def parse_hours_text(text: str) -> float:
     Raises ``ValueError`` with the message the preview shows.
     """
     value = text.strip()
+    if len(value) > _HOURS_MAX_LENGTH:
+        raise ValueError(f"Hours too long to read ({len(value)} characters)")
     try:
         number = float(value)
     except ValueError:

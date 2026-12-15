@@ -12,7 +12,12 @@ from datetime import date
 
 import pytest
 
-from app.services.training_import_rows import RepeatCheck, _Prior, hours_between
+from app.services.training_import_rows import (
+    RepeatCheck,
+    _Prior,
+    hours_between,
+    parse_hours_text,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -102,3 +107,17 @@ def test_a_space_padded_day_is_read_as_the_old_formats_read_it(start, end):
     """strptime's %d takes " 5" for 5, so a spreadsheet that pads the day
     with a space was readable before the one-pass parser and stays so."""
     assert hours_between(start, end) == 3.5
+
+
+def test_an_overlong_hours_cell_is_refused_before_it_is_read():
+    """Security review: a malformed hours cell was converted and matched
+    against four patterns whatever its length, and the refusal echoed the
+    whole cell back to the preview. A cell longer than any duration is now
+    refused on its length, and the message names the length, not the text."""
+    cell = "9" * 131_000 + "x"
+    started = time.perf_counter()
+    for _ in range(200):
+        with pytest.raises(ValueError, match="^Hours too long to read") as raised:
+            parse_hours_text(cell)
+    assert time.perf_counter() - started < 0.5
+    assert len(str(raised.value)) < 100
