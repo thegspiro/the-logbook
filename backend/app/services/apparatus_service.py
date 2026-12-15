@@ -1554,14 +1554,6 @@ class ApparatusService:
         if not apparatus:
             raise ValueError("Invalid apparatus")
 
-        fuel_log = ApparatusFuelLog(
-            organization_id=organization_id,
-            recorded_by=recorded_by,
-            **fuel_data.model_dump(),
-        )
-
-        self.db.add(fuel_log)
-
         # A fill only ever advances the readings. Fills are often entered from
         # receipts after the fact, and one logged late carries a lower reading
         # than the apparatus already shows; taking it would roll the odometer
@@ -1589,6 +1581,17 @@ class ApparatusService:
                 fuel_data.hours_at_fill,
                 {"hours_updated_at": now},
             )
+
+        # Added only after the meters move. Inserting the log takes a shared
+        # lock on the apparatus row through its foreign key; taken first, two
+        # fills arriving together each held the lock the other's meter update
+        # needed, and InnoDB rolled one back as a deadlock.
+        fuel_log = ApparatusFuelLog(
+            organization_id=organization_id,
+            recorded_by=recorded_by,
+            **fuel_data.model_dump(),
+        )
+        self.db.add(fuel_log)
 
         await self.db.commit()
         await self.db.refresh(fuel_log)
