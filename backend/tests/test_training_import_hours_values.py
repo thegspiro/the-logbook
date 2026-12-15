@@ -15,7 +15,9 @@ from pydantic import ValidationError
 
 from app.api.v1.endpoints import training as training_endpoints
 from app.api.v1.endpoints.training import confirm_historical_import
+from app.models.training import TrainingCourse, TrainingRecord
 from app.schemas.training import (
+    CourseMappingEntry,
     HistoricalImportConfirmRequest,
     HistoricalImportParsedRow,
 )
@@ -116,3 +118,63 @@ class TestConfirm:
         assert result.failed == 1
         assert result.errors == ["Row 1: Invalid number: abc"]
         assert [r.course_name for r in db.added] == ["Ladders"]
+
+
+@pytest.mark.unit
+class TestNewCourses:
+    @pytest.fixture(autouse=True)
+    def _quiet(self, monkeypatch):
+        monkeypatch.setattr(training_endpoints, "_sync_qualifications", AsyncMock())
+        monkeypatch.setattr(training_endpoints, "ledger_csv_imports", AsyncMock())
+        monkeypatch.setattr(training_endpoints, "log_audit_event", AsyncMock())
+
+    @staticmethod
+    def _row(member_id, number, **fields):
+        return HistoricalImportParsedRow(
+            row_number=number,
+            user_id=member_id,
+            course_name="Rope Rescue",
+            course_matched=False,
+            completion_date=date(2026, 1, 1),
+            **fields,
+        )
+
+    @staticmethod
+    def _request(rows):
+        return HistoricalImportConfirmRequest(
+            rows=rows,
+            course_mappings=[
+                CourseMappingEntry(csv_course_name="Rope Rescue", action="create_new")
+            ],
+            default_training_type="continuing_education",
+            default_status="completed",
+        )
+
+    async def test_a_course_whose_rows_are_all_refused_is_not_created(self):
+        member_id = str(uuid4())
+        db = _Session(results=[_rows([(member_id,)])])
+        request = self._request(
+            [self._row(member_id, 1, errors=["Hours cannot be negative: -3"])]
+        )
+
+        result = await confirm_historical_import(request, db, _user())
+
+        assert (result.imported, result.failed) == (0, 1)
+        assert not any(isinstance(obj, TrainingCourse) for obj in db.added)
+
+    async def test_a_new_course_is_created_once_for_its_rows(self):
+        member_id = str(uuid4())
+        db = _Session(results=[_rows([(member_id,)])])
+        request = self._request(
+            [
+                self._row(member_id, 1, hours_completed=2),
+                self._row(member_id, 2, hours_completed=3),
+            ]
+        )
+
+        result = await confirm_historical_import(request, db, _user())
+
+        assert result.imported == 2
+        (course,) = [obj for obj in db.added if isinstance(obj, TrainingCourse)]
+        records = [obj for obj in db.added if isinstance(obj, TrainingRecord)]
+        assert [r.course_id for r in records] == [course.id, course.id]

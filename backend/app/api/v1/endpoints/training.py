@@ -41,7 +41,7 @@ from app.api.dependencies import (
 from app.api.draft_visibility import event_visible_clause
 from app.core.audit import log_audit_event
 from app.core.database import get_db
-from app.core.utils import safe_error_detail
+from app.core.utils import generate_uuid, safe_error_detail
 from app.models.event import Event, EventRSVP
 from app.models.training import (
     CourseClass,
@@ -3660,7 +3660,8 @@ async def confirm_historical_import(
     # that is not a training type creates nothing, and the rows that use it
     # fail with that reason (TR-17) instead of the whole confirm failing on
     # the course's flush.
-    created_courses = {}
+    created_courses: dict[str, str] = {}
+    new_course_types: dict[str, str] = {}
     invalid_mappings: dict[str, str] = {}
     for mapping in request.course_mappings:
         if mapping.action == "create_new":
@@ -3673,17 +3674,9 @@ async def confirm_historical_import(
             except ValueError as e:
                 invalid_mappings[mapping.csv_course_name.lower()] = str(e)
                 continue
-            new_course = TrainingCourse(
-                organization_id=current_user.organization_id,
-                name=mapping.csv_course_name,
-                training_type=t_type,
-                duration_hours=0,
-                active=True,
-                created_by=current_user.id,
-            )
-            db.add(new_course)
-            await db.flush()
-            created_courses[mapping.csv_course_name.lower()] = str(new_course.id)
+            # Created with the first record imported under it, so a course
+            # whose every row is refused is not left behind in the catalog.
+            new_course_types[mapping.csv_course_name.lower()] = t_type
 
     imported = 0
     skipped = 0
@@ -3757,6 +3750,7 @@ async def confirm_historical_import(
         # Determine course_id and course_name
         course_id = row.matched_course_id
         course_name = row.course_name
+        new_course_name: str | None = None
         training_type = row.training_type or request.default_training_type
 
         if not row.course_matched:
@@ -3774,12 +3768,14 @@ async def confirm_historical_import(
                     course_id = row_mapping.existing_course_id
                 elif row_mapping.action == "create_new":
                     course_id = created_courses.get(row.course_name.lower())
+                    if course_id is None:
+                        new_course_name = row_mapping.csv_course_name
                     if row_mapping.new_training_type:
                         training_type = row_mapping.new_training_type
             # If no mapping provided, still import with course_name only (no course_id)
 
         # Reject rows whose resolved course_id is outside this org.
-        # created_courses' ids are server-generated above (always in-org) and
+        # created_courses' ids are server-generated below (always in-org) and
         # skip this check; matched_course_id/existing_course_id are both
         # client-supplied on this request and must be re-validated here.
         if course_id and course_id not in created_courses.values():
@@ -3805,6 +3801,21 @@ async def confirm_historical_import(
 
         try:
             async with db.begin_nested():
+                if new_course_name is not None:
+                    # One savepoint with the record: a refused insert takes
+                    # the course with it, and the next row creates it again.
+                    new_course = TrainingCourse(
+                        id=generate_uuid(),
+                        organization_id=current_user.organization_id,
+                        name=new_course_name,
+                        training_type=new_course_types[new_course_name.lower()],
+                        duration_hours=0,
+                        active=True,
+                        created_by=current_user.id,
+                    )
+                    db.add(new_course)
+                    await db.flush()
+                    course_id = str(new_course.id)
                 record = TrainingRecord(
                     organization_id=current_user.organization_id,
                     user_id=row.user_id,
@@ -3829,6 +3840,8 @@ async def confirm_historical_import(
                 db.add(record)
             # Only once the savepoint has released: a row whose insert failed
             # was rolled back, and must not be ledgered or synced.
+            if new_course_name is not None and course_id is not None:
+                created_courses[new_course_name.lower()] = course_id
             imported_records.append(record)
             imported += 1
         except Exception as e:

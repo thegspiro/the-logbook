@@ -1,4 +1,4 @@
-"""The admin summary's "hrs last 30 days" counts the department's 30 days.
+"""The admin summary's "hrs last 30 days" counts the department's 30 dates.
 
 A completion date is a day on the department's calendar, and the window was
 cut from the server's UTC clock: in the evening west of Greenwich the UTC date
@@ -42,8 +42,8 @@ async def test_the_window_is_the_departments_last_thirty_days(
 ):
     org_id, admin_id = setup_org_and_admin
     await _record(db_session, org_id, admin_id, DEPARTMENT_TODAY, 2.0)
-    await _record(db_session, org_id, admin_id, DEPARTMENT_TODAY - timedelta(30), 3.0)
-    await _record(db_session, org_id, admin_id, DEPARTMENT_TODAY - timedelta(31), 5.0)
+    await _record(db_session, org_id, admin_id, DEPARTMENT_TODAY - timedelta(29), 3.0)
+    await _record(db_session, org_id, admin_id, DEPARTMENT_TODAY - timedelta(30), 5.0)
     await _record(db_session, org_id, admin_id, DEPARTMENT_TODAY + timedelta(1), 7.0)
     await db_session.flush()
 

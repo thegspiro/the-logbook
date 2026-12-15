@@ -1619,7 +1619,8 @@ async def get_admin_summary(
                 ).where(
                     TrainingRecord.organization_id == org_id,
                     TrainingRecord.status == TrainingStatus.COMPLETED,
-                    TrainingRecord.completion_date >= window_end - timedelta(days=30),
+                    # Today and the 29 days before it: thirty dates.
+                    TrainingRecord.completion_date >= window_end - timedelta(days=29),
                     TrainingRecord.completion_date <= window_end,
                 )
             )
