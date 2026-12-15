@@ -41,7 +41,6 @@ from app.models.admin_hours import EVENT_TYPES_WITHOUT_ADMIN_HOURS, AdminHoursCa
 from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
     AttendanceWaiverStatus,
-    AttendanceWaiverWorkflow,
 )
 from app.models.event import (
     EVENT_LIFECYCLE_CUSTOM_FIELD_KEYS,
@@ -1094,6 +1093,9 @@ class EventService:
 
         Approved includes a denial the Chief overrode. The grading rule is the
         same: the excusal names the event (training_compliance._waiver_excuses).
+        Either kind of request counts. A member excused from a mandatory
+        business meeting can no more clear it by responding than one excused
+        from a drill, and the request names its event whichever it is.
         """
         if not event_ids:
             return set()
@@ -1101,8 +1103,6 @@ class EventService:
             select(AttendanceWaiverRequest.event_id).where(
                 AttendanceWaiverRequest.organization_id == str(organization_id),
                 AttendanceWaiverRequest.user_id == str(user_id),
-                AttendanceWaiverRequest.workflow
-                == AttendanceWaiverWorkflow.TRAINING_SESSION,
                 AttendanceWaiverRequest.status == AttendanceWaiverStatus.APPROVED,
                 AttendanceWaiverRequest.event_id.in_(event_ids),
             )
