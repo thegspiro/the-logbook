@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from uuid import UUID
 
-from sqlalchemy import and_, desc, func, or_, select
+from sqlalchemy import and_, desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -1554,26 +1554,68 @@ class ApparatusService:
         if not apparatus:
             raise ValueError("Invalid apparatus")
 
+        # A fill only ever advances the readings. Fills are often entered from
+        # receipts after the fact, and one logged late carries a lower reading
+        # than the apparatus already shows; taking it would roll the odometer
+        # back under every mileage-due check. A wrong reading is corrected on
+        # the apparatus itself.
+        #
+        # Each comparison is made by the UPDATE itself, against the row as it
+        # stands when the statement runs, not against the copy loaded above:
+        # a correction saved by another request in between would otherwise be
+        # overwritten on one meter while the other skipped a real advance.
+        now = datetime.now(timezone.utc)
+        if fuel_data.mileage_at_fill:
+            await self._advance_meter(
+                apparatus.id,
+                organization_id,
+                Apparatus.current_mileage,
+                fuel_data.mileage_at_fill,
+                {"mileage_updated_at": now},
+            )
+        if fuel_data.hours_at_fill:
+            await self._advance_meter(
+                apparatus.id,
+                organization_id,
+                Apparatus.current_hours,
+                fuel_data.hours_at_fill,
+                {"hours_updated_at": now},
+            )
+
+        # Added only after the meters move. Inserting the log takes a shared
+        # lock on the apparatus row through its foreign key; taken first, two
+        # fills arriving together each held the lock the other's meter update
+        # needed, and InnoDB rolled one back as a deadlock.
         fuel_log = ApparatusFuelLog(
             organization_id=organization_id,
             recorded_by=recorded_by,
             **fuel_data.model_dump(),
         )
-
         self.db.add(fuel_log)
-
-        # Update apparatus mileage/hours if provided
-        if fuel_data.mileage_at_fill:
-            apparatus.current_mileage = fuel_data.mileage_at_fill
-            apparatus.mileage_updated_at = datetime.now(timezone.utc)
-        if fuel_data.hours_at_fill:
-            apparatus.current_hours = fuel_data.hours_at_fill
-            apparatus.hours_updated_at = datetime.now(timezone.utc)
 
         await self.db.commit()
         await self.db.refresh(fuel_log)
 
         return fuel_log
+
+    async def _advance_meter(
+        self,
+        apparatus_id: str,
+        organization_id: str,
+        column: Any,
+        reading: Any,
+        stamps: Dict[str, Any],
+    ) -> None:
+        await self.db.execute(
+            update(Apparatus)
+            .where(
+                Apparatus.id == apparatus_id,
+                Apparatus.organization_id == organization_id,
+                or_(column.is_(None), column < reading),
+            )
+            .values({column.key: reading, **stamps})
+            .execution_options(synchronize_session=False)
+        )
 
     async def list_fuel_logs(
         self,

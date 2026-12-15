@@ -23,6 +23,7 @@ waiting on an owner decision are collected at the end under
 - [Evaluation grades](#evaluation-grades)
 - [Knowledge tests and skills tests](#knowledge-tests-and-skills-tests)
 - [Finance](#finance)
+- [Apparatus](#apparatus)
 - [Inventory stock levels](#inventory-stock-levels)
 - [Event capacity](#event-capacity)
 - [Open questions](#open-questions)
@@ -601,6 +602,46 @@ Code: `get_grant_report` in
 `percent = floor(raised × 100 / goal)` — rounded down, so a campaign reads
 100% only once the goal is actually met. Code:
 [`public_site_fundraising.py`](../backend/app/services/public_site_fundraising.py).
+
+---
+
+## Apparatus
+
+Code: [`apparatus_service.py`](../backend/app/services/apparatus_service.py).
+
+**Next NFPA test due.** Taken from, in order: the date the last completed
+test recorded as its next due date; the earliest open scheduled test; the
+maintenance type's calendar interval counted from the last test
+(`relativedelta`, so a monthly test from 31 January falls due on 28 or 29
+February). A distance or engine-hours interval gives no date.
+
+**NFPA standing.**
+
+```
+overdue          next due < today
+never_performed  no test recorded and nothing scheduled (reported, not alarmed)
+scheduled        no test recorded but one is scheduled
+due_soon         next due ≤ today + 30 days (NFPA_DUE_SOON_DAYS)
+current          otherwise
+```
+
+**Maintenance overdue.** An open record is overdue once its due date is
+before the department's today. The stored `is_overdue` flag is set when a
+record is saved and swept forward daily by `run_mark_overdue_maintenance`, so
+a record nobody touched still turns overdue the day after it is due. The
+fleet summary's "due soon" count (due within 30 days) includes the overdue
+records; the overdue count is a subset of it.
+
+**Odometer and engine hours.** A fuel log moves `current_mileage` and
+`current_hours` forward only: a fill logged late with a lower reading is kept
+on the log but does not roll the apparatus back. Editing the apparatus, or a
+status change that states a reading, sets the figure as entered, which is how
+a wrong reading is corrected.
+
+**Exceptions.**
+
+- A fuel log's `total_cost` is stored as entered; it is not checked against
+  gallons × price per gallon.
 
 ---
 
