@@ -180,7 +180,7 @@ describe('RecordPaperBallotsModal counts and closing', () => {
     );
 
     await user.type(screen.getByLabelText('Casey Chief (Chief)'), '3');
-    await user.click(screen.getByRole('button', { name: 'Record 3 Ballots' }));
+    await user.click(screen.getByRole('button', { name: 'Record 3 Votes' }));
 
     expect(onSubmit).toHaveBeenCalledWith([{ candidate_id: 'chief', count: 3 }], [], '', false, undefined);
   });
