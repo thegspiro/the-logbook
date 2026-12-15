@@ -4128,9 +4128,12 @@ deny or ask about it on its own.
 
 **Approve all** on that line approves the requests listed under it. You
 confirm first. The list loads 50 waiting requests at a time, so a long series
-can carry on past the bottom of the list: those further down are not approved
-until you reach them, and the member's notice counts them as still waiting.
-Then:
+can carry on past the bottom of the list. When it does, the line reads
+_"… · 2 shown"_, with the note _"More sessions of this series are further down
+the queue. Approve all covers only the sessions shown."_ and a **Show all
+sessions** button _(2026-12-15)_, which loads the rest of the series under the
+same line. Requests you have not loaded are not approved, and the member's
+notice counts them as still waiting. Then:
 
 - The requests are approved earliest first, each checked as approving it alone
   would be. A request that cannot be approved stays waiting, and the page says

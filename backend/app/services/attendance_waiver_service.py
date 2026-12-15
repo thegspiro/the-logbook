@@ -2618,12 +2618,17 @@ class AttendanceWaiverService:
         skip: int = 0,
         limit: int = 50,
         state: Optional[QueueState] = None,
+        series_batch_id: Optional[str] = None,
     ) -> Tuple[List[AttendanceWaiverRequest], int]:
         """The requests ``actor`` may decide or has decided, newest first.
 
         ``state`` "pending" or "decided" (every other status) splits the queue
         here, so each list's ``total`` and pages count only its own rows; a
         client dropping pending rows from an unfiltered page came up short.
+
+        ``series_batch_id`` narrows the list to one series submission, so the
+        queue can load a series that runs past its page before "Approve all",
+        which approves only the requests the decider was shown.
         """
         org_id = str(organization_id)
         policy = await self.get_policy(org_id)
@@ -2636,6 +2641,10 @@ class AttendanceWaiverService:
         ]
         if status is not None:
             conditions.append(AttendanceWaiverRequest.status == status)
+        if series_batch_id is not None:
+            conditions.append(
+                AttendanceWaiverRequest.series_batch_id == series_batch_id
+            )
         if state == "pending":
             conditions.append(
                 AttendanceWaiverRequest.status == AttendanceWaiverStatus.PENDING

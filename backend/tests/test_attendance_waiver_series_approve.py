@@ -544,6 +544,33 @@ class TestTheQueueGroupsASeries:
 
         assert {b["series_batch_id"] for b in bodies} == {batch}
 
+    async def test_the_queue_lists_one_whole_series_on_request(
+        self, db_session, dept, outbox
+    ):
+        # A series split across queue pages is loaded whole before "Approve
+        # all", which approves only the requests the decider saw.
+        batch, ids = await _submitted(db_session, dept, 3)
+        await _submitted(db_session, dept, 2, start=FIRST + WEEK * 10)
+
+        rows, total = await _svc(db_session).list_for_decider(
+            dept.org, dept.officer, state="pending", series_batch_id=batch
+        )
+
+        assert total == 3
+        assert [r.event_id for r in rows] == ids
+        assert {r.series_batch_id for r in rows} == {batch}
+
+    async def test_a_series_the_caller_cannot_decide_lists_nothing(
+        self, db_session, dept, outbox
+    ):
+        batch, _ = await _submitted(db_session, dept, 2)
+
+        rows, total = await _svc(db_session).list_for_decider(
+            dept.org, dept.keeper, state="pending", series_batch_id=batch
+        )
+
+        assert (rows, total) == ([], 0)
+
 
 _CURRENT: dict = {}
 _APP = FastAPI()
@@ -567,6 +594,31 @@ def as_user(db_session):
 
 
 class TestRoutes:
+    async def test_the_list_route_filters_by_series(
+        self, as_user, db_session, dept, outbox
+    ):
+        batch, ids = await _submitted(db_session, dept, 3)
+        await _submitted(db_session, dept, 2, start=FIRST + WEEK * 10)
+        async with as_user(dept.officer) as client:
+            resp = await client.get(
+                "/api/v1/training/waivers/requests",
+                params={"state": "pending", "series": batch, "limit": 200},
+            )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["total"] == 3
+        assert [r["event_id"] for r in resp.json()["items"]] == ids
+
+    @pytest.mark.parametrize(
+        "url",
+        ["/api/v1/training/waivers/requests", "/api/v1/meetings/waiver-requests"],
+    )
+    async def test_an_overlong_series_id_is_refused_on_both_routers(
+        self, as_user, dept, url
+    ):
+        async with as_user(dept.officer) as client:
+            resp = await client.get(url, params={"series": "x" * 37})
+        assert resp.status_code == 422
+
     async def test_training_route_reports_what_was_approved_and_left(
         self, as_user, db_session, dept, outbox
     ):

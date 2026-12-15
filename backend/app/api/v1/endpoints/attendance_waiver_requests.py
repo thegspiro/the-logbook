@@ -517,6 +517,7 @@ async def list_my_attendance_waiver_requests(
 async def list_attendance_waiver_requests(
     status_filter: Optional[AttendanceWaiverStatus] = Query(None, alias="status"),
     state: Optional[QueueState] = Query(None),
+    series: Optional[str] = Query(None, min_length=1, max_length=36),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=MAX_PAGE),
     db: AsyncSession = Depends(get_db),
@@ -525,7 +526,9 @@ async def list_attendance_waiver_requests(
     """
     The requests the caller may decide or has decided, newest first, filtered
     by status, or by ``state``: "pending" or "decided" (every other status),
-    with ``total`` counting only that state. Empty for a member who decides
+    with ``total`` counting only that state, and by ``series``: one series
+    submission's requests, so the queue can load a series that runs past its
+    page before "Approve all". Empty for a member who decides
     none: the routed positions, the Chief and, when those are vacant,
     training managers decide.
 
@@ -534,7 +537,13 @@ async def list_attendance_waiver_requests(
     service = AttendanceWaiverService(db)
     org_id = str(current_user.organization_id)
     requests, total = await service.list_for_decider(
-        org_id, current_user, status_filter, skip=skip, limit=limit, state=state
+        org_id,
+        current_user,
+        status_filter,
+        skip=skip,
+        limit=limit,
+        state=state,
+        series_batch_id=series,
     )
     return AttendanceWaiverRequestPage(
         items=[
