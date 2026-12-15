@@ -128,7 +128,9 @@ deleted.
   approved those four are reported as recorded, so a department that has
   grown since still sees the bar the meeting had. Minutes approved before the
   bar was recorded show their stored result beside a bar rebuilt from today's
-  roster, the only figure left for them.
+  roster, the only figure left for them. A calculation made while quorum
+  checking is off is recorded too (met, 0 required), and the four fields are
+  part of the sealed approval snapshot that verification compares.
 - Concurrent check-ins lock the minutes row, so two arrivals at once cannot
   undercount.
 

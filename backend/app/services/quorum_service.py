@@ -129,7 +129,17 @@ class QuorumService:
         else:
             config = self._quorum_config_in(org_settings)
             if not config.get("enabled"):
-                return True, 0, 0, "Quorum checking not enabled"
+                description = "Quorum checking not enabled"
+                # Recorded like any other result, so an earlier calculation
+                # made while the rule was on is not what these minutes report
+                # once approved. Approved minutes are never rewritten here.
+                if minutes.status != MinutesStatus.APPROVED.value:
+                    minutes.quorum_met = True
+                    minutes.quorum_count = 0
+                    minutes.quorum_required = 0
+                    minutes.quorum_basis = description
+                    await self.db.commit()
+                return True, 0, 0, description
             q_type = config.get("type", "percentage")
             q_threshold = config.get("threshold", 50.0)
 

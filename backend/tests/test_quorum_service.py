@@ -211,9 +211,9 @@ class TestApprovedMinutesKeepTheirBar:
         # Today the department has 60 active members, so a recomputed bar
         # would be 30 and the description would name 60.
         db = _db([_one(minutes), _one(_ORG), _scalar(60)])
-        met, present, required, description = await QuorumService(
-            db
-        ).calculate_quorum("min-1", "org-1")
+        met, present, required, description = await QuorumService(db).calculate_quorum(
+            "min-1", "org-1"
+        )
         assert (met, present, required) == (True, 20, 20)
         assert description == "50.0% of 40 active members = 20 required"
         db.commit.assert_not_awaited()
@@ -226,6 +226,44 @@ class TestApprovedMinutesKeepTheirBar:
         await QuorumService(db).calculate_quorum("min-1", "org-1")
         assert minutes.quorum_required == 5
         assert minutes.quorum_basis == "50.0% of 10 active members = 5 required"
+
+
+class TestDisabledQuorumIsRecorded:
+    """A recalculation with quorum checking off replaces an earlier result, so
+    minutes approved afterwards do not report a bar the department dropped."""
+
+    async def test_disabled_result_replaces_an_earlier_one(self):
+        minutes = _minutes(
+            attendees=_attendees(3),
+            quorum_met=False,
+            quorum_count=3,
+            quorum_required=5,
+            quorum_basis="5 members required",
+        )
+        db = _db([_one(minutes), _one(_ORG)])
+        out = await QuorumService(db).calculate_quorum("min-1", "org-1")
+
+        assert out == (True, 0, 0, "Quorum checking not enabled")
+        assert minutes.quorum_met is True
+        assert minutes.quorum_count == 0
+        assert minutes.quorum_required == 0
+        assert minutes.quorum_basis == "Quorum checking not enabled"
+        db.commit.assert_awaited()
+
+    async def test_approved_minutes_report_the_recorded_disabled_result(self):
+        minutes = _minutes(
+            status="approved",
+            attendees=_attendees(3),
+            quorum_met=True,
+            quorum_count=0,
+            quorum_required=0,
+            quorum_basis="Quorum checking not enabled",
+        )
+        db = _db([_one(minutes), _one(_ORG)])
+        out = await QuorumService(db).calculate_quorum("min-1", "org-1")
+
+        assert out == (True, 0, 0, "Quorum checking not enabled")
+        db.commit.assert_not_awaited()
 
 
 class TestPercentageQuorum:
