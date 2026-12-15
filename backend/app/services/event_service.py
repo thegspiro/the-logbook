@@ -5375,6 +5375,36 @@ class EventService:
             await self._complete_request_after_finalize(event, finalized_by)
             return outcome
 
+        # A tap-out after the end counts only to the end. The tap was clamped
+        # to the end known when it landed; the end may since have moved (an
+        # event that ran late and was ended later, or an actual end recorded
+        # after the fact), so the duration is settled again against the final
+        # one. A row only qualifies when its tap is past an end, so a member
+        # who left early keeps what they tapped, and a manager's override
+        # stands.
+        for rsvp in attended:
+            tap = self._as_utc(rsvp.checked_out_at)
+            if (
+                tap is None
+                or rsvp.override_duration_minutes is not None
+                or rsvp.override_check_in_at is not None
+                or rsvp.override_check_out_at is not None
+            ):
+                continue
+            scheduled_end = self._as_utc(event.end_datetime)
+            earliest_end = (
+                min(scheduled_end, effective_end) if scheduled_end else effective_end
+            )
+            if tap <= earliest_end:
+                continue
+            check_in_time = self._credited_check_in_time(event, rsvp)
+            if not check_in_time:
+                continue
+            counted_to = self.counted_check_out(tap, effective_end)
+            rsvp.attendance_duration_minutes = max(
+                0, int((counted_to - check_in_time).total_seconds() / 60)
+            )
+
         updated_count = 0
         for rsvp in rsvps:
             # Credit runs from the scheduled start, not from whenever the tap
@@ -6264,7 +6294,27 @@ class EventService:
         override = cls._as_utc(rsvp.override_check_out_at)
         if override is not None and override > check_in_time:
             return override
-        return cls._as_utc(rsvp.checked_out_at) or effective_end
+        tap = cls._as_utc(rsvp.checked_out_at)
+        if tap is None:
+            return effective_end
+        return cls.counted_check_out(tap, effective_end)
+
+    @classmethod
+    def counted_check_out(
+        cls, tap: datetime, effective_end: Optional[datetime]
+    ) -> datetime:
+        """Where a member's own check-out stops counting: the tap, or the
+        event's end if they tapped out after it.
+
+        The other end of the clamp ``_credited_check_in_time`` puts on an early
+        tap (owner decision 2026-12-15). A member who leaves partway through is
+        credited to when they left; one who lingers, or forgets until the car
+        park, is credited to the end. A manager's override is not a tap and is
+        never clamped.
+        """
+        tap = cls._as_utc(tap) or tap
+        end = cls._as_utc(effective_end)
+        return min(tap, end) if end is not None else tap
 
     @classmethod
     def credited_check_in_time(
@@ -6554,12 +6604,14 @@ class EventService:
             rsvp.checked_out_at = now
 
             # Calculate attendance duration, credited from the scheduled start
-            # rather than from an early tap (see _credited_check_in_time). A
+            # rather than from an early tap (see _credited_check_in_time), and
+            # to the event's end rather than a late one (counted_check_out). A
             # member who tapped in forty minutes early and out on time attended
             # the event, not the parking lot.
             check_in_time = self._credited_check_in_time(event, rsvp)
             if check_in_time:
-                duration = (now - check_in_time).total_seconds() / 60
+                counted_to = self.counted_check_out(now, self.effective_end(event))
+                duration = (counted_to - check_in_time).total_seconds() / 60
                 rsvp.attendance_duration_minutes = max(0, int(duration))
 
             await self.db.commit()
