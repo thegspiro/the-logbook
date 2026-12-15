@@ -330,3 +330,247 @@ async def test_direct_detail_preserves_shift_officer_visibility(monkeypatch):
     )
 
     service.db.execute.assert_not_awaited()
+
+
+# A shift's crew, check-in times and calls are part of its detail. The detail
+# route refused a member who could not see the shift while these four routes,
+# gated on scheduling.view alone, answered for any shift id in the department.
+
+
+def _refusing_service(shift):
+    """A service whose reads fail the test if the gate lets a request through."""
+    leaked = AsyncMock(side_effect=AssertionError("read past the visibility gate"))
+    return SimpleNamespace(
+        db=SimpleNamespace(
+            execute=AsyncMock(
+                return_value=SimpleNamespace(scalar_one_or_none=lambda: None)
+            )
+        ),
+        get_shift_by_id=AsyncMock(return_value=shift),
+        get_shift_attendance=leaked,
+        enrich_attendance_records=leaked,
+        get_shift_assignments=leaked,
+        enrich_assignments=leaked,
+        get_shift_calls=leaked,
+        get_shift_call_by_id=AsyncMock(
+            return_value=SimpleNamespace(id="call", shift_id="ordinary")
+        ),
+    )
+
+
+def _standing_in_for_the_service(service):
+    """What the endpoint module builds per request, answering with ``service``.
+
+    The visibility check reads the seated statuses off the class, so the
+    stand-in carries them.
+    """
+
+    def build(_db):
+        return service
+
+    build.SEATED_ASSIGNMENT_STATUSES = SchedulingService.SEATED_ASSIGNMENT_STATUSES
+    return build
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "kwargs"),
+    [
+        (scheduling.get_attendance, {"shift_id": "ordinary"}),
+        (scheduling.list_shift_assignments, {"shift_id": "ordinary"}),
+        (scheduling.list_shift_calls, {"shift_id": "ordinary"}),
+        (scheduling.get_call, {"call_id": "call"}),
+    ],
+)
+async def test_a_shifts_sub_resources_follow_its_detail_visibility(
+    monkeypatch, endpoint, kwargs
+):
+    monkeypatch.setattr(scheduling, "user_has_permission", lambda *_args: False)
+    monkeypatch.setattr(
+        scheduling.ShiftEligibilityService,
+        "get_eligible_positions",
+        AsyncMock(return_value=[]),
+    )
+    shift = SimpleNamespace(id="ordinary", shift_officer_id=None, is_outreach=False)
+    monkeypatch.setattr(
+        scheduling,
+        "SchedulingService",
+        _standing_in_for_the_service(_refusing_service(shift)),
+    )
+    user = SimpleNamespace(id="member", organization_id="org")
+
+    with pytest.raises(scheduling.HTTPException) as exc:
+        await endpoint(db=object(), current_user=user, **kwargs)
+
+    assert exc.value.status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "kwargs"),
+    [
+        (scheduling.get_attendance, {"shift_id": "missing"}),
+        (scheduling.list_shift_assignments, {"shift_id": "missing"}),
+        (scheduling.list_shift_calls, {"shift_id": "missing"}),
+    ],
+)
+async def test_a_sub_resource_of_a_shift_outside_the_department_is_not_found(
+    monkeypatch, endpoint, kwargs
+):
+    monkeypatch.setattr(scheduling, "user_has_permission", lambda *_args: False)
+    monkeypatch.setattr(
+        scheduling,
+        "SchedulingService",
+        _standing_in_for_the_service(_refusing_service(None)),
+    )
+    user = SimpleNamespace(id="member", organization_id="org")
+
+    with pytest.raises(scheduling.HTTPException) as exc:
+        await endpoint(db=object(), current_user=user, **kwargs)
+
+    assert exc.value.status_code == 404
+
+
+# Whoever may seat members on a shift has to be able to open it. The list,
+# the calendar and the detail were filtered by the caller's own signup
+# eligibility unless they held scheduling.manage, so a holder of
+# scheduling.assign alone, or the outreach manager on a signup sheet, was
+# refused a shift the assignment routes let them staff.
+
+
+def _grants(*held):
+    return lambda _user, permission: permission in held
+
+
+async def test_an_assigner_opens_a_shift_they_could_not_sign_up_for(monkeypatch):
+    monkeypatch.setattr(scheduling, "user_has_permission", _grants("scheduling.assign"))
+    eligibility = AsyncMock(
+        side_effect=AssertionError("an assigner's own eligibility must not decide")
+    )
+    monkeypatch.setattr(
+        scheduling.ShiftEligibilityService, "get_eligible_positions", eligibility
+    )
+    service = SimpleNamespace(db=SimpleNamespace(execute=AsyncMock()))
+    user = SimpleNamespace(id="assigner", organization_id="org")
+
+    await scheduling._ensure_member_can_view_shift(
+        service,
+        user,
+        SimpleNamespace(id="ordinary", shift_officer_id=None, is_outreach=False),
+    )
+
+    service.db.execute.assert_not_awaited()
+
+
+async def test_the_sheet_grant_opens_a_signup_sheet_and_no_duty_shift(monkeypatch):
+    monkeypatch.setattr(
+        scheduling, "user_has_permission", _grants("scheduling.assign_outreach")
+    )
+    monkeypatch.setattr(
+        scheduling.ShiftEligibilityService,
+        "get_eligible_positions",
+        AsyncMock(return_value=[]),
+    )
+    not_seated = SimpleNamespace(scalar_one_or_none=lambda: None)
+    service = SimpleNamespace(
+        db=SimpleNamespace(execute=AsyncMock(return_value=not_seated))
+    )
+    user = SimpleNamespace(id="outreach", organization_id="org")
+
+    await scheduling._ensure_member_can_view_shift(
+        service,
+        user,
+        SimpleNamespace(id="sheet", shift_officer_id=None, is_outreach=True),
+    )
+    with pytest.raises(scheduling.HTTPException) as exc:
+        await scheduling._ensure_member_can_view_shift(
+            service,
+            user,
+            SimpleNamespace(id="duty", shift_officer_id=None, is_outreach=False),
+        )
+
+    assert exc.value.status_code == 403
+
+
+async def test_an_assigners_calendar_is_the_whole_schedule(monkeypatch, shifts):
+    monkeypatch.setattr(scheduling, "user_has_permission", _grants("scheduling.assign"))
+    bulk = AsyncMock(side_effect=AssertionError("assigner eligibility must not run"))
+    monkeypatch.setattr(
+        scheduling.ShiftEligibilityService, "get_eligible_positions_bulk", bulk
+    )
+    user = SimpleNamespace(id="assigner", organization_id="org")
+
+    visible = await scheduling._member_visible_shifts(
+        SimpleNamespace(db=object()), user, shifts
+    )
+
+    assert visible == shifts
+
+
+async def test_the_sheet_grants_calendar_keeps_every_signup_sheet(monkeypatch):
+    monkeypatch.setattr(
+        scheduling, "user_has_permission", _grants("scheduling.assign_outreach")
+    )
+    monkeypatch.setattr(
+        scheduling.ShiftEligibilityService,
+        "get_eligible_positions_bulk",
+        AsyncMock(return_value={"duty": [], "sheet": []}),
+    )
+    duty = SimpleNamespace(id="duty", shift_officer_id=None, is_outreach=False)
+    sheet = SimpleNamespace(id="sheet", shift_officer_id=None, is_outreach=True)
+    user = SimpleNamespace(id="outreach", organization_id="org")
+    service = SimpleNamespace(
+        db=object(), member_seated_shift_ids=AsyncMock(return_value=set())
+    )
+
+    visible = await scheduling._member_visible_shifts(service, user, [duty, sheet])
+
+    assert visible == [sheet]
+
+
+async def test_an_assigners_shift_list_is_the_whole_schedule(monkeypatch, shifts):
+    monkeypatch.setattr(scheduling, "user_has_permission", _grants("scheduling.assign"))
+    service = SimpleNamespace(
+        get_shifts=AsyncMock(return_value=(shifts, 2)),
+        get_member_visible_shifts=AsyncMock(
+            side_effect=AssertionError("an assigner's list must not be filtered")
+        ),
+    )
+    monkeypatch.setattr(scheduling, "SchedulingService", lambda _db: service)
+    monkeypatch.setattr(scheduling, "_enrich_shifts", AsyncMock(return_value=[]))
+    user = SimpleNamespace(id="assigner", organization_id="org")
+
+    page = await scheduling.list_shifts(
+        start_date=None,
+        end_date=None,
+        pagination=SimpleNamespace(skip=0, limit=50),
+        db=object(),
+        current_user=user,
+    )
+
+    assert page["total"] == 2
+    service.get_shifts.assert_awaited_once_with(
+        "org", start_date=None, end_date=None, skip=0, limit=50
+    )
+
+
+async def test_the_sheet_grants_shift_list_keeps_every_signup_sheet(monkeypatch):
+    duty = SimpleNamespace(id="duty", shift_officer_id=None, is_outreach=False)
+    sheet = SimpleNamespace(id="sheet", shift_officer_id=None, is_outreach=True)
+    result = SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: [duty, sheet]))
+    db = SimpleNamespace(execute=AsyncMock(return_value=result))
+    monkeypatch.setattr(
+        scheduling.ShiftEligibilityService,
+        "get_eligible_positions_bulk",
+        AsyncMock(return_value={"duty": [], "sheet": []}),
+    )
+    service = SchedulingService(db)
+    service.member_seated_shift_ids = AsyncMock(return_value=set())
+    user = SimpleNamespace(id="outreach", organization_id="org")
+
+    hidden, _ = await service.get_member_visible_shifts(user, "org")
+    page, total = await service.get_member_visible_shifts(
+        user, "org", sees_every_signup_sheet=True
+    )
+
+    assert hidden == []
+    assert page == [sheet]
+    assert total == 1
