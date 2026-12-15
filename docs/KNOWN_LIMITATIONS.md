@@ -15046,6 +15046,12 @@ current members only. Ten members' 100 hours, two of whom have left, read as
 **The decision:** sum current members' hours only, or relabel the figure as
 hours per current member.
 
+**✅ Resolved (owner decision 2026-12-15: "Graded members only").** The
+overview, the admin hub tile and the Annual Training Report's
+**Avg Hours/Member** divide the hours of current, non-exempt members by how
+many there are; a member who has left, or one marked exempt, is in neither
+part. Tests: `tests/test_department_average_hours.py`.
+
 ### RPT2-61 (LOW-MED) — The template builder does not guard in-app navigation
 
 The builder asks before a refresh or a closed tab discards unsaved edits, but

@@ -37,6 +37,7 @@ from app.models.training import (
     TrainingStatus,
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
+from app.services.period_roster import members_during
 from app.services.training_compliance import (
     STANDING_NOT_APPLICABLE,
     ComplianceGrading,
@@ -900,6 +901,11 @@ class _CountingItsLastMonth:
         return getattr(self._requirement, name)
 
 
+def _through(records: List[Any], day: date) -> List[Any]:
+    """The records completed by ``day`` (or with no completion date)."""
+    return [r for r in records if r.completion_date is None or r.completion_date <= day]
+
+
 class AnnualComplianceReportService:
     """Generates comprehensive annual compliance reports."""
 
@@ -985,22 +991,30 @@ class AnnualComplianceReportService:
         )
         org_include_current = grading.include_current_month or period_closed
 
-        # Get active members (exclude compliance-exempt). `positions` is
-        # eager-loaded because profile matching and the applicability filter
-        # read it for every member, and touching the lazy relationship on an
-        # AsyncSession raises MissingGreenlet.
-        members_result = await self.db.execute(
-            select(User)
-            .options(selectinload(User.positions))
-            .where(
-                User.organization_id == organization_id,
-                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-                User.compliance_exempt.is_(False),
-                User.deleted_at.is_(None),
-            )
+        # The non-exempt members serving at some point in the period. A
+        # member who left during it is listed and graded as of their last day
+        # (owner decision 2026-12-15); the department's figures below count
+        # the members serving today. `positions` is eager-loaded because
+        # profile matching and the applicability filter read it for every
+        # member, and touching the lazy relationship on an AsyncSession
+        # raises MissingGreenlet.
+        roster = await members_during(
+            self.db,
+            organization_id,
+            start_date,
+            criteria=(User.compliance_exempt.is_(False),),
+            options=(selectinload(User.positions),),
         )
-        members = members_result.scalars().all()
-        total_members = len(members)
+        members = roster.members
+        # Serving at the end of a period that has ended (a member who left
+        # after it served all of it), or now for one still running.
+        current_members = [
+            m
+            for m in members
+            if roster.serving_on(m.id, today if period_closed else None)
+        ]
+        counted_ids = {str(m.id) for m in current_members}
+        total_members = len(current_members)
         member_ids = [m.id for m in members]
 
         # Get active requirements
@@ -1119,9 +1133,30 @@ class AnnualComplianceReportService:
         gradings: Dict[str, MemberGrading] = {}
 
         for member in members:
-            user_records = records_by_user.get(member.id, [])
-            user_year_records = year_records_by_user.get(member.id, [])
+            # Today, or a former member's last day of service if earlier:
+            # nothing they did after leaving grades them or adds to their
+            # hours.
+            member_today = roster.as_of(member.id, today)
+            user_records = _through(records_by_user.get(member.id, []), member_today)
+            user_year_records = _through(
+                year_records_by_user.get(member.id, []), member_today
+            )
             user_waivers = waivers_by_user.get(str(member.id), [])
+            user_shifts = [
+                d for d in shifts_by_user.get(str(member.id), []) if d <= member_today
+            ]
+            user_evaluations = {
+                req_id: [(d, units) for d, units in credits if d <= member_today]
+                for req_id, credits in evaluations_by_user.get(
+                    str(member.id), {}
+                ).items()
+            }
+            user_attempts = {
+                req_id: [a for a in attempts if a[0] <= member_today]
+                for req_id, attempts in knowledge_attempts_by_user.get(
+                    str(member.id), {}
+                ).items()
+            }
 
             hours = sum(r.hours_completed or 0 for r in user_year_records)
 
@@ -1139,16 +1174,14 @@ class AnnualComplianceReportService:
                 evaluate_member_requirement(
                     req,
                     user_records,
-                    today,
+                    member_today,
                     waivers=user_waivers,
                     org_include_current_month=org_include_current,
                     join_date=join_date,
-                    shift_dates=shifts_by_user.get(str(member.id), []),
+                    shift_dates=user_shifts,
                     held_sessions=held_sessions,
-                    evaluation_credits=evaluations_by_user.get(str(member.id), {}),
-                    knowledge_test_attempts=knowledge_attempts_by_user.get(
-                        str(member.id), {}
-                    ),
+                    evaluation_credits=user_evaluations,
+                    knowledge_test_attempts=user_attempts,
                 )[0]
                 for req in applicable_reqs
             )
@@ -1166,23 +1199,29 @@ class AnnualComplianceReportService:
                 if r.certification_number and r.status == TrainingStatus.COMPLETED
             ]
             expired = sum(
-                1 for r in certs if r.expiration_date and r.expiration_date < today
+                1
+                for r in certs
+                if r.expiration_date and r.expiration_date < member_today
             )
             active = len(certs) - expired
-            total_certs_active += active
-            total_certs_expired += expired
+            is_former = roster.is_former(member.id)
+            counted = str(member.id) in counted_ids
+            if counted:
+                total_certs_active += active
+                total_certs_expired += expired
 
-            # A member with no applicable requirements is outside the
-            # org-wide percentage altogether, matching
-            # compute_org_compliance_pct (TR4-4).
-            if member_status == STANDING_NOT_APPLICABLE:
-                not_applicable_members += 1
-            elif member_status == "compliant":
-                fully_compliant += 1
+                # A member with no applicable requirements is outside the
+                # org-wide percentage altogether, matching
+                # compute_org_compliance_pct (TR4-4).
+                if member_status == STANDING_NOT_APPLICABLE:
+                    not_applicable_members += 1
+                elif member_status == "compliant":
+                    fully_compliant += 1
 
-            name = (
+            name = roster.display_name(
+                member.id,
                 f"{member.first_name or ''} {member.last_name or ''}".strip()
-                or "Unknown"
+                or "Unknown",
             )
 
             member_compliance.append(
@@ -1195,6 +1234,13 @@ class AnnualComplianceReportService:
                     "requirements_total": req_total,
                     "expired_certifications": expired,
                     "status": member_status,
+                    "former": is_former,
+                    "left_on": (
+                        roster.left_on[str(member.id)].isoformat()
+                        if is_former
+                        else None
+                    ),
+                    "counted": counted,
                 }
             )
 
@@ -1211,9 +1257,13 @@ class AnnualComplianceReportService:
         # Aggregate the per-member status buckets. Without these the report's
         # executive summary (and its email) always reported 0 at-risk and 0
         # non-compliant members, silently understating risk.
-        at_risk_members = sum(1 for m in member_compliance if m["status"] == "at_risk")
+        at_risk_members = sum(
+            1 for m in member_compliance if m["status"] == "at_risk" and m["counted"]
+        )
         non_compliant_members = sum(
-            1 for m in member_compliance if m["status"] == "non_compliant"
+            1
+            for m in member_compliance
+            if m["status"] == "non_compliant" and m["counted"]
         )
 
         # Requirement analysis
@@ -1226,7 +1276,7 @@ class AnnualComplianceReportService:
             # never meant to grade.
             applicable_members = [
                 member
-                for member in members
+                for member in current_members
                 if any(r.id == req.id for r in gradings[str(member.id)].requirements)
             ]
             # Members still inside their catch-up period drop out of both

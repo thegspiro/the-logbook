@@ -1,0 +1,191 @@
+"""A report on a period lists the members who served during it.
+
+Owner decision 2026-12-15: a member who has left keeps their figures up to
+the day they left, because some departments take members back. The period
+reports listed current members only, so a member who retired in June
+vanished from the report on the year they spent half of in service. They now
+appear, marked as a former member, with only what they did through their last
+day; department figures (member count, average, compliance percentage,
+requirement analysis) stay on the members serving today.
+"""
+
+from datetime import date, datetime, timezone
+from typing import Any
+
+import pytest
+
+from app.models.training import TrainingRecord, TrainingStatus
+from app.models.user import UserStatus
+from app.services.compliance_officer_service import AnnualComplianceReportService
+from app.services.period_roster import FORMER_MEMBER_SUFFIX
+from app.services.reports_service import ReportsService
+from tests.clock_support import reread_each_test
+from tests.test_profile_card_standing import (
+    HOURS_TYPES,
+    _config,
+    _hours_reqs,
+    _member,
+    _org,
+    _uid,
+)
+
+pytestmark = [pytest.mark.integration]
+
+
+def _clock() -> dict[str, Any]:
+    return {"YEAR": datetime.now(timezone.utc).year - 1}
+
+
+(YEAR,) = _clock().values()
+_reread_clock = reread_each_test(__name__, _clock)
+
+
+async def _record(db, org, user, training_type, day, hours=4.0) -> None:
+    db.add(
+        TrainingRecord(
+            id=_uid(),
+            organization_id=org.id,
+            user_id=user.id,
+            course_name="Company Drill",
+            training_type=training_type,
+            status=TrainingStatus.COMPLETED,
+            completion_date=day,
+            hours_completed=hours,
+        )
+    )
+    await db.flush()
+
+
+async def _leave(db, user, status, day: date) -> None:
+    user.status = status
+    user.status_changed_at = datetime(
+        day.year, day.month, day.day, 12, tzinfo=timezone.utc
+    )
+    await db.flush()
+
+
+async def _seed(db):
+    """Last year: a current member, one who retired on June 30, and one
+    who left before the year began."""
+    org, _today = await _org(db)
+    await _config(db, org)
+    await _hours_reqs(db, org, 2)
+
+    current = await _member(db, org, "Current")
+    await _record(db, org, current, HOURS_TYPES[0], date(YEAR, 3, 1))
+    await _record(db, org, current, HOURS_TYPES[1], date(YEAR, 3, 1))
+
+    former = await _member(db, org, "Former")
+    await _record(db, org, former, HOURS_TYPES[0], date(YEAR, 3, 1))
+    # After their last day, so neither counted nor graded.
+    await _record(db, org, former, HOURS_TYPES[1], date(YEAR, 9, 1), hours=6.0)
+    await _leave(db, former, UserStatus.RETIRED, date(YEAR, 6, 30))
+
+    earlier = await _member(db, org, "Earlier")
+    await _record(db, org, earlier, HOURS_TYPES[0], date(YEAR, 2, 1))
+    await _leave(db, earlier, UserStatus.DROPPED_VOLUNTARY, date(YEAR - 1, 12, 1))
+    return org
+
+
+def _by_name(rows, key):
+    return {row[key]: row for row in rows}
+
+
+async def test_annual_training_lists_a_member_who_left_during_the_year(db_session):
+    org = await _seed(db_session)
+
+    report = await ReportsService(db_session).generate_report(
+        org.id,
+        "annual_training",
+        start_date=date(YEAR, 1, 1),
+        end_date=date(YEAR, 12, 31),
+    )
+
+    rows = _by_name(report["entries"], "member_name")
+    assert set(rows) == {
+        "Current Member",
+        f"Former Member{FORMER_MEMBER_SUFFIX}",
+    }
+    assert rows[f"Former Member{FORMER_MEMBER_SUFFIX}"]["training_hours"] == 4.0
+    assert rows[f"Former Member{FORMER_MEMBER_SUFFIX}"]["courses_completed"] == 1
+    assert rows["Current Member"]["training_hours"] == 8.0
+    # The department's figures are the members serving today.
+    assert report["summary"]["total_members"] == 1
+    assert report["summary"]["avg_hours_per_member"] == 8.0
+    # The total adds up the rows it sits beside.
+    assert report["summary"]["total_training_hours"] == 12.0
+
+
+async def test_training_summary_lists_a_member_who_left_during_the_year(db_session):
+    org = await _seed(db_session)
+
+    report = await ReportsService(db_session).generate_report(
+        org.id,
+        "training_summary",
+        start_date=date(YEAR, 1, 1),
+        end_date=date(YEAR, 12, 31),
+    )
+
+    rows = _by_name(report["entries"], "member_name")
+    assert set(rows) == {
+        "Current Member",
+        f"Former Member{FORMER_MEMBER_SUFFIX}",
+    }
+    former = rows[f"Former Member{FORMER_MEMBER_SUFFIX}"]
+    assert former["total_hours"] == 4.0
+    assert former["completed_courses"] == 1
+
+
+async def test_annual_compliance_grades_a_former_member_through_their_last_day(
+    db_session,
+):
+    org = await _seed(db_session)
+
+    report = await AnnualComplianceReportService(db_session).generate_annual_report(
+        org.id, YEAR
+    )
+
+    rows = _by_name(report["member_compliance"], "name")
+    assert set(rows) == {
+        "Current Member",
+        f"Former Member{FORMER_MEMBER_SUFFIX}",
+    }
+    former = rows[f"Former Member{FORMER_MEMBER_SUFFIX}"]
+    assert former["former"] is True
+    assert former["left_on"] == date(YEAR, 6, 30).isoformat()
+    assert (former["requirements_met"], former["requirements_total"]) == (1, 2)
+    assert former["hours_completed"] == 4.0
+    assert former["counted"] is False
+    assert rows["Current Member"]["former"] is False
+
+    summary = report["executive_summary"]
+    assert summary["total_members"] == 1
+    assert summary["fully_compliant_members"] == 1
+    assert summary["overall_compliance_pct"] == 100.0
+    assert summary["non_compliant_members"] == 0
+    assert summary["at_risk_members"] == 0
+    for analysis in report["requirement_analysis"]:
+        assert (analysis["members_compliant"], analysis["members_total"]) == (1, 1)
+
+
+async def test_a_member_who_left_after_the_period_counts_in_its_figures(
+    db_session,
+):
+    """Retired this year, so they served all of last year."""
+    org = await _seed(db_session)
+    later = await _member(db_session, org, "Later")
+    await _record(db_session, org, later, HOURS_TYPES[0], date(YEAR, 3, 1))
+    await _leave(db_session, later, UserStatus.RETIRED, date(YEAR + 1, 1, 1))
+
+    report = await AnnualComplianceReportService(db_session).generate_annual_report(
+        org.id, YEAR
+    )
+
+    rows = _by_name(report["member_compliance"], "name")
+    later_row = rows[f"Later Member{FORMER_MEMBER_SUFFIX}"]
+    assert later_row["counted"] is True
+    assert (later_row["requirements_met"], later_row["requirements_total"]) == (1, 2)
+    summary = report["executive_summary"]
+    assert summary["total_members"] == 2
+    assert summary["fully_compliant_members"] == 1
+    assert summary["overall_compliance_pct"] == 50.0

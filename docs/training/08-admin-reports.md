@@ -991,7 +991,7 @@ now.
 | **Training & Program Progress Summary** | Training   | ✓          | Training hours and course completion by member and course, and training-program progress by requirement — not requirement compliance                        |
 | **Event Attendance**                    | Events     | ✓          | RSVPs and attendance for each event in the reporting period                                                                                                 |
 | **Training Progress**                   | Training   |            | Each member's progress through their training programs and requirements                                                                                     |
-| **Annual Training Report**              | Training   | ✓          | Training hours, shift experience, calls, performance ratings and leave of absence for each active member                                                    |
+| **Annual Training Report**              | Training   | ✓          | Training hours, shift experience, calls, performance ratings and leave of absence for each member serving in the period                                     |
 | **Admin Hours Report**                  | Admin      | ✓          | Administrative hours logged by members, broken down by category                                                                                             |
 | **Department Overview**                 | Compliance | ✓          | Department totals for members, training, events, and open action items                                                                                      |
 | **Certification Expiration**            | Compliance |            | Every member's certifications and expiration dates, flagging expired and expiring ones                                                                      |
@@ -1047,6 +1047,19 @@ who are not compliance-exempt, the same members **Compliance Status** grades.
 Before, a member who had left, or one marked exempt, still counted if they had
 an enrollment, so their completed requirements raised the percentages.
 
+**Members who left during the period** _(2026-12-15)_. The **Annual
+Training Report**, the **Training & Program Progress Summary** and the
+**Annual** and **Monthly Compliance Reports** list a member who left during
+the period, with "(former member)" after their name. Their hours, and on the
+compliance reports their requirements, count only what they did through their
+last day of service, so a member who returns finds what they left with. A
+member who left before the period began is not listed. The report's
+department figures (member count, **Avg Hours/Member**, the compliance
+percentage, the at-risk and non-compliant counts and the per-requirement
+analysis) count the members serving at the end of the period, or today for a
+period still running; the totals add up every row listed. Exempt members are
+still left out of these reports.
+
 **Training Progress** is about training programs, not applicants. With no
 enrollments it reads "No training program enrollments found." The
 certification and apparatus reports show **Days Left**, and the apparatus
@@ -1094,9 +1107,11 @@ department's setting.
   has no expiry date, not only certificates. The Training dashboard and
   compliance read only the latest record. (RPT2-59 in
   `docs/KNOWN_LIMITATIONS.md`.)
-- **Department Overview**'s **Avg Hrs/Member** adds the hours of members who
+- ~~**Department Overview**'s **Avg Hrs/Member** adds the hours of members who
   have since left and divides by current members only, so it reads high when
-  people have left during the period. (RPT2-60.)
+  people have left during the period. (RPT2-60.)~~ _(Fixed 2026-12-15.)_
+  **Avg Hrs/Member** is now the hours of current members who are not
+  compliance-exempt, divided by how many there are.
 
 ### Generating a Report
 
