@@ -4524,6 +4524,28 @@ secrets redacted for non-admins. See
 
 ### Pass 9 log
 
+- **B19 scheduling 🔄 (pass 10, out of rotation, in progress).** The owner
+  asked on 2026-12-14 for a complete line-by-line review of the shifts
+  module. It is read in tranches; the rotation's next feature is unchanged.
+  Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
+  the waiting-list and seat-clearance services, and every hunk of
+  `scheduling_service.py` since pass 9. **2 fixed, 2 flagged, 2 open:**
+  - SCH2-71 (LOW/MED): a shift's assignments, attendance and calls answered
+    for a shift whose detail was refused.
+  - SCH2-72 (LOW/MED): a `scheduling.assign` holder, and the outreach
+    manager on a signup sheet, could staff a shift the schedule hid from
+    them.
+  - Flagged SCH2-73 (LOW/MED): a training seat is never held to medical
+    clearance. Flagged SCH2-74 (LOW): the signup picker offers a seat the
+    clearance gate refuses.
+  - Open SCH2-75 (NIT): three stale texts. Open SCH2-76 (NIT): finalize
+    audits an override that may have waived nothing.
+
+  Not read yet: the rest of `scheduling_service.py`, the schemas and models,
+  the eligibility, completion, standing, external-shift, pre-shift and
+  history-import services, the scheduled tasks and the frontend. See
+  scheduling.md → Pass 10.
+
 - **B26 public-portal ✅ (pass 9).** Read the delta since pass 8: the
   members' preview of the website (`preview_router`, behind `settings.manage`
   and the module gate), the news feed, a time to appear for a news post, and a
