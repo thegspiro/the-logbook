@@ -22,6 +22,10 @@ POST   /training/waivers/requests/with-attachments   - Ask, filing documents
 GET    /training/waivers/requests/attention          - Do I decide any? How many wait?
 GET    /training/waivers/requests/mine               - My requests
 GET    /training/waivers/requests                    - Requests I decide or decided
+GET    /training/waivers/requests/report             - Every request, for the
+                                                       report (training.manage)
+GET    /training/waivers/requests/report/export      - The report as CSV
+                                                       (training.manage)
 GET    /training/waivers/requests/{id}               - One request
 POST   /training/waivers/requests/{id}/withdraw      - Withdraw my pending request
 POST   /training/waivers/requests/{id}/confirm       - My moved session still needs it
@@ -40,12 +44,15 @@ GET    /training/waivers/requests/{id}/attachments/{attachment_id} - Download on
 Who may decide is a matter of holding a position, not a permission (the
 department picks the positions; the Chief and training managers are the
 fallback), so every route but the policy save is signed-in only and the service
-decides. A request is answered 404 to anyone who is neither its member nor
+decides. The report is the exception: it lists every request in the
+department, so it takes the workflow's manage permission (owner decision
+2026-12-15). A request is answered 404 to anyone who is neither its member nor
 someone who may decide it.
 """
 
 from contextlib import contextmanager
-from typing import Iterator, List, Optional, Union
+from datetime import date
+from typing import AsyncIterator, Iterator, List, Optional, Union
 
 from fastapi import (
     APIRouter,
@@ -58,6 +65,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -65,11 +73,12 @@ from app.api.dependencies import (
     require_permission,
     user_has_permission,
 )
-from app.core.database import get_db
+from app.core.database import async_session_factory, get_db
 from app.core.utils import safe_error_detail
 from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
     AttendanceWaiverStatus,
+    AttendanceWaiverWorkflow,
 )
 from app.models.user import User
 from app.schemas.attendance_waiver import (
@@ -86,6 +95,8 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverOverride,
     AttendanceWaiverPolicy,
     AttendanceWaiverPositionOptions,
+    AttendanceWaiverReportPage,
+    AttendanceWaiverReportRow,
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
     AttendanceWaiverSeriesApproval,
@@ -104,6 +115,7 @@ from app.services.attendance_waiver_attachments import (
 from app.services.attendance_waiver_decline_reminders import (
     record_declined_without_asking,
 )
+from app.services.attendance_waiver_report import AttendanceWaiverReport, ReportFilters
 from app.services.attendance_waiver_service import (
     TRAINING_WORKFLOW,
     AttendanceWaiverNotFound,
@@ -188,6 +200,69 @@ async def _series_approval(
 
 # A series id is a UUID; anything longer is not one.
 SERIES_ID = Path(..., min_length=1, max_length=36)
+
+
+def report_filters(
+    date_from: Optional[date] = Query(None),
+    date_to: Optional[date] = Query(None),
+    status_filter: Optional[AttendanceWaiverStatus] = Query(None, alias="status"),
+) -> ReportFilters:
+    """The report's filters: session dates (inclusive) and a status."""
+    with _refusals():
+        return ReportFilters(date_from=date_from, date_to=date_to, status=status_filter)
+
+
+async def report_page(
+    db: AsyncSession,
+    workflow: AttendanceWaiverWorkflow,
+    viewer: User,
+    filters: ReportFilters,
+    skip: int,
+    limit: int,
+) -> AttendanceWaiverReportPage:
+    rows, total = await AttendanceWaiverReport(db, workflow).page(
+        str(viewer.organization_id), viewer, filters, skip=skip, limit=limit
+    )
+    return AttendanceWaiverReportPage(
+        items=[AttendanceWaiverReportRow(**row) for row in rows],
+        total=total,
+        skip=skip,
+        limit=limit,
+    )
+
+
+async def report_export(
+    db: AsyncSession,
+    workflow: AttendanceWaiverWorkflow,
+    viewer: User,
+    filters: ReportFilters,
+    filename: str,
+) -> StreamingResponse:
+    org_id = str(viewer.organization_id)
+    tz = await AttendanceWaiverReport(db, workflow).begin_export(
+        org_id, viewer, filters
+    )
+    # The audit event is committed before a byte is sent: the request's own
+    # commit runs at its teardown, which a streamed body can outlive.
+    await db.commit()
+
+    async def body() -> AsyncIterator[str]:
+        # A session of its own: the request-scoped one may be closed before
+        # a streamed body is consumed.
+        async with async_session_factory() as export_db:
+            report = AttendanceWaiverReport(export_db, workflow)
+            async for chunk in report.export_chunks(org_id, filters, tz):
+                yield chunk
+
+    return StreamingResponse(
+        body(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f"attachment; filename={filename}",
+            # A file of members' names: never kept by a shared cache.
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.get(
@@ -556,6 +631,46 @@ async def list_attendance_waiver_requests(
         total=total,
         skip=skip,
         limit=limit,
+    )
+
+
+@router.get("/report", response_model=AttendanceWaiverReportPage)
+async def get_attendance_waiver_report(
+    filters: ReportFilters = Depends(report_filters),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=MAX_PAGE),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("training.manage")),
+):
+    """
+    Every training-session waiver request in the department, latest session
+    first, filtered by session date (inclusive) and status. No reason or
+    category: those stay on the request. Each page read is audited, by the
+    request ids it showed.
+
+    **Requires permission:** `training.manage`
+    """
+    return await report_page(db, TRAINING_WORKFLOW, current_user, filters, skip, limit)
+
+
+@router.get("/report/export")
+async def export_attendance_waiver_report(
+    filters: ReportFilters = Depends(report_filters),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("training.manage")),
+):
+    """
+    The report, with the same filters, as a CSV file; times are on the
+    department's clock. The export is audited.
+
+    **Requires permission:** `training.manage`
+    """
+    return await report_export(
+        db,
+        TRAINING_WORKFLOW,
+        current_user,
+        filters,
+        "training_waiver_requests.csv",
     )
 
 

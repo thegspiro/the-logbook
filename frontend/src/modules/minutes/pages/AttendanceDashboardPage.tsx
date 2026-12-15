@@ -19,7 +19,11 @@ import { formatDateTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { EmptyState } from '../../../components/ux';
 import type { MeetingType } from '../types/minutes';
-import { MEETING_WAIVER_SETTINGS_PATH, MEETING_WAIVER_WORKFLOW } from '../../../utils/attendanceWaiverWorkflows';
+import {
+  MEETING_WAIVER_REPORT_PATH,
+  MEETING_WAIVER_SETTINGS_PATH,
+  MEETING_WAIVER_WORKFLOW,
+} from '../../../utils/attendanceWaiverWorkflows';
 import { StatGrid } from '@/components/ux/StatGrid';
 
 const PERIOD_OPTIONS = [3, 6, 12, 24] as const;
@@ -80,6 +84,9 @@ const AttendanceDashboardPage: React.FC = () => {
           <>
             <Link to={MEETING_WAIVER_WORKFLOW.queuePath} className="btn-secondary text-sm font-medium">
               Waiver requests
+            </Link>
+            <Link to={MEETING_WAIVER_REPORT_PATH} className="btn-secondary text-sm font-medium">
+              Waiver report
             </Link>
             <Link to={MEETING_WAIVER_SETTINGS_PATH} className="btn-secondary text-sm font-medium">
               Waiver settings

@@ -642,6 +642,44 @@ each request with its log so the member can read every round.
 
 A request in the wrong state is refused with 400 and a sentence saying why.
 
+### The waiver report _(2026-12-15)_
+
+The queue shows what one officer may decide. The report shows every request
+in the department and what became of it, for the officers who manage the
+workflow (owner decision 2026-12-15):
+
+| Method | Path                                              | Who                                     |
+| ------ | ------------------------------------------------- | --------------------------------------- |
+| `GET`  | `/api/v1/training/waivers/requests/report`        | `training.manage`, paged                |
+| `GET`  | `/api/v1/training/waivers/requests/report/export` | `training.manage`, the same rows as CSV |
+| `GET`  | `/api/v1/meetings/waiver-requests/report`         | `meetings.manage`, paged                |
+| `GET`  | `/api/v1/meetings/waiver-requests/report/export`  | `meetings.manage`, the same rows as CSV |
+
+Each takes `date_from` and `date_to` (session dates, inclusive) and `status`;
+a range that ends before it starts is refused with 400. Rows run latest
+session first.
+
+A row is the member, the session, its date and start, the status (an approval
+the Chief gave on override reads "Approved (Chief override)"), when it was
+submitted, and who decided it and when. **Neither the reason nor the category
+is in it** (owner decision 2026-12-15): either can be medical, and a report is
+read and passed around far more than one request is. Both stay on the request
+page, for whoever may decide it.
+
+The CSV's times are on the department's clock, and it is written with
+`SafeCsvWriter`, so a name that starts with `=` cannot run as a formula. Each
+export writes one `attendance_waiver_report_exported` audit event naming the
+workflow, the filters and the row count, never a member, and commits it before
+the first byte is sent. The file streams in batches of 500 requests, read from a
+session of its own in one transaction, so a large department's export never
+holds every row at once and a request filed mid-download cannot shift a later
+batch (Codex security review of #5289; owner decision 2026-12-15). Both export
+routes are on the security monitor's export list. Reading the report on screen is logged
+too, as report generation is (`SECURITY.md`, Data Access; owner decision
+2026-12-15): each page read writes one `attendance_waiver_report_viewed` event
+with the workflow, the filters, the page, the total and the ids of the
+requests shown, never a name or anything a request says.
+
 ---
 
 ## Example Scenario
