@@ -32,6 +32,7 @@ def _event(max_attendees):
         title="Awards night",
         organization_id="org-1",
         is_cancelled=False,
+        is_draft=False,
         custom_fields={},
         attendance_finalized_at=None,
         start_datetime=start,
@@ -124,7 +125,8 @@ def quiet_update(monkeypatch):
     )
 
     def build(event):
-        service = EventService(_db([_one(event)]))
+        reread = MagicMock(scalar_one=MagicMock(return_value=event))
+        service = EventService(_db([_one(event), reread]))
         service._refuse_orphaning_check_ins = AsyncMock()
         service.event_credits_training = MagicMock(return_value=False)
         service._follow_training_changes = AsyncMock(return_value=None)
@@ -171,6 +173,47 @@ class TestUpdateEventMovesTheWaitlist:
 
         service.admit_from_waitlist.assert_not_awaited()
 
+    async def test_the_event_is_reread_with_its_room_after_admission(
+        self, quiet_update
+    ):
+        """A promotion re-reads the event row with populate_existing and no
+        relationships, which unloads location_obj on the object the endpoint
+        then serializes. The save hands back a re-read that loads it."""
+        service = quiet_update(_event(10))
+
+        await service.update_event(
+            "e1", "org-1", EventUpdate(max_attendees=20), "editor"
+        )
+
+        reread = service.db.execute.await_args_list[1].args[0]
+        loaded = {
+            str(element) for option in reread._with_options for element in option.path
+        }
+        assert "Event.location_obj" in loaded
+
+    async def test_a_draft_s_waitlist_waits_for_it_to_be_published(self, quiet_update):
+        draft = _event(10)
+        draft.is_draft = True
+        service = quiet_update(draft)
+
+        await service.update_event(
+            "e1", "org-1", EventUpdate(max_attendees=20), "editor"
+        )
+
+        service.admit_from_waitlist.assert_not_awaited()
+
+    async def test_an_event_that_has_ended_admits_nobody(self, quiet_update):
+        over = _event(10)
+        over.start_datetime = datetime.now(timezone.utc) - timedelta(hours=5)
+        over.end_datetime = datetime.now(timezone.utc) - timedelta(hours=3)
+        service = quiet_update(over)
+
+        await service.update_event(
+            "e1", "org-1", EventUpdate(max_attendees=20), "editor"
+        )
+
+        service.admit_from_waitlist.assert_not_awaited()
+
 
 class TestSeriesEditMovesEachWaitlist:
     async def test_only_occurrences_whose_cap_opened_are_admitted(self):
@@ -178,11 +221,14 @@ class TestSeriesEditMovesEachWaitlist:
         later.id = "e2"
         already_open = _event(None)
         already_open.id = "e3"
-        for occurrence in (anchor, later, already_open):
+        draft = _event(10)
+        draft.id, draft.is_draft = "e4", True
+        occurrences = [anchor, later, already_open, draft]
+        for occurrence in occurrences:
             occurrence.recurrence_parent_id = None
             occurrence.event_type = "social"
         series = MagicMock()
-        series.scalars.return_value.all.return_value = [anchor, later, already_open]
+        series.scalars.return_value.all.return_value = occurrences
         service = EventService(_db([_one(anchor), series]))
         service.event_credits_training = MagicMock(return_value=False)
         service._follow_training_changes = AsyncMock(return_value=None)
@@ -196,7 +242,7 @@ class TestSeriesEditMovesEachWaitlist:
             "e1", "org-1", EventUpdate(max_attendees=20), "editor"
         )
 
-        assert updated == 3
+        assert updated == 4
         assert [call.args for call in service.admit_from_waitlist.await_args_list] == [
             ("e1", "org-1"),
             ("e2", "org-1"),

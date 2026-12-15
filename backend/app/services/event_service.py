@@ -1446,9 +1446,7 @@ class EventService:
         for field, value in update_data.items():
             setattr(event, field, value)
         self._forget_sent_reminders_if_moved(event, old_start)
-        capacity_opened = cap_sent and self._capacity_opened(
-            old_cap, event.max_attendees
-        )
+        capacity_opened = cap_sent and self._capacity_opened(old_cap, event)
 
         training_follow_up = await self._follow_training_changes(
             event, was_training, old_title, organization_id
@@ -1495,6 +1493,17 @@ class EventService:
         # its own, as it does when a member releases a seat.
         if capacity_opened:
             await self.admit_from_waitlist(event.id, organization_id)
+            # Each promotion re-reads this row with populate_existing and no
+            # relationships, which unloads location_obj on the object the
+            # endpoint serializes; an async session cannot lazy-load it there.
+            reread = await self.db.execute(
+                select(Event)
+                .where(Event.id == str(event_id))
+                .where(Event.organization_id == str(organization_id))
+                .options(selectinload(Event.location_obj))
+                .execution_options(populate_existing=True)
+            )
+            event = reread.scalar_one()
 
         return event
 
@@ -1991,7 +2000,7 @@ class EventService:
                 if field == "custom_fields":
                     value = self._with_own_lifecycle_markers(event, value)
                 setattr(event, field, value)
-            if cap_sent and self._capacity_opened(old_cap, event.max_attendees):
+            if cap_sent and self._capacity_opened(old_cap, event):
                 capacity_opened.append(str(event.id))
             follow_up = await self._follow_training_changes(
                 event, was_training, old_title, organization_id
@@ -4069,11 +4078,22 @@ class EventService:
         return items
 
     @staticmethod
-    def _capacity_opened(old_cap: Optional[int], new_cap: Optional[int]) -> bool:
-        """Whether a capacity change gives a waiting member somewhere to go."""
+    def _capacity_opened(old_cap: Optional[int], event: Event) -> bool:
+        """Whether a save's capacity change should admit the event's waitlist.
+
+        The cap was raised or removed, on an event members can still act on:
+        a draft's notices would tell members about an event they cannot see,
+        and an event that has ended is past confirming anyone for.
+        """
         if not old_cap:
             return False
-        return not new_cap or new_cap > old_cap
+        new_cap = event.max_attendees
+        if new_cap and new_cap <= old_cap:
+            return False
+        if event.is_draft:
+            return False
+        ends = EventService._as_utc(event.end_datetime)
+        return ends is not None and ends > datetime.now(dt_timezone.utc)
 
     async def admit_from_waitlist(
         self, event_id: UUID | str, organization_id: UUID | str
