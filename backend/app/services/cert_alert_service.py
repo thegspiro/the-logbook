@@ -678,6 +678,8 @@ class CertAlertService:
                         html_body=html_body,
                         text_body=text_body,
                         cc_emails=send_cc if send_cc else None,
+                        db=self.db,
+                        template_type="cert_expiration_escalation",
                     )
 
                     if success > 0:

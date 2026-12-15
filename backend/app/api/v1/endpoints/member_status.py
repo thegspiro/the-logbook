@@ -320,7 +320,9 @@ async def _send_property_return_email(
 
         # Outbound delivery may block for the SMTP timeout. Do it only after
         # the generator has committed and closed the database session so slow
-        # mail infrastructure cannot exhaust the connection pool.
+        # mail infrastructure cannot exhaust the connection pool. The
+        # message-history row is written afterwards, in a session of its own.
+        results: list[bool] = []
         await email_svc.send_email(
             to_emails=to_emails,
             subject=subject,
@@ -328,7 +330,19 @@ async def _send_property_return_email(
             text_body=text_body,
             cc_emails=cc_emails if cc_emails else None,
             attachment_paths=attachments or None,
+            results_out=results,
         )
+        # Empty when email is switched off platform-wide: nothing was sent.
+        if results:
+            async for log_session in database_manager.get_session():
+                await email_svc.record_history(
+                    log_session,
+                    to_emails=to_emails,
+                    subject=subject,
+                    cc_emails=cc_emails if cc_emails else None,
+                    template_type=EmailTemplateType.MEMBER_DROPPED.value,
+                    results=results,
+                )
     except Exception as e:
         logger.error(
             "Failed to send property return email in org {}: {}", organization_id, e

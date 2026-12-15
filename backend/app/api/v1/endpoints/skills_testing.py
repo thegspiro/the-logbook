@@ -3801,6 +3801,9 @@ async def email_test_results(
             to_emails=[candidate.email],
             subject=subject,
             html_body=html_body,
+            db=db,
+            template_type="skills_test_results",
+            sent_by=str(current_user.id),
         )
     except Exception as e:
         # SEC4-1: never hand the transport's own exception text back. An SMTP

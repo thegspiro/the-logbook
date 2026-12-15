@@ -819,6 +819,7 @@ class EventAttendancePetitionService:
             if to_emails:
                 reason_html = _html.escape(petition.reason)
                 await self._send_email(
+                    self.db,
                     org,
                     to_emails,
                     subject,
@@ -931,6 +932,7 @@ class EventAttendancePetitionService:
                     else ""
                 )
                 await self._send_email(
+                    self.db,
                     org,
                     [member.email],
                     subject,
@@ -961,6 +963,7 @@ class EventAttendancePetitionService:
 
     @staticmethod
     async def _send_email(
+        db: AsyncSession,
         org: Optional[Organization],
         to_emails: List[str],
         subject: str,
@@ -985,6 +988,8 @@ class EventAttendancePetitionService:
             subject=subject,
             html_body=html_body,
             text_body=f"{body_text}\n\n{button_label}: {url}",
+            db=db,
+            template_type="event_attendance_request",
         )
 
 

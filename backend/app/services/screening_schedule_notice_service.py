@@ -466,9 +466,10 @@ class ScreeningScheduleNotices:
         if not await self._claim(organization_id, record_id, scheduled_on, at_key):
             await self.db.commit()
             return NoticeOutcome.ALREADY_SENT
-        # No db=: the message-history copy would keep the body, and with it
-        # the member's screening, in plaintext. Without it no template copies
-        # are looked up either, on top of RECIPIENT_ONLY_TYPES refusing them.
+        # No db=: the message-history row keeps the subject unencrypted, and
+        # the rendered subject can name the member's screening. Without it no
+        # template copies are looked up either, on top of
+        # RECIPIENT_ONLY_TYPES refusing them.
         try:
             accepted, _failed = await self._send_with_invite(
                 org, member_email, subject, html_body, text_body, invite

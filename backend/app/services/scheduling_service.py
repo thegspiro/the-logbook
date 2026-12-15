@@ -2580,7 +2580,11 @@ class SchedulingService:
                     subject=subject,
                     html_body=html_body,
                     text_body=text_body,
+                    db=self.db,
+                    template_type="shift_generation_skips",
                 )
+            # The message-history rows the sends above wrote.
+            await self.db.commit()
         return len(schedulers)
 
     async def get_shifts_for_user_feed(

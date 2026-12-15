@@ -108,6 +108,7 @@ def _name(user: User) -> str:
 
 
 async def _send(
+    db: AsyncSession,
     organization: Optional[Organization],
     to: str,
     subject: str,
@@ -128,7 +129,12 @@ async def _send(
     )
     text_body = "\n\n".join(paragraphs + [f"{button}: {url}"])
     await EmailService(organization=organization).send_email(
-        to_emails=[to], subject=subject, html_body=html_body, text_body=text_body
+        to_emails=[to],
+        subject=subject,
+        html_body=html_body,
+        text_body=text_body,
+        db=db,
+        template_type="apparatus_event_seat_request",
     )
 
 
@@ -177,6 +183,7 @@ async def _tell_answerers(
             ):
                 continue
             await _send(
+                db,
                 organization,
                 recipient.email,
                 f"Seat request: {event.title}",
@@ -244,6 +251,7 @@ async def _tell_members(
             if decision.note:
                 paragraphs.append(decision.note)
         await _send(
+            db,
             organization,
             member.email,
             f"{_HEADLINES.get(decision.status, 'Seat request')}: {event.title}",
@@ -273,9 +281,13 @@ async def deliver(
             )
         ).scalar_one_or_none()
         required = department_required_kinds(organization)
-        return await _tell_answerers(
+        sent = await _tell_answerers(
             db, organization, organization_id, request_ids, required
         ) + await _tell_members(db, organization, organization_id, decisions, required)
+        # The message-history rows the sends wrote; the writes that prompted
+        # them committed before this was called.
+        await db.commit()
+        return sent
     except Exception:
         logger.exception(
             "Seat request notices failed for org {} ({} requests, {} decisions)",

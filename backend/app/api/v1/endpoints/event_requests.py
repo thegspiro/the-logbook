@@ -2472,6 +2472,9 @@ async def send_template_email(
             subject=subject,
             html_body=body,
             text_body=text_body,
+            db=db,
+            template_type="event_request_message",
+            sent_by=str(current_user.id),
         )
 
         # Log the email send

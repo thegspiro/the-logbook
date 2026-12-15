@@ -6264,9 +6264,13 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
                         else ""
                     )
                 ),
+                db=db_session,
+                template_type="inventory_low_stock",
             )
             if success_count > 0:
                 alerts_sent += 1
+        # The message-history rows the sends above wrote.
+        await db_session.commit()
 
         # No text, deliberately. Reordering is a purchasing decision a
         # quartermaster makes during business hours against the itemised,
@@ -6411,6 +6415,8 @@ async def run_inventory_audit_digest(db: AsyncSession) -> Dict[str, Any]:
                 f"{len(due)} storage area(s) are due an NFC shelf audit. "
                 f"Open Shelf Audit: {audit_url}"
             ),
+            db=db_session,
+            template_type="inventory_shelf_audit_due",
         )
         if success_count <= 0:
             # Not recorded, so tomorrow's check tries again.
@@ -6614,6 +6620,8 @@ async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
                     f"You have {len(user_checkouts)} overdue equipment"
                     f" item(s). Please return them as soon as possible."
                 ),
+                db=db_session,
+                template_type="inventory_overdue_checkout",
             )
             if success_count > 0:
                 alerts_sent += 1
@@ -6757,7 +6765,11 @@ async def run_nfpa_retirement_alerts(db: AsyncSession) -> Dict[str, Any]:
                     )
                     + ". Please check the inventory dashboard."
                 ),
+                db=db_session,
+                template_type="inventory_nfpa_retirement",
             )
+            # The message-history rows the send wrote.
+            await db_session.commit()
             if success_count > 0:
                 return 1
 
@@ -7133,8 +7145,12 @@ async def run_supply_expiration_alerts(db: AsyncSession) -> Dict[str, Any]:
                     f"{len(needs_reorder)} on apparatus have no replacement "
                     "stock on hand."
                 ),
+                db=db_session,
+                template_type="inventory_supply_expiration",
             )
             sent_any = sent_any or success_count > 0
+        # The message-history rows the sends above wrote.
+        await db_session.commit()
 
         return 1 if sent_any else 0
 

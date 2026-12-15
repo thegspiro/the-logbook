@@ -3605,6 +3605,10 @@ class FinanceService:
                 subject="Approval requested — The Logbook",
                 html_body=html_body,
                 template_type="finance_approval_request",
+                db=self.db,
+                # The send has no organization (see above), so name the
+                # department whose history records it.
+                history_organization_id=str(org_id),
             )
             return sent > 0
         except Exception as exc:
