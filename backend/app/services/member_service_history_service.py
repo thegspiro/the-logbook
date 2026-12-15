@@ -598,8 +598,10 @@ class MemberServiceHistoryService:
         A stint stored with a NULL start begins on whatever ``hire_date`` says
         at read time, so moving the hire date moves that stint's start with it
         -- and ``_days`` floors a stint that ends before it starts at zero. A
-        hire date moved onto or past the stint's recorded end would therefore
-        wipe that service out with no error anywhere. Refused rather than
+        hire date moved past the stint's recorded end would therefore wipe
+        that service out with no error anywhere. Onto the end is allowed: the
+        last day counts as served, so that is a one-day stint, which
+        ``_validate`` accepts too. Refused rather than
         adjusted: the officer either mistyped the date, or the stint's own end
         is what is wrong, and only they know which -- the Service History
         editor is where the stint's dates are corrected.
@@ -616,11 +618,11 @@ class MemberServiceHistoryService:
                     "their hire date, so the hire date cannot be cleared. Give "
                     "that stint its own start date in Service History first."
                 )
-            if p.end_date is not None and new_hire_date >= p.end_date:
+            if p.end_date is not None and new_hire_date > p.end_date:
                 raise ValueError(
                     "This member's service history has a stint that starts on "
                     f"their hire date and ends {p.end_date.isoformat()}, so the "
-                    "hire date must be before that. Correct the stint in "
+                    "hire date cannot be later than that. Correct the stint in "
                     "Service History if its end date is what is wrong."
                 )
 

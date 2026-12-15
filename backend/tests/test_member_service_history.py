@@ -1085,7 +1085,8 @@ class TestStatusChangeWritesStints:
 @pytest.mark.integration
 class TestHireDateEdit:
     """A stint with a NULL start begins on the hire date, so editing the hire
-    date moves it -- and must not be able to move it onto or past its end."""
+    date moves it -- and must not be able to move it past its end. Onto its
+    end is a one-day stint, since the last day counts as served."""
 
     async def _edit(self, db, monkeypatch, officer, member, hire_date):
         from app.api.v1.endpoints import users as ep
@@ -1125,7 +1126,7 @@ class TestHireDateEdit:
         return officer, member
 
     @pytest.mark.parametrize(
-        "new_hire", [date(2014, 6, 30), date(2016, 1, 1)], ids=["on-end", "after-end"]
+        "new_hire", [date(2014, 7, 1), date(2016, 1, 1)], ids=["day-after", "later"]
     )
     async def test_moving_the_hire_date_past_the_first_stint_is_refused(
         self, db_session, monkeypatch, new_hire
@@ -1148,6 +1149,16 @@ class TestHireDateEdit:
 
         assert exc.value.status_code == 400
         assert "cannot be cleared" in exc.value.detail
+
+    async def test_a_hire_date_on_the_stints_last_day_is_saved(
+        self, db_session, monkeypatch
+    ):
+        officer, member = await self._setup(db_session)
+
+        await self._edit(db_session, monkeypatch, officer, member, date(2014, 6, 30))
+
+        await db_session.refresh(member)
+        assert member.hire_date == date(2014, 6, 30)
 
     async def test_a_hire_date_inside_the_stint_is_saved(self, db_session, monkeypatch):
         officer, member = await self._setup(db_session)
