@@ -52,7 +52,7 @@ someone who may decide it.
 
 from contextlib import contextmanager
 from datetime import date
-from typing import Iterator, List, Optional, Union
+from typing import AsyncIterator, Iterator, List, Optional, Union
 
 from fastapi import (
     APIRouter,
@@ -62,10 +62,10 @@ from fastapi import (
     HTTPException,
     Path,
     Query,
-    Response,
     UploadFile,
     status,
 )
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -73,7 +73,7 @@ from app.api.dependencies import (
     require_permission,
     user_has_permission,
 )
-from app.core.database import get_db
+from app.core.database import async_session_factory, get_db
 from app.core.utils import safe_error_detail
 from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
@@ -236,12 +236,25 @@ async def report_export(
     viewer: User,
     filters: ReportFilters,
     filename: str,
-) -> Response:
-    text = await AttendanceWaiverReport(db, workflow).export_csv(
-        str(viewer.organization_id), viewer, filters
+) -> StreamingResponse:
+    org_id = str(viewer.organization_id)
+    tz = await AttendanceWaiverReport(db, workflow).begin_export(
+        org_id, viewer, filters
     )
-    return Response(
-        content=text,
+    # The audit event is committed before a byte is sent: the request's own
+    # commit runs at its teardown, which a streamed body can outlive.
+    await db.commit()
+
+    async def body() -> AsyncIterator[str]:
+        # A session of its own: the request-scoped one may be closed before
+        # a streamed body is consumed.
+        async with async_session_factory() as export_db:
+            report = AttendanceWaiverReport(export_db, workflow)
+            async for chunk in report.export_chunks(org_id, filters, tz):
+                yield chunk
+
+    return StreamingResponse(
+        body(),
         media_type="text/csv; charset=utf-8",
         headers={
             "Content-Disposition": f"attachment; filename={filename}",

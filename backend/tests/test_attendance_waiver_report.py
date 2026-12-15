@@ -8,8 +8,10 @@ its dates, the outcome and who decided it.
 
 import csv
 import io
+from contextlib import asynccontextmanager
 from datetime import date
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -21,6 +23,10 @@ from app.models.attendance_waiver import (
     AttendanceWaiverWorkflow,
 )
 from app.models.audit import AuditLog
+from app.services.attendance_waiver_report import (
+    AttendanceWaiverReport,
+    ReportFilters,
+)
 from tests.test_attendance_waiver_endpoints import _APP, _CURRENT
 from tests.waiver_request_support import (
     assign,
@@ -42,8 +48,26 @@ REASON = "Recovering from knee surgery"
 CATEGORY = "Medical"
 
 
+EXPORT_SESSION = "app.api.v1.endpoints.attendance_waiver_requests.async_session_factory"
+
+
 @pytest.fixture
-def as_user(db_session):
+def export_sessions(db_session, monkeypatch):
+    """The export streams from a session of its own; here that is the test's
+    session, so it sees the rows the test wrote. Records each one opened."""
+    opened = []
+
+    @asynccontextmanager
+    async def factory():
+        opened.append(db_session)
+        yield db_session
+
+    monkeypatch.setattr(EXPORT_SESSION, factory)
+    return opened
+
+
+@pytest.fixture
+def as_user(db_session, export_sessions):
     _CURRENT["db"] = db_session
 
     def client(user) -> AsyncClient:
@@ -369,8 +393,64 @@ class TestTheExport:
         assert REASON not in str(data)
 
 
-def test_filters_refuse_a_backwards_range():
-    from app.services.attendance_waiver_report import ReportFilters
+class TestTheExportStreams:
+    """Codex security review of #5289: the export read every matching row
+    into memory before sending a byte. It now streams in batches, from a
+    session of its own, after the audit event is committed."""
 
+    async def test_it_reads_in_batches(self, dept, db_session):
+        report = AttendanceWaiverReport(
+            db_session, AttendanceWaiverWorkflow.TRAINING_SESSION
+        )
+        chunks = [
+            chunk
+            async for chunk in report.export_chunks(
+                dept.org_id, ReportFilters(), ZoneInfo("UTC"), batch_size=2
+            )
+        ]
+        # The header, then three requests in a batch of two and one of one.
+        assert len(chunks) == 3
+        assert chunks[0].startswith("Member,Session,")
+        assert chunks[1].count("\n") == 2
+        assert chunks[2].count("\n") == 1
+        titles = [r[1] for r in csv.reader(io.StringIO("".join(chunks)))][1:]
+        assert titles == ["Ladder Drill", "Pump Drill", "Hose Drill"]
+
+    async def test_the_route_streams_from_its_own_session(
+        self, as_user, dept, export_sessions, monkeypatch
+    ):
+        monkeypatch.setattr(
+            "app.services.attendance_waiver_report.EXPORT_BATCH_SIZE", 1
+        )
+        resp = await _get(as_user, dept.trainer, f"{TRAINING}/export")
+        assert resp.status_code == 200, resp.text
+        assert len(export_sessions) == 1
+        titles = [r[1] for r in csv.reader(io.StringIO(resp.text))][1:]
+        assert titles == ["Ladder Drill", "Pump Drill", "Hose Drill"]
+
+    async def test_the_audit_is_committed_before_the_file_is_read(
+        self, as_user, dept, db_session, monkeypatch
+    ):
+        order = []
+        real_commit = db_session.commit
+
+        async def commit():
+            order.append("commit")
+            await real_commit()
+
+        real_chunks = AttendanceWaiverReport.export_chunks
+
+        def chunks(self, *args, **kwargs):
+            order.append("stream")
+            return real_chunks(self, *args, **kwargs)
+
+        monkeypatch.setattr(db_session, "commit", commit)
+        monkeypatch.setattr(AttendanceWaiverReport, "export_chunks", chunks)
+        resp = await _get(as_user, dept.trainer, f"{TRAINING}/export")
+        assert resp.status_code == 200, resp.text
+        assert order[:2] == ["commit", "stream"]
+
+
+def test_filters_refuse_a_backwards_range():
     with pytest.raises(ValueError, match="start date"):
         ReportFilters(date_from=date(2026, 12, 2), date_to=date(2026, 12, 1))

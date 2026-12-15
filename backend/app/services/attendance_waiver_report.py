@@ -15,7 +15,7 @@ needs to see how the workflow is being used.
 
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import AsyncIterator, Dict, Iterable, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -42,6 +42,10 @@ STATUS_LABELS: Dict[AttendanceWaiverStatus, str] = {
     AttendanceWaiverStatus.VOIDED: "Voided",
     AttendanceWaiverStatus.EXPIRED: "Expired",
 }
+
+# Requests read per batch of the export. Read at call time, so a test can
+# shrink it to see several batches from a few rows.
+EXPORT_BATCH_SIZE = 500
 
 CSV_COLUMNS = [
     "Member",
@@ -169,23 +173,23 @@ class AttendanceWaiverReport:
         )
         return [self._row(r, names) for r in requests], int(total or 0)
 
-    async def export_csv(
+    async def begin_export(
         self, organization_id: str, actor: User, filters: ReportFilters
-    ) -> str:
-        """The whole filtered report as CSV, its times on the department's
-        clock. The export is audited: one event naming the filters and the
-        row count, never a member or a request. It is written in the
-        caller's transaction, which the request commits."""
-        org_id = str(organization_id)
-        rows = await self.db.execute(self._query(org_id, filters))
-        requests = list(rows.scalars().all())
-        names = await self._names(org_id, requests)
-        tz = await resolve_scheduling_timezone(self.db, org_id)
+    ) -> ZoneInfo:
+        """Audit an export and return the department's clock for its times.
 
-        writer = SafeCsvChunks()
-        writer.writerow(CSV_COLUMNS)
-        for r in requests:
-            writer.writerow(self._csv_row(r, names, tz))
+        One event naming the filters and how many rows matched, never a
+        member or a request, in the caller's transaction. The caller commits
+        it before streaming the file (``export_chunks``), so a download that
+        is cut off, or that outlives the request, is still on the record."""
+        org_id = str(organization_id)
+        total = (
+            await self.db.execute(
+                select(func.count(AttendanceWaiverRequest.id)).where(
+                    *self._conditions(org_id, filters)
+                )
+            )
+        ).scalar_one()
         await log_audit_event(
             db=self.db,
             event_type="attendance_waiver_report_exported",
@@ -194,12 +198,49 @@ class AttendanceWaiverReport:
             event_data={
                 "workflow": self.workflow.value,
                 "filters": filters.as_audit(),
-                "record_count": len(requests),
+                "record_count": int(total or 0),
             },
             user_id=str(actor.id),
             username=actor.username,
         )
-        return writer.drain()
+        return await resolve_scheduling_timezone(self.db, org_id)
+
+    async def export_chunks(
+        self,
+        organization_id: str,
+        filters: ReportFilters,
+        tz: ZoneInfo,
+        *,
+        batch_size: Optional[int] = None,
+    ) -> AsyncIterator[str]:
+        """The filtered report as CSV text: the header, then one chunk per
+        batch of requests, so no more than a batch is held at once (Codex
+        security review of #5289; owner decision 2026-12-15).
+
+        Every batch is read in this session's one transaction, so under
+        InnoDB's REPEATABLE READ they all see the snapshot the first read
+        took: a request filed mid-download cannot shift a later page and
+        repeat or drop a row."""
+        org_id = str(organization_id)
+        size = batch_size or EXPORT_BATCH_SIZE
+        writer = SafeCsvChunks()
+        writer.writerow(CSV_COLUMNS)
+        yield writer.drain()
+        skip = 0
+        while True:
+            rows = await self.db.execute(
+                self._query(org_id, filters).offset(skip).limit(size)
+            )
+            requests = list(rows.scalars().all())
+            if not requests:
+                return
+            names = await self._names(org_id, requests)
+            for r in requests:
+                writer.writerow(self._csv_row(r, names, tz))
+            yield writer.drain()
+            if len(requests) < size:
+                return
+            skip += size
 
     @staticmethod
     def _row(r: AttendanceWaiverRequest, names: Dict[str, str]) -> dict:

@@ -647,8 +647,12 @@ page, for whoever may decide it.
 The CSV's times are on the department's clock, and it is written with
 `SafeCsvWriter`, so a name that starts with `=` cannot run as a formula. Each
 export writes one `attendance_waiver_report_exported` audit event naming the
-workflow, the filters and the row count, never a member; both export routes are
-on the security monitor's export list. Reading the report on screen is logged
+workflow, the filters and the row count, never a member, and commits it before
+the first byte is sent. The file streams in batches of 500 requests, read from a
+session of its own in one transaction, so a large department's export never
+holds every row at once and a request filed mid-download cannot shift a later
+batch (Codex security review of #5289; owner decision 2026-12-15). Both export
+routes are on the security monitor's export list. Reading the report on screen is logged
 too, as report generation is (`SECURITY.md`, Data Access; owner decision
 2026-12-15): each page read writes one `attendance_waiver_report_viewed` event
 with the workflow, the filters, the page, the total and the ids of the
