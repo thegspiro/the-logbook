@@ -570,11 +570,9 @@ budget-vs-actual report in
 A report run for a past date has no commitment figure, since past
 commitments are not recorded.
 
-**Exception.** The fiscal-year summary (`GET /finance/budgets/summary`)
-reports `percent_used` as **spent only**, excluding commitments, while every
-line reports spent plus committed. No screen shows the summary figure today
-(the dashboard draws its gauges from the amounts), but anything reading the
-API sees two different meanings.
+The fiscal-year summary (`GET /finance/budgets/summary`) uses the same
+rule: spent plus committed over the total budgeted, so its share used matches
+the remaining figure beside it (decided 2026-12-15).
 
 ### Fundraising progress
 
@@ -618,7 +616,5 @@ awaiting the owner:
 2. **Ranked-choice elimination ties** are broken by candidate id.
 3. **Quorum on approved minutes** recomputes the required count from today's
    roster beside the stored result.
-4. **Budget summary `percent_used`** excludes commitments; every line
-   includes them.
-5. **Empty sets** return different values in different modules (table
+4. **Empty sets** return different values in different modules (table
    above).

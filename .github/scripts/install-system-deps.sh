@@ -88,9 +88,10 @@ DEPENDENCIES=(
 )
 
 # command:package. Checked with `command -v`, the same lookup the backend's
-# shutil.which makes. The ubuntu-24.04 image ships ffmpeg and ubuntu-26.04 does
-# not; this installs it only on an image that does not, and only for a job
-# that runs it (see INSTALL_MEDIA_TOOLS above).
+# shutil.which makes. Neither runner image ships ffmpeg now (ubuntu-24.04 did
+# until at least 2026-11; image ubuntu24/20261129.29 does not), so this
+# installs it wherever it is missing, and only for a job that runs it (see
+# INSTALL_MEDIA_TOOLS above).
 COMMAND_DEPENDENCIES=(
     "ffmpeg:ffmpeg"
     "ffprobe:ffmpeg"

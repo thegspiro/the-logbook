@@ -7226,10 +7226,17 @@ class EventService:
                 and month is not None
             ):
                 # e.g., 4th Monday of July every year
+                # Years without the ordinal are skipped, as months are above: a
+                # fifth Friday of January is missing three years in a row, and
+                # stopping at the first of them ended the series while its
+                # stored end date said otherwise.
                 y = current.year + 1
-                candidate = self._nth_weekday_of_month(
-                    y, month, weekday, week_ordinal, current
-                )
+                candidate = None
+                while candidate is None and y <= recurrence_end_date.year:
+                    candidate = self._nth_weekday_of_month(
+                        y, month, weekday, week_ordinal, current
+                    )
+                    y += 1
                 if candidate is None:
                     break
                 current = candidate
