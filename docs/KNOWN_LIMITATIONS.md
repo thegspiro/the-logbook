@@ -149,7 +149,12 @@ How it is built:
   settings editor without it gets a refusal. Their HTML may link only to
   this system's own address, a placeholder on its own, `mailto:` or `tel:`,
   the rule the credential templates already follow, so no edit can load the
-  list into a request to another server. Resetting one to its built-in text
+  list into a request to another server. A markup-carrying value such as the
+  digest's member list may not sit inside a tag either: once filled in, its
+  quotes would close the attribute and turn text written after it into live
+  markup. The digest also checks the email as rendered, before each send, and
+  sends nothing if it links outside this system (the department's logo apart).
+  A refused link is flagged on the HTML field, and the rest of the edit saves. Resetting one to its built-in text
   still needs only the settings permission: it can only remove an edit.
 
 What it leaves open:

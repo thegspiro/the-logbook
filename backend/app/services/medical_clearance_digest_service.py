@@ -62,13 +62,17 @@ from app.models.medical_screening import MedicalClearanceDigestSend
 from app.models.notification import NotificationTrigger
 from app.models.training import Shift, ShiftAssignment
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.services.branding_service import email_logo_src
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
     member_receives_email,
 )
 from app.services.email_service import EmailService
-from app.services.email_template_service import EmailTemplateService
+from app.services.email_template_service import (
+    EmailTemplateService,
+    protected_template_link_problems,
+)
 from app.services.email_theme import fact, facts
 from app.services.medical_screening_service import (
     DUTY_NOT_CLEARED,
@@ -342,6 +346,22 @@ class MedicalClearanceDigestService:
                     TEMPLATE,
                     {**context, "members_html": "", "members_text": ""},
                 )
+                # The saved template was checked as written; this checks what
+                # it became. A department's logo address is the one link
+                # outside this system the email may carry, and it holds no
+                # member's data.
+                logo = email_logo_src(getattr(org, "logo", None))
+                if any(
+                    link != logo for link in protected_template_link_problems(html_body)
+                ):
+                    logger.warning(
+                        "Medical clearance digest not sent for org {}: the "
+                        "rendered template links outside this system",
+                        org_id,
+                    )
+                    await self._release(org)
+                    counts["errors"] += 1
+                    continue
                 # No db=: the message-history row keeps the subject
                 # unencrypted, and a department may reword the subject with
                 # the list of uncleared members. Without it no template copies

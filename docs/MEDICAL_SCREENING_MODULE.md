@@ -573,7 +573,11 @@ urgent tier reached is sent, and the tiers skipped are marked spent.
   its attachments changed, only by a holder of `medical_screening.view`
   (`_refuse_medical_edit_without_access` in `email_templates.py`), and its
   HTML passes `protected_template_link_problems`: own-host links, lone
-  placeholders, `mailto:` and `tel:` only.
+  placeholders, `mailto:` and `tel:` only, and no markup-carrying raw
+  variable inside a tag (`_RAW_VARIABLES_SAFE_IN_A_TAG` names the three that
+  may be). Refusals are field errors (`TemplateFieldsRefusedError`). The
+  digest re-checks its rendered HTML before each send, allowing only the
+  logo's address beyond that.
 - **Runs twice, sends once.** `(screening_record_id, tier_days, due_date)` is
   unique on `screening_reminder_sends` (migration `cf93f3b65274`). A run
   claims, sends and commits one screening at a time; a crash after the send

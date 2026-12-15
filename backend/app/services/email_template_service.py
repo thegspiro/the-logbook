@@ -4526,18 +4526,41 @@ def _link_is_allowed(value: str, own_hosts: frozenset) -> bool:
     return False
 
 
+# Raw (unescaped) variables that may sit inside a tag: a colour hex or a class
+# name, which carry no quote or angle bracket. Every other raw variable is
+# markup with quotes in it, and inside a tag it would close the attribute it
+# sits in once rendered, turning text the editor wrote after it into live
+# markup that no check of the saved template saw.
+_RAW_VARIABLES_SAFE_IN_A_TAG = frozenset(
+    {"header_accent", "chip_tint", "content_class"}
+)
+_PLACEHOLDER_NAME = re.compile(r"\{\{\s*(\w+)\s*\}\}")
+
+
+def _raw_markup_variables(text: str) -> List[str]:
+    return [
+        name
+        for name in _PLACEHOLDER_NAME.findall(text)
+        if name in EmailTemplateService._RAW_HTML_VARIABLES
+        and name not in _RAW_VARIABLES_SAFE_IN_A_TAG
+    ]
+
+
 class _LinkCollector(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.links: List[str] = []
         self.css: List[str] = []
+        self.raw_in_tag: List[str] = []
         self._in_style = False
 
     def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]):
         self._in_style = tag == "style"
         for name, value in attrs:
+            self.raw_in_tag.extend(_raw_markup_variables(name))
             if value is None:
                 continue
+            self.raw_in_tag.extend(_raw_markup_variables(value))
             if name in _URL_ATTRIBUTES:
                 if name == "srcset":
                     # "url 2x, url 3x": every candidate's URL is a fetch.
@@ -4566,6 +4589,7 @@ class _LinkCollector(HTMLParser):
         nested.close()
         self.links.extend(nested.links)
         self.css.extend(nested.css)
+        self.raw_in_tag.extend(nested.raw_in_tag)
 
     def handle_data(self, data: str) -> None:
         if self._in_style:
@@ -4582,9 +4606,9 @@ def protected_template_link_problems(html_body: Optional[str]) -> List[str]:
     placeholder (``{{reset_url}}``), a link to the app's own host
     (``FRONTEND_URL``), ``mailto:``/``tel:`` and in-page anchors. Everything
     else — a remote image, a stylesheet, a link to another site, a placeholder
-    inside a larger URL — is returned so the save can be refused with the
-    reason, rather than silently stripped and saved as something the editor
-    did not write.
+    inside a larger URL, a markup-carrying raw variable inside a tag — is
+    returned so the save can be refused with the reason, rather than silently
+    stripped and saved as something the editor did not write.
     """
     if not html_body:
         return []
@@ -4611,6 +4635,9 @@ def protected_template_link_problems(html_body: Optional[str]) -> List[str]:
         problems.extend(
             url for url in _CSS_URL.findall(css) if not _link_is_allowed(url, own_hosts)
         )
+    problems.extend(
+        f"{{{{{name}}}}} inside a tag" for name in sorted(set(collector.raw_in_tag))
+    )
     return problems
 
 
@@ -4963,22 +4990,25 @@ class EmailTemplateService:
             )
             if problems:
                 raise TemplateFieldsRefusedError(problems)
+        # Field by field, and every field at once: the editor resends a refused
+        # save once without the fields named, so the rest of the edit saves.
+        medical_problems: dict[str, str] = {}
         if (
             template.template_type == EmailTemplateType.MEDICAL_CLEARANCE_DIGEST
             and "subject" in fields
         ):
-            problems = digest_subject_problems(fields["subject"])
-            if problems:
-                raise TemplateFieldsRefusedError(problems)
+            medical_problems.update(digest_subject_problems(fields["subject"]))
         if "html_body" in fields and is_medical_template(template.template_type):
             refused = protected_template_link_problems(fields["html_body"])
             if refused:
-                raise ValueError(
+                medical_problems["html_body"] = (
                     "This email names members' medical screening, so it may only "
                     "link to this system's own address, a placeholder on its "
                     "own, mailto: or tel:. Remove: "
                     + ", ".join(sorted(set(refused))[:5])
                 )
+        if medical_problems:
+            raise TemplateFieldsRefusedError(medical_problems)
         if "html_body" in fields and is_always_sent(template.template_type):
             refused = protected_template_link_problems(fields["html_body"])
             if refused:
