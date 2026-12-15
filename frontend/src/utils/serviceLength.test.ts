@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatServiceSpan, spanBetween, spanFromDays } from './serviceLength';
+import { formatServiceSpan, spanBetween, spanFromDays, spanServed } from './serviceLength';
 
 describe('spanBetween', () => {
   it('completes a year on its anniversary, not the day before', () => {
@@ -27,6 +27,17 @@ describe('spanFromDays', () => {
 
   it('is zero for no service', () => {
     expect(spanFromDays(0, '2026-09-24')).toEqual({ years: 0, months: 0 });
+  });
+});
+
+describe('spanServed', () => {
+  it('measures a closed stint up to the day after its last day', () => {
+    // 2020-03-01 through 2021-02-28 inclusive: 365 days across a leap day.
+    expect(spanServed(365, '2021-02-28', '2026-12-15')).toEqual({ years: 1, months: 0 });
+  });
+
+  it('measures an open stint to today', () => {
+    expect(spanServed(365, null, '2026-12-15')).toEqual({ years: 1, months: 0 });
   });
 });
 

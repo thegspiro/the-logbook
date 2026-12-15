@@ -3680,8 +3680,9 @@ waiting requests together, with **Approve all**: the requests are approved
 earliest first, any that cannot be (past the member's limit, for example) stay
 waiting with the reason shown, and the member gets one notice and one email for
 the batch. Approving a meeting this way writes each waiver onto its minutes
-record, as approving it alone does; see [Training — approving a whole series at
-once](./02-training.md) for the rest. When a
+record, as approving it alone does. A series that runs past the loaded list
+offers **Show all sessions** to load the rest of it first _(2026-12-15)_; see
+[Training — approving a whole series at once](./02-training.md) for the rest. When a
 leave of absence covers the meeting you cannot ask, because the leave already
 excuses it; the **Notes** box then starts filled in with _"On an approved
 leave of absence"_, which you can change. The **Can't** button on the
@@ -3732,6 +3733,13 @@ open for at least seven days from that notice, too. Before, correcting the
 start of a meeting held more than a week earlier reopened the request already
 overdue, so it expired within the hour and the member never had a chance to
 answer.
+
+_(2026-12-15)_ Two days before a request's last open day, and again on that
+day, the people it was sent to get a friendly list of the requests of theirs
+that close then, in the app and by email (Event reminders), from 8:00 in your
+department's timezone. A request waiting on the member to confirm a moved
+meeting, or made inside those two days, is left off. The same list covers
+training sessions; see [Training](./02-training.md#requests-nobody-decides-close-after-seven-days-2026-11-13).
 
 ### Requests from the Chief or the President _(2026-11-13)_
 

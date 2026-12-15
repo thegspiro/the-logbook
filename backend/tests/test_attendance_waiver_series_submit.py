@@ -229,6 +229,26 @@ class TestOneSubmission:
         assert "?action=" not in mail.context["review_buttons_html"]
         assert "?action=" not in mail.context["review_links_text"]
 
+    async def test_a_renamed_session_is_not_filed_under_the_first_title(
+        self, db_session, dept, outbox
+    ):
+        ids = await _series(db_session, dept.org, dept.drill, 2)
+        await db_session.execute(
+            update(Event).where(Event.id == ids[1]).values(title="Night Drill")
+        )
+        await db_session.flush()
+
+        await _svc(db_session).submit_series(dept.org, dept.member, ids, "Work", None)
+
+        (mail,) = outbox.sent
+        # The facts table prints Session beside Date; one title over both
+        # dates would say the Night Drill was a Company Drill.
+        assert mail.context["session_title"] == "Several sessions, listed above"
+        assert mail.context["summary"].startswith(
+            'Sam Member asked to be excused from 2 sessions: "Company Drill": '
+            'November 20, 2026; "Night Drill": November 27, 2026.'
+        )
+
     async def test_a_series_of_one_reads_as_a_single_request(
         self, db_session, dept, outbox
     ):

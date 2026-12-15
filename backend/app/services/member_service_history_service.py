@@ -120,9 +120,22 @@ class ServiceSummary:
 
 
 def _days(start: Optional[date], end: Optional[date], today: date) -> int:
+    """Days served in a stint.
+
+    A closed stint's end date is the member's last day of service (the
+    rejoin dialog asks for it as "Last day of previous service"), so it is
+    counted: 1 January 2000 to 31 December 2019 is twenty years, not one day
+    short of them. An open stint is measured to ``today`` without counting
+    it, which keeps a member's years turning over on their hire-date
+    anniversary exactly as tier advancement always graded them. Stints
+    cannot overlap (``_validate`` refuses a stint starting on or before the
+    previous one's end), so no day is counted twice.
+    """
     if not start:
         return 0
-    return max(0, ((end or today) - start).days)
+    if end is None:
+        return max(0, (today - start).days)
+    return max(0, (end - start).days + 1)
 
 
 def _stint_closed_by(
@@ -200,11 +213,15 @@ def summarize(
     periods: Sequence[MemberServicePeriod],
     today: date,
     tz: tzinfo,
+    *,
+    implicit_end: Optional[date] = None,
 ) -> ServiceSummary:
     """Credited and prior service for ``member`` from their recorded stints.
 
     ``today`` and ``tz`` are the department's date and timezone; the caller
-    resolves them.
+    resolves them. ``implicit_end`` fixes the estimated last day of a
+    separated member with no stints, for a caller measuring to a ``today``
+    other than the real one.
     """
     hire_date = getattr(member, "hire_date", None)
     resolved: List[ResolvedPeriod] = []
@@ -227,7 +244,9 @@ def summarize(
             )
     elif hire_date:
         separated = is_separated(getattr(member, "status", None))
-        end = implicit_separation_date(member, today, tz) if separated else None
+        end = None
+        if separated:
+            end = implicit_end or implicit_separation_date(member, today, tz)
         is_estimated = separated
         resolved.append(
             ResolvedPeriod(
@@ -280,14 +299,24 @@ def service_since(
     It is measured to today while the member serves, which keeps it fixed: a
     day served adds a day of credit and a day to today. A separated member's
     credit stopped growing on their last day, so measuring to today would move
-    the date forward daily; it is measured to that last day instead.
+    the date forward daily; it is measured to the day after that last day
+    instead. The day after, because ``_days`` counts the last day as served:
+    an open stint measured to a ``today`` does not count ``today``, so the
+    two agree only when the anchor is the first day not served.
     """
     anchor = today
     if is_separated(getattr(member, "status", None)):
         if periods and all(p.end_date is not None for p in periods):
-            anchor = max(p.end_date for p in periods if p.end_date is not None)
+            last_day = max(p.end_date for p in periods if p.end_date is not None)
+            anchor = last_day + timedelta(days=1)
         elif not periods:
-            anchor = implicit_separation_date(member, today, tz)
+            # Resolved against the real today: with no status_changed_at the
+            # estimate falls back to its ``today``, which must not be the
+            # shifted anchor or the last day moves along with it.
+            last_day = implicit_separation_date(member, today, tz)
+            return summarize(
+                member, periods, last_day + timedelta(days=1), tz, implicit_end=last_day
+            ).effective_service_start
     return summarize(member, periods, anchor, tz).effective_service_start
 
 
@@ -569,8 +598,10 @@ class MemberServiceHistoryService:
         A stint stored with a NULL start begins on whatever ``hire_date`` says
         at read time, so moving the hire date moves that stint's start with it
         -- and ``_days`` floors a stint that ends before it starts at zero. A
-        hire date moved onto or past the stint's recorded end would therefore
-        wipe that service out with no error anywhere. Refused rather than
+        hire date moved past the stint's recorded end would therefore wipe
+        that service out with no error anywhere. Onto the end is allowed: the
+        last day counts as served, so that is a one-day stint, which
+        ``_validate`` accepts too. Refused rather than
         adjusted: the officer either mistyped the date, or the stint's own end
         is what is wrong, and only they know which -- the Service History
         editor is where the stint's dates are corrected.
@@ -587,11 +618,11 @@ class MemberServiceHistoryService:
                     "their hire date, so the hire date cannot be cleared. Give "
                     "that stint its own start date in Service History first."
                 )
-            if p.end_date is not None and new_hire_date >= p.end_date:
+            if p.end_date is not None and new_hire_date > p.end_date:
                 raise ValueError(
                     "This member's service history has a stint that starts on "
                     f"their hire date and ends {p.end_date.isoformat()}, so the "
-                    "hire date must be before that. Correct the stint in "
+                    "hire date cannot be later than that. Correct the stint in "
                     "Service History if its end date is what is wrong."
                 )
 

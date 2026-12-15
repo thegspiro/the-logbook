@@ -88,6 +88,7 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverSeriesApprove,
     AttendanceWaiverSeriesEligibilityResponse,
     AttendanceWaiverSeriesSubmit,
+    AttendanceWaiverSeriesWithdraw,
     AttendanceWaiverSubmit,
     QueueState,
     member_policy,
@@ -350,6 +351,7 @@ async def list_my_meeting_waiver_requests(
 async def list_meeting_waiver_requests(
     status_filter: Optional[AttendanceWaiverStatus] = Query(None, alias="status"),
     state: Optional[QueueState] = Query(None),
+    series: Optional[str] = Query(None, min_length=1, max_length=36),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=MAX_PAGE),
     db: AsyncSession = Depends(get_db),
@@ -358,14 +360,22 @@ async def list_meeting_waiver_requests(
     """
     The business-meeting requests the caller may decide or has decided,
     newest first, filtered by status, or by ``state``: "pending" or
-    "decided" (every other status), with ``total`` counting only that state.
+    "decided" (every other status), with ``total`` counting only that state,
+    and by ``series``: one series submission's requests, so the queue can load
+    a series that runs past its page before "Approve all".
 
     **Authentication required**
     """
     service = _service(db)
     org_id = str(current_user.organization_id)
     requests, total = await service.list_for_decider(
-        org_id, current_user, status_filter, skip=skip, limit=limit, state=state
+        org_id,
+        current_user,
+        status_filter,
+        skip=skip,
+        limit=limit,
+        state=state,
+        series_batch_id=series,
     )
     return AttendanceWaiverRequestPage(
         items=[
@@ -417,6 +427,33 @@ async def withdraw_meeting_waiver_request(
             str(current_user.organization_id), current_user, request_id
         )
     return await _one(service, current_user, request)
+
+
+@router.post(
+    "/series/{batch_id}/withdraw", response_model=List[AttendanceWaiverRequestResponse]
+)
+async def withdraw_meeting_waiver_series(
+    body: AttendanceWaiverSeriesWithdraw,
+    batch_id: str = SERIES_ID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Withdraw the listed ``request_ids`` of the caller's own series submission
+    that are still pending, as for training. The officers it reached get one
+    email naming every session withdrawn.
+
+    **Authentication required**
+    """
+    service = _service(db)
+    with _refusals():
+        requests = await service.withdraw_series(
+            str(current_user.organization_id),
+            current_user,
+            batch_id,
+            request_ids=body.request_ids,
+        )
+    return await _many(service, current_user, requests)
 
 
 @router.post("/{request_id}/confirm", response_model=AttendanceWaiverRequestResponse)

@@ -3948,6 +3948,20 @@ with those, so there is no waiver to spend on them.
 Every request you have made is listed under **My Waiver Requests** on **My
 Training**.
 
+**Withdrawing a whole series** _(2026-12-15)_. The requests you made for
+several sessions of one series in one go are listed together under one line,
+for example _"Ladder Drill series · 3 sessions"_, earliest session first.
+While two or more of them are still waiting, the line has **Withdraw all**.
+You confirm first, in a dialog titled **Withdraw _n_ requests?** that names
+every date, with **Withdraw all** and **Keep them**. Only the waiting
+requests listed are withdrawn; one already decided stays as it is. Each is
+withdrawn as withdrawing it alone would be, so you can ask again for any of
+them before its deadline. The officers your request reached get **one**
+email for the batch, naming every session withdrawn, for example _"Sam
+Member withdrew their requests to be excused from 3 sessions of "Ladder
+Drill": November 20, November 27 and December 4, 2026."_ A toast then says
+how many were withdrawn.
+
 **Supporting documents.** A request can carry up to three documents (PDF,
 JPEG, PNG or HEIC, 10 MB each), filed with the request or added while it is
 waiting. Only the member and the people who decide it can open them, and the
@@ -4099,6 +4113,24 @@ saying the officers did not decide.
 - **In the annual review** the waiver summary counts them as **expired**, on
   their own, not as denials.
 
+_(2026-12-15)_ **The people who decide are warned first.** Two days before a
+request's last open day, and again on that day, everyone the request was sent
+to gets a friendly list of the requests of theirs that close then: one email
+and one notice in the app each time, however many requests are on it, naming
+each member, session and the day it closes. The list goes out from 8:00 in
+your department's timezone and links to **Waiver Requests**. Left off it:
+
+- a request waiting on the member to confirm a moved date, since nobody can
+  decide it until they answer;
+- a request made inside those two days, whose deciders were only just sent
+  it.
+
+Each request is listed at most once two days ahead and once on the day, or
+again for its new day if its session moves. A session that runs over several
+days can close at an hour other than midnight; the list then gives that
+time. One that closes by 9:00 in the morning, before that day's list could
+reach anyone, is listed a day earlier each time.
+
 ### Finding the requests you decide _(2026-11-14)_
 
 **Who sees it:** anyone who decides session waiver requests: a holder of a
@@ -4128,9 +4160,12 @@ deny or ask about it on its own.
 
 **Approve all** on that line approves the requests listed under it. You
 confirm first. The list loads 50 waiting requests at a time, so a long series
-can carry on past the bottom of the list: those further down are not approved
-until you reach them, and the member's notice counts them as still waiting.
-Then:
+can carry on past the bottom of the list. When it does, the line reads
+_"… · 2 shown"_, with the note _"More sessions of this series are further down
+the queue. Approve all covers only the sessions shown."_ and a **Show all
+sessions** button _(2026-12-15)_, which loads the rest of the series under the
+same line. Requests you have not loaded are not approved, and the member's
+notice counts them as still waiting. Then:
 
 - The requests are approved earliest first, each checked as approving it alone
   would be. A request that cannot be approved stays waiting, and the page says
