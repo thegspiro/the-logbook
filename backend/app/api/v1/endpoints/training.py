@@ -6,10 +6,9 @@ Endpoints for training management including courses, records, requirements, and 
 
 import calendar
 import csv
-import io
 import math
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, TypedDict
+from typing import Any, Iterator, TypedDict
 from uuid import UUID
 
 from dateutil.relativedelta import relativedelta
@@ -3263,32 +3262,50 @@ class _UnmatchedCourseTally(TypedDict):
     count: int
 
 
-def _read_csv_rows(text: str) -> tuple[list[str], list[dict[str, str]]]:
-    """A CSV upload's headers and rows, read in full before any is used.
+def _csv_lines(text: str) -> Iterator[str]:
+    """The text's lines, each with its newline, as ``io.StringIO`` gives them.
+
+    StringIO copies the whole text into a buffer of up to four bytes a
+    character, which for a 10 MB upload is the memory this reading avoids.
+    Split on "\\n" alone, as StringIO's default does; the csv reader handles
+    a "\\r\\n" ending and a quoted cell that spans lines from these pieces.
+    """
+    start = 0
+    while (end := text.find("\n", start)) != -1:
+        yield text[start : end + 1]
+        start = end + 1
+    if start < len(text):
+        yield text[start:]
+
+
+def _read_csv_rows(text: str) -> tuple[list[str], Iterator[dict[str, str]]]:
+    """A CSV upload's headers, and its rows once the whole file has read.
 
     The csv reader raises ``csv.Error`` mid-iteration on a malformed file,
-    most often a cell over its 131,072-character field limit. Reading every
-    row up front turns that into one 400 before anything is matched or
-    saved, rather than a 500 partway through the rows.
+    most often a cell over its 131,072-character field limit. A first pass
+    reads every row and keeps none, so that error is one 400 before anything
+    is matched or saved, rather than a 500 partway through the rows. The rows
+    are then read again one at a time: holding them all cost about 25 times
+    the file's size, which a 10 MB upload can make more than the backend has.
     """
-    reader = csv.DictReader(io.StringIO(text))
-    rows: list[dict[str, str]] = []
+    checked = csv.reader(_csv_lines(text))
     fieldnames: list[str] | None = None
+    data_rows = 0
     try:
-        fieldnames = list(reader.fieldnames or [])
-        for row in reader:
-            rows.append(row)
+        fieldnames = next(checked, [])
+        for _row in checked:
+            data_rows += 1
     except csv.Error as exc:
         # Counted in records, not lines: a quoted cell can span lines, and
         # the reader's line count is not advanced for the line that failed.
-        # reader.fieldnames is not asked again here: on a header that
-        # failed, it would try to read the next line as the header.
-        where = "the header" if fieldnames is None else f"data row {len(rows) + 1}"
+        where = "the header" if fieldnames is None else f"data row {data_rows + 1}"
         raise HTTPException(
             status_code=400,
             detail=f"The CSV file could not be read at {where}: {exc}",
         )
-    return fieldnames, rows
+    # The same text and the same reader settings, so this pass cannot fail
+    # where the first succeeded.
+    return fieldnames, iter(csv.DictReader(_csv_lines(text)))
 
 
 @router.post("/import/parse")
