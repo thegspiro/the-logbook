@@ -1067,8 +1067,18 @@ class EmailService:
                 # failed loses a message the server would have taken.
                 for attempt in range(2):
                     try:
-                        server.sendmail(from_email, recipients, msg_str)
-                        sent = True
+                        refused = server.sendmail(from_email, recipients, msg_str)
+                        # sendmail raises only when every address is refused,
+                        # so a refused member with an accepted copy (a ballot
+                        # proxy) lands here. The message is the member's: a
+                        # copy that reached someone else does not make it sent.
+                        sent = not (recipients and recipients[0] in (refused or {}))
+                        if not sent:
+                            logger.error(
+                                "Batch email refused for its primary recipient; "
+                                "{} copy address(es) accepted",
+                                len(recipients) - len(refused),
+                            )
                         break
                     except smtplib.SMTPServerDisconnected:
                         if attempt:
