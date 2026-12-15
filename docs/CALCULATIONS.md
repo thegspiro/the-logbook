@@ -197,9 +197,12 @@ method, condition and percentage; the item's rule is the one applied.
   cutting the share keeps the figure shown in agreement with it, as the
   owner's rule that bars compare the figure shown requires. 2 of 3 shows as
   66.66%.
-- **`victory_percentage` is a whole number.** An exact two-thirds cannot be
-  expressed: at 67, 6 of 9 (66.67%) fails; at 66, 66.0% passes. Owner
-  decision pending.
+- **`victory_percentage` is a whole number**, so it cannot express an exact
+  two-thirds: at 67, 6 of 9 (66.67%) fails; at 66, 65 of 99 passes. The
+  `two_thirds` victory condition (owner decision 2026-12-14) compares the
+  fraction itself, `votes x 3 >= total x 2`, for an election or a single
+  ballot item. Its bar is the fraction, not a percentage, so 2 of 3 carries
+  while its share still shows as 66.66%.
 - **Approve/Deny items are never ranked.** On a ranked-choice ballot, a
   motion is still counted by plurality with one seat and its own condition.
 
@@ -702,7 +705,8 @@ counts only checked-in members who answered Going.
 Items found in the 2026-12-12 review that are choices rather than plain bugs,
 awaiting the owner:
 
-1. **Two-thirds.** `victory_percentage` cannot express an exact two-thirds.
+1. **Two-thirds.** Resolved 2026-12-14: the `two_thirds` victory condition
+   (see Elections above).
 2. **Quorum on approved minutes** recomputes the required count from today's
    roster beside the stored result.
 3. **Empty sets** return different values in different modules (table
