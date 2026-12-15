@@ -574,6 +574,25 @@ The fiscal-year summary (`GET /finance/budgets/summary`) uses the same
 rule: spent plus committed over the total budgeted, so its share used matches
 the remaining figure beside it (decided 2026-12-15).
 
+### Grant report
+
+Code: `get_grant_report` in
+[`grant_service.py`](../backend/app/services/grant_service.py).
+
+- **Awarded** totals the applications in the funded statuses (awarded,
+  active, reporting, closed); **requested** totals every application in range.
+  Both are summed as `Decimal` and converted once.
+- **Success rate** = awarded ÷ (awarded + denied) × 100, to 1 decimal.
+  Applications still being prepared or under review are left out of
+  both sides; with none decided it reads 0.
+- **Compliance tasks.** Overdue counts the tasks marked Overdue and every
+  pending or in-progress task whose due date is before the department's
+  today; Pending counts the open tasks not yet past due. A task due today is
+  not overdue.
+- **Spending by category** sums each budget line's `amount_spent`, so an
+  expenditure recorded without a budget line counts in total spent but in no
+  category.
+
 ### Fundraising progress
 
 `percent = floor(raised × 100 / goal)` — rounded down, so a campaign reads
