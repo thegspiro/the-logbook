@@ -6317,6 +6317,26 @@ class EventService:
         return min(tap, end) if end is not None else tap
 
     @classmethod
+    def credited_check_out_time(
+        cls, event: Event, rsvp: EventRSVP
+    ) -> Optional[datetime]:
+        """The check-out this member is credited to, for display.
+
+        The override if a manager set one, otherwise the member's own tap
+        clamped back to the event's end (``counted_check_out``); None when they
+        have not checked out. The Edit Times dialog pre-fills it: an override
+        is never clamped, so pre-filling a tap after the end turned an
+        unchanged save into credit for the minutes past it (pitfall #29).
+        """
+        override = cls._as_utc(rsvp.override_check_out_at)
+        if override is not None:
+            return override
+        tap = cls._as_utc(rsvp.checked_out_at)
+        if tap is None:
+            return None
+        return cls.counted_check_out(tap, cls.effective_end(event))
+
+    @classmethod
     def credited_check_in_time(
         cls, event: Event, rsvp: EventRSVP
     ) -> Optional[datetime]:

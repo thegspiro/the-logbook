@@ -49,9 +49,12 @@ export const useOverrideAttendance = ({
               ? formatForDateTimeInput(officialStartTime, timezone)
               : ''
       );
+      // Likewise the credited check-out: a tap after the end is credited to
+      // the end, and pre-filling the tap would credit the minutes past it.
+      const creditedCheckOut = rsvp.override_check_out_at || rsvp.credited_check_out_at;
       setOverrideCheckOut(
-        rsvp.override_check_out_at
-          ? formatForDateTimeInput(rsvp.override_check_out_at, timezone)
+        creditedCheckOut
+          ? formatForDateTimeInput(creditedCheckOut, timezone)
           : rsvp.checked_out_at
             ? formatForDateTimeInput(rsvp.checked_out_at, timezone)
             : officialEndTime

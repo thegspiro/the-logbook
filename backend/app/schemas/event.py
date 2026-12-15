@@ -993,6 +993,10 @@ class RSVPResponse(RSVPBase, UTCResponseBase):
     # unchanged cannot turn an early tap into an unclamped override. Only the
     # roster listing reports it; None elsewhere.
     credited_check_in_at: Optional[datetime] = None
+    # The other end: the override if one is set, otherwise the member's
+    # check-out clamped back to the event's end, for the same dialog and the
+    # same reason. Only the roster listing reports it; None elsewhere.
+    credited_check_out_at: Optional[datetime] = None
 
     # Override fields (for manager adjustments)
     override_check_in_at: Optional[datetime] = None

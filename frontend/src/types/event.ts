@@ -605,6 +605,12 @@ export interface RSVP {
    * re-deriving the clamp.
    */
   credited_check_in_at?: string | null | undefined;
+  /**
+   * The check-out it is credited to: the override if set, otherwise the
+   * member's own check-out clamped back to the event's end. Reported by the
+   * roster listing only; Edit Times pre-fills it.
+   */
+  credited_check_out_at?: string | null | undefined;
   override_check_in_at?: string | undefined;
   override_check_out_at?: string | undefined;
   override_duration_minutes?: number | undefined;

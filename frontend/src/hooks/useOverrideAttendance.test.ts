@@ -93,6 +93,33 @@ describe('useOverrideAttendance openModal', () => {
 
     expect(result.current.overrideCheckIn).toBe('2030-04-15T18:00');
   });
+
+  it('pre-fills the credited check-out, not a tap after the end', () => {
+    // An override is never clamped to the event's end either, so pre-filling
+    // the 20:15 tap would make an unchanged save credit fifteen extra minutes.
+    const { result } = renderHook(() =>
+      useOverrideAttendance({
+        eventId: 'event-1',
+        timezone: 'UTC',
+        officialStartTime: '2030-04-15T18:00:00Z',
+        officialEndTime: '2030-04-15T20:00:00Z',
+        onSuccess: vi.fn(),
+      })
+    );
+
+    act(() =>
+      result.current.openModal(
+        rsvp({
+          checked_in: true,
+          checked_in_at: '2030-04-15T18:00:00Z',
+          checked_out_at: '2030-04-15T20:15:00Z',
+          credited_check_out_at: '2030-04-15T20:00:00Z',
+        })
+      )
+    );
+
+    expect(result.current.overrideCheckOut).toBe('2030-04-15T20:00');
+  });
 });
 
 describe('useOverrideAttendance handleSubmit', () => {
