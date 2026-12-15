@@ -87,6 +87,20 @@ def uploads(tmp_path, monkeypatch):
     return tmp_path
 
 
+def _forged(token: str) -> str:
+    """The token with its signature altered, so it is certain not to verify.
+
+    Changes the signature's first character, whose six bits all carry
+    signature data. Overwriting the last two with "AA" did nothing on the one
+    signature in 4,096 that already ended "AA", and the last character of a
+    32-byte base64url signature carries two padding bits, so changing only
+    that one can decode to the same bytes.
+    """
+    payload, signature = token.split(".")
+    first = "B" if signature[0] == "A" else "A"
+    return f"{payload}.{first}{signature[1:]}"
+
+
 async def _enable_modules(db, org_id, history=True) -> None:
     settings = {
         "modules": {"_user_configured": True, "public_info": True, "history": history},
@@ -567,8 +581,7 @@ class TestSignedFiles:
         photo = await self._public_photo(db_session, site)
         org = site.dept.org_id
         token = links.sign(org, links.KIND_PHOTO, photo.id, "thumbnail")
-        payload, signature = token.split(".")
-        forged = f"{payload}.{signature[:-2]}AA"
+        forged = _forged(token)
         assert (await client.get(links.FILES_PATH + forged)).status_code == 404
         stale = links.sign(
             org,
