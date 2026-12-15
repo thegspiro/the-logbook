@@ -3,7 +3,7 @@
 **Prefix:** `EV2` · **Iteration:** B17 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-22 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8), 2026-12-11 (pass 9)
+2026-12-05 (pass 8), 2026-12-11 (pass 9), 2026-12-15 (pass 10, in progress)
 
 **Backend:** `endpoints/events.py` (5,382 L, 72 endpoints at pass 9), `endpoints/event_requests.py`
 (2,895 L, 31), `endpoints/event_attendance_petitions.py` (7),
@@ -15,6 +15,111 @@ EV-5 (public-intake opt-in), EV-6 (RSVP to draft/past), EV-7 (rate-limit +
 TypeError) left open.
 
 ---
+
+## Pass 10 (2026-12-15, in progress) — how events are calculated: 4 fixed, 1 flagged, 1 open so far
+
+A line-by-line read of the whole module, backend and frontend, asked for by
+the owner with the arithmetic first. It runs over two days in several
+sittings; this entry is updated at each one. Ids run from EV2-70. Each fix is
+its own pull request with a test that was red on the unfixed code.
+
+### Scope read so far (first sitting, at `6c9b7593`)
+
+- `services/event_service.py`: the time helpers and RSVP deadline lead
+  (151-199), seat counting (222-238), `end_event` (5785-5870),
+  `record_actual_times` (5056-5147), the finalize derive loop (5300-5362),
+  credited time and the check-in window (6012-6403), the self check-out
+  duration (6490-6535), series date generation and `create_recurring_event`
+  (7047-7447), and the manual reminder list (7643-7735).
+- `schemas/event.py`: `RecurringEventCreate` and `RecordActualTimes`;
+  `schemas/training_session.py`: the recurrence and check-in fields.
+- Frontend: `components/event-form/sections/ScheduleSection.tsx` (recurrence
+  controls), `CheckInSection.tsx`, and the recurrence payload in
+  `useEventFormModel.ts` (700-720).
+
+### Fixed
+
+#### EV2-70 — LOW/MED — An annual by-weekday series ended at the first year without its ordinal — ✅ FIXED (#5254)
+
+**Where:** `event_service.py` `_generate_recurrence_dates`, the
+`ANNUALLY_WEEKDAY` step. It asked for the ordinal in the next year only and
+broke out of the loop when that year had none. The form offers "5th", so
+"5th Friday of January" from 2027 to 2035 created one event, with no error
+and the requested end date stored on it. `MONTHLY_WEEKDAY` already skipped
+months. **Fix:** step to the next year that has the ordinal, up to the series
+end. **Test:** `test_event_recurrence_weekday_ordinals.py::
+test_annual_fifth_weekday_skips_the_years_that_have_none`.
+
+#### EV2-71 — LOW — Ordinals and skipped dates no calendar has were accepted and ignored — ✅ FIXED (#5254)
+
+**Where:** `schemas/event.py` `RecurringEventCreate` and
+`schemas/training_session.py` `RecurringTrainingSessionCreate`:
+`recurrence_week_ordinal` was bounded by the column (any 32-bit integer) and
+`recurrence_exceptions` was `List[str]`. **Fix:**
+`schemas/recurrence_fields.py` holds `WeekOrdinal` (1 to 5, or -1) and
+`SkippedDate` (a real date, zero-padded `YYYY-MM-DD`, the form the generator
+compares). The ordinal rows moved to `POLICY_BOUNDED` in
+`tests/request_bound_columns.py`. **Tests:** the same file, 17 cases.
+
+#### EV2-72 — LOW — "Minutes after end" could not be 0 — ✅ FIXED (#5256)
+
+**Where:** `components/event-form/sections/CheckInSection.tsx:99-100`,
+`value={… || 15}` and `parseInt(…) || 15`. **Fix:** `?? 15` for display, and
+the typed number saved, as "Minutes before start" already did. **Test:**
+`CheckInSection.test.tsx` (new).
+
+#### EV2-73 — LOW — End Event worked on an event that had not started — ✅ FIXED (#5261)
+
+**Where:** `event_service.py` `end_event`. No comparison with the start; it
+set `actual_start_time` to the scheduled start and `actual_end_time` to now,
+then finalized. **Fix:** refused at or before the recorded start, or the
+scheduled one when none is recorded. **Test:**
+`test_event_end_before_start.py` (new).
+
+### Flagged — owner decision (`KNOWN_LIMITATIONS.md`)
+
+- **EV2-74 (MED) —** the first occurrence of a series is always the start
+  date, whether or not the pattern falls on it (`_generate_recurrence_dates`,
+  `current = start_datetime`). By-weekday and custom-day series get an
+  off-pattern first event, and an annual by-weekday series started earlier in
+  the year than its month skips that year. Two possible rules; see
+  `KNOWN_LIMITATIONS.md`.
+
+### Open (to be fixed in this pass)
+
+- **EV2-75 (LOW) —** `TrainingSessionCreate.check_in_minutes_before` and
+  `check_in_minutes_after` accept negative numbers
+  (`schemas/training_session.py:69-70`), which opens the window after the
+  start or closes it before the end.
+
+### Verified good ✅ (so far)
+
+- **Series in the department's zone:** dates are stepped in wall-clock time
+  and converted back, so a weekly 7pm stays 7pm across a daylight-saving
+  change; custom weekdays, the Nth weekday and skipped dates are matched on
+  the department's calendar day. The form's weekday numbers (Mon = 0) match
+  Python's, and the series end is sent as 23:59 local so the last day counts.
+- **Month and year clamps:** the 31st and 29 February return to their own day
+  after a short month or a non-leap year (`anchor_day`).
+- **RSVP deadline per occurrence:** kept as a wall-clock lead before each
+  start.
+- **Credited time:** override, then measured, then derived; an early tap is
+  clamped to the scheduled start at all three writers (self check-out, End
+  Event, finalize); negative results floor at 0.
+- **Stored and incoming times compare safely:** the ORM load hook stamps
+  stored times as UTC and the request schemas normalise through `as_utc`.
+- **Manual reminders:** current members only (`User.is_active`, which is
+  `ACTIVE_ACCOUNT_STATUSES` and not deleted), minus members on leave.
+
+### Not read yet
+
+Everything else in `event_service.py` (create, update, series edits, cancel
+and postpone, RSVP and the waitlist, attendance override, finalize beyond the
+derive loop, QR and self check-in, templates, CSV import, analytics,
+notifications), `endpoints/events.py`, `event_requests.py`, petitions,
+staffing, organizers and leave, the scheduled reminder and rolling-extension
+tasks, and the frontend apart from the three form files above. No completion
+gate is recorded until the pass is finished.
 
 ## Pass 9 (2026-12-11) — RSVP needs after the RSVP, the TBD re-schedule crew, outreach privacy and pass 8's open list: 5 fixed, 2 flagged
 

@@ -13453,6 +13453,74 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
+## Events — How Events Are Calculated: App Review B17 Pass 10 (2026-12-15, in progress)
+
+A line-by-line read of the events module, backend and frontend, with the
+arithmetic first: series dates, attendance time, seats and the waitlist,
+deadlines and reminders. The pass runs over two days; this section grows as it
+goes. Details, scope read so far and what is still unread are in
+`docs/app-review/events.md` → Pass 10.
+
+### EV2-74 (MED) — A series' first event is the start date, even when the pattern does not fall on it
+
+**Open: the owner's decision.** `_generate_recurrence_dates`
+(`services/event_service.py`) always makes the start date the first occurrence
+and applies the pattern only from the second. The form asks for the start date
+and the pattern separately and does not compare them, so:
+
+- "Monthly, 2nd Tuesday" with a start of Wednesday 16 December 2026 creates
+  Wednesday 16 December, then Tuesday 12 January, 9 February and so on.
+- "Custom days: Monday and Wednesday" starting on a Tuesday creates that
+  Tuesday first.
+- "Annually, 4th Monday of July" with a start in January 2027 creates the
+  January date and then July **2028**. The step is always "next year", so
+  July 2027 is never created.
+
+Nothing is refused and nothing warns; the extra event looks like any other
+occurrence, and reminders go out for it.
+
+**The decision:** which of two rules a series follows. (a) The first
+occurrence is the first date on or after the start that fits the pattern, so
+the start date is "no earlier than". (b) A start date that does not fit the
+pattern is refused, and the form says which day would. Daily, weekly,
+every-two-weeks and same-date patterns are unaffected either way.
+
+### EV2-75 (LOW) — A training series accepts a check-in window that opens after the start
+
+**Open: to be fixed in this pass.** `TrainingSessionCreate`
+(`schemas/training_session.py:69-70`) bounds `check_in_minutes_before` and
+`check_in_minutes_after` by the column's range, so a negative number is
+accepted. The event schemas require 0 or more. A negative "minutes before"
+makes `_get_check_in_window` open check-in after the event has started; a
+negative "minutes after" closes it before the end.
+
+### EV2-70 (LOW/MED) — An annual by-weekday series ended at the first year without its ordinal
+
+**Fixed 2026-12-15, #5254.** "Fifth Friday of January, every year" from 2027
+to 2035 created one event and reported success, because January 2028 has no
+fifth Friday and the step stopped there. Years without the ordinal are now
+skipped, as months already were for the monthly form.
+
+### EV2-71 (LOW) — Ordinals and skipped dates no calendar has were accepted and ignored
+
+**Fixed 2026-12-15, #5254.** `recurrence_week_ordinal` took any integer and
+`recurrence_exceptions` any strings. An ordinal of 0 or 6 never matches a day,
+so the request created a single event; a skipped date not written `YYYY-MM-DD`
+never matched, so nothing was skipped. Both are refused (422) for event and
+training series. The forms only ever sent valid values.
+
+### EV2-72 (LOW) — A custom check-in window could not close as the event ends
+
+**Fixed 2026-12-15, #5256.** The event form read and wrote "Minutes after end"
+through `|| 15`: a stored 0 showed as 15 and a typed 0 saved as 15.
+
+### EV2-73 (LOW) — End Event worked on an event that had not started
+
+**Fixed 2026-12-15, #5261.** `POST /events/{id}/end` did not check the start.
+Before it, the call stored an end ahead of the start, credited every early
+check-in zero minutes and locked attendance. It is refused now; the page
+already offered the button only while the event runs.
+
 ## Events — Decisions From App Review B17 Pass 9 (2026-12-11)
 
 Details in `docs/app-review/events.md` → Pass 9.
