@@ -1,7 +1,19 @@
 import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, decoyQr, offCamera, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import {
+  SCALE,
+  SCREEN,
+  ZONE,
+  centre,
+  decoyOrigin,
+  decoyQr,
+  offCamera,
+  prepare,
+  recordShots,
+  settle,
+  tap,
+} from '../../lib/recorder';
 
 /**
  * Short 8BE — "Your Public Form Asks Visitors to Sign In".
@@ -111,6 +123,8 @@ test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });
 test('capture 8be-public-form', async ({ page }) => {
   test.setTimeout(240_000);
   page.setDefaultTimeout(15_000);
+  // The Share dialog's Public URL field is built from the browser's origin.
+  await decoyOrigin(page);
   await signIn(page, { permissions: ['forms.view', 'forms.manage'] });
   await mockForms(page);
   await prepare(page);

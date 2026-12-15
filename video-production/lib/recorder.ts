@@ -282,15 +282,18 @@ export async function decoyOrigin(page: Page, shown = SHOWN_ORIGIN): Promise<voi
   }, shown);
 }
 
+/** The dev server the captures run against; playwright.config.ts reads it too. */
+export const DEV_SERVER = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+
 /**
- * The dev server's own address, if any visible text or form value carries it.
- * A page built with `setContent` (a title card) has no http origin and is not
- * checked.
+ * The dev server's address, if any visible text or form value carries it.
+ * Matched against the configured server rather than the page's own origin: a
+ * capture that serves a page at a reserved example domain (8AF's room sign)
+ * shows that domain on purpose.
  */
 async function devOriginOnScreen(page: Page): Promise<string | null> {
-  return page.evaluate(() => {
-    if (!window.location.protocol.startsWith('http')) return null;
-    const own = [window.location.origin, window.location.host];
+  const { origin, host } = new URL(DEV_SERVER);
+  return page.evaluate((own) => {
     const texts = [document.body?.innerText ?? ''];
     for (const el of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
       if (el.getClientRects().length > 0) texts.push(el.value);
@@ -300,7 +303,7 @@ async function devOriginOnScreen(page: Page): Promise<string | null> {
       if (hit) return hit;
     }
     return null;
-  });
+  }, [origin, host]);
 }
 
 /**
