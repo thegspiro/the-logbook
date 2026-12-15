@@ -65,8 +65,15 @@ describe('toneOf', () => {
     expect(toneOf(cell({ status: 'completed' }), AS_OF)).toBe(CellTone.MET);
   });
 
-  it('treats a verified record the same as a completed one', () => {
-    expect(toneOf(cell({ status: 'verified' }), AS_OF)).toBe(CellTone.MET);
+  // Met is read from the value reached, which the grader reports as
+  // `completed` (owner decision 2026-12-15). `verified` is a program-progress
+  // status the matrix grader never sends; a cell carrying it with 0 of 6 hours
+  // must not count toward the member's tally.
+  it('counts a cell met only when the grader reports its target reached', () => {
+    const short = cell({ status: 'verified', progress_current: 0, progress_required: 6, progress_unit: 'hours' });
+    expect(isMetTone(toneOf(short, AS_OF))).toBe(false);
+    const reached = cell({ status: 'completed', progress_current: 6, progress_required: 6, progress_unit: 'hours' });
+    expect(toneOf(reached, AS_OF)).toBe(CellTone.MET);
   });
 
   it('flags a certification expiring inside the renewal window as due soon', () => {
