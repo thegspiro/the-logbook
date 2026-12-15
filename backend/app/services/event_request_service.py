@@ -992,6 +992,8 @@ async def send_request_notification(
                     to_emails=[assignee.email],
                     subject=subject,
                     html_body=body,
+                    db=db,
+                    template_type="event_request_assigned",
                 )
 
                 # Only NotificationLog's own columns: an unknown key is a

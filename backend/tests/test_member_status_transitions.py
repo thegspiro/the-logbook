@@ -140,13 +140,22 @@ async def test_property_return_email_releases_session_before_delivery(monkeypatc
         async def get_template(self, *_args):
             return None
 
+    recorded_with_session_open = None
+
     class EmailService:
         def __init__(self, _organization):
             pass
 
-        async def send_email(self, **_kwargs):
+        async def send_email(self, **kwargs):
             nonlocal session_was_open_during_send
             session_was_open_during_send = session_open
+            kwargs["results_out"].extend([True])
+
+        async def record_history(self, _db, **_kwargs):
+            # The send is still recorded in Message History, in a session
+            # opened after delivery.
+            nonlocal recorded_with_session_open
+            recorded_with_session_open = session_open
 
     monkeypatch.setattr(
         "app.api.v1.endpoints.member_status.database_manager.get_session",
@@ -174,6 +183,7 @@ async def test_property_return_email_releases_session_before_delivery(monkeypatc
         },
     )
     assert session_was_open_during_send is False
+    assert recorded_with_session_open is True
 
 
 @pytest.mark.asyncio

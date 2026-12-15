@@ -3821,6 +3821,8 @@ async def send_waiver_email(
             subject=subject,
             html_body=html_body,
             text_body=text_body,
+            db=db,
+            template_type="attendance_waiver_notice",
         )
     )
 
