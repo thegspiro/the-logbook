@@ -155,7 +155,7 @@ docker compose up -d
 ```
 
 **Run a published release instead of building** _(2026-12-06)_. From
-**1.0.0-rc.1** on, each approved release tag publishes ready-built backend and
+**1.0.0-rc.2** on (rc.1 was never tagged or published), each approved release tag publishes ready-built backend and
 frontend images to GitHub Container Registry
 (`ghcr.io/thegspiro/the-logbook-backend` and `-frontend`, amd64 and arm64).
 To run one, check out the matching release tag, add the shipped
@@ -163,7 +163,7 @@ To run one, check out the matching release tag, add the shipped
 
 ```dotenv
 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.release.yml
-LOGBOOK_VERSION=1.0.0-rc.1
+LOGBOOK_VERSION=1.0.0-rc.2
 ```
 
 Then `docker compose pull backend frontend`, run the preflight with
