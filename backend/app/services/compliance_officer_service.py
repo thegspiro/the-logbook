@@ -63,6 +63,7 @@ from app.utils.hours import (
     sum_hours_to_quarter,
 )
 from app.utils.org_timezone import (
+    local_date,
     local_day_start_utc,
     resolve_org_today,
     resolve_scheduling_timezone,
@@ -1361,7 +1362,7 @@ class AnnualComplianceReportService:
 
         # Admin hours summary for the year
         admin_hours_data = await self._get_admin_hours_summary(
-            organization_id, start_date, end_date, member_ids
+            organization_id, start_date, end_date, member_ids, left_on=roster.left_on
         )
 
         # Extract per-field counts for the record_completeness section
@@ -1445,10 +1446,14 @@ class AnnualComplianceReportService:
         start_date: date,
         end_date: date,
         member_ids: List[str],
+        *,
+        left_on: Optional[Dict[str, date]] = None,
     ) -> Dict[str, Any]:
         """Get admin hours summary for the year, broken out by category and member.
 
         Only counts approved and pending entries with a computed duration.
+        ``left_on`` maps a former member to their last day of service; their
+        entries after it are left out, as their training credit is.
         """
         if not member_ids:
             return {
@@ -1488,55 +1493,68 @@ class AnnualComplianceReportService:
         )
         categories = {c.id: c for c in cats_result.scalars().all()}
 
-        total_entries = len(entries)
-        cat_mins: Dict[str, Dict[str, int]] = defaultdict(
-            lambda: {"approved": 0, "pending": 0, "entries": 0}
-        )
-        user_mins: Dict[str, Dict[str, float]] = {}
+        if left_on:
+            org_tz = await resolve_scheduling_timezone(self.db, organization_id)
+            entries = [
+                e
+                for e in entries
+                if str(e.user_id) not in left_on
+                or local_date(e.clock_in_at, org_tz) <= left_on[str(e.user_id)]
+            ]
 
+        # Minutes per member per category per status. Each of those is
+        # rounded to the quarter once, and the member rows, the category rows
+        # and the totals are all sums of the same rounded amounts (owner
+        # decision 2026-12-15): rounding pooled minutes for one of them gave
+        # a figure the others beside it did not add up to.
+        mins: Dict[tuple[str, str, str], int] = defaultdict(int)
+        cat_entries: Dict[str, int] = defaultdict(int)
         for entry in entries:
-            mins = entry.duration_minutes or 0
-            cat_id = entry.category_id
             uid = str(entry.user_id)
-
-            cat_mins[cat_id]["entries"] += 1
-            if entry.status == AdminHoursEntryStatus.APPROVED:
-                cat_mins[cat_id]["approved"] += mins
-            else:
-                cat_mins[cat_id]["pending"] += mins
-
-            if uid not in user_mins:
-                user_mins[uid] = {"approved_hours": 0.0, "pending_hours": 0.0}
-            if entry.status == AdminHoursEntryStatus.APPROVED:
-                user_mins[uid]["approved_hours"] += mins / 60.0
-            else:
-                user_mins[uid]["pending_hours"] += mins / 60.0
-
-        # Recorded time, on the quarter like every other hours figure.
-        for uid in user_mins:
-            user_mins[uid]["approved_hours"] = round_hours_to_quarter(
-                user_mins[uid]["approved_hours"]
+            status = (
+                "approved_hours"
+                if entry.status == AdminHoursEntryStatus.APPROVED
+                else "pending_hours"
             )
-            user_mins[uid]["pending_hours"] = round_hours_to_quarter(
-                user_mins[uid]["pending_hours"]
-            )
+            mins[(uid, entry.category_id, status)] += entry.duration_minutes or 0
+            cat_entries[entry.category_id] += 1
+
+        user_hours: Dict[str, Dict[str, List[float]]] = defaultdict(
+            lambda: {"approved_hours": [], "pending_hours": []}
+        )
+        cat_hours: Dict[str, Dict[str, List[float]]] = defaultdict(
+            lambda: {"approved_hours": [], "pending_hours": []}
+        )
+        for (uid, cat_id, status), minutes in mins.items():
+            hours = round_hours_to_quarter(minutes / 60.0)
+            user_hours[uid][status].append(hours)
+            cat_hours[cat_id][status].append(hours)
+
+        user_mins: Dict[str, Dict[str, float]] = {
+            uid: {
+                status: sum_hours_to_quarter(parts)
+                for status, parts in statuses.items()
+            }
+            for uid, statuses in user_hours.items()
+        }
 
         by_category: List[Dict[str, Any]] = []
-        for cat_id, counts in cat_mins.items():
+        for cat_id, count in cat_entries.items():
             cat = categories.get(cat_id)
             by_category.append(
                 {
                     "category_id": cat_id,
                     "category_name": cat.name if cat else "Unknown",
-                    "approved_hours": hours_from_minutes(counts["approved"]),
-                    "pending_hours": hours_from_minutes(counts["pending"]),
-                    "total_entries": counts["entries"],
+                    "approved_hours": sum_hours_to_quarter(
+                        cat_hours[cat_id]["approved_hours"]
+                    ),
+                    "pending_hours": sum_hours_to_quarter(
+                        cat_hours[cat_id]["pending_hours"]
+                    ),
+                    "total_entries": count,
                 }
             )
 
-        # The totals add up the members' quarter-hour figures, as the
-        # training totals do (owner decision 2026-12-15): rounding the raw
-        # minutes once gave a total the member rows beside it did not sum to.
         return {
             "total_approved_hours": sum_hours_to_quarter(
                 u["approved_hours"] for u in user_mins.values()
@@ -1544,7 +1562,7 @@ class AnnualComplianceReportService:
             "total_pending_hours": sum_hours_to_quarter(
                 u["pending_hours"] for u in user_mins.values()
             ),
-            "total_entries": total_entries,
+            "total_entries": len(entries),
             "by_category": by_category,
             "by_user": user_mins,
         }

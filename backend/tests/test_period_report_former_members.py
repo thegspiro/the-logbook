@@ -14,6 +14,11 @@ from typing import Any
 
 import pytest
 
+from app.models.admin_hours import (
+    AdminHoursCategory,
+    AdminHoursEntry,
+    AdminHoursEntryStatus,
+)
 from app.models.training import (
     DueDateType,
     RequirementFrequency,
@@ -277,3 +282,49 @@ async def test_a_former_member_is_graded_on_the_window_they_left_in(db_session):
         f"Former Member{FORMER_MEMBER_SUFFIX}"
     ]
     assert (row["requirements_met"], row["requirements_total"]) == (1, 1)
+
+
+async def test_a_former_member_admin_hours_stop_at_their_last_day(db_session):
+    """Admin hours are cut at the same last day as training credit: the
+    June entry counts and the September one, after the June 30 retirement,
+    does not, in the member's row or the report's totals."""
+    org = await _seed(db_session)
+    rows = _by_name(
+        (
+            await AnnualComplianceReportService(db_session).generate_annual_report(
+                org.id, YEAR
+            )
+        )["member_compliance"],
+        "name",
+    )
+    former_id = rows[f"Former Member{FORMER_MEMBER_SUFFIX}"]["user_id"]
+
+    category = AdminHoursCategory(id=_uid(), organization_id=org.id, name="Office")
+    db_session.add(category)
+    await db_session.flush()
+    for month, minutes in ((6, 60), (9, 120)):
+        start = datetime(YEAR, month, 15, 16, tzinfo=timezone.utc)
+        db_session.add(
+            AdminHoursEntry(
+                id=_uid(),
+                organization_id=org.id,
+                user_id=former_id,
+                category_id=category.id,
+                clock_in_at=start,
+                clock_out_at=start.replace(hour=18),
+                duration_minutes=minutes,
+                status=AdminHoursEntryStatus.APPROVED,
+            )
+        )
+    await db_session.flush()
+
+    report = await AnnualComplianceReportService(db_session).generate_annual_report(
+        org.id, YEAR
+    )
+
+    former = _by_name(report["member_compliance"], "name")[
+        f"Former Member{FORMER_MEMBER_SUFFIX}"
+    ]
+    assert former["admin_hours_approved"] == 1.0
+    assert report["admin_hours_summary"]["total_approved_hours"] == 1.0
+    assert report["executive_summary"]["total_admin_hours"] == 1.0
