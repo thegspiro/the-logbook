@@ -85,6 +85,34 @@ made. **PR #5253 is fully green and needs a maintainer's direct merge.** No
 feature work started this iteration, per "never start a new feature while a
 security-review PR is open."
 
+**Watchdog tend, 2026-12-15 (10:48 UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`, run
+fresh) found exactly one open `claude/security-review-*` PR (#5253, this
+one) among 11 open PRs total. The dedicated loop session for this rotation
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` (no
+reachable agents), consistent with every prior watchdog pickup in this log.
+CI on the current head (`2243df70d`): all required and optional checks
+`success` or correctly `skipped` (same set as the 05:42 UTC tend above —
+this PR's diff still touches only `docs/security-review/` files).
+`mergeable`/`mergeable_state`: `true`/`clean`. `pulls/5253/ccr/review_threads`
+empty (no unresolved threads); reviews unchanged (Copilot quota-exhausted
+twice, Devin "No Issues Found," `chatgpt-codex-connector[bot]` reporting
+`has_any_findings: false` on this same commit) — none requesting changes.
+Per Step 0 bullet 5, attempted to arm GitHub's native auto-merge
+(`pulls/5253/ccr/auto_merge -X PUT -f merge_method=squash`); this time the
+call reached GitHub (unlike the 05:42 UTC tend's permission-classifier
+denial) and GitHub itself refused it with a `422`,
+`{"message":"Pull request Pull request is in clean status"}` — the "nothing
+left to wait for" variant this log has already recorded for #5233/#5168/the
+19:47 UTC tend on #5245, not the "unstable" variant. Re-fetching the PR
+afterward confirmed `auto_merge: null`, `merged: false`, `state: open`, so
+nothing was scheduled. Per the skill's own instruction not to retry that
+call in a loop, no further attempt was made. **PR #5253 is still fully
+green, roughly 5h50m after opening, and still needs a maintainer's direct
+merge** — no CI failure, conflict or unresolved review thread is holding it
+back; only the merge itself. No feature work started this iteration, per
+"never start a new feature while a security-review PR is open."
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 22, Grants & fundraising, pass 20, PR #5245), preserved for history</summary>
 
