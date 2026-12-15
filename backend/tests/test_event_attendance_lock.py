@@ -933,7 +933,9 @@ class TestEveryAttendeeReachesTheLedger:
             user_id="user-1",
             checked_in=True,
             checked_in_at=event.start_datetime,
-            checked_out_at=event.end_datetime,
+            # Tapped out 90 minutes in, so the stored 90 is the tapped span,
+            # as every check-out writer stores it.
+            checked_out_at=event.start_datetime + timedelta(minutes=90),
             override_duration_minutes=None,
             override_check_in_at=None,
             override_check_out_at=None,
