@@ -118,12 +118,8 @@ describe('HistoricalImportPage preview', () => {
 
 describe('HistoricalImportPage after mapping courses', () => {
   const stored = 'Already recorded for 2019-05-01 with 2 hours; this row has 3';
-  const unmatched = row(1, {
-    course_name: 'Pump class',
-    course_matched: false,
-    matched_course_id: undefined,
-    hours_completed: 3,
-  });
+  const unmatched = row(1, { course_name: 'Pump class', course_matched: false, hours_completed: 3 });
+  delete unmatched.matched_course_id;
 
   beforeEach(() => {
     parseHistoricalImport.mockReset();
