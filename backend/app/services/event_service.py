@@ -4663,6 +4663,9 @@ class EventService:
             self.db.add(rsvp)
 
         if rsvp.checked_in:
+            # Whatever answer was sent with it: a member recorded as present
+            # is Going (see _mark_present).
+            self._mark_present(rsvp)
             # As check_in_attendee: the placeholder a self check-in starts
             # (W80-14). It skips a member who already holds the record.
             await self.db.flush()
@@ -4762,6 +4765,7 @@ class EventService:
         # If overriding check-in time, also mark as checked in
         if override_fields.get("override_check_in_at"):
             rsvp.checked_in = True
+            self._mark_present(rsvp)
             if not rsvp.checked_in_at:
                 rsvp.checked_in_at = override_fields["override_check_in_at"]
 
@@ -5114,6 +5118,7 @@ class EventService:
             return None, "Already checked in"
 
         rsvp.checked_in = True
+        self._mark_present(rsvp)
         # An officer checking a member in is vouching for their attendance, so
         # credit runs from the scheduled start even when the officer works
         # through the list after the event began (owner decision, 2026-11-16).
@@ -6300,6 +6305,18 @@ class EventService:
         flag: bool = event.event_type == EventType.TRAINING
         return flag
 
+    @staticmethod
+    def _mark_present(rsvp: EventRSVP) -> None:
+        """A member who is checked in is Going, whatever they answered before.
+
+        Finalize credits every checked-in row. The event's checked-in count
+        reads Going rows only, and the attendance rate divides every check-in
+        by the Going answers, so a Maybe or a waitlisted member who came was
+        left out of the first and pushed the second past 100%. An approved
+        attendance request and the signup-sheet mirror set the same answer.
+        """
+        rsvp.status = RSVPStatus.GOING
+
     @classmethod
     def effective_end(cls, event: Event) -> Optional[datetime]:
         """When the event's attendance stops counting: the recorded actual end,
@@ -6728,6 +6745,7 @@ class EventService:
             return rsvp, "ALREADY_CHECKED_IN", None
 
         rsvp.checked_in = True
+        self._mark_present(rsvp)
         rsvp.checked_in_at = now
         # Record how far ahead of the scheduled start this landed, so the
         # event's manager is shown who tapped in early instead of having to
