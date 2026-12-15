@@ -70,8 +70,16 @@ def parse_hours_text(text: str) -> float:
 # each strptime format in turn cost 36 failed parses for every unreadable
 # cell, so a small file of them held the worker for seconds (security review).
 _CLOCK_TIME = re.compile(r"(\d{1,2})(?::(\d{1,2})(?::(\d{1,2}))?)?\s?([AP]M)?")
-_YEAR_FIRST = re.compile(r"(\d{4})([-/])(\d{1,2})\2(\d{1,2})")
-_YEAR_LAST = re.compile(r"(\d{1,2})([-/])(\d{1,2})\2(\d{4}|\d{2})")
+# strptime's %d also takes a space-padded single digit (" 5"), which some
+# spreadsheets write; %m does not.
+_DAY = r"(\d{1,2}| [1-9])"
+_YEAR_FIRST = re.compile(rf"(\d{{4}})([-/])(\d{{1,2}})\2{_DAY}")
+_YEAR_LAST = re.compile(rf"(\d{{1,2}})([-/]){_DAY}\2(\d{{4}}|\d{{2}})")
+# A date, one space, and the rest as the clock time. Matched as a whole so a
+# padded day's space is not taken for the one before the time.
+_DATE_THEN_TIME = re.compile(
+    rf"(\d{{4}}[-/]\d{{1,2}}[-/]{_DAY}|\d{{1,2}}[-/]{_DAY}[-/](?:\d{{4}}|\d{{2}})) (.+)"
+)
 # Longer than any time a cell can hold; refused before it is read.
 _MOMENT_MAX_LENGTH = 64
 
@@ -125,9 +133,11 @@ def _parse_moment(text: str) -> time | datetime | None:
         return datetime.fromisoformat(value)
     except ValueError:
         pass
-    date_text, _space, time_text = value.partition(" ")
-    day = _calendar_date(date_text)
-    clock = _clock_time(time_text) if day is not None else None
+    parts = _DATE_THEN_TIME.fullmatch(value)
+    if parts is None:
+        return None
+    day = _calendar_date(parts.group(1))
+    clock = _clock_time(parts.group(4)) if day is not None else None
     if day is None or clock is None:
         return None
     return datetime.combine(day, clock)

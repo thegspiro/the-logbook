@@ -88,3 +88,17 @@ def test_unreadable_times_are_refused_without_trying_every_format():
         with pytest.raises(ValueError, match="Unreadable start time"):
             hours_between(f"2024-01-01 99:{row % 60:02d} XM", "10:00")
     assert time.perf_counter() - started < 1.0
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        ("12/ 5/2025 8:00 AM", "12/ 5/2025 11:30 AM"),
+        ("2025/12/ 5 08:00", "2025/12/ 5 11:30"),
+        ("12-5-2025 8:00", "12- 5-2025 11:30"),
+    ],
+)
+def test_a_space_padded_day_is_read_as_the_old_formats_read_it(start, end):
+    """strptime's %d takes " 5" for 5, so a spreadsheet that pads the day
+    with a space was readable before the one-pass parser and stays so."""
+    assert hours_between(start, end) == 3.5
