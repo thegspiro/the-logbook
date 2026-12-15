@@ -682,7 +682,7 @@ class TrainingService:
                 )
 
             # Biannual: a lapsed certificate overrides the hours.
-            if lapsed_biannual_certificate(req, type_matched, today) is not None:
+            if lapsed_biannual_certificate(req, type_matched, real_today) is not None:
                 cert_expired = True
                 blocks_activity = True
 
@@ -699,7 +699,7 @@ class TrainingService:
                     course_ids, windowed, course_catalog
                 )
             # Biannual: a lapsed certificate overrides the count.
-            if lapsed_biannual_certificate(req, windowed, today) is not None:
+            if lapsed_biannual_certificate(req, windowed, real_today) is not None:
                 cert_expired = True
                 blocks_activity = True
 
@@ -711,7 +711,7 @@ class TrainingService:
             if matching:
                 latest = max(matching, key=lambda r: r.completion_date or date.min)
                 certificate_expiry = latest.expiration_date
-                if latest.expiration_date and latest.expiration_date < today:
+                if latest.expiration_date and latest.expiration_date < real_today:
                     cert_expired = True
                     blocks_activity = True
                     completed_value = 0
@@ -820,7 +820,7 @@ class TrainingService:
             adjusted_required = 1
             if matching:
                 latest = max(matching, key=lambda r: r.completion_date or date.min)
-                if latest.expiration_date and latest.expiration_date < today:
+                if latest.expiration_date and latest.expiration_date < real_today:
                     completed_value = 0
                 else:
                     completed_value = 1
