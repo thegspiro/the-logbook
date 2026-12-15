@@ -2,6 +2,24 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Signup Sheets — The Seat Email Limit Can Be Passed by Simultaneous Promotions (Owner Decision, 2026-12-15)
+
+A member moved off a signup sheet's waiting list is emailed about a given
+sheet at most once in 24 hours, and at most three times across all sheets in
+that window (#5188, `_waitlist_seat_email_allowed` in
+`backend/app/services/scheduling_service.py`). The limit counts the in-app
+notices already written, and each sheet's promotion runs under that sheet's
+own lock, not the member's. Two sheets that promote the same member at the
+same moment can therefore both read the same count and both send, so the
+member gets one email over the limit. Each further promotion landing at that
+exact moment could add one more; two at once is the case that was raised.
+The seat and the in-app notice are never affected, only the number of emails.
+
+**Accepted by the owner on 2026-12-15.** The limit exists to stop a seat
+given up and retaken round after round from emailing the same address each
+time, and an occasional extra email does not defeat that. Closing the race
+would mean locking on the member across sheets during every promotion.
+
 ## Medical Screening — Duty Clearance, Standards and What Members See (Owner Decisions, 2026-12-14)
 
 The first of three changes connecting medical screening to scheduling. The
