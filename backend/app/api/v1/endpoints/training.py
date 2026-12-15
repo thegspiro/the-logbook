@@ -3293,8 +3293,11 @@ def _read_csv_rows(text: str) -> tuple[list[str], Iterator[dict[str, str]]]:
     data_rows = 0
     try:
         fieldnames = next(checked, [])
-        for _row in checked:
-            data_rows += 1
+        for row in checked:
+            # DictReader skips a blank line, and the preview numbers the
+            # rows it yields, so a blank line is not a data row here either.
+            if row:
+                data_rows += 1
     except csv.Error as exc:
         # Counted in records, not lines: a quoted cell can span lines, and
         # the reader's line count is not advanced for the line that failed.

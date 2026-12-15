@@ -74,3 +74,13 @@ def test_a_file_the_csv_reader_refuses_is_a_400_naming_where():
 
     assert raised.value.status_code == 400
     assert "at the header" in raised.value.detail
+
+
+def test_a_blank_line_is_not_counted_as_a_data_row():
+    """The preview numbers rows as the csv DictReader yields them, and it
+    skips blank lines, so the refusal must count them the same way."""
+    oversize = "9" * 200_000
+    with pytest.raises(HTTPException) as raised:
+        _read_csv_rows(f"a,b\n1,2\n\n\n3,{oversize}\n")
+
+    assert "data row 2:" in raised.value.detail
