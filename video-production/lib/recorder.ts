@@ -241,6 +241,68 @@ export async function decoyQr(container: Locator): Promise<void> {
   });
 }
 
+/** Where the app appears to live on camera; `.invalid` can never resolve. */
+export const SHOWN_ORIGIN = 'https://logbook.oakville-fire.invalid';
+
+/**
+ * Show the app as living at `shown` rather than at the dev server. Pages that
+ * print their own address — a webhook callback, a feed link, an embed
+ * snippet — build it from `window.location.origin`, which during a capture is
+ * the dev server's. Every text node and form value carrying that origin is
+ * rewritten as it appears. Call before the first navigation.
+ */
+export async function decoyOrigin(page: Page, shown = SHOWN_ORIGIN): Promise<void> {
+  await page.addInitScript((to) => {
+    const real = window.location.origin;
+    const swap = (v: string) => v.split(real).join(to);
+    for (const proto of [HTMLInputElement.prototype, HTMLTextAreaElement.prototype]) {
+      const native = Object.getOwnPropertyDescriptor(proto, 'value');
+      if (!native?.set || !native.get) continue;
+      const { get, set } = native;
+      Object.defineProperty(proto, 'value', {
+        configurable: true,
+        get() {
+          return get.call(this);
+        },
+        set(v: unknown) {
+          set.call(this, typeof v === 'string' ? swap(v) : v);
+        },
+      });
+    }
+    const scrub = () => {
+      const body = document.body;
+      if (!body) return;
+      const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.nodeValue ?? '';
+        if (text.includes(real)) node.nodeValue = swap(text);
+      }
+    };
+    new MutationObserver(scrub).observe(document, { subtree: true, childList: true, characterData: true });
+  }, shown);
+}
+
+/**
+ * The dev server's own address, if any visible text or form value carries it.
+ * A page built with `setContent` (a title card) has no http origin and is not
+ * checked.
+ */
+async function devOriginOnScreen(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    if (!window.location.protocol.startsWith('http')) return null;
+    const own = [window.location.origin, window.location.host];
+    const texts = [document.body?.innerText ?? ''];
+    for (const el of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
+      if (el.getClientRects().length > 0) texts.push(el.value);
+    }
+    for (const text of texts) {
+      const hit = own.find((o) => text.includes(o));
+      if (hit) return hit;
+    }
+    return null;
+  });
+}
+
 /**
  * The visible match lowest on screen. The layout renders some controls twice
  * (the phone's bottom tab bar and a hidden desktop copy), and the tab bar is
@@ -326,8 +388,17 @@ export async function offCamera(act: () => Promise<void>): Promise<void> {
  * Each `shot(id, act)` starts a shot, performs it, then holds until the shot's
  * narration (from audio/durations.json) plus a short gap has elapsed. Shot ids
  * must match shots.json.
+ *
+ * A shot fails if the screen shows the dev server's address, at the end of
+ * its action or of its hold: an app-origin URL on camera must be a decoy (see
+ * `decoyOrigin`). `allowOrigin` is for a video whose subject is that address.
  */
-export async function recordShots(page: Page, shortId: string, run: (shot: Shot) => Promise<void>): Promise<void> {
+export async function recordShots(
+  page: Page,
+  shortId: string,
+  run: (shot: Shot) => Promise<void>,
+  { allowOrigin = false }: { allowOrigin?: boolean } = {}
+): Promise<void> {
   const out = buildDir(shortId);
   const framesDir = join(out, 'frames');
   const stillsDir = join(out, 'stills');
@@ -363,12 +434,19 @@ export async function recordShots(page: Page, shortId: string, run: (shot: Shot)
     if (id === 'end') throw new Error('a shot cannot be named "end"; that mark is the end of the capture');
     const t0 = Date.now();
     marks[id] = t0 / 1000;
+    const refuseOrigin = async (when: string) => {
+      if (allowOrigin) return;
+      const shown = await devOriginOnScreen(page);
+      if (shown) throw new Error(`shot "${id}" shows the dev server's address ${shown} ${when}; use decoyOrigin`);
+    };
     await act();
+    await refuseOrigin('after its action');
     index += 1;
     // A still per shot, for reviewing a capture without playing the video.
     await page.screenshot({ path: join(stillsDir, `${index}-${id}.png`), scale: 'css' });
     const hold = (durations[id] ?? 0) + GAP - (Date.now() - t0) / 1000;
     if (hold > 0) await page.waitForTimeout(hold * 1000);
+    await refuseOrigin('by the end of its hold');
     if (then) await offCamera(then);
   };
 
