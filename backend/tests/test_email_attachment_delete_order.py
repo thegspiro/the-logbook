@@ -47,12 +47,16 @@ def _attachment(tmp_path):
 
 
 def _db_returning(attachment, order: list[str]):
-    """A db whose single SELECT resolves to *attachment*, recording the
-    writes in *order*."""
+    """A db whose SELECTs resolve to an ordinary template and then to
+    *attachment*, recording the writes in *order*."""
+    template_result = MagicMock()
+    template_result.scalar_one_or_none = MagicMock(
+        return_value=SimpleNamespace(id="tpl-1", template_type="custom")
+    )
     execute_result = MagicMock()
     execute_result.scalar_one_or_none = MagicMock(return_value=attachment)
     db = MagicMock()
-    db.execute = AsyncMock(return_value=execute_result)
+    db.execute = AsyncMock(side_effect=[template_result, execute_result])
     db.add = MagicMock(side_effect=lambda row: order.append("queue"))
     db.delete = AsyncMock(side_effect=lambda _: order.append("delete"))
     db.commit = AsyncMock(side_effect=lambda: order.append("commit"))

@@ -346,6 +346,49 @@ class ScreeningReminderSend(Base):
     )
 
 
+class MedicalClearanceDigestSend(Base):
+    """One daily clearance digest sent to one recipient (owner decision 2026-12-14).
+
+    The unique key ``(organization_id, recipient_id, digest_date)`` is what
+    makes a second run on the same day, or two runs at once, send nothing more
+    (pitfall #36). ``digest_date`` is the department's own date, so the key
+    turns over at the department's midnight rather than UTC's.
+
+    Holds no PHI: which officer was emailed on which day, not who was listed.
+    """
+
+    __tablename__ = "medical_clearance_digest_sends"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    recipient_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    digest_date: Mapped[date] = mapped_column(
+        Date,
+        nullable=False,
+        comment="The department's date the digest was sent for.",
+    )
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "recipient_id",
+            "digest_date",
+            name="uq_medical_clearance_digest_send",
+        ),
+    )
+
+
 class ScreeningScheduleNotice(Base):
     """One "your screening is scheduled" email sent for one appointment.
 

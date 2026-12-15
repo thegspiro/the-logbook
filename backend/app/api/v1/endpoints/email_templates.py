@@ -85,6 +85,7 @@ from app.services.email_template_service import (
     EmailTemplateService,
     TemplateFieldsRefusedError,
     is_always_sent,
+    is_medical_template,
     is_never_copied,
     is_never_scheduled,
     live_sample_context,
@@ -723,6 +724,31 @@ PROTECTED_TEMPLATE_EDIT_REFUSED = (
 )
 
 
+MEDICAL_TEMPLATE_EDIT_REFUSED = (
+    "This email names members' medical screening, so only someone who can "
+    "view medical screening may change it."
+)
+
+
+def _refuse_medical_edit_without_access(template: EmailTemplate, user: User) -> None:
+    """Refuse a change to a medical template from someone without
+    ``medical_screening.view``.
+
+    settings.manage reaches this editor on its own, and the clearance digest
+    carries a department-wide list of members who are not cleared: an editor
+    who cannot see that list must not be able to reshape the email that
+    delivers it (owner decision, 2026-12-15). The link rule in the service
+    still applies to those who may.
+    """
+    if is_medical_template(template.template_type) and not user_has_permission(
+        user, "medical_screening.view"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=MEDICAL_TEMPLATE_EDIT_REFUSED,
+        )
+
+
 def _template_snapshot(template: EmailTemplate) -> dict:
     return {
         f: copy.deepcopy(getattr(template, f, None)) for f in _AUDITED_TEMPLATE_FIELDS
@@ -822,10 +848,12 @@ async def update_email_template(
     Admins use this to customize the welcome email message, styling, etc.
     A template that carries a credential or private link (``always_sent``)
     can be changed only by a holder of ``*``, after step-up re-verification.
+    A medical screening template also needs ``medical_screening.view``.
     """
     existing = await _load_template_for_write(
         db, template_id, current_user.organization_id
     )
+    _refuse_medical_edit_without_access(existing, current_user)
     protected = is_always_sent(existing.template_type)
     if protected:
         # settings.manage is routinely delegated (a chief may add it to the
@@ -1237,7 +1265,8 @@ async def upload_attachment(
     Upload a file attachment for an email template.
 
     Files are malware-scanned and stored on the uploads volume under the
-    organization's own directory. Max file size: 10MB.
+    organization's own directory. Max file size: 10MB. A medical screening
+    template also needs ``medical_screening.view``.
     """
 
     # Verify template exists and belongs to this org
@@ -1252,6 +1281,7 @@ async def upload_attachment(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Email template not found"
         )
+    _refuse_medical_edit_without_access(template, current_user)
 
     if not template.allow_attachments:
         raise HTTPException(
@@ -1312,7 +1342,24 @@ async def delete_attachment(
         require_permission("settings.manage", "organization.update_settings")
     ),
 ):
-    """Delete an attachment from an email template"""
+    """Delete an attachment from an email template.
+
+    A medical screening template also needs ``medical_screening.view``.
+    """
+
+    template = (
+        await db.execute(
+            select(EmailTemplate).where(
+                EmailTemplate.id == template_id,
+                EmailTemplate.organization_id == current_user.organization_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not template:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Attachment not found"
+        )
+    _refuse_medical_edit_without_access(template, current_user)
 
     result = await db.execute(
         select(EmailAttachment)
@@ -1480,8 +1527,8 @@ async def schedule_email(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                "This email carries a private link built for one record when "
-                "it is sent, so it cannot be scheduled"
+                "This email is built by the action or task that sends it, so "
+                "it cannot be scheduled"
             ),
         )
 

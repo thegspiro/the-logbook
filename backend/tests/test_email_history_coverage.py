@@ -38,6 +38,13 @@ ALLOWED = {
         "services/screening_appointment_reminder_service.py",
         "_send_pass",
     ): "PHI in the subject",
+    # The digest's default subject names nobody, but a department may reword
+    # it with any of the template's variables, the list of members who are not
+    # medically cleared among them.
+    (
+        "services/medical_clearance_digest_service.py",
+        "send_digest",
+    ): "PHI in the subject",
     (
         "services/screening_schedule_notice_service.py",
         "_send_with_invite",

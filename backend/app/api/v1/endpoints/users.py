@@ -4063,9 +4063,11 @@ def _holds_officer_permissions(user: User) -> bool:
     possible recipient of the officer duty emails. Deliberately broad: showing
     an officer a toggle for an email their role never produces costs a line
     on a settings screen, while hiding one they do receive leaves them no
-    way to turn it off."""
+    way to turn it off. A medical screening viewer counts too: they receive
+    the medical clearance digest, filed under scheduling duties, whatever
+    else they hold."""
     permissions = _collect_user_permissions(user)
-    return any(
+    return _has_permission("medical_screening.view", permissions) or any(
         permission == "*" or permission.endswith((".manage", ".*"))
         for permission in permissions
     )
