@@ -7789,9 +7789,7 @@ class ElectionService:
         # would name them in whatever order the rows were scanned.
         tied_names = [c.name for c in all_candidates if str(c.id) in tied_ids]
         base_title = _runoff_base_title(election)
-        last_place = (
-            any(pr.is_last_place_tie for pr in unresolved) if by_contests else False
-        )
+        last_place = self._stopped_on_last_place(results, unresolved, by_contests)
         if tied_names and last_place:
             runoff_description = (
                 f"Runoff election for {base_title}. The previous count stopped "
@@ -10972,6 +10970,17 @@ class ElectionService:
                 f"election={election_id} failures={failure_count}"
             )
             return False, "Failed to send eligibility summary email"
+
+    @staticmethod
+    def _stopped_on_last_place(
+        results: Any, unresolved: List[Any], by_contests: bool
+    ) -> bool:
+        """Whether the count a runoff follows stopped on a tie for last
+        place, read from the contests or, on a ballot with none, from the
+        overall list's ``tied_for_last``."""
+        if by_contests:
+            return any(pr.is_last_place_tie for pr in unresolved)
+        return any(c.tied_for_last for c in results.overall_results)
 
     @staticmethod
     def _runoff_races(

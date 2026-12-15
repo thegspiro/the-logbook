@@ -425,3 +425,40 @@ class TestWhichCandidatesARunoffCovers:
 
     def test_configured_positions_leave_the_overall_list_out(self):
         assert not ElectionService.overall_runoff_allowed(self._election(["Chief"]), [])
+
+
+@pytest.mark.unit
+class TestRunoffDescriptionKnowsALastPlaceStop:
+    """The runoff's description says a count stopped on a tie for last
+    place, whether the tally came by contest or from the overall list."""
+
+    @staticmethod
+    def _cand(tied_for_last):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(is_tied=tied_for_last, tied_for_last=tied_for_last)
+
+    def test_overall_list(self):
+        from types import SimpleNamespace
+
+        results = SimpleNamespace(
+            overall_results=[self._cand(False), self._cand(True), self._cand(True)]
+        )
+        assert ElectionService._stopped_on_last_place(results, [], by_contests=False)
+
+    def test_contests(self):
+        from types import SimpleNamespace
+
+        unresolved = [SimpleNamespace(is_last_place_tie=True)]
+        results = SimpleNamespace(overall_results=[])
+        assert ElectionService._stopped_on_last_place(
+            results, unresolved, by_contests=True
+        )
+
+    def test_an_ordinary_tie_is_not_one(self):
+        from types import SimpleNamespace
+
+        results = SimpleNamespace(overall_results=[self._cand(False)])
+        assert not ElectionService._stopped_on_last_place(
+            results, [SimpleNamespace(is_last_place_tie=False)], by_contests=True
+        )
