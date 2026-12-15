@@ -429,6 +429,120 @@ async def attendance_reason(
     return None
 
 
+@dataclass(frozen=True)
+class AttendanceCheck:
+    """Where a member stands against one attendance rule, pass or fail.
+
+    A count rule fills ``attended``, ``considered``, ``required`` and
+    ``waived``; a percent rule fills ``actual_pct``, ``min_pct`` and
+    ``period_months``.
+    """
+
+    mode: str
+    met: bool
+    attended: Optional[int] = None
+    considered: Optional[int] = None
+    required: Optional[int] = None
+    waived: Optional[int] = None
+    actual_pct: Optional[float] = None
+    min_pct: Optional[float] = None
+    period_months: Optional[int] = None
+
+
+async def attendance_check(
+    tier_svc: "MembershipTierService",
+    user_id: str,
+    organization_id: str,
+    attendance: Any,
+) -> Optional[AttendanceCheck]:
+    """The member's numbers against one attendance rule, or None for a rule
+    ``attendance_reason`` skips.
+
+    ``attendance_reason`` is the ballot's reader of these rules and this is
+    the member's eligibility card's: both read the same tallies with the same
+    guards, and ``test_voter_attendance_checks.py`` holds ``met`` to "the
+    ballot gives no reason", so the card cannot disagree with a ballot.
+    """
+    if not isinstance(attendance, Mapping):
+        return None
+    meeting_types = attendance.get("meeting_types")
+    if not isinstance(meeting_types, list) or not all(
+        isinstance(t, str) for t in meeting_types
+    ):
+        meeting_types = None
+    mode = attendance.get("mode")
+    if mode == "count":
+        min_meetings = _positive_int(attendance.get("min_meetings"))
+        of_last = _positive_int(attendance.get("of_last_meetings"))
+        if min_meetings is None or of_last is None:
+            return None
+        recent = await tier_svc.get_recent_meeting_attendance(
+            user_id, organization_id, of_last, meeting_types
+        )
+        required = recent.required(min(min_meetings, of_last), of_last)
+        return AttendanceCheck(
+            mode="count",
+            met=recent.attended >= required,
+            attended=recent.attended,
+            considered=recent.considered,
+            required=required,
+            waived=recent.waived,
+        )
+    if mode == "percent":
+        min_pct = attendance.get("min_pct")
+        period = _positive_int(attendance.get("period_months"))
+        if (
+            isinstance(min_pct, bool)
+            or not isinstance(min_pct, (int, float))
+            or min_pct <= 0
+            or period is None
+        ):
+            return None
+        actual_pct = await tier_svc.get_meeting_attendance_pct(
+            user_id=user_id,
+            organization_id=organization_id,
+            period_months=period,
+            meeting_types=meeting_types,
+        )
+        return AttendanceCheck(
+            mode="percent",
+            met=actual_pct >= min_pct,
+            actual_pct=actual_pct,
+            min_pct=min_pct,
+            period_months=period,
+        )
+    return None
+
+
+async def type_attendance_checks(
+    tier_svc: "MembershipTierService",
+    member: Any,
+    organization_id: str,
+    rules: Mapping[str, Any],
+    ranks_as: Mapping[str, str],
+) -> List[AttendanceCheck]:
+    """Every attendance rule a version 2 rule set holds ``member`` to, with
+    their numbers, in the order ``type_rules_reason`` judges them."""
+    types = rules.get("types")
+    if not isinstance(types, Mapping):
+        return []
+    checks: List[AttendanceCheck] = []
+    for key in member_row_keys(member, types, ranks_as):
+        rule = types.get(key)
+        if not isinstance(rule, Mapping):
+            continue
+        attendance_rules = rule.get("attendance")
+        if not isinstance(attendance_rules, list):
+            continue
+        for attendance in attendance_rules:
+            check = await attendance_check(
+                tier_svc, str(member.id), organization_id, attendance
+            )
+            if check is not None:
+                checks.append(check)
+    return checks
+
+
 async def type_rules_reason(
     tier_svc: "MembershipTierService",
     member: Any,
