@@ -181,7 +181,6 @@ COLUMN_BACKED = [
     "app.schemas.event:RecurringEventCreate.check_in_minutes_after=Event.check_in_minutes_after",
     "app.schemas.event:RecurringEventCreate.check_in_minutes_before=Event.check_in_minutes_before",
     "app.schemas.event:RecurringEventCreate.max_attendees=Event.max_attendees",
-    "app.schemas.event:RecurringEventCreate.recurrence_week_ordinal=Event.recurrence_week_ordinal",
     # app.schemas.facilities
     "app.schemas.facilities:FacilityBase.latitude=Facility.latitude",
     "app.schemas.facilities:FacilityBase.longitude=Facility.longitude",
@@ -523,7 +522,6 @@ COLUMN_BACKED = [
     "app.schemas.training_program:TrainingRequirementEnhancedUpdate.time_limit_days=ProgramPhase.time_limit_days",
     # app.schemas.training_session
     "app.schemas.training_session:AttendeeApprovalData.override_duration_minutes=EventRSVP.override_duration_minutes",
-    "app.schemas.training_session:RecurringTrainingSessionCreate.recurrence_week_ordinal=Event.recurrence_week_ordinal",
     "app.schemas.training_session:TrainingSessionCreate.check_in_minutes_after=Event.check_in_minutes_after",
     "app.schemas.training_session:TrainingSessionCreate.check_in_minutes_before=Event.check_in_minutes_before",
     "app.schemas.training_session:TrainingSessionCreate.credit_hours=TrainingSession.credit_hours",
@@ -569,6 +567,10 @@ NOT_COLUMN_BACKED = {
 # schemas (a donation or pledge above $0 and at most $1,000,000; everything else
 # at most $100,000,000). See app/schemas/grant.py, MAX_GIFT_AMOUNT / MAX_AMOUNT.
 POLICY_BOUNDED = [
+    # A week ordinal is 1 to 5 or -1 (app/schemas/recurrence_fields.py): no month
+    # has any other, so the column's range was never the right bound for it.
+    "app.schemas.event:RecurringEventCreate.recurrence_week_ordinal=Event.recurrence_week_ordinal",
+    "app.schemas.training_session:RecurringTrainingSessionCreate.recurrence_week_ordinal=Event.recurrence_week_ordinal",
     "app.schemas.grant:CampaignUpdate.goal_amount=FundraisingCampaign.goal_amount",
     "app.schemas.grant:CampaignUpdate.minimum_donation=FundraisingCampaign.minimum_donation",
     "app.schemas.grant:DonationUpdate.amount=Donation.amount",

@@ -485,10 +485,10 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
         assert card.certs_expiring_soon == 1
 
     async def test_lapsed_this_month_with_include_current_month_off(self, db_session):
-        # With the current month left out, the grader judges expiry at the
-        # end of last month, so a certificate that lapsed this month is still
-        # graded completed until the month ends. The expired count measures
-        # against today and reports it. Before: red, from the count.
+        # With the current month left out, counts are graded through the end
+        # of last month, but expiry is read against today (owner decision
+        # 2026-12-14): a certificate that lapsed this month is expired on the
+        # matrix and on the card alike.
         org, today = await _org(db_session)
         if today.day == 1:
             pytest.skip("no day of this month lies before today")
@@ -503,7 +503,9 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
             expires=today.replace(day=1),
         )
 
-        card = await _assert_card_matches_matrix(db_session, org, member, "compliant")
+        card = await _assert_card_matches_matrix(
+            db_session, org, member, "non_compliant"
+        )
         assert card.certs_expired == 1
 
 

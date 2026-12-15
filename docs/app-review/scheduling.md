@@ -3,7 +3,7 @@
 **Prefix:** `SCH2` · **Iteration:** B19 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-24 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8), 2026-12-11 (pass 9)
+2026-12-05 (pass 8), 2026-12-11 (pass 9), 2026-12-15 (pass 10, in progress)
 
 **Backend:** `endpoints/scheduling.py` (~1,900 L), `services/scheduling_service.py`
 (~5,000 L)
@@ -12,6 +12,190 @@
 escalation), SCH-2 (self-signup guards), SCH-3 (DoS), SCH-4 (`shift_officer_id` +
 hours-report join) fixed; SCH-5 (swap accept-path), SCH-6 (`manual_hours` + FKs)
 left open.
+
+---
+
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 2 fixed, 2 flagged, 4 open (in progress)
+
+The owner asked for a complete line-by-line review of the shifts module. It
+is read in tranches, and this section is added to as each one is finished.
+**A file not listed under Scope has not been read in this pass.** Nothing
+here says those files are clean.
+
+### Scope — tranche 1
+
+Read in full, at `6c9b759`:
+
+- `backend/app/api/v1/endpoints/scheduling.py`, lines 860 to 5702: every
+  route and its gate. Lines 1 to 860 (the shared helpers and `_enrich_shifts`)
+  were read only where pass 9's delta touched them.
+- `backend/app/services/sheet_waitlist_service.py` and
+  `backend/app/services/seat_clearance_service.py`.
+- Every hunk of `backend/app/services/scheduling_service.py` since pass 9
+  (`9cc243d7..6c9b759`): the medical clearance gate, the officer-seat gate,
+  the date-move regrade, the waiting list's promotion and its email limit,
+  the sheet-follows-its-event rule and the trainer-seat rule.
+- From those, into the code they call: `_trainable_seat`,
+  `set_training_seats`, `move_to_training_seat`, `get_member_visible_shifts`,
+  `_roster_locked_error`, `StandingShiftService.end_claim` and
+  `ShiftEligibilityService.get_eligible_positions`.
+
+### Scope — tranche 2 (in progress)
+
+`backend/app/services/scheduling_service.py`, lines 494 to 1760, read in
+full: the shared helpers, notification backbone, seat and position helpers,
+the enrichment helpers, `create_shift`, standing-claim application, the
+shift lists and the member-visible filter. No defect confirmed in that
+stretch.
+
+Not read yet: the rest of `scheduling_service.py` (about 12,000 lines), the
+schemas and models, `shift_eligibility_service.py`,
+`shift_completion_service.py`, the standing, external-shift, pre-shift and
+history-import services, the scheduled tasks, and all of the frontend.
+
+### Fixed — backend
+
+#### SCH2-71 — LOW/MED — A shift's crew, attendance and calls were readable when the shift was not — ✅ FIXED (#5257)
+
+`endpoints/scheduling.py` (`get_attendance`, `list_shift_assignments`,
+`list_shift_calls`, `get_call`). `GET /shifts/{id}` runs
+`_ensure_member_can_view_shift`, which refuses a member who holds no seat on
+the shift, is not its officer and could not sign up for it. The list and the
+calendar apply the same rule. The four reads beside the detail were gated on
+`scheduling.view` alone, so the same member read that shift's crew, their
+check-in times and its calls by sending its id. They now resolve the shift
+and apply the detail's rule: 404 outside the department (the three list
+routes answered an empty list before), 403 for a shift the detail refuses.
+
+Tests: `test_scheduling_shift_visibility.py` →
+`test_a_shifts_sub_resources_follow_its_detail_visibility` (four routes) and
+`test_a_sub_resource_of_a_shift_outside_the_department_is_not_found`. Red
+before the fix: each route answered.
+
+#### SCH2-72 — LOW/MED — An assigner could staff a shift the schedule would not show them — ✅ FIXED (#5257)
+
+`endpoints/scheduling.py` (`list_shifts`, `_member_visible_shifts`,
+`_ensure_member_can_view_shift`) and `scheduling_service.py`
+(`get_member_visible_shifts`). Everyone but a `scheduling.manage` holder was
+judged on their own signup eligibility. A holder of `scheduling.assign`
+alone, and the Community Outreach Manager (`scheduling.assign_outreach`) on a
+signup sheet, passed `_authorize_shift_management` for a shift the list, the
+calendar and the detail refused them. `get_shift` already hands the platoon
+roster to `_may_assign_on`, behind a gate those callers could not pass.
+Every seeded position that holds `scheduling.assign` also holds `manage`, so
+the first case needs a custom position; the outreach manager is seeded with
+the sheet grant and no `manage`. Whoever may assign on a shift now sees it:
+`scheduling.assign` every shift, the sheet grant every signup sheet and no
+duty shift.
+
+Fixed with SCH2-71, because that fix alone would take the crew list from an
+assigner this fault hides the shift from.
+
+Tests: same file, six cases from
+`test_an_assigner_opens_a_shift_they_could_not_sign_up_for` to
+`test_the_sheet_grants_shift_list_keeps_every_signup_sheet`. Red before the
+fix.
+
+### Flagged — owner decisions (mirrored in KNOWN_LIMITATIONS.md)
+
+#### SCH2-73 — LOW/MED — A training seat is never held to medical clearance — FLAGGED
+
+`scheduling_service.py:6136` (`_validate_assignment_candidate`). The
+clearance gate runs only when `training_base is None`, and the settings
+refuse a training seat in the gated list. Under block, a member who is not
+cleared for duty is refused the driver seat and seated in the driver
+training seat beside it, by signup, by assignment or by
+`move_to_training_seat`. `seat_clearance_service` reports gated seats only,
+so the trainee carries no badge either. Whether a trainee riding the
+apparatus needs the clearance the seat they train for needs is the
+department's call, and the owner's decisions of 2026-12-14 do not say.
+
+#### SCH2-74 — LOW — The signup picker offers a seat the clearance gate will refuse — FLAGGED
+
+`endpoints/scheduling.py:5040` (`get_eligible_positions`) and the open-shift
+and bulk answers. Nothing that tells a member which seats they can take
+reads clearance; only the write does. Under block, a member who is not
+cleared is shown a gated seat as open, taps it and is refused. The trainer
+rule is taken out of the same offer by `trainer_gated_seats` for exactly
+this reason (pitfall #29). Hiding the seat would tell the member nothing
+they are not told on the tap, but it would also show them their own
+clearance on the calendar, which under the "Determination only" setting may
+be more than the department meant them to see there.
+
+### Open — not fixed in this tranche
+
+- **SCH2-75 — NIT — Three texts describe rules the code no longer has.** The
+  `move_assignment_to_training_seat` docstring says
+  `scheduling.assign_outreach` allows it on a signup sheet; the service
+  refuses every signup sheet. The comments at `get_eligible_positions`
+  (line 5110) and `get_eligible_positions_bulk` (line 5177) say the seat is a
+  trainer's "while a trainee rides"; since 2026-12-11 it is from the moment
+  the shift has the training seat. Corrected in the next tranche's pull
+  request.
+- **SCH2-76 — NIT — Finalize audits an override that may have waived
+  nothing.** `finalize_shift` writes `shift_finalized_check_override` and
+  `shift_finalized_report_override` whenever the request carries the flag,
+  not when a check or a report was actually missing. The two seat overrides
+  read `last_assignment_overrode_*` for this reason. The audit log can
+  therefore show an override on a shift that needed none.
+
+- **SCH2-77 — LOW — A swap request for a specific shift is filed without
+  checking the requester could work it.** `create_swap_request` validates a
+  two-way exchange and a one-way offer when they are filed, but not a
+  request that names only a shift; `review_swap_request` refuses it later.
+  Raised by the automated review of #5257, which widened whose picker lists
+  such shifts from `scheduling.manage` to `scheduling.assign` as well.
+- **SCH2-78 — LOW/MED — An attendance-only walk-on cannot open the shift
+  from My Shifts.** `ShiftDetailPanel` reads the crew unguarded in its
+  `Promise.all`, so the 403 SCH2-71 now returns fails the whole panel for a
+  member who checked in without a seat and could not have signed up.
+  Admitting on an attendance record was tried in #5257 and removed on
+  security review: `member_check_in` is bounded only by the check-in window
+  while roster-only check-in is off, and finalize approves no row. The fix
+  is in the panel: show the member's own attendance and say the crew is
+  not shown.
+
+### Verified good ✅
+
+- **Gates:** every route from line 860 on carries `require_permission` or
+  resolves its target through `_authorize_shift_management`,
+  `_authorize_assignment_management` or the caller's own id.
+  `check_endpoint_permissions.py --strict` reports 0 errors over 2,463
+  handlers.
+- **Clearance is read in three places and nowhere else:** the candidate
+  check, the officer-seat sync and the date-move regrade. Each caller that
+  can name another member is either `scheduling.manage` (shift create and
+  edit, swap review, generation) or passes `clearance_withheld_from`
+  (`create_assignment`, `update_assignment`). An exchange is checked at
+  creation by `get_eligible_positions`, which does not read clearance, so a
+  member cannot probe a colleague's by proposing a trade. The pickers read
+  none.
+- **Every `ShiftAssignment` row** is created by `create_assignment`, the
+  officer sync or generation, and each runs the candidate check or the
+  clearance gate directly.
+- **The sheet-only grant:** `set_training_seats` and `move_to_training_seat`
+  refuse a signup sheet in the service, so the grant reaches no training
+  seat whatever the route's docstring says (SCH2-75).
+- **The waiting list:** the count is a locking read under the sheet's lock,
+  the seat and the place change hands in one transaction, a refused
+  promotion puts the row back with its original time, and
+  `_promote_sheet_waitlist` restores the override flags the endpoint audits
+  from.
+- **Ending a standing series** releases only dates after the department's
+  today, so withdrawing without the member's roster bound cannot reach a
+  locked roster; a finalized shift refuses every actor.
+
+### Completion gate
+
+- `flake8`, `black --check` and `isort --check-only` are clean on the three
+  changed Python files; `mypy` is clean on the endpoint file.
+- The 400-odd backend test files that mention shifts or scheduling ran
+  against MariaDB 10.11: 10,988 passed. Nine onboarding failures and four
+  migration-test errors in that run came from the local database having been
+  created with `utf8mb4_general_ci`; with the collation CI uses they pass.
+- No frontend file changed, so the frontend gate was not run in this
+  tranche.
+- No route was added, so the pitfall 30a registries do not change.
 
 ---
 

@@ -477,6 +477,11 @@ class InventoryNotificationService:
             subject=subject,
             html_body=html_body,
             text_body=text_body,
+            db=self.db,
+            template_type=EmailTemplateType.INVENTORY_CHANGE.value,
+            # Copies were never added to this notice; logging it is not a
+            # reason to start.
+            apply_template_copies=False,
         )
         return success > 0
 

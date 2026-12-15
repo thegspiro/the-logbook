@@ -279,10 +279,10 @@ class ScreeningReminderService:
                         org, TEMPLATE, self._context(item, days_until, office)
                     )
                 )
-                # No db=: the message-history copy would keep the body, and
-                # with it the member's screening, in plaintext. Without it no
-                # template copies are looked up either, on top of
-                # RECIPIENT_ONLY_TYPES refusing them.
+                # No db=: the message-history row keeps the subject unencrypted,
+                # and the rendered subject can name the member's screening.
+                # Without it no template copies are looked up either, on top
+                # of RECIPIENT_ONLY_TYPES refusing them.
                 accepted, _failed = await email_service.send_email(
                     to_emails=[item.member_email],
                     subject=subject,

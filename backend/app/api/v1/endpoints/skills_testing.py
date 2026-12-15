@@ -3801,6 +3801,12 @@ async def email_test_results(
             to_emails=[candidate.email],
             subject=subject,
             html_body=html_body,
+            db=db,
+            # "evaluation" marks it sensitive in the Recipients report
+            # (recipient_report_service._SENSITIVE_WORDS): a candidate's
+            # result is training data a settings-only reader must not see.
+            template_type="skills_evaluation_results",
+            sent_by=str(current_user.id),
         )
     except Exception as e:
         # SEC4-1: never hand the transport's own exception text back. An SMTP
@@ -3813,6 +3819,10 @@ async def email_test_results(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=safe_error_detail(e, fallback="Failed to send email"),
         ) from e
+
+    # The request's session commits only on success, so the FAILED
+    # message-history row would roll back with the error below.
+    await db.commit()
 
     if failure > 0:
         raise HTTPException(

@@ -64,6 +64,28 @@ describe('RequirementMonthlyHours', () => {
     expect(screen.getByText(/6 hrs\/month needed/)).toBeInTheDocument();
   });
 
+  it("states the card's total, not a re-added one", async () => {
+    // The card prints the total at quarter-hour precision; adding the months
+    // here gave 4.8 beside the card's 4.75.
+    await open(
+      requirement({
+        completed_hours: 4.8,
+        monthly_hours: [
+          { month: '2026-01', hours: 2.4 },
+          { month: '2026-02', hours: 2.4 },
+        ],
+      })
+    );
+    expect(screen.getByText(/^4\.75 hrs over 2 months/)).toBeInTheDocument();
+  });
+
+  it('shows no pace when the server says there is none', async () => {
+    // monthly_needed is null for a requirement with no positive target; the
+    // panel printed its own figure instead.
+    await open(requirement({ monthly_needed: null }));
+    expect(screen.queryByText(/needed/)).not.toBeInTheDocument();
+  });
+
   it('shows no pace when the window length is unknown', async () => {
     await open(requirement({ window_months: null }));
     expect(screen.queryByText(/needed/)).not.toBeInTheDocument();

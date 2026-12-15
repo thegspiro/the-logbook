@@ -150,6 +150,20 @@ describe('MemberTrainingStatusPage', () => {
       expect(csv).not.toContain('Current Month Member');
     });
 
+    it('exports hours as the table shows them, at quarter-hour precision', async () => {
+      // The CSV wrote the raw sum, 7.333333333333333, beside a table reading 7.25.
+      getMemberPeriodStatus.mockResolvedValue({
+        members: [{ ...member('Thirds Member'), hours_completed: 22 / 3 }],
+      });
+      const user = userEvent.setup();
+      renderWithRouter(<MemberTrainingStatusPage />);
+      await screen.findByText('Thirds Member');
+
+      await user.click(screen.getByRole('button', { name: /Export CSV/ }));
+      const csv = await (exported.blob as Blob).text();
+      expect(csv.split('\n')[1]).toBe('Thirds Member,1,7.25,,Compliant,1,1');
+    });
+
     it('drops the last period’s rows when the next one fails to load, and offers to try again', async () => {
       getMemberPeriodStatus.mockResolvedValueOnce({ members: [member('Current Month Member')] });
       getMemberPeriodStatus.mockRejectedValueOnce(new Error('offline'));

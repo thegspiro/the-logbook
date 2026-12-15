@@ -2488,8 +2488,8 @@ class SchedulingService:
         means the same occurrence is not generated, and so not skipped, twice.
         Returns the number of officers notified.
         """
+        from app.api.dependencies import user_has_permission
         from app.core.config import settings
-        from app.core.permissions import permission_matches
         from app.models.user import ACTIVE_ACCOUNT_STATUSES
         from app.services.email_service import EmailService, wrap_email_body
         from app.services.officer_alert_copies import add_in_app_copies
@@ -2506,13 +2506,10 @@ class SchedulingService:
                 .options(selectinload(User.roles))
             )
         ).scalars()
+        # Resolved as a request resolves it: a rank's default grants count,
+        # so a captain with no position of their own is still a scheduler.
         schedulers = [
-            user
-            for user in users
-            if permission_matches(
-                "scheduling.manage",
-                {p for role in (user.roles or []) for p in (role.permissions or [])},
-            )
+            user for user in users if user_has_permission(user, "scheduling.manage")
         ]
         if not schedulers:
             return 0
@@ -2580,7 +2577,11 @@ class SchedulingService:
                     subject=subject,
                     html_body=html_body,
                     text_body=text_body,
+                    db=self.db,
+                    template_type="shift_generation_skips",
                 )
+            # The message-history rows the sends above wrote.
+            await self.db.commit()
         return len(schedulers)
 
     async def get_shifts_for_user_feed(
@@ -13046,18 +13047,21 @@ class SchedulingService:
                     completed_value = raw_value
                     shift_count = int(raw_value)
                 else:
-                    # Shown at quarter-hour precision, graded on the raw
-                    # minutes above: rounding first could erase a shortfall
-                    # of nearly 7.5 minutes.
+                    # Shown at quarter-hour precision, and graded on that
+                    # figure (owner decision 2026-12-12), so the percentage
+                    # is of it too.
                     completed_value = hours_from_minutes(round(raw_value * 60))
-                percentage = round(
-                    (
-                        raw_value / member_required * 100
-                        if member_required > 0
-                        else (100 if is_compliant else 0)
-                    ),
-                    1,
-                )
+                # A compliant row reads 100 whatever the arithmetic says: the
+                # grader passes recorded hours that meet a prorated target
+                # even when the quarter-hour figure shown falls just short
+                # (meets_required_hours), and the percentage must not sit
+                # below 100 beside that grade.
+                if is_compliant:
+                    percentage = 100.0
+                elif member_required > 0:
+                    percentage = round(completed_value / member_required * 100, 1)
+                else:
+                    percentage = 0.0
                 if deadline is None:
                     graded_count += 1
                     if is_compliant:

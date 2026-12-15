@@ -331,6 +331,7 @@ def _fake_email_service_cls():
     )
     instance.build_message = MagicMock(return_value=(["member@example.org"], "mime"))
     instance.send_batch = AsyncMock(return_value=[True])
+    instance.record_batch_history = AsyncMock(return_value=None)
     return MagicMock(return_value=instance), instance
 
 

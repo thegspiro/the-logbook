@@ -18,6 +18,7 @@ export const EventAttendanceRenderer: React.FC<Props> = ({ data }) => {
     { key: 'event_title', header: 'Event' },
     { key: 'event_date', header: 'Date', render: renderCalendarDate },
     { key: 'total_rsvps', header: 'RSVPs', align: 'right' as const },
+    { key: 'going', header: 'Going', align: 'right' as const },
     { key: 'attended', header: 'Attended', align: 'right' as const },
     {
       key: 'attendance_rate',
@@ -50,6 +51,7 @@ export function getEventAttendanceExportData(data: EventAttendanceReport) {
     { key: 'event_title', header: 'Event' },
     { key: 'event_date', header: 'Date' },
     { key: 'total_rsvps', header: 'RSVPs' },
+    { key: 'going', header: 'Going' },
     { key: 'attended', header: 'Attended' },
     { key: 'attendance_rate', header: 'Attendance Rate %' },
   ];

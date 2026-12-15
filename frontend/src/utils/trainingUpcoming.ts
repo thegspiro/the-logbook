@@ -8,6 +8,7 @@
  */
 
 import type { MyTrainingSummary, RequirementDetail } from '../types/training';
+import { formatHoursTowardTarget, roundHoursToQuarter } from './hoursFormatting';
 import { countingWindowLabel } from './requirementMonths';
 import { requirementUnitSuffix } from './requirementUnits';
 
@@ -52,6 +53,16 @@ const urgencyFor = (days: number): UpcomingUrgency => {
   return days <= DUE_SOON_DAYS ? 'soon' : 'later';
 };
 
+/**
+ * The completed figure as the requirement card prints it: an hours total at
+ * quarter-hour precision (`completed_hours` is the raw sum), a count as is. A
+ * requirement sent without a type is an hours one, as the card reads it.
+ */
+const completedShown = (req: RequirementDetail): string | number =>
+  !req.requirement_type || req.requirement_type === 'hours'
+    ? formatHoursTowardTarget(req.completed_hours, req.required_hours)
+    : req.completed_hours;
+
 const requirementItems = (details: RequirementDetail[], today: string): UpcomingItem[] =>
   details.flatMap((req): UpcomingItem[] => {
     // No session held yet: nothing is owed, so nothing is due (W80-9).
@@ -85,10 +96,13 @@ const requirementItems = (details: RequirementDetail[], today: string): Upcoming
           key: `short-${req.id}`,
           kind: 'shortfall',
           title: req.name,
-          detail: `${req.completed_hours}/${req.required_hours} hrs · counting ${countingWindowLabel(req.monthly_hours)}`,
+          // completed_hours is the raw sum; the requirement card prints it at
+          // quarter-hour precision, so the list states the same figure and
+          // what remains from it.
+          detail: `${completedShown(req)}/${req.required_hours} hrs · counting ${countingWindowLabel(req.monthly_hours)}`,
           date: null,
           days: null,
-          hoursShort: Math.max(req.required_hours - req.completed_hours, 0),
+          hoursShort: Math.max(req.required_hours - roundHoursToQuarter(req.completed_hours), 0),
           urgency: 'soon',
         },
       ];
@@ -100,7 +114,7 @@ const requirementItems = (details: RequirementDetail[], today: string): Upcoming
         key: `req-${req.id}`,
         kind: 'requirement',
         title: req.name,
-        detail: `${req.completed_hours}/${req.required_hours}${requirementUnitSuffix(req.requirement_type, req.required_hours)} complete`,
+        detail: `${completedShown(req)}/${req.required_hours}${requirementUnitSuffix(req.requirement_type, req.required_hours)} complete`,
         date,
         days,
         urgency: urgencyFor(days),

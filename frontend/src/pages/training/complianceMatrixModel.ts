@@ -173,30 +173,21 @@ const unitLabel = (unit: string | null | undefined, count: number): string => {
 };
 
 /**
- * The date every cell was judged against.
+ * Days from `today` to a cell's expiry, or null when it has no expiry date.
+ * Negative means it has already lapsed.
  *
- * Not the viewer's today. When an organization or a requirement excludes the
- * in-progress month, the backend evaluates through the previous month-end and
- * reports that as `as_of`. Measuring expiry from wall-clock today instead
- * turns a certificate the backend accepted — one that lapsed *after* the
- * cutoff — into a lapsed cell, which puts an open item on a member the same
- * response calls compliant. Every date comparison on this screen uses this
- * basis so the frontend and the backend are reading the same day.
- */
-export const evaluationBasis = (matrix: Pick<ComplianceMatrix, 'as_of'>, timezone?: string): string =>
-  matrix.as_of || getTodayLocalDate(timezone);
-
-/**
- * Days from the evaluation cutoff to a cell's expiry, or null when it has no
- * expiry date. Negative means it had already lapsed by then.
+ * Measured from the department's real today, not the evaluation cut-off the
+ * counts are graded through: an expiry is a calendar fact, and the backend
+ * reads it against today too (owner decision 2026-12-14). A certificate that
+ * lapsed this month is lapsed now even when the current month is excluded.
  *
  * Expiry arrives as a bare YYYY-MM-DD — a calendar date, never shifted into
  * another day by the viewer's timezone.
  */
-export const daysUntilExpiry = (cell: ComplianceMatrixCell, asOf: string): number | null =>
-  calendarDaysBetween(cell.expiry_date, asOf);
+export const daysUntilExpiry = (cell: ComplianceMatrixCell, today: string): number | null =>
+  calendarDaysBetween(cell.expiry_date, today);
 
-export const toneOf = (cell: ComplianceMatrixCell, asOf: string): CellTone => {
+export const toneOf = (cell: ComplianceMatrixCell, today: string): CellTone => {
   if (cell.status === 'catch_up') return CellTone.CATCH_UP;
   if (cell.status === 'not_applicable') return CellTone.NOT_YET_HELD;
   if (cell.status === 'expired') return CellTone.LAPSED;
@@ -207,7 +198,7 @@ export const toneOf = (cell: ComplianceMatrixCell, asOf: string): CellTone => {
     // is the latest counted record's and never lapses the requirement, so
     // demoting a met cell on a passed date contradicted the standing and the
     // dashboard's intervention list (CLAUDE.md pitfall #29).
-    const days = daysUntilExpiry(cell, asOf);
+    const days = daysUntilExpiry(cell, today);
     if (days !== null && days >= 0 && days <= COMPLIANCE_EXPIRING_SOON_DAYS) {
       return CellTone.SOON;
     }
@@ -243,7 +234,7 @@ const percentOf = (cell: ComplianceMatrixCell, tone: CellTone): number => {
   return tone === CellTone.MET || tone === CellTone.SOON ? 100 : 0;
 };
 
-const progressLabelOf = (cell: ComplianceMatrixCell, tone: CellTone, asOf: string): string => {
+const progressLabelOf = (cell: ComplianceMatrixCell, tone: CellTone, today: string): string => {
   if (tone === CellTone.NOT_YET_HELD) return 'No sessions held yet';
   if (tone === CellTone.EXCUSED) return 'Excused for the whole period';
   const required = cell.progress_required ?? 0;
@@ -256,7 +247,7 @@ const progressLabelOf = (cell: ComplianceMatrixCell, tone: CellTone, asOf: strin
     }
     return `${num(currentOf(cell))} of ${num(required)} ${unitLabel(cell.progress_unit, required)}`;
   }
-  const days = daysUntilExpiry(cell, asOf);
+  const days = daysUntilExpiry(cell, today);
   if (tone === CellTone.LAPSED) {
     return days === null ? 'Lapsed' : `Lapsed ${num(Math.abs(days))} days ago`;
   }
@@ -368,15 +359,9 @@ const certificationLabelsOf = (
 export const evaluateCell = (
   cell: ComplianceMatrixCell,
   requirement: ComplianceMatrixRequirement | undefined,
-  asOf: string
+  today: string
 ): EvaluatedCell => {
-  // Each requirement can override include_current_month, so a cell may be
-  // settled through a different date than its neighbour. Prefer the cell's own
-  // cutoff; the matrix-level one is the earliest across all of them, and
-  // measuring a renewal warning from that earliest date reads a certificate as
-  // comfortably valid when it is inside the window today.
-  const basis = cell.as_of || asOf;
-  const tone = toneOf(cell, basis);
+  const tone = toneOf(cell, today);
   // Hours requirements lead with the server's monthly average (the same
   // figure My Training shows). The bar and tone stay on the total.
   const pace = tone === CellTone.NOT_YET_HELD ? null : monthlyPaceOf(cell.monthly_average, cell.monthly_needed);
@@ -386,9 +371,9 @@ export const evaluateCell = (
     requirement,
     tone,
     pct: percentOf(cell, tone),
-    progressLabel: certification ? certification.progress : pace ? paceLabel(pace) : progressLabelOf(cell, tone, basis),
+    progressLabel: certification ? certification.progress : pace ? paceLabel(pace) : progressLabelOf(cell, tone, today),
     progressSpoken: pace ? paceSpoken(pace) : null,
-    totalLabel: pace ? `${progressLabelOf(cell, tone, basis)} total` : null,
+    totalLabel: pace ? `${progressLabelOf(cell, tone, today)} total` : null,
     dateLabel: certification ? certification.date : dateLabelOf(cell, tone),
     waiverNote: waiverNoteOf(cell),
     overrideNote: cell.overridden ? "Met by the Chief's override" : null,
@@ -407,10 +392,10 @@ const standingOf = (member: ComplianceMatrixMember, met: number, total: number):
 export const evaluateMember = (
   member: ComplianceMatrixMember,
   requirementsById: Map<string, ComplianceMatrixRequirement>,
-  asOf: string
+  today: string
 ): EvaluatedMember => {
   const cells = (member.requirements ?? []).map((cell) =>
-    evaluateCell(cell, requirementsById.get(cell.requirement_id), asOf)
+    evaluateCell(cell, requirementsById.get(cell.requirement_id), today)
   );
   const graded = cells.filter((c) => isGradedTone(c.tone));
   const met = graded.filter((c) => isMetTone(c.tone)).length;
@@ -430,8 +415,8 @@ export const evaluateMember = (
 
 export const evaluateMatrix = (matrix: ComplianceMatrix, timezone?: string): EvaluatedMember[] => {
   const byId = new Map((matrix.requirements ?? []).map((r) => [r.id, r]));
-  const asOf = evaluationBasis(matrix, timezone);
-  return (matrix.members ?? []).map((m) => evaluateMember(m, byId, asOf));
+  const today = getTodayLocalDate(timezone);
+  return (matrix.members ?? []).map((m) => evaluateMember(m, byId, today));
 };
 
 /**

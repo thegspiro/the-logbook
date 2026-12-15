@@ -96,8 +96,10 @@ export const CheckInSection: React.FC<CheckInSectionProps> = ({ model, variant =
         id="checkin-after"
         min="0"
         max="120"
-        value={formData.check_in_minutes_after || 15}
-        onChange={(e) => update({ check_in_minutes_after: parseInt(e.target.value) || 15 })}
+        // 0 is a real answer: the window closes as the event ends. `|| 15`
+        // showed a stored 0 as 15 and turned a typed 0 back into 15.
+        value={formData.check_in_minutes_after ?? 15}
+        onChange={(e) => update({ check_in_minutes_after: parseInt(e.target.value) || 0 })}
         className={inputClass}
       />
     </div>

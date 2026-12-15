@@ -549,8 +549,10 @@ class EventOrganizerService:
                     user.notification_preferences, EmailKind.EVENT_DUTIES, required
                 ):
                     await self._send_email(
-                        org, user.email, subject, message, result.event_id
+                        org, user.email, subject, message, result.event_id, db=self.db
                     )
+            # The message-history rows the sends above wrote.
+            await self.db.commit()
         except Exception:
             logger.exception(
                 "Failed to send event transfer notices for {}", result.event_id
@@ -567,6 +569,8 @@ class EventOrganizerService:
         subject: str,
         message: str,
         event_id: str,
+        *,
+        db: AsyncSession,
     ) -> None:
         from app.services.email_service import EmailService, wrap_email_body
 
@@ -584,4 +588,6 @@ class EventOrganizerService:
             subject=subject,
             html_body=html_body,
             text_body=f"{message}\n\nView Event: {url}",
+            db=db,
+            template_type="event_organizer_transfer",
         )
