@@ -16,7 +16,7 @@ TypeError) left open.
 
 ---
 
-## Pass 10 (2026-12-15, in progress) — how events are calculated: 7 fixed, 1 flagged, 1 open so far
+## Pass 10 (2026-12-15, in progress) — how events are calculated: 9 fixed, 2 flagged, 2 open so far
 
 A line-by-line read of the whole module, backend and frontend, asked for by
 the owner with the arithmetic first. It runs over two days in several
@@ -45,6 +45,9 @@ names; the pull request number is the place to check.
   stranded check-in rule, `complete_deferred_writes`, `publish_event` and
   `_refuse_series_room_clashes` (1321-1733), and the `EventRSVP` seat and time
   columns.
+- Third sitting (at `f6c1406a`): `update_future_events` (1735-2028),
+  `postpone_event`, `_notify_postponement` and `current_member_ids`
+  (2165-2439), and `promote_from_waitlist` again for the uncapped case.
 
 ### Fixed
 
@@ -112,6 +115,27 @@ already exceed it. **Fix:** a going member asking for no more seats than
 `previous_seats` keeps them. **Test:**
 `test_event_rsvp_keeps_seat_over_capacity.py` (new).
 
+#### EV2-78 — MED — Raising or removing the capacity left the waitlist where it was — ✅ FIXED (#5282)
+
+**Where:** `event_service.py` `update_event` and `update_future_events` (no
+read of `max_attendees` beyond writing it) and `promote_from_waitlist`
+(`if not event.max_attendees: return None`). **Fix:** `promote_from_waitlist`
+admits the head of the queue on an uncapped event; `admit_from_waitlist`
+promotes until the queue stops moving, bounded by the number waiting; both
+update paths call it after their commit when `_capacity_opened` says the cap
+was raised or removed on a published event that has not ended. `update_event`
+re-reads the event with `location_obj` afterwards, because each promotion
+re-reads the row with `populate_existing` and no relationships. **Test:**
+`test_event_capacity_change_waitlist.py` (new, 15 cases).
+
+#### EV2-79 — MED — A postponed event kept its RSVP deadline on the old date — ✅ FIXED (#5284)
+
+**Where:** `event_service.py` `postpone_event`; `rsvp_deadline` was never
+written. **Fix:** `rsvp_deadline_after_move` keeps the deadline's wall-clock
+lead before the new start, from `rsvp_deadline_lead` and `rsvp_deadline_at`.
+**Tests:** `test_event_postpone_rsvp_deadline.py` (new, unit) and one case in
+`test_event_postpone.py` (integration).
+
 ### Flagged — owner decision (`KNOWN_LIMITATIONS.md`)
 
 - **EV2-74 (MED) —** the first occurrence of a series is always the start
@@ -120,13 +144,21 @@ already exceed it. **Fix:** a going member asking for no more seats than
   off-pattern first event, and an annual by-weekday series started earlier in
   the year than its month skips that year. Two possible rules; see
   `KNOWN_LIMITATIONS.md`.
+- **EV2-80 (LOW) —** `promote_from_waitlist` does not read `allow_guests`, so
+  a waiting party with guests is promoted after the organizer turns guests
+  off; and Promote works on a draft, sending a notice about an event the
+  member cannot open.
 
-### Open (to be fixed in this pass)
+### Open
 
-- **EV2-78 (MED) —** `update_event` and `update_future_events` write a new
-  `max_attendees` without promoting the waitlist. A raised cap leaves members
-  waiting beside empty seats; a removed cap strands them, because
-  `promote_from_waitlist` returns at once when there is no cap.
+- **EV2-81 (LOW) —** the seat count on a capped event is a locking range read
+  (`create_or_update_rsvp`), which on an event with no going RSVPs yet takes a
+  gap lock; two first RSVPs to different capped events can then deadlock. Not
+  reproduced; it needs two database sessions.
+- **EV2-82 (LOW) —** `rsvp_deadline_at` builds a deadline from wall-clock
+  time, and a time in the hour the clocks skip is read as the hour after, so
+  a deadline under an hour before a start just past that gap is stored after
+  the start. Series occurrences and postponed events both use it.
 
 ### Verified good ✅ (so far)
 
@@ -155,13 +187,22 @@ already exceed it. **Fix:** a going member asking for no more seats than
 - **Moving an event:** refused when it would leave an existing check-in
   outside the new check-in window; sent reminders are forgotten when the start
   moves.
+- **Series edits:** each occurrence moves by the anchor's shift in wall-clock
+  time and takes the new length; an RSVP deadline sent with the edit keeps its
+  lead before each occurrence's own start; finalized occurrences are compared
+  against their own values; stranded check-ins and room clashes are checked
+  per occurrence before anything is written.
+- **Postponing:** refused in the past, onto a booked room, on a finalized or
+  cancelled event, and while attendance requests are pending; check-ins,
+  corrections and reminder markers are cleared; the same postponement twice
+  acts once.
 - **Manual reminders:** current members only (`User.is_active`, which is
   `ACTIVE_ACCOUNT_STATUSES` and not deleted), minus members on leave.
 
 ### Not read yet
 
-Everything else in `event_service.py` (create, `update_future_events`, cancel
-and postpone, attendance override, finalize beyond the
+Everything else in `event_service.py` (create, cancel, duplicate, delete,
+attendance override, finalize beyond the
 derive loop, QR and self check-in, templates, CSV import, analytics,
 notifications), `endpoints/events.py`, `event_requests.py`, petitions,
 staffing, organizers and leave, the scheduled reminder and rolling-extension

@@ -2,6 +2,24 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Signup Sheets — The Seat Email Limit Can Be Passed by Simultaneous Promotions (Owner Decision, 2026-12-15)
+
+A member moved off a signup sheet's waiting list is emailed about a given
+sheet at most once in 24 hours, and at most three times across all sheets in
+that window (#5188, `_waitlist_seat_email_allowed` in
+`backend/app/services/scheduling_service.py`). The limit counts the in-app
+notices already written, and each sheet's promotion runs under that sheet's
+own lock, not the member's. Two sheets that promote the same member at the
+same moment can therefore both read the same count and both send, so the
+member gets one email over the limit. Each further promotion landing at that
+exact moment could add one more; two at once is the case that was raised.
+The seat and the in-app notice are never affected, only the number of emails.
+
+**Accepted by the owner on 2026-12-15.** The limit exists to stop a seat
+given up and retaken round after round from emailing the same address each
+time, and an occasional extra email does not defeat that. Closing the race
+would mean locking on the member across sheets during every promotion.
+
 ## Medical Screening — Duty Clearance, Standards and What Members See (Owner Decisions, 2026-12-14)
 
 The first of three changes connecting medical screening to scheduling. The
@@ -13498,17 +13516,61 @@ the start date is "no earlier than". (b) A start date that does not fit the
 pattern is refused, and the form says which day would. Daily, weekly,
 every-two-weeks and same-date patterns are unaffected either way.
 
-### EV2-78 (MED) — Raising or removing an event's capacity leaves the waitlist where it was
+### EV2-80 (LOW) — A waitlisted party with guests is promoted after the event stops allowing guests
 
-**Open: to be fixed in this pass.** `update_event` and `update_future_events`
-(`services/event_service.py`) write a new `max_attendees` and do nothing else.
-The waitlist only moves when a going member releases a seat, an attendee is
-removed, or an organizer calls `POST /events/{id}/promote-waitlist` once per
-member (the API only; no screen offers it). Raising the cap from
-10 to 20 with eight members waiting leaves all eight waiting beside ten empty
-seats. Removing the cap is worse: `promote_from_waitlist` returns at once for
-an event with no cap, so those members stay waitlisted on an event that no
-longer has a limit, and the Promote button does nothing for them.
+**Open: the owner's decision.** `promote_from_waitlist`
+(`services/event_service.py`) checks that the head of the queue fits and does
+not read `allow_guests`. An organizer who turns guests off while a member and
+two guests are waiting has that party of three promoted at the next free
+seats, on an event where a new RSVP with guests is refused. The same function
+runs for the Promote button, which also works on a draft event and then sends
+the member a notice and an email about an event they cannot open. (A capacity
+change does not promote on a draft; see EV2-78.)
+
+**The decisions:** for a party with guests on an event that no longer allows
+them, (a) hold it on the waitlist until the member changes their response, or
+(b) admit the member alone and drop the guests. And whether Promote should be
+refused on a draft.
+
+### EV2-81 (LOW) — Two first RSVPs to different capped events can deadlock
+
+**Open: needs a test against a real database.** On an event with a capacity,
+the seat count is a locking read over that event's going RSVPs. When the event
+has none yet, InnoDB locks the index gap instead, and the event row lock does
+not serialize requests for different events. Two members answering two
+different, still-empty capped events at the same moment can each hold the gap
+and block the other's insert; MySQL then rolls one back and that member sees a
+server error. Found in review of #5272, where the same hazard on the
+member's-own-RSVP read was removed. Not reproduced: it needs two database
+sessions, which the review environment does not have.
+
+### EV2-82 (LOW) — An RSVP deadline that lands in the skipped hour of a clock change falls after the start
+
+**Open: to be fixed in this pass.** `rsvp_deadline_at`
+(`services/event_service.py`) places a deadline by wall-clock time. When that
+time does not exist, the hour the clocks skip in spring, it is read as the
+hour after. For a deadline less than an hour before an event that starts just
+after the skipped hour, the stored deadline is then later than the start, and
+RSVPs stay open into the event. It applies to every occurrence of a series
+and, since #5284, to a postponed event. Found in review of #5284.
+
+### EV2-78 (MED) — Raising or removing an event's capacity left the waitlist where it was
+
+**Fixed 2026-12-15, #5282.** `update_event` and `update_future_events` wrote a
+new `max_attendees` and did nothing else, so a cap raised from 10 to 20 left
+members waiting beside ten empty seats, and a removed cap left them waitlisted
+for good (`promote_from_waitlist` returned at once for an event with no cap).
+A save that raises or removes the cap now promotes until the queue stops
+moving, for one event and for each occurrence of a series edit, and Promote
+works on an event with no cap. Nobody is admitted on a draft or on an event
+that has ended.
+
+### EV2-79 (MED) — A postponed event kept its RSVP deadline on the old date
+
+**Fixed 2026-12-15, #5284.** Postponing wrote the new start and end and left
+`rsvp_deadline` alone, so a drill moved three weeks out had RSVPs closed for
+the whole three weeks. The deadline now keeps its lead before the start, as
+each occurrence of a series does.
 
 ### EV2-75 (LOW) — A training session accepted negative check-in minutes
 
