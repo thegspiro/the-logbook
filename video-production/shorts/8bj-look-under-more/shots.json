@@ -1,0 +1,38 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BJ",
+  "title": "Can't Find It? Look Under More",
+  "callout": "Nothing's missing — it's under More.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 806, "height": 1170 },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Switched to the top bar, and half the menu disappeared? It didn't.",
+      "caption": "Half the menu gone?"
+    },
+    {
+      "id": "more",
+      "say": "Groups that don't fit across the top move into More, at the right-hand end. Each one keeps its own name.",
+      "caption": "What doesn't fit goes into More"
+    },
+    {
+      "id": "bold",
+      "say": "Open a page from it, and More turns bold, so you can tell you're on one of its pages.",
+      "caption": "More turns bold"
+    },
+    {
+      "id": "phone",
+      "say": "With the left sidebar on a phone, the More button on the bottom bar opens the menu as a drawer.",
+      "caption": "On a phone: the drawer"
+    },
+    {
+      "id": "pill",
+      "say": "When there's more below, the drawer fades at the bottom and shows a More button. Tap it to scroll down.",
+      "caption": "Fade · More · scroll"
+    }
+  ]
+}
