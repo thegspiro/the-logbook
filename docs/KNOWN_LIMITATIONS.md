@@ -138,6 +138,19 @@ How it is built:
   officer duties**.
 - **Sent once per recipient per day.** A second run the same day sends
   nothing; a failed send is tried again on the next run.
+- **The list stays out of the subject.** The application log records every
+  subject, so the editor refuses `{{members_text}}` / `{{members_html}}`
+  there, and the digest builds its subject without the list whatever the
+  template says. It cannot be scheduled by hand from Scheduled Emails.
+- **Who may change the medical emails** _(owner decision, 2026-12-15)_.
+  Editing any of the five medical screening templates (the four screening
+  notices and this digest), switching one off, or changing its attachments
+  needs `medical_screening.view` as well as the settings permission; a
+  settings editor without it gets a refusal. Their HTML may link only to
+  this system's own address, a placeholder on its own, `mailto:` or `tel:`,
+  the rule the credential templates already follow, so no edit can load the
+  list into a request to another server. Resetting one to its built-in text
+  still needs only the settings permission: it can only remove an edit.
 
 What it leaves open:
 

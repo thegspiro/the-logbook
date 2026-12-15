@@ -4383,6 +4383,20 @@ RECIPIENT_ONLY_TYPES: frozenset = frozenset(
 )
 
 
+def is_medical_template(template_type: Any) -> bool:
+    """Whether ``template_type`` names a member's medical screening.
+
+    The same set as ``RECIPIENT_ONLY_TYPES``. Editing one needs
+    ``medical_screening.view``, and its HTML may link only where the
+    credential templates may (owner decision, 2026-12-15).
+    """
+    try:
+        resolved = EmailTemplateType(getattr(template_type, "value", template_type))
+    except ValueError:
+        return False
+    return resolved in RECIPIENT_ONLY_TYPES
+
+
 def is_never_copied(template_type: Any) -> bool:
     """Whether the editor should offer no CC/BCC for ``template_type``.
 
@@ -4559,10 +4573,12 @@ class _LinkCollector(HTMLParser):
 
 
 def protected_template_link_problems(html_body: Optional[str]) -> List[str]:
-    """Links and fetches in a credential template's HTML that are refused.
+    """Links and fetches in a credential or medical template's HTML that are
+    refused.
 
-    Applies to ``ALWAYS_SENT_TYPES`` only: those carry a temporary password, a
-    reset or ballot token, or an applicant's private link. Allowed: a lone
+    Applies to ``ALWAYS_SENT_TYPES``, which carry a temporary password, a
+    reset or ballot token, or an applicant's private link, and to the medical
+    templates (``is_medical_template``), which name members' screening. Allowed: a lone
     placeholder (``{{reset_url}}``), a link to the app's own host
     (``FRONTEND_URL``), ``mailto:``/``tel:`` and in-page anchors. Everything
     else — a remote image, a stylesheet, a link to another site, a placeholder
@@ -4954,6 +4970,15 @@ class EmailTemplateService:
             problems = digest_subject_problems(fields["subject"])
             if problems:
                 raise TemplateFieldsRefusedError(problems)
+        if "html_body" in fields and is_medical_template(template.template_type):
+            refused = protected_template_link_problems(fields["html_body"])
+            if refused:
+                raise ValueError(
+                    "This email names members' medical screening, so it may only "
+                    "link to this system's own address, a placeholder on its "
+                    "own, mailto: or tel:. Remove: "
+                    + ", ".join(sorted(set(refused))[:5])
+                )
         if "html_body" in fields and is_always_sent(template.template_type):
             refused = protected_template_link_problems(fields["html_body"])
             if refused:

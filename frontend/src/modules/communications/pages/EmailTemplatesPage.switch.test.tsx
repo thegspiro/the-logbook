@@ -6,9 +6,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithRouter } from '../../../test/utils';
+import { createMockApiError, renderWithRouter } from '../../../test/utils';
 
-const { mockUpdateTemplate, state, shiftReminder, passwordReset } = vi.hoisted(() => {
+const { mockUpdateTemplate, mockToastError, state, shiftReminder, passwordReset } = vi.hoisted(() => {
   const template = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
     id,
     name,
@@ -26,6 +26,7 @@ const { mockUpdateTemplate, state, shiftReminder, passwordReset } = vi.hoisted((
   const selected: Record<string, unknown> = shift;
   return {
     mockUpdateTemplate: update,
+    mockToastError: vi.fn(),
     shiftReminder: shift,
     passwordReset: reset,
     state: {
@@ -50,6 +51,13 @@ vi.mock('../store/emailTemplatesStore', () => {
   const useEmailTemplatesStore = Object.assign(() => state, { getState: () => state });
   return { useEmailTemplatesStore };
 });
+
+vi.mock('react-hot-toast', () => ({
+  default: {
+    success: vi.fn(),
+    error: (...args: unknown[]) => mockToastError(...args) as unknown,
+  },
+}));
 
 vi.mock('../store/officersStore', () => ({
   useOfficersStore: (selector: (s: unknown) => unknown) => selector({ variables: [], fetchOfficers: vi.fn() }),
@@ -80,6 +88,7 @@ describe('EmailTemplatesPage on/off switch', () => {
   beforeEach(() => {
     mockUpdateTemplate.mockReset();
     mockUpdateTemplate.mockResolvedValue(undefined);
+    mockToastError.mockReset();
     state.selectedTemplate = shiftReminder;
   });
 
@@ -115,6 +124,19 @@ describe('EmailTemplatesPage on/off switch', () => {
 
     expect(screen.queryByText(/will not be sent to anyone/)).not.toBeInTheDocument();
     expect(mockUpdateTemplate).toHaveBeenCalledWith('shift_reminder', { is_active: true });
+  });
+
+  it('says why the server refused the switch', async () => {
+    const reason =
+      "This email names members' medical screening, so only someone who can view medical screening may change it.";
+    mockUpdateTemplate.mockRejectedValue(createMockApiError(reason, 403));
+    const user = userEvent.setup();
+    renderWithRouter(<EmailTemplatesPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Switch this email off' }));
+    await user.click(await screen.findByRole('button', { name: 'Switch off' }));
+
+    await vi.waitFor(() => expect(mockToastError).toHaveBeenCalledWith(reason));
   });
 
   it('does not offer to switch off an email that is always sent', async () => {

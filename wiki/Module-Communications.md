@@ -327,6 +327,15 @@ default now links to the physicals information page and lists the office
 posted there. Switched off, a due reminder is marked sent with nothing going
 out, so switching it back on sends no backlog.
 
+_(2026-12-15)_ **Editing the medical emails.** The five medical templates (the
+scheduled screening email, the three reminders and the clearance digest) can
+be edited, switched off or given attachments only by someone who can view
+medical screening as well as manage settings; anyone else is told so when they
+save. Their HTML may link only to this system's own address, a placeholder on
+its own, `mailto:` or `tel:`, as the welcome and reset emails already may.
+**Reset to default** still needs only the settings permission. The digest
+cannot be scheduled by hand, and its subject may not carry the member list.
+
 ### Recruitment pause emails _(2026-12-04)_
 
 Two templates under **Prospective Members**, added with the per-pipeline

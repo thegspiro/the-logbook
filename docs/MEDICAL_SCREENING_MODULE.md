@@ -568,6 +568,12 @@ urgent tier reached is sent, and the tiers skipped are marked spent.
   sent without `db=`, so no plaintext copy is kept. Switched off, the tier is
   claimed and committed unsent (`skipped_switched_off`), so switching it back
   on sends no backlog.
+- **Editing the medical templates** (owner decision, 2026-12-15): any
+  template in `RECIPIENT_ONLY_TYPES` (`is_medical_template`) is edited, and
+  its attachments changed, only by a holder of `medical_screening.view`
+  (`_refuse_medical_edit_without_access` in `email_templates.py`), and its
+  HTML passes `protected_template_link_problems`: own-host links, lone
+  placeholders, `mailto:` and `tel:` only.
 - **Runs twice, sends once.** `(screening_record_id, tier_days, due_date)` is
   unique on `screening_reminder_sends` (migration `cf93f3b65274`). A run
   claims, sends and commits one screening at a time; a crash after the send
@@ -593,7 +599,10 @@ included, who will not be cleared on the day of their shift.
   seat; never the requirement or a result. The subject names nobody. No bell
   entry and no text; sent without `db=`, so no Message History copy.
 - **Template** (migration `ff74d198ae14`): `medical_clearance_digest`
-  ("Medical Clearance Digest", `RECIPIENT_ONLY_TYPES`).
+  ("Medical Clearance Digest", `RECIPIENT_ONLY_TYPES`). Never scheduled by
+  hand (`NEVER_SCHEDULED_TYPES`), and its subject may not carry the list
+  (`digest_subject_problems`; the sender also renders the subject with the
+  list blanked, since `EmailService` logs subjects).
 - **Runs twice, sends once.** `(organization_id, recipient_id, digest_date)`
   is unique on `medical_clearance_digest_sends`. A run claims, sends and
   commits one recipient at a time; a failed send releases the claim, so the
