@@ -1,4 +1,4 @@
-# Release Candidate Plan — 1.0.0-rc.1
+# Release Candidate Plan — 1.0.0-rc.2
 
 Path from today's `main` to a tagged release candidate. Scope is **release
 readiness**, not feature work: what must be true before the build is handed to a
