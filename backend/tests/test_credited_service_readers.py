@@ -34,7 +34,8 @@ LEFT = date(2014, 12, 31)
 BACK = date(2018, 1, 1)
 # Credited service for "hired, left, came back, earlier years still count",
 # expressed as the start an unbroken stint of the same length would have had.
-CONTINUED_SINCE = BACK - (LEFT - HIRED)
+# LEFT is the last day served, so the earlier stint is five whole years.
+CONTINUED_SINCE = BACK - (LEFT - HIRED) - timedelta(days=1)
 
 
 def _member(**kw):

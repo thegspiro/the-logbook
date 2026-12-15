@@ -120,9 +120,22 @@ class ServiceSummary:
 
 
 def _days(start: Optional[date], end: Optional[date], today: date) -> int:
+    """Days served in a stint.
+
+    A closed stint's end date is the member's last day of service (the
+    rejoin dialog asks for it as "Last day of previous service"), so it is
+    counted: 1 January 2000 to 31 December 2019 is twenty years, not one day
+    short of them. An open stint is measured to ``today`` without counting
+    it, which keeps a member's years turning over on their hire-date
+    anniversary exactly as tier advancement always graded them. Stints
+    cannot overlap (``_validate`` refuses a stint starting on or before the
+    previous one's end), so no day is counted twice.
+    """
     if not start:
         return 0
-    return max(0, ((end or today) - start).days)
+    if end is None:
+        return max(0, (today - start).days)
+    return max(0, (end - start).days + 1)
 
 
 def _stint_closed_by(
@@ -280,14 +293,18 @@ def service_since(
     It is measured to today while the member serves, which keeps it fixed: a
     day served adds a day of credit and a day to today. A separated member's
     credit stopped growing on their last day, so measuring to today would move
-    the date forward daily; it is measured to that last day instead.
+    the date forward daily; it is measured to the day after that last day
+    instead. The day after, because ``_days`` counts the last day as served:
+    an open stint measured to a ``today`` does not count ``today``, so the
+    two agree only when the anchor is the first day not served.
     """
     anchor = today
     if is_separated(getattr(member, "status", None)):
         if periods and all(p.end_date is not None for p in periods):
-            anchor = max(p.end_date for p in periods if p.end_date is not None)
+            last_day = max(p.end_date for p in periods if p.end_date is not None)
+            anchor = last_day + timedelta(days=1)
         elif not periods:
-            anchor = implicit_separation_date(member, today, tz)
+            anchor = implicit_separation_date(member, today, tz) + timedelta(days=1)
     return summarize(member, periods, anchor, tz).effective_service_start
 
 

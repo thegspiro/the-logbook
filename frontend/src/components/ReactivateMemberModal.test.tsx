@@ -150,6 +150,19 @@ describe('ReactivateMemberModal', () => {
     expect(screen.getByLabelText(/Reason/)).toHaveValue('');
   });
 
+  it('counts the last day of previous service as a day served', async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    const lastDay = await screen.findByLabelText('Last day of previous service');
+    await user.clear(lastDay);
+    // 2015-09-24 through 2020-09-23 inclusive is five whole years, as the
+    // backend counts a closed stint once the member is back.
+    await user.type(lastDay, '2020-09-23');
+
+    expect(await screen.findByRole('group', { name: 'Earlier service (5 years)' })).toBeInTheDocument();
+  });
+
   it('offers a restart, defaulting to the department setting', async () => {
     const user = userEvent.setup();
     mockGetServiceHistory.mockResolvedValue({ ...UNRECORDED, default_rejoin_credit: 'restart' });

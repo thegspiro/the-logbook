@@ -16,6 +16,7 @@ waiting on an owner decision are collected at the end under
 - [Meeting quorum](#meeting-quorum)
 - [Elections](#elections)
 - [Voting eligibility by meeting attendance](#voting-eligibility-by-meeting-attendance)
+- [Length of service](#length-of-service)
 - [Training compliance](#training-compliance)
 - [Leave and waiver proration](#leave-and-waiver-proration)
 - [Training program progress](#training-program-progress)
@@ -293,6 +294,45 @@ election eligibility check.
 100%, not as a failing record. The comparison uses the rounded figure. A
 "last N meetings" mode counts meetings attended out of the last N instead of
 a percentage.
+
+---
+
+## Length of service
+
+**Plain words.** A member's years of service, which tier advancement grades
+and the profile and ID card show as "Member since", add up the stints they
+served. Time away between stints is not counted.
+
+```
+closed stint      = end date − start date + 1 day   (the end date is a day served)
+open stint        = today − start date              (today is not yet counted)
+credited days     = sum of stints that count toward service
+member since      = today − credited days
+                    (a separated member: the day after their last day − credited days)
+years of service  = completed anniversaries from member since to today
+```
+
+**Code.** `_days`, `summarize` and `service_since` in
+[`member_service_history_service.py`](../backend/app/services/member_service_history_service.py).
+The rejoin dialog's "Earlier service" preview
+([`RejoinServiceFields.tsx`](../frontend/src/components/RejoinServiceFields.tsx))
+counts the typed last day the same way.
+
+**Exceptions.**
+
+- The end date is the member's last day of service, so a stint from
+  1 January 2000 to 31 December 2019 is twenty years, and a stint that starts
+  and ends on the same day is one day (owner decision 2026-12-15).
+- An open stint does not count today, so a member who never left reaches each
+  year on their hire-date anniversary, exactly as the hire-date rule always
+  gave them.
+- Stints cannot overlap, and the next stint must start after the previous
+  one's last day, so no day is counted twice.
+- A separated member with no recorded stints is counted from hire date to the
+  day their status last changed, which is an estimate; the rejoin dialog asks
+  for the real last day.
+- Earlier stints a department chose to restart from are shown as prior
+  service and are not counted.
 
 ---
 

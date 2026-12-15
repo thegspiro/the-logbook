@@ -20,7 +20,9 @@ function earlierServiceDays(state: RejoinServiceState): number {
   if (state.needsPreviousServiceEnd && history.hire_date && state.previousServiceEnd) {
     const start = Date.parse(`${history.hire_date}T00:00:00Z`);
     const end = Date.parse(`${state.previousServiceEnd}T00:00:00Z`);
-    return Number.isNaN(start) || Number.isNaN(end) ? 0 : Math.max(0, Math.round((end - start) / 86_400_000));
+    // The last day is a day served, as the backend's `_days` counts a closed
+    // stint (member_service_history_service.py); keep the two in step.
+    return Number.isNaN(start) || Number.isNaN(end) ? 0 : Math.max(0, Math.round((end - start) / 86_400_000) + 1);
   }
   return history.credited_days + history.prior_days;
 }
