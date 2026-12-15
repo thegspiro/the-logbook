@@ -10,7 +10,7 @@ import type {
   AttendanceWaiverRequest,
 } from '../types/attendanceWaiver';
 import { AttendanceWaiverCapPeriod, AttendanceWaiverStatus, EventType } from '../constants/enums';
-import { formatDateTime } from './dateFormatting';
+import { formatCalendarDate, formatDateTime } from './dateFormatting';
 
 /**
  * The event types a member can ask to be excused from: training sessions and
@@ -156,3 +156,34 @@ export const awaitsReconfirmation = (request: Pick<AttendanceWaiverRequest, 'sta
 
 /** Matches `MAX_TEXT_LENGTH` in backend/app/schemas/attendance_waiver.py. */
 export const WAIVER_TEXT_MAX_LENGTH = 2000;
+
+/**
+ * What a series' requests are for, in a sentence: the session's title when
+ * they share one, as a series usually does, otherwise "3 meetings".
+ * `sessionWord` is the workflow's ("session", "meeting").
+ */
+export const seriesSessionsText = (requests: readonly AttendanceWaiverRequest[], sessionWord: string): string => {
+  const titles = new Set(requests.map((r) => r.event_title));
+  const [title] = titles;
+  return titles.size === 1 && title ? title : `${requests.length} ${sessionWord}s`;
+};
+
+/** "Nov 20, 2026, Nov 27, 2026 and Dec 4, 2026", in the order given. */
+export const seriesDatesText = (requests: readonly AttendanceWaiverRequest[]): string => {
+  const days = requests.map((r) =>
+    formatCalendarDate(r.session_date, { month: 'short', day: 'numeric', year: 'numeric' })
+  );
+  const last = days.pop() ?? '';
+  return days.length > 0 ? `${days.join(', ')} and ${last}` : last;
+};
+
+/**
+ * The toast after "Withdraw all". The server withdraws only what is still
+ * pending and returns those, so `asked - withdrawn` were decided meanwhile.
+ */
+export const seriesWithdrawnText = (withdrawn: number, asked: number): string => {
+  const done = `${withdrawn} request${withdrawn === 1 ? '' : 's'} withdrawn`;
+  const skipped = asked - withdrawn;
+  if (skipped <= 0) return done;
+  return `${done}. ${skipped} had already been decided, so ${skipped === 1 ? 'it was' : 'they were'} left as ${skipped === 1 ? 'it is' : 'they are'}.`;
+};

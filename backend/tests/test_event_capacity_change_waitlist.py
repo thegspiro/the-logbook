@@ -10,6 +10,7 @@ good: ``promote_from_waitlist`` returned at once for an event with no cap.
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -247,3 +248,84 @@ class TestSeriesEditMovesEachWaitlist:
             ("e1", "org-1"),
             ("e2", "org-1"),
         ]
+
+
+class TestSeriesEditJudgesAnOccurrenceAtItsNewTime:
+    """A save that moves a series and raises its cap decides who can still be
+    admitted from where each occurrence ends up, not from where it was."""
+
+    @pytest.fixture
+    def moving_series(self, monkeypatch):
+        monkeypatch.setattr(
+            event_service,
+            "resolve_scheduling_timezone",
+            AsyncMock(return_value=ZoneInfo("UTC")),
+        )
+        monkeypatch.setattr(
+            event_service.LocationService, "lock_room_bookings", AsyncMock()
+        )
+
+        def build(start):
+            occurrence = _event(10)
+            occurrence.start_datetime = start
+            occurrence.end_datetime = start + timedelta(hours=2)
+            occurrence.recurrence_parent_id = None
+            occurrence.event_type = "social"
+            occurrence.rsvp_deadline = None
+            series = MagicMock()
+            series.scalars.return_value.all.return_value = [occurrence]
+            service = EventService(_db([_one(occurrence), series]))
+            service.event_credits_training = MagicMock(return_value=False)
+            service._follow_training_changes = AsyncMock(return_value=None)
+            service._reconfirm_waiver_requests_if_moved = AsyncMock(return_value=[])
+            service._reverse_pipeline_after_commit = AsyncMock()
+            service._send_waiver_notices = AsyncMock()
+            service._retry_moved_sheet_waitlists = AsyncMock()
+            service._count_stranded_check_ins = AsyncMock(return_value=0)
+            service._refuse_series_room_clashes = AsyncMock()
+            service._move_own_staffing = AsyncMock()
+            service._follow_event_length = AsyncMock()
+            service.admit_from_waitlist = AsyncMock(return_value=0)
+            return service, occurrence
+
+        return build
+
+    async def test_an_ended_occurrence_moved_into_the_future_admits_its_waitlist(
+        self, moving_series
+    ):
+        was = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=1)
+        service, occurrence = moving_series(was)
+        new_start = was + timedelta(days=3)
+
+        await service.update_future_events(
+            "e1",
+            "org-1",
+            EventUpdate(
+                max_attendees=20,
+                start_datetime=new_start,
+                end_datetime=new_start + timedelta(hours=2),
+            ),
+            "editor",
+        )
+
+        assert occurrence.start_datetime == new_start
+        service.admit_from_waitlist.assert_awaited_once_with("e1", "org-1")
+
+    async def test_an_occurrence_moved_into_the_past_admits_nobody(self, moving_series):
+        was = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=1)
+        service, occurrence = moving_series(was)
+        new_start = was - timedelta(days=1)
+
+        await service.update_future_events(
+            "e1",
+            "org-1",
+            EventUpdate(
+                max_attendees=20,
+                start_datetime=new_start,
+                end_datetime=new_start + timedelta(hours=2),
+            ),
+            "editor",
+        )
+
+        assert occurrence.start_datetime == new_start
+        service.admit_from_waitlist.assert_not_awaited()

@@ -1,0 +1,101 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTER 11",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapter 11",
+  "title": "Closing, Results and Quorum",
+  "callout": "Close when the room is done: the results are out at once, graded item by item, and quorum decides whether they count.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Closing the election",
+      "say": "It's seven forty on meeting night. Five of the nine members on the roll have voted, and voting is set to run until nine. The room is done, so Quinn Hollister, the secretary, closes the election early."
+    },
+    {
+      "id": "confirm",
+      "say": "Close Election asks first. Voting ends immediately, and because the ballots are anonymous, closing is final once any vote is in: a recount needs a new election. Keep it open backs out."
+    },
+    {
+      "id": "closed",
+      "say": "Close election ends voting and opens the results. The steps now end at Closed, with the time it closed. Closing early hides nothing: the results are out the moment you close, just as at the scheduled end."
+    },
+    {
+      "id": "summary",
+      "section": "Reading the results",
+      "say": "The Election Summary comes first. Total Votes counts every vote on every item: eighteen. Eligible Voters is the roll frozen when voting opened: nine. Turnout counts voters, not votes: five of nine, about fifty six percent."
+    },
+    {
+      "id": "quorum",
+      "say": "Quorum was set at fifty one percent, so the banner reads Quorum Met, with the arithmetic. Only members on the frozen roll, or given an override, count toward it. Paper ballots count too, once their batch is attested."
+    },
+    {
+      "id": "president",
+      "say": "Each item is graded on its own. President drew five votes. Dana Morales has three, sixty percent, and is marked Winner. A majority means more than half the votes cast on that item, so three of five wins."
+    },
+    {
+      "id": "questions",
+      "say": "Priya Nandakumar, unopposed, has all five for vice president. A question is counted the same way: three approvals of four, seventy five percent, so the camera purchase carries."
+    },
+    {
+      "id": "bylaw",
+      "say": "The bylaw amendment has its own rule, two thirds. It got two of four, exactly half, so neither choice is marked and the amendment fails. The summary card shows only the election's rule, not this one."
+    },
+    {
+      "id": "treasurer",
+      "say": "Treasurer had no candidate, and an abstention records no vote, so it shows none. Abstentions never count in a percentage. A race with candidates but no majority would get a runoff drafted at close. None was needed here."
+    },
+    {
+      "id": "quorum-failed",
+      "section": "When quorum fails",
+      "say": "Quorum is checked the same way at every close. An earlier special election drew three of nine voters, short of the bar. The banner turns red: Quorum Not Met, and the results are advisory only."
+    },
+    {
+      "id": "advisory",
+      "say": "Every winner flag is cleared. Sam Whitaker's two votes of three would have been a majority, but nobody is declared elected. The numbers stand, and what happens next is up to your bylaws."
+    },
+    {
+      "id": "stamp",
+      "section": "After the close",
+      "say": "Back on the officer election's Overview, Scheduled End still reads nine o'clock, with the real close beneath it. An election left open closes itself at the scheduled end. Closing also files the result with the linked meeting's minutes, if they exist."
+    },
+    {
+      "id": "publishing",
+      "say": "Results and Publishing has no publish button. It says the results are visible to members: closing released them, early or at the scheduled end alike."
+    },
+    {
+      "id": "report",
+      "say": "The results report, with who did and didn't get a ballot and why, was emailed at close to the election's creator and to leadership. Send Me a Copy emails you another."
+    },
+    {
+      "id": "certified",
+      "say": "Certified Results downloads the copy for the record: the tallies, turnout and quorum, paper ballot attestations, the integrity check, and signature lines for the officers. Each download is logged."
+    },
+    {
+      "id": "reopen",
+      "section": "What can't be undone",
+      "say": "Roll Back is greyed out, and says why. Closing destroyed the secret that kept votes anonymous, so a reopened election couldn't tell who had voted. To vote again, create a new election. One closed by mistake with no votes can be rolled back, with a reason."
+    },
+    {
+      "id": "member-list",
+      "section": "What members see",
+      "say": "Members aren't emailed the results. Riley Grant, an ordinary member, opens Elections. The card shows when voting closed and the votes counted."
+    },
+    {
+      "id": "member-results",
+      "say": "He sees the same results, with the quorum banner and every item, but none of the controls. A receipt he saved while voting can still be checked at the foot of the page."
+    },
+    {
+      "id": "outro",
+      "say": "The election is closed, its results are out, and the report is on file. Next in this guide: runoffs."
+    }
+  ]
+}

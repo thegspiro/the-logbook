@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 2 fixed, 2 flagged, 4 open (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 3 fixed, 3 flagged, 5 open (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -48,8 +48,39 @@ the enrichment helpers, `create_shift`, standing-claim application, the
 shift lists and the member-visible filter. No defect confirmed in that
 stretch.
 
-Not read yet: the rest of `scheduling_service.py` (about 12,000 lines), the
-schemas and models, `shift_eligibility_service.py`,
+### Scope — tranche 3 (in progress)
+
+`backend/app/services/scheduling_service.py`, lines 1760 to 3763, read in
+full: the open-shift filters and claimable shifts, the calendar-feed token,
+automatic generation and its skip notice, the apparatus check-in lookup, the
+shift-officer sync, the driver and clearance regrades on a shift edit,
+`update_shift`, `delete_shift`, the roster deadline, late signup,
+`cancel_shift` and the attendance add, list and update.
+
+Found there: SCH2-80 (fixed, #5275) and SCH2-81 (open). SCH2-79 came from
+the automated security review of #5257. Two low candidates are noted and
+not yet confirmed: `cancel_shift` reads the shift without the row lock a
+signup takes, and `cancel_shift`, `update_shift` and `delete_shift` run swap
+clean-up and waiting-list promotion after their commit inside the same
+`try`, so a failure there would report an error for a change that was saved.
+
+#### SCH2-80 — LOW/MED — The generation skip notice missed schedulers by rank — ✅ FIXED (#5275)
+
+`scheduling_service.py` (`notify_generation_skips`). The recipient list was
+built from position rows. A request resolves `scheduling.manage` through
+positions and the rank's default grants, and the chief officer, captain and
+lieutenant ranks grant it. A scheduler by rank alone was not told. The list
+now resolves through `user_has_permission`. Test:
+`test_scheduling_generation_fixes.py` →
+`test_a_scheduler_by_rank_alone_is_told`, committed first and red before the
+fix.
+
+#### SCH2-79 — LOW/MED — flagged for the owner; SCH2-81 — MEDIUM — open
+
+Both are written up in `docs/KNOWN_LIMITATIONS.md` → Pass 10.
+
+Not read yet: the rest of `scheduling_service.py` (about 10,500 lines, from
+line 3763), the schemas and models, `shift_eligibility_service.py`,
 `shift_completion_service.py`, the standing, external-shift, pre-shift and
 history-import services, the scheduled tasks, and all of the frontend.
 

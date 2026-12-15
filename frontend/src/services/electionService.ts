@@ -34,6 +34,7 @@ import type {
   ElectoratePreviewRequest,
   MemberVotingEligibility,
   MemberVotingEligibilityUpdate,
+  MyElectionEligibility,
   ElectionStats,
   ElectionUpdate,
   EligibilityRoster,
@@ -550,6 +551,14 @@ export const electionService = {
     data: MemberVotingEligibilityUpdate
   ): Promise<MemberVotingEligibility> {
     const response = await api.put<MemberVotingEligibility>(`/elections/members/${userId}/voting-eligibility`, data);
+    return response.data;
+  },
+
+  /**
+   * The signed-in member's own typical eligibility per meeting kind
+   */
+  async getMyEligibility(): Promise<MyElectionEligibility> {
+    const response = await api.get<MyElectionEligibility>('/elections/me/eligibility');
     return response.data;
   },
 

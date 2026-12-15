@@ -4529,8 +4529,13 @@ secrets redacted for non-admins. See
   module. It is read in tranches; the rotation's next feature is unchanged.
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
   the waiting-list and seat-clearance services, and every hunk of
-  `scheduling_service.py` since pass 9; tranche 2 has reached line 1760 of
-  that file. **2 fixed, 2 flagged, 4 open:**
+  `scheduling_service.py` since pass 9; tranches 2 and 3 have reached line
+  3763 of that file. **3 fixed, 3 flagged, 5 open:**
+  - SCH2-80 (LOW/MED, fixed in #5275): the generation skip notice missed
+    schedulers who hold `scheduling.manage` by rank. Flagged SCH2-79
+    (LOW/MED): an assigner without `manage` reads attendance and calls.
+    Open SCH2-81 (MEDIUM): naming a shift officer seats them without the
+    overlap, leave and eligibility checks.
   - SCH2-71 (LOW/MED): a shift's assignments, attendance and calls answered
     for a shift whose detail was refused.
   - SCH2-72 (LOW/MED): a `scheduling.assign` holder, and the outreach
@@ -4744,11 +4749,13 @@ secrets redacted for non-admins. See
 
 - **B17 events 🔄 (pass 10, in progress, 2026-12-15).** A line-by-line read
   of the whole module asked for by the owner, with how events are calculated
-  first; it runs over two days. Three sittings so far: series date generation,
+  first; it runs over two days. Four sittings so far: series date generation,
   credited attendance time, the check-in window, End Event and Record Times,
   RSVP seats and the waitlist, `update_event`, `update_future_events`,
-  postponing, and the recurrence and check-in controls of the event form.
-  **9 fixed, 2 flagged, 2 open:** EV2-70 (an annual by-weekday series ended at
+  postponing, cancelling, duplicating and deleting, the attendance writers,
+  finalize and reopen, the event, monitoring and dashboard figures, and the
+  recurrence and check-in controls of the event form.
+  **14 fixed, 5 flagged, 2 open:** EV2-70 (an annual by-weekday series ended at
   the first year without its ordinal, #5254), EV2-71 (impossible ordinals and
   skipped dates were accepted and ignored, #5254), EV2-72 ("Minutes after end"
   could not be 0, #5256), EV2-73 (End Event worked before the start, #5261),
@@ -4756,13 +4763,25 @@ secrets redacted for non-admins. See
   EV2-76 (a member who had declined jumped the waitlist, #5272), EV2-77 (a
   going member lost their seat by editing on an over-capacity event, #5272),
   EV2-78 (raising or removing the capacity did not move the waitlist, #5282),
-  EV2-79 (a postponed event kept its RSVP deadline on the old date, #5284);
+  EV2-79 (a postponed event kept its RSVP deadline on the old date, #5284),
+  EV2-82 (a deadline placed in the hour the clocks skip fell after the start,
+  #5300; the rolling extender's part is open), EV2-85 (Record Times accepted
+  a future end, and an end before the start, #5303), EV2-87 (no average
+  arrival when it was exactly the start, #5304), EV2-88 (waitlisted members
+  were not told of a cancellation or postponement, #5305), EV2-89 (a series
+  cancel or delete left admin hours on the ledger, #5306);
   EV2-74 flagged (a series' first event is the start date even when the
   pattern does not fall on it) and EV2-80 flagged (a waiting party with
-  guests is promoted after guests are turned off; Promote works on a draft);
+  guests is promoted after guests are turned off; Promote works on a draft),
+  EV2-83 flagged (a member checked in without a Going answer is credited,
+  left out of the event's checked-in count and can push the attendance rate
+  past 100%; #5302 is held as a draft), EV2-84 flagged (a recorded actual
+  start does not change credit, though the dialog says it does) and EV2-86
+  flagged (the dashboard's Check-in Rate divides by answers that cannot be
+  check-ins);
   EV2-81 open (two first RSVPs to different capped events can deadlock; not
-  reproduced) and EV2-82 open (a deadline placed in the hour the clocks skip
-  falls after the start). See events.md → Pass 10 for what is still unread.
+  reproduced) and EV2-90 open (Add a member can free or queue a seat without
+  the waitlist following). See events.md → Pass 10 for what is still unread.
 - **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
   follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync
   to upcoming RSVPs, 30-day retention, the recorded export), the apparatus

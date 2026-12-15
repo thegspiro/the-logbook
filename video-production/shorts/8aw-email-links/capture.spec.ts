@@ -102,46 +102,52 @@ test('capture 8aw-email-links', async ({ page }) => {
   const card = page.locator('section[aria-labelledby="email-link-domain-heading"]');
   const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'));
 
-  await recordShots(page, '8aw-email-links', async (shot) => {
-    await shot('hook', async () => {
-      const heading = seen(card.getByText('Email link address', { exact: true }));
-      await heading.waitFor();
-      await page.waitForTimeout(600);
-      await centre(page, heading);
-    });
-    await shot('red', async () => {
-      const alert = seen(card.getByText(/only works on the server itself/));
-      await alert.waitFor();
-      await centre(page, alert);
-    });
-    await shot('change', async () => {
-      const here = seen(card.getByRole('button', { name: /Use the address I.m on now/ }));
-      await centre(page, here);
-      await page.waitForTimeout(500);
-      await tap(page, here);
-      await page.waitForTimeout(500);
-      await tap(page, seen(card.getByRole('button', { name: 'Save', exact: true })));
-      await seen(dialog.getByText('Change the email link address?')).waitFor();
-      await page.waitForTimeout(1200);
-      await tap(page, seen(dialog.getByRole('button', { name: 'Change address' })));
-      await seen(page.getByText('Email link address changed')).waitFor();
-      if ((saved as { url?: string } | null)?.url !== PUBLIC)
-        throw new Error(`the public address was not saved: ${JSON.stringify(saved)}`);
-    });
-    await shot('owner', async () => {
-      const url = seen(card.getByTestId('email-link-domain-url'));
-      await centre(page, url);
-      await seen(card.getByText(/Set on this screen by an IT administrator/)).waitFor();
-    });
-    await shot('revert', async () => {
-      const back = seen(card.getByRole('button', { name: 'Go back to the server setting' }));
-      await centre(page, back);
-      await page.waitForTimeout(400);
-      await tap(page, back);
-      await page.waitForTimeout(1000);
-      await tap(page, seen(dialog.getByRole('button', { name: 'Use server setting' })));
-      await seen(page.getByText('Email links use the server setting again')).waitFor();
-      if (!cleared) throw new Error('the saved address was not removed');
-    });
-  });
+  await recordShots(
+    page,
+    '8aw-email-links',
+    async (shot) => {
+      await shot('hook', async () => {
+        const heading = seen(card.getByText('Email link address', { exact: true }));
+        await heading.waitFor();
+        await page.waitForTimeout(600);
+        await centre(page, heading);
+      });
+      await shot('red', async () => {
+        const alert = seen(card.getByText(/only works on the server itself/));
+        await alert.waitFor();
+        await centre(page, alert);
+      });
+      await shot('change', async () => {
+        const here = seen(card.getByRole('button', { name: /Use the address I.m on now/ }));
+        await centre(page, here);
+        await page.waitForTimeout(500);
+        await tap(page, here);
+        await page.waitForTimeout(500);
+        await tap(page, seen(card.getByRole('button', { name: 'Save', exact: true })));
+        await seen(dialog.getByText('Change the email link address?')).waitFor();
+        await page.waitForTimeout(1200);
+        await tap(page, seen(dialog.getByRole('button', { name: 'Change address' })));
+        await seen(page.getByText('Email link address changed')).waitFor();
+        if ((saved as { url?: string } | null)?.url !== PUBLIC)
+          throw new Error(`the public address was not saved: ${JSON.stringify(saved)}`);
+      });
+      await shot('owner', async () => {
+        const url = seen(card.getByTestId('email-link-domain-url'));
+        await centre(page, url);
+        await seen(card.getByText(/Set on this screen by an IT administrator/)).waitFor();
+      });
+      await shot('revert', async () => {
+        const back = seen(card.getByRole('button', { name: 'Go back to the server setting' }));
+        await centre(page, back);
+        await page.waitForTimeout(400);
+        await tap(page, back);
+        await page.waitForTimeout(1000);
+        await tap(page, seen(dialog.getByRole('button', { name: 'Use server setting' })));
+        await seen(page.getByText('Email links use the server setting again')).waitFor();
+        if (!cleared) throw new Error('the saved address was not removed');
+      });
+    },
+    // The loopback address is this short's subject: it is what the bad links open.
+    { allowOrigin: true }
+  );
 });

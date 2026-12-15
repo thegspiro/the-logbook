@@ -144,6 +144,51 @@ export interface MemberVotingEligibility {
   outcomes: MemberWaitOutcome[];
 }
 
+/** A member's own numbers against one attendance rule, pass or fail. */
+export interface MyAttendanceCheck {
+  mode: 'count' | 'percent';
+  met: boolean;
+  attended?: number | null;
+  considered?: number | null;
+  /** The window: `considered` plus the waived meetings in it. */
+  looked_back?: number | null;
+  required?: number | null;
+  waived?: number | null;
+  actual_pct?: number | null;
+  min_pct?: number | null;
+  period_months?: number | null;
+  /** The meeting types the rule counts; absent or null when it counts every meeting. */
+  meeting_types?: string[] | null;
+}
+
+export interface MyPositionEligibility {
+  name: string;
+  may_vote: boolean;
+}
+
+/** A member's typical eligibility at one kind of meeting. */
+export interface MyMeetingKindEligibility {
+  meeting_kind: MeetingKind;
+  eligible: boolean;
+  /** Why not, when `eligible` is false. */
+  reason?: string | null;
+  wait: MemberWaitOutcome;
+  attendance: MyAttendanceCheck[];
+  requires_check_in: boolean;
+  /** The positions Election Settings names; everything else is `other_items_may_vote`. */
+  positions: MyPositionEligibility[];
+  other_items_may_vote: boolean;
+}
+
+/** GET /elections/me/eligibility (snake_case, as the module). */
+export interface MyElectionEligibility {
+  member_type_label?: string | null;
+  type_since?: string | null;
+  /** The department's today, which the server judged against. */
+  as_of: string;
+  kinds: MyMeetingKindEligibility[];
+}
+
 /** Omit a field to leave it; `voting_wait_from: null` clears the date. */
 export interface MemberVotingEligibilityUpdate {
   voting_wait_from?: string | null | undefined;

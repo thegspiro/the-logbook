@@ -129,6 +129,13 @@ export const TRAINING_ADMIN_AREAS: TrainingAdminArea[] = [
         icon: CalendarX,
         keywords: ['attendance waiver requests', 'excused'],
       },
+      {
+        id: 'waiver-report',
+        label: 'Waiver Report',
+        hint: 'Every waiver request and its outcome, with a CSV export',
+        icon: FileSpreadsheet,
+        keywords: ['attendance waiver report', 'export', 'csv'],
+      },
       { id: 'sessions', label: 'Sessions', hint: 'Scheduled classes and their attendance', icon: CalendarDays },
       {
         id: 'double-credit',

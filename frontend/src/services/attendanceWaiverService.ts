@@ -19,6 +19,8 @@ import type {
   AttendanceWaiverEligibility,
   AttendanceWaiverPolicy,
   AttendanceWaiverPositionOption,
+  AttendanceWaiverReportFilters,
+  AttendanceWaiverReportPage,
   AttendanceWaiverRequest,
   AttendanceWaiverRequestPage,
   AttendanceWaiverSeriesApproval,
@@ -178,6 +180,29 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
   ): Promise<AttendanceWaiverRequestPage> {
     const response = await api.get<AttendanceWaiverRequestPage>(BASE, { params });
     return normalizePage(response.data);
+  },
+
+  /** Every request in the department, for the workflow's managers (its manage
+   *  permission), latest session first. No reason or category. */
+  async report(
+    filters: AttendanceWaiverReportFilters & { skip?: number; limit?: number } = {}
+  ): Promise<AttendanceWaiverReportPage> {
+    const response = await api.get<AttendanceWaiverReportPage>(`${BASE}/report`, { params: filters });
+    return {
+      ...response.data,
+      items: asArray(response.data.items),
+      total: typeof response.data.total === 'number' ? response.data.total : 0,
+    };
+  },
+
+  /** The report, with the same filters, as a CSV file; the server audits it. */
+  async exportReport(filters: AttendanceWaiverReportFilters = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE}/report/export`, {
+      params: filters,
+      responseType: 'blob',
+      timeout: 0,
+    });
+    return response.data;
   },
 
   async get(requestId: string): Promise<AttendanceWaiverRequest> {

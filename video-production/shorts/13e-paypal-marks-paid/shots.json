@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13e (Chapter 7, The Matching Rule and The Review Queue)",
+  "title": "Let PayPal Mark Your Orders Paid",
+  "callout": "Exact order number + exact amount. Nothing else auto-applies.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "With your department's PayPal business account connected, PayPal tells The Logbook what it received.",
+      "caption": "PayPal reports in"
+    },
+    {
+      "id": "rule",
+      "say": "When the reference names exactly one order number, and the amount equals that order's balance exactly, the order marks itself paid.",
+      "caption": "Exact number, exact amount"
+    },
+    {
+      "id": "both",
+      "say": "Both, every time. Two members can owe the same amount, so a payer's name is never enough.",
+      "caption": "Both, every time"
+    },
+    {
+      "id": "short",
+      "say": "Everything else waits on the store's payments page. This one named the right order, but paid less than the balance.",
+      "caption": "Close isn't exact"
+    },
+    {
+      "id": "apply",
+      "say": "Apply it, and it goes on the order as a partial payment.",
+      "caption": "Apply it"
+    },
+    {
+      "id": "dues",
+      "say": "This one has no order at all. It's association dues. Dismiss it.",
+      "caption": "Or dismiss it"
+    },
+    {
+      "id": "nothing",
+      "say": "Every payment lands here, even when it matches nothing, so none quietly disappears while an order still says unpaid.",
+      "caption": "Nothing gets dropped"
+    }
+  ]
+}

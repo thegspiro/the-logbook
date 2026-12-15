@@ -1,0 +1,53 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BO",
+  "title": "Your Badge Has a New Code",
+  "callout": "Reprint everyone, then switch off Accept old badges",
+  "screen": { "width": 820, "height": 1180 },
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your badges used to carry the membership number, and anyone can read that in the directory. So anyone could print a badge that scanned as a colleague.",
+      "caption": "Old badges: the membership number"
+    },
+    {
+      "id": "code",
+      "say": "Now every member has a random badge code that the server issues. It isn't in the directory.",
+      "caption": "Now: a random badge code"
+    },
+    {
+      "id": "select",
+      "say": "To reprint, tick the members on the Members list, and tap Print ID Cards.",
+      "caption": "Members → select → Print ID Cards"
+    },
+    {
+      "id": "print",
+      "say": "Pick the layout, and download the cards as a PDF for your card printer.",
+      "caption": "Download the cards (PDF)"
+    },
+    {
+      "id": "old",
+      "say": "Badges printed before keep scanning until you switch off Accept old badges. It asks first. Do it once everyone has a new card.",
+      "caption": "Accept old badges: off once all reprinted"
+    },
+    {
+      "id": "lost",
+      "say": "Lost a badge? Open that member's ID card, and tap Reissue badge.",
+      "caption": "Lost one? Reissue badge"
+    },
+    {
+      "id": "reissue",
+      "say": "Every badge printed for them stops scanning, and they get a new code. Print them a new card.",
+      "caption": "Old badge stops scanning · new code"
+    },
+    {
+      "id": "outro",
+      "say": "A code nobody can copy from the directory.",
+      "caption": "Badges nobody can copy"
+    }
+  ]
+}

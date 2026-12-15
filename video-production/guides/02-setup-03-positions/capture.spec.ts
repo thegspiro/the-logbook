@@ -188,7 +188,7 @@ interface State {
   rankPatches: { id: string; body: Record<string, unknown> }[];
   rankCreates: Record<string, unknown>[];
   reorders: { id: string; sort_order: number }[][];
-  positions: { body: Record<string, unknown>; session?: string; csrf?: string } | null;
+  positions: { body: Record<string, unknown>; session: string | undefined; csrf: string | undefined } | null;
   unexpected: string[];
 }
 

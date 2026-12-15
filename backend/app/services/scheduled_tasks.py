@@ -172,12 +172,13 @@ import copy
 import html as _html
 import time
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from loguru import logger
 from sqlalchemy import func, inspect, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.constants import position_slugs_for_offices
 from app.core.error_reporting import persist_task_error_log
 from app.core.utils import safe_error_detail
 from app.models.call_tracking import CallTrackingMode
@@ -667,7 +668,7 @@ SCHEDULE = {
         "cron": "35 * * * *",
     },
     "attendance_waiver_closing_reminders": {
-        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. Once per request per warning.",
+        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. On the last day the Chief (and, for a meeting, the President) is told of any request still undecided, unless it is their own or they were already sent it. The member whose request waits on them (an officer's question, or a moved session to confirm) gets the same two reminders, in-app and by email. Once per request per warning.",
         "frequency": "hourly",
         "recommended_time": "every hour",
         "cron": "40 * * * *",
@@ -1007,12 +1008,64 @@ MEDICAL_STOCK_PERMISSIONS = ("inventory.manage", "inventory.manage_medical")
 DOMAIN_GEAR = "gear"
 DOMAIN_MEDICAL = "medical"
 
+# The positions that own the department's stock. ``inventory.manage`` is also
+# seeded on the Chief, Deputy and Assistant Chiefs, the President, the
+# Apparatus Officer and the Facilities Manager so they can work in the module,
+# and addressing stock alerts by that grant sent every one of them the daily
+# low-supplies email (owner decision, 2026-12-15: stock alerts go to the
+# Quartermaster and the EMS Supply Officer).
+STOCK_OWNER_POSITION_SLUGS: frozenset[str] = frozenset(
+    position_slugs_for_offices("quartermaster", "ems_supply_officer")
+)
+
+
+def _position_grants(user: User) -> set[str]:
+    granted: set[str] = set()
+    for role in user.roles or []:
+        granted.update(role.permissions or [])
+    return granted
+
+
+def _stock_owners(users: List[User], permissions: Sequence[str]) -> List[User]:
+    """Who hears about stock in the domain ``permissions`` guards.
+
+    The stock-owning positions that hold one of ``permissions`` by name. When
+    the department has given none of them the domain, whoever does own it
+    (see ``pick_duty_holders``), so an alert is never left with nobody to
+    receive it.
+    """
+    from app.core.permissions import holds_duty, pick_duty_holders
+
+    owners = [
+        user
+        for user in users
+        if any(role.slug in STOCK_OWNER_POSITION_SLUGS for role in user.roles or [])
+        and holds_duty(permissions, _position_grants(user))
+    ]
+    if owners:
+        return owners
+    return pick_duty_holders(users, permissions, _position_grants)
+
+
+async def _active_members_with_positions(
+    db_session: AsyncSession, organization_id: str
+) -> List[User]:
+    from sqlalchemy.orm import selectinload
+
+    result = await db_session.execute(
+        select(User)
+        .where(User.organization_id == organization_id)
+        .where(User.is_active.is_(True))
+        .options(selectinload(User.roles))
+    )
+    return list(result.scalars().all())
+
 
 async def _stock_alert_audiences(
     db_session: AsyncSession,
     organization_id: str,
 ) -> Dict[frozenset, List[User]]:
-    """Group the officers by the stock domains each may actually see.
+    """Group the stock owners by the stock domains each may actually see.
 
     An alert that spans both domains cannot simply widen its recipient list:
     the body is one rendered table, so adding medical-only officers to a
@@ -1022,41 +1075,35 @@ async def _stock_alert_audiences(
 
     Returns ``{frozenset({"gear", "medical"}): [...], frozenset({"medical"}):
     [...]}`` so a caller can render one message per audience containing only
-    that audience's rows. Someone holding both grants appears once, in the
+    that audience's rows. Someone owning both domains appears once, in the
     two-domain group, and so receives a single complete email rather than two
-    partial ones. Every officer is returned, whatever their email choices:
-    the bell copy reaches them all, and ``_quartermaster_emails`` picks out
-    who also receives the email.
+    partial ones. Each domain's owners come from ``_stock_owners``. Every
+    owner is returned, whatever their email choices: the bell copy reaches
+    them all, and ``_quartermaster_emails`` picks out who also receives the
+    email.
     """
-    from sqlalchemy.orm import selectinload
+    users = await _active_members_with_positions(db_session, organization_id)
+    # The broad grant covers gear, and medical too — a department running one
+    # supply line holds only this one.
+    gear_ids = {id(u) for u in _stock_owners(users, GEAR_STOCK_PERMISSIONS)}
+    medical_ids = {id(u) for u in _stock_owners(users, MEDICAL_STOCK_PERMISSIONS)}
 
-    from app.core.permissions import permission_matches
-
-    result = await db_session.execute(
-        select(User)
-        .where(User.organization_id == organization_id)
-        .where(User.is_active.is_(True))
-        .options(selectinload(User.roles))
-    )
+    from app.core.permissions import holds_duty
 
     audiences: Dict[frozenset, List[User]] = {}
-    for user in result.scalars().all():
-        granted: set[str] = set()
-        for role in user.roles or []:
-            granted.update(role.permissions or [])
-
+    for user in users:
         domains = set()
-        # The broad grant covers gear, and medical too — a department running
-        # one supply line holds only this one.
-        if permission_matches("inventory.manage", granted):
-            domains.update({DOMAIN_GEAR, DOMAIN_MEDICAL})
-        if permission_matches("inventory.manage_medical", granted):
+        if id(user) in gear_ids:
+            domains.add(DOMAIN_GEAR)
+            # A named gear grant covers medical as well. A wildcard holder
+            # reached gear only because nobody owns it, and medical may well
+            # have an owner of its own.
+            if holds_duty(GEAR_STOCK_PERMISSIONS, _position_grants(user)):
+                domains.add(DOMAIN_MEDICAL)
+        if id(user) in medical_ids:
             domains.add(DOMAIN_MEDICAL)
-        if not domains:
-            continue
-
-        audiences.setdefault(frozenset(domains), []).append(user)
-
+        if domains:
+            audiences.setdefault(frozenset(domains), []).append(user)
     return audiences
 
 
@@ -1083,11 +1130,11 @@ async def _stock_alert_recipients(
 ) -> list[User]:
     """The members this department put in charge of the stock being alerted on.
 
-    Resolved by permission rather than by a fixed list of role slugs, because
-    departments split the job differently: one may run everything through a
-    quartermaster, another gives medical supplies to an EMS supply officer and
-    uniforms to someone else. Whoever a department granted the permission to is
-    who hears about low stock and expiring lots.
+    The Quartermaster and EMS Supply Officer who hold the domain's grant, or
+    failing them whoever holds it (see ``_stock_owners``). The grant decides
+    the domain because departments split the job differently: one runs
+    everything through a quartermaster, another gives medical supplies to an
+    EMS supply officer.
 
     ``permissions`` is per-alert and matched as OR. Checking only
     ``inventory.manage`` excluded the ``ems_supply_officer`` role outright — it
@@ -1101,27 +1148,11 @@ async def _stock_alert_recipients(
     guard in ``_for_each_org``, which logged it and moved on. The alerts were
     silently undelivered rather than visibly broken.
 
-    Every officer is returned, whatever their email choices: callers give
+    Every owner is returned, whatever their email choices: callers give
     them all a bell copy and email only those ``_quartermaster_emails`` keeps.
     """
-    from sqlalchemy.orm import selectinload
-
-    from app.core.permissions import permission_matches_any
-
-    result = await db_session.execute(
-        select(User)
-        .where(User.organization_id == organization_id)
-        .where(User.is_active.is_(True))
-        .options(selectinload(User.roles))
-    )
-    recipients: list[User] = []
-    for user in result.scalars().all():
-        granted: set[str] = set()
-        for role in user.roles or []:
-            granted.update(role.permissions or [])
-        if permission_matches_any(permissions, granted):
-            recipients.append(user)
-    return recipients
+    users = await _active_members_with_positions(db_session, organization_id)
+    return _stock_owners(users, permissions)
 
 
 async def _refresh_if_expired(db: AsyncSession, org: Any) -> None:
@@ -5738,10 +5769,15 @@ async def run_recover_stranded_message_deliveries(db: AsyncSession) -> Dict[str,
             await delivery.deliver(message, only_user_ids=deliverable)
             recovered += 1
         except Exception as e:  # pragma: no cover - defensive
+            # The type, not the text: `_targeted_users` is called directly
+            # here rather than through `MessageDeliveryService.deliver()`
+            # (which already logs this same failure type-only), so whatever
+            # it — or the session itself — raises can still carry a member's
+            # address (pitfall #33).
             logger.warning(
                 "Failed to recover stranded deliveries for message {}: {}",
                 message_id,
-                e,
+                type(e).__name__,
             )
             failed += 1
             try:
@@ -5903,8 +5939,12 @@ async def run_retry_message_deliveries(db: AsyncSession) -> Dict[str, Any]:
             await delivery.deliver(message, only_user_ids=deliverable)
             retried += 1
         except Exception as e:  # pragma: no cover - defensive
+            # The type, not the text: see the identical comment in
+            # run_recover_stranded_message_deliveries above (pitfall #33).
             logger.warning(
-                "Failed to retry deliveries for message {}: {}", message_id, e
+                "Failed to retry deliveries for message {}: {}",
+                message_id,
+                type(e).__name__,
             )
             failed += 1
             try:

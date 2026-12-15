@@ -243,14 +243,18 @@ LEADERSHIP_ROLE_SLUGS: list[str] = position_slugs_for_offices(
     "chief", "president", "vice_president", "secretary"
 )
 
-# Admin-level roles CC'd on member drops, archive notifications, etc.
+# Officers CC'd on member drops, archive notifications, the overdue-property
+# summary and the store's admin heads-up: the Quartermaster, who recovers the
+# property, and the Chief.
 #
-# ``it_manager`` stands where ``"admin"`` used to. There has never been a
-# position slugged ``admin``; the System Owner position is ``it_manager``, and
-# it is the one that actually carries the authority this group reaches for
-# (``get_admin_position_slugs`` in ``core.permissions`` names it first).
+# ``it_manager`` was in this group until 2026-12-15, standing where a
+# never-seeded ``"admin"`` slug used to. The System Owner holds every
+# permission so nothing is out of their reach, not because these notices are
+# their work, and the owner took them off officer email (decision of
+# 2026-12-15). A department can still add the IT Manager to the member-drop CC
+# list in its own settings.
 ADMIN_NOTIFY_ROLE_SLUGS: list[str] = position_slugs_for_offices(
-    "it_manager", "quartermaster", "chief"
+    "quartermaster", "chief"
 )
 
 # Roles that grant officer-level access in training module config.

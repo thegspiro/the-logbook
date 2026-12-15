@@ -430,6 +430,23 @@ class TestNotice:
             == "Ladder truck out of service"
         )
 
+    async def test_a_waitlisted_member_is_told_too(self, db_session, dept):
+        org, officer, present, expected = dept
+        event_id, start, end = await _live_drill_with_attendance(db_session, dept)
+        waiting = await _insert_user(db_session, org, "Wendy")
+        _, error = await EventService(db_session).manager_add_attendee(
+            event_id, waiting, org, officer, status="waitlisted"
+        )
+        assert error is None
+
+        with patch.object(EventService, "_notify_postponement", AsyncMock()) as notify:
+            await EventService(db_session).postpone_event(
+                event_id, org, *_next_week(start, end), "Ladder truck out of service"
+            )
+
+        told = notify.await_args.args[1]
+        assert sorted(told) == sorted([present, expected, waiting])
+
     async def test_no_notice_when_the_officer_asks_for_none(self, db_session, dept):
         org, _, _, _ = dept
         event_id, start, end = await _live_drill_with_attendance(db_session, dept)

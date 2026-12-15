@@ -29,7 +29,13 @@ import { ATTENDANCE_WAIVER_STATUS_COLORS, ATTENDANCE_WAIVER_STATUS_LABELS } from
 import type { AttendanceWaiverRequest } from '../../types/attendanceWaiver';
 import { formatCalendarDate, formatDateTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
-import { closesUndecidedText, openQuestion } from '../../utils/attendanceWaivers';
+import {
+  closesUndecidedText,
+  openQuestion,
+  seriesDatesText,
+  seriesSessionsText,
+  seriesWithdrawnText,
+} from '../../utils/attendanceWaivers';
 
 /** A request on its own, or the requests of one series submission. */
 type Entry =
@@ -69,21 +75,6 @@ const groupSeries = (items: AttendanceWaiverRequest[]): Entry[] => {
   });
 };
 
-/** The session's title when the series has one, as a series usually does. */
-const sessionsOf = (requests: AttendanceWaiverRequest[]): string => {
-  const titles = new Set(requests.map((r) => r.event_title));
-  const [title] = titles;
-  return titles.size === 1 && title ? title : `${requests.length} sessions`;
-};
-
-/** "Nov 20, 2026, Nov 27, 2026 and Dec 4, 2026" */
-const listDates = (requests: AttendanceWaiverRequest[]): string => {
-  const days = requests.map((r) =>
-    formatCalendarDate(r.session_date, { month: 'short', day: 'numeric', year: 'numeric' })
-  );
-  const last = days.pop() ?? '';
-  return days.length > 0 ? `${days.join(', ')} and ${last}` : last;
-};
 import { AttendanceWaiverAnswerForm, AttendanceWaiverConversation } from './AttendanceWaiverConversation';
 
 interface MyAttendanceWaiverRequestsProps {
@@ -177,7 +168,7 @@ export const MyAttendanceWaiverRequests: React.FC<MyAttendanceWaiverRequestsProp
   const handleWithdrawAll = async (batchId: string, waiting: AttendanceWaiverRequest[]) => {
     const confirmed = await confirm({
       title: `Withdraw ${waiting.length} requests?`,
-      message: `You will no longer be asking to be excused from ${sessionsOf(waiting)} on ${listDates(waiting)}, and each will count toward your attendance requirement. The officers get one email naming every session withdrawn. You can ask again for any of them before its deadline.`,
+      message: `You will no longer be asking to be excused from ${seriesSessionsText(waiting, 'session')} on ${seriesDatesText(waiting)}, and each will count toward your attendance requirement. The officers get one email naming every session withdrawn. You can ask again for any of them before its deadline.`,
       confirmLabel: 'Withdraw all',
       cancelLabel: 'Keep them',
       variant: 'warning',
@@ -191,21 +182,16 @@ export const MyAttendanceWaiverRequests: React.FC<MyAttendanceWaiverRequestsProp
         batchId,
         waiting.map((request) => request.id)
       );
-      const done = `${withdrawn.length} request${withdrawn.length === 1 ? '' : 's'} withdrawn`;
-      const skipped = waiting.length - withdrawn.length;
-      if (skipped > 0) {
+      if (withdrawn.length < waiting.length) {
         // The server returns only what it withdrew. The rest were decided
         // meanwhile, and their rows would otherwise go on offering
         // Withdraw all on requests that are no longer pending.
         await refresh();
-        toast.success(
-          `${done}. ${skipped} had already been decided, so ${skipped === 1 ? 'it was' : 'they were'} left as ${skipped === 1 ? 'it is' : 'they are'}.`
-        );
       } else {
         const byId = new Map(withdrawn.map((request) => [request.id, request]));
         setRequests((current) => current.map((request) => byId.get(request.id) ?? request));
-        toast.success(done);
       }
+      toast.success(seriesWithdrawnText(withdrawn.length, waiting.length));
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Your requests could not be withdrawn'));
       await refresh();

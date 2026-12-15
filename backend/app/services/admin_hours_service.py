@@ -2443,6 +2443,26 @@ class AdminHoursService:
             await self.db.delete(entry)
         return len(entries)
 
+    async def delete_event_attendance_entries_for_events(
+        self, event_ids: List[str], organization_id: str
+    ) -> int:
+        """``delete_event_attendance_entries_for_event`` for a whole series,
+        in one read: the entries the attendance of any of *event_ids*
+        credited. The same rule about which entries go."""
+        if not event_ids:
+            return 0
+        result = await self.db.execute(
+            select(AdminHoursEntry).where(
+                AdminHoursEntry.organization_id == organization_id,
+                AdminHoursEntry.source_event_id.in_(event_ids),
+                AdminHoursEntry.entry_method == AdminHoursEntryMethod.EVENT_ATTENDANCE,
+            )
+        )
+        entries = list(result.scalars().all())
+        for entry in entries:
+            await self.db.delete(entry)
+        return len(entries)
+
     # =========================================================================
     # Admin Hours Compliance
     # =========================================================================

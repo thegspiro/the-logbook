@@ -126,7 +126,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`attendance_waiver_attachments`](#attendance_waiver_attachments) | `AttendanceWaiverAttachment` | 10 | A file a member filed with their request, when the policy takes them. |
-| [`attendance_waiver_closing_reminders`](#attendance_waiver_closing_reminders) | `AttendanceWaiverClosingReminder` | 7 | One warning to the deciders that a pending request is about to close |
+| [`attendance_waiver_closing_reminders`](#attendance_waiver_closing_reminders) | `AttendanceWaiverClosingReminder` | 7 | One warning that a pending request is about to close undecided |
 | [`attendance_waiver_decline_reminders`](#attendance_waiver_decline_reminders) | `AttendanceWaiverDeclineReminder` | 7 | One reminder to ask to be excused, sent or being sent, to a member who |
 | [`attendance_waiver_email_sends`](#attendance_waiver_email_sends) | `AttendanceWaiverEmailSend` | 8 | One email sent, or being sent, about one decision-log row. |
 | [`attendance_waiver_request_actions`](#attendance_waiver_request_actions) | `AttendanceWaiverRequestAction` | 7 | The decision log: one row per thing that happened to a request. |
@@ -2334,7 +2334,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **AttendanceWaiverClosingReminder** · `app/models/attendance_waiver.py`
 
-> One warning to the deciders that a pending request is about to close undecided (owner decision 2026-12-15): ``stage`` "two_days" two days before the request's last open day, "today" on that day. **The idempotency key is ``(request_id, stage, closes_on)``**, unique: a request is listed in each warning once for each day it is due to close, however many sweeps or workers see it (CLAUDE.md pitfall #36). ``closes_on`` is the request's last open day on the department's calendar when the warning went out. It is in the key because a session can move: a request whose session moved closes on another day, and its deciders are owed both warnings for that day, which a key of request and stage alone would refuse. The sweep claims the rows, commits, and only then sends each decider their list, so a second run finds the claims and sends nothing. ``sent_at`` stays NULL while the send is in flight; a process that dies between the claim and the send leaves the claim, and that warning is not sent (at most once): the queue still shows when each request closes. No member or decider column: the deciders are whoever the request is routed to when the warning goes out, and the request row already says whose it is. Both references cascade.
+> One warning that a pending request is about to close undecided (owner decisions 2026-12-15). ``stage`` "two_days" (two days before the request's last open day) and "today" (on that day) warn its deciders, and on that day the Chief, and the President for a meeting; "member_two_days" and "member_today" remind the member when the request is waiting on them, for an answer to an officer's question or to confirm a moved session. **The idempotency key is ``(request_id, stage, closes_on)``**, unique: a request is listed in each warning once for each day it is due to close, however many sweeps or workers see it (CLAUDE.md pitfall #36). ``closes_on`` is the request's last open day on the department's calendar when the warning went out. It is in the key because a session can move: a request whose session moved closes on another day, and its deciders are owed both warnings for that day, which a key of request and stage alone would refuse. The sweep claims the rows, commits, and only then sends each decider their list, so a second run finds the claims and sends nothing. ``sent_at`` stays NULL while the send is in flight; a process that dies between the claim and the send leaves the claim, and that warning is not sent (at most once): the queue still shows when each request closes. No member or decider column: the deciders are whoever the request is routed to when the warning goes out, and the request row already says whose it is. The member's reminders take their own stages rather than sharing the deciders' claim, so neither can use up the other's. Both references cascade.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -12076,7 +12076,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `payroll_deduction_instructions` | TEXT | yes |  |  |  |
 | `other_payment_instructions` | TEXT | yes |  |  |  |
 | `payment_instructions` | TEXT | yes |  |  |  |
-| `tax_rate` | NUMERIC(6, 4) | no |  | `0` |  |
+| `tax_rate` | NUMERIC(7, 5) | no |  | `0` |  |
 | `shipping_flat_rate` | NUMERIC(10, 2) | yes |  |  |  |
 | `allow_pickup` | BOOL | no |  | `1` |  |
 | `allow_shipping` | BOOL | no |  | `0` |  |

@@ -6,9 +6,11 @@ Endpoints for election management including elections, candidates, voting, and r
 
 import copy
 import hashlib
+import json
 import unicodedata
+from dataclasses import asdict
 from datetime import date, datetime, timezone
-from typing import Any, Awaitable, Callable, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 from uuid import UUID, uuid4
 
 from dateutil.relativedelta import relativedelta
@@ -109,6 +111,10 @@ from app.schemas.election import (
     MemberWaitOutcome,
     MergeWriteInsRequest,
     MergeWriteInsResponse,
+    MyAttendanceCheck,
+    MyElectionEligibilityResponse,
+    MyMeetingKindEligibility,
+    MyPositionEligibility,
     MyProxyAuthorizationsResponse,
     NominationActionResponse,
     NominationCreate,
@@ -173,10 +179,15 @@ from app.services.election_service import (
 )
 from app.services.membership_tier_service import MembershipTierService
 from app.services.voter_rules import (
+    CLASS_ROW_KEYS,
+    AttendanceCheck,
     RowWait,
+    member_row_keys,
     row_labels,
     row_wait_reason,
     row_waits,
+    rules_reason_from,
+    type_attendance_checks,
     voter_rows,
 )
 from app.utils.membership import (
@@ -1709,6 +1720,23 @@ def _binding_wait(outcomes: List[RowWait]) -> Optional[RowWait]:
     )
 
 
+def _wait_outcome(waits: List[RowWait], kind: str) -> MemberWaitOutcome:
+    """Where a member stands against one meeting kind's waiting period, from
+    the rows ``row_waits`` returned for them.
+
+    The secretary's profile card and the member's own eligibility card both
+    report this, so both read it here (pitfall #29).
+    """
+    outcome = _binding_wait(waits)
+    return MemberWaitOutcome(
+        meeting_kind=kind,
+        state=outcome.state if outcome else "no_rule",
+        months=outcome.months if outcome else None,
+        eligible_from=outcome.eligible_from if outcome else None,
+        reason=row_wait_reason(outcome) if outcome else None,
+    )
+
+
 async def _member_voting_eligibility(
     db: AsyncSession, member: User, org: Optional[Organization]
 ) -> MemberVotingEligibilityResponse:
@@ -1738,20 +1766,10 @@ async def _member_voting_eligibility(
     outcomes = []
     for kind in ("regular", *_OWN_DEFAULT_KINDS):
         rules = _defaults_for_kind(org_settings, kind).rules.model_dump()
-        outcome = _binding_wait(
-            await row_waits(
-                tier_svc, member, organization_id, rules, ranks_as, labels, today
-            )
+        waits = await row_waits(
+            tier_svc, member, organization_id, rules, ranks_as, labels, today
         )
-        outcomes.append(
-            MemberWaitOutcome(
-                meeting_kind=kind,
-                state=outcome.state if outcome else "no_rule",
-                months=outcome.months if outcome else None,
-                eligible_from=outcome.eligible_from if outcome else None,
-                reason=row_wait_reason(outcome) if outcome else None,
-            )
-        )
+        outcomes.append(_wait_outcome(waits, kind))
     return MemberVotingEligibilityResponse(
         user_id=str(member.id),
         member_type=type_key,
@@ -1893,6 +1911,158 @@ async def update_member_voting_eligibility(
 
     org = await db.get(Organization, str(current_user.organization_id))
     return await _member_voting_eligibility(db, member, org)
+
+
+_NO_ITEM_ALLOWS_TYPE = "Your member type cannot vote on any item at this meeting."
+
+
+# Declared above every "/{election_id}" route: "/me/eligibility" also fits
+# "/{election_id}/<action>", and an earlier one would answer it with a 422.
+@router.get("/me/eligibility", response_model=MyElectionEligibilityResponse)
+async def get_my_election_eligibility(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The signed-in member's own typical voting eligibility at each kind of
+    meeting, under the department's Election Settings defaults: the verdict,
+    the waiting period, their attendance numbers, whether check-in is
+    required, and each position they may vote on.
+
+    Takes no member id, so it only ever answers for the caller. A specific
+    election can carry its own rules and overrides; this reports the defaults.
+
+    **Authentication required**
+    """
+    organization_id = str(current_user.organization_id)
+    # Matching a position's voter types reads the member's positions, which
+    # are not loaded on the session's user and cannot lazy-load under async.
+    # The ballot check reloads the voter the same way.
+    result = await db.execute(
+        select(User)
+        .where(
+            User.id == str(current_user.id),
+            User.organization_id == organization_id,
+        )
+        .options(selectinload(User.roles))
+    )
+    member = result.scalar_one()
+    org = await db.get(Organization, organization_id)
+    org_settings = (org.settings or {}) if org else {}
+    tier_svc = MembershipTierService(db)
+    election_svc = ElectionService(db)
+    ranks_as = MembershipTierService.ranks_as_by_tier(org)
+    labels = row_labels(configured_tiers(org_settings))
+    tz = await resolve_scheduling_timezone(db, organization_id)
+    today = today_in(tz)
+    type_key = voter_type_key(
+        member.member_class, member.member_status, member.membership_type, ranks_as
+    )
+
+    # Named by the rows that judge the member, not by voter_type_key: that
+    # key has no entry for a prospective member or a department tier with no
+    # "Counts as", who still have a row and may vote, and "not a voting
+    # member type" above "Eligible" verdicts would contradict itself.
+    regular_types = _defaults_for_kind(org_settings, "regular").rules.model_dump()[
+        "types"
+    ]
+    row_keys = [
+        key for key in member_row_keys(member, regular_types, ranks_as) if key in labels
+    ]
+    member_type_label = " · ".join(labels[key] for key in row_keys) or (
+        VOTER_TYPE_LABELS.get(type_key) if type_key else None
+    )
+    # Class and standing are stamped separately, so the date beside a label
+    # naming both is when the member came to hold both: the later stamp.
+    # An unrecorded stamp leaves the date unknown rather than half right.
+    # With no row to name, the date follows the label's fallback, as the
+    # secretary's card does.
+    if row_keys:
+        stamps = [
+            (
+                member.member_class_since
+                if key in CLASS_ROW_KEYS
+                else member.member_status_since
+            )
+            for key in row_keys
+        ]
+        recorded = [s for s in stamps if s is not None]
+        stamp = max(recorded) if len(recorded) == len(stamps) else None
+    else:
+        stamp = (
+            member.member_class_since
+            if type_key and voter_type_decided_by_class(type_key)
+            else member.member_status_since
+        )
+
+    kinds = []
+    readings: Dict[str, Tuple[List[RowWait], List[AttendanceCheck]]] = {}
+    for kind in ("regular", *_OWN_DEFAULT_KINDS):
+        defaults = _defaults_for_kind(org_settings, kind)
+        rules = defaults.rules.model_dump()
+        # Waits and tallies are read once and serve both the verdict and
+        # the numbers shown. rules_reason_from is type_rules_reason's answer
+        # from them, so the card cannot disagree with a ballot cast under
+        # the same rules (pitfall #29).
+        # Annual, bylaws and special use the regular rules until a
+        # department gives them their own, so four kinds are usually one
+        # rule set: read it once and reuse the answer.
+        rules_key = json.dumps(rules, sort_keys=True, default=str)
+        if rules_key not in readings:
+            readings[rules_key] = (
+                await row_waits(
+                    tier_svc, member, organization_id, rules, ranks_as, labels, today
+                ),
+                await type_attendance_checks(
+                    tier_svc, member, organization_id, rules, ranks_as
+                ),
+            )
+        waits, checks = readings[rules_key]
+        rules_reason = rules_reason_from(waits, checks)
+        rules_pass = rules_reason is None
+        positions = [
+            MyPositionEligibility(
+                name=name,
+                may_vote=rules_pass
+                and await election_svc._user_has_role_type(member, voter_types),
+            )
+            for name, voter_types in defaults.position_voter_types.items()
+        ]
+        other_items = rules_pass and await election_svc._user_has_role_type(
+            member, defaults.default_voter_types
+        )
+        # Passing the rules is not enough to be told "eligible": a member
+        # whose type is on no position and no other item has nothing to vote
+        # on, and a card of crosses under "Eligible" would mislead them.
+        eligible = other_items or any(p.may_vote for p in positions)
+        wait = _wait_outcome(waits, kind)
+        kinds.append(
+            MyMeetingKindEligibility(
+                meeting_kind=kind,
+                eligible=eligible,
+                reason=(
+                    rules_reason
+                    if not rules_pass
+                    else None if eligible else _NO_ITEM_ALLOWS_TYPE
+                ),
+                wait=wait.model_copy(update={"reason": None}),
+                attendance=[
+                    MyAttendanceCheck(
+                        **{k: v for k, v in asdict(c).items() if k != "reason"}
+                    )
+                    for c in checks
+                ],
+                requires_check_in=defaults.default_require_attendance,
+                positions=positions,
+                other_items_may_vote=other_items,
+            )
+        )
+    return MyElectionEligibilityResponse(
+        member_type_label=member_type_label,
+        type_since=local_date(stamp, tz) if stamp is not None else None,
+        as_of=today,
+        kinds=kinds,
+    )
 
 
 # ============================================
@@ -2768,11 +2938,11 @@ async def record_manual_ballots(
     required = await service.get_required_attestations(current_user.organization_id)
     if required > 0:
         message = (
-            f"Recorded {recorded} paper ballot(s) — awaiting {required} "
+            f"Recorded {recorded} paper vote(s) — awaiting {required} "
             f"officer attestation(s) before they count in results"
         )
     else:
-        message = f"Recorded {recorded} paper ballot(s)"
+        message = f"Recorded {recorded} paper vote(s)"
     return {
         "recorded": recorded,
         "batch_id": batch_id,
@@ -2889,7 +3059,7 @@ async def void_manual_ballots(
         raise HTTPException(status_code=status_code, detail=error)
     return {
         "voided": voided,
-        "message": f"Voided {voided} paper ballot(s) from batch",
+        "message": f"Voided {voided} paper vote(s) from batch",
     }
 
 
@@ -3509,6 +3679,11 @@ async def delete_candidate(
     candidate_name = candidate.name
     candidate_position = candidate.position
     released = await service.release_merged_write_ins(election_id, candidate.id)
+    # The candidate's test ballots were chained like real votes. Removed
+    # here rather than by the relationship's cascade, so the chain is
+    # re-sealed and the integrity check does not read their removal as
+    # tampering.
+    await service.remove_candidate_test_votes(election, candidate_id)
     await db.delete(candidate)
     await db.commit()
 
@@ -5640,23 +5815,49 @@ class VoteReceiptVerifyRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def _receipt_contest_label(
+    ballot_items: Optional[List[Any]], position: Optional[str]
+) -> Optional[str]:
+    """The contest a receipt's vote was cast in, as the ballot named it.
+
+    A vote on a question with no office of its own (an Approve/Deny item
+    without ``position``) is stored under the item's id, which means nothing
+    to the member checking their receipt; show the item's title instead.
+    """
+    for item in ballot_items or []:
+        if (
+            isinstance(item, dict)
+            and item.get("id") == position
+            and not item.get("position")
+        ):
+            return item.get("title") or position
+    return position
+
+
 async def _verify_receipt(db: AsyncSession, election_id: UUID, receipt: str) -> dict:
     # Voided rows are fetched too: a voter whose ballot an officer voided
     # was otherwise told no such vote existed, which reads as a bogus
     # receipt rather than the sanctioned action it was (W50-54).
+    # The election is reached through the matched vote, so the receipt is
+    # what gates the read of its ballot items (a public endpoint has no
+    # caller organization to scope by).
     result = await db.execute(
-        select(Vote)
+        select(Vote, Election.ballot_items)
+        .join(Election, Election.id == Vote.election_id)
         .where(Vote.election_id == str(election_id))
         .where(Vote.receipt_hash == receipt)
     )
-    vote = result.scalar_one_or_none()
+    row = result.one_or_none()
 
-    if not vote:
+    if not row:
         return {
             "verified": False,
             "counted": False,
             "message": "No matching vote found for this receipt",
         }
+
+    vote, ballot_items = row
+    contest = _receipt_contest_label(ballot_items, vote.position)
 
     if vote.deleted_at is not None:
         return {
@@ -5665,7 +5866,7 @@ async def _verify_receipt(db: AsyncSession, election_id: UUID, receipt: str) -> 
             "voided": True,
             "message": "This vote was voided by an officer",
             "voted_at": vote.voted_at.isoformat(),
-            "position": vote.position,
+            "position": contest,
         }
 
     # A test-ballot vote is stored (so its receipt verifies) but excluded
@@ -5680,7 +5881,7 @@ async def _verify_receipt(db: AsyncSession, election_id: UUID, receipt: str) -> 
                 "toward the election results."
             ),
             "voted_at": vote.voted_at.isoformat(),
-            "position": vote.position,
+            "position": contest,
         }
 
     return {
@@ -5688,7 +5889,7 @@ async def _verify_receipt(db: AsyncSession, election_id: UUID, receipt: str) -> 
         "counted": True,
         "message": "Your vote has been recorded and is counted",
         "voted_at": vote.voted_at.isoformat(),
-        "position": vote.position,
+        "position": contest,
     }
 
 

@@ -36,7 +36,7 @@ const location = (id: string, name: string, extra: Record<string, unknown>) => (
   ...extra,
 });
 
-let training = location('loc-training', 'Training Room', {
+let training: Record<string, unknown> = location('loc-training', 'Training Room', {
   building: 'Station 1',
   room_number: '104',
   display_code: OLD_CODE,

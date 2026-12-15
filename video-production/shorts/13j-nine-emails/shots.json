@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13j (Chapter 2, What the Store Emails)",
+  "title": "The Nine Emails Your Store Sends",
+  "callout": "Two that catch people out.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your department store can send nine different emails. Here's where to see them all.",
+      "caption": "Nine emails"
+    },
+    {
+      "id": "list",
+      "say": "Scroll down store settings. Two groups, nine switches, all on to start with, each saying who gets it and when.",
+      "caption": "Two groups, nine switches"
+    },
+    {
+      "id": "status",
+      "say": "Read two of them twice. Status changes also covers the cancellation email. Turn it off, and somebody whose order you cancel never hears.",
+      "caption": "Status changes: cancellations too"
+    },
+    {
+      "id": "receipts",
+      "say": "And payment receipts covers refunds and waivers, not only payments, because all three are money moving on someone's order.",
+      "caption": "Receipts: refunds and waivers too"
+    },
+    {
+      "id": "ceilings",
+      "say": "These switches are ceilings. The email members box on a single action can skip one send, but it can't send something you've switched off here.",
+      "caption": "Switches are ceilings"
+    }
+  ]
+}

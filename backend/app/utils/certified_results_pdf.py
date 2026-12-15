@@ -277,7 +277,10 @@ def _layout(
     # ── Paper-ballot batches ─────────────────────────────────────────
     batches = data.get("batches", [])
     if batches:
-        rows = [["Status", "Ballots", "Recorded by", "Attested by"]]
+        # ``total_ballots`` sums every race's tally — votes, not sheets — so a
+        # four-sheet batch over three offices reads 11. Ballots is the sheet
+        # count the recorder attested, when one was recorded.
+        rows = [["Status", "Ballots", "Votes", "Recorded by", "Attested by"]]
         for batch in batches:
             rows.append(
                 [
@@ -286,6 +289,11 @@ def _layout(
                             batch.get("status"), esc(batch.get("status"))
                         ),
                         styles["cell"],
+                    ),
+                    (
+                        "—"
+                        if batch.get("ballots_cast") is None
+                        else str(batch["ballots_cast"])
                     ),
                     str(batch.get("total_ballots", 0)),
                     Paragraph(
@@ -301,7 +309,7 @@ def _layout(
         story.append(
             section(
                 "Paper-Ballot Batches",
-                [ruled_table(rows, [0.34, 0.12, 0.27, 0.27], [])],
+                [ruled_table(rows, [0.32, 0.1, 0.1, 0.24, 0.24], [])],
                 styles,
             )
         )
@@ -338,7 +346,9 @@ def _layout(
     # tampering or nothing at all.
     for void in integrity.get("voids") or []:
         officer = void.get("voided_by_name") or "an officer"
-        reason = void.get("reason") or "no reason recorded"
+        reason = (void.get("reason") or "").strip().rstrip(".") or (
+            "no reason recorded"
+        )
         integrity_body.append(
             Paragraph(
                 f"{int(void.get('count') or 0)} vote(s) voided by "

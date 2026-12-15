@@ -3577,6 +3577,20 @@ granted from the meeting.
 > leave that day. This dashboard counts that member as attended or on leave,
 > not waived, so the two can disagree. Go by the dashboard.
 
+### Business-meeting waiver report _(2026-12-15)_
+
+**Who can do this:** members who manage meetings (`meetings.manage`).
+
+**Meeting Attendance → Waiver report** (`/minutes/attendance/waiver-report`)
+lists every business-meeting waiver request and what became of it: the
+member, the meeting and its date, the status, when it was asked, and who
+decided it and when. Filter by meeting dates and status; **Export CSV**
+downloads the same rows, with times on the department's clock.
+
+The reason and category are left out, because either can be medical; they stay
+on the request page. Each page of the report you view, and each export, is
+recorded in the audit log.
+
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
 
 Members can ask to be excused from a **business meeting** the same way they ask
@@ -3600,7 +3614,8 @@ rather than showing nothing _(2026-12-02)_.
 excused** while the deadline is open, and the same card shows the request
 afterwards: waiting, approved or not approved. A question from an officer is
 answered on that card, and a moved meeting is confirmed or withdrawn there
-too, since meetings have no list like My Training's.
+too, since meetings have no list like My Training's. A series is withdrawn
+there as well (see "Withdrawing a whole series of meeting requests" below).
 
 **Deciding.** Everyone who decides is emailed a link to the request. The list
 of requests waiting for you is **Governance → Waiver Requests**, which appears
@@ -3651,6 +3666,22 @@ meeting request.
   Opening a second request from a notification or the back button while one
   is on screen starts afresh: a note or question typed on the first is not
   carried over. Both apply to training waiver requests too.
+
+### Withdrawing a whole series of meeting requests _(2026-12-15)_
+
+Meetings have no list like My Training's, so a series is withdrawn from a
+meeting's page. When the request on that page was made for several meetings
+of a series in one go, and two or more of them are still waiting, the card
+has **Withdraw all _n_** beside **Withdraw request**. You confirm first, in a
+dialog titled **Withdraw _n_ requests?** that names every date, with
+**Withdraw all** and **Keep them**. Only the waiting requests named are
+withdrawn; one already decided stays as it is, and the toast says how many
+were left that way. Each is withdrawn as withdrawing it alone would be, so you
+can ask again for any of them before its deadline. The officers your requests
+reached get **one** email for the batch, naming every meeting withdrawn.
+When the meetings were moved and the card asks whether you still need to be
+excused, **Withdraw all _n_** is there beside **Confirm** too: you do not have
+to confirm a moved meeting before withdrawing the series.
 
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
 
@@ -3818,6 +3849,12 @@ that close then, in the app and by email (Event reminders), from 8:00 in your
 department's timezone. A request waiting on the member to confirm a moved
 meeting, or made inside those two days, is left off. The same list covers
 training sessions; see [Training](./02-training.md#requests-nobody-decides-close-after-seven-days-2026-11-13).
+
+On the last day, the Chief and the President also get a list of the meeting
+requests still undecided that close that day, unless they were already sent
+them or the request is their own. A member whose request waits on them, to
+answer a question or confirm a moved meeting, gets the same two reminders and
+a link to the meeting's page.
 
 ### Requests from the Chief or the President _(2026-11-13)_
 
