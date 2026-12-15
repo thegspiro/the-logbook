@@ -1858,6 +1858,7 @@ class SecurityMonitoringMiddleware:
         "/api/v1/inventory/not-seen/export",
         "/api/v1/medical-supplies/items/export",
         "/api/v1/medical-supplies/lots/export",
+        "/api/v1/meetings/waiver-requests/report/export",
         "/api/v1/nfc-tags/taps/export",
         "/api/v1/organization/template/export",
         "/api/v1/reports/export",
@@ -1868,6 +1869,7 @@ class SecurityMonitoringMiddleware:
         "/api/v1/training/module-config/my-training/export",
         "/api/v1/training/reports/export",
         "/api/v1/training/skills-testing/tests/export/csv",
+        "/api/v1/training/waivers/requests/report/export",
         "/api/v1/users/leave-requests/export",
         "/api/v1/users/me/data-export",
     }

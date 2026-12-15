@@ -4443,6 +4443,20 @@ Overview**. It shows:
   **Manual** for waivers created on their own;
 - links to the full Waivers page.
 
+### The Waiver Report _(2026-12-15)_
+
+**Who can do this:** training officers (`training.manage`).
+
+**Training Admin → Records → Waiver Report** lists every waiver request in the
+department, latest session first: the member, the session and its date, the
+status, when it was asked, and who decided it and when. Filter it by session
+dates and status, and **Export CSV** downloads the same rows, with times on the
+department's clock.
+
+The member's reason and category are not in the report or the file, because
+either can be medical. Open the request from **Waiver Requests** to read them.
+Each export is recorded in the audit log.
+
 ### Copying Waiver Request Decisions to Positions _(2026-11-13)_
 
 **Who can do this:** training officers (`training.manage`).

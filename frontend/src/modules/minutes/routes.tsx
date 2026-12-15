@@ -8,6 +8,8 @@
  *   /minutes/settings     — Department-wide minutes settings (minutes.manage)
  *   /minutes/:minutesId   — Minutes detail
  *   /minutes/attendance/waiver-settings — Meeting waiver policy (meetings.manage)
+ *   /minutes/attendance/waiver-report   — Every meeting waiver request, with a
+ *                                         CSV export (meetings.manage)
  *   /meetings/waiver-requests      — Meeting waiver requests the caller decides
  *   /meetings/waiver-requests/:id  — One meeting waiver request
  */
@@ -24,6 +26,7 @@ const AttendanceDashboardPage = lazyWithRetry(() => import('./pages/AttendanceDa
 const OutlinesPage = lazyWithRetry(() => import('./pages/OutlinesPage'));
 const MinutesSettingsPage = lazyWithRetry(() => import('./pages/MinutesSettingsPage'));
 const MeetingWaiverSettingsPage = lazyWithRetry(() => import('./pages/MeetingWaiverSettingsPage'));
+const MeetingWaiverReportPage = lazyWithRetry(() => import('./pages/MeetingWaiverReportPage'));
 const AttendanceWaiverQueuePage = lazyWithRetry(() => import('../../pages/training/AttendanceWaiverQueuePage'));
 const AttendanceWaiverDecisionPage = lazyWithRetry(() => import('../../pages/training/AttendanceWaiverDecisionPage'));
 
@@ -56,6 +59,16 @@ export const getMinutesRoutes = () => (
         <ProtectedRoute requiredModule="minutes" moduleLabel="Meeting Minutes" requiredPermission="meetings.manage">
           <Suspense fallback={null}>
             <MeetingWaiverSettingsPage />
+          </Suspense>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/minutes/attendance/waiver-report"
+      element={
+        <ProtectedRoute requiredModule="minutes" moduleLabel="Meeting Minutes" requiredPermission="meetings.manage">
+          <Suspense fallback={null}>
+            <MeetingWaiverReportPage />
           </Suspense>
         </ProtectedRoute>
       }

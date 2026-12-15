@@ -5942,6 +5942,34 @@ const routes = ({
     '**/api/v1/meetings/waiver-requests?**',
     (request) => (empty ? { items: [], total: 0, skip: 0, limit: 50 } : meetingWaiverPage(request)),
   ],
+  // The report's page read (it always sends skip and limit); the export is a
+  // click, not a load.
+  [
+    '**/api/v1/meetings/waiver-requests/report?**',
+    () =>
+      empty
+        ? { items: [], total: 0, skip: 0, limit: 50 }
+        : {
+            items: [
+              {
+                id: 'mwr-report-1',
+                user_id: 'user-report-1',
+                member_name: 'Jordan Alvarez',
+                event_title: 'Monthly Business Meeting',
+                event_start: '2026-11-19T00:00:00Z',
+                session_date: '2026-11-18',
+                status: 'approved',
+                chief_override: false,
+                submitted_at: '2026-11-10T14:00:00Z',
+                decided_at: '2026-11-11T15:30:00Z',
+                decided_by_name: 'Casey Recording-Secretary',
+              },
+            ],
+            total: 1,
+            skip: 0,
+            limit: 50,
+          },
+  ],
   [
     '**/api/v1/meetings/waiver-requests/policy/positions',
     () => ({

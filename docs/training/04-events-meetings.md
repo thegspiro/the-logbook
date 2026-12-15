@@ -3499,6 +3499,19 @@ granted from the meeting.
 > leave that day. This dashboard counts that member as attended or on leave,
 > not waived, so the two can disagree. Go by the dashboard.
 
+### Business-meeting waiver report _(2026-12-15)_
+
+**Who can do this:** members who manage meetings (`meetings.manage`).
+
+**Meeting Attendance → Waiver report** (`/minutes/attendance/waiver-report`)
+lists every business-meeting waiver request and what became of it: the
+member, the meeting and its date, the status, when it was asked, and who
+decided it and when. Filter by meeting dates and status; **Export CSV**
+downloads the same rows, with times on the department's clock.
+
+The reason and category are left out, because either can be medical; they stay
+on the request page. Each export is recorded in the audit log.
+
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
 
 Members can ask to be excused from a **business meeting** the same way they ask
