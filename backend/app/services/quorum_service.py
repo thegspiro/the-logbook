@@ -18,6 +18,9 @@ from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.utils.minutes_attendance import counts_toward_quorum
 from app.utils.minutes_settings import quorum_counting_in
 
+# Recorded as the basis when quorum checking is off; the result is left empty.
+QUORUM_NOT_CHECKED = "Quorum checking not enabled"
+
 
 class QuorumService:
     """Service for quorum calculation and enforcement."""
@@ -102,6 +105,21 @@ class QuorumService:
         if not minutes:
             return False, 0, 0, "Meeting not found"
 
+        # Approved minutes report the bar recorded with their result. The
+        # threshold, the roster it was taken of and the counting rule may all
+        # have changed since, and a bar rebuilt from today's figures can
+        # contradict the "met" it sits beside.
+        if minutes.status == MinutesStatus.APPROVED.value:
+            if minutes.quorum_met is not None and minutes.quorum_required is not None:
+                return (
+                    minutes.quorum_met,
+                    minutes.quorum_count or 0,
+                    minutes.quorum_required,
+                    minutes.quorum_basis,
+                )
+            if minutes.quorum_basis == QUORUM_NOT_CHECKED:
+                return True, 0, 0, QUORUM_NOT_CHECKED
+
         # One read of the department's settings serves both the default
         # quorum rule and who counts toward it.
         org_settings = await self._org_settings(organization_id)
@@ -113,7 +131,19 @@ class QuorumService:
         else:
             config = self._quorum_config_in(org_settings)
             if not config.get("enabled"):
-                return True, 0, 0, "Quorum checking not enabled"
+                # Recorded, so an earlier calculation made while the rule was
+                # on is not what these minutes report once approved, but as
+                # "not checked" rather than a pass: the minutes page and the
+                # printed minutes state any stored result as fact, and no
+                # rule was evaluated. The /quorum answer stays as it was.
+                # Approved minutes are never rewritten here.
+                if minutes.status != MinutesStatus.APPROVED.value:
+                    minutes.quorum_met = None
+                    minutes.quorum_count = None
+                    minutes.quorum_required = None
+                    minutes.quorum_basis = QUORUM_NOT_CHECKED
+                    await self.db.commit()
+                return True, 0, 0, QUORUM_NOT_CHECKED
             q_type = config.get("type", "percentage")
             q_threshold = config.get("threshold", 50.0)
 
@@ -154,6 +184,8 @@ class QuorumService:
         # would rewrite whether quorum was met from today's active-member
         # count and today's org default, not the meeting's, so their stored
         # result is reported as it stands. A correction reopens them first.
+        # Reached only for minutes approved before the bar was recorded; the
+        # bar shown for those is today's, the best figure left.
         if minutes.status == MinutesStatus.APPROVED.value:
             if minutes.quorum_met is not None:
                 quorum_met = minutes.quorum_met
@@ -164,6 +196,8 @@ class QuorumService:
         # Update the meeting record
         minutes.quorum_met = quorum_met
         minutes.quorum_count = present_count
+        minutes.quorum_required = required
+        minutes.quorum_basis = description
         await self.db.commit()
 
         logger.info(

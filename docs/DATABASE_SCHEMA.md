@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**450 tables · 6866 columns · 1482 foreign keys**
+**450 tables · 6868 columns · 1482 foreign keys**
 
 ---
 
@@ -588,7 +588,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`meeting_minutes`](#meeting_minutes) | `MeetingMinutes` | 49 | Meeting Minutes model |
+| [`meeting_minutes`](#meeting_minutes) | `MeetingMinutes` | 51 | Meeting Minutes model |
 | [`meeting_motions`](#meeting_motions) | `Motion` | 21 | Motion model |
 | [`minutes_action_items`](#minutes_action_items) | `ActionItem` | 15 | Action Item model |
 | [`minutes_attachments`](#minutes_attachments) | `MinutesAttachment` | 14 | A file kept with a set of minutes: reports, handouts, the signed copy. |
@@ -9570,6 +9570,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `attendees` | JSON | yes |  |  |  |
 | `quorum_met` | BOOL | yes |  |  |  |
 | `quorum_count` | INTEGER | yes |  |  |  |
+| `quorum_required` | INTEGER | yes |  |  |  |
+| `quorum_basis` | VARCHAR(300) | yes |  |  |  |
 | `quorum_type` | VARCHAR(20) | yes |  |  |  |
 | `quorum_threshold` | FLOAT | yes |  |  |  |
 | `sections` | JSON | yes |  |  |  |
