@@ -63,10 +63,10 @@ section.
 
 **Next feature:** 25 (Messaging & notifications) — ⬜, once this PR merges.
 
-**PR (this pass, pass 20):** opened immediately after this edit; see the
-branch `claude/security-review-meetings-minutes-p20`. The race guard was
-re-run immediately before pushing, per the skill's own instruction, and
-found no other open `claude/security-review-*` PR.
+**PR (this pass, pass 20):** [#5288](https://github.com/thegspiro/the-logbook/pull/5288)
+(`claude/security-review-meetings-minutes-p20`). The race guard was re-run
+immediately before pushing, per the skill's own instruction, and found no
+other open `claude/security-review-*` PR.
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 23, Medical supplies,
