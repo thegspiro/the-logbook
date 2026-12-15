@@ -102,6 +102,22 @@ class QuorumService:
         if not minutes:
             return False, 0, 0, "Meeting not found"
 
+        # Approved minutes report the bar recorded with their result. The
+        # threshold, the roster it was taken of and the counting rule may all
+        # have changed since, and a bar rebuilt from today's figures can
+        # contradict the "met" it sits beside.
+        if (
+            minutes.status == MinutesStatus.APPROVED.value
+            and minutes.quorum_met is not None
+            and minutes.quorum_required is not None
+        ):
+            return (
+                minutes.quorum_met,
+                minutes.quorum_count or 0,
+                minutes.quorum_required,
+                minutes.quorum_basis,
+            )
+
         # One read of the department's settings serves both the default
         # quorum rule and who counts toward it.
         org_settings = await self._org_settings(organization_id)
@@ -154,6 +170,8 @@ class QuorumService:
         # would rewrite whether quorum was met from today's active-member
         # count and today's org default, not the meeting's, so their stored
         # result is reported as it stands. A correction reopens them first.
+        # Reached only for minutes approved before the bar was recorded; the
+        # bar shown for those is today's, the best figure left.
         if minutes.status == MinutesStatus.APPROVED.value:
             if minutes.quorum_met is not None:
                 quorum_met = minutes.quorum_met
@@ -164,6 +182,8 @@ class QuorumService:
         # Update the meeting record
         minutes.quorum_met = quorum_met
         minutes.quorum_count = present_count
+        minutes.quorum_required = required
+        minutes.quorum_basis = description
         await self.db.commit()
 
         logger.info(

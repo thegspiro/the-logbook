@@ -122,12 +122,13 @@ deleted.
   is reported as met with 0 required.
 - 67% of 9 members is 6.03, so 7 are required; 6 of 9 (66.7%) is not
   quorum.
-- **Approved minutes are frozen.** Once minutes are approved, the stored
-  `quorum_met` and present count are reported as recorded rather than
-  recalculated against today's roster. The _required_ figure and the
-  description are still recomputed from today's active-member count, so on an
-  old meeting they can disagree with the stored result (see
-  [Open questions](#open-questions)).
+- **Approved minutes are frozen.** Every calculation records the result
+  (`quorum_met`, `quorum_count`) together with the bar it was graded against
+  (`quorum_required`) and its description (`quorum_basis`). Once minutes are
+  approved those four are reported as recorded, so a department that has
+  grown since still sees the bar the meeting had. Minutes approved before the
+  bar was recorded show their stored result beside a bar rebuilt from today's
+  roster, the only figure left for them.
 - Concurrent check-ins lock the minutes row, so two arrivals at once cannot
   undercount.
 
@@ -616,9 +617,7 @@ awaiting the owner:
 
 1. **Two-thirds.** `victory_percentage` cannot express an exact two-thirds.
 2. **Ranked-choice elimination ties** are broken by candidate id.
-3. **Quorum on approved minutes** recomputes the required count from today's
-   roster beside the stored result.
-4. **Budget summary `percent_used`** excludes commitments; every line
+3. **Budget summary `percent_used`** excludes commitments; every line
    includes them.
-5. **Empty sets** return different values in different modules (table
+4. **Empty sets** return different values in different modules (table
    above).

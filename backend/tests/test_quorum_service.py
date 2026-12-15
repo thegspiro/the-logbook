@@ -33,6 +33,8 @@ def _minutes(**kw):
         attendees=kw.get("attendees", []),
         quorum_met=kw.get("quorum_met"),
         quorum_count=kw.get("quorum_count"),
+        quorum_required=kw.get("quorum_required"),
+        quorum_basis=kw.get("quorum_basis"),
         status=kw.get("status", "draft"),
     )
 
@@ -188,6 +190,42 @@ class TestApprovedMinutesAreNotRecalculated:
         assert (met, present) == (True, 5)
         assert minutes.quorum_met is None
         db.commit.assert_not_awaited()
+
+
+class TestApprovedMinutesKeepTheirBar:
+    """The bar an approved meeting was graded against is the one recorded with
+    its result, not one rebuilt from today's roster: a department that has
+    grown since would otherwise show "met" beside a bar the meeting missed."""
+
+    async def test_stored_bar_is_reported_not_recomputed(self):
+        minutes = _minutes(
+            status="approved",
+            quorum_type="percentage",
+            quorum_threshold=50.0,
+            attendees=_attendees(20),
+            quorum_met=True,
+            quorum_count=20,
+            quorum_required=20,
+            quorum_basis="50.0% of 40 active members = 20 required",
+        )
+        # Today the department has 60 active members, so a recomputed bar
+        # would be 30 and the description would name 60.
+        db = _db([_one(minutes), _one(_ORG), _scalar(60)])
+        met, present, required, description = await QuorumService(
+            db
+        ).calculate_quorum("min-1", "org-1")
+        assert (met, present, required) == (True, 20, 20)
+        assert description == "50.0% of 40 active members = 20 required"
+        db.commit.assert_not_awaited()
+
+    async def test_a_recalculation_records_the_bar(self):
+        minutes = _minutes(
+            quorum_type="percentage", quorum_threshold=50.0, attendees=_attendees(5)
+        )
+        db = _db([_one(minutes), _one(_ORG), _scalar(10)])
+        await QuorumService(db).calculate_quorum("min-1", "org-1")
+        assert minutes.quorum_required == 5
+        assert minutes.quorum_basis == "50.0% of 10 active members = 5 required"
 
 
 class TestPercentageQuorum:
