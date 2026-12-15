@@ -467,8 +467,14 @@ const EmailTemplatesPage: React.FC = () => {
     try {
       await updateTemplate(selectedTemplate.id, { is_active: !selectedTemplate.is_active });
       toast.success(selectedTemplate.is_active ? 'Template deactivated' : 'Template activated');
-    } catch {
-      toast.error(selectedTemplate.is_active ? 'Failed to deactivate template' : 'Failed to activate template');
+    } catch (err: unknown) {
+      // The server's reason, so an editor refused a medical template is told why.
+      toast.error(
+        getErrorMessage(
+          err,
+          selectedTemplate.is_active ? 'Failed to deactivate template' : 'Failed to activate template'
+        )
+      );
     } finally {
       setIsTogglingActive(false);
     }
@@ -485,8 +491,8 @@ const EmailTemplatesPage: React.FC = () => {
       const updated = useEmailTemplatesStore.getState().templates.find((t) => t.id === selectedTemplate.id);
       if (updated) selectTemplate(updated);
       toast.success('Attachment uploaded');
-    } catch {
-      toast.error('Failed to upload attachment');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to upload attachment'));
     } finally {
       setUploadingAttachment(false);
       e.target.value = '';
@@ -501,8 +507,8 @@ const EmailTemplatesPage: React.FC = () => {
       const updated = useEmailTemplatesStore.getState().templates.find((t) => t.id === selectedTemplate.id);
       if (updated) selectTemplate(updated);
       toast.success('Attachment removed');
-    } catch {
-      toast.error('Failed to remove attachment');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to remove attachment'));
     } finally {
       setAttachmentToDelete(null);
     }

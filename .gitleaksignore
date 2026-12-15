@@ -16,3 +16,11 @@ c23802fec6b7df9862d45a2da1c881d6373773e6:video-production/shorts/12d-vote-receip
 # because the constants are named AUTH_*. Not credentials; reviewed 2026-12-14.
 45765bc463092b3947a0ebb64d3f1589a742acd6:video-production/guides/12-elections-05-proxy-monitor/capture.spec.ts:generic-api-key:518
 45765bc463092b3947a0ebb64d3f1589a742acd6:video-production/guides/12-elections-05-proxy-monitor/capture.spec.ts:generic-api-key:519
+
+# A made-up signing-key fingerprint ("0f1e2d3c4b5a6978") shown in the mocked
+# ballot custody dialog of the maintenance guide video. Reviewed 2026-12-15.
+fa4b8b37698f571b0fac3d95542991dd69eddd0e:video-production/guides/03-admin-08-maintenance/capture.spec.ts:generic-api-key:78
+
+# A made-up ballot token ("0123456789abcdef" twice) for the mocked ballot page
+# in the elections journey end-to-end spec. Reviewed 2026-12-15.
+c9cc55b140d960cc583dcc1c6e699e2397410814:frontend/src/e2e/elections-journey.spec.ts:generic-api-key:6

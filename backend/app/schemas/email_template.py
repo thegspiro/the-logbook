@@ -96,8 +96,8 @@ class EmailTemplateResponse(UTCResponseBase):
     # True where the editor offers no CC/BCC: the credential templates and the
     # ones naming a member's medical screening (is_never_copied).
     never_copied: bool = False
-    # Carries a link built for one record at send time, so it is sent only by
-    # the action that has the record and cannot be scheduled
+    # Built by the action or task that sends it (a private status link, the
+    # medical clearance digest's member list), so it cannot be scheduled
     # (is_never_scheduled).
     never_scheduled: bool = False
     created_at: datetime
