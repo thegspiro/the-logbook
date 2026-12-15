@@ -17,7 +17,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { formatHours } from '../../utils/hoursFormatting';
+import { formatHours, formatHoursTowardTarget } from '../../utils/hoursFormatting';
 import { monthLabel } from '../../utils/requirementMonths';
 import { requirementUnit } from '../../utils/requirementUnits';
 import type { RequirementDetail, RequirementMonth } from '../../types/training';
@@ -53,7 +53,7 @@ const countUnits = (type: RequirementDetail['requirement_type']): BreakdownUnits
   };
 };
 
-/** One decimal, trailing zero dropped. Not `formatHours`, which rounds to the half hour. */
+/** One decimal, trailing zero dropped, for derived figures. Not `formatHours`, which rounds to the quarter hour. */
 const oneDecimal = (n: number): string => String(Math.round(n * 10) / 10);
 
 /**
@@ -90,7 +90,9 @@ export const RequirementMonthlyHours: React.FC<{ requirement: RequirementDetail 
   if (!months) return null;
   const units = hours?.length ? HOUR_UNITS : countUnits(requirement.requirement_type);
 
-  const total = months.reduce((sum, m) => sum + m.value, 0);
+  // For hours the card's own total, printed the way the card prints it;
+  // adding the months again here printed 4.8 beside the card's 4.75.
+  const total = hours?.length ? requirement.completed_hours : months.reduce((sum, m) => sum + m.value, 0);
   const excused = months.filter((m) => m.waived);
   const excusedHours = excused.reduce((sum, m) => sum + m.value, 0);
   // The average is the member's pace while active, the backend's
@@ -112,9 +114,13 @@ export const RequirementMonthlyHours: React.FC<{ requirement: RequirementDetail 
   // unadjusted figure, not the waiver-prorated one on the card: leave months
   // shrink what a member owes, not the pace the department set.
   const annualLevel = requirement.original_required_hours ?? requirement.required_hours;
-  const serverPace = hours?.length ? requirement.monthly_needed : null;
-  const pace =
-    serverPace != null ? serverPace : requirement.window_months ? annualLevel / requirement.window_months : null;
+  // The server sends null when the requirement sets no positive target, which
+  // is "no pace", not a cue to work one out here; only a response without the
+  // field falls back to the department's level.
+  const serverPace = hours?.length ? requirement.monthly_needed : undefined;
+  const derivedPace =
+    serverPace !== undefined ? serverPace : requirement.window_months ? annualLevel / requirement.window_months : null;
+  const pace = derivedPace != null && derivedPace > 0 ? derivedPace : null;
   // Without a pace there is nothing to measure a month against, so fall back
   // to the busiest month rather than drawing every bar empty.
   const scale = pace && pace > 0 ? pace : Math.max(...months.map((m) => m.value), 1);
@@ -139,7 +145,8 @@ export const RequirementMonthlyHours: React.FC<{ requirement: RequirementDetail 
       {open && (
         <div id={panelId} className="mt-1">
           <p className="text-theme-text-muted mb-2 text-xs">
-            {oneDecimal(total)} {units.short} over {months.length} {months.length === 1 ? 'month' : 'months'}
+            {hours?.length ? formatHoursTowardTarget(total, requirement.required_hours) : oneDecimal(total)}{' '}
+            {units.short} over {months.length} {months.length === 1 ? 'month' : 'months'}
             {excused.length > 0 && (
               <>
                 {' '}

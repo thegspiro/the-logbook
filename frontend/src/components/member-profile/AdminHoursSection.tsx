@@ -51,14 +51,16 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ adminHoursSummary
         <div className="border-theme-surface-border mt-4 space-y-3 border-t pt-4">
           <p className="text-theme-text-muted text-xs font-medium uppercase">Yearly Requirements</p>
           {adminHoursCompliance.map((req) => {
-            const pct = req.requiredHours > 0 ? Math.min(100, (req.loggedHours / req.requiredHours) * 100) : 0;
-            // loggedHours arrives on the quarter, and the server grades that
-            // same figure (owner decision, 2026-12-12), so comparing it here
-            // agrees with the status badge below.
-            const met = req.loggedHours >= req.requiredHours;
+            // Met is the server's grade, which also accepts the recorded
+            // minutes against an off-quarter target (meets_required_hours):
+            // 1.83 hours logged toward 1.83 arrives as the quarter-hour 1.75
+            // and is compliant. Such a total has reached the target, so it
+            // reads as the target rather than short of it beside "Complete".
+            const met = req.status === 'compliant';
             const loggedHours = met
-              ? roundHoursToQuarter(req.loggedHours)
+              ? Math.max(roundHoursToQuarter(req.loggedHours), req.requiredHours)
               : Math.max(0, Math.min(roundHoursToQuarter(req.loggedHours), req.requiredHours - QUARTER_HOUR));
+            const pct = met ? 100 : req.requiredHours > 0 ? Math.min(100, (loggedHours / req.requiredHours) * 100) : 0;
             const barColor =
               req.status === 'compliant' ? 'bg-green-500' : req.status === 'at_risk' ? 'bg-yellow-500' : 'bg-red-500';
             return (
@@ -74,7 +76,8 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ adminHoursSummary
                     <span className="text-theme-text-secondary">{req.categoryName}</span>
                   </div>
                   <span className="text-theme-text-primary font-medium">
-                    {formatHours(loggedHours)} / {formatHoursExact(req.requiredHours)} hrs
+                    {loggedHours === req.requiredHours ? formatHoursExact(loggedHours) : formatHours(loggedHours)} /{' '}
+                    {formatHoursExact(req.requiredHours)} hrs
                   </span>
                 </div>
                 <div className="bg-theme-surface-secondary h-2 w-full overflow-hidden rounded-full">

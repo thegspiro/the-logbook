@@ -7,10 +7,12 @@ Endpoints for training management including courses, records, requirements, and 
 import calendar
 import csv
 import io
+import math
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, TypedDict
 from uuid import UUID
 
+from dateutil.relativedelta import relativedelta
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -39,7 +41,7 @@ from app.api.dependencies import (
 from app.api.draft_visibility import event_visible_clause
 from app.core.audit import log_audit_event
 from app.core.database import get_db
-from app.core.utils import safe_error_detail
+from app.core.utils import generate_uuid, safe_error_detail
 from app.models.event import Event, EventRSVP
 from app.models.training import (
     CourseClass,
@@ -3533,13 +3535,24 @@ async def parse_historical_import(
             if not val or not val.strip():
                 return None
             try:
-                return float(val.strip())
+                number = float(val.strip())
             except ValueError:
+                number = math.nan
+            # float() reads "nan" and "inf", which no column here can hold.
+            if not math.isfinite(number):
                 row_errors.append(f"Invalid number: {val}")
                 return None
+            return number
 
-        hours = parse_float(raw_row.get(col_hours) if col_hours else None)
-        credit = parse_float(raw_row.get(col_credit) if col_credit else None)
+        def parse_hours(val: str | None) -> float | None:
+            hours_value = parse_float(val)
+            if hours_value is not None and hours_value < 0:
+                row_errors.append(f"Hours cannot be negative: {(val or '').strip()}")
+                return None
+            return hours_value
+
+        hours = parse_hours(raw_row.get(col_hours) if col_hours else None)
+        credit = parse_hours(raw_row.get(col_credit) if col_credit else None)
         score = parse_float(raw_row.get(col_score) if col_score else None)
 
         # Parse passed
@@ -3647,7 +3660,8 @@ async def confirm_historical_import(
     # that is not a training type creates nothing, and the rows that use it
     # fail with that reason (TR-17) instead of the whole confirm failing on
     # the course's flush.
-    created_courses = {}
+    created_courses: dict[str, str] = {}
+    new_course_types: dict[str, str] = {}
     invalid_mappings: dict[str, str] = {}
     for mapping in request.course_mappings:
         if mapping.action == "create_new":
@@ -3660,17 +3674,9 @@ async def confirm_historical_import(
             except ValueError as e:
                 invalid_mappings[mapping.csv_course_name.lower()] = str(e)
                 continue
-            new_course = TrainingCourse(
-                organization_id=current_user.organization_id,
-                name=mapping.csv_course_name,
-                training_type=t_type,
-                duration_hours=0,
-                active=True,
-                created_by=current_user.id,
-            )
-            db.add(new_course)
-            await db.flush()
-            created_courses[mapping.csv_course_name.lower()] = str(new_course.id)
+            # Created with the first record imported under it, so a course
+            # whose every row is refused is not left behind in the catalog.
+            new_course_types[mapping.csv_course_name.lower()] = t_type
 
     imported = 0
     skipped = 0
@@ -3724,6 +3730,13 @@ async def confirm_historical_import(
             errors.append("Row skipped: user is not a member of this organization")
             continue
 
+        # The preview lists a row with errors under Errors, not as ready, so
+        # it is not imported: a bad hours value would otherwise become 0.
+        if row.errors:
+            failed += 1
+            errors.append(f"Row {row.row_number}: {row.errors[0]}")
+            continue
+
         # The parse step flags these, but the confirm request carries every
         # row it was handed, so the rule is enforced where the record is made.
         if (
@@ -3737,6 +3750,7 @@ async def confirm_historical_import(
         # Determine course_id and course_name
         course_id = row.matched_course_id
         course_name = row.course_name
+        new_course_name: str | None = None
         training_type = row.training_type or request.default_training_type
 
         if not row.course_matched:
@@ -3754,12 +3768,14 @@ async def confirm_historical_import(
                     course_id = row_mapping.existing_course_id
                 elif row_mapping.action == "create_new":
                     course_id = created_courses.get(row.course_name.lower())
+                    if course_id is None:
+                        new_course_name = row_mapping.csv_course_name
                     if row_mapping.new_training_type:
                         training_type = row_mapping.new_training_type
             # If no mapping provided, still import with course_name only (no course_id)
 
         # Reject rows whose resolved course_id is outside this org.
-        # created_courses' ids are server-generated above (always in-org) and
+        # created_courses' ids are server-generated below (always in-org) and
         # skip this check; matched_course_id/existing_course_id are both
         # client-supplied on this request and must be re-validated here.
         if course_id and course_id not in created_courses.values():
@@ -3785,6 +3801,21 @@ async def confirm_historical_import(
 
         try:
             async with db.begin_nested():
+                if new_course_name is not None:
+                    # One savepoint with the record: a refused insert takes
+                    # the course with it, and the next row creates it again.
+                    new_course = TrainingCourse(
+                        id=generate_uuid(),
+                        organization_id=current_user.organization_id,
+                        name=new_course_name,
+                        training_type=new_course_types[new_course_name.lower()],
+                        duration_hours=0,
+                        active=True,
+                        created_by=current_user.id,
+                    )
+                    db.add(new_course)
+                    await db.flush()
+                    course_id = str(new_course.id)
                 record = TrainingRecord(
                     organization_id=current_user.organization_id,
                     user_id=row.user_id,
@@ -3809,6 +3840,8 @@ async def confirm_historical_import(
                 db.add(record)
             # Only once the savepoint has released: a row whose insert failed
             # was rolled back, and must not be ledgered or synced.
+            if new_course_name is not None and course_id is not None:
+                created_courses[new_course_name.lower()] = course_id
             imported_records.append(record)
             imported += 1
         except Exception as e:
@@ -4024,7 +4057,8 @@ async def get_category_hour_breakdown(
 
     # Default to a 2-year window for biannual NREMT cycles
     today = await resolve_org_today(db, org_id)
-    window_start = today.replace(year=today.year - 2)
+    # relativedelta lands Feb 29 on Feb 28; replace(year=...) raised there.
+    window_start = today - relativedelta(years=2)
 
     records_result = await db.execute(
         select(TrainingRecord).where(
