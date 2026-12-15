@@ -238,10 +238,11 @@ class StoreSettings(Base):
     payment_instructions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # --- Pricing ----------------------------------------------------------
-    # Stored as a fraction (0.0600 == 6%), not a percentage, so line math is a
-    # plain multiply with no /100 rounding step.
+    # Stored as a fraction (0.06000 == 6%), not a percentage, so line math is a
+    # plain multiply with no /100 rounding step. Five places, because many US
+    # rates are stated to a thousandth of a percent (New York City: 8.875%).
     tax_rate: Mapped[Decimal] = mapped_column(
-        Numeric(6, 4), nullable=False, default=0, server_default="0"
+        Numeric(7, 5), nullable=False, default=0, server_default="0"
     )
     shipping_flat_rate: Mapped[Optional[Decimal]] = mapped_column(
         Numeric(10, 2), nullable=True

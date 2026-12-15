@@ -576,6 +576,14 @@ line reports spent plus committed. No screen shows the summary figure today
 (the dashboard draws its gauges from the amounts), but anything reading the
 API sees two different meanings.
 
+### Store sales-tax rate
+
+Entered as a percentage to at most three decimal places and stored as a
+fraction to five (`store_settings.tax_rate`, `NUMERIC(7, 5)`), so New York
+City's 8.875% is kept as 0.08875. The settings form rounds both ways (a stored
+0.0725 shows as 7.25, not 7.249999999999999) and the server settles any
+floating-point remainder to five places.
+
 ### Fundraising progress
 
 `percent = floor(raised × 100 / goal)` — rounded down, so a campaign reads
