@@ -7,10 +7,12 @@ Endpoints for training management including courses, records, requirements, and 
 import calendar
 import csv
 import io
+import math
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, TypedDict
 from uuid import UUID
 
+from dateutil.relativedelta import relativedelta
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -3533,13 +3535,24 @@ async def parse_historical_import(
             if not val or not val.strip():
                 return None
             try:
-                return float(val.strip())
+                number = float(val.strip())
             except ValueError:
+                number = math.nan
+            # float() reads "nan" and "inf", which no column here can hold.
+            if not math.isfinite(number):
                 row_errors.append(f"Invalid number: {val}")
                 return None
+            return number
 
-        hours = parse_float(raw_row.get(col_hours) if col_hours else None)
-        credit = parse_float(raw_row.get(col_credit) if col_credit else None)
+        def parse_hours(val: str | None) -> float | None:
+            hours_value = parse_float(val)
+            if hours_value is not None and hours_value < 0:
+                row_errors.append(f"Hours cannot be negative: {(val or '').strip()}")
+                return None
+            return hours_value
+
+        hours = parse_hours(raw_row.get(col_hours) if col_hours else None)
+        credit = parse_hours(raw_row.get(col_credit) if col_credit else None)
         score = parse_float(raw_row.get(col_score) if col_score else None)
 
         # Parse passed
@@ -3722,6 +3735,13 @@ async def confirm_historical_import(
         if str(row.user_id) not in valid_member_ids:
             failed += 1
             errors.append("Row skipped: user is not a member of this organization")
+            continue
+
+        # The preview lists a row with errors under Errors, not as ready, so
+        # it is not imported: a bad hours value would otherwise become 0.
+        if row.errors:
+            failed += 1
+            errors.append(f"Row {row.row_number}: {row.errors[0]}")
             continue
 
         # The parse step flags these, but the confirm request carries every
@@ -4024,7 +4044,8 @@ async def get_category_hour_breakdown(
 
     # Default to a 2-year window for biannual NREMT cycles
     today = await resolve_org_today(db, org_id)
-    window_start = today.replace(year=today.year - 2)
+    # relativedelta lands Feb 29 on Feb 28; replace(year=...) raised there.
+    window_start = today - relativedelta(years=2)
 
     records_result = await db.execute(
         select(TrainingRecord).where(
