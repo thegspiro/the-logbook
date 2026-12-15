@@ -2438,6 +2438,7 @@ class MyAttendanceCheck(BaseModel):
     actual_pct: Optional[float] = None
     min_pct: Optional[float] = None
     period_months: Optional[int] = None
+    meeting_types: Optional[List[str]] = None
 
 
 class MyPositionEligibility(BaseModel):

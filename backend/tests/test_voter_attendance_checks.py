@@ -90,10 +90,28 @@ async def test_percent_rule_reports_actual_and_minimum():
 
 async def test_the_meeting_types_of_the_rule_reach_the_tally():
     svc = _svc(_recent(7, 12, 12, 0))
-    await attendance_check(svc, "u", "o", {**COUNT, "meeting_types": ["business"]})
+    check = await attendance_check(
+        svc, "u", "o", {**COUNT, "meeting_types": ["business"]}
+    )
     svc.get_recent_meeting_attendance.assert_awaited_once_with(
         "u", "o", 12, ["business"]
     )
+    # Reported too: two rules with the same numbers differ only by which
+    # meetings they count, and the member has to be told which is which.
+    assert check.meeting_types == ["business"]
+
+
+@pytest.mark.parametrize("rule", [COUNT, PCT])
+async def test_a_rule_counting_every_meeting_reports_no_types(rule):
+    check = await attendance_check(_svc(_recent(7, 12, 12, 0), 80.0), "u", "o", rule)
+    assert check.meeting_types is None
+
+
+async def test_a_percent_rule_reports_its_meeting_types():
+    check = await attendance_check(
+        _svc(pct=80.0), "u", "o", {**PCT, "meeting_types": ["special"]}
+    )
+    assert check.meeting_types == ["special"]
 
 
 @pytest.mark.parametrize(

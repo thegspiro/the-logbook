@@ -177,6 +177,7 @@ from app.services.election_service import (
 )
 from app.services.membership_tier_service import MembershipTierService
 from app.services.voter_rules import (
+    CLASS_ROW_KEYS,
     RowWait,
     member_row_keys,
     row_labels,
@@ -1937,11 +1938,6 @@ async def get_my_election_eligibility(
     type_key = voter_type_key(
         member.member_class, member.member_status, member.membership_type, ranks_as
     )
-    stamp = (
-        member.member_class_since
-        if type_key and voter_type_decided_by_class(type_key)
-        else member.member_status_since
-    )
 
     # Named by the rows that judge the member, not by voter_type_key: that
     # key has no entry for a prospective member or a department tier with no
@@ -1950,14 +1946,34 @@ async def get_my_election_eligibility(
     regular_types = _defaults_for_kind(org_settings, "regular").rules.model_dump()[
         "types"
     ]
-    row_names = [
-        labels[key]
-        for key in member_row_keys(member, regular_types, ranks_as)
-        if key in labels
+    row_keys = [
+        key for key in member_row_keys(member, regular_types, ranks_as) if key in labels
     ]
-    member_type_label = " · ".join(row_names) or (
+    member_type_label = " · ".join(labels[key] for key in row_keys) or (
         VOTER_TYPE_LABELS.get(type_key) if type_key else None
     )
+    # Class and standing are stamped separately, so the date beside a label
+    # naming both is when the member came to hold both: the later stamp.
+    # An unrecorded stamp leaves the date unknown rather than half right.
+    # With no row to name, the date follows the label's fallback, as the
+    # secretary's card does.
+    if row_keys:
+        stamps = [
+            (
+                member.member_class_since
+                if key in CLASS_ROW_KEYS
+                else member.member_status_since
+            )
+            for key in row_keys
+        ]
+        recorded = [s for s in stamps if s is not None]
+        stamp = max(recorded) if len(recorded) == len(stamps) else None
+    else:
+        stamp = (
+            member.member_class_since
+            if type_key and voter_type_decided_by_class(type_key)
+            else member.member_status_since
+        )
 
     kinds = []
     for kind in ("regular", *_OWN_DEFAULT_KINDS):

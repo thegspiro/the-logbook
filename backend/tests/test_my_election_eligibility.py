@@ -161,6 +161,36 @@ class TestMyElectionEligibility:
         )
         assert r.member_type_label == "Regular · Administrative"
 
+    async def test_since_is_when_the_member_came_to_hold_every_named_row(
+        self, db_session
+    ):
+        # Class and standing are stamped separately. Administrative since
+        # 2020 and regular since 2026 is "Regular · Administrative" since
+        # 2026, not since 2020.
+        org = await _org(db_session)
+        me = await _administrative(db_session, org)
+        me.member_class_since = datetime(2020, 1, 15, 17, tzinfo=timezone.utc)
+        me.member_status_since = datetime(2026, 3, 1, 17, tzinfo=timezone.utc)
+        await db_session.flush()
+        r = await get_my_election_eligibility(db=db_session, current_user=me)
+        assert r.member_type_label == "Regular · Administrative"
+        assert r.type_since == date(2026, 3, 1)
+
+        me.member_class_since = datetime(2026, 9, 2, 17, tzinfo=timezone.utc)
+        await db_session.flush()
+        r = await get_my_election_eligibility(db=db_session, current_user=me)
+        assert r.type_since == date(2026, 9, 2)
+
+    async def test_since_for_a_single_row_is_that_rows_own_date(self, db_session):
+        org = await _org(db_session)
+        me = await _regular(db_session, org)
+        me.member_class_since = datetime(2026, 9, 2, 17, tzinfo=timezone.utc)
+        me.member_status_since = datetime(2021, 3, 3, 17, tzinfo=timezone.utc)
+        await db_session.flush()
+        r = await get_my_election_eligibility(db=db_session, current_user=me)
+        assert r.member_type_label == "Regular"
+        assert r.type_since == date(2021, 3, 3)
+
     async def test_annual_short_on_attendance_reports_the_numbers(self, db_session):
         org = await _org(db_session, ANNUAL_NEEDS_6_OF_12)
         me = await _regular(db_session, org)

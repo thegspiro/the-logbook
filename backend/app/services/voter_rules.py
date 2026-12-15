@@ -437,6 +437,8 @@ class AttendanceCheck:
     ``required`` and ``waived``; a percent rule fills ``actual_pct``,
     ``min_pct`` and ``period_months``. ``looked_back`` is the window and
     ``considered`` what is left of it once waived meetings are taken out.
+    ``meeting_types`` is the meeting types the rule counts, or None when it
+    counts every meeting.
     """
 
     mode: str
@@ -449,6 +451,7 @@ class AttendanceCheck:
     actual_pct: Optional[float] = None
     min_pct: Optional[float] = None
     period_months: Optional[int] = None
+    meeting_types: Optional[List[str]] = None
 
 
 async def attendance_check(
@@ -490,6 +493,7 @@ async def attendance_check(
             looked_back=recent.looked_back,
             required=required,
             waived=recent.waived,
+            meeting_types=meeting_types,
         )
     if mode == "percent":
         min_pct = attendance.get("min_pct")
@@ -513,6 +517,7 @@ async def attendance_check(
             actual_pct=actual_pct,
             min_pct=min_pct,
             period_months=period,
+            meeting_types=meeting_types,
         )
     return None
 

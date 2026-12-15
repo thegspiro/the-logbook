@@ -15,7 +15,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
 import { electionService } from '../../services/api';
 import type { MyAttendanceCheck, MyElectionEligibility, MyMeetingKindEligibility } from '../../types/election';
-import { MEETING_KIND_LABELS } from '../../modules/elections/eligibilityRules';
+import { MEETING_KIND_LABELS, meetingTypesPhrase } from '../../modules/elections/eligibilityRules';
 import { formatCalendarDate } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 
@@ -24,7 +24,9 @@ const waitLine = (wait: MyMeetingKindEligibility['wait']): string | null => {
     case 'never':
       return 'Your member type does not vote at this meeting.';
     case 'waiting':
-      return `Waiting period: you may vote from ${formatCalendarDate(wait.eligible_from)}`;
+      // The end of the wait, not a promise of a vote: attendance or the
+      // member's type can still hold them back after it.
+      return `Waiting period ends ${formatCalendarDate(wait.eligible_from)}`;
     case 'waived':
       return 'Waiting period: complete';
     case 'eligible':
@@ -35,10 +37,14 @@ const waitLine = (wait: MyMeetingKindEligibility['wait']): string | null => {
 };
 
 const attendanceLine = (check: MyAttendanceCheck): string => {
+  // Named, because two rules with the same numbers differ only by which
+  // meetings they count.
+  const meetings = meetingTypesPhrase(check.meeting_types);
   if (check.mode === 'percent') {
     // Two decimals at most: a rule of two-thirds is stored as 66.6667.
     const minimum = Number((check.min_pct ?? 0).toFixed(2));
-    return `Attendance: ${(check.actual_pct ?? 0).toFixed(1)}% over the last ${check.period_months ?? 0} months. ${minimum}% is required.`;
+    const scope = check.meeting_types?.length ? ` of ${meetings}` : '';
+    return `Attendance: ${(check.actual_pct ?? 0).toFixed(1)}%${scope} over the last ${check.period_months ?? 0} months. ${minimum}% is required.`;
   }
   const attended = check.attended ?? 0;
   const considered = check.considered ?? 0;
@@ -48,8 +54,8 @@ const attendanceLine = (check: MyAttendanceCheck): string => {
   // A waived meeting stays in the window and is not counted, so the window
   // is named beside the count, as the ballot's own refusal does.
   return waived > 0
-    ? `Attendance: ${attended} of ${considered} meetings counted (the last ${check.looked_back ?? considered + waived}, ${waived} waived). ${requirement}`
-    : `Attendance: ${attended} of the last ${considered} meetings. ${requirement}`;
+    ? `Attendance: ${attended} of ${considered} ${meetings} counted (the last ${check.looked_back ?? considered + waived}, ${waived} waived). ${requirement}`
+    : `Attendance: ${attended} of the last ${considered} ${meetings}. ${requirement}`;
 };
 
 const PositionRow: React.FC<{ name: string; mayVote: boolean }> = ({ name, mayVote }) => (

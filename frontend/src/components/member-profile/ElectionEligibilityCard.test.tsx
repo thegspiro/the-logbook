@@ -108,6 +108,48 @@ describe('ElectionEligibilityCard', () => {
     ).toBeInTheDocument();
   });
 
+  // Two rules with the same numbers differ only by which meetings count.
+  it('names the meeting types a rule counts', async () => {
+    getMyEligibility.mockResolvedValue(
+      withRegular({
+        attendance: [
+          {
+            mode: 'count',
+            met: true,
+            attended: 5,
+            considered: 6,
+            looked_back: 6,
+            required: 3,
+            waived: 0,
+            meeting_types: ['business'],
+          },
+          {
+            mode: 'count',
+            met: false,
+            attended: 2,
+            considered: 5,
+            looked_back: 6,
+            required: 3,
+            waived: 1,
+            meeting_types: ['special'],
+          },
+          { mode: 'percent', met: true, actual_pct: 80, min_pct: 50, period_months: 12, meeting_types: ['business'] },
+        ],
+      })
+    );
+    renderWithRouter(<ElectionEligibilityCard />);
+
+    expect(
+      await screen.findByText('Attendance: 5 of the last 6 business meetings. 3 are required.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Attendance: 2 of 5 special meetings counted (the last 6, 1 waived). 3 are required.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Attendance: 80.0% of business meetings over the last 12 months. 50% is required.')
+    ).toBeInTheDocument();
+  });
+
   it('says "is required" for a single meeting', async () => {
     getMyEligibility.mockResolvedValue(
       withRegular({
@@ -184,7 +226,9 @@ describe('ElectionEligibilityCard', () => {
     expect((await section('Regular business meeting')).contains(lines[0] ?? null)).toBe(true);
   });
 
-  it('shows a pending waiting period with its date', async () => {
+  // Only the end of the wait: attendance or the member's type can still
+  // keep them from voting after it, so the date is not a promise of a vote.
+  it('shows when a pending waiting period ends', async () => {
     getMyEligibility.mockResolvedValue(
       withRegular({
         eligible: false,
@@ -195,9 +239,7 @@ describe('ElectionEligibilityCard', () => {
     );
     renderWithRouter(<ElectionEligibilityCard />);
 
-    expect(
-      await screen.findByText(`Waiting period: you may vote from ${formatCalendarDate('2027-06-10')}`)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(`Waiting period ends ${formatCalendarDate('2027-06-10')}`)).toBeInTheDocument();
   });
 
   it('shows a finished or waived waiting period as complete', async () => {

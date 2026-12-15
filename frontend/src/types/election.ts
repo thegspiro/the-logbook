@@ -155,6 +155,8 @@ export interface MyAttendanceCheck {
   actual_pct?: number | null;
   min_pct?: number | null;
   period_months?: number | null;
+  /** The meeting types the rule counts; absent or null when it counts every meeting. */
+  meeting_types?: string[] | null;
 }
 
 export interface MyPositionEligibility {
