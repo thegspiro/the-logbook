@@ -27,9 +27,12 @@ makes the step whole again: committing it once more writes every row afresh.
 from __future__ import annotations
 
 import copy
+import hashlib
 import importlib
+import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
+from enum import Enum
 from functools import lru_cache
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence
@@ -157,6 +160,60 @@ class StepUndoPlan:
     )
     #: How many of them an undo puts back.
     positions_restored: int = 0
+
+
+# What a secretary can change on an imported meeting and its event. The import
+# writes these and records their digest; undo keeps a meeting whose digest
+# moved, however soon after the import the change was made.
+_MEETING_CONTENT = (
+    "title",
+    "meeting_date",
+    "start_time",
+    "end_time",
+    "location",
+    "location_id",
+    "called_by",
+    "status",
+    "agenda",
+    "agenda_items",
+    "notes",
+    "motions",
+    "approved_by",
+)
+_EVENT_CONTENT = (
+    "title",
+    "description",
+    "location",
+    "location_id",
+    "start_datetime",
+    "end_datetime",
+    "cancelled_at",
+)
+
+
+def _plain(value: Any) -> Any:
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, datetime):
+        utc = as_utc(value)
+        return utc.isoformat() if utc else None
+    if isinstance(value, (date, time)):
+        return value.isoformat()
+    return value
+
+
+def meeting_content(meeting: Any, event: Any) -> str:
+    """A digest of an imported meeting's and its event's editable content."""
+    values = {
+        "meeting": {k: _plain(getattr(meeting, k, None)) for k in _MEETING_CONTENT},
+        "event": (
+            {k: _plain(getattr(event, k, None)) for k in _EVENT_CONTENT}
+            if event is not None
+            else None
+        ),
+    }
+    encoded = json.dumps(values, sort_keys=True, default=str).encode()
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def _chunks(values: Sequence[str]) -> Iterable[List[str]]:
@@ -414,6 +471,9 @@ class HistoricalImportUndoService:
             event = events.get(str(meeting.event_id))
             at = entered[meeting_id] or datetime.now(timezone.utc)
             snapshot = snapshots.get(meeting_id)
+            written_content = (
+                snapshot.get("content") if isinstance(snapshot, dict) else None
+            )
             written = (
                 {
                     **{u: True for u in snapshot.get("present", [])},
@@ -424,6 +484,7 @@ class HistoricalImportUndoService:
             )
             if (
                 written is None
+                or written_content != meeting_content(meeting, event)
                 or attendance.get(meeting_id, {}) != written
                 or meeting_id in waived
                 or meeting_id in built_on

@@ -16,13 +16,14 @@ Dates are built from the day the test runs (pitfall #40): the attendance rule
 reads the real clock, so fixed dates would age out of its window.
 """
 
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from typing import Any, Dict
 
 import pytest
 from dateutil.relativedelta import relativedelta
 from fastapi import HTTPException
 from pydantic import ValidationError
+from sqlalchemy import event as sa_event
 from sqlalchemy import select, text
 
 from app.api.v1.endpoints.historical_import import (
@@ -42,6 +43,7 @@ from app.services.historical_import_service import (
     HistoricalImportService,
 )
 from app.services.membership_tier_service import MembershipTierService
+from app.utils.edit_window import as_utc
 from tests.clock_support import reread_each_test
 from tests.test_historical_import import _add_org, _add_user, _world
 
@@ -459,3 +461,106 @@ class TestReviewFixes:
 
         assert preview["can_commit"] is False
         assert preview["result"]["meetings_created"] == 3
+
+
+@pytest.mark.integration
+class TestSecondReviewFixes:
+    async def test_a_window_ending_before_it_starts_is_refused(self, db_session):
+        service, org, _, record, _, _ = await _meeting_world(db_session)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), {"mode": "schedule"}
+        )
+
+        # 22:00 against the saved 21:00 end: storing it would quietly keep
+        # the 20:00 default instead of the start the screen shows.
+        with pytest.raises(ValueError, match="end after it starts"):
+            await service.update_meeting_settings(
+                await service.get(org, record.id, for_update=True),
+                {"start": time(22, 0)},
+            )
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"start": time(22, 0), "end": time(23, 0)},
+        )
+
+        settings = service.meeting_settings(await service.get(org, record.id))
+        assert (settings.start, settings.end) == (time(22, 0), time(23, 0))
+
+    async def test_a_flagged_row_without_hours_is_still_attendance(self, db_session):
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                f"101,{JAN},1930,2100,1.5,1,a",
+                f"102,{JAN},1930,2100,1.5,1,b",
+                f"104,{JAN},1930,2100,1.5,1,c",
+                # Cara was there; her row carries the flag and no hours.
+                f"103,{JAN},1930,2100,,1,d",
+            ]
+        )
+        service, org, admin, record, cara, _ = await _meeting_world(db_session, csv)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        assert (await _attendance(db_session, meeting.id))[cara] is True
+
+    async def test_a_meeting_past_midnight_ends_the_next_day(self, db_session):
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                f"101,{JAN},2330,0100,1.5,1,a",
+                f"102,{JAN},2330,0100,1.5,1,b",
+                f"103,{JAN},2330,0045,1.25,1,c",
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        assert (meeting.start_time, meeting.end_time) == (time(23, 30), time(1, 0))
+        event = await db_session.get(Event, meeting.event_id)
+        assert event is not None
+        length = as_utc(event.end_datetime) - as_utc(event.start_datetime)
+        assert length == timedelta(hours=1, minutes=30)
+
+    async def test_the_commit_serializes_on_the_department(self, db_session):
+        """Two imports from different systems lock different import rows, so
+        the department's row is what keeps them from both making a meeting
+        on one date; the held-date read must be a locking read to see the
+        other's commit (pitfall #27)."""
+        service, org, admin, record, _, _ = await _meeting_world(db_session)
+        statements: list = []
+
+        def capture(conn, cursor, statement, *args):
+            statements.append(" ".join(statement.split()))
+
+        sync_conn = (await db_session.connection()).sync_connection
+        sa_event.listen(sync_conn, "before_cursor_execute", capture)
+        try:
+            await service.commit_meetings(org, record.id, admin, today=TODAY)
+        finally:
+            sa_event.remove(sync_conn, "before_cursor_execute", capture)
+
+        locked_org = next(
+            (
+                i
+                for i, s in enumerate(statements)
+                if s.startswith("SELECT")
+                and "FROM organizations" in s
+                and "FOR UPDATE" in s
+            ),
+            None,
+        )
+        held = next(
+            (
+                i
+                for i, s in enumerate(statements)
+                if s.startswith("SELECT") and "FROM meetings" in s
+            ),
+            None,
+        )
+        assert locked_org is not None, "the department's row was not locked"
+        assert held is not None
+        assert locked_org < held
+        assert "FOR UPDATE" in statements[held]

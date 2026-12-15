@@ -17,6 +17,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { FIELD_ERROR_CLASS } from '../../../components/ux/FormField';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { historicalImportService } from '../../../modules/integrations/services/historicalImportApi';
 import type {
@@ -64,9 +65,20 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
     }
   }, [importId]);
 
+  // `detail` is replaced whenever the import's mappings are saved, and those
+  // decide which rows are meetings: a preview read before then would ask the
+  // secretary to confirm dates other than the ones the commit makes.
   useEffect(() => {
     if (opened) void load();
-  }, [opened, load]);
+  }, [opened, load, detail]);
+
+  const savedStart = preview?.settings.start ?? '';
+  const savedEnd = preview?.settings.end ?? '';
+  const [times, setTimes] = useState({ start: '', end: '' });
+  const [timeError, setTimeError] = useState('');
+  useEffect(() => {
+    setTimes({ start: savedStart, end: savedEnd });
+  }, [savedStart, savedEnd]);
 
   const save = (payload: MeetingSettingsUpdate) =>
     void (async () => {
@@ -80,11 +92,36 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
       }
     })();
 
+  // The window is saved as a pair: sent one bound at a time, a start moved
+  // past the saved end would be refused, or worse, stored as something else.
+  const saveTimes = () => {
+    if (!times.start || !times.end) return;
+    if (times.end <= times.start) {
+      setTimeError('The meeting must end after it starts.');
+      return;
+    }
+    setTimeError('');
+    if (times.start !== savedStart || times.end !== savedEnd) save({ start: times.start, end: times.end });
+  };
+
   const commit = async () => {
-    if (!preview) return;
+    // Read again before asking: a member matched or a mapping changed since
+    // the preview loaded changes what the commit makes.
+    let current: MeetingPreview;
+    setBusy(true);
+    try {
+      current = await historicalImportService.getMeetingPreview(importId);
+      setPreview(current);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not read the meeting rows'));
+      return;
+    } finally {
+      setBusy(false);
+    }
+    if (!current.can_commit) return;
     const ok = await confirm({
       title: 'Create the business meetings?',
-      message: `This makes ${formatNumber(Math.max(preview.qualifying_dates - preview.meetings_created, 0))} past business meetings, each with a calendar event. Members on that date's rows are marked present, and every other current member who had joined by then is listed absent. The meetings count toward voting eligibility right away; the secretary can correct attendance and grant waivers on each meeting. Running it again creates nothing twice.`,
+      message: `This makes ${formatNumber(Math.max(current.qualifying_dates - current.meetings_created, 0))} past business meetings, each with a calendar event. Members on that date's rows are marked present, and every other current member who had joined by then is listed absent. The meetings count toward voting eligibility right away; the secretary can correct attendance and grant waivers on each meeting. Running it again creates nothing twice.`,
       confirmLabel: 'Create meetings',
       variant: 'info',
       cancelLabel: 'Not yet',
@@ -217,12 +254,12 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
                     id="meeting-start"
                     type="time"
                     className="form-input"
-                    defaultValue={settings.start}
-                    key={`start-${settings.start}`}
+                    value={times.start}
                     disabled={busy}
-                    onBlur={(e) => {
-                      if (e.target.value && e.target.value !== settings.start) save({ start: e.target.value });
-                    }}
+                    aria-invalid={timeError ? true : undefined}
+                    aria-describedby={timeError ? 'meeting-time-error' : undefined}
+                    onChange={(e) => setTimes((t) => ({ ...t, start: e.target.value }))}
+                    onBlur={saveTimes}
                   />
                 </div>
                 <div>
@@ -233,13 +270,18 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
                     id="meeting-end"
                     type="time"
                     className="form-input"
-                    defaultValue={settings.end}
-                    key={`end-${settings.end}`}
+                    value={times.end}
                     disabled={busy}
-                    onBlur={(e) => {
-                      if (e.target.value && e.target.value !== settings.end) save({ end: e.target.value });
-                    }}
+                    aria-invalid={timeError ? true : undefined}
+                    aria-describedby={timeError ? 'meeting-time-error' : undefined}
+                    onChange={(e) => setTimes((t) => ({ ...t, end: e.target.value }))}
+                    onBlur={saveTimes}
                   />
+                  {timeError && (
+                    <p id="meeting-time-error" role="alert" className={`mt-1 text-sm ${FIELD_ERROR_CLASS}`}>
+                      {timeError}
+                    </p>
+                  )}
                   <p className="text-theme-text-secondary mt-1 text-xs">
                     A row counts when its times overlap this window. A row with no times counts only if it is
                     administrative hours.

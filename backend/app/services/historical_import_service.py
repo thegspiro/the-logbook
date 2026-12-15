@@ -75,6 +75,7 @@ from app.services.external_course_mapping import (
     course_category_id,
     normalize_course_title,
 )
+from app.services.historical_import_undo import meeting_content
 from app.services.membership_tier_service import current_stint_start
 from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
@@ -1737,6 +1738,11 @@ class HistoricalImportService:
                 )
         if payload.get("min_members") is not None:
             current["min_members"] = payload["min_members"]
+        # Checked on the merged window, since a change may carry one bound:
+        # reading stored settings puts a reversed window back to the default,
+        # which here would save a time other than the one the user chose.
+        if str(current["end"]) <= str(current["start"]):
+            raise ValueError("The meeting must end after it starts.")
         settings = engine.MeetingSettings.from_stored(current)
         if settings.mode == engine.MEETING_MODE_COLUMN and not settings.column:
             raise ValueError("Choose the column that marks a business meeting.")
@@ -1763,8 +1769,13 @@ class HistoricalImportService:
         days: Dict[date, engine.MeetingDay] = {}
         skipped = 0
         seen_rows: set = set()
-        for routing in routings:
-            for item in routing.items:
+        engine_settings = self.settings(record)
+        for row, routing in zip(rows, routings):
+            items = routing.items
+            if not items and not routing.errors:
+                flagged = engine.flagged_meeting_item(row, engine_settings, settings)
+                items = [flagged] if flagged else []
+            for item in items:
                 # A row with two hours columns routes twice; it is one
                 # member at one meeting.
                 if item.row_id in seen_rows or item.local_date is None:
@@ -1805,7 +1816,7 @@ class HistoricalImportService:
         return names
 
     async def _meeting_plan(
-        self, record: HistoricalImport, today: Optional[date]
+        self, record: HistoricalImport, today: Optional[date], *, lock: bool = False
     ) -> Tuple[
         engine.MeetingSettings,
         List[engine.MeetingDay],
@@ -1834,13 +1845,15 @@ class HistoricalImportService:
         )
         held: set[date] = set()
         if enough:
-            found = await self.db.execute(
-                select(Meeting.id, Meeting.meeting_date).where(
-                    Meeting.organization_id == record.organization_id,
-                    Meeting.meeting_type == MeetingType.BUSINESS,
-                    Meeting.meeting_date.in_([d.day for d in enough]),
-                )
+            query = select(Meeting.id, Meeting.meeting_date).where(
+                Meeting.organization_id == record.organization_id,
+                Meeting.meeting_type == MeetingType.BUSINESS,
+                Meeting.meeting_date.in_([d.day for d in enough]),
             )
+            # A commit reads under the department's lock, and must read
+            # what the commit it waited on wrote: a plain read answers from
+            # the transaction's earlier snapshot (pitfall #27).
+            found = await self.db.execute(query.with_for_update() if lock else query)
             ours = set(made.values())
             held = {day for meeting_id, day in found.all() if meeting_id not in ours}
         qualifying = [d for d in enough if d.day not in held]
@@ -1962,14 +1975,23 @@ class HistoricalImportService:
         if not starts:
             return settings.start, settings.end
         start = min(starts)
-        later = [t for t in ends if t > start]
-        if later:
-            return start, max(later)
+        if ends:
+            # An end at or before the earliest start ran past midnight: rank
+            # it as the next day's, so 23:30 to 01:00 ends at 01:00.
+            def past_start(t: time) -> timedelta:
+                after = datetime.combine(date.min, t) - datetime.combine(
+                    date.min, start
+                )
+                return after if after > timedelta(0) else after + timedelta(days=1)
+
+            return start, max(ends, key=past_start)
         length = datetime.combine(date.min, settings.end) - datetime.combine(
             date.min, settings.start
         )
         end = (datetime.combine(date.min, start) + length).time()
-        return start, end if end > start else time(23, 59)
+        # An end at or before the start is the next day's; the commit dates
+        # the event's end accordingly.
+        return start, end
 
     async def commit_meetings(
         self,
@@ -1989,10 +2011,20 @@ class HistoricalImportService:
         not made again behind its back.
         """
         record = await self.get(organization_id, import_id, for_update=True)
+        # The import's own lock does not stop an import from another system
+        # making a meeting on the same date at the same moment; both would
+        # pass the held-date check and every member would count twice.
+        await self.db.execute(
+            select(Organization.id)
+            .where(Organization.id == record.organization_id)
+            .with_for_update()
+        )
         results = (
             copy.deepcopy(record.results) if isinstance(record.results, dict) else {}
         )
-        settings, qualifying, _, _, made, _ = await self._meeting_plan(record, today)
+        settings, qualifying, _, _, made, _ = await self._meeting_plan(
+            record, today, lock=True
+        )
         if not qualifying:
             raise HistoricalImportNotReady(
                 "No date has enough members to count as a business meeting."
@@ -2020,9 +2052,11 @@ class HistoricalImportService:
                 start_datetime=datetime.combine(day.day, start, tz).astimezone(
                     timezone.utc
                 ),
-                end_datetime=datetime.combine(day.day, end, tz).astimezone(
-                    timezone.utc
-                ),
+                end_datetime=datetime.combine(
+                    day.day + timedelta(days=1) if end <= start else day.day,
+                    end,
+                    tz,
+                ).astimezone(timezone.utc),
                 requires_rsvp=False,
                 send_reminders=False,
                 created_by=str(committed_by),
@@ -2079,7 +2113,11 @@ class HistoricalImportService:
                     historical_import_id=record.id,
                 )
             )
-            snapshots[meeting.id] = {"present": present, "absent": absent}
+            snapshots[meeting.id] = {
+                "present": present,
+                "absent": absent,
+                "content": meeting_content(meeting, event),
+            }
             counts["meetings_created"] += 1
             counts["present"] += len(present)
             counts["absent"] += len(absent)

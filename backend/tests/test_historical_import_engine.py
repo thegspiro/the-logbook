@@ -475,6 +475,25 @@ class TestMeetingRules:
             {}, self._item(day, engine.TRAINING), self.SCHEDULE
         )
 
+    def test_a_known_bound_outside_the_window_rules_admin_out(self):
+        day = date(2026, 12, 14)
+        started_late = self._item(day, engine.ADMIN, start="22:00")
+        ended_early = self._item(day, engine.ADMIN, end="19:30")
+        assert not engine.is_meeting_row({}, started_late, self.SCHEDULE)
+        assert not engine.is_meeting_row({}, ended_early, self.SCHEDULE)
+
+    def test_a_known_bound_inside_the_window_keeps_admin(self):
+        day = date(2026, 12, 14)
+        assert engine.is_meeting_row(
+            {}, self._item(day, engine.ADMIN, start="20:15"), self.SCHEDULE
+        )
+        assert engine.is_meeting_row(
+            {}, self._item(day, engine.ADMIN, end="20:45"), self.SCHEDULE
+        )
+        assert not engine.is_meeting_row(
+            {}, self._item(day, engine.TRAINING, start="20:15"), self.SCHEDULE
+        )
+
     def test_schedule_row_on_another_day_never_counts(self):
         item = self._item(date(2026, 12, 7), engine.ADMIN, "20:00", "21:00")
         assert not engine.is_meeting_row({}, item, self.SCHEDULE)

@@ -344,20 +344,26 @@ def normalize_clock_cell(value: str) -> Tuple[str, bool]:
     return f"{hour - 24:02d}{minute:02d}", True
 
 
-def route_row(row: RowInput, settings: Settings) -> RowRouting:
-    routing = RowRouting(row_id=row.id, line_number=row.line_number)
-    mapping = settings.column_mapping
-    source_id = _cell(row.raw, mapping.get("source_id")) or fingerprint(row.raw)
-    if len(source_id) > 90:
-        routing.errors.append(
-            "The source row id is longer than 90 characters, so it cannot be "
-            "recorded."
-        )
+@dataclass
+class _RowWhen:
+    """A row's date and clock times, read as every step reads them."""
 
+    local_date: Optional[date]
+    start_cell: str
+    end_cell: str
+    start: Optional[time]
+    end: Optional[time]
+    clean_up: List[Tuple[str, str]]
+    errors: List[str]
+
+
+def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
+    mapping = settings.column_mapping
+    errors: List[str] = []
     date_cell = _cell(row.raw, mapping.get("date"))
     local_date = parse_date_cell(date_cell) if date_cell else None
     if date_cell and local_date is None:
-        routing.errors.append(f"Date '{date_cell}' is not a date.")
+        errors.append(f"Date '{date_cell}' is not a date.")
 
     raw_start = _cell(row.raw, mapping.get("start_time"))
     raw_end = _cell(row.raw, mapping.get("end_time"))
@@ -379,6 +385,23 @@ def route_row(row: RowInput, settings: Settings) -> RowRouting:
         )
     if end_rolled and end is not None:
         clean_up.append(("past_midnight", f"End time {raw_end} read as {end_cell}."))
+    return _RowWhen(local_date, start_cell, end_cell, start, end, clean_up, errors)
+
+
+def route_row(row: RowInput, settings: Settings) -> RowRouting:
+    routing = RowRouting(row_id=row.id, line_number=row.line_number)
+    source_id = _cell(row.raw, settings.column_mapping.get("source_id")) or (
+        fingerprint(row.raw)
+    )
+    if len(source_id) > 90:
+        routing.errors.append(
+            "The source row id is longer than 90 characters, so it cannot be "
+            "recorded."
+        )
+    when = _row_when(row, settings)
+    routing.errors.extend(when.errors)
+    local_date, start_cell, end_cell = when.local_date, when.start_cell, when.end_cell
+    start, end, clean_up = when.start, when.end, when.clean_up
 
     nonzero: List[Tuple[str, str, str, float]] = []
     for header, record_type in settings.hour_columns.items():
@@ -1129,11 +1152,51 @@ def is_meeting_row(
     if item.local_date is None or not is_scheduled_date(item.local_date, settings):
         return False
     overlap = overlaps_window(item.start_cell, item.end_cell, settings)
-    if overlap is None:
-        # A row with no clock times says nothing about the evening, unless it
-        # is administrative time, which is what a meeting was logged as.
-        return item.record_type == ADMIN
-    return overlap
+    if overlap is not None:
+        return overlap
+    # A row without both clock times says nothing about the evening, unless
+    # it is administrative time, which is what a meeting was logged as. A
+    # bound it does have still rules it out: admin time begun after the
+    # meeting ended, or ended before it began, was not the meeting.
+    if item.record_type != ADMIN:
+        return False
+    start = shift_engine.parse_clock(item.start_cell) if item.start_cell else None
+    end = shift_engine.parse_clock(item.end_cell) if item.end_cell else None
+    if start is not None and start >= settings.end:
+        return False
+    if end is not None and end <= settings.start:
+        return False
+    return True
+
+
+def flagged_meeting_item(
+    row: RowInput, settings: Settings, meeting: MeetingSettings
+) -> Optional[RoutedItem]:
+    """A flagged row that routed to no record, read as meeting attendance.
+
+    Routing emits a record only for a row with hours, but the meeting column
+    marks the member as there whatever the hours cells say. Schedule mode
+    gets nothing here: without the flag, a row with no hours says nothing.
+    """
+    if meeting.mode != MEETING_MODE_COLUMN or not meeting.column:
+        return None
+    if not is_flag_set(row.raw.get(meeting.column)):
+        return None
+    when = _row_when(row, settings)
+    if when.errors or when.local_date is None:
+        return None
+    return RoutedItem(
+        row_id=row.id,
+        line_number=row.line_number,
+        record_type="",
+        hours_column="",
+        hours_cell="",
+        minutes=0,
+        source_id="",
+        local_date=when.local_date,
+        start_cell=when.start_cell,
+        end_cell=when.end_cell,
+    )
 
 
 def meeting_source_id(day: date) -> str:

@@ -1039,3 +1039,35 @@ class TestBusinessMeetings:
 
         assert counts["kept"] == 1
         assert [m.id for m in await _org_meetings(db_session, org)] == [first.id]
+
+    async def test_an_agenda_saved_straight_after_the_import_is_kept(self, db_session):
+        """An edit inside the bulk-write tolerance is still the secretary's:
+        the meeting's content is compared with what the import wrote, not
+        timed against it."""
+        from app.models.meeting import Meeting
+
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        april = (await _org_meetings(db_session, org))[-1]
+        await db_session.execute(
+            update(Meeting).where(Meeting.id == april.id).values(agenda="Roll call")
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert (counts["removed"], counts["kept"]) == (2, 1)
+        assert [m.id for m in await _org_meetings(db_session, org)] == [april.id]
+
+    async def test_an_event_edited_straight_after_the_import_is_kept(self, db_session):
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        april = (await _org_meetings(db_session, org))[-1]
+        await db_session.execute(
+            update(Event)
+            .where(Event.id == april.event_id)
+            .values(description="Held at Station 2")
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert (counts["removed"], counts["kept"]) == (2, 1)

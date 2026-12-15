@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { HistoricalImportDetail, MeetingPreview } from '../../../modules/integrations/types/historicalImport';
@@ -145,6 +145,57 @@ describe('MeetingsSection', () => {
     await user.selectOptions(screen.getByLabelText('Week of the month'), 'Last');
 
     await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('hist-1', { week: -1 }));
+  });
+
+  it('saves the two times together and refuses a window that ends first', async () => {
+    const scheduled = preview({ settings: { ...preview().settings, mode: 'schedule' } });
+    mockPreview.mockResolvedValue(scheduled);
+    mockSettings.mockResolvedValue(preview({ settings: { ...scheduled.settings, start: '22:00', end: '23:00' } }));
+    await openSection();
+
+    const starts = screen.getByLabelText('Starts');
+    fireEvent.change(starts, { target: { value: '22:00' } });
+    fireEvent.blur(starts);
+
+    expect(screen.getByText('The meeting must end after it starts.')).toBeInTheDocument();
+    expect(mockSettings).not.toHaveBeenCalled();
+
+    const ends = screen.getByLabelText('Ends');
+    fireEvent.change(ends, { target: { value: '23:00' } });
+    fireEvent.blur(ends);
+
+    await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('hist-1', { start: '22:00', end: '23:00' }));
+    expect(screen.queryByText('The meeting must end after it starts.')).not.toBeInTheDocument();
+  });
+
+  it('reads the preview again when the import is saved', async () => {
+    const view = render(
+      <ConfirmProvider>
+        <MeetingsSection detail={detail} />
+      </ConfirmProvider>
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Set up meetings' }));
+    await screen.findByText(/23 meetings/);
+    mockPreview.mockResolvedValue(preview({ qualifying_dates: 30 }));
+
+    view.rerender(
+      <ConfirmProvider>
+        <MeetingsSection detail={{ ...detail, hour_columns: { Admin: 'admin', Other: 'admin' } }} />
+      </ConfirmProvider>
+    );
+
+    expect(await screen.findByText(/30 meetings/)).toBeInTheDocument();
+    expect(mockPreview).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts the meetings from a fresh preview before asking', async () => {
+    const user = await openSection();
+    mockPreview.mockResolvedValue(preview({ qualifying_dates: 30 }));
+
+    await user.click(screen.getByRole('button', { name: 'Create meetings' }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByText(/makes 30 past business meetings/)).toBeInTheDocument();
   });
 
   it('asks before creating the meetings, then reports them', async () => {
