@@ -583,6 +583,10 @@ class EventRSVP(Base):
         # endpoint can audit it. Declared only for the type checker: an annotation
         # SQLAlchemy sees would have to be mapped.
         was_update: bool
+        # Likewise not a column: manager_add_attendee flags a response that
+        # gave up Going seats on a capped event, for a caller filling the
+        # waitlist once after several changes.
+        freed_seats: bool
 
     __table_args__ = (
         Index("ix_event_rsvps_user_id", "user_id"),

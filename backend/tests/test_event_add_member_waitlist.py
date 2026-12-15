@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from sqlalchemy.dialects import mysql
 
 from app.models.event import RSVPStatus
 from app.services.event_service import EventService
@@ -82,7 +83,10 @@ async def test_taking_a_going_member_off_the_list_fills_the_seats(answer):
 
     assert error is None
     assert service.promote_from_waitlist.await_count == 3
-    service.promote_from_waitlist.assert_awaited_with("event-1", "org-1")
+    passed_over = ["rsvp-1"] if answer == "waitlisted" else []
+    service.promote_from_waitlist.assert_awaited_with(
+        "event-1", "org-1", passing_over=passed_over
+    )
 
 
 @pytest.mark.parametrize("answer", ["not_going", "maybe"])
@@ -143,3 +147,69 @@ async def test_a_checked_in_member_given_another_answer_keeps_seat_and_guests():
     assert rsvp.status == RSVPStatus.GOING
     assert rsvp.guest_count == 2
     service.promote_from_waitlist.assert_not_awaited()
+
+
+async def test_a_checked_in_member_asked_onto_the_waitlist_keeps_their_answer_time():
+    first_answer = datetime.now(timezone.utc) - timedelta(days=10)
+    rsvp = _rsvp(RSVPStatus.GOING, answered=first_answer)
+    rsvp.checked_in = True
+    service = _service(_event(), rsvp)
+    service._auto_create_training_record = AsyncMock()
+
+    await _set(service, "waitlisted")
+
+    assert rsvp.status == RSVPStatus.GOING
+    assert rsvp.responded_at == first_answer
+
+
+async def test_a_caller_setting_many_answers_is_told_and_left_to_fill_the_seats():
+    service = _service(_event(), _rsvp(RSVPStatus.GOING))
+
+    rsvp, _ = await service.manager_add_attendee(
+        "event-1",
+        "user-1",
+        "org-1",
+        "officer-1",
+        status="not_going",
+        fill_freed_seats=False,
+    )
+
+    assert rsvp.freed_seats is True
+    service.promote_from_waitlist.assert_not_awaited()
+
+
+async def test_filling_seats_passes_over_only_the_rows_moved_to_the_waitlist():
+    service = EventService(MagicMock())
+    service.promote_from_waitlist = AsyncMock(return_value=None)
+    declined = _rsvp(RSVPStatus.NOT_GOING)
+    declined.id = "rsvp-declined"
+    waiting = _rsvp(RSVPStatus.WAITLISTED)
+    waiting.id = "rsvp-waiting"
+
+    await service.fill_freed_seats("event-1", "org-1", moved=[declined, waiting])
+
+    service.promote_from_waitlist.assert_awaited_once_with(
+        "event-1", "org-1", passing_over=["rsvp-waiting"]
+    )
+
+
+async def test_the_head_of_the_queue_is_read_without_the_rows_passed_over():
+    event = _event()
+    nobody = MagicMock()
+    nobody.scalar_one_or_none.return_value = None
+    db = MagicMock()
+    db.execute = AsyncMock(side_effect=[_one(event), nobody])
+    service = EventService(db)
+
+    promoted = await service.promote_from_waitlist(
+        "event-1", "org-1", passing_over=["rsvp-1"]
+    )
+
+    assert promoted is None
+    head_of_queue = db.execute.await_args_list[1].args[0]
+    sql = str(
+        head_of_queue.compile(
+            dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
+        )
+    )
+    assert "event_rsvps.id NOT IN ('rsvp-1')" in sql
