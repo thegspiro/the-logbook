@@ -3817,6 +3817,10 @@ async def email_test_results(
             detail=safe_error_detail(e, fallback="Failed to send email"),
         ) from e
 
+    # The request's session commits only on success, so the FAILED
+    # message-history row would roll back with the error below.
+    await db.commit()
+
     if failure > 0:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
