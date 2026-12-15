@@ -3733,6 +3733,13 @@ start of a meeting held more than a week earlier reopened the request already
 overdue, so it expired within the hour and the member never had a chance to
 answer.
 
+_(2026-12-15)_ Two days before a request's last open day, and again on that
+day, the people it was sent to get a friendly list of the requests of theirs
+that close then, in the app and by email (Event reminders), from 8:00 in your
+department's timezone. A request waiting on the member to confirm a moved
+meeting, or made inside those two days, is left off. The same list covers
+training sessions; see [Training](./02-training.md#requests-nobody-decides-close-after-seven-days-2026-11-13).
+
 ### Requests from the Chief or the President _(2026-11-13)_
 
 When members ask to be excused from a business meeting, the Chief and the

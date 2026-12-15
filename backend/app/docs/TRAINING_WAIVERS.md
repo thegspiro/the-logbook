@@ -578,6 +578,23 @@ the status still being pending under its lock, so a second run or a second
 worker changes nothing; the email goes after the commit, so a crash can lose
 it but never send it twice (the in-app notice is committed with the expiry).
 
+**Warning the deciders** _(owner decision, 2026-12-15)_. The people
+`AttendanceWaiverService.recipients` sends a new request to (less the member
+and inactive accounts) get a list two days before a pending request's last
+open day (`closing_day`: the local date of the instant just before
+`expires_at`) and another on that day: one in-app row in the
+`attendance_waiver_closing_reminder` category and one email under the
+workflow's decider kind (`training_duties` / `event_duties`) per decider and
+stage, listing every request of theirs due, linking to the queue. The hourly
+`attendance_waiver_closing_reminders` task (`40 * * * *`) sends from 08:00 on
+the department's clock. Left out: a request waiting on reconfirmation, and
+one submitted on or after the first day of the window it would be listed in.
+A sweep missed on the first day of the two-day window still warns on the day
+before. Once per request and stage, enforced by the unique key on
+`attendance_waiver_closing_reminders` (migration `28d4027b4355`); claimed and
+committed before sending, so a crash loses a warning rather than repeating
+one. `app/services/attendance_waiver_closing_reminders.py`.
+
 **An expired request is an absence.** Nothing excuses it: the graders and the
 meeting attendance figures read only approved requests. It can no longer be
 approved, denied or withdrawn, and the Chief's override applies only to a
