@@ -809,6 +809,57 @@ security report and the admin-only folder digest are now sent with
 and carry its `organization_id` in History; the store's **Send this to me**
 records its `sent_by`, so Recipients leaves it out like **Send Test to Me**.
 
+**Every outgoing email is recorded (#5259, 2026-12-15).** `send_email` writes
+a `message_history` row only when the caller passes `db=`, and 24 senders did
+not; `send_batch` (election ballots) never wrote history. The daily low-stock
+alert was the reported case. Now:
+
+- **Senders pass their session and a `template_type` label**, shown in
+  History's Type column: the inventory scheduled tasks (`inventory_low_stock`,
+  `inventory_shelf_audit_due`, `inventory_overdue_checkout`,
+  `inventory_nfpa_retirement`, `inventory_supply_expiration`), auto reorder,
+  the inventory change digest, property return reminders and officer summary,
+  organizer transfer, attendance requests, event-request assignee and message
+  emails, apparatus seat requests, shift-generation skips, external shift
+  hours, attendance waivers, cert escalation, skills test results (labelled
+  `skills_evaluation_results`, so the Recipients tab hides its names), the
+  finance approval link and the member-dropped email. Labels matching a real
+  `EmailTemplateType` pass `apply_template_copies=False`: recording a send is
+  no reason to start adding the template's default CC/BCC.
+- **Ballots** are recorded by `record_batch_history()` after
+  `send_batch(messages)`, whose signature is unchanged (one SENT and one
+  FAILED row per subject and copy list; raw `(recipients, mime)` pairs are
+  read from their headers, RFC 2047 subjects decoded). A test ballot records
+  the requesting officer as `sent_by`, so the Recipients tab skips its
+  `[TEST]` row.
+- **`send_email(..., history_organization_id=)`** names the department for the
+  finance approval email, which is sent without an organization on purpose.
+- **`record_history(...)`** records results afterwards in a fresh session, for
+  the member-dropped email, which must hold no DB connection during delivery.
+- **A commit follows the send loop** wherever nothing committed after it
+  (several inventory tasks, auto reorder, organizer transfer, seat requests,
+  shift notices; the shelf-audit and overdue-checkout tasks also on an
+  all-failed run), because the scheduler never commits after a runner.
+- **Stored subjects** have links and bare `token=` values replaced with
+  `[link]` (a ballot subject can carry `{{ballot_url}}`, whose fragment is the
+  voter's live token) and are capped at the column's 500 characters.
+- **Left out on purpose:** the three medical screening notices, because the
+  history row keeps the subject unencrypted and their subjects can name the
+  member's screening.
+
+`tests/test_email_history_coverage.py` sweeps `app/` with the AST and fails on
+any `send_email` / `send_batch` call without `db=` that is not in `ALLOWED`
+with a reason, and on a stale allowlist entry.
+
+**Deleting a template attachment (#5243, 2026-12-15).** `delete_attachment`
+used to unlink the stored file before the row's delete committed, so a failed
+commit left an attachment row naming a missing file and broke every send of
+that template. It now deletes the row and queues the confined path
+(`StorageArea.EMAIL_ATTACHMENTS`, reason `EMAIL_ATTACHMENT_DELETED`) on
+`pending_file_deletions` in one commit, then removes the file. A removal that
+fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
+204 rather than 500. A file another row still names is kept.
+
 ## Member emails and notification stacks _(2026-09-28)_
 
 **Every member email is on one list.** `app/services/email_policy.py` classes

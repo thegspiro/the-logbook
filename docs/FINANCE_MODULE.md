@@ -1467,7 +1467,7 @@ Budget categories are the department's own; none are seeded.
 - `PUT/DELETE /finance/budget-categories/{id}`
 - `GET/POST /finance/budgets`
 - `GET/PUT /finance/budgets/{id}`
-- `GET /finance/budgets/summary` (aggregated budget-vs-actual)
+- `GET /finance/budgets/summary` (aggregated budget-vs-actual). `percentUsed` is spent plus encumbered over total budgeted, two decimals, as on every budget line and as `totalRemaining` counts it _(2026-12-14, #5252; it was spent alone, so 20% spent and 30% committed read 20% used beside 50% left)_
 
 **Register in:** `backend/app/api/v1/api.py` — `api_router.include_router(finance.router, prefix="/finance", tags=["finance"])`
 
@@ -1978,8 +1978,8 @@ Pages:
 `finance.view`. Returns `FinanceDashboardResponse`:
 
 - `budgetHealth`: total budgeted, spent, encumbered and remaining, percent used
-  and the category breakdown for the active fiscal year (zeros when none is
-  active)
+  (spent plus encumbered) and the category breakdown for the active fiscal
+  year, from `get_budget_summary` (zeros when none is active)
 - `pendingApprovalsCount`, with `pendingPurchaseRequests`,
   `pendingExpenseReports` and `pendingCheckRequests` — requests in
   `pending_approval`

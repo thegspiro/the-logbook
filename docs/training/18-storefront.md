@@ -224,6 +224,13 @@ The **Pricing and delivery** section holds:
 | **Allow pickup** / **Allow shipping** | Leave at least one on. With both off, every order is refused |
 | **Pickup location**                   | Where members collect, shown at checkout                     |
 
+Tax is worked out once, on the order's taxable items together, and rounded to
+the cent with a half cent rounding up, as sales tax does. The cart shows the
+same tax the order is charged _(2026-12-14)_. Before, an order whose tax came
+to exactly half a cent could be charged a cent less than the cart had shown:
+7% of $1.50 is $0.105, which the cart showed as $0.11 and the order charged
+as $0.10. Orders placed before keep the amounts they were charged.
+
 The **Order text** section holds **Terms shown at checkout** and **Receipt
 footer**.
 

@@ -16,6 +16,9 @@ The Medical Screening module provides a centralized system for managing regulato
 - **Review Workflow**: Screenings can be reviewed by authorized personnel with timestamp tracking
 - **Physicals Information Page** _(2026-12-02)_: one page per department, read by every member at `/medical-screening/info` — the office, how to schedule, what to bring, an FAQ and the blank forms in the Medical Screening documents folder
 - **Scheduled-Screening Email** _(2026-12-02)_: a member is emailed when an officer schedules their screening for today or later, or moves it
+- **Duty Clearance** _(2026-12-14)_: requirements marked `required_for_duty` decide whether a member is cleared for duty (`duty_clearance`), which Scheduling reads for seats that need medical clearance
+- **Standards Library** _(2026-12-14)_: NFPA 1582's annual-evaluation components, adopted per component as ordinary requirements
+- **Member View Setting** _(2026-12-14)_: the department chooses whether members see only their determination, their requirements and due dates (default), or their full record
 
 ---
 
@@ -70,19 +73,22 @@ frontend/src/modules/medical-screening/
 
 ### `screening_requirements` Table
 
-| Column              | Type            | Description                                                                                                                                  |
-| ------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                | `String(36)`    | UUID primary key                                                                                                                             |
-| `organization_id`   | `String(36)`    | FK to organizations                                                                                                                          |
-| `name`              | `String(200)`   | Requirement name (e.g., "Annual Physical Exam")                                                                                              |
-| `screening_type`    | `ScreeningType` | Type of screening                                                                                                                            |
-| `description`       | `Text`          | Detailed description                                                                                                                         |
-| `frequency_months`  | `Integer`       | Months between required screenings (NULL = one-time)                                                                                         |
-| `applies_to_roles`  | `JSON`          | Array of position names or slugs. A member is graded on the requirement only if they hold one; blank = everyone; prospects are always graded |
-| `is_active`         | `Boolean`       | Whether requirement is currently enforced                                                                                                    |
-| `grace_period_days` | `Integer`       | Days after expiration before marking non-compliant (default: 30)                                                                             |
-| `created_at`        | `DateTime`      | Creation timestamp                                                                                                                           |
-| `updated_at`        | `DateTime`      | Last update timestamp                                                                                                                        |
+| Column                   | Type            | Description                                                                                                                                   |
+| ------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | `String(36)`    | UUID primary key                                                                                                                              |
+| `organization_id`        | `String(36)`    | FK to organizations                                                                                                                           |
+| `name`                   | `String(200)`   | Requirement name (e.g., "Annual Physical Exam")                                                                                               |
+| `screening_type`         | `ScreeningType` | Type of screening                                                                                                                             |
+| `description`            | `Text`          | Detailed description                                                                                                                          |
+| `frequency_months`       | `Integer`       | Months between required screenings (NULL = one-time)                                                                                          |
+| `applies_to_roles`       | `JSON`          | Array of position names or slugs. A member is graded on the requirement only if they hold one; blank = everyone; prospects are always graded  |
+| `is_active`              | `Boolean`       | Whether requirement is currently enforced                                                                                                     |
+| `grace_period_days`      | `Integer`       | Days after expiration before marking non-compliant (default: 30)                                                                              |
+| `required_for_duty`      | `Boolean`       | _(2026-12-14)_ Decides duty clearance. NOT NULL, server default false, so existing rows are unmarked                                          |
+| `standard_reference`     | `String(120)`   | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section). Nullable                                                 |
+| `standard_component_key` | `String(64)`    | _(2026-12-14)_ The library component it was adopted from. Unique per organization (`uq_screening_req_org_component`); NULL for hand-made rows |
+| `created_at`             | `DateTime`      | Creation timestamp                                                                                                                            |
+| `updated_at`             | `DateTime`      | Last update timestamp                                                                                                                         |
 
 ### `screening_records` Table
 
@@ -223,6 +229,35 @@ The router's module gate applies to both.
 Both writes act only on the caller's own records and set `self_recorded`.
 The router's module gate applies to all three.
 
+### Duty clearance, standards and member view _(2026-12-14)_
+
+| Method | Path                                                    | Permission                 | Description                                                                                                                                                                                     |
+| ------ | ------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/medical-screening/settings`                    | `medical_screening.view`   | `{member_view}`: `determination`, `standing` (default) or `full`                                                                                                                                |
+| `PUT`  | `/api/v1/medical-screening/settings`                    | `medical_screening.manage` | Set `member_view`. Locks the organization row, deep-copies the settings JSON. Audited                                                                                                           |
+| `GET`  | `/api/v1/medical-screening/standards`                   | `medical_screening.view`   | The standards and their components, each with `adopted_requirement_id` when already adopted                                                                                                     |
+| `POST` | `/api/v1/medical-screening/standards/{key}/adopt`       | `medical_screening.manage` | `{components: [{key, required_for_duty}]}`. Creates a requirement per component not yet adopted; returns `created` and `skipped`. 400 unknown component, 409 concurrent adoption. Audited       |
+| `GET`  | `/api/v1/medical-screening/my/records`                  | Authenticated              | The caller's own records with their clinical narrative. 403 unless `member_view` is `full`. Audited (`medical_screening.my_records_viewed`)                                                     |
+| `GET`  | `/api/v1/medical-screening/shifts/{shift_id}/clearance` | `medical_screening.view`   | Clearance of each member in a seat that needs it, on the shift's date. Empty while enforcement is off; 404 for another department's shift. Audited (`medical_screening.shift_clearance_viewed`) |
+
+`/my/compliance` and `/my/screenings` also carry `member_view` and
+`duty_clearance`. Under `determination` their counts are null and `items` is
+empty, and the two self-service writes are refused (403, "Your department's
+medical officer arranges your screenings. Contact them to book or record
+one.").
+
+`MedicalScreeningService.duty_clearance(org, user_ids, as_of)` returns
+`cleared`, `not_cleared` or `not_applicable` per member of the organization
+(others get no entry), grading the active `required_for_duty` requirements
+that apply to the member with `_grade`, grace periods included, on `as_of` or
+the department's today. A member no such requirement applies to is
+`not_applicable`. Rows with `self_recorded` set are skipped, so a member's own
+completion does not clear them until someone else saves it. Adopted
+requirements start every 12 months (the component's frequency), applying to
+everyone, with `grace_period_days` 0 and `standard_reference` "NFPA 1582"
+(`services/screening_standards.py`). The component list is a summary written
+from general knowledge of the standard, and says so.
+
 ### Physicals page by an applicant's private link _(2026-12-05)_
 
 | Method | Path                                                       | Permission         | Description                                                                                                    |
@@ -260,7 +295,7 @@ Main module page with:
 
 `/medical-screening/info`, gated on the module only (`ProtectedRoute requiredModule`), with a **Physicals** entry in the side and top navigation for every member. Draws only the sections that hold text, links web addresses in the text sections and FAQ answers, and downloads each form through the Documents API.
 
-Since 2026-12-07 it opens with `MyPhysicalsPanel` ("Your physicals"): each requirement that applies to the member, its standing as the backend graded it, the booked appointment, and **Set date / Change date** (`MyAppointmentDialog`) and **Mark done** (`MyScreeningDoneDialog`). The panel draws nothing for a member with no applicable requirement. _(2026-12-09, MS2-29)_ The panel makes its own request and stays mounted whatever happens to the page read, so a failed page load (the error and **Try again** replace only the page body) no longer hides booking and marking done.
+Since 2026-12-07 it opens with `MyPhysicalsPanel` ("Your physicals"): each requirement that applies to the member, its standing as the backend graded it, the booked appointment, and **Set date / Change date** (`MyAppointmentDialog`) and **Mark done** (`MyScreeningDoneDialog`). The panel draws nothing for a member with no applicable requirement. _(2026-12-09, MS2-29)_ The panel makes its own request and stays mounted whatever happens to the page read, so a failed page load (the error and **Try again** replace only the page body) no longer hides booking and marking done. _(2026-12-14)_ The panel follows `member_view`: under `determination` it shows only the duty determination (nothing when it is `not_applicable`); otherwise it opens with the determination when a duty requirement applies, and under `full` it also lists **Your records** from `my/records`.
 
 ### ComplianceDashboard
 
@@ -281,7 +316,10 @@ Create/edit form with:
   W71b-5)_; an existing one opens as saved
 - Role applicability selector
 - Grace period configuration
+- **Standard** (`standard_reference`, cleared with `blankToNull` on update) and **Required for duty** _(2026-12-14)_
 - Active/inactive toggle
+
+`AdoptStandardDialog` _(2026-12-14)_ is opened by **Start from a standard** on the Requirements tab; `MemberViewSetting` sits at the top of the Info Page tab, editable with `.manage`.
 
 ### ScreeningRecordForm
 
@@ -319,11 +357,12 @@ When a prospective member is converted to a full member:
 
 ### Cross-Module Integration
 
-| Module              | Integration                                                                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline                                                              |
-| Compliance          | Medical screening compliance feeds into overall compliance calculations                                                                          |
-| Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule; the scheduled-screening confirmation and the day-before reminder (see below) |
+| Module              | Integration                                                                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline                                                                                                           |
+| Compliance          | Medical screening compliance feeds into overall compliance calculations                                                                                                                       |
+| Scheduling          | _(2026-12-14)_ Seats marked under Scheduling Settings → General → Medical clearance are gated on `duty_clearance` for the shift's date; see [Module-Scheduling](../wiki/Module-Scheduling.md) |
+| Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule; the scheduled-screening confirmation and the day-before reminder (see below)                                              |
 
 ### Physicals information page _(2026-12-02)_
 

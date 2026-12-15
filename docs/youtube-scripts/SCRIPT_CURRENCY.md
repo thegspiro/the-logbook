@@ -1,5 +1,36 @@
 # Script currency
 
+## 2026-12-15 pass
+
+**Edited:**
+
+- **03 IT manager.** Recipients-tab beat: production note for #5259. Every
+  email is now in History, test ballots are no longer counted, and By position
+  counts may differ. Narration unchanged.
+- **04 Fire chief.** Event Templates beat: the officer event pages now open
+  with the Administration header and no icon; re-shoot the page tops (#5237).
+  Event Analytics narration: the caution that upcoming RSVPs count as no-shows
+  had been wrong since W21-6 and is replaced with the ended-events rule. The
+  Reports beat now describes Event Attendance as who came out of who said they
+  were going, and says it agrees with the dashboard (#5269).
+- **05 Training officer.** Matrix production note (quarter-hour totals, a met
+  cell draws a full bar, a just-lapsed certificate reads Lapsed); Import
+  History note (error rows are not imported; negative hours are an error)
+  (#5241, #5268, #5270).
+- **06 Member.** Requirement card, monthly panel and upcoming list show
+  quarter-hour totals (#5241, #5268).
+- **12 Elections.** Reading the Results: last-place ties broken by earlier
+  rounds (#5255); the percentage bar is checked on the vote count and shares
+  are cut to two decimals, in the email too (#5249).
+- **16 Training officer part 2.** Evaluation Period beat: this month's hours
+  wait until the month closes, and certificate expiry is checked against today
+  (#5268, #5270).
+
+**Not edited:** no script covers medical screening requirements, the Physicals
+page, seat clearance or the generation skip notice (#5244, #5246, #5275). A
+beat would fit script 03 or 04. 07, 08, 09, 10, 13 and 14 were checked and
+need nothing.
+
 ## 2026-12-14 pass
 
 **Edited:**

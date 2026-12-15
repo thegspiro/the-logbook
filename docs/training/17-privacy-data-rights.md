@@ -413,6 +413,14 @@ Retention is set per **record class**. Each class has a default and a
 A daily job applies the schedule. A class set to _keep forever_ is never
 deleted automatically.
 
+**Message history covers every email** _(2026-12-15)_. Every email The
+Logbook sends now leaves a delivery record, including the inventory
+reminders, election ballots and the finance approval link, which used to
+leave none. The medical screening notices are the deliberate exception: a
+record keeps the subject unencrypted, and their subjects can name a member's
+screening. A link in a recorded subject is stored as `[link]`, so the record
+does not keep a voter's ballot link or a requester's status link.
+
 **Short link clicks are on a fixed schedule** _(2026-12-04)_. The detail of
 each click on a [short link](./08-admin-reports.md#short-links-2026-12-04)
 (when, the site it came from, the kind of device and browser) is deleted after

@@ -956,7 +956,32 @@ On a phone, a long trail wraps onto a second line.
 Three kinds of page keep their own layout: the full-screen equipment
 checklist builder, print pages (community outreach print and prospect
 labels), and pages opened by members who are not administrators (such as a
-board member's applicant sign-offs).
+board member's applicant sign-offs, or an evaluator conducting an evaluation).
+
+**Officer pages inside member areas follow the same rule** _(2026-12-14)_.
+Some officer-only pages sit in the Events, Training, Inventory, Finance and
+Evaluations areas rather than under the **Administration** menu: for example
+Event Templates, Attendance Trends, an event's edit and check-in monitoring
+pages, Storage Areas, Training Cohorts, training credit approval, the skills
+test and evaluation template builders, and the Finance dashboard, budgets,
+approvals, reports and dues. Each now shows the same trail starting **⌂ >
+Administration**, the **ADMINISTRATION** label and the title. Pages in an area
+with a row of sections keep that row, between the trail and the label. Pages
+that members also use keep their area's own header: attendance requests, CRR
+activities, purchase, expense and check requests, equipment checklists, and
+a member's own evaluations.
+
+- The evaluation template builder's **Templates & periods** back link is gone;
+  use the trail.
+- On training credit approval, the title is the event's name as plain text,
+  and **Open the event** beside "Approve training credit" opens the event.
+
+**Header buttons on a phone** _(2026-12-14)_. When an administration page's
+buttons do not fit beside the title, they move to their own row beneath it
+and share that row's width equally, as on every other page. A single icon
+button (such as **Scan a member ID** on **Members Administration**) stays
+beside the title. From
+tablet width up, buttons that wrap line up on the right.
 
 Pages outside Administration that have no trail have a **Back to …** link
 instead. Back links always go to the parent page, not to wherever you came
@@ -989,7 +1014,7 @@ now.
 | --------------------------------------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Member Roster**                       | Member     |            | Every member, active and inactive, with email, rank, station, and roles                                                                                     |
 | **Training & Program Progress Summary** | Training   | ✓          | Training hours and course completion by member and course, and training-program progress by requirement — not requirement compliance                        |
-| **Event Attendance**                    | Events     | ✓          | RSVPs and attendance for each event in the reporting period                                                                                                 |
+| **Event Attendance**                    | Events     | ✓          | RSVPs, Going, check-ins and attendance rate for each event in the reporting period (see below)                                                              |
 | **Training Progress**                   | Training   |            | Each member's progress through their training programs and requirements                                                                                     |
 | **Annual Training Report**              | Training   | ✓          | Training hours, shift experience, calls, performance ratings and leave of absence for each active member                                                    |
 | **Admin Hours Report**                  | Admin      | ✓          | Administrative hours logged by members, broken down by category                                                                                             |
@@ -1001,6 +1026,35 @@ now.
 | **Hours by Position**                   | Operations | ✓          | Each member's credited shift hours, shifts, and calls by the seat they held, with time on other departments' apparatus                                      |
 | **Incident / Call Volume**              | Operations | ✓          | Call volume trends, incident type breakdown, and peak activity                                                                                              |
 | **Pipeline Overview**                   | Member     | ✓          | Applicants in the prospective member pipeline, by stage, year, and referral source                                                                          |
+
+**Event Attendance grades attendance as the events dashboard does**
+_(2026-12-15)_. Each event's **Attendance Rate** is the members checked in ÷
+the members who answered **Going**, the same rule as **Avg Attendance Rate**
+on Attendance Trends (see
+[Attendance Trends](./04-events-meetings.md#attendance-trends)), so the two
+screens agree.
+
+- An event has a rate only once it has **ended** and at least one member
+  answered **Going**. Otherwise its rate reads **-**. **Avg Attendance Rate**
+  averages only the events that have one.
+- **Not Going**, **Maybe** and waitlisted answers are not no-shows, and an
+  event still to come cannot have been missed, so neither lowers the figure.
+- A walk-in who checked in without answering **Going** still counts as
+  checked in, so an event can read above 100%.
+- Cancelled and draft events are left out.
+- A new **Going** column sits between **RSVPs** and **Attended**, on screen
+  and in every download.
+
+Before, the report divided check-ins by every RSVP, counted events still to
+come and events nobody answered as 0%, and listed cancelled and draft events,
+so it could read "2 events at 25%" where the dashboard read "1 event at
+100%".
+
+> **Screenshot needed** (`08-201-event-attendance-report-going.png`): the
+> **Event Attendance** report on a laptop for a period holding one ended
+> event, one upcoming event and one cancelled event: the cards above the
+> table, and the table with its **Going** column, the ended event's rate and
+> **-** for the upcoming one, and no cancelled event listed.
 
 **Hours by Position** lists one row per member per seat (Driver/Operator,
 Officer, the department's own seats) for credited shifts that start in the
@@ -1069,6 +1123,12 @@ run again for an earlier period can read differently from a copy you kept.
   Responded** and **Avg Rating** come from **approved** shift reports only.
   Draft, pending and flagged shift reports used to count. Deleted members are
   no longer listed, so they no longer lower **Avg Hours/Member**.
+- _(2026-12-15)_ **Training & Program Progress Summary**: the per-course
+  table counts only the members listed in the member table, so departed and
+  exempt members no longer add to a course's totals. **Annual Training
+  Report**: **By Training Type** counts completed records of current members
+  only, so it adds up to **Completions**. **Department Overview**: **Total
+  Hours** is shown to the quarter hour (12.75 used to read as 13).
 - **Inventory Status**: **Available** is the number on hand, and **Total
   Qty** is on hand plus issued. Before, issued units were taken off the
   on-hand count a second time (6 on hand with 4 issued read as 2 available),
@@ -2698,6 +2758,29 @@ tabs: **Templates**, **Footers**, **Officers**, **Scheduled** (messages queued
 to send later), **History** (what has been sent, and to whom) and
 **Recipients** (who received each automated message; see
 [The Recipients tab](#the-recipients-tab-2026-12-11)).
+
+**History lists every email The Logbook sends** _(2026-12-15)_. Some emails
+used to go out with no row in **History**, among them the daily low-stock
+alert, the other inventory reminders (shelf audits due, overdue loans, gear
+reaching its NFPA retirement date, expiring supplies, automatic reorders,
+inventory change digests, property return reminders), election ballots, the
+finance approval link, skills test results, certification escalations,
+attendance requests and waivers, event organizer transfers, outreach request
+assignments and messages, apparatus seat requests and shift generation
+notices. Each now has a row, and its **Type** column names what it was. A
+send that failed is recorded as failed. Two things to know:
+
+- **The medical screening notices are still left out on purpose.** A History
+  row keeps the subject unencrypted, and their subjects can name a member's
+  screening.
+- **A link in a subject is stored as `[link]`**, and a very long subject is
+  cut to 500 characters. A ballot subject can carry the voter's own link, and
+  History is readable by everyone who manages settings.
+
+> **Screenshot needed** (`08-202-email-history-inventory-rows.png`): Email
+> Templates → **History** with the daily low-stock alert and an election
+> ballot listed, their **Type** column showing what each was.
+
 If the **Scheduled** list cannot be loaded, it says "The scheduled emails
 could not be loaded, so any still queued are not shown." with **Try again**.
 Do not schedule a message again until it loads: the first may still be
@@ -3237,11 +3320,15 @@ Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 | A position's count is more than its current holder received | It includes what earlier holders received while they held it. The opened row names them: "Includes … sent to earlier holders while they held it" |
 | The report cannot load                                      | "The recipient report could not be loaded." with **Try again**                                                                                   |
 
+_(2026-12-15)_ Because every email is now recorded in **History** (see
+[Email Templates](#email-templates)), this tab now also counts the emails that
+used to be missing, election ballots and the finance approval request among
+them. A test ballot records the officer who asked for it, so it is left out
+like **Send Test to Me**; before, it counted as a real ballot.
+
 What it still cannot show is listed under "Email Recipients Tab" in
 [`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md): an email sent before a
-member changed their address counts as **Not matched to a member**, an
-election test ballot counts as a real send, and a finance approval request is
-not in the log at all.
+member changed their address counts as **Not matched to a member**.
 
 ---
 

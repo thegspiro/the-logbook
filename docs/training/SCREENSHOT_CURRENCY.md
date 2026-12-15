@@ -1,5 +1,41 @@
 # Screenshot currency
 
+## Queued by the December 14 – 15 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-14--15-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; each guide had one owner, and the ids were
+checked against `images/`, the guide and this file.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 13 | **Start from a standard** dialog with the NFPA 1582 components (#5244) | Create `13-44-start-from-standard-dialog` |
+| 13 | The member-view setting with its three levels (#5244) | Create `13-45-member-view-setting` |
+| 13 | **Your physicals** on Determination only (#5244) | Create `13-46-your-physicals-determination-only` |
+| 13 | **Your physicals** on Full record (#5244) | Create `13-47-your-physicals-full-record` |
+| 03 | Scheduling Settings **General** with the **Medical clearance** card (#5246) | Create `03-636-medical-clearance-card` |
+| 03 | The manager's clearance override prompt with its reason (#5246) | Create `03-637-clearance-override-prompt` |
+| 03 | Crew list with seat clearance badges (#5246) | Create `03-638-crew-clearance-badges` |
+| 02 | Historical Import with negative / non-numeric hours under **Errors** (#5268) | Create `02-215-historical-import-hours-errors` |
+| 04 | An events officer page under the Administration header (#5237) | Create `04-187-officer-page-admin-header` |
+| 08 | Event Attendance report with the **Going** column and a `-` rate (#5269) | Create `08-201-event-attendance-report-going` |
+| 08 | Email History with inventory and other newly recorded rows (#5259) | Create `08-202-email-history-inventory-rows` |
+| 10 | Admin header buttons on a phone (#5242) | Create `10-32-admin-header-buttons-phone` |
+| 13 | `13-02-requirements-tab`: **Start from a standard** button, Required for duty and NFPA 1582 badges (#5244) | Replace |
+| 13 | `13-05-add-requirement`: **Standard** and **Required for duty** fields (#5244) | Replace |
+| 04 | `04-06-check-in-monitoring`, `04-08-event-analytics`, `04-09-event-templates`, `04-125-youth-firesetter-cases`: Administration header (#5237) | Replace |
+| 05 | `05-08-checkouts`, `05-36-storage-areas`, `05-110-nfc-put-away`, `05-112-shelf-audit-result`: Administration header (#5237) | Replace |
+| 02 | `02-117-approve-training-credit`: title is the event name, **Open the event** (#5237) | Replace |
+| 13 | `13-01-medical-landing` (two header buttons), `13-13-info-page-tab-editor` (member-view card above the form), `13-22-your-physicals-panel` (duty line), `13-16-dashboard-physicals-link` (#5244) | Check |
+| 03 | `03-47-settings-desktop`: General has a new card (#5246) | Check |
+| 04 | `04-47-template-reminder-audience`, `04-60-finalized-event-edit`, `04-63-recurring-edit-scope`, `04-132-youth-firesetter-open-case`, `04-133-youth-firesetter-case-sessions`: page top in frame? (#5237) | Check |
+| 05 | Items list shots taken at `/inventory` or `/inventory/items`: `05-01-inventory-items`, `05-02-inventory-dashboard`, `05-53-items-variant-capsules`, `05-53-items-grid-lot-stock`, `05-70-inventory-table-mobile`, `05-83-items-select-all-matching`, `05-93-empty-items`, `05-146-print-labels-menu`, `05-148-folded-product-rename`, `05-152-items-low-stock-notice`, `05-158-inventory-items-tablet-sort` (#5237) | Check |
+| 05 | `05-48-storage-area-items`, `05-104-storage-area-delete-blocked`, `05-105-put-away-panel`, `05-113-audit-schedule`, `05-116-put-away-offline` (#5237) | Check |
+| 09, 11 | Skills template builder shots (`09-04-template-builder`, `09-12-template-linked-requirement`) and Finance dashboard, Budgets, Approvals, Reports and Dues shots: Administration header (#5237) | Check |
+| 08, 10, 05, 04, 07 | Phone header buttons (#5242): `08-91-members-admin-hub-phone`, `10-05-mobile-inventory`, `10-06-mobile-inventory-admin`, `04-121-outreach-request-header`, `05-130-supply-worklist-phone`, `05-153` checklist settings, `07-39` suggestion review | Check |
+| 02 | Hours figures now on the quarter hour (#5241, #5268): `02-148-requirement-card-hours-average`, `02-108-monthly-hours-leave`, `02-124-my-training-upcoming`, `02-66-compliance-matrix`, `02-134-compliance-matrix-member-class` | Check |
+| 14 | `14-17-election-results`: shares cut to two decimals (#5249) | Check |
+
 ## Queued by the December 13 – 14 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-13--14-2026).

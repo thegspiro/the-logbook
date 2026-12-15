@@ -3111,6 +3111,19 @@ The page is laid out like **Training Administration**. From top to bottom:
    **Items tracked**, **Issued to members** and **Out for repair**). The fourth
    is always the number of items needing attention. Choosing the figures is
    covered in [Administration & Reports](./08-admin-reports.md).
+
+   **Below par counts what the low-stock list counts** _(2026-12-15)_. The
+   **Below par** figure, and the "below par level" item in the attention
+   count, count each item at or under its reorder point using its ready
+   stock: the in-date lots for an item kept in lots (see
+   [Low Stock Alerts](#low-stock-alerts)), and its quantity otherwise.
+   Medical supplies are left out, as the items list's low-stock filter leaves
+   them out; they have their own figures on **Medical Supplies**. "Out of
+   stock" means no ready stock at all. Before, the hub compared each item's
+   own quantity with its reorder point, so an item whose lots had all
+   expired read fine here and empty on the low-stock list its **Review
+   items** link opens.
+
 3. **Seven area cards.** Select one to see its pages in the strip below it. A
    red number on a card or a page is work waiting there.
 4. **The page strip**, and a line naming the page you are on and what it is
@@ -3120,6 +3133,19 @@ The page is laid out like **Training Administration**. From top to bottom:
 
 The header stays at the top of every administration page, so you move between
 pages with the area cards and the strip rather than going back to the hub.
+
+**The pages that open on their own use the administration header too**
+_(2026-12-14)_. **Inventory Items** when it opens outside Inventory
+Administration, **Storage Areas**, **Import**, **Temporary Loans**, **Put
+Away by NFC** and **Shelf Audit** are open only to officers. Each now opens,
+top to bottom, with a trail that starts **⌂ › Administration › Inventory**
+(Storage Areas, Import and Temporary Loans continue **› Inventory
+Administration**, and Put Away and Shelf Audit add **› Storage Areas**), the
+Inventory sections row, the small
+**ADMINISTRATION** label, and the title with its buttons. The title no longer
+has an icon beside it. Member pages such as **My Issued Gear** keep the
+Inventory header. See
+[Every administration page has the same header](./08-admin-reports.md#breadcrumbs).
 
 | Area                       | Pages                                                                                              |
 | -------------------------- | -------------------------------------------------------------------------------------------------- |

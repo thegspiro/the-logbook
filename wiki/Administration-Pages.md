@@ -156,12 +156,62 @@ some with an icon, three with a back-arrow link, five with no trail.
   the same left edge as every other admin page.
 - **Exempt, by owner decision:** the full-screen checklist builders, print
   pages, medical screening info, the prospective-member sign-offs /
-  my-applicants / interview pages, and the evaluations section.
+  my-applicants / interview pages, and _(since 2026-12-14)_ the three
+  member-facing evaluation routes (`/reports/evaluations/conduct`, `/mine` and
+  `/:evaluationId`). The blanket `/reports/evaluations/*` exemption is gone,
+  so the evaluations setup page and the template builder use the shared
+  header.
 
 `src/adminHeaderIntegrity.test.ts` walks the route files and fails on an admin
 route that draws no shared header or draws its own `<h1>` or `<Breadcrumbs>`;
 exemptions are named in its `EXEMPT` map with a reason. On a phone a deep
 trail wraps to two lines — a known trade-off.
+
+### Officer pages inside member areas _(2026-12-14, #5237)_
+
+Owner decision: an officer-only page that sits in a member-facing area
+(Events, Training, Inventory, Finance, Evaluations) rather than under an
+administration root follows the same header rule — a trail rooted at
+**Administration**, the eyebrow and the admin title — and keeps its area's
+section strip. 28 routes, listed one by one in `OFFICER_PAGES` in
+`adminHeaderIntegrity.test.ts` (by prefix would have swept in member pages):
+
+| Area      | Routes                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inventory | `/inventory`, `/inventory/items`, `/checkouts`, `/storage-areas`, `/import`, `/put-away`, `/shelf-audit`                                    |
+| Training  | `/training/cohorts`, `/training/approve/:token`, `/training/log-shift`, the skills-testing template new/edit/view routes                    |
+| Events    | `/events/templates`, `/events/analytics`, `/events/youth-firesetter`, `/events/:id/edit`, `/events/:id/monitoring`, `/events/:id/analytics` |
+| Finance   | `/finance`, `/budgets`, `/budget-requests/review`, `/budget-amendments`, `/approvals`, `/reports`, `/dues`                                  |
+
+A route counts as an officer page when only an officer grant (manage,
+configure, approve, review, or the treasurer's `finance.view`) opens it.
+Member-facing pages in the same areas keep their section header: attendance
+requests, CRR, purchase / expense / check requests, equipment checklists, and
+evaluations conduct, mine and detail; so do print and kiosk pages.
+
+- **`SectionPageHeader adminHeader`** draws the trail above the strip, then
+  `AdminPageHeader` (`trailDrawnAbove`) below it. A page that passes
+  `underHub` or `parentCrumbs` gets that explicit trail, prefixed with the
+  Administration root; one that passes neither gets the URL-generated trail
+  with `omitCurrentPage`. The section header's icon is not drawn.
+- **Moved onto `AdminPageHeader`:** the Finance pages, the evaluation template
+  builder (its back-arrow link removed), training credit approval and the
+  cohort wizard. Training approval's title is the event name in plain text,
+  with a separate **Open the event** link in the description.
+- The integrity test flags any section header on an `OFFICER_PAGES` route
+  without `adminHeader`; `admin-page-headers.spec.ts` covers the 28 pages.
+
+### Header actions on a phone _(2026-12-14, #5242)_
+
+`AdminPageHeader`'s actions container now carries `page-header-actions`, the
+rule every other page header uses: on a phone it grows, so once it wraps under
+the title it fills the row and text buttons share it equally. The title's much
+larger grow keeps the actions at their own width while they still fit beside
+it, which keeps a lone icon button (Members Administration's **Scan a member
+ID**) next to the title. From 640px up the only change is that wrapped actions
+right-align. `admin-page-headers.spec.ts` checks at phone width that text
+buttons on one row are equal widths, icon buttons stay square and nothing runs
+past the screen.
 
 ## The Administration section opens for more grants _(2026-09-05)_
 

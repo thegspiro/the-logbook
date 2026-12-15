@@ -92,6 +92,16 @@ batch scanner is titled **Distribute Items**.
   low-stock dashboard line and the low-stock **email** alert. Low-stock and
   reorder notices are email-only (see
   [notification policy](#cross-module-connections))
+- **Admin hub "Below par"** _(2026-12-15, #5248)_ — the Inventory hub's
+  **Below par** metric and its "_N_ items below par level" attention item count
+  `InventoryService.get_low_stock_items_for_alerts` (medical item types
+  excluded, as the items list's low-stock filter excludes them), the same scan
+  as the low-stock list the item's **Review items** link opens, the alert
+  email and auto-reorder. A lot-stocked item counts its in-date lots, so one
+  whose lots have all expired is below par (and "out of stock", a ready count
+  of zero). It used to compare `quantity` alone, which adding a lot never
+  changes. The scan reads the `active` flag, so a retired item must carry
+  `active=False`, as `retire_item` sets
 - **Cost Data** — purchase price, replacement cost and cost recovery in item
   views and the admin dashboard
 - **Charges & Cost Recovery** — damage fees or replacement costs attached to
