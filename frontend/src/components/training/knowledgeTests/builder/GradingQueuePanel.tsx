@@ -70,7 +70,7 @@ export function GradingQueuePanel() {
                 >
                   Review attempt
                 </button>
-                {attempt.status === 'submitted' && !attempt.passed && (
+                {attempt.status === 'submitted' && (
                   <button
                     type="button"
                     className="btn-secondary"

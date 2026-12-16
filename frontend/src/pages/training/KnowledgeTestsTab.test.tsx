@@ -588,6 +588,19 @@ describe('officer grading queue', () => {
     expect(createRetakeUnlock).toHaveBeenCalledWith('t1', { user_id: 'member1', note: 'Repeat with a trainer' });
   });
 
+  it('unlocks a retake for a member who already passed', async () => {
+    list.mockResolvedValue([detail({ retake_requires_unlock: true })]);
+    listAttempts.mockResolvedValue([{ ...pendingAttempt, status: 'submitted', passed: true, score: 90 }]);
+    const user = userEvent.setup();
+    renderWithRouter(<KnowledgeTestsTab />);
+    await user.click(screen.getByRole('button', { name: 'Grading Queue' }));
+    await user.selectOptions(await screen.findByLabelText('Filter by test'), 't1');
+    await user.click(await screen.findByRole('button', { name: /unlock retake for Sam Reader/i }));
+    await user.click(screen.getByRole('button', { name: 'Confirm unlock' }));
+    expect(await screen.findByText('Retake unlocked for Sam Reader on Hazmat Awareness.')).toBeInTheDocument();
+    expect(createRetakeUnlock).toHaveBeenCalledWith('t1', { user_id: 'member1', note: null });
+  });
+
   it('distinguishes a failed queue load from an empty queue and retries', async () => {
     listReviewQueue.mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce([]);
     const user = userEvent.setup();
