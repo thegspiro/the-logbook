@@ -643,6 +643,8 @@ class TestReleasingWhatThePolicyForbids:
 
     @staticmethod
     def _run(monkeypatch, settings, still_suspended=("u1", "u2")):
+        """``settings`` is the saved suspension section, or a list of them:
+        one per read of the organization row, the last repeating."""
         from app.services import member_shift_release_service as service
 
         release = AsyncMock()
@@ -651,18 +653,19 @@ class TestReleasingWhatThePolicyForbids:
         listed.scalars.return_value.all.return_value = ["u1", "u2"]
         db = AsyncMock()
         db.execute.return_value = listed
+        saved = list(settings) if isinstance(settings, list) else [settings]
 
-        async def recheck(statement):
+        async def scalar(statement):
+            if "organizations" in str(statement):
+                section = saved.pop(0) if len(saved) > 1 else saved[0]
+                return {"suspension": section}
             # The locked re-read: the id comes back only while suspended.
             user_id = statement.compile().params["id_1"]
             return user_id if user_id in still_suspended else None
 
-        db.scalar.side_effect = recheck
+        db.scalar.side_effect = scalar
         run = service.release_seats_the_suspension_policy_forbids(
-            db,
-            organization_id="org-1",
-            policy=SuspensionPolicy.from_settings({"suspension": settings}),
-            performed_by_id="a1",
+            db, organization_id="org-1", performed_by_id="a1"
         )
         return release, run
 
@@ -689,6 +692,22 @@ class TestReleasingWhatThePolicyForbids:
         release, run = self._run(monkeypatch, {}, still_suspended=("u2",))
         await run
         assert [c.kwargs["user_id"] for c in release.await_args_list] == ["u2"]
+
+    async def test_a_save_turning_shifts_back_on_stops_the_sweep(self, monkeypatch):
+        """Another save lands after the first member: the second keeps their
+        seat, because the policy is read again before each member."""
+        both_on = {"may_work_shifts": True, "may_attend_events": True}
+        release, run = self._run(monkeypatch, [{}, {}, both_on])
+        await run
+        assert [c.kwargs["user_id"] for c in release.await_args_list] == ["u1"]
+
+    async def test_a_save_turning_shifts_on_narrows_the_rest(self, monkeypatch):
+        release, run = self._run(monkeypatch, [{}, {}, {"may_work_shifts": True}])
+        await run
+        assert [c.kwargs["outreach_only"] for c in release.await_args_list] == [
+            False,
+            True,
+        ]
 
 
 class TestEvaluationsWhileSuspended:
@@ -842,6 +861,47 @@ class TestNamedRecordsWhileSuspended:
         assert exc.value.status_code == 404
 
 
+class TestSuggestionReviewWhileSuspended:
+    """Box reviewer and forward grants lapse with a suspension: a suspended
+    sign-in reads every GET, and these grants are rows naming the member
+    (PR #5328 review)."""
+
+    @staticmethod
+    def _service(status):
+        from app.services.suggestion_service import SuggestionService
+
+        db = AsyncMock()
+        db.scalar.return_value = status
+        listed = MagicMock()
+        listed.all.return_value = [("box-1",)]
+        listed.first.return_value = ("s1",)
+        db.execute.return_value = listed
+        return SuggestionService(db), db
+
+    async def test_a_suspended_reviewer_reviews_no_box(self):
+        service, db = self._service(UserStatus.SUSPENDED)
+        assert await service.reviewer_box_ids("org-1", "u1") == set()
+        assert await service.review_summary("org-1", "u1") == {
+            "is_reviewer": False,
+            "open_count": 0,
+            "boxes": [],
+        }
+        db.execute.assert_not_awaited()
+
+    async def test_a_suspended_reviewer_reaches_no_suggestion(self):
+        service, _ = self._service(UserStatus.SUSPENDED)
+        box_ids, condition = await service._review_access("org-1", "u1")
+        assert box_ids == set()
+        assert str(condition.compile(compile_kwargs={"literal_binds": True})) in (
+            "false",
+            "0 = 1",
+        )
+
+    async def test_an_active_reviewer_keeps_their_box(self):
+        service, _ = self._service(UserStatus.ACTIVE)
+        assert await service.reviewer_box_ids("org-1", "u1") == {"box-1"}
+
+
 class TestFurtherAllowedActions:
     def test_a_running_timer_can_be_stopped_but_not_started(self):
         prefix = "app.api.v1.endpoints.scheduling."
@@ -888,7 +948,7 @@ class TestTheGeneralSettingsSave:
                 current_user=admin,
                 access_token=None,
             )
+        # The sweep reads the saved, merged settings itself: a partial save
+        # carries only the switches it changed (PR #5328 review).
         release.assert_awaited_once()
-        assert release.await_args.kwargs["policy"] == SuspensionPolicy(
-            may_work_shifts=True
-        )
+        assert "policy" not in release.await_args.kwargs

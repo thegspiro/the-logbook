@@ -9620,7 +9620,6 @@ class SchedulingService:
         from sqlalchemy.exc import IntegrityError
 
         from app.models.shift_swap_notice import OpenSwapNotice
-        from app.models.user import ACTIVE_ACCOUNT_STATUSES
         from app.services.shift_eligibility_service import ShiftEligibilityService
 
         listed = await self._listable_open_swaps(organization_id)
@@ -9651,7 +9650,14 @@ class SchedulingService:
                 await self.db.execute(
                     select(User).where(
                         User.organization_id == str(organization_id),
-                        User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                        # The pickup list's statuses: a suspended member the
+                        # department lets work shifts may pick one up, so is
+                        # told of it too.
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).shift_statuses()
+                        ),
                         User.deleted_at.is_(None),
                         User.id != offerer_id,
                         User.id.notin_(on_shift),

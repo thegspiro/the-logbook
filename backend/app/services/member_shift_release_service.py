@@ -35,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
 from app.models.training import Shift, ShiftAssignment, StandingShiftClaim
-from app.models.user import User, UserStatus
+from app.models.user import Organization, User, UserStatus
 from app.services.scheduling_service import SchedulingService
 from app.services.standing_shift_service import StandingShiftService
 from app.services.suspension_policy import SuspensionPolicy
@@ -163,15 +163,26 @@ async def release_future_shift_commitments(
     return summary
 
 
+async def _saved_policy(
+    db: AsyncSession, organization_id: str, *, lock: bool
+) -> SuspensionPolicy:
+    statement = select(Organization.settings).where(Organization.id == organization_id)
+    if lock:
+        # The same share lock assignment validation takes, so a settings
+        # save waits for this member's release and the next read sees it.
+        statement = statement.with_for_update(read=True)
+    return SuspensionPolicy.from_settings(await db.scalar(statement))
+
+
 async def release_seats_the_suspension_policy_forbids(
     db: AsyncSession,
     *,
     organization_id: str,
-    policy: SuspensionPolicy,
     performed_by_id: Optional[str] = None,
     performed_by_username: Optional[str] = None,
 ) -> None:
-    """Release future seats suspended members hold that ``policy`` forbids.
+    """Release future seats suspended members hold that the department's
+    suspension settings, as saved, forbid.
 
     Run after every save of the suspension settings, not only when a switch
     goes from on to off: it decides from the policy as it now stands, so a
@@ -189,11 +200,18 @@ async def release_seats_the_suspension_policy_forbids(
     release commits as it goes, so a reinstatement can land part-way through
     one member's release; the outcome is then the same as the sweep finishing
     first, because reinstating never puts a released seat back.
+
+    The policy is read from the saved settings, never from the request that
+    started the sweep: a partial save carries only the switches it changed,
+    and another save can land while the sweep runs. It is read again, under
+    a share lock on the organization row, before each member, so a save that
+    turns shifts back on mid-sweep stops it before it reaches a seat the new
+    policy allows.
     """
+    organization_id = str(organization_id)
+    policy = await _saved_policy(db, organization_id, lock=False)
     if policy.may_work_shifts and policy.may_attend_events:
         return
-    outreach_only = policy.may_work_shifts
-    organization_id = str(organization_id)
     suspended_ids = (
         (
             await db.execute(
@@ -208,6 +226,10 @@ async def release_seats_the_suspension_policy_forbids(
         .all()
     )
     for user_id in suspended_ids:
+        policy = await _saved_policy(db, organization_id, lock=True)
+        if policy.may_work_shifts and policy.may_attend_events:
+            await db.commit()
+            return
         still_suspended = await db.scalar(
             select(User.id)
             .where(
@@ -228,7 +250,7 @@ async def release_seats_the_suspension_policy_forbids(
             reason="suspension_settings_changed",
             performed_by_id=performed_by_id,
             performed_by_username=performed_by_username,
-            outreach_only=outreach_only,
+            outreach_only=policy.may_work_shifts,
         )
         # Ends the row lock for a member who had nothing to release, which
         # the release itself would not have committed.

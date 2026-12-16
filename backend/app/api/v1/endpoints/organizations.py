@@ -77,7 +77,6 @@ from app.services.member_shift_release_service import (
 )
 from app.services.org_template_service import OrgTemplateService
 from app.services.organization_service import OrganizationService
-from app.services.suspension_policy import SuspensionPolicy
 from app.services.upload_scanning import scan_and_validate_logo
 from app.utils.email_providers import (
     EMAIL_SECRET_FIELDS,
@@ -264,7 +263,6 @@ async def update_organization_settings(
             await release_seats_the_suspension_policy_forbids(
                 db,
                 organization_id=str(current_user.organization_id),
-                policy=SuspensionPolicy.from_settings(settings_dict),
                 performed_by_id=str(current_user.id),
                 performed_by_username=current_user.username,
             )
@@ -1041,7 +1039,6 @@ async def update_suspension_settings(
         await release_seats_the_suspension_policy_forbids(
             db,
             organization_id=str(current_user.organization_id),
-            policy=SuspensionPolicy.from_settings(settings_dict),
             performed_by_id=str(current_user.id),
             performed_by_username=current_user.username,
         )

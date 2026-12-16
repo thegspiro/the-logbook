@@ -146,6 +146,33 @@ class TestWhoIsTold:
 
         assert m["engineer2"] not in await _bells(db_session, org_id)
 
+    @pytest.mark.parametrize("may_work", [False, True])
+    async def test_a_suspended_member_is_told_where_they_may_pick_it_up(
+        self, db_session, department, no_email, may_work
+    ):
+        """The department's shifts switch decides, as it does for the pickup
+        list (PR #5328 review)."""
+        from app.models.user import Organization, User, UserStatus
+
+        org_id, m = department
+        org = await db_session.get(Organization, org_id)
+        org.settings = {
+            "suspension": {"may_sign_in": True, "may_work_shifts": may_work}
+        }
+        suspended = await db_session.get(User, m["engineer2"])
+        suspended.status = UserStatus.SUSPENDED
+        await db_session.commit()
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, org_id, m["manager"])
+        await _seat(svc, org_id, shift, m["engineer"], m["manager"], "driver")
+        await _seat(svc, org_id, shift, m["lieutenant"], m["manager"], "officer")
+
+        swap = await _open_swap(svc, org_id, m["engineer"], shift)
+
+        bells = await _bells(db_session, org_id)
+        assert (m["engineer2"] in bells) is may_work
+        assert set(bells) == await _offered_to(svc, org_id, m, str(swap.id))
+
     async def test_bell_only_no_email(self, db_session, department, no_email):
         org_id, m = department
         svc = SchedulingService(db_session)
