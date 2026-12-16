@@ -229,12 +229,7 @@ will not scan, type or paste the code into **Member ID code** and select
 **Look up member** _(2026-12-06)_. A code that matches nobody reads _No member
 found for "…"_.
 
-<!-- Screenshot needed (01-82-scan-member-id-manual-entry.png):
-The Scan Member ID page on a phone with no camera: Start Scanning, the
-Member ID code box below it with a code typed in and Look up member enabled,
-then the red "No camera was found on this device" banner and the How to use
-steps.
--->
+![Scan Member ID on a phone without a camera: a manually entered code, the Look up member button, the camera warning and usage instructions](./images/01-82-scan-member-id-manual-entry.png)
 
 ![The Administration section's Members group expanded, Scan Member ID among its links](./images/01-39-scan-member-id-nav.png)
 
@@ -3394,11 +3389,7 @@ shift, event or admin-hours record.
   with **Save** available, and saving replaced a period nobody had seen. A
   shorter period deletes older taps that night.
 
-> **Screenshot needed** (`01-95-id-cards-settings-load-failed.png`): the
-> **Settings** tab of Member ID Cards after a failed load: the red alert
-> "Unable to load ID card settings" (or the server's reason) with
-> **Try again**, and no **Keep the tap log for (months)** field or **Save**
-> beneath it.
+![Member ID Cards Settings after a failed read, with a Try again button and no retention field or Save button](./images/01-95-id-cards-settings-load-failed.png)
 
 ![The Member ID Cards page on the Cards tab: the search and filters, two cards ticked, and the bar offering Suspend, Reactivate, Report lost and Revoke for them](./images/01-53-id-cards-roster.png)
 

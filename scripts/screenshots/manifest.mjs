@@ -6954,6 +6954,42 @@ export const SHOTS = [
     };
   }),
   {
+    id: "01-82-scan-member-id-manual-entry",
+    doc: "01-membership.md",
+    line: 232,
+    anchor: "01-82-scan-member-id-manual-entry.png",
+    route: "/members/scan",
+    alt: "Scan Member ID on a phone without a camera: a manually entered code, the Look up member button, the camera warning and usage instructions",
+    viewport: { width: 390, height: 1020 },
+    fullPage: true,
+    expect: "No camera was found on this device",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Start Scanning" }).click();
+      await page.getByRole("alert").filter({ hasText: "No camera was found on this device" }).waitFor();
+      await page.getByLabel("Member ID code").fill("DEMO-0123");
+      if (!(await page.getByRole("button", { name: "Look up member" }).isEnabled())) {
+        throw new Error("The typed code did not enable manual lookup");
+      }
+    },
+  },
+  {
+    id: "01-95-id-cards-settings-load-failed",
+    doc: "01-membership.md",
+    line: 3397,
+    anchor: "01-95-id-cards-settings-load-failed.png",
+    route: "/members/admin/id-cards?tab=settings",
+    alt: "Member ID Cards Settings after a failed read, with a Try again button and no retention field or Save button",
+    expect: "Unable to load ID card settings",
+    allowPageError: "Unable to load",
+    beforeNavigate: (page) => page.route("**/api/v1/nfc-tags/settings", (route) =>
+      route.fulfill({ status: 503, json: { detail: "Unable to load ID card settings" } })),
+    prepare: async (page) => {
+      await page.getByRole("alert").getByRole("button", { name: "Try again" }).waitFor();
+      await page.getByLabel("Keep the tap log for (months)").waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: "Save", exact: true }).waitFor({ state: "hidden" });
+    },
+  },
+  {
     id: "02-185-decline-reminder-notification",
     doc: "02-training.md",
     line: 4110,
