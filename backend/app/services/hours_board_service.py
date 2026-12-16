@@ -1,0 +1,472 @@
+"""The hours board: each member's hours and calls for a year, half, quarter
+or month, in lists the department sets up (owner decisions 2026-12-16).
+
+**Where the figures come from.** Every figure is the one an evaluation shows
+for the same member and dates, read through
+:meth:`EvaluationDataService.compute` rather than re-derived here (CLAUDE.md
+pitfall #29), which in turn asks each module's own code: shift hours and calls
+are the member's own hours page (finalized shifts, approved pre-shift work),
+training hours the training module's completed records, admin hours the
+approved entries, meetings the voting check's tally. A member credited with
+calls while on call is an attendance row on the on-call shift, like any other.
+Unlike an evaluation, the board measures the whole period: a leave of absence
+does not remove days, because the board reports what a member did, not a rate
+it grades.
+
+**Who is on it.** Current members — signed in or on leave or suspended, but
+not separated — filtered by each list. A department may also show members who
+have since left, marked as former members; only those with something credited
+in the period appear, so a board of last year does not fill with everyone who
+ever resigned.
+
+**Settings are written here only.** ``OrganizationService`` refuses the
+``hours_board`` key, so the list filters are always checked against the
+department's own classes, ranks and positions before they are stored.
+"""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Any, Dict, Iterable, List, Optional, Sequence
+
+from loguru import logger
+from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.operational_rank import OperationalRank
+from app.models.user import Organization, Position, User, UserStatus
+from app.schemas.hours_board import (
+    PERIOD_MONTHS,
+    TOTALLED_COLUMNS,
+    HoursBoard,
+    HoursBoardColumn,
+    HoursBoardList,
+    HoursBoardListResult,
+    HoursBoardRow,
+    HoursBoardSettings,
+)
+from app.services.evaluation_data_service import Coverage, EvaluationDataService
+from app.utils.hours import round_hours_to_quarter, sum_hours_to_quarter
+from app.utils.membership import MemberClass, effective_member_class
+from app.utils.org_timezone import scheduling_timezone, today_in
+
+SETTINGS_KEY = "hours_board"
+
+#: May change the board's settings and see every list.
+MANAGE_PERMISSIONS = ("settings.manage", "members.manage")
+#: May see a list kept to leadership: the managers, and anyone who may
+#: already read the department-wide hour reports.
+LEADERSHIP_PERMISSIONS = MANAGE_PERMISSIONS + ("reports.view",)
+
+#: Still a member: may be back from leave or suspension at any time, and their
+#: work this period is theirs to be credited with.
+CURRENT_STATUSES = (
+    UserStatus.ACTIVE,
+    UserStatus.PROBATIONARY,
+    UserStatus.LEAVE,
+    UserStatus.SUSPENDED,
+)
+#: Left the department. ``archived`` is not here: an archived account is one
+#: the department has put away, not a member who served and left.
+FORMER_STATUSES = (
+    UserStatus.INACTIVE,
+    UserStatus.RETIRED,
+    UserStatus.DROPPED_VOLUNTARY,
+    UserStatus.DROPPED_INVOLUNTARY,
+)
+
+#: Kinds of position a list may filter on. ``system`` positions mirror ranks
+#: and the baseline member grant; ranks are offered as their own filter.
+OFFERED_POSITION_KINDS = ("office", "committee")
+
+#: The evaluation data source each column reads.
+_SOURCES: Dict[str, str] = {
+    "shift_hours": "shifts.hours",
+    "calls": "calls.responses",
+    "external_hours": "shifts.external_hours",
+    "training_hours": "training.hours",
+    "admin_hours": "admin_hours.hours",
+    "events_attended": "events.attended_count",
+    "meetings_attended": "events.meeting_attendance_pct",
+}
+_COUNT_COLUMNS = frozenset({"calls", "events_attended", "meetings_attended"})
+
+#: No department kept records before this, and the period arithmetic needs
+#: room to step back a year from any date it accepts.
+EARLIEST_START = date(1900, 1, 1)
+
+#: The list a board switched on with none defined shows.
+EVERYONE = HoursBoardList(id="all", name="All Members")
+
+
+# ------------------------------------------------------------------ periods
+
+
+def _add_months(day: date, months: int) -> date:
+    """``day`` moved by whole months. Safe because the start day is <= 28."""
+    index = day.year * 12 + (day.month - 1) + months
+    return date(index // 12, index % 12 + 1, day.day)
+
+
+def period_start_for(settings: HoursBoardSettings, day: date) -> date:
+    """The start of the board period that contains ``day``."""
+    year_start = date(day.year, settings.period_start_month, settings.period_start_day)
+    if year_start > day:
+        year_start = date(
+            day.year - 1, settings.period_start_month, settings.period_start_day
+        )
+    length = PERIOD_MONTHS[settings.period]
+    start = year_start
+    while _add_months(start, length) <= day:
+        start = _add_months(start, length)
+    return start
+
+
+def period_end_for(settings: HoursBoardSettings, start: date) -> date:
+    return _add_months(start, PERIOD_MONTHS[settings.period]) - timedelta(days=1)
+
+
+# ----------------------------------------------------------------- settings
+
+
+def read_settings(organization: Optional[Organization]) -> HoursBoardSettings:
+    """The stored settings, or the switched-off default.
+
+    A stored value the model cannot read degrades to the default rather than
+    raising (CLAUDE.md pitfall #19): the board is then off, which is what a
+    department sees before it sets one up, and the settings screen shows that.
+    """
+    raw = (getattr(organization, "settings", None) or {}).get(SETTINGS_KEY)
+    if not isinstance(raw, dict):
+        return HoursBoardSettings()
+    try:
+        return HoursBoardSettings.model_validate(raw)
+    except ValidationError:
+        logger.warning(
+            "Stored hours board settings for organization {} are unreadable; "
+            "treating the board as off",
+            getattr(organization, "id", None),
+        )
+        return HoursBoardSettings()
+
+
+def _member_matches(member: User, entry: HoursBoardList) -> bool:
+    if entry.member_classes and (
+        effective_member_class(member.member_class, member.membership_type)
+        not in entry.member_classes
+    ):
+        return False
+    if entry.ranks and (member.rank or "") not in entry.ranks:
+        return False
+    if entry.position_ids and not set(entry.position_ids).intersection(
+        str(p.id) for p in member.positions
+    ):
+        return False
+    return True
+
+
+def _place_rows(rows: List[HoursBoardRow], column: str) -> None:
+    """Number a ranked list, equal figures sharing a place (1, 2, 2, 4)."""
+    previous: Any = object()
+    place = 0
+    for index, row in enumerate(rows, start=1):
+        value = getattr(row, column)
+        if value != previous:
+            place = index
+            previous = value
+        row.place = place
+
+
+@dataclass
+class _Member:
+    user: User
+    name: str
+    sort_name: str
+    rank_label: Optional[str]
+    former: bool
+
+
+class HoursBoardService:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def _organization(
+        self, organization_id: str, for_update: bool = False
+    ) -> Organization:
+        query = select(Organization).where(Organization.id == organization_id)
+        if for_update:
+            query = query.with_for_update()
+        org = (await self.db.execute(query)).scalar_one_or_none()
+        if org is None:
+            raise ValueError("Department not found")
+        return org
+
+    async def get_settings(self, organization_id: str) -> HoursBoardSettings:
+        return read_settings(await self._organization(organization_id))
+
+    async def _rank_names(self, organization_id: str) -> Dict[str, str]:
+        rows = (
+            await self.db.execute(
+                select(OperationalRank.rank_code, OperationalRank.display_name)
+                .where(OperationalRank.organization_id == organization_id)
+                .order_by(OperationalRank.sort_order, OperationalRank.display_name)
+            )
+        ).all()
+        return {code: name for code, name in rows}
+
+    async def options(self, organization_id: str) -> Dict[str, Any]:
+        """What each list's filters may choose from."""
+        ranks = (
+            await self.db.execute(
+                select(OperationalRank.rank_code, OperationalRank.display_name)
+                .where(
+                    OperationalRank.organization_id == organization_id,
+                    OperationalRank.is_active.is_(True),
+                )
+                .order_by(OperationalRank.sort_order, OperationalRank.display_name)
+            )
+        ).all()
+        positions = (
+            await self.db.execute(
+                select(Position.id, Position.name)
+                .where(
+                    Position.organization_id == organization_id,
+                    Position.kind.in_(OFFERED_POSITION_KINDS),
+                )
+                .order_by(Position.name)
+            )
+        ).all()
+        return {
+            "member_classes": list(MemberClass.ALL),
+            "ranks": [{"code": code, "name": name} for code, name in ranks],
+            "positions": [{"id": str(pid), "name": name} for pid, name in positions],
+        }
+
+    async def _validate_lists(
+        self, organization_id: str, lists: Sequence[HoursBoardList]
+    ) -> None:
+        """Refuse a class, rank or position the department does not have.
+
+        Ranks may be retired ones: a list made for last year's ladder still
+        reads last year's board correctly.
+        """
+        known_ranks = set(await self._rank_names(organization_id))
+        wanted_positions = {p for entry in lists for p in entry.position_ids}
+        found_positions: set[str] = set()
+        if wanted_positions:
+            found_positions = {
+                str(pid)
+                for pid in (
+                    await self.db.execute(
+                        select(Position.id).where(
+                            Position.organization_id == organization_id,
+                            Position.id.in_(wanted_positions),
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            }
+        for entry in lists:
+            if set(entry.member_classes) - set(MemberClass.ALL):
+                raise ValueError(
+                    f'"{entry.name}" names a member class that does not exist.'
+                )
+            if set(entry.ranks) - known_ranks:
+                raise ValueError(
+                    f'"{entry.name}" names a rank this department does not have.'
+                )
+            if set(entry.position_ids) - found_positions:
+                raise ValueError(
+                    f'"{entry.name}" names a position this department does not have.'
+                )
+
+    async def update_settings(
+        self, organization_id: str, settings: HoursBoardSettings
+    ) -> HoursBoardSettings:
+        """Validate and store the whole section.
+
+        The organization row is locked and the settings deep-copied: the whole
+        JSON column is written back, so an unlocked read would revert a
+        concurrent writer's other keys (pitfalls #12 and #27).
+        """
+        await self._validate_lists(organization_id, settings.lists)
+        org = await self._organization(organization_id, for_update=True)
+        current = copy.deepcopy(org.settings or {})
+        current[SETTINGS_KEY] = settings.model_dump(mode="json")
+        org.settings = current
+        await self.db.flush()
+        return settings
+
+    # -------------------------------------------------------------- board
+
+    async def _members(
+        self, organization_id: str, include_former: bool
+    ) -> List[_Member]:
+        statuses = CURRENT_STATUSES + (FORMER_STATUSES if include_former else ())
+        users = (
+            (
+                await self.db.execute(
+                    select(User)
+                    .where(
+                        User.organization_id == organization_id,
+                        User.status.in_(statuses),
+                        User.deleted_at.is_(None),
+                        User.anonymized_at.is_(None),
+                    )
+                    .options(selectinload(User.positions))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        rank_names = await self._rank_names(organization_id)
+        members = []
+        for user in users:
+            members.append(
+                _Member(
+                    user=user,
+                    name=user.display_name,
+                    sort_name=f"{user.last_name or ''} {user.first_name or ''}".lower(),
+                    rank_label=rank_names.get(user.rank or "", user.rank or None),
+                    former=user.status in FORMER_STATUSES,
+                )
+            )
+        return members
+
+    async def _figures(
+        self,
+        organization_id: str,
+        member: User,
+        coverage: Coverage,
+        columns: Iterable[str],
+        tz: Any,
+    ) -> Dict[str, Any]:
+        wanted = set(columns)
+        if "total_hours" in wanted:
+            wanted.update(TOTALLED_COLUMNS)
+        keys = [_SOURCES[c] for c in _SOURCES if c in wanted]
+        computed = await EvaluationDataService(self.db).compute(
+            organization_id, member, coverage, keys, tz
+        )
+        figures: Dict[str, Any] = {}
+        for column, key in _SOURCES.items():
+            if column not in wanted:
+                continue
+            entry = computed.get(key) or {}
+            if column == "meetings_attended":
+                # The tally reports a rate; the board shows the meetings, and
+                # a period with none held is simply none attended.
+                value: Any = int(entry.get("attended") or 0)
+            elif column in _COUNT_COLUMNS:
+                value = int(entry.get("value") or 0)
+            else:
+                value = round_hours_to_quarter(float(entry.get("value") or 0))
+            figures[column] = value
+        if "total_hours" in wanted:
+            figures["total_hours"] = sum_hours_to_quarter(
+                figures[c] for c in TOTALLED_COLUMNS if c in columns
+            )
+        return figures
+
+    async def board(
+        self,
+        organization_id: str,
+        viewer_permissions: Sequence[str],
+        can_manage: bool,
+        start: Optional[date] = None,
+    ) -> HoursBoard:
+        """The board for the period starting ``start`` (default: today's).
+
+        ``viewer_permissions`` are the leadership permissions the caller
+        holds; a list kept to leadership is left out for anyone holding none.
+        """
+        org = await self._organization(organization_id)
+        settings = read_settings(org)
+        tz = scheduling_timezone(org)
+        current = period_start_for(settings, today_in(tz))
+        if start is None:
+            start = current
+        elif start < EARLIEST_START:
+            raise ValueError("That period is too far back.")
+        elif start > current:
+            # Checked first: a far-future date would overflow the period
+            # arithmetic below before it could be refused for what it is.
+            raise ValueError("That period has not started yet.")
+        elif period_start_for(settings, start) != start:
+            raise ValueError("That date does not start one of the board's periods.")
+        end = period_end_for(settings, start)
+        previous = period_start_for(settings, start - timedelta(days=1))
+
+        result = HoursBoard(
+            enabled=settings.enabled,
+            period=settings.period,
+            period_start=start,
+            period_end=end,
+            previous_start=previous,
+            next_start=None if start == current else end + timedelta(days=1),
+            columns=settings.columns,
+            order=settings.order,
+            rank_by=settings.ranking_column(),
+            ranking_style=settings.ranking_style,
+            lists=[],
+            can_manage=can_manage,
+        )
+        if not settings.enabled:
+            return result
+
+        lists = [
+            entry
+            for entry in (settings.lists or [EVERYONE])
+            if entry.visibility == "members" or viewer_permissions
+        ]
+        if not lists:
+            return result
+
+        members = await self._members(organization_id, settings.include_former_members)
+        wanted = [m for m in members if any(_member_matches(m.user, e) for e in lists)]
+        coverage = Coverage(start=start, end=end, excluded=())
+        rows: Dict[str, HoursBoardRow] = {}
+        for member in wanted:
+            figures = await self._figures(
+                organization_id, member.user, coverage, settings.columns, tz
+            )
+            if member.former and not any(figures.values()):
+                continue
+            shown = {c: figures[c] for c in settings.columns}
+            rows[member.user.id] = HoursBoardRow(
+                user_id=member.user.id,
+                name=member.name,
+                rank=member.rank_label,
+                former_member=member.former,
+                **shown,
+            )
+
+        by_name = sorted(
+            (m for m in wanted if m.user.id in rows), key=lambda m: m.sort_name
+        )
+        column: HoursBoardColumn = settings.ranking_column()
+        for entry in lists:
+            entry_rows = [
+                rows[m.user.id].model_copy()
+                for m in by_name
+                if _member_matches(m.user, entry)
+            ]
+            if settings.order == "ranked":
+                # A stable sort on the name order keeps equal figures by name.
+                entry_rows.sort(key=lambda r: getattr(r, column) or 0, reverse=True)
+                if settings.ranking_style != "table":
+                    _place_rows(entry_rows, column)
+            result.lists.append(
+                HoursBoardListResult(
+                    id=entry.id,
+                    name=entry.name,
+                    visibility=entry.visibility,
+                    rows=entry_rows,
+                )
+            )
+        return result

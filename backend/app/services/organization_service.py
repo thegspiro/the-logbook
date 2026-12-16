@@ -563,6 +563,9 @@ class OrganizationService:
             # settings.manage holder could open members' clinical records
             # without that permission.
             and k != "medical_screening"
+            # The hours board has its own endpoint, which checks each list's
+            # ranks and positions are this department's before storing them.
+            and k != "hours_board"
         }
         # Likewise the waiver policies, training and business meeting: each
         # has its own endpoint, which requires training.manage or

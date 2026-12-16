@@ -1,0 +1,472 @@
+"""The hours board (owner decisions 2026-12-16).
+
+A department switches it on and sets up lists of members — officers, the rest,
+administrative members — each showing the members' hours and calls for a
+year, half, quarter or month starting on the department's own date. The
+figures are the ones an evaluation shows for the same dates, so the unit tests
+here cover the board's own rules (periods, places, filters, visibility, former
+members) and the integration tests prove the figures arrive from those
+sources: finalized shifts only, training, and the total of the shown hours.
+"""
+
+import json
+import uuid
+from datetime import date, datetime, timedelta
+
+import pytest
+from pydantic import ValidationError
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.operational_rank import OperationalRank
+from app.models.training import (
+    Shift,
+    ShiftAttendance,
+    TrainingRecord,
+    TrainingStatus,
+    TrainingType,
+)
+from app.models.user import Organization, Position
+from app.schemas.hours_board import HoursBoardList, HoursBoardRow, HoursBoardSettings
+from app.services.hours_board_service import (
+    HoursBoardService,
+    _place_rows,
+    period_end_for,
+    period_start_for,
+    read_settings,
+)
+from app.services.organization_service import OrganizationService
+
+# 2025 is a past year whatever the clock says, so no test reads "now".
+YEAR_START = date(2025, 1, 1)
+
+
+def _uid() -> str:
+    return str(uuid.uuid4())
+
+
+@pytest.mark.unit
+class TestPeriods:
+    def test_a_calendar_year(self):
+        s = HoursBoardSettings()
+        assert period_start_for(s, date(2025, 7, 4)) == date(2025, 1, 1)
+        assert period_end_for(s, date(2025, 1, 1)) == date(2025, 12, 31)
+
+    def test_an_award_year_starting_in_july(self):
+        s = HoursBoardSettings(period_start_month=7)
+        assert period_start_for(s, date(2025, 3, 1)) == date(2024, 7, 1)
+        assert period_start_for(s, date(2025, 7, 1)) == date(2025, 7, 1)
+        assert period_end_for(s, date(2025, 7, 1)) == date(2026, 6, 30)
+
+    def test_quarters_count_from_the_start_date(self):
+        s = HoursBoardSettings(
+            period="quarter", period_start_month=2, period_start_day=15
+        )
+        assert period_start_for(s, date(2025, 6, 1)) == date(2025, 5, 15)
+        assert period_end_for(s, date(2025, 5, 15)) == date(2025, 8, 14)
+        assert period_start_for(s, date(2025, 2, 14)) == date(2024, 11, 15)
+
+    def test_a_start_day_past_28_is_refused(self):
+        with pytest.raises(ValidationError):
+            HoursBoardSettings(period_start_day=31)
+
+
+@pytest.mark.unit
+class TestSettingsShape:
+    def test_columns_are_stored_in_the_boards_order(self):
+        s = HoursBoardSettings(columns=["calls", "shift_hours", "calls"])
+        assert s.columns == ["shift_hours", "calls"]
+
+    def test_a_hidden_ranking_column_falls_back_to_the_first_shown(self):
+        s = HoursBoardSettings(
+            columns=["calls", "training_hours"], rank_by="total_hours"
+        )
+        assert s.ranking_column() == "training_hours"
+
+    def test_two_lists_with_one_id_are_refused(self):
+        with pytest.raises(ValidationError):
+            HoursBoardSettings(
+                lists=[
+                    HoursBoardList(id="a", name="A"),
+                    HoursBoardList(id="a", name="B"),
+                ]
+            )
+
+    def test_an_unreadable_stored_section_reads_as_off(self):
+        org = Organization(
+            settings={"hours_board": {"enabled": True, "period": "decade"}}
+        )
+        assert read_settings(org).enabled is False
+
+    def test_equal_figures_share_a_place(self):
+        rows = [
+            HoursBoardRow(user_id=str(i), name=str(i), calls=calls)
+            for i, calls in enumerate([9, 7, 7, 3])
+        ]
+        _place_rows(rows, "calls")
+        assert [r.place for r in rows] == [1, 2, 2, 4]
+
+
+# ---------------------------------------------------------------- database
+
+
+async def _org(db: AsyncSession) -> Organization:
+    org_id = _uid()
+    await db.execute(
+        text(
+            "INSERT INTO organizations (id, name, organization_type, slug, timezone, "
+            "settings) VALUES (:id, 'Board FD', 'fire_department', :slug, "
+            "'America/New_York', :settings)"
+        ),
+        {"id": org_id, "slug": f"board-{org_id[:8]}", "settings": json.dumps({})},
+    )
+    db.add_all(
+        [
+            OperationalRank(
+                organization_id=org_id, rank_code="captain", display_name="Captain"
+            ),
+            OperationalRank(
+                organization_id=org_id,
+                rank_code="firefighter",
+                display_name="Firefighter",
+            ),
+        ]
+    )
+    await db.flush()
+    return await db.get(Organization, org_id)
+
+
+async def _member(
+    db: AsyncSession,
+    org: Organization,
+    first: str,
+    last: str,
+    *,
+    rank: str = "firefighter",
+    member_class: str = "operational",
+    status: str = "active",
+) -> str:
+    user_id = _uid()
+    await db.execute(
+        text(
+            "INSERT INTO users (id, organization_id, username, first_name, last_name, "
+            "email, password_hash, status, `rank`, member_class) VALUES "
+            "(:id, :org, :un, :first, :last, :em, 'hashed', :status, :rank, :cls)"
+        ),
+        {
+            "id": user_id,
+            "org": org.id,
+            "un": f"m-{user_id[:8]}",
+            "first": first,
+            "last": last,
+            "em": f"{user_id[:8]}@test.com",
+            "status": status,
+            "rank": rank,
+            "cls": member_class,
+        },
+    )
+    return user_id
+
+
+async def _shift(
+    db: AsyncSession,
+    org: Organization,
+    user_id: str,
+    day: date,
+    minutes: int,
+    calls: int,
+    *,
+    finalized: bool = True,
+) -> None:
+    shift_id = _uid()
+    start = datetime(day.year, day.month, day.day, 8, 0)
+    db.add(
+        Shift(
+            id=shift_id,
+            organization_id=org.id,
+            shift_date=day,
+            start_time=start,
+            end_time=start + timedelta(minutes=minutes),
+            is_finalized=finalized,
+        )
+    )
+    db.add(
+        ShiftAttendance(
+            id=_uid(),
+            shift_id=shift_id,
+            user_id=user_id,
+            checked_in_at=start,
+            checked_out_at=start + timedelta(minutes=minutes),
+            duration_minutes=minutes,
+            call_count=calls,
+        )
+    )
+    await db.flush()
+
+
+async def _training(db: AsyncSession, org: Organization, user_id: str, hours: float):
+    db.add(
+        TrainingRecord(
+            id=_uid(),
+            organization_id=org.id,
+            user_id=user_id,
+            course_name="Company Drill",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            status=TrainingStatus.COMPLETED,
+            completion_date=date(2025, 3, 10),
+            hours_completed=hours,
+        )
+    )
+    await db.flush()
+
+
+async def _configure(db: AsyncSession, org: Organization, **settings) -> None:
+    await HoursBoardService(db).update_settings(
+        org.id, HoursBoardSettings(enabled=True, **settings)
+    )
+
+
+async def _board(db, org, *, leadership=(), start=YEAR_START):
+    return await HoursBoardService(db).board(
+        org.id, viewer_permissions=list(leadership), can_manage=False, start=start
+    )
+
+
+@pytest.mark.integration
+class TestFigures:
+    async def test_a_board_switched_off_shows_nothing(self, db_session):
+        org = await _org(db_session)
+        await _member(db_session, org, "Dana", "Whitaker")
+
+        board = await _board(db_session, org)
+
+        assert board.enabled is False
+        assert board.lists == []
+
+    async def test_hours_and_calls_come_from_finalized_shifts(self, db_session):
+        org = await _org(db_session)
+        dana = await _member(db_session, org, "Dana", "Whitaker")
+        await _shift(db_session, org, dana, date(2025, 2, 1), 720, 3)
+        await _shift(db_session, org, dana, date(2025, 2, 8), 600, 2)
+        # Not finalized: an officer has not credited it yet.
+        await _shift(db_session, org, dana, date(2025, 2, 15), 600, 5, finalized=False)
+        # Last year.
+        await _shift(db_session, org, dana, date(2024, 12, 31), 600, 4)
+        await _training(db_session, org, dana, 6.5)
+        await _configure(db_session, org)
+
+        (everyone,) = (await _board(db_session, org)).lists
+        (row,) = everyone.rows
+
+        assert row.shift_hours == 22
+        assert row.calls == 5
+        assert row.training_hours == 6.5
+        assert row.admin_hours == 0
+        assert row.total_hours == 28.5
+        assert row.events_attended is None  # not a chosen column
+
+    async def test_a_ranked_board_with_medals_places_by_the_chosen_column(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        a = await _member(db_session, org, "Ann", "Able")
+        b = await _member(db_session, org, "Bo", "Baker")
+        c = await _member(db_session, org, "Cy", "Cole")
+        await _shift(db_session, org, a, date(2025, 3, 1), 60, 1)
+        await _shift(db_session, org, b, date(2025, 3, 1), 600, 9)
+        await _shift(db_session, org, c, date(2025, 3, 1), 600, 9)
+        await _configure(db_session, org, rank_by="calls")
+
+        rows = (await _board(db_session, org)).lists[0].rows
+
+        assert [(r.name, r.place) for r in rows] == [
+            ("Bo Baker", 1),
+            ("Cy Cole", 1),
+            ("Ann Able", 3),
+        ]
+
+    async def test_alphabetical_and_plain_boards_show_no_places(self, db_session):
+        org = await _org(db_session)
+        a = await _member(db_session, org, "Ann", "Able")
+        z = await _member(db_session, org, "Zed", "Zane")
+        await _shift(db_session, org, z, date(2025, 3, 1), 600, 9)
+        await _shift(db_session, org, a, date(2025, 3, 1), 60, 1)
+
+        await _configure(db_session, org, order="alphabetical")
+        rows = (await _board(db_session, org)).lists[0].rows
+        assert [(r.name, r.place) for r in rows] == [
+            ("Ann Able", None),
+            ("Zed Zane", None),
+        ]
+
+        await _configure(db_session, org, ranking_style="table")
+        rows = (await _board(db_session, org)).lists[0].rows
+        assert [(r.name, r.place) for r in rows] == [
+            ("Zed Zane", None),
+            ("Ann Able", None),
+        ]
+
+    async def test_a_quarter_counts_only_its_own_months(self, db_session):
+        org = await _org(db_session)
+        dana = await _member(db_session, org, "Dana", "Whitaker")
+        await _shift(db_session, org, dana, date(2025, 3, 31), 600, 1)
+        await _shift(db_session, org, dana, date(2025, 4, 1), 120, 2)
+        await _configure(db_session, org, period="quarter")
+
+        board = await _board(db_session, org, start=date(2025, 4, 1))
+
+        assert (board.period_start, board.period_end) == (
+            date(2025, 4, 1),
+            date(2025, 6, 30),
+        )
+        assert board.previous_start == date(2025, 1, 1)
+        assert board.next_start == date(2025, 7, 1)
+        assert board.lists[0].rows[0].shift_hours == 2
+
+    async def test_a_date_that_starts_no_period_is_refused(self, db_session):
+        org = await _org(db_session)
+        await _configure(db_session, org)
+
+        with pytest.raises(ValueError, match="does not start"):
+            await _board(db_session, org, start=date(2025, 2, 1))
+        with pytest.raises(ValueError, match="not started"):
+            await _board(db_session, org, start=date(9999, 1, 1))
+        with pytest.raises(ValueError, match="too far back"):
+            await _board(db_session, org, start=date(1, 1, 1))
+
+
+@pytest.mark.integration
+class TestLists:
+    async def test_lists_filter_by_rank_and_class(self, db_session):
+        org = await _org(db_session)
+        await _member(db_session, org, "Cap", "Tain", rank="captain")
+        await _member(db_session, org, "Fire", "Fighter")
+        await _member(
+            db_session, org, "Ad", "Min", rank="", member_class="administrative"
+        )
+        await _configure(
+            db_session,
+            org,
+            lists=[
+                HoursBoardList(id="o", name="Officers", ranks=["captain"]),
+                HoursBoardList(
+                    id="f",
+                    name="Firefighters",
+                    ranks=["firefighter"],
+                    member_classes=["operational"],
+                ),
+                HoursBoardList(id="a", name="Admin", member_classes=["administrative"]),
+            ],
+        )
+
+        board = await _board(db_session, org)
+
+        assert {entry.name: [r.name for r in entry.rows] for entry in board.lists} == {
+            "Officers": ["Cap Tain"],
+            "Firefighters": ["Fire Fighter"],
+            "Admin": ["Ad Min"],
+        }
+        assert board.lists[0].rows[0].rank == "Captain"
+
+    async def test_a_position_filter(self, db_session):
+        org = await _org(db_session)
+        treasurer = Position(
+            id=_uid(),
+            organization_id=org.id,
+            name="Treasurer",
+            slug=f"treasurer_{_uid()[:6]}",
+            permissions=[],
+        )
+        db_session.add(treasurer)
+        lee = await _member(db_session, org, "Lee", "Park")
+        await _member(db_session, org, "Other", "Member")
+        await db_session.flush()
+        await db_session.execute(
+            text("INSERT INTO user_positions (user_id, position_id) VALUES (:u, :p)"),
+            {"u": lee, "p": treasurer.id},
+        )
+        await _configure(
+            db_session,
+            org,
+            lists=[HoursBoardList(id="t", name="Board", position_ids=[treasurer.id])],
+        )
+
+        rows = (await _board(db_session, org)).lists[0].rows
+
+        assert [r.name for r in rows] == ["Lee Park"]
+
+    async def test_a_leadership_list_is_left_out_for_other_members(self, db_session):
+        org = await _org(db_session)
+        await _member(db_session, org, "Dana", "Whitaker")
+        await _configure(
+            db_session,
+            org,
+            lists=[
+                HoursBoardList(id="all", name="Everyone"),
+                HoursBoardList(id="short", name="Shortlist", visibility="leadership"),
+            ],
+        )
+
+        member_view = await _board(db_session, org)
+        leader_view = await _board(db_session, org, leadership=["reports.view"])
+
+        assert [entry.name for entry in member_view.lists] == ["Everyone"]
+        assert [entry.name for entry in leader_view.lists] == ["Everyone", "Shortlist"]
+
+    async def test_former_members_appear_only_when_chosen_and_credited(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        await _member(db_session, org, "Still", "Here")
+        left = await _member(
+            db_session, org, "Left", "Early", status="dropped_voluntary"
+        )
+        await _member(db_session, org, "Long", "Gone", status="retired")
+        await _shift(db_session, org, left, date(2025, 2, 1), 600, 2)
+
+        await _configure(db_session, org)
+        names = [r.name for r in (await _board(db_session, org)).lists[0].rows]
+        assert names == ["Still Here"]
+
+        await _configure(
+            db_session, org, include_former_members=True, order="alphabetical"
+        )
+        rows = (await _board(db_session, org)).lists[0].rows
+        assert [(r.name, r.former_member) for r in rows] == [
+            ("Left Early", True),
+            ("Still Here", False),
+        ]
+
+
+@pytest.mark.integration
+class TestSavingSettings:
+    async def test_a_rank_or_position_from_elsewhere_is_refused(self, db_session):
+        org = await _org(db_session)
+        service = HoursBoardService(db_session)
+
+        with pytest.raises(ValueError, match="rank"):
+            await service.update_settings(
+                org.id,
+                HoursBoardSettings(
+                    lists=[HoursBoardList(id="x", name="X", ranks=["admiral"])]
+                ),
+            )
+        with pytest.raises(ValueError, match="position"):
+            await service.update_settings(
+                org.id,
+                HoursBoardSettings(
+                    lists=[HoursBoardList(id="x", name="X", position_ids=[_uid()])]
+                ),
+            )
+
+    async def test_the_general_settings_save_cannot_write_the_board(self, db_session):
+        org = await _org(db_session)
+        await _configure(db_session, org, period="quarter")
+
+        await OrganizationService(db_session).update_organization_settings(
+            org.id, {"hours_board": {"enabled": False, "lists": [{"id": "x"}]}}
+        )
+
+        stored = await HoursBoardService(db_session).get_settings(org.id)
+        assert stored.enabled is True
+        assert stored.period == "quarter"
