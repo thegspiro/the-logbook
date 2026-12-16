@@ -101,6 +101,31 @@ class TestTheOfficerLeavesTheCrew:
 
         assert await _officer_of(db_session, shift.id) is None
 
+    async def test_a_seat_moved_to_another_shift_clears_the_one_it_left(
+        self, db_session, setup_org_and_users  # noqa: F811
+    ):
+        """An approved one-way move re-points the seat at the other shift;
+        the member has left the first shift's crew all the same."""
+        org_id, manager_id, officer_id = setup_org_and_users
+        svc, shift, seat = await _shift_with_officer(
+            db_session, org_id, manager_id, officer_id
+        )
+        today = date.today()
+        other, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 19, 0),
+            },
+            uuid.UUID(manager_id),
+        )
+
+        row = await db_session.get(ShiftAssignment, seat.id)
+        row.shift_id = other.id
+        await db_session.flush()
+
+        assert await _officer_of(db_session, shift.id) is None
+
 
 class TestTheDesignationStaysWhereItShould:
     async def test_another_members_seat_going_leaves_the_officer(
