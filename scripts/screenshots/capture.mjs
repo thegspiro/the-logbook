@@ -925,8 +925,8 @@ async function main() {
       // Not a focus problem — `boundingBox()` reports it off-screen the whole
       // time — so blurring does not help. Hiding the one element that is
       // already invisible to a user makes the image more faithful, not less.
-      await page.addStyleTag({
-        content: ".skip-to-main { display: none !important; }",
+      await page.locator(".skip-to-main").evaluateAll((links) => {
+        for (const link of links) link.style.setProperty("display", "none", "important");
       });
 
       // Same stitching problem, same fix, for the phone's bottom navigation.

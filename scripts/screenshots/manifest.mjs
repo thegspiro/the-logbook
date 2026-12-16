@@ -5424,6 +5424,51 @@ export const SHOTS = [
   ].map(([id, line, route, expect, alt, prepare]) => adminScreenshot(id, line, {
     auth: "anonymous", route: "/public-site" + route, expect, alt, prepare, fullPage: true,
   })),
+  adminScreenshot("08-180-public-website-preview-band", 1903, {
+    route: "/admin/public-website",
+    alt: "The public website home preview with a banner explaining that the switched-off website is not visible to the public",
+    expect: "The website is switched off, so the public cannot see any of it.",
+    prepare: async (page) => {
+      const settingsPage = await page.context().newPage();
+      try {
+        await settingsPage.goto(page.url(), { waitUntil: "domcontentloaded" });
+        const { enabled } = await guide08Api(settingsPage, "GET", "/public-site/settings");
+        if (enabled) await guide08Api(settingsPage, "PUT", "/public-site/settings", { enabled: false });
+        try {
+          await page.goto(new URL("/api/v1/public-site/preview/", page.url()).href);
+          await page.locator(".preview-band").waitFor();
+        } finally {
+          if (enabled) await guide08Api(settingsPage, "PUT", "/public-site/settings", { enabled });
+        }
+      } finally {
+        await settingsPage.close();
+      }
+    },
+  }),
+  adminScreenshot("08-181-public-website-news-post-preview", 2124, {
+    route: "/admin/public-website",
+    alt: "A draft Station 1 news post preview with a banner explaining that the post is not on the website",
+    expect: "Preview of a draft. This post is not on the website.",
+    prepare: async (page) => {
+      const settingsPage = await page.context().newPage();
+      try {
+        await settingsPage.goto(page.url(), { waitUntil: "domcontentloaded" });
+        const post = await guide08Api(settingsPage, "POST", "/public-site/posts", {
+          title: "Station 1 open house preview",
+          body: "Save the date for an afternoon at Station 1. Meet the crew, tour the station and see the equipment we use to serve Oakville.",
+          status: "draft",
+        });
+        try {
+          await page.goto(new URL(`/api/v1/public-site/post-preview/${encodeURIComponent(post.id)}`, page.url()).href);
+          await page.getByRole("heading", { name: post.title, exact: true }).waitFor();
+        } finally {
+          await guide08Api(settingsPage, "DELETE", `/public-site/posts/${post.id}`);
+        }
+      } finally {
+        await settingsPage.close();
+      }
+    },
+  }),
   adminScreenshot("08-131-public-website-settings", 1812, {
     route: "/admin/public-website", fullPage: true,
     expect: { selector: '#public-site-look' },

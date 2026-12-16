@@ -1900,10 +1900,7 @@ published, so you can check how it looks before the public sees it.
 
 ![Public Website settings with the Publish the website switch, Preview website button and explanation](./images/08-179-public-website-preview-button.png)
 
-> **Screenshot needed** (`08-180-public-website-preview-band.png`): the
-> website's home page opened in a preview tab, with the band across the top
-> reading "Preview of the website. The website is switched off, so the public
-> cannot see any of it."
+![The public website home preview with a banner explaining that the switched-off website is not visible to the public](./images/08-180-public-website-preview-band.png)
 
 If the installation holds more than one department, the page says the website
 is not served for any of them.
@@ -2121,9 +2118,7 @@ draft. This post is not on the website." or "Preview of a scheduled post. It
 is not on the website until its date." A post that is already on the website
 has no **Preview** button; see it on the website, or in **Preview website**.
 
-> **Screenshot needed** (`08-181-public-website-news-post-preview.png`): a
-> draft news post opened from its **Preview** button, with the band "Preview
-> of a draft. This post is not on the website." above the post's page.
+![A draft Station 1 news post preview with a banner explaining that the post is not on the website](./images/08-181-public-website-news-post-preview.png)
 
 > **Screenshot needed** (`08-176-public-website-news-scheduled.png`): **Website
 > News** with one post reading "Scheduled for …. Not on the website until
