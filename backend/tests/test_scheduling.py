@@ -2673,6 +2673,69 @@ class TestSwapRequests:
         assert persisted.reviewed_by is None
 
     @pytest.mark.asyncio
+    async def test_approved_time_off_leaves_a_shift_already_worked(
+        self, db_session, setup_org_and_users
+    ):
+        """Time off can be asked for dates already past. Approving it
+        cancelled the member's seat on every shift in those dates that was
+        not closed out yet, so a shift they had worked lost them from its
+        roster before the officer finalized it. A leave of absence never
+        reaches back before today; neither does this."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        worked_day = today - timedelta(days=2)
+        coming_day = today + timedelta(days=2)
+        seats = {}
+        for day in (worked_day, coming_day):
+            shift, _ = await svc.create_shift(
+                uuid.UUID(org_id),
+                {
+                    "shift_date": day,
+                    "start_time": datetime(day.year, day.month, day.day, 7, 0),
+                },
+                uuid.UUID(user_id),
+            )
+            db_session.add(
+                ShiftAssignment(
+                    id=str(uuid.uuid4()),
+                    organization_id=org_id,
+                    shift_id=shift.id,
+                    user_id=user2_id,
+                    position="firefighter",
+                    assignment_status=AssignmentStatus.CONFIRMED,
+                )
+            )
+            seats[day] = shift.id
+        await db_session.commit()
+
+        time_off, _ = await svc.create_time_off(
+            uuid.UUID(org_id),
+            uuid.UUID(user2_id),
+            {"start_date": worked_day, "end_date": coming_day},
+        )
+        _, error = await svc.review_time_off(
+            uuid.UUID(time_off.id),
+            uuid.UUID(org_id),
+            uuid.UUID(user_id),
+            TimeOffStatus.APPROVED,
+        )
+        assert error is None
+
+        statuses = {
+            row.shift_id: row.assignment_status
+            for row in (
+                await db_session.execute(
+                    select(ShiftAssignment)
+                    .where(ShiftAssignment.user_id == user2_id)
+                    .execution_options(populate_existing=True)
+                )
+            ).scalars()
+        }
+        assert statuses[seats[worked_day]] == AssignmentStatus.CONFIRMED
+        assert statuses[seats[coming_day]] == AssignmentStatus.CANCELLED
+
+    @pytest.mark.asyncio
     async def test_cancel_swap_by_wrong_user_fails(
         self, db_session, setup_org_and_users
     ):

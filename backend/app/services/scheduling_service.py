@@ -10642,13 +10642,24 @@ class SchedulingService:
 
         Returns the (shift_id, user_id) seat of each assignment cancelled, so
         the caller can withdraw the swaps offering them once it has committed.
+
+        Never a shift before today, as ``cancel_member_assignments_in_range``
+        holds for a leave of absence. Time off can be requested for dates
+        already past, and a shift worked on one of them may still await
+        close-out: cancelling that seat dropped the member from a roster
+        they had worked.
         """
+        effective_start = max(
+            start_date, await resolve_org_today(self.db, organization_id)
+        )
+        if end_date < effective_start:
+            return []
         result = await self.db.execute(
             select(ShiftAssignment)
             .join(Shift, ShiftAssignment.shift_id == Shift.id)
             .where(ShiftAssignment.user_id == str(user_id))
             .where(Shift.organization_id == str(organization_id))
-            .where(Shift.shift_date >= start_date)
+            .where(Shift.shift_date >= effective_start)
             .where(Shift.shift_date <= end_date)
             # A finalized shift was worked and its hours credited: time off
             # approved for those dates afterwards must not cancel the seat,
