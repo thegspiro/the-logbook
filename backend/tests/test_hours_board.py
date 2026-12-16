@@ -23,7 +23,11 @@ from sqlalchemy import text
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.endpoints.hours_board import get_hours_board, get_hours_board_status
+from app.api.v1.endpoints.hours_board import (
+    BOARD_VIEWS_PER_MINUTE,
+    get_hours_board,
+    get_hours_board_status,
+)
 from app.models.operational_rank import OperationalRank
 from app.models.training import (
     Shift,
@@ -514,7 +518,10 @@ class TestSuspendedViewer:
     async def test_the_board_is_refused(self):
         with pytest.raises(HTTPException) as caught:
             await get_hours_board(
-                start=None, db=MagicMock(), current_user=self._suspended()
+                request=MagicMock(),
+                start=None,
+                db=MagicMock(),
+                current_user=self._suspended(),
             )
         assert caught.value.status_code == 403
 
@@ -764,6 +771,40 @@ class TestBoardCache:
         assert len(hours_board_service._local_cache) == (
             hours_board_service._LOCAL_CACHE_MAX
         )
+
+
+@pytest.mark.unit
+class TestViewLimit:
+    """Any period back to 1900 can be asked for, and each one not kept is
+    worked out from every member's records, so each member is limited."""
+
+    async def test_a_member_past_the_limit_is_refused(self):
+        member = SimpleNamespace(
+            id=_uid(), organization_id="org-1", status="active", deleted_at=None
+        )
+        request = MagicMock()
+        request.headers = {}
+        request.client = SimpleNamespace(host="203.0.113.9")
+        with (
+            patch(
+                "app.api.v1.endpoints.hours_board.user_has_permission",
+                return_value=False,
+            ),
+            patch.object(
+                HoursBoardService, "board", AsyncMock(return_value="board")
+            ) as board,
+        ):
+            for _ in range(BOARD_VIEWS_PER_MINUTE):
+                await get_hours_board(
+                    request=request, start=None, db=MagicMock(), current_user=member
+                )
+            with pytest.raises(HTTPException) as caught:
+                await get_hours_board(
+                    request=request, start=None, db=MagicMock(), current_user=member
+                )
+
+        assert caught.value.status_code == 429
+        assert board.await_count == BOARD_VIEWS_PER_MINUTE
 
 
 @pytest.mark.integration

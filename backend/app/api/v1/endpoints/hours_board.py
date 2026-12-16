@@ -11,7 +11,7 @@ the PII prefixes kept out of the API cache.
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -21,6 +21,7 @@ from app.api.dependencies import (
 )
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.security_middleware import check_rate_limit
 from app.core.utils import safe_error_detail
 from app.models.user import User
 from app.schemas.hours_board import (
@@ -37,6 +38,12 @@ from app.services.hours_board_service import (
 from app.services.suspension_policy import is_suspended
 
 router = APIRouter()
+
+#: Views of the board one member may make a minute. Each period not kept in
+#: the cache is worked out from every member's records, and any period back
+#: to 1900 can be asked for, so without a limit one account could keep the
+#: database busy for everyone. Stepping through periods stays well inside it.
+BOARD_VIEWS_PER_MINUTE = 20
 
 
 @router.get("/status", response_model=HoursBoardStatus)
@@ -60,6 +67,7 @@ async def get_hours_board_status(
 
 @router.get("", response_model=HoursBoard)
 async def get_hours_board(
+    request: Request,
     start: Optional[date] = Query(
         None, description="First day of the period; defaults to the current one"
     ),
@@ -73,13 +81,23 @@ async def get_hours_board(
     **Authentication required.** Lists kept to leadership need any of
     settings.manage, members.manage or reports.view. Not open to a suspended
     member: the suspension withholds members.view and leaves a suspended
-    account its own records only, and the board is everyone's.
+    account its own records only, and the board is everyone's. At most
+    ``BOARD_VIEWS_PER_MINUTE`` views a minute per member (429).
     """
     if is_suspended(current_user):
         raise HTTPException(
             status_code=403,
             detail="The hours board is not available while your membership is suspended.",
         )
+    await check_rate_limit(
+        request,
+        max_requests=BOARD_VIEWS_PER_MINUTE,
+        window_seconds=60,
+        lockout_seconds=0,
+        scope="hours_board",
+        account=str(current_user.id),
+        across_addresses=True,
+    )
     leadership = [
         p for p in LEADERSHIP_PERMISSIONS if user_has_permission(current_user, p)
     ]
