@@ -289,6 +289,7 @@ def _create_tables() -> None:
                 nullable=False,
                 index=True,
             ),
+            sa.Column("passing_score", sa.Float(), nullable=True),
             sa.UniqueConstraint(
                 "attempt_id", "requirement_id", name="uq_knowledge_attempt_requirement"
             ),
@@ -493,8 +494,9 @@ def _move_requirement_links() -> None:
         bind.execute(
             sa.text(
                 f"INSERT INTO {ATTEMPT_REQUIREMENTS} "
-                "(id, organization_id, attempt_id, requirement_id) "
-                "SELECT UUID(), a.organization_id, a.id, a.requirement_id "
+                "(id, organization_id, attempt_id, requirement_id, passing_score) "
+                "SELECT UUID(), a.organization_id, a.id, a.requirement_id, "
+                "a.passing_score "
                 f"FROM {ATTEMPTS} a WHERE a.requirement_id IS NOT NULL "
                 "AND NOT EXISTS (SELECT 1 FROM "
                 f"{ATTEMPT_REQUIREMENTS} l WHERE l.attempt_id = a.id "

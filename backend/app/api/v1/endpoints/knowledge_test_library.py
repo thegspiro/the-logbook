@@ -517,6 +517,8 @@ async def add_bank_question(
             **refs,
         )
     )
+    await db.flush()
+    await recheck_published_tests(db, bank.organization_id, bank_id=bank.id)
     await db.commit()
     return await _bank_detail(db, bank)
 

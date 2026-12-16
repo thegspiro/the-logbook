@@ -2420,7 +2420,6 @@ async def load_knowledge_test_attempts(
     """
     from app.models.knowledge_test import (
         KnowledgeAttemptStatus,
-        KnowledgeTest,
         KnowledgeTestAttempt,
         KnowledgeTestAttemptRequirement,
     )
@@ -2451,17 +2450,15 @@ async def load_knowledge_test_attempts(
             select(
                 KnowledgeTestAttempt,
                 KnowledgeTestAttemptRequirement.requirement_id,
-                KnowledgeTest.passing_score,
+                KnowledgeTestAttemptRequirement.passing_score,
             )
             .join(
                 KnowledgeTestAttemptRequirement,
                 KnowledgeTestAttemptRequirement.attempt_id == KnowledgeTestAttempt.id,
             )
-            .join(KnowledgeTest, KnowledgeTest.id == KnowledgeTestAttempt.test_id)
             .where(
                 KnowledgeTestAttempt.organization_id == org,
                 KnowledgeTestAttemptRequirement.organization_id == org,
-                KnowledgeTest.organization_id == org,
                 KnowledgeTestAttempt.user_id.in_(ids),
                 KnowledgeTestAttemptRequirement.requirement_id.in_(kt_req_ids),
             )
@@ -2472,19 +2469,11 @@ async def load_knowledge_test_attempts(
 
     org_tz = await resolve_scheduling_timezone(db, org)
     by_user: Dict[str, Dict[str, List[Tuple[date, bool, bool]]]] = {}
-    # One test can credit requirements with different pass marks. A test with
-    # its own mark passes or fails for all of them (frozen on the attempt);
-    # otherwise each requirement judges the score by its own mark, as the
-    # program credit does.
-    marks = {
-        str(r.id): r.passing_score
-        for r in requirements
-        if getattr(r, "passing_score", None) is not None
-    }
-    for attempt, requirement_id, test_mark in rows:
+    # One test can credit requirements with different pass marks: each link
+    # froze its own when the attempt started.
+    for attempt, requirement_id, mark in rows:
         passed = bool(attempt.passed)
-        mark = marks.get(str(requirement_id))
-        if test_mark is None and mark is not None and attempt.score is not None:
+        if mark is not None and attempt.score is not None:
             passed = attempt.score >= mark
         # An attempt awaiting an officer's review is not yet a result: it
         # counts like one still being sat.

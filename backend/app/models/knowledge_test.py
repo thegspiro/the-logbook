@@ -571,6 +571,9 @@ class KnowledgeTestAttemptRequirement(Base):
         nullable=False,
         index=True,
     )
+    # The mark this requirement needs, frozen like the attempt's own: later
+    # edits to the test or requirement do not re-judge a sat attempt.
+    passing_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
 
     __table_args__ = (
         UniqueConstraint(

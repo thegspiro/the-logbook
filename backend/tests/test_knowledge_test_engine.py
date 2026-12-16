@@ -722,6 +722,13 @@ class TestConnections:
         by_req = loaded[dept["member"].id]
         assert by_req[dept["requirement"].id][0][2] is False
         assert by_req[second.id][0][2] is True
+        # Marks were frozen when the attempt started.
+        second.passing_score = 90
+        await db_session.flush()
+        loaded = await load_knowledge_test_attempts(
+            db_session, org_id, [dept["member"].id], [dept["requirement"], second]
+        )
+        assert loaded[dept["member"].id][second.id][0][2] is True
 
         # The single-requirement editor sends the first link back on every
         # save; that must not drop the second.
@@ -732,12 +739,21 @@ class TestConnections:
                     json={"name": "Renamed", "requirement_id": dept["requirement"].id},
                 )
             )
+            secondary = await _ok(
+                await client.patch(
+                    f"/kt/{test['id']}", json={"requirement_id": second.id}
+                )
+            )
             swapped = await _ok(
                 await client.patch(
                     f"/kt/{test['id']}", json={"requirement_id": third.id}
                 )
             )
         assert [r["id"] for r in renamed["requirements"]] == [
+            dept["requirement"].id,
+            second.id,
+        ]
+        assert [r["id"] for r in secondary["requirements"]] == [
             dept["requirement"].id,
             second.id,
         ]

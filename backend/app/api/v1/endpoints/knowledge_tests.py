@@ -389,6 +389,18 @@ async def _draw_rules(
     )
 
 
+def _requirement_passing(
+    test: KnowledgeTest, requirement: TrainingRequirement, attempt: KnowledgeTestAttempt
+) -> float:
+    """The mark an attempt must reach to complete one linked requirement: the
+    test's own, else the requirement's, else the attempt's."""
+    if test.passing_score is not None:
+        return float(test.passing_score)
+    if requirement.passing_score is not None:
+        return float(requirement.passing_score)
+    return float(attempt.passing_score)
+
+
 def _effective_passing(
     test: KnowledgeTest, requirements: Sequence[TrainingRequirement]
 ) -> float:
@@ -1365,6 +1377,18 @@ async def upload_evidence(
         drop_photo_metadata=True,
     )
     try:
+        # Shares the lock anonymization takes on the member, so the evidence
+        # is either recorded before it (and erased by it) or refused after.
+        anonymized = (
+            await db.execute(
+                select(User.anonymized_at)
+                .where(User.id == str(current_user.id))
+                .where(User.organization_id == org_id)
+                .with_for_update(read=True)
+            )
+        ).scalar_one_or_none()
+        if anonymized is not None:
+            raise _conflict("This account has been anonymized")
         # The rows read before the upload are stale: a submit may have
         # committed meanwhile, so reload them under the lock.
         db.expire(attempt)
@@ -1708,9 +1732,10 @@ def _requirement_input(
     if "requirement_id" in fields:
         if not data.requirement_id:
             return []
-        if data.requirement_id in current:
+        chosen = str(data.requirement_id)
+        if chosen in current:
             return None
-        return [data.requirement_id, *current[1:]]
+        return [chosen, *current[1:]]
     return None
 
 
@@ -2677,6 +2702,7 @@ async def start_attempt(
                 organization_id=org_id,
                 attempt_id=attempt.id,
                 requirement_id=requirement.id,
+                passing_score=_requirement_passing(test, requirement, attempt),
             )
         )
     if spend_unlock:
