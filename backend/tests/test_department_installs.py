@@ -191,6 +191,37 @@ class TestConfigureDepartment:
         assert f"Port {port + offset} is already in use" in result.stdout
         assert "COMPOSE_PROJECT_NAME" not in fresh_env.read_text()
 
+    def test_refuses_the_retained_volumes_of_a_removed_install(
+        self, tmp_path, fresh_env
+    ):
+        # `docker compose down` without -v keeps the volumes; a new install
+        # under that name would mount the old department's data.
+        port = _free_port_pair()
+        docker = (
+            'docker() { [[ "$1 $2" == "volume ls" ]] '
+            "&& echo logbook-station12_mysql_data; return 0; }"
+        )
+        result = _install(
+            f"{docker}; DEPARTMENT=station12; DEPARTMENT_PORT={port}; "
+            f'configure_department "{fresh_env}"',
+            tmp_path,
+        )
+        assert result.returncode != 0
+        assert "already exist" in result.stdout
+        assert "COMPOSE_PROJECT_NAME" not in fresh_env.read_text()
+
+    def test_allowed_origins_strips_quotes_like_compose(self, tmp_path):
+        env = tmp_path / ".env"
+        env.write_text(
+            'FRONTEND_URL="https://station12.logbook.example.org"\n'
+            "ALLOWED_ORIGINS='http://localhost:3000'\n"
+        )
+        result = _install(f'reconcile_allowed_origins "{env}"', tmp_path)
+        assert result.returncode == 0, result.stderr + result.stdout
+        assert _env(env)["ALLOWED_ORIGINS"] == (
+            "http://localhost:3000,https://station12.logbook.example.org"
+        )
+
     def test_allowed_origins_gets_the_public_origin(self, tmp_path, fresh_env):
         result = _install(f'reconcile_allowed_origins "{fresh_env}"', tmp_path)
         assert result.returncode == 0, result.stderr + result.stdout

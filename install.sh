@@ -215,7 +215,7 @@ url_origin() {
 # entries are kept: only an addition, never a rewrite.
 reconcile_allowed_origins() {
     local env_file="$1" current frontend entry origin tmp
-    current=$(sed -n 's/^[[:space:]]*ALLOWED_ORIGINS=//p' "$env_file" | tail -n 1)
+    current=$(env_value "$env_file" ALLOWED_ORIGINS)
     local IFS=','
     for entry in $current; do
         entry="${entry#"${entry%%[![:space:]]*}"}"
@@ -225,7 +225,7 @@ reconcile_allowed_origins() {
         fi
     done
     unset IFS
-    frontend=$(sed -n 's/^[[:space:]]*FRONTEND_URL=//p' "$env_file" | tail -n 1)
+    frontend=$(env_value "$env_file" FRONTEND_URL)
     if [[ -z "$frontend" ]] || frontend_url_is_loopback "$frontend"; then
         print_error "Cannot set ALLOWED_ORIGINS: your .env has no public FRONTEND_URL."
         return 1
@@ -305,6 +305,13 @@ configure_department() {
         if [[ -n "$owner" && "$owner" != "$SCRIPT_DIR" ]]; then
             print_error "Another install on this host, in $owner, is already named $name."
             print_error "Pick a different --department for this one."
+            return 1
+        fi
+        if [[ -z "$owner" && "$current_name" != "$name" ]] &&
+           [[ -n "$(docker volume ls -q --filter "label=com.docker.compose.project=$name" 2>/dev/null)" ]]; then
+            print_error "Data volumes named $name already exist on this host, kept from an"
+            print_error "install that was removed. This install would mount that data. Pick a"
+            print_error "different --department, or remove those volumes first."
             return 1
         fi
     fi
@@ -486,6 +493,9 @@ EOF
 
     print_info "Copying .env.example to .env..."
     cp "$SCRIPT_DIR/.env.example" "$SCRIPT_DIR/.env"
+    # Restricted before any secret is written, so an install that stops
+    # part-way never leaves them readable.
+    chmod 600 "$SCRIPT_DIR/.env"
 
     print_info "Generating secure secrets..."
 
