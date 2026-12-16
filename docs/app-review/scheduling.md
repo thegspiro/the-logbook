@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 7 fixed, 8 flagged, 4 open, 2 with a fix awaiting merge (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 7 fixed, 8 flagged, 3 open, 5 with a fix awaiting merge (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -227,12 +227,63 @@ Noted, not findings: `get_availability` has no caller. The coverage report
 counts community outreach signup sheets as shifts owed coverage, where the
 hours figures leave them out; whether that is wanted was not established.
 
-Not read yet: the rest of `scheduling_service.py` (about 1,100 lines, from
-line 13230: close-out helpers already read in tranche 4 excepted), the
-schemas and models, `shift_eligibility_service.py`,
-`shift_completion_service.py`, the standing, external-shift, pre-shift and
-history-import services, the scheduled tasks, lines 1 to 860 of the
-endpoint file in full, and all of the frontend.
+### Scope — tranche 7 (in progress)
+
+Read in full: `backend/app/services/scheduling_service.py` from line 13230
+to its end (the close-out state and saves, `reopen_shift`, the pass-down
+log, the trainee draft reports and the finalization notice), which
+completes that file; `standing_shift_service.py`;
+`shift_eligibility_service.py`; `pre_shift_work_service.py`.
+
+#### SCH2-91 — LOW/MED — fix open in #5354, not yet merged
+
+Recorded in tranche 6. In the fix `_cancel_conflicting_assignments` starts
+no earlier than the department's today. Test:
+`test_approved_time_off_leaves_a_shift_already_worked`, red first.
+
+#### SCH2-92 — MEDIUM — Ending a standing series released dates without the roster lock — fix open in #5355, not yet merged
+
+`_withdraw_member` called `delete_assignment` with no actor, which is the
+manager default. `withdraw_from_shift` passes `_roster_actor(current_user)`.
+In the fix the release passes the same actor. Test:
+`test_ending_a_series_releases_dates_as_the_member_not_as_a_manager`, red
+first.
+
+#### SCH2-93 — LOW/MED — A refused date left an ended standing series running — fix open in #5355, not yet merged
+
+`StandingShiftService.end_claim` set `is_active = False`, released the
+dates, and committed at the end. `delete_assignment` rolls back on a
+refusal, which undid the unflushed change and expired the claim the loop
+and the route's audit went on to read. In the fix the end is committed
+first, as `create` commits the claim before its seating loop, and the loop
+and the audit read values taken beforehand. Test:
+`test_the_end_is_committed_before_any_date_is_released`, red first.
+
+#### SCH2-88 — widened
+
+`reopen_shift` commits and then calls `sync_credit_for_shift` inside the
+same `try`, unguarded: the SCH2-85 shape. It also reads the shift without
+the lock `finalize_shift` takes.
+
+#### SCH2-90 — two more ways in
+
+`save_closeout_attendance` and `save_closeout_calls` check `is_finalized`
+and not the shift's status, so they write attendance and calls to a
+cancelled shift that `add_attendance` refuses. `PreShiftWorkService.review`
+approves a session whose shift was cancelled after it started. Both belong
+to the SCH2-90 decision.
+
+Noted, not findings: `shift_eligibility_service.py` and
+`pre_shift_work_service.py` gave nothing new. An officer may approve more
+pre-shift minutes than the session ran (up to 24 hours); whether that is
+wanted was not established.
+
+Not read yet: `shift_completion_service.py`, the shift evaluation services,
+`external_shift_hours_service.py`, `member_shift_release_service.py`,
+`sheet_waitlist_service.py`, the history-import services, the scheduled
+tasks, the widget and module-config services, `schemas/scheduling.py`, the
+models, lines 1 to 860 of the endpoint file in full, and all of the
+frontend.
 
 ### Fixed — backend
 

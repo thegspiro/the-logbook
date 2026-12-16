@@ -4530,7 +4530,14 @@ secrets redacted for non-admins. See
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
   the waiting-list and seat-clearance services, and every hunk of
   `scheduling_service.py` since pass 9; tranches 2 to 5 have reached line
-  13230 of that file. **7 fixed, 8 flagged, 4 open, 2 with a fix awaiting merge:**
+  the end of that file, and the standing-shift, eligibility and pre-shift
+  work services are read in full. **7 fixed, 8 flagged, 3 open, 5 with a fix
+  awaiting merge:**
+  - Tranche 7: a fix is open, not yet merged, for SCH2-91 (#5354, approving
+    time off cancels seats on shifts already worked) and for SCH2-92 and
+    SCH2-93 (#5355, ending a standing series skipped the roster lock, and a
+    refused date left the series running). SCH2-88 widened to reopening a
+    shift.
   - Tranche 6: flagged SCH2-87 (MEDIUM, a two-way exchange never asks the
     colleague it names) and SCH2-90 (LOW, a shift cancelled after check-in
     leaves hours pending for good). A fix is open, not yet merged, for
