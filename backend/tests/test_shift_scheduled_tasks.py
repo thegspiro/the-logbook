@@ -1819,3 +1819,71 @@ class TestPostShiftValidationCountsTraineeReports:
         message = await self._prompt(db_session, org_id)
 
         assert " 1 shift completion report still needed." in message
+
+
+class TestPostShiftValidationTreatsADraftCheckAsOutstanding:
+    """A saved draft of an end-of-shift checklist has not been done.
+
+    SCH2-98. ``EquipmentCheckService.is_check_completed`` says a draft is
+    still outstanding, and the crew's own end-of-shift reminder follows it.
+    The officer's prompt counted any check row, so a checklist somebody had
+    opened and saved unfinished was left off the list of outstanding ones.
+    """
+
+    async def test_a_draft_is_named_as_outstanding(self, db_session: AsyncSession):
+        from app.models.apparatus import EquipmentCheckTemplate
+        from app.models.training import ShiftEquipmentCheck
+
+        org_id = await _insert_org(db_session)
+        officer = await _insert_user(db_session, org_id=org_id)
+        shift_id, _, _ = await _insert_shift(
+            db_session,
+            org_id=org_id,
+            start_offset_minutes=-180,
+            duration_minutes=120,
+            apparatus_id="apparatus-fixture-draft",
+        )
+        await db_session.execute(
+            text("UPDATE shifts SET shift_officer_id = :officer WHERE id = :id"),
+            {"officer": officer, "id": shift_id},
+        )
+        await TestEndOfShiftChecklistReminderDedupFlag()._make_eos_template(
+            db_session, org_id, "apparatus-fixture-draft"
+        )
+        await db_session.flush()
+        template_id = (
+            await db_session.execute(
+                select(EquipmentCheckTemplate.id).where(
+                    EquipmentCheckTemplate.organization_id == org_id
+                )
+            )
+        ).scalar_one()
+        db_session.add(
+            ShiftEquipmentCheck(
+                id=_uid(),
+                organization_id=org_id,
+                shift_id=shift_id,
+                template_id=template_id,
+                checked_by=officer,
+                check_timing="end_of_shift",
+                check_context="shift_based",
+                overall_status="incomplete",
+                total_items=1,
+                completed_items=0,
+            )
+        )
+        await db_session.flush()
+
+        await TestPostShiftValidationTemplate._run(db_session)
+
+        notif = (
+            await db_session.execute(
+                select(NotificationLog).where(
+                    NotificationLog.organization_id == org_id,
+                    NotificationLog.category == "shift_validation",
+                )
+            )
+        ).scalar_one()
+        assert (
+            "Outstanding end-of-shift checklists: End of Shift Check." in notif.message
+        )
