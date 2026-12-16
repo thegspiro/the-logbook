@@ -537,13 +537,14 @@ describe('officer grading queue', () => {
         ...q,
         grading_status: 'officer',
         points_awarded: 2,
+        auto_points: 0,
         feedback: 'Within operational tolerance',
       })),
     };
     listAttempts.mockResolvedValue([failed]);
     getAttempt.mockResolvedValue(failed);
     reviewAttempt.mockResolvedValue(edited);
-    renderWithRouter(<KnowledgeTestsTab />);
+    const { unmount } = renderWithRouter(<KnowledgeTestsTab />);
     await user.click(screen.getByRole('button', { name: 'Grading Queue' }));
     await user.selectOptions(await screen.findByLabelText('Filter by test'), 't1');
     expect(listAttempts).toHaveBeenCalledWith('t1');
@@ -580,6 +581,16 @@ describe('officer grading queue', () => {
       finalize: false,
     });
     await user.click(dialog.getByRole('button', { name: /close/i }));
+    unmount();
+    getAttempt.mockResolvedValue(edited);
+    listAttempts.mockResolvedValue([edited]);
+    renderWithRouter(<KnowledgeTestsTab />);
+    await user.click(screen.getByRole('button', { name: 'Grading Queue' }));
+    await user.selectOptions(await screen.findByLabelText('Filter by test'), 't1');
+    await user.click(await screen.findByRole('button', { name: /review attempt.*attempt 2/i }));
+    const reopened = within(await screen.findByRole('dialog', { name: /review attempt: Sam Reader/i }));
+    expect(reopened.getAllByText('Original automatic grade: 0 of 4 points')).toHaveLength(2);
+    await user.click(reopened.getByRole('button', { name: /close/i }));
     await user.click(screen.getByRole('button', { name: /unlock retake for Sam Reader/i }));
     const unlock = within(screen.getByRole('dialog', { name: 'Unlock retake' }));
     await user.type(unlock.getByLabelText('Retake note (optional)'), 'Repeat with a trainer');

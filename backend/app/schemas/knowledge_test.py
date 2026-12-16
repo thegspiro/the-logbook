@@ -925,6 +925,7 @@ class QuestionReviewed(QuestionDelivered):
     # None while the answer waits on an officer, or for an ungraded rating.
     correct: Optional[bool] = None
     points_awarded: Optional[float] = None
+    auto_points: Optional[float] = Field(None, exclude_if=lambda value: value is None)
     grading_status: Optional[str] = None
     feedback: Optional[str] = None
     correct_option_ids: List[str] = Field(default_factory=list)

@@ -14,13 +14,11 @@ import { ReviewQuestion, type GradeDraft } from './ReviewQuestion';
 export function AttemptReviewDialog({
   id,
   onClose,
-  autoScores,
   onSaved,
 }: {
   id: string;
   onClose: () => void;
-  autoScores: Readonly<Record<string, number>>;
-  onSaved: (next: KnowledgeAttempt, originalScores: Record<string, number>) => void;
+  onSaved: (next: KnowledgeAttempt) => void;
 }) {
   const [drafts, setDrafts] = useState<Record<string, GradeDraft>>({});
   const [saving, setSaving] = useState(false);
@@ -46,7 +44,6 @@ export function AttemptReviewDialog({
   const save = async (finalize: boolean) => {
     if (!attempt || !editable || saving || (finalize && stillPending)) return;
     const grades: Record<string, KnowledgeReviewGrade> = {};
-    const originals: Record<string, number> = {};
     for (const [qid, draft] of Object.entries(drafts)) {
       const question = checked.find((item) => item.id === qid);
       if (!question) continue;
@@ -60,8 +57,6 @@ export function AttemptReviewDialog({
         return;
       }
       grades[qid] = { points_awarded: draft.points, feedback: draft.feedback.trim() || null };
-      if (question.grading_status === 'auto' && question.points_awarded !== null)
-        originals[qid] = question.points_awarded;
     }
     if (
       (final || finalize) &&
@@ -82,7 +77,7 @@ export function AttemptReviewDialog({
       adopt(next);
       setDrafts({});
       setNotice(finalize ? 'Attempt finalized.' : final ? 'Regrade saved.' : 'Draft grades saved.');
-      onSaved(next, originals);
+      onSaved(next);
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Could not save the grades'));
     } finally {
@@ -207,7 +202,6 @@ export function AttemptReviewDialog({
                       answer={attempt.answers[question.id]}
                       files={attempt.evidence.filter((file) => file.question_id === question.id)}
                       editable={editable}
-                      autoPoints={autoScores[question.id]}
                       draft={drafts[question.id]}
                       change={(draft) =>
                         setDrafts((previous) => {

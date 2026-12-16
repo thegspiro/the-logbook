@@ -23,7 +23,6 @@ export function GradingQueuePanel() {
   const [unlock, setUnlock] = useState<AttemptRow | null>(null);
   const [unlocked, setUnlocked] = useState<AttemptRow | null>(null);
   const [updates, setUpdates] = useState<Record<string, KnowledgeAttempt>>({});
-  const [autoScores, setAutoScores] = useState<Record<string, Record<string, number>>>({});
   const timezone = useTimezone();
   const queue = useBuilderLoad(loadQueue, 'Could not load the grading queue');
   const tests = useBuilderLoad(loadTests, 'Could not load the test filters');
@@ -150,9 +149,7 @@ export function GradingQueuePanel() {
           key={selected}
           id={selected}
           onClose={() => setSelected(null)}
-          autoScores={autoScores[selected] ?? {}}
-          onSaved={(next, originals) => {
-            setAutoScores((previous) => ({ ...previous, [next.id]: { ...previous[next.id], ...originals } }));
+          onSaved={(next) => {
             setUpdates((previous) => ({ ...previous, [next.id]: next }));
           }}
         />

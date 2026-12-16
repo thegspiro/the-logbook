@@ -348,6 +348,7 @@ export type KnowledgeQuestionReviewed = {
   [K in KnowledgeQuestionType]: DeliveredQuestion<K> & {
     correct: Nullable<boolean>;
     points_awarded: Nullable<number>;
+    auto_points?: number;
     grading_status: Nullable<KnowledgeGradingStatus>;
     feedback: Nullable<string>;
     correct_option_ids: string[];

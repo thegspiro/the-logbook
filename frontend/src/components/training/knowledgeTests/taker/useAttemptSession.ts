@@ -24,9 +24,17 @@ export function useAttemptSession(attemptId: string) {
   const server = useRef<KnowledgeAttempt | null>(null);
   const drafts = useRef<KnowledgeAnswers>({});
   const dirty = useRef(false);
+  const savingAnswers = useRef(false);
   const busy = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const mounted = useRef(false);
+
+  const hasUnconfirmedAnswers = useCallback(
+    () =>
+      server.current?.status === 'in_progress' &&
+      server.current.questions.some((q) => needsLockConfirmation(q) && hasAnswer(drafts.current[q.id])),
+    []
+  );
 
   const adopt = useCallback((next: KnowledgeAttempt) => {
     if (!mounted.current) return;
@@ -76,12 +84,15 @@ export function useAttemptSession(attemptId: string) {
         if (hasAnswer(value)) outgoing[question.id] = value;
       }
       dirty.current = false;
+      savingAnswers.current = true;
       try {
         adopt(await knowledgeTestService.saveAnswers(attemptId, outgoing));
-        setMessage('Saved');
+        setMessage(dirty.current ? 'Unsaved changes' : 'Saved');
       } catch (err: unknown) {
         dirty.current = wasDirty || dirty.current;
         throw new AnswerSaveError(err);
+      } finally {
+        savingAnswers.current = false;
       }
     },
     [adopt, attemptId]
@@ -120,9 +131,11 @@ export function useAttemptSession(attemptId: string) {
         busy.current = false;
         setOperation(null);
         if (succeeded && dirty.current && mounted.current) {
-          timer.current = setTimeout(() => {
-            void flushRef.current();
-          }, SAVE_DEBOUNCE_MS);
+          if (document.visibilityState === 'hidden') void flushRef.current();
+          else {
+            clearTimeout(timer.current);
+            timer.current = setTimeout(() => void flushRef.current(), SAVE_DEBOUNCE_MS);
+          }
         }
       }
     },
@@ -134,11 +147,28 @@ export function useAttemptSession(attemptId: string) {
     flushRef.current = () => run('save', () => save());
   }, [run, save]);
 
+  useEffect(() => {
+    if (attempt?.status !== 'in_progress') return;
+    const flushWhenHidden = () => {
+      if (document.visibilityState === 'hidden' && dirty.current) void flushRef.current();
+    };
+    const protectPendingAnswers = (event: BeforeUnloadEvent) => {
+      if (dirty.current || savingAnswers.current || hasUnconfirmedAnswers()) event.preventDefault();
+    };
+    document.addEventListener('visibilitychange', flushWhenHidden);
+    window.addEventListener('beforeunload', protectPendingAnswers);
+    return () => {
+      document.removeEventListener('visibilitychange', flushWhenHidden);
+      window.removeEventListener('beforeunload', protectPendingAnswers);
+    };
+  }, [attempt?.status, hasUnconfirmedAnswers]);
+
   const choose = (id: string, value: KnowledgeAnswer, lockConfirmation: boolean) => {
     drafts.current[id] = value;
     setAnswers((old) => ({ ...old, [id]: value }));
     if (lockConfirmation) return;
     dirty.current = true;
+    setMessage('Unsaved changes');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       void flushRef.current();
@@ -182,7 +212,7 @@ export function useAttemptSession(attemptId: string) {
     attempt,
     answers,
     loadError,
-    message,
+    message: !dirty.current && hasUnconfirmedAnswers() ? 'Confirm locked answers to save them' : message,
     error,
     operation,
     remaining,

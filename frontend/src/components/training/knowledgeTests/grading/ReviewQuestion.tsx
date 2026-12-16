@@ -20,7 +20,6 @@ export function ReviewQuestion({
   files,
   attemptId,
   editable,
-  autoPoints,
   draft,
   change,
 }: {
@@ -30,7 +29,6 @@ export function ReviewQuestion({
   files: KnowledgeEvidenceFile[];
   attemptId: string;
   editable: boolean;
-  autoPoints: number | undefined;
   draft: GradeDraft | undefined;
   change: (draft: GradeDraft | undefined) => void;
 }) {
@@ -38,7 +36,7 @@ export function ReviewQuestion({
   const rubric = manual && q.answer_key.rubric;
   const ungraded = q.grading_status === 'ungraded';
   const pending = q.grading_status === 'pending';
-  const override = q.grading_status === 'auto' || autoPoints !== undefined;
+  const override = q.grading_status === 'auto' || q.auto_points != null;
   return (
     <li className="card space-y-3 p-4">
       {q.scenario && (
@@ -66,9 +64,9 @@ export function ReviewQuestion({
               : 'Automatic grade'}
         {!ungraded && ` · ${q.points_awarded ?? '—'} of ${q.points} points`}
       </p>
-      {override && q.grading_status === 'officer' && (
+      {q.auto_points != null && q.grading_status === 'officer' && (
         <p className="text-theme-text-secondary text-sm">
-          Original automatic grade: {autoPoints} of {q.points} points
+          Original automatic grade: {q.auto_points} of {q.points} points
         </p>
       )}
       {q.image_url &&

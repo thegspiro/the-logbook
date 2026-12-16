@@ -1117,6 +1117,7 @@ def _attempt_response(
                     **d.model_dump(),
                     correct=result.get("correct"),
                     points_awarded=result.get("points_awarded"),
+                    auto_points=result.get("auto_points") if officer else None,
                     grading_status=result.get("status"),
                     feedback=result.get("feedback"),
                     correct_option_ids=list(q.get("correct_option_ids") or []),

@@ -267,8 +267,13 @@ describe('KnowledgeTestAttemptPage', () => {
     await user.type(input, 'Report ');
     expect(await screen.findByText('Saved')).toBeInTheDocument();
     await user.type(input, 'findings');
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
     expect(input).toHaveValue('Report findings');
     await waitFor(() => expect(saveAnswers).toHaveBeenLastCalledWith('a1', { locked: 'Report findings' }));
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
   });
 
   it('requires confirmation before saving an individually locked answer outside a scenario', async () => {

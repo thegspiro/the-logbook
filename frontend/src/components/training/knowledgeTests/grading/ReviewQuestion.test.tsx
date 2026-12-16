@@ -38,7 +38,6 @@ it('shows the scenario narrative and reference image with the question being gra
         files={[]}
         attemptId="a"
         editable
-        autoPoints={undefined}
         draft={undefined}
         change={vi.fn()}
       />
