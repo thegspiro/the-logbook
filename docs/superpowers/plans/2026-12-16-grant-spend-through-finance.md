@@ -331,8 +331,9 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
   - Live QuickBooks Online posting (`quickbooks_sync_service.py`) builds its own payment lines from `budget_id` alone and refuses a line with none. `_Payment.lines` becomes `list[tuple[Optional[str], Optional[str], Decimal]]` (budget line id, grant line id, amount); each builder fills the grant line id from the document or expense line; the account lookup resolves grant lines from their own account/offset with the same problem codes; `_purchase_body` refuses only a line with neither id, and names the grant and line when a grant line has no account.
   - `line_accounts(budget_id, grant_line_id)` — grant first, else budget.
   - `FunctionalClassifier.load` also loads `{line_id: functional_class}` for the org's grant lines; `resolve(override, budget_id, grant_budget_item_id: Optional[str] = None)` — override, else grant line class, else category class. Both callers pass the document's / line's `grant_budget_item_id`.
-  - `PUT /grants/budget-items/{item_id}/posting` (`finance.manage`), body `GrantBudgetItemPostingUpdate` (`qb_account_name`, `qb_offset_account_name`, `functional_class`, all optional, update semantics via `apply_updates`; account names stripped and rejected if they start with `=`, `+`, `-`, `@`). `GrantBudgetItemResponse` gains `amount_committed`, `qb_account_name`, `qb_offset_account_name`, `functional_class`.
-- [ ] **Step 1: Write failing tests**: `test_export_posts_a_grant_payment_to_its_line_accounts`, `test_export_refuses_a_grant_line_with_no_offset_naming_grant_and_line`, `test_functional_class_falls_back_to_the_grant_line`, `test_posting_endpoint_needs_finance_manage` (fundraising.manage only → 403), `test_posting_endpoint_refuses_a_formula_account_name` (422), `test_quickbooks_online_posts_a_grant_payment_to_its_line_accounts` and `test_quickbooks_online_refuses_a_grant_line_with_no_account` (following the fakes in the existing QuickBooks sync tests).
+  - Owner decision 2026-12-16: a treasurer may hold `finance.manage` without any fundraising permission, so posting is set from Finance, not only from the grant page. `GET /finance/grant-accounts` (`finance.manage`) → `list[GrantAccountsGrantResponse]`: grants in `awarded`, `active`, `reporting` or `closed` (a closed grant's earlier payments still export), each `grant_id`, `grant_title`, `status`, and `lines` with `id`, `name`, `category`, `qb_account_name`, `qb_offset_account_name`, `functional_class`. No amounts, funder or application details.
+  - `PUT /finance/grant-lines/{line_id}/posting` (`finance.manage`; the line resolved org-scoped through its application), body `GrantBudgetItemPostingUpdate` (`qb_account_name`, `qb_offset_account_name`, `functional_class`, all optional, update semantics via `apply_updates`; account names stripped and rejected if they start with `=`, `+`, `-`, `@`). `GrantBudgetItemResponse` gains `amount_committed`, `qb_account_name`, `qb_offset_account_name`, `functional_class`.
+- [ ] **Step 1: Write failing tests**: `test_export_posts_a_grant_payment_to_its_line_accounts`, `test_export_refuses_a_grant_line_with_no_offset_naming_grant_and_line`, `test_functional_class_falls_back_to_the_grant_line`, `test_posting_endpoint_needs_finance_manage` (fundraising.manage only → 403), `test_grant_accounts_list_serves_a_finance_only_treasurer` (a user with `finance.manage` and no fundraising permission: 200, keys exactly the ones above, a `denied` grant absent), `test_posting_endpoint_refuses_a_formula_account_name` (422), `test_quickbooks_online_posts_a_grant_payment_to_its_line_accounts` and `test_quickbooks_online_refuses_a_grant_line_with_no_account` (following the fakes in the existing QuickBooks sync tests).
 - [ ] **Step 2: Run; expect FAIL.** `python -m pytest tests/test_grant_finance_export.py -v`
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run; expect PASS**, plus `python -m pytest tests/test_finance_export_stream.py tests/test_finance_functional_expenses.py tests/test_quickbooks_online_sync.py tests/test_finance_quickbooks_export.py -q`.
@@ -388,6 +389,29 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
 
 ---
 
+### Task 9b: Frontend — grant accounts on Finance's QuickBooks settings
+
+**Files:**
+
+- Create: `frontend/src/modules/finance/components/GrantAccountsSection.tsx`, `GrantAccountsSection.test.tsx`
+- Modify: `frontend/src/modules/finance/pages/QuickBooksExportSettingsPage.tsx` (render the section, `finance.manage` only, as the page's other account sections are), `frontend/src/modules/finance/services/api.ts`, the finance types file
+
+**Interfaces:**
+
+- Consumes: `GET /finance/grant-accounts`, `PUT /finance/grant-lines/{line_id}/posting` (Task 7); `POST` grant expenditure (Task 8, `finance.manage`).
+- Produces:
+  - Types `GrantAccountsGrant { grantId; grantTitle; status; lines: GrantAccountsLine[] }`, `GrantAccountsLine { id; name; category; qbAccountName: string | null; qbOffsetAccountName: string | null; functionalClass: string | null }`.
+  - `grantAccountsService.list(): Promise<GrantAccountsGrant[]>`, `grantAccountsService.updatePosting(lineId: string, data: { qbAccountName?: string | null; qbOffsetAccountName?: string | null; functionalClass?: string | null }): Promise<GrantAccountsLine>`.
+  - `GrantAccountsSection: React.FC` — one row per line (grant title, line name, account, offset, class, a "missing account" badge when either account is empty), an edit `Modal` with two `form-input`s and `FunctionalClassControl`, and a "Record outside spending" `Modal` (date, amount, description, vendor, invoice) that posts a manual expenditure to that line. A table here follows Pitfall #39 (`data-label` on every cell, tier from a measurement, a table-fit spec).
+  - The export's "set accounts" refusal for a grant line names this screen.
+- [ ] **Step 1: Write failing tests**: lists lines and flags a missing account; saving sends typed values and a cleared field as `null`; recording outside spending posts the typed values; the section is absent for a user without `finance.manage`.
+- [ ] **Step 2: Run; expect FAIL.** `cd frontend && npx vitest run src/modules/finance/components/GrantAccountsSection.test.tsx`
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run; expect PASS**; `npm run typecheck`, `npm run lint`; the table-fit spec in Chromium and Mobile Safari with `--repeat-each=3`.
+- [ ] **Step 5: Commit** — `feat(finance): set grant line accounts and record outside spending from Finance`
+
+---
+
 ### Task 10: Frontend — grant detail page
 
 **Files:**
@@ -400,7 +424,7 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
 - Consumes: Task 7 and Task 8 fields and endpoints.
 - Produces:
   - Types: `GrantBudgetItem` gains `amountCommitted`, `qbAccountName`, `qbOffsetAccountName`, `functionalClass`; `GrantExpenditure` gains `source: 'manual' | 'finance'`, `financeEntityType`, `financeDocumentId`, `financeDocumentNumber`.
-  - `grantService.updateBudgetItemPosting(itemId: string, data: { qbAccountName?: string | null; qbOffsetAccountName?: string | null; functionalClass?: string | null }): Promise<GrantBudgetItem>`.
+  - The posting modal calls `grantAccountsService.updatePosting` from the finance module (Task 9b), so both screens write through one endpoint.
   - Budget table: a **Reserved** column between Budgeted and Spent (the table already reflows per Pitfall #39 — add `data-label="Reserved"`; re-measure its tier and update its table-fit spec if the measurement moves it). For `finance.manage` holders (`checkPermission('finance.manage')`), a per-line "Posting" action opening a `Modal` with account, offset and `FunctionalClassControl`.
   - Expenditures table: a Source cell — "Finance" linking to `/finance/purchase-requests/:id`, `/finance/check-requests/:id` or `/finance/expense-reports/:id` (use the routes the Finance module already registers), or "Recorded outside Finance"; edit/delete actions only on manual rows; "Add expenditure" and manual edit/delete only for `finance.manage`.
 - [ ] **Step 1: Write failing tests**: shows the Reserved amount; a fundraising-only manager sees no "Add expenditure" button; a finance row links to its document and has no edit/delete; a finance manager can save a line's posting accounts (service called with the typed values, a cleared field as `null`).

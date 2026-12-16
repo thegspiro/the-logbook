@@ -114,7 +114,9 @@ department budget line's category, and refuses the whole export when a payment
 has none. A grant-charged payment has none, so:
 
 - `GrantBudgetItem` gains `qb_account_name` and `qb_offset_account_name`
-  (nullable strings), set by `finance.manage` holders from the grant page. Each
+  (nullable strings), set by `finance.manage` holders from Finance's QuickBooks
+  settings, and from the grant page by those who can also open it _(owner,
+  2026-12-16: a treasurer may have no fundraising permission)_. Each
   grant posts to its own accounts, as funders usually expect.
 - The export resolves a grant-charged payment from its grant line. A line with
   no account or no offset refuses the export the same way a department category
@@ -180,7 +182,8 @@ has none. A grant-charged payment has none, so:
 
 - A `finance` expenditure is read-only on the grant side: update and delete
   return 409 with a message naming the Finance record to act on instead.
-- Hand entry stays for spending that happened outside this system, but only for
+- Hand entry stays for spending that happened outside this system (recorded from
+  the grant page or from Finance's grant accounts section), but only for
   `finance.manage` holders (the people who process payments), and each such row
   is `source=manual` and shown as "recorded outside Finance". `fundraising.manage`
   alone no longer records spending.
