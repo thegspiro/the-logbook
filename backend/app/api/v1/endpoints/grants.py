@@ -79,6 +79,7 @@ from app.services.donor_privacy import (
     present_donor,
 )
 from app.services.fundraising_service import FundraisingService
+from app.services.grant_charges import GrantLineChargedError
 from app.services.grant_service import GrantService
 
 router = APIRouter()
@@ -551,6 +552,8 @@ async def delete_budget_item(
 
     **Authentication required**
     **Requires permission: fundraising.manage**
+
+    A line that Finance documents are charged to is refused with a 409.
     """
     try:
         service = GrantService(db)
@@ -566,6 +569,8 @@ async def delete_budget_item(
         return {"detail": "Budget item deleted"}
     except HTTPException:
         raise
+    except GrantLineChargedError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except Exception as e:
         logger.error(f"Error deleting budget item: {e}")
         raise HTTPException(

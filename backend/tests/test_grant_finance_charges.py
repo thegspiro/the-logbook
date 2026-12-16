@@ -6,9 +6,25 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select, text
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import func, select, text
 
-from app.core.database import database_manager
+from app.api.dependencies import get_current_user
+from app.api.v1.endpoints import grants as grant_endpoints
+from app.core.database import database_manager, get_db
+from app.models.finance import (
+    Budget,
+    BudgetCategory,
+    CheckRequest,
+    CheckRequestStatus,
+    ExpenseLineItem,
+    ExpenseReport,
+    ExpenseReportStatus,
+    FiscalYearStatus,
+    PurchaseRequest,
+    PurchaseRequestStatus,
+)
 from app.models.grant import (
     ApplicationStatus,
     BudgetItemCategory,
@@ -19,9 +35,15 @@ from app.models.grant import (
 )
 from app.models.user import Organization
 from app.services import grant_charges
+from app.services.finance_service import FinanceService
 from app.services.grant_service import GrantService
 from tests.audit_cleanup import discard_committed_audit_rows
 from tests.clock_support import reread_each_test
+from tests.test_finance_budget_owners import _client
+from tests.test_finance_budget_owners import _org as _dept_org
+from tests.test_finance_budget_owners import _position, _user, _year
+
+D = Decimal
 
 
 def _clock() -> dict[str, date]:
@@ -369,3 +391,453 @@ async def test_retry_with_an_older_snapshot_gets_the_existing_row():
     finally:
         await retry.close()
         await _remove_committed(org_id)
+
+
+# ============================================
+# Charging a grant from Finance documents
+# ============================================
+
+
+def _grants_client(db, user) -> AsyncClient:
+    app = FastAPI()
+    app.include_router(grant_endpoints.router, prefix="/grants")
+    app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[get_db] = lambda: db
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+
+@pytest.fixture
+async def charging(db_session):
+    org_id = await _dept_org(db_session, "grantcharge")
+    other_org = await _dept_org(db_session, "grantother")
+    treasurer_pos = await _position(
+        db_session,
+        org_id,
+        "Treasurer",
+        ["finance.view", "finance.manage", "finance.approve", "fundraising.manage"],
+    )
+    member_pos = await _position(db_session, org_id, "Member", ["finance.request"])
+    bystander_pos = await _position(db_session, org_id, "Bystander", ["events.view"])
+    treasurer = await _user(db_session, org_id, "treasurer", [treasurer_pos])
+    member = await _user(db_session, org_id, "member", [member_pos])
+    bystander = await _user(db_session, org_id, "bystander", [bystander_pos])
+
+    year = _year(org_id, "FY2026", FiscalYearStatus.ACTIVE, treasurer.id, 2026)
+    category = BudgetCategory(organization_id=org_id, name="Gear")
+    db_session.add_all([year, category])
+    await db_session.flush()
+    budget = Budget(
+        organization_id=org_id,
+        fiscal_year_id=year.id,
+        category_id=category.id,
+        amount_budgeted=D("1000.00"),
+        created_by=treasurer.id,
+    )
+    db_session.add(budget)
+    await db_session.flush()
+
+    gear_grant, (gear_line, unnamed_line) = await _grant(
+        db_session, org_id, budgets=("600", "400")
+    )
+    unnamed_line.description = None
+    unnamed_line.category = BudgetItemCategory.TRAINING
+    unnamed_line.sort_order = 0
+    gear_line.sort_order = 1
+    alpha_grant, (alpha_line,) = await _grant(
+        db_session, org_id, status=ApplicationStatus.ACTIVE
+    )
+    alpha_grant.grant_program_name = "Ambulance Grant"
+    _, (closed_line,) = await _grant(
+        db_session, org_id, status=ApplicationStatus.CLOSED
+    )
+    _, (denied_line,) = await _grant(
+        db_session, org_id, status=ApplicationStatus.DENIED
+    )
+    _, (their_line,) = await _grant(db_session, other_org)
+    await db_session.flush()
+    return {
+        "org_id": org_id,
+        "year": year.id,
+        "budget": budget.id,
+        "treasurer": treasurer,
+        "member": member,
+        "bystander": bystander,
+        "gear_grant": gear_grant.id,
+        "line": gear_line.id,
+        "unnamed_line": unnamed_line.id,
+        "alpha_grant": alpha_grant.id,
+        "alpha_line": alpha_line.id,
+        "closed_line": closed_line.id,
+        "denied_line": denied_line.id,
+        "their_line": their_line.id,
+    }
+
+
+async def _draft_pr(db, charging, **charge) -> PurchaseRequest:
+    pr = PurchaseRequest(
+        organization_id=charging["org_id"],
+        fiscal_year_id=charging["year"],
+        request_number=f"PR-2026-{uuid.uuid4().hex[:6]}",
+        requested_by=charging["member"].id,
+        title="Gloves",
+        estimated_amount=D("80.00"),
+        status=PurchaseRequestStatus.DRAFT,
+        **charge,
+    )
+    db.add(pr)
+    await db.flush()
+    return pr
+
+
+async def _charged_to(db, line_id: str) -> int:
+    total = 0
+    for model in (PurchaseRequest, CheckRequest, ExpenseLineItem):
+        total += await db.scalar(
+            select(func.count())
+            .select_from(model)
+            .where(model.grant_budget_item_id == line_id)
+        )
+    return total
+
+
+@pytest.mark.integration
+class TestChargingAGrant:
+    async def test_purchase_request_can_charge_an_open_grant_line(
+        self, db_session, charging
+    ):
+        async with _client(db_session, charging["member"]) as client:
+            resp = await client.post(
+                "/finance/purchase-requests",
+                json={
+                    "fiscalYearId": charging["year"],
+                    "title": "Gloves",
+                    "estimatedAmount": "80.00",
+                    "grantBudgetItemId": charging["line"],
+                },
+            )
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["grantBudgetItemId"] == charging["line"]
+
+        async with _client(db_session, charging["treasurer"]) as client:
+            detail = (
+                await client.get(f"/finance/purchase-requests/{resp.json()['id']}")
+            ).json()
+        assert detail["grantTitle"] == "Turnout Gear Grant"
+        assert detail["grantLineName"] == "Line 0"
+
+    async def test_charging_a_closed_grant_is_refused(self, db_session, charging):
+        async with _client(db_session, charging["member"]) as client:
+            resp = await client.post(
+                "/finance/purchase-requests",
+                json={
+                    "fiscalYearId": charging["year"],
+                    "title": "Gloves",
+                    "estimatedAmount": "80.00",
+                    "grantBudgetItemId": charging["closed_line"],
+                },
+            )
+        assert resp.status_code == 400, resp.text
+        assert "cannot take new charges" in resp.json()["detail"]
+        assert await _charged_to(db_session, charging["closed_line"]) == 0
+
+    async def test_charge_to_another_orgs_grant_line_is_refused(
+        self, db_session, charging
+    ):
+        draft = await _draft_pr(db_session, charging)
+        async with _client(db_session, charging["member"]) as client:
+            created = await client.post(
+                "/finance/purchase-requests",
+                json={
+                    "fiscalYearId": charging["year"],
+                    "title": "Gloves",
+                    "estimatedAmount": "80.00",
+                    "grantBudgetItemId": charging["their_line"],
+                },
+            )
+            updated = await client.put(
+                f"/finance/purchase-requests/{draft.id}",
+                json={"grantBudgetItemId": charging["their_line"]},
+            )
+        for resp in (created, updated):
+            assert resp.status_code == 400, resp.text
+            assert resp.json()["detail"] == "Grant line not found"
+        assert await _charged_to(db_session, charging["their_line"]) == 0
+
+    async def test_cash_advance_cannot_charge_a_grant_line(self, db_session, charging):
+        service = FinanceService(db_session)
+        with pytest.raises(ValueError, match="grant line"):
+            await service.create_check_request(
+                org_id=charging["org_id"],
+                requested_by=charging["member"].id,
+                fiscal_year_id=charging["year"],
+                payee_name="Member",
+                amount=D("50.00"),
+                is_advance=True,
+                grant_budget_item_id=charging["line"],
+            )
+        advance = await service.create_check_request(
+            org_id=charging["org_id"],
+            requested_by=charging["member"].id,
+            fiscal_year_id=charging["year"],
+            payee_name="Member",
+            amount=D("50.00"),
+            is_advance=True,
+        )
+        with pytest.raises(ValueError, match="grant line"):
+            await service.update_check_request(
+                advance.id,
+                charging["org_id"],
+                grant_budget_item_id=charging["line"],
+            )
+        assert await _charged_to(db_session, charging["line"]) == 0
+
+    async def test_reimbursement_check_cannot_take_a_grant_line(
+        self, db_session, charging
+    ):
+        report = ExpenseReport(
+            organization_id=charging["org_id"],
+            fiscal_year_id=charging["year"],
+            report_number=f"ER-2026-{uuid.uuid4().hex[:6]}",
+            submitted_by=charging["member"].id,
+            title="Parts run",
+            total_amount=D("60.00"),
+            status=ExpenseReportStatus.APPROVED,
+        )
+        db_session.add(report)
+        await db_session.flush()
+        check = CheckRequest(
+            organization_id=charging["org_id"],
+            fiscal_year_id=charging["year"],
+            request_number=f"CK-2026-{uuid.uuid4().hex[:6]}",
+            requested_by=charging["member"].id,
+            payee_name="Member",
+            amount=D("60.00"),
+            status=CheckRequestStatus.DRAFT,
+            expense_report_id=report.id,
+        )
+        db_session.add(check)
+        await db_session.flush()
+
+        with pytest.raises(ValueError, match="grant line"):
+            await FinanceService(db_session).update_check_request(
+                check.id,
+                charging["org_id"],
+                grant_budget_item_id=charging["line"],
+            )
+        assert await _charged_to(db_session, charging["line"]) == 0
+
+    @pytest.mark.parametrize("other", ["budgetId", "fundCampaignId"])
+    async def test_grant_and_budget_in_one_payload_is_a_field_error(
+        self, db_session, charging, other
+    ):
+        async with _client(db_session, charging["member"]) as client:
+            resp = await client.post(
+                "/finance/purchase-requests",
+                json={
+                    "fiscalYearId": charging["year"],
+                    "title": "Gloves",
+                    "estimatedAmount": "80.00",
+                    other: str(uuid.uuid4()),
+                    "grantBudgetItemId": charging["line"],
+                },
+            )
+        assert resp.status_code == 422, resp.text
+        (error,) = resp.json()["detail"]
+        # _REQUEST_CONFIG reports field names, not aliases (loc_by_alias=False).
+        assert error["loc"][-1] == "grant_budget_item_id"
+        assert "not both" in error["msg"]
+
+    async def test_update_adding_a_grant_line_to_a_budgeted_draft_is_refused(
+        self, db_session, charging
+    ):
+        draft = await _draft_pr(db_session, charging, budget_id=charging["budget"])
+        async with _client(db_session, charging["member"]) as client:
+            resp = await client.put(
+                f"/finance/purchase-requests/{draft.id}",
+                json={"grantBudgetItemId": charging["line"]},
+            )
+        assert resp.status_code == 400, resp.text
+        assert resp.json()["detail"] == (
+            "Charge a grant line or a department budget line, not both"
+        )
+        assert await _charged_to(db_session, charging["line"]) == 0
+
+        async with _client(db_session, charging["member"]) as client:
+            moved = await client.put(
+                f"/finance/purchase-requests/{draft.id}",
+                json={"budgetId": None, "grantBudgetItemId": charging["line"]},
+            )
+        assert moved.status_code == 200, moved.text
+        assert moved.json()["budgetId"] is None
+        assert moved.json()["grantBudgetItemId"] == charging["line"]
+
+    async def test_a_charged_draft_keeps_its_line_after_the_grant_closes(
+        self, db_session, charging
+    ):
+        draft = await _draft_pr(
+            db_session, charging, grant_budget_item_id=charging["line"]
+        )
+        grant = await db_session.get(GrantApplication, charging["gear_grant"])
+        grant.application_status = ApplicationStatus.CLOSED
+        await db_session.flush()
+
+        updated = await FinanceService(db_session).update_purchase_request(
+            draft.id,
+            charging["org_id"],
+            grant_budget_item_id=charging["line"],
+            title="Gloves, size L",
+        )
+        assert updated.title == "Gloves, size L"
+        assert updated.grant_budget_item_id == charging["line"]
+
+    async def test_check_request_and_expense_line_can_charge_a_grant_line(
+        self, db_session, charging
+    ):
+        async with _client(db_session, charging["member"]) as client:
+            check = await client.post(
+                "/finance/check-requests",
+                json={
+                    "fiscalYearId": charging["year"],
+                    "payeeName": "Glove shop",
+                    "amount": "80.00",
+                    "grantBudgetItemId": charging["line"],
+                },
+            )
+            report = await client.post(
+                "/finance/expense-reports",
+                json={
+                    "fiscalYearId": charging["year"],
+                    "title": "Trip",
+                    "lineItems": [
+                        {
+                            "description": "Fuel",
+                            "amount": "20.00",
+                            "dateIncurred": "2026-03-01T00:00:00Z",
+                            "grantBudgetItemId": charging["line"],
+                        }
+                    ],
+                },
+            )
+        assert check.status_code == 201, check.text
+        assert check.json()["grantBudgetItemId"] == charging["line"]
+        assert report.status_code == 201, report.text
+        (line,) = report.json()["lineItems"]
+        assert line["grantBudgetItemId"] == charging["line"]
+
+        async with _client(db_session, charging["treasurer"]) as client:
+            check_detail = (
+                await client.get(f"/finance/check-requests/{check.json()['id']}")
+            ).json()
+            report_detail = (
+                await client.get(f"/finance/expense-reports/{report.json()['id']}")
+            ).json()
+        assert check_detail["grantTitle"] == "Turnout Gear Grant"
+        assert check_detail["grantLineName"] == "Line 0"
+        (detail_line,) = report_detail["lineItems"]
+        assert detail_line["grantTitle"] == "Turnout Gear Grant"
+        assert detail_line["grantLineName"] == "Line 0"
+
+    async def test_expense_line_update_checks_the_single_charge_rule(
+        self, db_session, charging
+    ):
+        service = FinanceService(db_session)
+        report = await service.create_expense_report(
+            charging["org_id"],
+            charging["member"].id,
+            line_items=[
+                {
+                    "description": "Fuel",
+                    "amount": D("20.00"),
+                    "date_incurred": datetime(2026, 3, 1, tzinfo=timezone.utc),
+                    "budget_id": charging["budget"],
+                }
+            ],
+            fiscal_year_id=charging["year"],
+            title="Trip",
+        )
+        (line,) = report.line_items
+        with pytest.raises(ValueError, match="not both"):
+            await service.update_expense_line_item(
+                report.id,
+                line.id,
+                charging["org_id"],
+                grant_budget_item_id=charging["line"],
+            )
+        moved = await service.update_expense_line_item(
+            report.id,
+            line.id,
+            charging["org_id"],
+            budget_id=None,
+            grant_budget_item_id=charging["line"],
+        )
+        assert moved.grant_budget_item_id == charging["line"]
+
+    async def test_reimbursement_report_line_copies_the_grant_charge(
+        self, db_session, charging
+    ):
+        pr = await _draft_pr(
+            db_session, charging, grant_budget_item_id=charging["line"]
+        )
+        pr.status = PurchaseRequestStatus.APPROVED
+        await db_session.flush()
+
+        report = await FinanceService(db_session).create_reimbursement_report(
+            pr.id,
+            charging["org_id"],
+            charging["member"].id,
+            requester_scope=None,
+        )
+        (line,) = report.line_items
+        assert line.grant_budget_item_id == charging["line"]
+        assert line.budget_id is None
+
+    async def test_grant_lines_picker_shows_names_only_to_a_requester(
+        self, db_session, charging
+    ):
+        async with _client(db_session, charging["member"]) as client:
+            resp = await client.get("/finance/grant-lines")
+        assert resp.status_code == 200, resp.text
+        options = resp.json()
+        for option in options:
+            assert set(option) == {"grantId", "grantTitle", "lines"}
+            for line in option["lines"]:
+                assert set(line) == {"id", "name", "category"}
+        assert [o["grantId"] for o in options] == [
+            charging["alpha_grant"],
+            charging["gear_grant"],
+        ]
+        gear = options[1]
+        assert gear["grantTitle"] == "Turnout Gear Grant"
+        assert gear["lines"] == [
+            {
+                "id": charging["unnamed_line"],
+                "name": "Training",
+                "category": "training",
+            },
+            {"id": charging["line"], "name": "Line 0", "category": "equipment"},
+        ]
+        offered = {line["id"] for o in options for line in o["lines"]}
+        assert charging["denied_line"] not in offered
+        assert charging["closed_line"] not in offered
+        assert charging["their_line"] not in offered
+
+        async with _client(db_session, charging["bystander"]) as client:
+            refused = await client.get("/finance/grant-lines")
+        assert refused.status_code == 403
+
+    async def test_deleting_a_charged_grant_line_is_refused_with_a_message(
+        self, db_session, charging
+    ):
+        await _draft_pr(db_session, charging, grant_budget_item_id=charging["line"])
+        async with _grants_client(db_session, charging["treasurer"]) as client:
+            refused = await client.delete(f"/grants/budget-items/{charging['line']}")
+            allowed = await client.delete(
+                f"/grants/budget-items/{charging['alpha_line']}"
+            )
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["detail"] == (
+            "Finance documents are charged to this grant line; "
+            "cancel or move them first."
+        )
+        assert await db_session.get(GrantBudgetItem, charging["line"]) is not None
+        assert allowed.status_code == 200, allowed.text

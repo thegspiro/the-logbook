@@ -147,6 +147,7 @@ from app.services.finance_second_approval import (
     office_among,
     office_label,
 )
+from app.services.grant_charges import assert_grant_line_chargeable
 from app.services.restricted_funds import (
     KIND_CHECK,
     KIND_EXPENSE,
@@ -788,26 +789,36 @@ def _resolve_category_accounts(
     return resolved
 
 
+_CHARGE_FIELDS = ("budget_id", "fund_campaign_id", "grant_budget_item_id")
+
+
+def _charges_anything(data: dict) -> bool:
+    return any(data.get(field) for field in _CHARGE_FIELDS)
+
+
 def _refuse_advance_charges(data: dict) -> None:
-    """A cash advance charges no budget line or restricted fund: the expense
-    report that accounts for it does (app/services/cash_advances.py)."""
-    if data.get("budget_id") or data.get("fund_campaign_id"):
+    """A cash advance charges no budget line, grant line or restricted fund:
+    the expense report that accounts for it does (app/services/cash_advances.py).
+    A charge on the advance as well would count the spend twice."""
+    if _charges_anything(data):
         raise ValueError(
-            "A cash advance is not charged to a budget line or fund; the "
-            "expense report that accounts for it is"
+            "A cash advance is not charged to a budget line, grant line or "
+            "fund; the expense report that accounts for it is"
         )
 
 
 def _refuse_reimbursement_changes(cr: CheckRequest, data: dict) -> None:
     """A reimbursement check pays what its report owes the member and charges
-    nothing itself (app/services/finance_reimbursement.py). A form that sends
-    every field back unchanged is fine; a different value is refused."""
-    if (data.get("budget_id") or data.get("fund_campaign_id")) or (
+    nothing itself (app/services/finance_reimbursement.py): the report's lines
+    carry the charges, so one here would count the spend twice. A form that
+    sends every field back unchanged is fine; a different value is refused."""
+    if _charges_anything(data) or (
         "amount" in data and Decimal(str(data["amount"])) != Decimal(str(cr.amount))
     ):
         raise ValueError(
             "A reimbursement check pays what its expense report owes the "
-            "member; its amount, budget line and fund cannot be changed"
+            "member; its amount, budget line, grant line and fund cannot be "
+            "changed"
         )
 
 
@@ -5738,6 +5749,7 @@ class FinanceService:
         charger_id: Optional[str] = None,
         **kwargs,
     ) -> PurchaseRequest:
+        self._assert_single_charge_target(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
         await assert_may_charge(self.db, org_id, charger_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
@@ -5775,7 +5787,8 @@ class FinanceService:
             PurchaseRequestStatus.SUBMITTED,
         ):
             raise ValueError("Cannot edit a purchase request in this status")
-        await self._validate_finance_fks(org_id, kwargs)
+        self._assert_single_charge_target_after(pr, kwargs)
+        await self._validate_finance_fks(org_id, kwargs, current=pr)
         # The requester scope doubles as the charger: None is finance.manage.
         # Only a change of line is checked, so a request filed before its line
         # was restricted can still be edited.
@@ -6089,6 +6102,7 @@ class FinanceService:
     ) -> ExpenseReport:
         await self._validate_finance_fks(org_id, kwargs)
         for item_data in line_items or []:
+            self._assert_single_charge_target(item_data)
             await self._validate_finance_fks(org_id, item_data)
             await assert_may_charge(
                 self.db, org_id, charger_id, item_data.get("budget_id")
@@ -6176,6 +6190,7 @@ class FinanceService:
         await self.require_year_accepts(er.fiscal_year_id, org_id, action="new")
         if er.status not in (ExpenseReportStatus.DRAFT,):
             raise ValueError("Can only add items to draft reports")
+        self._assert_single_charge_target(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
         await assert_may_charge(self.db, org_id, requester_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
@@ -6286,7 +6301,8 @@ class FinanceService:
         from a request (finance_reimbursement.py) can still be edited.
         """
         er, item = await self._draft_line(er_id, item_id, org_id, requester_id)
-        await self._validate_finance_fks(org_id, kwargs)
+        self._assert_single_charge_target_after(item, kwargs)
+        await self._validate_finance_fks(org_id, kwargs, current=item)
         if "budget_id" in kwargs and kwargs["budget_id"] != item.budget_id:
             await assert_may_charge(
                 self.db, org_id, requester_id, kwargs.get("budget_id")
@@ -6809,6 +6825,7 @@ class FinanceService:
                 expense_report_id=er.id,
                 budget_id=pr.budget_id,
                 fund_campaign_id=pr.fund_campaign_id,
+                grant_budget_item_id=pr.grant_budget_item_id,
                 functional_class=pr.functional_class,
                 description=pr.title[:500],
                 amount=claimed,
@@ -7177,6 +7194,7 @@ class FinanceService:
             await assert_holder_eligible(self.db, org_id, requested_by)
         if kwargs.get("is_advance"):
             _refuse_advance_charges(kwargs)
+        self._assert_single_charge_target(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
         await assert_may_charge(self.db, org_id, charger_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
@@ -7218,7 +7236,8 @@ class FinanceService:
             _refuse_advance_charges(kwargs)
         if cr.expense_report_id:
             _refuse_reimbursement_changes(cr, kwargs)
-        await self._validate_finance_fks(org_id, kwargs)
+        self._assert_single_charge_target_after(cr, kwargs)
+        await self._validate_finance_fks(org_id, kwargs, current=cr)
         # As update_purchase_request: only a change of line is checked.
         if kwargs.get("budget_id") != cr.budget_id:
             await assert_may_charge(
@@ -10117,7 +10136,34 @@ class FinanceService:
             budget.amount_encumbered = new_encumbered
             await self.db.flush()
 
-    async def _validate_finance_fks(self, org_id: str, data: dict) -> None:
+    @staticmethod
+    def _assert_single_charge_target(merged: dict) -> None:
+        """A grant line is the whole charge, never beside a budget line or a
+        restricted fund. The request schemas check one payload; this checks
+        the stored row merged with an update, so a draft already on a budget
+        line cannot take a grant line from a payload that omits ``budgetId``
+        and be charged twice."""
+        if not merged.get("grant_budget_item_id"):
+            return
+        if merged.get("budget_id"):
+            raise ValueError(
+                "Charge a grant line or a department budget line, not both"
+            )
+        if merged.get("fund_campaign_id"):
+            raise ValueError("Charge a grant line or a restricted fund, not both")
+
+    @classmethod
+    def _assert_single_charge_target_after(cls, row: Any, updates: dict) -> None:
+        cls._assert_single_charge_target(
+            {
+                field: updates[field] if field in updates else getattr(row, field)
+                for field in _CHARGE_FIELDS
+            }
+        )
+
+    async def _validate_finance_fks(
+        self, org_id: str, data: dict, current: Any = None
+    ) -> None:
         """Reject client-supplied budget/category/fiscal-year FKs that don't
         belong to the caller's org before they are persisted on a
         budget/PR/CR/expense record.
@@ -10161,6 +10207,15 @@ class FinanceService:
         fund_campaign_id = data.get("fund_campaign_id")
         if fund_campaign_id:
             await assert_chargeable(self.db, org_id, fund_campaign_id)
+        # Only a new choice of line: closing a grant stops new charges, so a
+        # draft already on its line can still be edited (``current`` is the
+        # stored row on an update).
+        grant_line_id = data.get("grant_budget_item_id")
+        if grant_line_id and (
+            current is None
+            or str(grant_line_id) != str(current.grant_budget_item_id or "")
+        ):
+            await assert_grant_line_chargeable(self.db, org_id, grant_line_id)
 
     async def _assert_budget_open_for_new_charges(
         self, org_id: str, budget_ids: Iterable[Optional[str]]

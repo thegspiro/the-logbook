@@ -20,14 +20,17 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
+from app.models.finance import CheckRequest, ExpenseLineItem, PurchaseRequest
 from app.models.grant import (
     ApplicationStatus,
+    BudgetItemCategory,
     FinanceEntityType,
     GrantApplication,
     GrantBudgetItem,
     GrantExpenditure,
     GrantExpenditureSource,
 )
+from app.schemas.finance import GrantChargeLineOptionResponse, GrantChargeOptionResponse
 from app.utils.grant_spending import charge_warnings
 
 OPEN_GRANT_STATUSES: frozenset[ApplicationStatus] = frozenset(
@@ -42,11 +45,32 @@ OPEN_GRANT_STATUSES: frozenset[ApplicationStatus] = frozenset(
 _DESCRIPTION_WIDTH = 500
 
 
+class GrantLineChargedError(ValueError):
+    """A grant line, or a grant, that Finance documents still charge.
+
+    ``ondelete="RESTRICT"`` would refuse the delete anyway, as an
+    IntegrityError the caller can only report as a 500; this says why.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Finance documents are charged to this grant line; "
+            "cancel or move them first."
+        )
+
+
 def _title(application: GrantApplication) -> str:
     return application.grant_program_name or "This grant"
 
 
-def _status_value(status: ApplicationStatus) -> str:
+def _line_name(line: GrantBudgetItem) -> str:
+    """The line's description, else its category as the grant page labels it."""
+    if line.description and line.description.strip():
+        return line.description.strip()
+    return _status_value(line.category).replace("_", " ").capitalize()
+
+
+def _status_value(status: ApplicationStatus | BudgetItemCategory) -> str:
     return str(status.value if hasattr(status, "value") else status)
 
 
@@ -361,3 +385,86 @@ async def remove_finance_spend(
         organization_id=org_id,
     )
     return True
+
+
+async def chargeable_grant_lines(
+    db: AsyncSession, org_id: str
+) -> list[GrantChargeOptionResponse]:
+    """The open grants' lines a payment may be charged to, by name only.
+
+    The request forms are used by members with no grant permission, so this
+    carries no amounts and no funder.
+    """
+    result = await db.execute(
+        select(GrantApplication, GrantBudgetItem)
+        .join(GrantBudgetItem, GrantBudgetItem.application_id == GrantApplication.id)
+        .where(
+            GrantApplication.organization_id == org_id,
+            GrantApplication.application_status.in_(OPEN_GRANT_STATUSES),
+        )
+    )
+    grants: dict[str, GrantChargeOptionResponse] = {}
+    lines: dict[str, list[GrantBudgetItem]] = defaultdict(list)
+    for application, line in result.all():
+        if application.id not in grants:
+            grants[application.id] = GrantChargeOptionResponse(
+                grant_id=application.id, grant_title=_title(application), lines=[]
+            )
+        lines[application.id].append(line)
+    for application_id, option in grants.items():
+        option.lines = [
+            GrantChargeLineOptionResponse(
+                id=line.id, name=_line_name(line), category=_status_value(line.category)
+            )
+            for line in sorted(
+                lines[application_id], key=lambda item: (item.sort_order, item.id)
+            )
+        ]
+    return sorted(
+        grants.values(),
+        key=lambda option: (option.grant_title.lower(), option.grant_id),
+    )
+
+
+async def grant_line_names(
+    db: AsyncSession, org_id: str, line_ids: Iterable[Optional[str]]
+) -> dict[str, tuple[str, str]]:
+    """(grant title, line name) for each line id, in this department."""
+    wanted = sorted({str(i) for i in line_ids if i})
+    if not wanted:
+        return {}
+    result = await db.execute(
+        select(GrantApplication, GrantBudgetItem)
+        .join(GrantBudgetItem, GrantBudgetItem.application_id == GrantApplication.id)
+        .where(
+            GrantApplication.organization_id == org_id,
+            GrantBudgetItem.id.in_(wanted),
+        )
+    )
+    return {
+        line.id: (_title(application), _line_name(line))
+        for application, line in result.all()
+    }
+
+
+async def assert_lines_uncharged(db: AsyncSession, line_ids: Iterable[str]) -> None:
+    """Raise ``GrantLineChargedError`` if any Finance document charges a line.
+
+    Callers have resolved and locked the lines in their organization. The
+    lookups are locking reads: a plain one answers from the transaction's
+    first-read snapshot, so a document charged while the caller waited for
+    the line lock would be missed and the delete would hit the RESTRICT key
+    (Pitfall #27).
+    """
+    ids = sorted({str(i) for i in line_ids})
+    if not ids:
+        return
+    for model in (PurchaseRequest, CheckRequest, ExpenseLineItem):
+        found = await db.scalar(
+            select(model.id)
+            .where(model.grant_budget_item_id.in_(ids))
+            .limit(1)
+            .with_for_update()
+        )
+        if found is not None:
+            raise GrantLineChargedError()

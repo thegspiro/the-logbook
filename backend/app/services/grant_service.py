@@ -31,7 +31,11 @@ from app.models.grant import (
     assert_status_transition,
 )
 from app.models.user import User
-from app.services.grant_charges import recompute_line_totals
+from app.services.grant_charges import (
+    assert_lines_uncharged,
+    get_line_in_org,
+    recompute_line_totals,
+)
 from app.utils.grant_spending import spending_warnings
 from app.utils.model_updates import apply_updates, reload_updated_at
 from app.utils.org_scoping import assert_current_members, assert_in_org
@@ -750,20 +754,17 @@ class GrantService:
         return item
 
     async def delete_budget_item(self, item_id: str, organization_id: str) -> bool:
-        result = await self.db.execute(
-            select(GrantBudgetItem)
-            .join(
-                GrantApplication,
-                GrantBudgetItem.application_id == GrantApplication.id,
-            )
-            .where(
-                GrantBudgetItem.id == item_id,
-                GrantApplication.organization_id == organization_id,
-            )
-        )
-        item = result.scalar_one_or_none()
+        """Delete a line no Finance document charges.
+
+        Raises ``GrantLineChargedError`` when one does. The line is locked
+        first: a document being charged to it holds a shared lock on it
+        through the foreign key, so the check and the delete cannot interleave
+        with that insert.
+        """
+        item = await get_line_in_org(self.db, organization_id, item_id, for_update=True)
         if not item:
             return False
+        await assert_lines_uncharged(self.db, [item.id])
         await self.db.delete(item)
         await self.db.flush()
         return True

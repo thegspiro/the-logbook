@@ -124,6 +124,7 @@ from app.schemas.finance import (
     FunctionalExpensesReportResponse,
     FundBalancesReportResponse,
     FundOptionResponse,
+    GrantChargeOptionResponse,
     LateSubstantiationReportResponse,
     ManualDenyRequest,
     MemberDuesPayment,
@@ -198,6 +199,7 @@ from app.services.finance_service import (
     approval_email_delivery,
 )
 from app.services.functional_expenses import FunctionalClassifier
+from app.services.grant_charges import chargeable_grant_lines, grant_line_names
 from app.services.my_dues import list_my_dues, recorder_names
 from app.services.restricted_funds import (
     KIND_CHECK,
@@ -2899,6 +2901,29 @@ async def list_restricted_funds(
     )
 
 
+@router.get("/grant-lines", response_model=list[GrantChargeOptionResponse])
+async def list_chargeable_grant_lines(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission(
+            "finance.request",
+            "finance.view",
+            "finance.approve",
+            "finance.manage",
+        )
+    ),
+):
+    """The open grants' budget lines a payment may be charged to, by name
+    only, for the request forms' "Paid from grant" picker.
+
+    **Requires permission: finance.request, finance.view, finance.approve or
+    finance.manage**
+
+    A requester holds no grant permission, so no amounts or funder are sent.
+    """
+    return await chargeable_grant_lines(db, str(current_user.organization_id))
+
+
 async def _set_functional_class(db, entity, value, current_user, kind: str):
     entity.functional_class = value
     await log_audit_event(
@@ -3642,8 +3667,14 @@ async def _with_approval_steps(
         else [payload]
     )
     names = await fund_names(service.db, org_id, [c.fund_campaign_id for c in charged])
+    grant_lines = await grant_line_names(
+        service.db, org_id, [c.grant_budget_item_id for c in charged]
+    )
     for c in charged:
         c.fund_name = names.get(c.fund_campaign_id) if c.fund_campaign_id else None
+        c.grant_title, c.grant_line_name = grant_lines.get(
+            c.grant_budget_item_id or "", (None, None)
+        )
     # Once approved, the charge is part of what the fund has committed; the
     # shortfall is the question an approver answers, so it is reported until
     # then.
