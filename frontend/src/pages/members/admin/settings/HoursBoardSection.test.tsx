@@ -126,6 +126,17 @@ describe('HoursBoardSection', () => {
     await waitFor(() => expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers', 'Admin']));
   });
 
+  it('starts a new list as leadership only, so adding one publishes nothing', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<HoursBoardSection save={save} saveDebounced={saveDebounced} />);
+    await screen.findByLabelText('List name');
+
+    await user.click(screen.getByRole('button', { name: 'Add list' }));
+
+    await waitFor(() => expect(lastSaved().lists[1]?.visibility).toBe('leadership'));
+    expect(screen.getAllByLabelText('Who can see it')[1]).toHaveValue('leadership');
+  });
+
   it('keeps a new leadership-only list restricted while it has no name', async () => {
     const user = userEvent.setup();
     getSettings.mockResolvedValue({ ...structuredClone(stored), enabled: false, lists: [] });

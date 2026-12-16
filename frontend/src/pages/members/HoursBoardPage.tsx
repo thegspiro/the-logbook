@@ -181,7 +181,7 @@ const HoursBoardPage: React.FC = () => {
       ) : (
         <>
           {board.lists.length > 1 && (
-            <div className="tab-scroll mb-4" role="tablist" {...tablist} aria-label="Lists">
+            <div className="tab-scroll mb-4" role="tablist" data-mobile-scroll-region {...tablist} aria-label="Lists">
               {board.lists.map((entry) => (
                 <button
                   key={entry.id}

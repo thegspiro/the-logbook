@@ -66,7 +66,10 @@ const newList = (): HoursBoardList => ({
   // Not crypto.randomUUID: it is missing over plain HTTP on a station LAN.
   id: newRequestId(),
   name: '',
-  visibility: 'members',
+  // Leadership until the officer opens it up: a new list is saved at once, and
+  // a list with no filters open to every member would publish everyone's
+  // figures on a board the department had kept to leadership.
+  visibility: 'leadership',
   member_classes: [],
   ranks: [],
   position_ids: [],
@@ -538,7 +541,7 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
                 <p className="text-theme-text-muted mt-1 text-xs">
                   Leadership means members who manage settings or the roster, or who can run reports.
                 </p>
-                <div className="mt-3 grid gap-3 md:grid-cols-3">
+                <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
                   <ChoiceGroup
                     legend="Member class"
                     items={classItems}

@@ -294,6 +294,14 @@ class OperationalRankService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def _lock_organization(self, organization_id: str) -> None:
+        """Lock the organization row ahead of rank rows (see update_rank)."""
+        await self.db.execute(
+            select(Organization.id)
+            .where(Organization.id == organization_id)
+            .with_for_update()
+        )
+
     async def get_rank(
         self,
         rank_id: UUID,
@@ -352,11 +360,7 @@ class OperationalRankService:
             # the organization's settings. Take that row before the rank, the
             # order the board's own settings save takes them in, so the two
             # cannot deadlock and the save sees this rename once it gets in.
-            await self.db.execute(
-                select(Organization.id)
-                .where(Organization.id == organization_id)
-                .with_for_update()
-            )
+            await self._lock_organization(organization_id)
         rank = await self.get_rank(rank_id, organization_id, for_update=True)
         if not rank:
             return None
@@ -604,6 +608,12 @@ class OperationalRankService:
         items: List[dict],
     ) -> List[OperationalRank]:
         """Batch-update sort_order for multiple ranks."""
+        # This writes several rank rows, one after another. The hours board's
+        # settings save locks the organization row and then reads every rank
+        # with a shared lock, so without the organization lock here first the
+        # two could each hold a rank the other needs and one would be rolled
+        # back as a deadlock.
+        await self._lock_organization(organization_id)
         for item in items:
             rank = await self.get_rank(item["id"], organization_id)
             if rank:

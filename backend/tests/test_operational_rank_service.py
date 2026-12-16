@@ -402,14 +402,32 @@ class TestReorder:
     async def test_updates_sort_order_for_found_ranks(self):
         r1 = SimpleNamespace(id="r1", sort_order=0)
         r2 = SimpleNamespace(id="r2", sort_order=0)
-        # two get_rank lookups, then list_ranks
-        db = _db([_one(r1), _one(r2), _scalars([r1, r2])])
+        # the organization lock, two get_rank lookups, then list_ranks
+        db = _db([_org_lock(), _one(r1), _one(r2), _scalars([r1, r2])])
         await OperationalRankService(db).reorder_ranks(
             "org-1", [{"id": "r1", "sort_order": 5}, {"id": "r2", "sort_order": 2}]
         )
         assert r1.sort_order == 5
         assert r2.sort_order == 2
         db.commit.assert_awaited()
+
+    async def test_locks_the_organization_before_any_rank(self):
+        # The hours board's settings save holds this lock while it reads every
+        # rank with a shared lock; taking ranks first here could deadlock it.
+        r1 = SimpleNamespace(id="r1", sort_order=0)
+        db = _db([_org_lock(), _one(r1), _scalars([r1])])
+
+        await OperationalRankService(db).reorder_ranks(
+            "org-1", [{"id": "r1", "sort_order": 5}]
+        )
+
+        first = str(
+            db.execute.await_args_list[0]
+            .args[0]
+            .compile(compile_kwargs={"literal_binds": True})
+        )
+        assert "FROM organizations" in first
+        assert "FOR UPDATE" in first
 
     def test_reorder_request_is_length_capped(self):
         """PERM-8: the list length is a query count, so it needs a ceiling.
