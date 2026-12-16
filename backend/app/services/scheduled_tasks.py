@@ -3971,10 +3971,22 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                 .where(Shift.organization_id == str(org.id))
                 .where(Shift.end_time.isnot(None))
                 .where(Shift.end_time <= now)
-                .where(Shift.end_time >= lookback)
             )
             if require_finalized:
-                shifts_query = shifts_query.where(Shift.is_finalized.is_(True))
+                # The summary waits for the officer, so the window has to
+                # follow the officer too: a shift finalized the next morning
+                # ended outside any lookback measured from its end, and its
+                # crew never got a summary. member_summaries_sent keeps a
+                # shift that is reopened and finalized again from repeating.
+                shifts_query = shifts_query.where(
+                    Shift.is_finalized.is_(True),
+                    or_(
+                        Shift.end_time >= lookback,
+                        Shift.finalized_at >= lookback,
+                    ),
+                )
+            else:
+                shifts_query = shifts_query.where(Shift.end_time >= lookback)
             shifts_result = await db.execute(shifts_query)
             shifts = list(shifts_result.scalars().all())
 
