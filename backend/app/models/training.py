@@ -1881,10 +1881,14 @@ class TrainingProgram(Base):
         Integer
     )  # 1-31, optional fixed reset day
 
-    # Status
-    active: Mapped[Optional[bool]] = mapped_column(Boolean, default=True, index=True)
+    # Status. The server defaults are the ones migration 20260122_0015 gave
+    # these columns; without them a database create_all builds stores NULL
+    # for a row inserted outside the ORM, which reads as an inactive program.
+    active: Mapped[Optional[bool]] = mapped_column(
+        Boolean, default=True, server_default="1", index=True
+    )
     is_template: Mapped[Optional[bool]] = mapped_column(
-        Boolean, default=False
+        Boolean, default=False, server_default="0"
     )  # Can be used as template for new programs
 
     # Timestamps

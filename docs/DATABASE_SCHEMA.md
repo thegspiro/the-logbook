@@ -14171,8 +14171,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `recert_interval_months` | INTEGER | yes |  |  |  |
 | `recert_anchor_month` | INTEGER | yes |  |  |  |
 | `recert_anchor_day` | INTEGER | yes |  |  |  |
-| `active` | BOOL | yes | IDX | `True` |  |
-| `is_template` | BOOL | yes |  | `False` |  |
+| `active` | BOOL | yes | IDX | `1` |  |
+| `is_template` | BOOL | yes |  | `0` |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
