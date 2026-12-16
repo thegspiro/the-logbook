@@ -24,6 +24,7 @@ import pytest
 from app.services.training_compliance import (
     HeldSession,
     _grade_member_requirement,
+    completion_window,
     counted_through,
 )
 from app.services.training_service import TrainingService
@@ -212,3 +213,84 @@ class TestSessionAttendance:
 
     def test_including_the_month_counts_it_whatever_the_setting(self):
         assert self._grade(True, False) == (2, 2)
+
+
+class TestRollingWindows:
+    """A rolling window ends on the cut-off date, so without its own rule
+    "Counts now" would count nothing from the excluded month (Codex review
+    on #5335). A rolling requirement's credit runs through the counted day;
+    its start, and the months a waiver prorates over, stay where they were.
+    Calendar periods do not stretch: December's training is December's.
+    """
+
+    def _rolling(self, **kwargs):
+        return _make_requirement(
+            required_hours=8.0,
+            due_date_type="rolling",
+            rolling_period_months=12,
+            **kwargs,
+        )
+
+    def test_this_months_hours_count_when_the_department_counts_them(self):
+        result = _both(self._rolling(), [_hours(THIS_MONTH)], include=False, count=True)
+        assert result == (8.0, "completed", 8.0, True)
+
+    def test_this_months_hours_wait_when_the_department_does_not(self):
+        result = _both(
+            self._rolling(), [_hours(THIS_MONTH)], include=False, count=False
+        )
+        assert (result[0], result[2], result[3]) == (0.0, 0.0, False)
+
+    def test_the_window_start_does_not_move(self):
+        # Twelve months as of Nov 30 start Dec 1, 2025; November 2025 stays out.
+        result = _both(
+            self._rolling(), [_hours(date(2025, 11, 20))], include=False, count=True
+        )
+        assert (result[0], result[2]) == (0.0, 0.0)
+
+    def test_after_today_never_counts(self):
+        result = _both(self._rolling(), [_hours(NEXT_WEEK)], include=False, count=True)
+        assert (result[0], result[2]) == (0.0, 0.0)
+
+    def test_this_months_shift_counts_toward_a_rolling_shift_count(self):
+        req = self._rolling(
+            requirement_type=SimpleNamespace(value="shifts"),
+            required_shifts=2,
+            shift_credited=True,
+            credited_seat=None,
+        )
+        grade = _grade_member_requirement(
+            req,
+            [],
+            TODAY,
+            org_include_current_month=False,
+            count_excluded_month=True,
+            shift_dates=[date(2026, 11, 10), THIS_MONTH],
+        )
+        assert grade.progress_current == 2
+
+    def test_a_monthly_period_does_not_take_next_months_training(self):
+        req = _make_requirement(
+            required_hours=8.0, frequency=SimpleNamespace(value="monthly")
+        )
+        result = _both(req, [_hours(THIS_MONTH)], include=False, count=True)
+        assert (result[0], result[2]) == (0.0, 0.0)
+
+    def test_the_loaders_window_reaches_the_counted_day(self):
+        # graded_records_clause and the shift loader read this window, so a
+        # record from the excluded month is loaded before the grader cuts.
+        assert completion_window(self._rolling(), CUT_OFF, TODAY) == (
+            date(2025, 12, 1),
+            TODAY,
+        )
+        assert completion_window(self._rolling(), CUT_OFF) == (
+            date(2025, 12, 1),
+            CUT_OFF,
+        )
+
+    def test_a_calendar_window_is_not_stretched_for_the_loader(self):
+        monthly = _make_requirement(frequency=SimpleNamespace(value="monthly"))
+        assert completion_window(monthly, CUT_OFF, TODAY) == (
+            date(2026, 11, 1),
+            CUT_OFF,
+        )

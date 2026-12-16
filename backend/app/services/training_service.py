@@ -629,6 +629,7 @@ class TrainingService:
             certification_record_matches,
             counted_through,
             counts_shift_attendance,
+            credit_window,
             credited_shifts_in_window,
             evaluation_credits_in_window,
             evaluation_target,
@@ -684,6 +685,10 @@ class TrainingService:
 
         # The grader's last counted day (training_compliance.counted_through).
         through = counted_through(real_today, today, count_excluded_month)
+        # A rolling window's end moves with it; the proration above and the
+        # months the window spans (window_months) do not.
+        period_end = end_date
+        start_date, end_date = credit_window(req, start_date, end_date, through)
 
         # Filter completed records in the date window
         completed = [
@@ -1168,8 +1173,8 @@ class TrainingService:
             "window_start": str(start_date) if start_date else None,
             "window_end": str(end_date) if end_date else None,
             "window_months": (
-                total_months_in_period(start_date, end_date)
-                if start_date and end_date
+                total_months_in_period(start_date, period_end)
+                if start_date and period_end
                 else None
             ),
             "monthly_hours": month_breakdown,

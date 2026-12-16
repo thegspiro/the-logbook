@@ -539,7 +539,35 @@ def apply_recency(req, records, today: date):
     return [r for r in records if is_recent_enough(req, r, today)]
 
 
-def completion_window(req, as_of: date) -> Tuple[Optional[date], Optional[date]]:
+def credit_window(
+    req,
+    start: Optional[date],
+    end: Optional[date],
+    counts_through: Optional[date],
+) -> Tuple[Optional[date], Optional[date]]:
+    """``(start, end)`` with a rolling window's end moved to ``counts_through``.
+
+    A rolling window ends on the as-of date, so with the current month
+    excluded and the department counting that month's training
+    (:func:`counted_through`), nothing from the month could count without
+    this. Only the end moves: the months a rolling requirement looks back
+    over, and the months a waiver prorates over, are measured from the as-of
+    date as before. A calendar period (monthly, quarterly, annual, biannual)
+    is not stretched: training in the next period belongs to that period.
+    """
+    if (
+        counts_through is not None
+        and end is not None
+        and counts_through > end
+        and get_rolling_period_months(req)
+    ):
+        return start, counts_through
+    return start, end
+
+
+def completion_window(
+    req, as_of: date, counts_through: Optional[date] = None
+) -> Tuple[Optional[date], Optional[date]]:
     """The completion dates a windowed requirement can count, as of ``as_of``.
 
     The frequency window (:func:`get_requirement_date_window`) narrowed by the
@@ -554,6 +582,7 @@ def completion_window(req, as_of: date) -> Tuple[Optional[date], Optional[date]]
     ``TrainingService._preload_window``.
     """
     start, end = get_requirement_date_window(req, as_of)
+    start, end = credit_window(req, start, end, counts_through)
     if not (start and end):
         start, end = None, None
     cutoff = recency_cutoff(req, as_of)
@@ -761,7 +790,7 @@ def credited_shifts_in_window(
     records to attendance changes what is counted, never the period.
     ``counts_through`` is the last day counted (:func:`counted_through`).
     """
-    start, end = completion_window(req, as_of)
+    start, end = completion_window(req, as_of, counts_through)
     return [
         d
         for d in shift_dates
@@ -878,7 +907,7 @@ def evaluation_credits_in_window(
     shift worked does. Every grader of these types goes through here.
     ``counts_through`` is the last day counted (:func:`counted_through`).
     """
-    start, end = completion_window(req, as_of)
+    start, end = completion_window(req, as_of, counts_through)
     return [
         (d, units)
         for d, units in _require_evaluation_credits(req, evaluation_credits).get(
@@ -1065,7 +1094,7 @@ def tally_session_attendance(
     department may count this month's sessions through today.
     """
     if window is None:
-        start, end = completion_window(req, as_of)
+        start, end = completion_window(req, as_of, counts_through)
     else:
         start, end = window
     through = as_of if counts_through is None else counts_through
@@ -1412,6 +1441,7 @@ def _grade_member_requirement(
     # The last day anything counts: today, or the cut-off when the department
     # does not count the excluded month. Never a day after today.
     through = counted_through(real_today, today, count_excluded_month)
+    start_date, end_date = credit_window(req, start_date, end_date, through)
 
     def _ev(
         status,
@@ -1836,7 +1866,7 @@ def _grade_member_requirement(
     if req_type == RequirementType.KNOWLEDGE_TEST.value and knowledge_test_attempts:
         attempts = knowledge_test_attempts.get(str(getattr(req, "id", "")), ())
         if attempts:
-            kt_start, kt_end = completion_window(req, today)
+            kt_start, kt_end = completion_window(req, today, through)
             cutoff = recency_cutoff(req, today)
             kt_in_window = [
                 a
@@ -2016,7 +2046,9 @@ def graded_records_clause(
                 )
                 matched.append(and_(completed, match, *dated))
             continue
-        start, end = completion_window(req, as_of)
+        # Through today, not the as-of date: a rolling window's credit runs
+        # to the counted day (credit_window), never past today.
+        start, end = completion_window(req, as_of, today)
         if req_type not in _TYPED_BRANCH_TYPES:
             match = _record_match_clause(req, certification=False)
             if match is None:
@@ -2217,8 +2249,9 @@ async def load_credited_shift_dates(
     # Only a rolling requirement reads a shift older than its window.
     unbounded = full_history and any(get_rolling_period_months(r) for r in counted)
     for req in counted:
+        # Through today: a rolling window's credit can run to it (credit_window).
         start, end = completion_window(
-            req, requirement_as_of(req, today, org_include_current_month)
+            req, requirement_as_of(req, today, org_include_current_month), today
         )
         if start is None:
             unbounded = True

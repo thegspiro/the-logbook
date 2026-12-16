@@ -119,6 +119,12 @@ this month did not. Anything dated after today never counts, whichever option
 is chosen, so a record entered with a future date cannot meet a requirement
 early.
 
+With **Counts now**, a rolling requirement ("72 hours in any 12 months")
+counts this month's training too: its window still starts where it did, and
+its end moves from last month-end to today. A calendar period does not
+stretch. A monthly requirement graded for November does not take December's
+training, because that training belongs to December.
+
 The **"expiring soon"** warning for certifications ignores this setting and
 always looks ahead from the department's actual date, so turning the current
 month off never hides a card that is about to lapse.
