@@ -28,7 +28,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import finance as finance_endpoints
@@ -50,6 +50,7 @@ from app.models.reimbursement_request import (
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
+from app.models.user import Organization
 from app.schemas.reimbursement_request import (
     ReimbursementRequestCreate,
     ReimbursementTypeCreate,
@@ -484,6 +485,116 @@ class TestFiling:
         assert "Price comparison" in refused.json()["detail"]
         assert accepted.status_code == 200, accepted.text
 
+    async def test_a_draft_follows_the_preferred_list_as_it_stands(
+        self, db_session, dept
+    ):
+        request_type = await _type(
+            db_session,
+            dept,
+            preferredVendors=["County College"],
+            documents=[
+                {
+                    "label": "Price comparison",
+                    "required": True,
+                    "nonPreferredOnly": True,
+                }
+            ],
+        )
+        was_preferred = await _file(
+            db_session, dept, request_type["id"], vendor="County College"
+        )
+        now_preferred = await _file(
+            db_session, dept, request_type["id"], vendor="Private Academy"
+        )
+        async with _client(db_session, dept["treasurer"]) as client:
+            resp = await client.put(
+                f"/finance/reimbursement-types/{request_type['id']}",
+                json={"preferredVendors": ["Private Academy"]},
+            )
+        assert resp.status_code == 200, resp.text
+
+        dropped = (await _get(db_session, dept["alice"], was_preferred["id"])).json()
+        assert dropped["vendorIsPreferred"] is False
+        assert dropped["missingDocuments"] == ["Price comparison"]
+        refused = await _submit(db_session, dept["alice"], was_preferred["id"])
+        assert refused.status_code == 400
+        assert "Price comparison" in refused.json()["detail"]
+
+        added = (await _get(db_session, dept["alice"], now_preferred["id"])).json()
+        assert added["missingDocuments"] == []
+        accepted = await _submit(db_session, dept["alice"], now_preferred["id"])
+        assert accepted.status_code == 200, accepted.text
+        assert accepted.json()["vendorIsPreferred"] is True
+
+    async def test_a_cost_line_the_type_dropped_is_refused_at_submit(
+        self, db_session, dept
+    ):
+        request_type = await _type(
+            db_session,
+            dept,
+            costLines=[
+                {"label": "Tuition", "required": True},
+                {"label": "Books", "required": False},
+            ],
+        )
+        filed = await _file(
+            db_session,
+            dept,
+            request_type["id"],
+            costLines=[
+                {"label": "Tuition", "amount": "1200.00"},
+                {"label": "Books", "amount": "85.00"},
+            ],
+        )
+        async with _client(db_session, dept["treasurer"]) as client:
+            resp = await client.put(
+                f"/finance/reimbursement-types/{request_type['id']}",
+                json={"costLines": [{"label": "Tuition", "required": True}]},
+            )
+        assert resp.status_code == 200, resp.text
+
+        detail = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert detail["retiredCostLines"] == ["Books"]
+        refused = await _submit(db_session, dept["alice"], filed["id"])
+        assert refused.status_code == 400
+        assert "Books" in refused.json()["detail"]
+        assert (
+            await _status(db_session, filed["id"]) == ReimbursementRequestStatus.DRAFT
+        )
+
+    async def test_a_locked_read_reads_the_row_and_its_files_current(
+        self, db_session, dept
+    ):
+        # Under REPEATABLE READ only a locking read sees what another
+        # transaction committed after this one's first read, so the reads
+        # submission checks -- the request's amount and its files -- must
+        # themselves be the locking ones.
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        statements: list[str] = []
+
+        def record(conn, cursor, statement, *args):
+            statements.append(" ".join(statement.split()).lower())
+
+        engine = db_session.bind.sync_engine
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            await ReimbursementRequestService(db_session).get_request(
+                filed["id"], dept["org_id"], for_update=True
+            )
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+
+        locking = [s for s in statements if s.endswith("for update")]
+        assert any(
+            "reimbursement_requests.total_amount" in s
+            and "from reimbursement_requests" in s
+            for s in locking
+        ), statements
+        assert any(
+            "from reimbursement_request_documents" in s for s in locking
+        ), statements
+
     async def test_a_submitted_request_can_no_longer_be_edited(self, db_session, dept):
         request_type = await _type(db_session, dept)
         filed = await _file(db_session, dept, request_type["id"])
@@ -723,6 +834,63 @@ class TestApproval:
         async with _client(db_session, dept["chief"]) as client:
             queue = (await client.get("/finance/approvals/pending")).json()
         assert filed["id"] not in {row["entityId"] for row in queue}
+
+    async def test_a_second_approver_off_the_chain_reads_and_decides_it(
+        self, db_session, dept
+    ):
+        await FinanceService(db_session).create_approval_chain(
+            org_id=dept["org_id"],
+            created_by=dept["chief"].id,
+            name="Chief only",
+            applies_to=RR,
+            min_amount=0,
+            is_default=True,
+            steps=[
+                {
+                    "step_order": 1,
+                    "name": "Chief",
+                    "step_type": ApprovalStepType.APPROVAL,
+                    "approver_type": ApproverType.SPECIFIC_USER,
+                    "approver_value": str(dept["chief"].id),
+                }
+            ],
+        )
+        org = await db_session.get(Organization, dept["org_id"])
+        org.settings = {"finance": {"dual_approval_threshold": 1000}}
+        approver_pos = await _position(
+            db_session, dept["org_id"], "Trustee", ["finance.approve"]
+        )
+        trustee = await _user(db_session, dept["org_id"], "trustee", [approver_pos])
+        await db_session.flush()
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        await _submit(db_session, dept["alice"], filed["id"])
+
+        # Not on the chain, so not yet the trustee's to read.
+        assert (await _get(db_session, trustee, filed["id"])).status_code == 404
+
+        record = await _pending_step(db_session, filed["id"])
+        async with _client(db_session, dept["chief"]) as client:
+            resp = await client.post(f"/finance/approvals/{record.id}/approve", json={})
+        assert resp.status_code == 200, resp.text
+        assert (
+            await _status(db_session, filed["id"])
+            == ReimbursementRequestStatus.PENDING_APPROVAL
+        )
+
+        held = await _get(db_session, trustee, filed["id"])
+        assert held.status_code == 200, held.text
+        assert held.json()["awaitingSecondApproval"] is True
+        async with _client(db_session, trustee) as client:
+            resp = await client.post(
+                f"/finance/approvals/manual/{RR.value}/{filed['id']}/approve",
+                json={},
+            )
+        assert resp.status_code == 204, resp.text
+        assert (
+            await _status(db_session, filed["id"])
+            == ReimbursementRequestStatus.APPROVED
+        )
 
     async def test_an_approver_reads_it_with_the_members_other_requests(
         self, db_session, dept

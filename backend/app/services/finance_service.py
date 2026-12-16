@@ -6617,7 +6617,8 @@ class FinanceService:
         applies to is approved by hand by any ``finance.approve`` holder
         (``manual_approve``), so they are its approvers. They read the document
         they are asked to decide on, its receipts included, without the
-        org-wide grant. A draft has no approvers.
+        org-wide grant. So is one held for a second approver after its chain
+        finished. A draft has no approvers.
         """
         if not submitted:
             return False
@@ -6633,7 +6634,20 @@ class FinanceService:
                 self.db, user, record.step, org_id
             ):
                 return True
-        return False
+        # A chain that has finished but left the request held for a second
+        # approver is decided by hand, by any finance.approve holder
+        # (manual_approve accepts it), so they read it as its approvers.
+        if not user_has_permission(user, FINANCE_APPROVE) or any(
+            record.status == ApprovalStepStatus.PENDING for record in records
+        ):
+            return False
+        model, pending_status, _label = self._unrouted_mapping(entity_type)
+        status = await self.db.scalar(
+            select(model.status).where(
+                model.id == entity_id, model.organization_id == org_id
+            )
+        )
+        return status == pending_status
 
     async def submit_expense_report(
         self, er_id: str, org_id: str, requester_id: Optional[str] = None

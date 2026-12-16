@@ -52,6 +52,9 @@ const lineSchema = z.object({
     .refine((value) => value === '' || AMOUNT_PATTERN.test(value), 'Enter an amount such as 1250.00')
     .refine((value) => value === '' || Number(value) <= MAX_MONEY_AMOUNT, MAX_MONEY_MESSAGE),
   required: z.boolean(),
+  // A saved cost the type no longer lists: shown so the member removes it
+  // deliberately rather than losing its amount on the next save.
+  retired: z.boolean(),
 });
 
 const formSchema = z
@@ -91,17 +94,20 @@ const EMPTY: FormData = {
   vendor: '',
   startDate: '',
   endDate: '',
-  costLines: [{ label: '', amount: '', required: false }],
+  costLines: [{ label: '', amount: '', required: false, retired: false }],
 };
 
 /** The cost rows a type starts a request with. */
 function linesFor(type: ReimbursementRequestTypeRecord | undefined): FormData['costLines'] {
   const defined = type?.costLines ?? [];
-  if (defined.length === 0) return [{ label: '', amount: '', required: false }];
-  return defined.map((line) => ({ label: line.label, amount: '', required: Boolean(line.required) }));
+  if (defined.length === 0) return [{ label: '', amount: '', required: false, retired: false }];
+  return defined.map((line) => ({ label: line.label, amount: '', required: Boolean(line.required), retired: false }));
 }
 
-/** A saved draft's rows: the type's lines in its order, with the amounts filed. */
+/**
+ * A saved draft's rows: the type's lines in its order, with the amounts filed,
+ * then any filed cost the type has since dropped or renamed, marked retired.
+ */
 function linesFrom(
   type: ReimbursementRequestTypeRecord | undefined,
   request: ReimbursementRequestRecord
@@ -109,13 +115,24 @@ function linesFrom(
   const filed = new Map(request.costLines.map((line) => [line.label.trim().toLowerCase(), String(line.amount)]));
   const defined = type?.costLines ?? [];
   if (defined.length === 0) {
-    return request.costLines.map((line) => ({ label: line.label, amount: String(line.amount), required: false }));
+    return request.costLines.map((line) => ({
+      label: line.label,
+      amount: String(line.amount),
+      required: false,
+      retired: false,
+    }));
   }
-  return defined.map((line) => ({
+  const current = new Set(defined.map((line) => line.label.trim().toLowerCase()));
+  const kept = defined.map((line) => ({
     label: line.label,
     amount: filed.get(line.label.trim().toLowerCase()) ?? '',
     required: Boolean(line.required),
+    retired: false,
   }));
+  const retired = request.costLines
+    .filter((line) => !current.has(line.label.trim().toLowerCase()))
+    .map((line) => ({ label: line.label, amount: String(line.amount), required: false, retired: true }));
+  return [...kept, ...retired];
 }
 
 const ReimbursementRequestFormPage: React.FC = () => {
@@ -199,6 +216,14 @@ const ReimbursementRequestFormPage: React.FC = () => {
 
   const onSubmit = async (data: FormData) => {
     setFormError(null);
+    if (data.costLines.some((line) => line.retired)) {
+      setError('costLines', {
+        type: 'manual',
+        message:
+          'Remove the costs this request type no longer lists, or move their amounts to another cost, before saving',
+      });
+      return;
+    }
     const lines = data.costLines
       .filter((line) => !fixedLines || line.amount.trim() !== '')
       .map((line) => ({ label: line.label.trim(), amount: Number(line.amount.trim() || '0').toFixed(2) }));
@@ -426,7 +451,19 @@ const ReimbursementRequestFormPage: React.FC = () => {
               return (
                 <div key={line.id} className="flex flex-wrap items-start gap-3">
                   <div className="min-w-0 flex-1 basis-48">
-                    {fixedLines ? (
+                    {fixedLines && line.retired ? (
+                      <>
+                        <label
+                          htmlFor={`cost-${String(index)}`}
+                          className="text-theme-text-primary text-sm font-medium"
+                        >
+                          {line.label}
+                        </label>
+                        <p id={`cost-retired-${String(index)}`} className="text-theme-text-secondary mt-1 text-xs">
+                          No longer a cost of this request type. Remove it, or move its amount to another cost.
+                        </p>
+                      </>
+                    ) : fixedLines ? (
                       <label htmlFor={`cost-${String(index)}`} className="text-theme-text-primary text-sm font-medium">
                         {line.label}
                         {line.required && (
@@ -469,6 +506,8 @@ const ReimbursementRequestFormPage: React.FC = () => {
                       placeholder="0.00"
                       aria-required={line.required || undefined}
                       aria-invalid={lineError?.amount ? true : undefined}
+                      aria-describedby={fixedLines && line.retired ? `cost-retired-${String(index)}` : undefined}
+                      readOnly={fixedLines && line.retired}
                       {...register(`costLines.${index}.amount`)}
                       className="form-input text-right"
                     />
@@ -476,12 +515,12 @@ const ReimbursementRequestFormPage: React.FC = () => {
                       <p className="mt-1 text-xs text-red-800 dark:text-red-300">{lineError.amount.message}</p>
                     )}
                   </div>
-                  {!fixedLines && fields.length > 1 && (
+                  {((!fixedLines && fields.length > 1) || (fixedLines && line.retired)) && (
                     <button
                       type="button"
                       onClick={() => remove(index)}
                       className="btn-icon text-theme-text-secondary hover:text-theme-text-primary"
-                      aria-label={`Remove cost ${String(index + 1)}`}
+                      aria-label={line.retired ? `Remove ${line.label}` : `Remove cost ${String(index + 1)}`}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -492,7 +531,7 @@ const ReimbursementRequestFormPage: React.FC = () => {
             {!fixedLines && fields.length < MAX_LINES && (
               <button
                 type="button"
-                onClick={() => append({ label: '', amount: '', required: false })}
+                onClick={() => append({ label: '', amount: '', required: false, retired: false })}
                 className="btn-secondary inline-flex items-center gap-1.5 text-sm"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />

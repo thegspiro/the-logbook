@@ -2204,6 +2204,7 @@ const REIMBURSEMENT_REQUESTS = (
   ...FINANCE_STAMP,
   attachments: [],
   missingDocuments: [],
+  retiredCostLines: [],
   gateResults: [],
   otherRequestsThisYear: [],
   approvalSteps: [],

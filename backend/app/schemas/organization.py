@@ -1784,6 +1784,7 @@ class DualApprovalThresholdsUpdate(BaseModel):
     purchase_request: Optional[int] = Field(None, ge=0, le=9_999_999_999)
     check_request: Optional[int] = Field(None, ge=0, le=9_999_999_999)
     expense_report: Optional[int] = Field(None, ge=0, le=9_999_999_999)
+    reimbursement_request: Optional[int] = Field(None, ge=0, le=9_999_999_999)
 
     # A misspelt type would otherwise be stored and read by nothing.
     model_config = ConfigDict(extra="forbid")
@@ -1797,7 +1798,8 @@ class FinanceSettingsUpdate(BaseModel):
         ge=1,
         le=9_999_999_999,
         description=(
-            "Whole dollars. A purchase request, check request or expense report "
+            "Whole dollars. A purchase request, check request, expense report or "
+            "reimbursement request "
             "of this amount or more needs two different approvers. Null turns "
             "the rule off, which is also the default."
         ),

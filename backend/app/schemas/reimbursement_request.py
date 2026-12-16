@@ -358,6 +358,7 @@ class ReimbursementRequestResponse(UTCResponseBase):
     # Detail responses only.
     attachments: list[ReimbursementAttachmentResponse] = []
     missing_documents: list[str] = []
+    retired_cost_lines: list[str] = []
     gate_results: list[GateResultResponse] = []
     other_requests_this_year: list[MemberYearRequestResponse] = []
     approval_steps: list[ApprovalStepRecordResponse] = []

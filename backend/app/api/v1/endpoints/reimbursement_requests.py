@@ -59,6 +59,8 @@ from app.services.reimbursement_request_service import (
     ReimbursementRequestService,
     ReimbursementTypeInUseError,
     missing_documents,
+    retired_cost_lines,
+    vendor_is_preferred_now,
 )
 from app.utils import download_names
 from app.utils.org_timezone import resolve_scheduling_timezone
@@ -145,7 +147,11 @@ def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
         title=request.title,
         description=request.description,
         vendor=request.vendor,
-        vendor_is_preferred=request.vendor_is_preferred,
+        vendor_is_preferred=(
+            vendor_is_preferred_now(request.request_type, request)
+            if request.request_type
+            else request.vendor_is_preferred
+        ),
         start_date=request.start_date,
         end_date=request.end_date,
         cost_lines=list(request.cost_lines or []),
@@ -191,6 +197,9 @@ async def _detail(
     is_draft = request.status == ReimbursementRequestStatus.DRAFT
     if is_draft:
         payload.missing_documents = missing_documents(request.request_type, request)
+        payload.retired_cost_lines = retired_cost_lines(
+            request.request_type, list(request.cost_lines or [])
+        )
         payload.gate_results = [
             GateResultResponse(**r.as_dict())
             for r in await service.gate_results(request)

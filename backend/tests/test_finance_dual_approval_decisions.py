@@ -45,7 +45,7 @@ from app.models.user import Organization, Position
 from app.schemas.organization import FinanceSettingsUpdate
 from app.services.finance_approval_notifications import send_approval_notices
 from app.services.finance_service import FinanceService
-from app.utils.finance_settings import finance_settings_in
+from app.utils.finance_settings import DUAL_APPROVAL_TYPES, finance_settings_in
 from tests import test_finance_dual_approval as dual
 from tests.test_finance_budget_owners import _client, _position, _user
 from tests.test_finance_dual_approval import (
@@ -133,6 +133,18 @@ class TestReadingPerTypeThresholds:
         )
         assert update.model_dump(exclude_unset=True) == {
             "dual_approval_thresholds": {"check_request": 0, "expense_report": 50}
+        }
+
+    def test_the_settings_update_accepts_every_type_the_reader_resolves(self):
+        # The settings card sends a value (often null) for every type the reader
+        # resolves, and the schema forbids unknown keys, so a type the reader
+        # knows but the schema lacks makes every per-type save fail.
+        body = {key: 100 for key in DUAL_APPROVAL_TYPES}
+        update = FinanceSettingsUpdate.model_validate(
+            {"dual_approval_thresholds": body}
+        )
+        assert update.model_dump(exclude_unset=True) == {
+            "dual_approval_thresholds": body
         }
 
     @pytest.mark.parametrize(

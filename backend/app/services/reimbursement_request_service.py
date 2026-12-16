@@ -27,6 +27,7 @@ from loguru import logger
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.api.dependencies import PaginationParams
 from app.core.utils import list_within_detail_limit
@@ -105,6 +106,20 @@ def is_preferred(vendor: Optional[str], preferred: list[str]) -> bool:
     return any(wanted == (p or "").strip().casefold() for p in preferred)
 
 
+def vendor_is_preferred_now(
+    request_type: ReimbursementRequestType, request: ReimbursementRequest
+) -> bool:
+    """Whether the request's vendor counts as preferred.
+
+    A draft is judged by the type's list as it stands, since finance can
+    change the list after the draft was saved. A submitted request keeps the
+    classification it was submitted under, which is what its approvers saw.
+    """
+    if request.status == ReimbursementRequestStatus.DRAFT:
+        return is_preferred(request.vendor, list(request_type.preferred_vendors or []))
+    return bool(request.vendor_is_preferred)
+
+
 def missing_documents(
     request_type: ReimbursementRequestType,
     request: ReimbursementRequest,
@@ -115,15 +130,36 @@ def missing_documents(
     request names a vendor off the type's preferred list.
     """
     have = {(a.label or "").strip().casefold() for a in request.attachments if a.label}
+    preferred = vendor_is_preferred_now(request_type, request)
     missing = []
     for doc in request_type.documents or []:
         if not doc.get("required"):
             continue
-        if doc.get("non_preferred_only") and request.vendor_is_preferred:
+        if doc.get("non_preferred_only") and preferred:
             continue
         if doc["label"].strip().casefold() not in have:
             missing.append(doc["label"])
     return missing
+
+
+def retired_cost_lines(
+    request_type: ReimbursementRequestType, lines: list[dict]
+) -> list[str]:
+    """The request's costs that a type listing its cost lines no longer has.
+
+    The type's lines can change after a draft is saved; submitting refuses
+    these, so the draft's page names them first.
+    """
+    allowed = {
+        line["label"].strip().casefold() for line in request_type.cost_lines or []
+    }
+    if not allowed:
+        return []
+    return [
+        line["label"]
+        for line in lines
+        if line["label"].strip().casefold() not in allowed
+    ]
 
 
 def missing_cost_lines(
@@ -390,22 +426,45 @@ class ReimbursementRequestService:
             # with the options below it would also reload the requester --
             # who is often the signed-in user -- and drop the positions their
             # permission checks read for the rest of the request.
+            #
+            # The refresh must itself be the locking read. Under InnoDB's
+            # REPEATABLE READ a plain SELECT answers from the snapshot taken
+            # at the transaction's first read, which predates the lock, so an
+            # edit committed while this waited would be invisible to it.
             locked = (
                 await self.db.execute(
-                    select(ReimbursementRequest.id).where(*filters).with_for_update()
+                    select(ReimbursementRequest)
+                    .where(*filters)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
             ).scalar_one_or_none()
             if locked is None:
                 return None
-            await self.db.execute(
-                select(ReimbursementRequest)
-                .where(*filters)
-                .execution_options(populate_existing=True)
-            )
         query = self._request_query(org_id).where(*filters)
         found: Optional[ReimbursementRequest] = (
             (await self.db.execute(query)).scalars().unique().one_or_none()
         )
+        if for_update and found is not None:
+            # The eager load above is a snapshot read too. Its files are what
+            # the required-document check counts, so read them current, in
+            # the lock order documents_service follows (request, then its
+            # ReimbursementRequestDocument rows).
+            attachments = (
+                (
+                    await self.db.execute(
+                        select(ReimbursementRequestDocument)
+                        .options(selectinload(ReimbursementRequestDocument.document))
+                        .where(ReimbursementRequestDocument.request_id == found.id)
+                        .order_by(ReimbursementRequestDocument.created_at)
+                        .with_for_update()
+                        .execution_options(populate_existing=True)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            set_committed_value(found, "attachments", list(attachments))
         return found
 
     async def _active_type(
@@ -580,21 +639,30 @@ class ReimbursementRequestService:
         )
         if peek is None:
             _raise_not_found("Reimbursement request", requester_scope)
-        await self._active_type(peek, org_id, for_update=True)
+        request_type = await self._active_type(peek, org_id, for_update=True)
         request = await self.get_request(
             request_id, org_id, for_update=True, restrict_to_user=requester_scope
         )
         if request is None:
             _raise_not_found("Reimbursement request", requester_scope)
+        if str(request.request_type_id) != str(request_type.id):
+            raise ValueError(
+                "This request changed while it was being submitted; submit it again"
+            )
         if request.status != ReimbursementRequestStatus.DRAFT:
             raise ValueError("Only a draft request can be submitted")
         await self.finance.require_year_accepts(
             request.fiscal_year_id, org_id, action="new"
         )
-        request_type = request.request_type
         lines = list(request.cost_lines or [])
         if total_of(lines) <= 0:
             raise ValueError("Enter the amount you are asking for before submitting")
+        # The type's rules may have changed since the draft was saved: a cost
+        # line removed, or the preferred list edited.
+        self._check_lines(request_type, lines)
+        request.vendor_is_preferred = is_preferred(
+            request.vendor, list(request_type.preferred_vendors or [])
+        )
         missing_lines = missing_cost_lines(request_type, lines)
         if missing_lines:
             raise ValueError(

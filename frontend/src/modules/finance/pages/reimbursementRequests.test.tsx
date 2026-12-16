@@ -124,6 +124,7 @@ const request = (over: Partial<ReimbursementRequestRecord> = {}): ReimbursementR
   updatedAt: '2026-12-10T00:00:00Z',
   attachments: [],
   missingDocuments: [],
+  retiredCostLines: [],
   gateResults: [],
   otherRequestsThisYear: [],
   approvalSteps: [],
@@ -209,6 +210,36 @@ describe('the request form', () => {
     );
   });
 
+  it('keeps a saved cost the type no longer lists until the member removes it', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        costLines: [
+          { label: 'Tuition', amount: '1200.00' },
+          { label: 'Course materials', amount: '85.00' },
+        ],
+        totalAmount: '1285.00',
+      })
+    );
+    api.updateRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    expect(await screen.findByLabelText('Course materials')).toHaveValue('85.00');
+    expect(screen.getByText('Total $1,285.00')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText(/Remove the costs this request type no longer lists/)).toBeInTheDocument();
+    expect(api.updateRequest).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Remove Course materials' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() =>
+      expect(api.updateRequest).toHaveBeenCalledWith(
+        'rr-1',
+        expect.objectContaining({ costLines: [{ label: 'Tuition', amount: '1200.00' }] })
+      )
+    );
+  });
+
   it('refuses an end date before the start date', async () => {
     api.getRequest.mockResolvedValue(request());
     const user = userEvent.setup();
@@ -241,6 +272,16 @@ describe("the request's page", () => {
     expect(screen.getByText('Attach Price comparison.')).toBeInTheDocument();
     expect(screen.getByText('One request may ask for up to $1,000.00.')).toBeInTheDocument();
     expect(screen.getByText('This type is open to active members only.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit for Approval' })).toBeDisabled();
+  });
+
+  it('names a saved cost the type no longer lists', async () => {
+    api.getRequest.mockResolvedValue(request({ retiredCostLines: ['Books'] }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText('Edit the request to remove Books: this request type no longer lists it.')
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit for Approval' })).toBeDisabled();
   });
 

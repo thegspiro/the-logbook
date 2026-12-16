@@ -168,8 +168,9 @@ class ReimbursementRequest(Base):
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     vendor: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
     # Whether ``vendor`` is on the type's preferred list, decided by the
-    # service when the vendor is saved; it decides which documents are asked
-    # for.
+    # service when the vendor is saved and again at submission; it decides
+    # which documents are asked for. A draft is judged by the list as it
+    # stands (``vendor_is_preferred_now``), since finance can edit the list.
     vendor_is_preferred: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )

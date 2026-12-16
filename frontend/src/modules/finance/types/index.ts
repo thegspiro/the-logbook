@@ -2282,6 +2282,8 @@ export interface ReimbursementRequestRecord {
   attachments: ReimbursementAttachment[];
   /** A draft's required documents not yet attached. */
   missingDocuments: string[];
+  /** A draft's costs its type no longer lists; submitting refuses them. */
+  retiredCostLines: string[];
   /** A draft's gates as they stand now. */
   gateResults: ReimbursementGateResult[];
   otherRequestsThisYear: MemberYearRequest[];
