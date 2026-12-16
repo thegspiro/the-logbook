@@ -3794,11 +3794,7 @@ waiting, its badge reads **50+** and a note says "Showing the 50 oldest
 requests. More are waiting; refresh after deciding these to see the rest."
 Before, the badge read 50 and the list looked complete.
 
-> **Screenshot needed** (`08-175-ip-pending-50-plus.png`): **IP Security** on
-> the **Pending Requests** tab with more than 50 demo requests waiting, the tab
-> badge reading **50+** and the note "Showing the 50 oldest requests. More are
-> waiting; refresh after deciding these to see the rest." Use documentation
-> addresses (203.0.113.x) only.
+![IP Security shows a 50+ badge on Pending Requests and explains that only the 50 oldest requests are shown](./images/08-175-ip-pending-50-plus.png)
 
 Switching tabs or
 filters quickly no longer lets a slower, older answer replace the list you are

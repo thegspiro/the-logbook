@@ -5649,6 +5649,20 @@ export const SHOTS = [
     },
     prepare: (page) => page.getByText("Station open house", { exact: true }).waitFor(),
   }),
+  adminScreenshot("08-175-ip-pending-50-plus", 3797, {
+    route: "/ip-security",
+    expect: "Showing the 50 oldest requests.",
+    alt: "IP Security shows a 50+ badge on Pending Requests and explains that only the 50 oldest requests are shown",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/ip-security\/exceptions\/pending\?/, (route) =>
+      route.fulfill({ json: Array.from({ length: 51 }, (_, i) => ({
+        id: `demo-request-${i + 1}`, ipAddress: `203.0.113.${i + 1}`,
+        exceptionType: "country_block", reason: "Travelling",
+        requestedDurationDays: 7, approvalStatus: "pending",
+        requestedAt: new Date(Date.now() - (51 - i) * 3_600_000).toISOString(),
+      })) }),
+    ),
+    prepare: (page) => page.getByRole("button", { name: /Pending Requests.*50\+/ }).waitFor(),
+  }),
   ...[false, true].map((paging) => adminScreenshot(
     paging ? "08-139-ip-security-paging" : "08-141-ip-exception-expiry-line", paging ? 3097 : 3123, {
       route: "/ip-security", expect: {
