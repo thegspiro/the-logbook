@@ -928,6 +928,26 @@ class TestSuggestionReviewWhileSuspended:
         assert await service.reviewer_box_ids("org-1", "u1") == {"box-1"}
 
 
+class TestOpenSwapStatuses:
+    """Who an open swap is offered to, by account status (PR #5328 review)."""
+
+    @staticmethod
+    def _statuses(outreach, **switches):
+        from app.services.scheduling_service import SchedulingService
+
+        return SchedulingService._swap_statuses(SuspensionPolicy(**switches), outreach)
+
+    def test_a_duty_swap_follows_the_shifts_switch(self):
+        assert UserStatus.SUSPENDED in self._statuses(False, may_work_shifts=True)
+        assert UserStatus.SUSPENDED not in self._statuses(False)
+
+    def test_an_outreach_swap_needs_events_too(self):
+        assert UserStatus.SUSPENDED not in self._statuses(True, may_work_shifts=True)
+        assert UserStatus.SUSPENDED in self._statuses(
+            True, may_work_shifts=True, may_attend_events=True
+        )
+
+
 class TestFurtherAllowedActions:
     def test_a_running_timer_can_be_stopped_but_not_started(self):
         prefix = "app.api.v1.endpoints.scheduling."

@@ -9652,11 +9652,13 @@ class SchedulingService:
                         User.organization_id == str(organization_id),
                         # The pickup list's statuses: a suspended member the
                         # department lets work shifts may pick one up, so is
-                        # told of it too.
+                        # told of it too -- on an outreach sheet only where
+                        # they may attend events as well.
                         User.status.in_(
-                            (
-                                await load_suspension_policy(self.db, organization_id)
-                            ).shift_statuses()
+                            self._swap_statuses(
+                                await load_suspension_policy(self.db, organization_id),
+                                bool(shift.is_outreach),
+                            )
                         ),
                         User.deleted_at.is_(None),
                         User.id != offerer_id,
@@ -9753,6 +9755,17 @@ class SchedulingService:
             await self.db.commit()
         return len(recipients)
 
+    @staticmethod
+    def _swap_statuses(
+        policy: SuspensionPolicy, outreach: bool
+    ) -> Tuple[UserStatus, ...]:
+        """Who may pick up an open swap, by account status. An outreach seat is
+        an event RSVP too, so a suspended member needs both switches for it,
+        as assignment validation requires."""
+        if outreach and not policy.may_attend_events:
+            return SuspensionPolicy().shift_statuses()
+        return policy.shift_statuses()
+
     async def get_open_swaps_for_member(
         self, organization_id: UUID | str, user_id: UUID | str
     ) -> List[Dict[str, Any]]:
@@ -9817,9 +9830,18 @@ class SchedulingService:
                 {str(shift.apparatus_id) for _, shift, _ in rows if shift.apparatus_id}
             ),
         )
+        policy = (
+            await load_suspension_policy(self.db, organization_id)
+            if is_suspended(member)
+            else None
+        )
         results: List[Dict[str, Any]] = []
         for req, shift, seat in rows:
             if not self._seat_in(eligible.get(str(shift.id), []), seat.position):
+                continue
+            if policy is not None and member.status not in self._swap_statuses(
+                policy, bool(shift.is_outreach)
+            ):
                 continue
             unit = (
                 apparatus.get(str(shift.apparatus_id)) if shift.apparatus_id else None

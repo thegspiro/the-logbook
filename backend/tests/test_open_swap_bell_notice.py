@@ -173,6 +173,33 @@ class TestWhoIsTold:
         assert (m["engineer2"] in bells) is may_work
         assert set(bells) == await _offered_to(svc, org_id, m, str(swap.id))
 
+    async def test_a_suspended_member_barred_from_events_is_not_told_of_outreach(
+        self, db_session, department, no_email
+    ):
+        """An outreach seat is an event RSVP too: with shifts on and events
+        off, pickup refuses it, so neither the bell nor the Requests list
+        offers it (PR #5328 review)."""
+        from app.models.user import Organization, User, UserStatus
+
+        org_id, m = department
+        org = await db_session.get(Organization, org_id)
+        org.settings = {"suspension": {"may_sign_in": True, "may_work_shifts": True}}
+        suspended = await db_session.get(User, m["engineer2"])
+        suspended.status = UserStatus.SUSPENDED
+        await db_session.commit()
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, org_id, m["manager"])
+        await _seat(svc, org_id, shift, m["engineer"], m["manager"], "driver")
+        await _seat(svc, org_id, shift, m["lieutenant"], m["manager"], "officer")
+        shift.is_outreach = True
+        await db_session.commit()
+
+        swap = await _open_swap(svc, org_id, m["engineer"], shift)
+
+        bells = await _bells(db_session, org_id)
+        assert m["engineer2"] not in bells
+        assert m["engineer2"] not in await _offered_to(svc, org_id, m, str(swap.id))
+
     async def test_bell_only_no_email(self, db_session, department, no_email):
         org_id, m = department
         svc = SchedulingService(db_session)
