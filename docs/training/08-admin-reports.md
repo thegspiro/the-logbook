@@ -1042,11 +1042,7 @@ come and events nobody answered as 0%, and listed cancelled and draft events,
 so it could read "2 events at 25%" where the dashboard read "1 event at
 100%".
 
-> **Screenshot needed** (`08-201-event-attendance-report-going.png`): the
-> **Event Attendance** report on a laptop for a period holding one ended
-> event, one upcoming event and one cancelled event: the cards above the
-> table, and the table with its **Going** column, the ended event's rate and
-> **-** for the upcoming one, and no cancelled event listed.
+![Event Attendance shows the Going count and attendance rate for a past drill, and no rate yet for an upcoming class](./images/08-201-event-attendance-report-going.png)
 
 **Hours by Position** lists one row per member per seat (Driver/Operator,
 Officer, the department's own seats) for credited shifts that start in the
@@ -1279,10 +1275,9 @@ Things to know:
 
 ![Member Roster report with CSV, Excel, PDF and Google Sheets export controls, and an Open the sheet link after sending](./images/08-188-report-google-sheets-button.png)
 
-> **Screenshot needed** (`08-177-report-excel-workbook.png`): an open report
-> (for example **Member Roster**) with the **CSV**, **Excel** and **PDF**
-> buttons, and the downloaded workbook open in a spreadsheet: bold frozen
-> header row with filter arrows, and a date column right-aligned as dates.
+![The open Member Roster report offers CSV, Excel and PDF downloads](./images/08-177-report-excel-workbook.png)
+
+![The downloaded Member Roster workbook open in LibreOffice Calc, with bold column headers, filter arrows and right-aligned Joined dates](./images/08-177-report-excel-workbook-calc.png)
 
 **Report numbers** _(2026-11-23)_. Every PDF download gets its own number,
 such as `RPT-20261123-7K2Q` — the department's date and four characters. It
@@ -1926,10 +1921,7 @@ unchanged. Before this date a signed-out visitor could read the requester's
 full name and their intake text there. To list a visit publicly under its
 own name, create a separate event for it.
 
-> **Screenshot needed** (`08-153-public-events-outreach-generic.png`): the
-> public Events page, signed out, listing an event scheduled from a Station
-> Tour request as **Community outreach event** with only its date and time,
-> beside an ordinary fundraiser that shows its title, place and description.
+![The public Events page shows the outreach event without its name, location or description, next to a fundraiser with details](./images/08-153-public-events-outreach-generic.png)
 
 **Program request form** is optional. Choose one of your published public forms
 (for example a copy of the **Community Event Request** starter template) and
@@ -2114,12 +2106,9 @@ has no **Preview** button; see it on the website, or in **Preview website**.
 
 ![A draft Station 1 news post preview with a banner explaining that the post is not on the website](./images/08-181-public-website-news-post-preview.png)
 
-> **Screenshot needed** (`08-176-public-website-news-scheduled.png`): **Website
-> News** with one post reading "Scheduled for …. Not on the website until
-> then." and its **Publish now** button beside **Edit**, **Take back to
-> draft** and **Delete**, and the **Edit post** dialog open behind or beside it
-> showing **Appears on the website (optional)** filled in, with the hint
-> naming the department's time zone.
+![A scheduled Website News post with Edit, Take back to draft, Publish now and Delete actions](./images/08-176-public-website-news-scheduled.png)
+
+![The Edit post dialog shows the scheduled publication date and the department time zone](./images/08-176-public-website-news-scheduled-editor.png)
 
 - **The address never changes.** It is made from the title the first time the
   post is saved. Correcting the title later keeps the old address, so a link
@@ -3285,15 +3274,9 @@ What it counts:
 
 Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 
-> **Screenshot needed** (`08-183-email-recipients-by-message.png`): the
-> **Recipients** tab on **Email**, **By message**, **Last 30 days**, with one
-> message opened to show its members, **Positions that received it** and the
-> **Change it in:** links, and a sensitive message row below with its
-> "Recipients are not shown…" line.
+![Email recipients by message, showing two members, positions, settings links and a sensitive message without recipients](./images/08-183-email-recipients-by-message.png)
 
-> **Screenshot needed** (`08-184-email-recipients-by-position.png`): the same
-> tab on **By position**, with the Fire Chief row opened to show what its
-> holder received.
+![Email recipients by position, with the Fire Chief row open to show messages received by its holder](./images/08-184-email-recipients-by-position.png)
 
 | What if …?                                                  | What happens                                                                                                                                     |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -4113,7 +4096,7 @@ The **Status Preview** under the fields restates the three bands in the numbers
 you entered ("Compliant: ≥ 100% · At Risk: 75% – 99% · Non-Compliant: < 75%").
 Check it before you save.
 
-> **Screenshot needed** (`08-178-compliance-threshold-profile-refusal.png`): the compliance **Thresholds** tab after **Save Configuration** with the Compliant threshold lowered below a profile's own At-Risk override, showing the refusal that names the profile ("…the _name_ profile would grade at-risk from 90% but compliant from 85%. Change that profile's override first."). Demo department with one profile overriding only At-Risk.
+![Changing the department’s Compliant threshold to 85% is refused because the Interior Firefighter profile has a 90% At-Risk override](./images/08-178-compliance-threshold-profile-refusal.png)
 
 **Grace Period (days)** is on this tab but is **not in effect yet**. The screen
 says so: the value is saved, but nothing uses it, so a deadline is not extended

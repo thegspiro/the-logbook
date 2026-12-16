@@ -18,7 +18,7 @@ checked against `images/`, the guide and this file.
 | 03 | Crew list with seat clearance badges (#5246) | Create `03-638-crew-clearance-badges` |
 | 02 | Historical Import with negative / non-numeric hours under **Errors** (#5268) | Create `02-215-historical-import-hours-errors` |
 | 04 | An events officer page under the Administration header (#5237) | Create `04-187-officer-page-admin-header` |
-| 08 | Event Attendance report with the **Going** column and a `-` rate (#5269) | Create `08-201-event-attendance-report-going` |
+| 08 | Event Attendance report with the **Going** column and a `-` rate (#5269) | Captured in `08-201-event-attendance-report-going` |
 | 08 | Email History with inventory and other newly recorded rows (#5259) | Create `08-202-email-history-inventory-rows` |
 | 10 | Admin header buttons on a phone (#5242) | Create `10-32-admin-header-buttons-phone` |
 | 13 | `13-02-requirements-tab`: **Start from a standard** button, Required for duty and NFPA 1582 badges (#5244) | Replace |
@@ -138,8 +138,8 @@ every guide and this file, and none collide.
 | 04 | Event Templates **Starter templates** gallery, one card reading **In your templates** (#5152) | Create `04-167-event-templates-starter-gallery` |
 | 04 | Create Event from Station Tour with **Volunteer Sign-Up** filled (#5152) | Create `04-168-create-event-volunteer-signup` |
 | 04 | An events list card with **Volunteers needed · 3 open** (#5152) | Create `04-169-events-list-volunteers-needed` |
-| 08 | **Recipients**, Email, By message: one row opened, plus a sensitive row with totals only (#5153) | Create `08-183-email-recipients-by-message` |
-| 08 | **Recipients**, By position: the Chief's row opened (#5153) | Create `08-184-email-recipients-by-position` |
+| 08 | **Recipients**, Email, By message: one row opened, plus a sensitive row with totals only (#5153) | Captured in `08-183-email-recipients-by-message` |
+| 08 | **Recipients**, By position: the Chief's row opened (#5153) | Captured in `08-184-email-recipients-by-position` |
 | 04 | `04-09-event-templates`: the starter gallery now heads the page (#5152) | Replace |
 | 04 | `04-05-create-event`: **Volunteer Sign-Up** for outreach types (#5152) | Check |
 | 04 | `04-01-events-list`: the badge, if an outreach event is in frame (#5152) | Check |
@@ -201,9 +201,9 @@ every guide and this file, and none collide. The HEIC, WebP and GIF changes
 | --- | --- | --- |
 | 12 | A campaign's own public page, `/support/<address>`: figures, Give buttons, **With thanks to** (#5083) | Create `12-25-campaign-public-page` |
 | 12 | **Record Donation** with **Name to show publicly (optional)** filled in (#5080) | Create `12-26-donation-public-name` |
-| 08 | Website News with a **Scheduled for …** post and **Publish now**, and the editor's **Appears on the website (optional)** (#5081) | Create `08-176-public-website-news-scheduled` |
-| 08 | An open report with **CSV / Excel / PDF**, and the workbook open in a spreadsheet (#5090) | Create `08-177-report-excel-workbook` |
-| 08 | Compliance **Thresholds** with a save refused, naming the profile (#5100) | Create `08-178-compliance-threshold-profile-refusal` |
+| 08 | Website News with a **Scheduled for …** post and **Publish now**, and the editor's **Appears on the website (optional)** (#5081) | Captured in `08-176-public-website-news-scheduled` |
+| 08 | An open report with **CSV / Excel / PDF**, and the workbook open in a spreadsheet (#5090) | Captured in `08-177-report-excel-workbook` |
+| 08 | Compliance **Thresholds** with a save refused, naming the profile (#5100) | Captured in `08-178-compliance-threshold-profile-refusal` |
 | 04 | CRR **Edit** with "This address has 2 other visits on record…" (#5098) | Create `04-164-crr-edit-repeat-visit` |
 | 04 | A request re-scheduled after a TBD postponement: crew back, activity entry (#5101) | Create `04-165-request-crew-carried-over` |
 | 13 | The Physicals page after a failed load, **Your physicals** above the error (#5093) | Create `13-43-physicals-page-load-failed` |
@@ -254,7 +254,7 @@ remaining.
 | 04 | Attendance tab with the **Requests:** line and **Has a request (3)** selected (#5039) | Create `04-153-attendance-requests-summary` |
 | 08 | An open report with **Compare** disabled and its note (#4972) | Create `08-165-report-compare-unavailable` |
 | 08 | IP Security **Pending Requests** with the **50+** badge and its note (#4982) | Create `08-175-ip-pending-50-plus` |
-| 08 | The public Events page with **Community outreach event** beside a normal event (#5010) | Create `08-153-public-events-outreach-generic` |
+| 08 | The public Events page with **Community outreach event** beside a normal event (#5010) | Captured in `08-153-public-events-outreach-generic` |
 | 09 | The read-only template page from the **View** icon: **Print**, **Edit Template**, **Template Settings**, a **Critical** step (#5016) | Create `09-41-template-read-only-view` |
 | 12 | Campaigns with the names-waiting note and the **N names to review** badge (#5059) | Create `12-24-campaign-names-waiting` |
 | 13 | **Your physicals** on the Physicals page (#5042) | Create `13-22-your-physicals-panel` |

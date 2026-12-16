@@ -6025,6 +6025,9 @@ export const SHOTS = [
     ["08-134-public-website-events", 1827, "/events", "Request a visit or program",
       "The public Events page lists a fire safety class and a fundraiser and offers a link to request a program",
       (page) => showPublicCards(page, ".events .event", ["Home fire safety class", "Station fundraiser"])],
+    ["08-153-public-events-outreach-generic", 1928, "/events", "Community outreach event",
+      "The public Events page shows the outreach event without its name, location or description, next to a fundraiser with details",
+      (page) => showPublicCards(page, ".events .event", ["Community outreach event", "Station fundraiser"])],
     ["08-135-public-website-join", 1832, "/join", "Tell us you are interested",
       "The public Join page shows the department's invitation and membership interest button"],
     ["08-138-public-website-news-page", 1843, "/news", "Station open house",
@@ -6258,6 +6261,157 @@ export const SHOTS = [
     },
     prepare: (page) => page.getByText("Ballot Notification", { exact: true }).waitFor(),
   }),
+  ...[false, true].map((byPosition) => adminScreenshot(
+    byPosition ? "08-184-email-recipients-by-position" : "08-183-email-recipients-by-message",
+    byPosition ? 3293 : 3287, {
+      route: "/communications/email-templates?tab=recipients" + (byPosition ? "&view=position" : ""),
+      viewport: { width: 1440, height: 1050 },
+      expect: byPosition ? "Held by Dana Ruiz" : "Positions that received it:",
+      alt: byPosition
+        ? "Email recipients by position, with the Fire Chief row open to show messages received by its holder"
+        : "Email recipients by message, showing two members, positions, settings links and a sensitive message without recipients",
+      beforeNavigate: async (page) => {
+        await mockLinkDomain({
+          effective_url: "https://logbook.oakvillefd.example.org", source: "frontend_url",
+          is_https: true, is_private_network: false,
+          allowed_hosts: ["logbook.oakvillefd.example.org"],
+        })(page);
+        await page.route("**/api/v1/message-history/recipients?*", (route) => {
+          const date = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
+          const chief = { user_id: "demo-chief", name: "Dana Ruiz" };
+          const shift = { key: "shift_decline", label: "Shift Decline Notice", last_sent_at: date(-1) };
+          const position = { position_id: "demo-fire-chief", name: "Fire Chief" };
+          return route.fulfill({ json: {
+            channel: "email", days: 30, max_days: 90, since: date(-30), until: date(0),
+            total: 10, member_count: 2, non_member_count: 0, hidden_count: 2,
+            messages: [
+              { ...shift, sensitive: false, total: 8, member_count: 2, non_member_count: 0, subjects: [],
+                recipients: [
+                  { ...chief, positions: [position.name], count: 5, last_sent_at: date(-1) },
+                  { user_id: "demo-officer", name: "Riley Chen", positions: ["Duty Officer"], count: 3, last_sent_at: date(-2) },
+                ],
+                positions: [{ ...position, count: 5 }, { position_id: "demo-duty-officer", name: "Duty Officer", count: 3 }] },
+              { key: "evaluation_overdue", label: "Evaluation Overdue", last_sent_at: date(-3),
+                sensitive: true, total: 2, member_count: 0, non_member_count: 0, recipients: [], positions: [], subjects: [] },
+            ],
+            positions: [
+              { ...position, holders: [chief], total: 5, messages: [{ ...shift, count: 5 }],
+                members: [{ ...chief, count: 5, current: true }] },
+              { position_id: "demo-duty-officer", name: "Duty Officer", holders: [{ user_id: "demo-officer", name: "Riley Chen" }],
+                total: 3, messages: [{ ...shift, count: 3 }], members: [{ user_id: "demo-officer", name: "Riley Chen", count: 3, current: true }] },
+            ],
+          } });
+        });
+      },
+      prepare: async (page) => {
+        await page.getByRole("button", { name: byPosition ? /Fire Chief/ : /Shift Decline Notice/ }).click();
+        if (byPosition) {
+          await page.getByRole("list", { name: "Messages received as Fire Chief" }).waitFor();
+        } else {
+          await page.getByText("Recipients are not shown for evaluation, medical screening and leave messages.").waitFor();
+        }
+      },
+    },
+  )),
+  adminScreenshot("08-201-event-attendance-report-going", 1044, {
+    route: "/reports",
+    selector: '[role="dialog"].modal-panel',
+    expect: "Attendance Rate",
+    alt: "Event Attendance shows the Going count and attendance rate for a past drill, and no rate yet for an upcoming class",
+    beforeNavigate: (page) => page.route("**/api/v1/reports/generate", (route) => {
+      const request = route.request().postDataJSON();
+      if (request.report_type !== "event_attendance") return route.fallback();
+      const date = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+      return route.fulfill({ json: {
+        report_type: "event_attendance", generated_at: new Date().toISOString(),
+        total_events: 2, average_attendance_rate: 75,
+        events: [
+          { event_id: "demo-drill", event_title: "Hose Deployment Drill", event_date: date(-3),
+            total_rsvps: 18, going: 16, attended: 12, attendance_rate: 75 },
+          { event_id: "demo-class", event_title: "Home Fire Safety Class", event_date: date(3),
+            total_rsvps: 10, going: 8, attended: 0, attendance_rate: null },
+        ],
+      } });
+    }),
+    prepare: async (page) => {
+      await page.getByLabel("Start date", { exact: false }).fill(new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10));
+      await page.getByLabel("End date", { exact: false }).fill(new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10));
+      await page.getByRole("heading", { name: "Event Attendance", exact: true }).locator("..")
+        .getByRole("button", { name: "Generate Report" }).click();
+    },
+  }),
+  adminScreenshot("08-177-report-excel-workbook", 1281, {
+    route: "/reports",
+    selector: '[role="dialog"].modal-panel',
+    expect: { selector: '[role="dialog"] button:text-is("Excel")' },
+    alt: "The open Member Roster report offers CSV, Excel and PDF downloads",
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Member Roster", exact: true }).locator("..")
+        .getByRole("button", { name: "Generate Report" }).click();
+      const workbookPath = process.env.SCREENSHOT_ROSTER_WORKBOOK_PATH;
+      if (workbookPath) {
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          page.getByRole("dialog").getByRole("button", { name: "Excel", exact: true }).click(),
+        ]);
+        await download.saveAs(workbookPath);
+      }
+    },
+  }),
+  adminScreenshot("08-178-compliance-threshold-profile-refusal", 4115, {
+    route: "/training/compliance-config?tab=thresholds",
+    expect: "the Interior Firefighter profile would grade at-risk from 90% but compliant from 85%.",
+    alt: "Changing the department’s Compliant threshold to 85% is refused because the Interior Firefighter profile has a 90% At-Risk override",
+    beforeNavigate: (page) => page.route("**/api/v1/compliance/config", async (route) => {
+      if (route.request().method() === "PUT") {
+        const { compliant_threshold: compliant } = route.request().postDataJSON();
+        return route.fulfill({ status: 400, json: {
+          detail: `at_risk_threshold must be less than or equal to compliant_threshold: the Interior Firefighter profile would grade at-risk from 90% but compliant from ${compliant}%. Change that profile's override first.`,
+        } });
+      }
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      return route.fulfill({ response, json: {
+        ...(await response.json()), thresholdType: "percentage", compliantThreshold: 95, atRiskThreshold: 75,
+        profiles: [{ id: "demo-interior", name: "Interior Firefighter", atRiskThresholdOverride: 90, compliantThresholdOverride: null }],
+      } });
+    }),
+    prepare: async (page) => {
+      const compliant = page.getByLabel("Compliant Threshold (%)", { exact: true });
+      await page.locator('#compliance-compliant-threshold[value="95"]').waitFor();
+      await compliant.fill("85");
+      await page.getByRole("button", { name: "Save Configuration" }).click();
+      await compliant.scrollIntoViewIfNeeded();
+    },
+  }),
+  ...[false, true].map((editing) => adminScreenshot(
+    editing ? "08-176-public-website-news-scheduled-editor" : "08-176-public-website-news-scheduled",
+    2116, {
+      route: "/admin/public-website/news",
+      expect: editing ? "Appears on the website" : "Not on the website until then.",
+      alt: editing
+        ? "The Edit post dialog shows the scheduled publication date and the department time zone"
+        : "A scheduled Website News post with Edit, Take back to draft, Publish now and Delete actions",
+      selector: editing ? '[role="dialog"] .modal-panel' : undefined,
+      beforeNavigate: async (page) => {
+        await demoWebsiteSettings({ enabled: true, show_news: true })(page);
+        await page.route(/\/api\/v1\/public-site\/posts\?/, (route) => {
+          const now = new Date();
+          const published = new Date(now.getTime() + 7 * 86_400_000);
+          published.setUTCHours(16, 0, 0, 0);
+          return route.fulfill({ json: { posts: [{
+            id: "demo-scheduled-post", title: "Station open house", slug: "station-open-house",
+            status: "published", scheduled: true, body: "Visit Station 1 and meet the crew.",
+            published_at: published.toISOString(), created_at: now.toISOString(), updated_at: now.toISOString(),
+          }], total: 1, skip: 0, limit: 50 } });
+        });
+      },
+      prepare: async (page) => {
+        await page.getByRole("button", { name: /^Publish now/ }).waitFor();
+        if (editing) await page.getByRole("button", { name: /^Edit.*Station open house/ }).click();
+      },
+    },
+  )),
   adminScreenshot("08-191-security-alert-member", 3404, {
     route: "/admin/security-alerts",
     selector: 'ul[aria-label="Security alerts"] > li',

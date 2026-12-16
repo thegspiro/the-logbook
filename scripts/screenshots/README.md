@@ -151,8 +151,14 @@ the public pages from the backend's local public-site route, not from Vite:
 
 ```bash
 SCREENSHOT_BASE_URL=http://127.0.0.1:3001 node scripts/screenshots/capture.mjs \
-  --only 08-132,08-134,08-135,08-138,08-143,08-144,08-145,08-164,12-25
+  --only 08-132,08-134,08-135,08-138,08-143,08-144,08-145,08-153,08-164,12-25
 ```
+
+**Member Roster workbook (08-177):** Set `SCREENSHOT_ROSTER_WORKBOOK_PATH`
+to an absolute path outside the repo (ending in `.xlsx`) when capturing
+`08-177-report-excel-workbook` to save the actual Excel download as well.
+Open that file in a desktop spreadsheet app and capture the bold header row,
+filter arrows, and Joined dates. Keep the workbook itself out of the repo.
 
 **The Claude (MCP) shots need two backend settings.** `16-09` to `16-15`
 picture the OAuth sign-in a claude.ai connector takes, which the backend offers

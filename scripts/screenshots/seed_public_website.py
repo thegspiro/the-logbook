@@ -137,10 +137,19 @@ def main() -> None:
         api.post(f"/forms/{join['id']}/publish")
     request = next(form for form in forms if form["name"] == "Community Event Request")
 
-    for index, (title, event_type) in enumerate(
+    for index, (title, event_type, description) in enumerate(
         (
-            ("Home fire safety class", "public_education"),
-            ("Station fundraiser", "fundraiser"),
+            (
+                "Station tour for Oakville Elementary",
+                "public_education",
+                "Public outreach event request from Oakville Elementary.",
+            ),
+            ("Home fire safety class", "public_education", None),
+            (
+                "Station fundraiser",
+                "fundraiser",
+                "Join the crew for a community dinner to raise funds for rescue equipment.",
+            ),
         )
     ):
         start = (now + timedelta(days=7 + index * 7)).replace(
@@ -154,11 +163,16 @@ def main() -> None:
             ),
             None,
         )
-        if existing and datetime.fromisoformat(existing["start_datetime"]) > now:
+        if (
+            existing
+            and datetime.fromisoformat(existing["start_datetime"]) > now
+            and existing.get("description") == description
+        ):
             continue
         values = {
             "title": title,
             "event_type": event_type,
+            "description": description,
             "location": "Station 1 - Headquarters",
             "start_datetime": start.isoformat(),
             "end_datetime": (start + timedelta(hours=2)).isoformat(),
