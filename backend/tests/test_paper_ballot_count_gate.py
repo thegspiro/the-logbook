@@ -302,3 +302,23 @@ async def test_a_motion_is_graded_over_its_answers_not_the_sheets():
 async def test_a_motion_batch_needs_no_sheet_count():
     election = _election(ballot_items=[_MOTION])
     assert await _record(election, ballots_cast=None) is None
+
+
+def test_a_motion_answers_count_as_distinct_paper_voters():
+    # Approve and Deny cannot both come from one sheet, so an uncounted
+    # motion's answers add: six answers are at least six voters, and a
+    # six-voter quorum is met. The largest single answer (4) would fail it.
+    election = _election(ballot_items=[_MOTION])
+    votes = _paper(Alex=4, Blair=2)
+    assert ElectionService._count_ballots_cast(election, votes) == 6
+
+
+def test_motion_answers_are_not_added_across_motions():
+    # One sheet can answer several motions; the bound is the largest motion.
+    second = dict(_MOTION, id="m2", title="Bylaws", position="Bylaws")
+    election = _election(ballot_items=[_MOTION, second])
+    votes = _paper(Alex=4, Blair=2) + [
+        SimpleNamespace(**dict(vars(v), position="Bylaws"))
+        for v in _paper(Alex=3, Blair=2)
+    ]
+    assert ElectionService._count_ballots_cast(election, votes) == 6

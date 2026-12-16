@@ -3808,6 +3808,17 @@ class ElectionService:
         )
         manual_counts = manual_by_position if is_single_choice else manual_by_candidate
         paper_ballots = max(manual_counts.values()) if manual_counts else 0
+        # An Approve/Deny item takes one answer per sheet under any method, so
+        # its answers are distinct voters and their sum is a safe lower bound
+        # even in a multi-vote election. Not added across items: one sheet
+        # can answer several motions.
+        if not is_single_choice:
+            for position, answers in manual_by_position.items():
+                item = ballot_item_for_position(
+                    getattr(election, "ballot_items", None), position
+                )
+                if item is not None and item.get("vote_type") == "approval":
+                    paper_ballots = max(paper_ballots, answers)
         # Ranked paper ballots keep their grouping, so within one race their
         # number is exact rather than estimated: two distinct ballots for the
         # same race cannot be the same sheet of paper.
