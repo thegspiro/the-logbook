@@ -294,3 +294,37 @@ class TestRollingWindows:
             date(2026, 11, 1),
             CUT_OFF,
         )
+
+
+class TestTheProgressPreload:
+    """The progress endpoint loads records through ``_preload_window`` before
+    grading. An open-ended window (a one-time course with a freshness limit)
+    used to close at the as-of date, so with the current month excluded a
+    completion from this month was never loaded, whatever the department
+    chose (Devin review on #5335). It closes at today; the grader cuts.
+    """
+
+    def _fresh_course(self):
+        return _make_requirement(
+            requirement_type=SimpleNamespace(value="courses"),
+            frequency=SimpleNamespace(value="one_time"),
+            required_hours=None,
+            required_courses=["course-1"],
+            recency_days=180,
+        )
+
+    def test_an_open_window_reaches_today_with_the_month_excluded(self):
+        window = TrainingService._preload_window([self._fresh_course()], TODAY, False)
+        assert window is not None
+        assert window[1] == TODAY
+
+    def test_this_months_completion_counts_once_loaded(self):
+        record = _make_record(course_id="course-1", completion_date=THIS_MONTH)
+        grade = _grade_member_requirement(
+            self._fresh_course(),
+            [record],
+            TODAY,
+            org_include_current_month=False,
+            count_excluded_month=True,
+        )
+        assert grade.status == "completed"

@@ -1612,9 +1612,11 @@ class TrainingService:
             as_of = requirement_as_of(req, today, org_include_current_month)
             start, end = completion_window(req, as_of)
             # A freshness cutoff on an open-ended window (the only way to get
-            # a start with no end) closes it at the as-of date.
+            # a start with no end) closes it at today, not the as-of date: a
+            # department may count this month's training (counted_through),
+            # and the grader cuts whatever it does not count.
             if start is not None and end is None:
-                end = as_of
+                end = today
             if start is None or end is None:
                 return None
             starts.append(start)
