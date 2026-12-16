@@ -20,6 +20,7 @@ from app.schemas.knowledge_test import CONFIG_MODELS, QuestionWrite
 from app.services.knowledge_test_draw import (
     DrawError,
     Rule,
+    Unit,
     build_units,
     check_drawable,
     draw_units,
@@ -967,3 +968,16 @@ def test_evidence_rules_follow_the_accepted_kinds():
 def test_literal_results_are_range_checked(formula):
     with pytest.raises(FormulaError, match="out of range"):
         evaluate_formula(formula, {})
+
+
+def test_paper_size_counts_only_draws_the_rules_allow():
+    """Two big scenarios share one topic slot: a paper holds one of them."""
+    big = [Unit(key=f"s{n}", questions=[{}] * 5, categories={"hazmat"}) for n in (1, 2)]
+    singles = [Unit(key=f"q{n}", questions=[{}], categories={"ems"}) for n in range(3)]
+    rules = [Rule(count=1, category_id="hazmat"), Rule(count=2, category_id="ems")]
+    check_drawable(big + singles, rules, None, max_questions=7)
+    with pytest.raises(DrawError, match="could hold 7"):
+        check_drawable(big + singles, rules, None, max_questions=6)
+    # A free slot beyond the rules can take the other scenario.
+    with pytest.raises(DrawError, match="could hold 12"):
+        check_drawable(big + singles, rules, 4, max_questions=11)

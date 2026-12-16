@@ -16,7 +16,9 @@ from everything.
 
 from __future__ import annotations
 
+import math
 import random
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Optional, Sequence
 
@@ -202,20 +204,6 @@ def check_drawable(
     """
     if not units:
         raise DrawError("A published test needs at least one active question")
-    if max_questions is not None:
-        # The largest paper a draw could produce: scenario blocks count as one
-        # unit but bring all their questions.
-        if rules or question_count:
-            drawn = max(question_count or 0, sum(r.count for r in rules))
-        else:
-            drawn = len(units)
-        sizes = sorted((len(u.questions) for u in units), reverse=True)
-        largest = sum(sizes[:drawn])
-        if largest > max_questions:
-            raise DrawError(
-                f"A paper could hold {largest} questions; an attempt takes at "
-                f"most {max_questions}. Lower the question count."
-            )
     draw_units(
         units,
         rules=rules,
@@ -223,3 +211,83 @@ def check_drawable(
         shuffle=False,
         rng=random.Random(0),
     )
+    if max_questions is not None:
+        largest = _largest_paper(units, rules, question_count)
+        if largest > max_questions:
+            raise DrawError(
+                f"A paper could hold {largest} questions; an attempt takes at "
+                f"most {max_questions}. Lower the question count."
+            )
+
+
+def _largest_paper(
+    units: list[Unit], rules: Sequence[Rule], question_count: Optional[int]
+) -> int:
+    """The most questions any one draw can put on a paper. A scenario block is
+    one unit but brings all its questions, and a rule can only take the units
+    it matches, so this is a maximum-weight assignment of units to the rules'
+    slots rather than the largest units overall."""
+    sizes = [len(u.questions) for u in units]
+    if not rules:
+        if question_count and question_count < len(units):
+            return sum(sorted(sizes, reverse=True)[:question_count])
+        return sum(sizes)
+    groups = [
+        (r.count, [i for i, u in enumerate(units) if _matches(u, r)]) for r in rules
+    ]
+    extra = (question_count or 0) - sum(r.count for r in rules)
+    if extra > 0:
+        groups.append((extra, list(range(len(units)))))
+    return _max_weight_assignment(groups, sizes)
+
+
+def _max_weight_assignment(
+    groups: list[tuple[int, list[int]]], sizes: list[int]
+) -> int:
+    """Fill every group's slots with distinct units it accepts, maximizing the
+    total size: min-cost flow by successive shortest paths."""
+    first_unit = 1 + len(groups)
+    sink = first_unit + len(sizes)
+    # Each edge is [to, capacity, cost, index of the reverse edge].
+    graph: list[list[list[int]]] = [[] for _ in range(sink + 1)]
+
+    def add(a: int, b: int, capacity: int, cost: int) -> None:
+        graph[a].append([b, capacity, cost, len(graph[b])])
+        graph[b].append([a, 0, -cost, len(graph[a]) - 1])
+
+    for k, (count, fits) in enumerate(groups):
+        add(0, 1 + k, count, 0)
+        for i in fits:
+            add(1 + k, first_unit + i, 1, -sizes[i])
+    for i in range(len(sizes)):
+        add(first_unit + i, sink, 1, 0)
+
+    total = 0
+    while True:
+        dist = [math.inf] * (sink + 1)
+        dist[0] = 0
+        prev: list[Optional[tuple[int, int]]] = [None] * (sink + 1)
+        queued = [False] * (sink + 1)
+        queue = deque([0])
+        while queue:
+            a = queue.popleft()
+            queued[a] = False
+            for idx, (b, capacity, cost, _) in enumerate(graph[a]):
+                if capacity and dist[a] + cost < dist[b]:
+                    dist[b] = dist[a] + cost
+                    prev[b] = (a, idx)
+                    if not queued[b]:
+                        queued[b] = True
+                        queue.append(b)
+        if dist[sink] == math.inf:
+            return total
+        node = sink
+        while node:
+            step = prev[node]
+            assert step is not None
+            a, idx = step
+            edge = graph[a][idx]
+            edge[1] -= 1
+            graph[node][edge[3]][1] += 1
+            node = a
+        total -= int(dist[sink])
