@@ -3479,6 +3479,7 @@ class SchedulingService:
         reason: Optional[str] = None,
         *,
         told_by_event: Collection[str] = (),
+        standing_down_for_event: bool = False,
     ) -> Tuple[Optional[Shift], Optional[str]]:
         """Cancel a shift without deleting it.
 
@@ -3490,6 +3491,13 @@ class SchedulingService:
         ``told_by_event`` is the members an event's own cancellation notice
         is telling in the same operation; they are not told a second time
         here. Only the event cancellation that sends that notice passes it.
+
+        A shift that has attendance is refused (owner decision 2026-12-16,
+        SCH2-90). ``standing_down_for_event`` is the exception, for a signup
+        sheet whose event or request was cancelled: the event is already
+        gone, so a sheet left open would go on taking signups for it, and an
+        outreach volunteer's time is credited through the event, not the
+        sheet.
         """
         try:
             # Locked, in the order check-in and close-out take it, so a
@@ -3536,7 +3544,7 @@ class SchedulingService:
                 .scalars()
                 .all()
             )
-            if attended_ids:
+            if attended_ids and not standing_down_for_event:
                 members = (
                     await self.db.execute(
                         select(User.first_name, User.last_name)
