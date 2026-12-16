@@ -73,6 +73,7 @@ from app.models.user import (
     UserStatus,
     generate_uuid,
 )
+from app.schemas.election import VALID_VICTORY_CONDITIONS
 from app.schemas.membership_pipeline import resolve_conversion_outcome
 from app.services import file_storage_service as file_storage
 from app.services import pending_file_deletions
@@ -8626,6 +8627,53 @@ class MembershipPipelineService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def _stage_pass_rule(
+        self, step_id: Optional[str], organization_id: str
+    ) -> Tuple[Optional[str], Optional[int]]:
+        """The victory condition and percentage an election-vote stage sets.
+
+        ``(None, None)`` — "use the election's rule" — when the package has no
+        stage, the stage is gone or is not a vote stage, or its stored rule is
+        not one the tally knows. ``threshold`` is excluded because the stage
+        cannot supply the vote count it needs. The stage's voting method is
+        deliberately not returned: a membership item is a Yes/No question,
+        one answer per voter whatever the method, and an ``approval`` method
+        on it would make the paper tally treat the whole ballot as
+        multi-select.
+        """
+        if not step_id:
+            return None, None
+        result = await self.db.execute(
+            select(MembershipPipelineStep)
+            .join(
+                MembershipPipeline,
+                MembershipPipeline.id == MembershipPipelineStep.pipeline_id,
+            )
+            .where(
+                MembershipPipelineStep.id == step_id,
+                MembershipPipeline.organization_id == organization_id,
+            )
+        )
+        step = result.scalars().first()
+        if not step or step.step_type != PipelineStepType.ELECTION_VOTE:
+            return None, None
+        stage = step.config or {}
+        condition = stage.get("victory_condition")
+        if condition not in VALID_VICTORY_CONDITIONS or condition == "threshold":
+            return None, None
+        if condition != "supermajority":
+            return condition, None
+        percentage = stage.get("victory_percentage")
+        # The stage editor shows 67 when no percentage was typed, so that is
+        # the bar the coordinator saw and saved.
+        if (
+            isinstance(percentage, bool)
+            or not isinstance(percentage, int)
+            or not 1 <= percentage <= 100
+        ):
+            percentage = 67
+        return condition, percentage
+
     async def assign_package_to_election(
         self,
         prospect_id: str,
@@ -8718,6 +8766,19 @@ class MembershipPipelineService:
         # Use stage config overrides if available
         config = pkg.package_config or {}
         recommended = config.get("recommended_ballot_item") or {}
+        if recommended.get("victory_condition"):
+            victory_condition = recommended.get("victory_condition")
+            victory_percentage = recommended.get("victory_percentage")
+        else:
+            # The vote stage is where a coordinator sets how an applicant
+            # carries, and nothing copies that onto the package — so without
+            # this the item reached the ballot with no rule and the tally fell
+            # back to the election's, letting a two-thirds stage pass on a
+            # plurality. Read when the item is built, so the ballot carries
+            # the rule in force when the applicant was put on it.
+            victory_condition, victory_percentage = await self._stage_pass_rule(
+                pkg.step_id, organization_id
+            )
         ballot_item_id = f"pkg_{pkg.id[:8]}_{generate_uuid()[:8]}"
 
         ballot_item = {
@@ -8730,8 +8791,8 @@ class MembershipPipelineService:
             ),
             "vote_type": "approval",
             "require_attendance": recommended.get("require_attendance", True),
-            "victory_condition": recommended.get("victory_condition"),
-            "victory_percentage": recommended.get("victory_percentage"),
+            "victory_condition": victory_condition,
+            "victory_percentage": victory_percentage,
             "voting_method": recommended.get("voting_method"),
             "prospect_package_id": pkg.id,
         }
