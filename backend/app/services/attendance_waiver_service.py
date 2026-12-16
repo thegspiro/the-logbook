@@ -107,6 +107,7 @@ from app.core.constants import (
     PRESIDENT_POSITION_SLUGS,
     SECRETARY_POSITION_SLUGS,
 )
+from app.core.database import async_session_factory
 from app.core.utils import generate_uuid
 from app.models.attendance_waiver import (
     AttendanceWaiverAction,
@@ -1608,7 +1609,8 @@ class AttendanceWaiverService:
 
         After the request is committed and its deciders are told, and never
         allowed to fail the filing: on an error the request stands and the
-        sweep still escalates it if it runs before the request closes.
+        sweep still escalates it if it runs before the request closes. Nothing
+        here touches ``self.db``.
         """
         # Imported here: the sweep module imports this one.
         from app.services.attendance_waiver_closing_reminders import (
@@ -1616,20 +1618,18 @@ class AttendanceWaiverService:
         )
 
         ids = [str(r.id) for r in requests]
+        # A session of its own (review of #5392): the escalation commits its
+        # claim and rolls back when the sweep claimed it first, and on the
+        # caller's session either would expire the request and the signed-in
+        # member the endpoint still has to serialize. The requests are
+        # committed, so this session sees them.
         try:
-            await AttendanceWaiverClosingReminders(self.db).escalate_new(
-                org_id, self.workflow, ids
-            )
+            async with async_session_factory() as session:
+                await AttendanceWaiverClosingReminders(session).escalate_new(
+                    org_id, self.workflow, ids
+                )
         except Exception:
             logger.exception("Failed to escalate waiver requests {} at filing", ids)
-            # As ``_recover``: the rollback expires the requests the endpoint
-            # still has to serialize.
-            try:
-                await self.db.rollback()
-                for request in requests:
-                    await self.db.refresh(request)
-            except Exception:
-                logger.exception("Failed to reload waiver requests {}", ids)
 
     def _new_request(
         self,

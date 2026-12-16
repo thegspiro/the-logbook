@@ -53,6 +53,7 @@ from tests.waiver_request_support import (
     make_position,
     make_requirement,
     make_session,
+    own_session_factory,
     set_meeting_policy,
     set_policy,
     utc,
@@ -168,6 +169,15 @@ class TestTheEscalationWording:
 
 
 @pytest.fixture
+def _escalation_session(db_session, monkeypatch):
+    """Filing escalates in a session of its own; here, one on the test's
+    connection, so it sees the rows the test wrote."""
+    monkeypatch.setattr(
+        engine, "async_session_factory", own_session_factory(db_session)
+    )
+
+
+@pytest.fixture
 def clock(monkeypatch):
     state = {"now": SUBMITTED}
     monkeypatch.setattr(engine, "_now", lambda: state["now"])
@@ -193,7 +203,7 @@ def outbox(monkeypatch):
 
 
 @pytest.fixture
-async def dept(db_session, clock):
+async def dept(db_session, clock, _escalation_session):
     """A training officer as the chosen approver, a Chief, a President, two
     members; one drill and one business meeting on the same evening, the
     Secretary deciding meeting requests."""
@@ -703,13 +713,11 @@ class TestTheEscalationAtFiling:
 
         monkeypatch.setattr(AttendanceWaiverClosingReminders, "escalate_new", broken)
         clock["now"] = utc(2026, 11, 27, 8)
-        # Read now: the recovery's rollback expires every loaded row.
-        chief = SimpleNamespace(id=str(dept.chief.id))
 
         request = await _submit(db_session, dept, dept.sam)
 
         assert request.status.value == "pending"
-        assert await _notices(db_session, dept, chief, ESCALATION_CATEGORY) == []
+        assert await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY) == []
         # The sweep still escalates it later the same day.
         morning = await _sweep(db_session, dept, ON_THE_DAY)
         assert morning["officers_escalated"] == 1
