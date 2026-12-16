@@ -300,11 +300,7 @@ The page shows:
 There is nothing to type into and no **Save** or **Publish**. Use **Print** for
 the blank sheet, or **Edit Template** to open the builder.
 
-> **Screenshot needed** (`09-41-template-read-only-view.png`): a published
-> template opened from the **View** icon: its name with **Print** and **Edit
-> Template** at the top right, the **Template Settings** card with the
-> **Published** badge, and the first section with its numbered steps and a
-> **Critical** badge.
+![A published skill template in read-only view with Print, Edit Template, settings and numbered criteria marked Critical](./images/09-41-template-read-only-view.png)
 
 **Editing a published template.** You can still edit it. Every save of a
 published template raises the version number by one, whether or not the

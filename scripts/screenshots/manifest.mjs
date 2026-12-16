@@ -23314,6 +23314,26 @@ export const SHOTS = [
   // than a finding. Restoring it means giving the seeder a way to surface a
   // status URL, or reading it out of a mail catcher the way an applicant would.
   {
+    id: "09-41-template-read-only-view",
+    doc: "09-skills-testing.md",
+    line: 303,
+    anchor: "09-41-template-read-only-view.png",
+    route: "/training/admin?tab=templates",
+    viewport: { width: 1440, height: 1250 },
+    alt: "A published skill template in read-only view with Print, Edit Template, settings and numbered criteria marked Critical",
+    expect: "Template Settings",
+    allowEmptyState: "No limit is the published template’s time limit setting.",
+    prepare: async (page) => {
+      await openFirstFromApi(
+        "/training/skills-testing/templates?status=published",
+        (id) => `/training/skills-testing/templates/${id}`,
+        "templates",
+        (template) => /Handline Advance/.test(template.name ?? ""),
+      )(page);
+      await page.getByText("Critical", { exact: true }).first().waitFor();
+    },
+  },
+  {
     id: "09-04-template-builder",
     doc: "09-skills-testing.md",
     line: 111,
