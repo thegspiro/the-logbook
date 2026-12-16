@@ -47,10 +47,22 @@ import sys
 AREAS = ("backend", "frontend", "docker")
 FLAGS = (*AREAS, "backend_db", "browser")
 
-MYSQL = {"name": "MySQL 8.0", "image": "mysql:8.0", "slug": "mysql-8-0"}
+# The Docker Official Images, pulled from Docker's own mirror on Amazon ECR
+# Public and not from Docker Hub. The hosted runners pull without a login and
+# share their addresses, and on 2026-12-16 Docker Hub refused them for hours
+# ("too many failed login attempts for username or IP address"): a service
+# container is pulled before a job's first step, so the integration and
+# contract jobs failed with no test started. Same images, same tags.
+OFFICIAL_IMAGES = "public.ecr.aws/docker/library/"
+
+MYSQL = {
+    "name": "MySQL 8.0",
+    "image": OFFICIAL_IMAGES + "mysql:8.0",
+    "slug": "mysql-8-0",
+}
 MARIADB = {
     "name": "MariaDB 10.11",
-    "image": "mariadb:10.11",
+    "image": OFFICIAL_IMAGES + "mariadb:10.11",
     "slug": "mariadb-10-11",
 }
 
