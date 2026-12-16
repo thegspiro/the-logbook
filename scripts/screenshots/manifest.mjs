@@ -5594,6 +5594,89 @@ function trainingSeatShot(id, line, alt, expect, options = {}) {
 }
 
 export const SHOTS = [
+  {
+    id: "15-48-pause-recruitment-card",
+    doc: "15-prospective-members.md",
+    line: 211,
+    anchor: "15-48-pause-recruitment-card.png",
+    route: "/prospective-members/settings",
+    selector: '.card:has(h3:text-is("Pause Recruitment"))',
+    expect: "Recruitment is paused",
+    alt: "The Pause Recruitment card shows a paused pipeline, Keep new applications on file selected, a reopening date and a message",
+    beforeNavigate: (page) => page.route("**/api/v1/prospective-members/pipelines/*/recruitment-status", (route) =>
+      route.fulfill({ json: {
+        paused: true, mode: "hold", freeze_applicants: false, retention_days: 90,
+        paused_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+        reopens_at: new Date(Date.now() + 21 * 86_400_000).toISOString(),
+        message: "We will keep new applications on file until the next intake.",
+        held_new_count: 2, held_in_progress_count: 0, active_count: 5,
+      } })),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /Volunteer Membership Pipeline/i }).first().click();
+      await page.getByRole("button", { name: "Save Pause Settings", exact: true }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    id: "15-49-public-form-recruitment-closed",
+    doc: "15-prospective-members.md",
+    line: 217,
+    anchor: "15-49-public-form-recruitment-closed.png",
+    route: "/f/demo-membership-application",
+    auth: "anonymous",
+    viewport: "mobile",
+    expect: "Applications are closed for now",
+    alt: "The public membership application on a phone shows the department's closure message and expected reopening date",
+    beforeNavigate: (page) => page.route("**/api/public/v1/forms/demo-membership-application", (route) =>
+      route.fulfill({ json: {
+        id: "demo-application", name: "Volunteer Membership Application", organization_name: "Oakville Fire Department",
+        category: "membership", require_authentication: false, allow_multiple_submissions: true, fields: [],
+        recruitment_pause: {
+          mode: "closed", message: "We are preparing for our next intake. Please check back when applications reopen.",
+          reopens_at: new Date(Date.now() + 21 * 86_400_000).toISOString(),
+        },
+      } })),
+  },
+  {
+    id: "15-47-stage-save-refused",
+    doc: "15-prospective-members.md",
+    line: 370,
+    anchor: "15-47-stage-save-refused.png",
+    route: "/prospective-members/settings",
+    viewport: { width: 1440, height: 1500 },
+    expect: "Could not update the stage. Please try again.",
+    alt: "The automated email stage editor stays open after a refused update, with its typed subject and welcome message intact",
+    beforeNavigate: (page) => page.route("**/api/v1/prospective-members/pipelines/*/steps/*", (route) =>
+      route.request().method() === "PUT"
+        ? route.fulfill({ status: 409, json: { detail: "Could not update the stage. Please try again." } })
+        : route.fallback()),
+    prepare: async (page) => {
+      await openStageEditor("Junior Firefighter Pipeline", "Welcome Packet Email")(page);
+      const dialog = page.locator('[aria-labelledby="stage-config-modal-title"]');
+      await dialog.getByLabel("Email Subject", { exact: true }).fill("Welcome to the Junior Firefighter Program");
+      await dialog.getByRole("textbox", { name: "Welcome message content" })
+        .fill("Welcome aboard! Bring a notebook and a water bottle to orientation.");
+      await dialog.getByRole("button", { name: "Update Stage", exact: true }).click();
+      await page.getByText("Could not update the stage. Please try again.", { exact: true }).waitFor();
+      await dialog.getByLabel("Email Subject", { exact: true }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    id: "15-50-drawer-stages-not-loaded",
+    doc: "15-prospective-members.md",
+    line: 736,
+    anchor: "15-50-drawer-stages-not-loaded.png",
+    route: "/prospective-members/my-applicants",
+    auth: "forwardee",
+    selector: 'div:has(> p[role="status"]:has-text("This applicant’s stages have not loaded yet")):has(button)',
+    expect: "This applicant’s stages have not loaded yet.",
+    alt: "The applicant drawer explains that stages are not loaded, and does not offer Advance, Back or Skip",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/prospective-members\/pipelines\/[^/?]+$/, (route) =>
+      new Promise((resolve) => page.once("close", resolve))),
+    prepare: async (page) => {
+      await page.locator("li.card").filter({ hasText: "Mateo Alvarez" }).getByRole("button", { name: "Open", exact: true }).click();
+      await page.getByText("This applicant’s stages have not loaded yet.", { exact: false }).scrollIntoViewIfNeeded();
+    },
+  },
   eventScreenshot("04-165-request-crew-carried-over", 2395, {
     route: "/events",
     viewport: { width: 1440, height: 1250 },

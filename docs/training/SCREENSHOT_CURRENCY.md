@@ -489,7 +489,7 @@ needed**` placeholder in its guide. The ids were checked against `images/` and t
 | 10    | Phone day sheet with the leave note (#4861)                                                                     | Create `10-31-day-sheet-on-leave`             |
 | 11    | Approval Chains after a failed load, **New Chain** hidden (#4849)                                               | Create `11-32-approval-chains-load-failed`    |
 | 11    | QuickBooks Export settings after a failed load (#4849)                                                          | Create `11-33-quickbooks-export-load-failed`  |
-| 15    | Stage editor still open after a refused **Update Stage**, error shown, typed settings kept (#4832)              | Create `15-47-stage-save-refused`             |
+| 15    | Stage editor still open after a refused **Update Stage**, error shown, typed settings kept (#4832)              | Captured in `15-47-stage-save-refused`        |
 | 02    | `02-66-compliance-matrix`: the legend said **Not graded**, now **No sessions yet** (#4856)                      | Check                                         |
 | 02    | `02-125-compliance-matrix-not-applicable`: the same legend change (#4856)                                       | Check                                         |
 | 03    | `03-84-platoon-roster-scheduler`: a member shown "on leave" may now read **Time off** (#4861)                   | Check                                         |
