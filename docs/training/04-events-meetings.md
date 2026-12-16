@@ -1914,10 +1914,7 @@ so renaming or deactivating your copy offers the starter again. A suggested
 role your department does not have is named on the card ("Leaves out …,
 which is not in your outreach roles.") and left out of the copy.
 
-> **Screenshot needed** (`04-167-event-templates-starter-gallery.png`): the
-> **Event Templates** page's **Starter templates** gallery, with **Station
-> Tour** reading **In your templates** and the other four cards each showing
-> their length, roles and **Add**.
+![Five outreach starter templates, with Station Tour already in the department's templates](./images/04-167-event-templates-starter-gallery.png)
 
 **Making one:**
 
@@ -2832,10 +2829,7 @@ Member pages in the section (the events list, an event's page, **Attendance
 Requests**, **CRR Activities**) keep the Events header. See
 [Every administration page has the same header](./08-admin-reports.md#breadcrumbs).
 
-> **Screenshot needed** (`04-187-officer-page-admin-header.png`): Event
-> Templates on a laptop: the trail "⌂ › Administration › Events", the Events
-> sections row with **Event Templates** selected, the ADMINISTRATION label and
-> the **Event Templates** title.
+![Event Templates at laptop width, with the Administration breadcrumb and Event Templates selected in the Events sections row](./images/04-187-officer-page-admin-header.png)
 
 ![A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status](./images/04-121-outreach-request-header.png)
 
@@ -4927,10 +4921,7 @@ Outreach Reminders** has a switch for each, **Roles still open** and
 many days before (or after) the event it goes, a whole number from 1 to 30;
 it saves when you leave the box or press Enter.
 
-> **Screenshot needed** (`04-173-outreach-reminders-settings.png`): Event
-> settings, **Outreach Reminders**, with **Roles still open** on and **When**
-> set to 3 "days before the event", and **Close-out** on with 1 "days after
-> the event", with the hints "Default 3 days." and "Default 1 day." (#5208)
+![Outreach reminders enabled for essential roles still open three days before an event and close-out one day after](./images/04-173-outreach-reminders-settings.png)
 
 The wording is the **Outreach Roles Still Open** and **Outreach Close-out
 Reminder** templates (the second was called **Guest Headcount Reminder**)

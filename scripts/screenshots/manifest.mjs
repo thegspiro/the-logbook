@@ -12984,6 +12984,57 @@ export const SHOTS = [
     route: "/events/templates",
   },
   {
+    id: "04-167-event-templates-starter-gallery",
+    doc: "04-events-meetings.md",
+    line: 1917,
+    anchor: "04-167-event-templates-starter-gallery.png",
+    alt: "Five outreach starter templates, with Station Tour already in the department's templates",
+    route: "/events/templates",
+    selector: 'section[aria-labelledby="starter-templates-heading"]',
+    expect: "In your templates",
+    beforeNavigate: (page) => page.route("**/api/v1/events/templates/starters", async (route) => {
+      const response = await route.fetch();
+      const starters = await response.json();
+      return route.fulfill({ response, json: starters.map((starter) => ({
+        ...starter, already_added: starter.name === "Station Tour",
+      })) });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Station Tour", exact: true }) })
+        .getByText("In your templates", { exact: true }).waitFor();
+    },
+  },
+  {
+    id: "04-187-officer-page-admin-header",
+    doc: "04-events-meetings.md",
+    line: 2835,
+    anchor: "04-187-officer-page-admin-header.png",
+    alt: "Event Templates at laptop width, with the Administration breadcrumb and Event Templates selected in the Events sections row",
+    route: "/events/templates",
+    viewport: { width: 1280, height: 900 },
+    selector: '[data-page-main] > div:has(h1:text-is("Event Templates"))',
+    expect: { selector: 'nav a[href="/events/templates"][aria-current="page"]' },
+  },
+  {
+    id: "04-173-outreach-reminders-settings",
+    doc: "04-events-meetings.md",
+    line: 4930,
+    anchor: "04-173-outreach-reminders-settings.png",
+    alt: "Outreach reminders enabled for essential roles still open three days before an event and close-out one day after",
+    route: "/events/admin?tab=settings&section=outreach_reminders",
+    selector: 'div.space-y-6:has(> div > h2:text-is("Outreach reminders"))',
+    expect: "Default 3 days.",
+    beforeNavigate: (page) => page.route("**/api/v1/events/settings", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const settings = await response.json();
+      return route.fulfill({ response, json: { ...settings, outreach_reminders: {
+        unfilled_roles_enabled: true, unfilled_roles_days_before: 3,
+        closeout_enabled: true, closeout_days_after: 1,
+      } } });
+    }),
+  },
+  {
     id: "04-14-meeting-minutes",
     doc: "04-events-meetings.md",
     line: 423,
