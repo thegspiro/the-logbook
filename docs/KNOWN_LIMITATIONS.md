@@ -14191,11 +14191,26 @@ API also accepts a deadline after the start; only the form refuses one.
 
 ### EV2-101 (LOW) — The request lead time was saved on every keystroke
 
-**Fix in review, #5372 (not merged when this was written).** In Events
-settings, Public Requests, the Minimum Lead Time box saved as each digit was
-typed. Typing 30 over 21 stored 3 and then 30 as two requests that could land
-in either order, and the box could not be emptied on the way to a new number.
-With the fix it saves once, on leaving the box or on Enter.
+✅ **Fixed 2026-12-16 (#5372).** In Events settings, Public Requests, the
+Minimum Lead Time box saved as each digit was typed. Typing 30 over 21 stored 3
+and then 30 as two requests that could land in either order, and the box could
+not be emptied on the way to a new number. It now saves once, on leaving the
+box or on Enter, and is locked while that save is in flight.
+
+### EV2-102 (LOW) — A reminder set more than a week ahead goes out a week ahead
+
+The API accepts an event reminder up to 30 days before the start. The nightly
+reminder job looks only at events starting within the next 7 days, so a
+reminder set further out is sent when the event is a week away. The event form
+offers nothing over one week, and a department's reminder rule is capped at
+one week, so this is reached only through the API.
+
+### EV2-103 — Should a member who answered Not Going get the scheduled reminder?
+
+**For the owner.** With the reminder audience "All active members", the
+scheduled reminder goes to every current member who is not on leave, including
+members who answered Not Going. The "Remind everyone" button on the event page
+goes only to members who have not answered. The two could follow one rule.
 
 ### EV2-100 (LOW) — Small things seen in the events screens and not changed
 
