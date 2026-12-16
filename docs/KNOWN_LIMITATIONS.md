@@ -11515,6 +11515,8 @@ the live record.
 correction. Or keep items added after approval out of the snapshot, as
 follow-ups rather than part of what was adopted.
 
+✅ **Owner decision 2026-12-16: no action item is added to approved minutes;** a late item goes through a reopen. Recorded, not yet built.
+
 ### MM6-19 — How is an approved meeting's attendance corrected?
 
 Deleting an approved meeting is refused, because its attendance is the settled
@@ -11526,6 +11528,8 @@ un-approve one.
 **The decision:** whether attendance on an approved meeting is locked, and what
 the correction path is (an un-approve action with a reason, or an audited
 attendance correction).
+
+✅ **Owner decision 2026-12-16: attendance on approved minutes is locked;** a correction is a reopen with a stated reason, audited. Recorded, not yet built.
 
 ### MM6-20 — When is the quorum result settled?
 
@@ -11540,6 +11544,8 @@ today's membership, so it can read "met, 6 present, 10 required".
 the required count. And whether a manual override of the result stays, and if
 so, whether it is marked as one.
 
+✅ **Owner decision 2026-12-16: approval recomputes and stores the quorum and required count;** a manual override is kept and marked with who set it and why. Recorded, not yet built.
+
 ### MM6-21 — Where does a carried-forward item live between meetings?
 
 Carrying an item forward marks the original as carried and puts a copy in the
@@ -11551,6 +11557,8 @@ manager's open count includes it.
 **The decision:** show the carried copy to its assignee from the moment it is
 carried, or keep reminding about the original until the copy is approved.
 
+✅ **Owner decision 2026-12-16: a carried-forward copy is shown and reminded to its assignee from the moment it is carried.** Recorded, not yet built.
+
 ### MM6-22 — Reminders that can repeat
 
 The in-app bells for action items carry no record that they were sent, so a
@@ -11560,6 +11568,8 @@ still open. Both need a stored stamp, which is a migration.
 
 **The decision:** whether a repeat is acceptable, or the stamp is worth a
 column.
+
+✅ **Owner decision 2026-12-16: add a sent-stamp column so reminders and re-approval emails are not repeated.** Recorded, not yet built.
 
 ## Equipment Checks — Decisions From App Review B7 Pass 6 (2026-11-26)
 
@@ -12224,6 +12234,8 @@ after). Training credit is withdrawn in the same case; admin hours are not.
 **The decision inside it:** whether an entry a supervisor already approved may
 be removed this way, or should go back to review.
 
+✅ **Owner decision 2026-12-16: re-finalizing withdraws admin hours no longer earned;** an approved entry goes back to Pending with a note. Recorded, not yet built.
+
 ### EV2-8 — Changing an event's capacity and the waitlist
 
 Raising or clearing `max_attendees` promotes nobody: waitlisted members stay
@@ -12235,6 +12247,8 @@ to the waitlist the next time they re-save their RSVP, even a notes edit.
 cleared (a clear fix, left with the rest of this item), and whether a going
 member whose party did not grow may be waitlisted by a lowered cap.
 
+✅ **Owner decision 2026-12-16: raising or clearing the cap promotes everyone who now fits; lowering it never bumps a going member unless their own party grew.** Recorded, not yet built.
+
 ### EV2-9 — Self check-out after the event has ended
 
 On a window-type event a member can check out up to the window's end after
@@ -12245,6 +12259,8 @@ same check-out is refused.
 **The decision:** whether check-out is allowed after the window closes, and
 capping the measured time at the event's end either way.
 
+✅ **Owner decision 2026-12-16: no self check-out after a window event ends, and measured time is capped at the event's end.** Recorded, not yet built.
+
 ### EV2-10 — Self check-in needs no presence
 
 The event QR code carries only the event id, so any member can check in from
@@ -12253,6 +12269,8 @@ check-in also makes a "going" RSVP on a full event without a capacity check.
 
 **The decision:** whether self check-in needs a rotating code, a location, or
 an officer's confirmation, and whether it should respect capacity.
+
+✅ **Owner decision 2026-12-16: self check-in uses a rotating QR code, and capacity is respected.** Recorded, not yet built.
 
 ### EV2-11 — Bulk add overwrites existing responses
 
@@ -12263,6 +12281,8 @@ promotes the waitlist when it moves someone off "going".
 **The decision:** skip existing responses as documented, or document the
 overwrite (and promote after it).
 
+✅ **Owner decision 2026-12-16: bulk add skips members who already responded, as documented.** Recorded, not yet built.
+
 ### EV2-12 — The Past view shows the oldest past events
 
 The events list is sorted oldest first and capped at 100, so a department with
@@ -12271,6 +12291,8 @@ in that mode shows recent months empty.
 
 **The decision:** a newest-first sort on `/events` (or paging) for the Past
 view; there is no frontend-only fix.
+
+✅ **Owner decision 2026-12-16: the Past view sorts newest first on the server, with paging.** Recorded, not yet built.
 
 ### EV2-13 — Record Times fills in the scheduled end
 
@@ -12281,6 +12303,8 @@ start closes check-in and locks attendance.
 **The decision:** pre-fill the end only once the event is over (or has a
 recorded end), if that matches how officers use it.
 
+✅ **Owner decision 2026-12-16: Record Times pre-fills the end only once the event is over or has a recorded end.** Recorded, not yet built.
+
 ### EV2-14 — A cancelled event has no header actions
 
 A cancelled event cannot be edited, duplicated or deleted from its page, and is
@@ -12288,6 +12312,8 @@ hidden from the list by default.
 
 **The decision:** whether Delete and Duplicate should stay available on a
 cancelled event.
+
+✅ **Owner decision 2026-12-16: a cancelled event offers Delete and Duplicate;** editing stays off. Recorded, not yet built.
 
 ## Admin Hours — Decisions From App Review B15 Pass 6 (2026-11-26)
 
@@ -12308,6 +12334,8 @@ but the review screen does not show the audit.
 mark such an edit as manual, or keep system notes out of the description the
 member can edit.
 
+✅ **Owner decision 2026-12-16: system notes are kept apart from the editable description, and a member's time edit marks the entry as manually changed for the reviewer.** Recorded, not yet built.
+
 ### AH2-3 — A category with no session limit approves a session of any length
 
 A category may have no session limit. If it also needs no approval, a session
@@ -12316,6 +12344,8 @@ are capped at 24 hours.
 
 **The decision:** whether a session over 24 hours (or another length) on a
 category with no limit should go to Pending.
+
+✅ **Owner decision 2026-12-16: a session over 24 hours on a category with no limit goes to Pending.** Recorded, not yet built.
 
 ### AH2-4 — Approving one's own entries from Pending Review
 
@@ -12332,12 +12362,16 @@ were left for another approver ("Approved 1 entry (1 of your own left for
 another approver)"), from a new `skipped_self` count in the response. The
 controls are still offered on one's own entries.
 
+✅ **Owner decision 2026-12-16: Approve and selection are disabled, with a note, on one's own entries when self-approval is off.** Recorded, not yet built.
+
 ### AH2-5 — A retired category cannot be brought back from the screen
 
 Deactivating a category is offered; reactivating is not, although the API
 accepts it.
 
 **The decision:** add a Reactivate action, or keep retirement one-way.
+
+✅ **Owner decision 2026-12-16: add a Reactivate action.** Recorded, not yet built.
 
 ## Reports & Analytics — Decisions From App Review B16 Pass 6 (2026-11-26)
 
@@ -12579,6 +12613,8 @@ applicant can then be advanced or converted.
 
 **The decision:** whether a decided vote can be superseded only by a new
 ballot, or a new package must say it is for a new vote and record why.
+
+✅ **Owner decision 2026-12-16: only a new, decided ballot supersedes a "not elected" vote;** a new package alone does not pass the gate. Recorded, not yet built.
 
 ### MP2-20 — What does an interview panel require?
 
@@ -13716,11 +13752,12 @@ every-two-weeks and same-date patterns are unaffected either way.
 
 ### EV2-83 (MED) — A member who checks in without a Going answer is counted three different ways
 
-**Open: the owner's decision.** A member who answered Maybe or Not going, or
-who is on the waitlist, and then comes to the event is checked in with that
-answer left in place (`check_in_attendee`, `self_check_in`,
+**Open: the owner's decision.** What follows describes the application before
+#5302 merged on 2026-12-15; see the decision below for what it does now. A
+member who answered Maybe or Not going, or who is on the waitlist, and then
+came to the event was checked in with that answer left in place (`check_in_attendee`, `self_check_in`,
 `manager_add_attendee` and `override_rsvp_attendance` in
-`services/event_service.py`). Three numbers then disagree about the same
+`services/event_service.py`). Three numbers then disagreed about the same
 person:
 
 - Finalize credits their hours: it credits every checked-in row.
@@ -13737,14 +13774,27 @@ they are checked in, which produces the same rows.
 
 **The decision:** which rule a check-in follows.
 
-- (a) A check-in makes the member Going. #5302 does this and is held as a
-  draft, because review of it found what the rule would also do: a waitlisted
-  member who checks in would take a seat, with any guests on their waitlisted
-  response, on a full event; and a postponed event, which clears check-ins and
-  keeps answers, would carry the changed answer to the new date. Each of those
-  needs its own answer before (a) can merge.
+- (a) A check-in makes the member Going. #5302 does this. It was held as a
+  draft because review found what the rule would also do, then marked ready
+  and **merged on 2026-12-15**, so this is what the application does now.
 - (b) Answers are left alone and the counts are made to agree: the rate counts
   a check-in only for a Going member, and the event page shows every check-in.
+  Choosing (b) now means reverting #5302.
+
+**Live since #5302 merged, and not yet fixed.** Each needs a rule from the
+owner before it can be:
+
+1. The capacity of a full event is not held for a member on its waitlist in
+   one check-in case. A security review raised this and it stays open until
+   the owner decides between refusing, recording attendance without a seat,
+   and accepting. The case itself is written up in
+   `docs/app-review/events.md` (Pass 10, Open), which is not part of the
+   published documentation site.
+2. Guests on that member's waitlisted response then count as occupied seats.
+   Keep them, or drop them when a check-in is what confirmed the member.
+3. A postponement clears check-ins and keeps answers, so a member who answered
+   Not going, came on the first date and was checked in is Going for the new
+   date. Put the earlier answer back, or leave it.
 
 Either way, one more question from the same review: a member with **no** RSVP
 who checks themselves in at a full event is recorded as Going today, with no
@@ -13789,16 +13839,91 @@ time. An officer's check-in after the start is stored as the scheduled start,
 so every such row counts as zero minutes and pulls the average toward the
 start.
 
-### EV2-90 (LOW) — Add a member can free or queue a seat without the waitlist following
+### EV2-90 (LOW) — Add a member could free or queue a seat without the waitlist following
 
-**Open: to be fixed in this pass.** `manager_add_attendee` writes the answer
-it is given onto an existing response. Changing a Going member to another
-answer frees their seats and promotes nobody; putting a member on the waitlist
-keeps their old `responded_at`, so they join ahead of members already waiting
-(the fault EV2-76 fixed for a member's own response). The route's
-`checked_in: true`, which the app does not send, records the check-in at the
-moment of the call and not at the scheduled start as an officer's check-in
-does, so after the event has ended it credits nothing.
+**Fix in review, #5317 (not merged when this was written).**
+`manager_add_attendee` wrote the answer it was given onto an existing
+response. Changing a Going member to another answer freed their seats and
+promoted nobody; putting a member on the waitlist kept their old
+`responded_at`, so they joined ahead of members already waiting. With the fix
+the member joins the back of the queue and the freed seats are filled, once
+per request, without promoting a member the same request has just moved to
+the waitlist.
+
+**Still open:** the route's `checked_in: true`, which the app does not send,
+records the check-in at the moment of the call and not at the scheduled start
+as an officer's check-in does, so after the event has ended it credits
+nothing.
+
+### EV2-91 (LOW/MED) — An excused business meeting stayed on the member's missed list
+
+**Fix in review, #5318.** The "missed mandatory events" list left out an event
+an approved attendance waiver excuses only when the event was a training
+session. A member excused from a mandatory business meeting still saw it
+listed as missed, under a heading that says the list clears as they respond.
+
+### EV2-92 (MED) — An organizer's notice could tell a member something untrue
+
+**Fix in review, #5319.** The Notifications panel on an event sends any kind
+of notice to any audience at any time, to the bell and by email. A "Missed
+Event Notice" to all members told the members who had checked in that they
+missed the event, and one sent before the event told everybody so. A
+"Check-In Confirmation" to all members told members who never checked in that
+their check-in was confirmed. With the fix a missed notice waits for the event
+to end and skips anyone who checked in, a confirmation goes only to members
+who did, and a notice nobody would receive is refused instead of being
+reported as sent.
+
+### EV2-93 (MED) — Editing an event's time or place did not tell the waitlist, and a picked location told nobody
+
+**Fix in review, #5320.** Saving a new time, title or typed location told the
+Going and Maybe members. Waitlisted members were left out, though a freed
+seat confirms them into the event as it now stands. The location picker on
+the edit form stores a location id, which was not among the watched fields, so
+moving an event from one station to another sent nothing to anyone.
+
+### EV2-94 (MED) — A "this and future events" edit tells nobody
+
+**Open: the owner's decision.** Editing one event's time or place tells the
+members who answered. The same edit applied to this and every later
+occurrence of a series (`update_future_events`) writes the changes and sends
+nothing: no bell entry, no email. Moving a weekly drill from 7pm to 6pm for
+the rest of the year reaches only members who open the event.
+
+**The decision:** what a series edit sends. One notice per occurrence could be
+dozens for each member. The alternatives are one notice per member for the
+series ("Tuesday drills now start at 6pm, from 12 January"), or a notice for
+the next occurrence only.
+
+### EV2-95 (MED) — "Remind everyone" reminded members on leave
+
+**Fix in review, #5322.** Send reminders works out who is due one and leaves
+out a member on leave for the event who has not answered Going or Maybe
+(owner decision, 2026-12-01). The route then sent to every active member
+instead of to that list. With the fix the reminder goes to the members worked
+out, and with nobody to remind the page is told so instead of "Reminders sent
+successfully".
+
+### EV2-96 (LOW) — Nothing limits how long an event can be
+
+**Open: the owner's decision.** Creating, editing, repeating, postponing and
+importing an event each check that the end is after the start and nothing
+more. An end typed with the wrong year is accepted; check-in then stays open
+for the whole span, and attendance does not finalize itself until the end
+passes. The default event length in settings is already limited to 30 days.
+**The decision:** whether an event's own length should have the same limit,
+or another.
+
+### EV2-97 (LOW) — Small things seen in this pass and not changed
+
+- Events settings stores and serves `cancellation.require_reason`,
+  `cancellation.notify_attendees` and a `qr_code` block. Nothing reads them
+  and no screen offers them.
+- `POST /events/{id}/promote-waitlist`, which the app does not call, answers
+  "No waitlisted users found" when members are waiting and the event is full.
+- The missed-mandatory list returns at most 500 events, oldest first.
+- The CSV import reads a time in the hour the clocks skip in spring as the
+  hour after it.
 
 ### EV2-80 (LOW) — A waitlisted party with guests is promoted after the event stops allowing guests
 
@@ -14085,6 +14210,8 @@ because setting one up before publishing may be intended.
 **The decision:** refuse to open a sheet for a draft, or keep the shift hidden
 until the event is published.
 
+✅ **Owner decision 2026-12-16: signups may be opened on a draft event, and stay hidden from members until it is published.** Recorded, not yet built.
+
 ### EV2-39 (LOW) — Event-change notices reach members who have left
 
 `_event_email_recipients` filters only `deleted_at`, not
@@ -14111,6 +14238,8 @@ the officer has started typing by then, the input is lost.
 **The decision:** skip the template once the form has changed, or show the
 form only after the template has loaded.
 
+✅ **Owner decision 2026-12-16: a template link shows the form only once the template has loaded.** Recorded, not yet built.
+
 ### EV2-41 (LOW) — The edit form sends back the event's custom fields as loaded
 
 As with the attachment list (fixed in EV2-34), the edit form copies
@@ -14121,6 +14250,8 @@ fields was not traced, so leaving them out is a decision.
 
 **The decision:** send `custom_fields` only when the form changes them, or
 keep them as part of the save.
+
+✅ **Owner decision 2026-12-16: saving sends custom fields only when the form changed them,** as EV2-34 did for attachments. Recorded, not yet built.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 8 (2026-12-05)
 
@@ -14272,6 +14403,8 @@ row can summarise a long period.
 **The decision:** a per-row ceiling (and what it is), or a preview warning
 above a threshold that the importer must acknowledge.
 
+✅ **Owner decision 2026-12-16: the preview flags a row over 1,000 hours for the importer to confirm, and refuses a row over 10,000 hours.** Recorded, not yet built.
+
 ### AH2-28 (LOW) — An event-hour mapping's event type is not checked
 
 `EventHourMappingCreate.event_type` and `custom_category` have no length limit
@@ -14282,6 +14415,8 @@ audited, and then never matches an event.
 **The decision:** restrict `event_type` to the `EventType` values (and decide
 what `custom_category` may hold), or only add the length limits.
 
+✅ **Owner decision 2026-12-16: `event_type` must be one of the department's event types, and `custom_category` gets a length limit.** Recorded, not yet built.
+
 ### AH2-29 (LOW) — The admin-hours free-text fields have no length limit
 
 The entry description (create and edit), the rejection reason and the
@@ -14290,6 +14425,8 @@ schemas. A body over 64 KB is refused by MySQL as a 500 rather than a 400.
 The historical import already truncates to 5,000 characters.
 
 **The decision:** the limit. A limit refuses input that is accepted today.
+
+✅ **Owner decision 2026-12-16: 5,000 characters on the description, rejection reason and category description,** matching the import. Recorded, not yet built.
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 9 (2026-12-10)
 
@@ -14841,10 +14978,38 @@ and month figures; that is fixed in #5309, SCH2-82.)
 **The decision:** whether the three counts are duty shifts only, to match
 the hours figure, or stay as every shift and sheet on record.
 
+### SCH2-84 (MEDIUM) — A shift officer who leaves the crew is still the shift's officer
+
+Seating a member in the officer seat, or naming them on the shift form, sets
+them as the shift's officer. Being the officer lets a member manage that
+shift's crew, close it out and read its records without holding
+`scheduling.assign`. Nothing clears the designation. An officer who declines
+the shift, is removed from the roster, or loses the seat to approved time
+off is no longer on the crew and still holds the officer's authority over
+that shift until somebody edits the shift and names another. The shift also
+goes on showing them as its officer.
+
+**The decision:** one of
+
+- clear the designation when the officer declines their own seat, and leave
+  it when an assigner removes them (the assigner can see the shift and
+  rename the officer);
+- clear it whenever the officer's seat stops being active, whatever the
+  cause;
+- leave it, and mark the shift "officer not on the crew" for schedulers.
+
+The second is the tightest. It also means an assigner who moves the officer
+to another seat by removing and re-adding them must name the officer again.
+
 Fixed in #5275 and not repeated here: the notice that tells schedulers which
 seats the scheduled generation run left empty went only to members who hold
 `scheduling.manage` through a position, and missed those who hold it through
 their rank (SCH2-80).
+
+A fix is open in #5321 and #5330, neither merged when this was written: a
+seat change that was saved can be answered with an error, because work that runs after the save
+failed (the evaluation-credit re-sync, SCH2-85) or rolled back and left the
+saved row unreadable (SCH2-86).
 
 ### Outside the shifts module — two inventory notices choose recipients by position only
 
@@ -15183,6 +15348,8 @@ the retyped minutes themselves are a choice someone made.
 **The decision:** whether the type may change once a version has been approved,
 and if so whether moving away from executive needs a stated reason.
 
+✅ **Owner decision 2026-12-16: the meeting type is locked once any version of the minutes is approved.** Recorded, not yet built.
+
 ### MM7-9 — A meeting's waiver list shows waivers that no longer count
 
 `list_waivers` returns every attendee with a waiver reason, including members
@@ -15193,6 +15360,8 @@ therefore says "waived" for a member the dashboard counts as present.
 **The decision:** whether the list should mark such a waiver as superseded, by
 the same rule the tally uses.
 
+✅ **Owner decision 2026-12-16: the waiver list marks a waiver superseded by the tally's rule.** Recorded, not yet built.
+
 ### MM7-10 — A decline reminder is not resent after the session moves
 
 The reminder is claimed once per member per session. If the session is
@@ -15202,6 +15371,8 @@ session".
 
 **The decision:** confirm the rule holds across a reschedule, or key the
 reminder on the deadline.
+
+✅ **Owner decision 2026-12-16: the decline reminder is keyed on the deadline;** a reschedule sends a fresh one. Recorded, not yet built.
 
 ## Elections — Decisions From App Review B5 Pass 8 (2026-11-30)
 
@@ -15220,6 +15391,8 @@ attendance-required items:
 
 **The decision:** re-check links live, or correct the documented rule.
 
+✅ **Owner decision 2026-12-16: links re-check eligibility live,** matching the in-app vote and the 2026-11-13 rule. Recorded, not yet built.
+
 ### ELEC2-31 — A retried paper-ballot request records the batch twice
 
 `record_manual_ballots` takes no key, so a request that timed out after it was
@@ -15228,6 +15401,8 @@ and Void Batch limit the damage but do not prevent it.
 
 **The decision:** whether to add a client-supplied batch key, which is an API
 change.
+
+✅ **Owner decision 2026-12-16: add a client-supplied batch key,** so a resubmitted batch is recorded once. Recorded, not yet built.
 
 ### ELEC2-32 — An older election's quorum count ignores tier attendance
 
@@ -15239,6 +15414,8 @@ agree.
 
 **The decision:** whether to correct the count for such elections, which would
 change the quorum outcome they display.
+
+✅ **Owner decision 2026-12-16: correct the count to respect tier attendance.** Recorded, not yet built.
 
 ## Elections — Decisions From App Review B5 Pass 9 (2026-12-05)
 
@@ -15257,6 +15434,8 @@ meeting rules a tied motion fails.
 the election's tie policy. That changes the outcome of every tied motion, so
 it is not made here.
 
+✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Recorded, not yet built.
+
 ### ELEC2-41 — What a motion reads when quorum was not met
 
 When quorum is not met, the tally clears every winner, so the results email's
@@ -15265,6 +15444,8 @@ agrees with the membership-package status.
 
 **The decision:** keep "Motion failed", or say "No valid vote" for an item
 decided by no quorum.
+
+✅ **Owner decision 2026-12-16: a motion decided by no quorum reads "No valid vote (quorum not met)".** Recorded, not yet built.
 
 ## Elections — Decisions From App Review B5 Pass 9 (2026-12-10)
 
@@ -15289,6 +15470,8 @@ attestation counter on the batch row, which needs a migration.
 **The decision:** which of the two, and whether a stuck batch should be
 re-evaluated when it is listed.
 
+✅ **Owner decision 2026-12-16: a locking read of the attestation count (every writer already holds the election and batch locks in the same order), and a stuck pending batch is re-evaluated when listed.** Recorded, not yet built.
+
 ### ELEC2-48 (LOW) — Two nominations of the same member can both be stored
 
 `create_nomination` refuses a duplicate (same member, same position) by
@@ -15300,6 +15483,8 @@ person at once can therefore both succeed, and the nominee appears twice.
 **The decision:** add a unique key (a migration that must first settle any
 duplicates already stored, pitfall #35), or accept the rare duplicate, which a
 manager can remove before Close Nominations.
+
+✅ **Owner decision 2026-12-16: add the unique key on election, member and position, settling stored duplicates first.** Recorded, not yet built.
 
 ### ELEC2-49 (LOW) — A manager can add a candidate after the slate is frozen
 
@@ -15314,6 +15499,8 @@ already voted never saw the name.
 open ballot as removal does, or whether officers rely on it to add a late
 candidate.
 
+✅ **Owner decision 2026-12-16: Add Candidate is refused once the slate is frozen or voting is open,** as removal is. Recorded, not yet built.
+
 ### ELEC2-50 (MED) — A merge chain stored before the ELEC2-42 fix still loses votes
 
 Before ELEC2-42, merging a write-in that already had variants merged into it
@@ -15327,6 +15514,8 @@ still stands.
 **The decision:** whether to correct affected elections. That would mean
 finding stored chains, re-pointing them as an audited results revision, and
 superseding the filed minutes result without rewriting its snapshot.
+
+✅ **Owner decision 2026-12-16: closed with no change: nothing is deployed, so no stored chain exists,** and new merges leave none. Recorded, not yet built.
 
 ## Equipment Check — Decisions From App Review B7 Pass 9 (2026-12-10)
 
