@@ -497,6 +497,95 @@ class TestShiftCRUD:
         assert success is False
         assert "not found" in err.lower()
 
+    async def test_a_shift_with_attendance_cannot_be_cancelled(
+        self, db_session, setup_org_and_users
+    ):
+        """SCH2-90, owner decision 2026-12-16. Hours recorded on a shift that
+        is then cancelled could never become credit or be cleared, so the
+        cancellation is refused and names who is checked in."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        await db_session.execute(
+            text(
+                "INSERT INTO shift_attendance (id, shift_id, user_id, checked_in_at) "
+                "VALUES (:id, :shift, :user, :at)"
+            ),
+            {
+                "id": _uid(),
+                "shift": shift.id,
+                "user": user2_id,
+                "at": datetime.now(timezone.utc),
+            },
+        )
+        await db_session.flush()
+        member_name = (
+            await db_session.execute(
+                text(
+                    "SELECT CONCAT(first_name, ' ', last_name) FROM users "
+                    "WHERE id = :id"
+                ),
+                {"id": user2_id},
+            )
+        ).scalar_one()
+
+        cancelled, err = await svc.cancel_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), cancelled_by_user_id=user_id
+        )
+
+        assert cancelled is None
+        assert err is not None and member_name in err
+        fetched = await svc.get_shift_by_id(uuid.UUID(shift.id), uuid.UUID(org_id))
+        assert fetched.status != ShiftStatus.CANCELLED
+
+    async def test_close_out_does_not_record_on_a_cancelled_shift(
+        self, db_session, setup_org_and_users
+    ):
+        """The roster's attendance form refuses a cancelled shift; the
+        close-out saves reached the same rows and did not."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        start = datetime(today.year, today.month, today.day, 7, 0)
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {"shift_date": today, "start_time": start},
+            uuid.UUID(user_id),
+        )
+        _, err = await svc.cancel_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), cancelled_by_user_id=user_id
+        )
+        assert err is None
+
+        _, attendance_error = await svc.save_closeout_attendance(
+            uuid.UUID(shift.id),
+            uuid.UUID(org_id),
+            [
+                {
+                    "user_id": user2_id,
+                    "checked_in_at": start.replace(tzinfo=timezone.utc),
+                    "checked_out_at": start.replace(hour=9, tzinfo=timezone.utc),
+                }
+            ],
+        )
+        _, calls_error = await svc.save_closeout_calls(
+            uuid.UUID(shift.id),
+            uuid.UUID(org_id),
+            reported_call_count=2,
+            count_provided=True,
+        )
+
+        assert attendance_error == "Cannot close out a cancelled shift."
+        assert calls_error == "Cannot close out a cancelled shift."
+
     @pytest.mark.asyncio
     async def test_cancel_shift(self, db_session, setup_org_and_users):
         org_id, user_id, user2_id = setup_org_and_users
