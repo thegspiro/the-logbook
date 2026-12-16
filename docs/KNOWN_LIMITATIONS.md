@@ -13969,11 +13969,10 @@ start.
 
 ### EV2-90 (LOW) — Add a member could free or queue a seat without the waitlist following
 
-**Fix in review, #5317 (not merged when this was written).**
-`manager_add_attendee` wrote the answer it was given onto an existing
-response. Changing a Going member to another answer freed their seats and
-promoted nobody; putting a member on the waitlist kept their old
-`responded_at`, so they joined ahead of members already waiting. With the fix
+✅ **Fixed 2026-12-16 (#5317).** `manager_add_attendee` wrote the answer it was
+given onto an existing response. Changing a Going member to another answer
+freed their seats and promoted nobody; putting a member on the waitlist kept
+their old `responded_at`, so they joined ahead of members already waiting. Now
 the member joins the back of the queue and the freed seats are filled, once
 per request, without promoting a member the same request has just moved to
 the waitlist.
@@ -14056,12 +14055,33 @@ free as they are.
 
 ### EV2-99 (LOW/MED) — Moving one event's start can leave its RSVP deadline behind
 
-**Open: being checked in this pass.** Postponing an event and editing a series
-both keep the RSVP deadline the same distance before the start. Editing one
-event's start does not move the deadline by itself, and neither does
+**Fix in review, #5357 (not merged when this was written).** Postponing an
+event and editing a series both keep the RSVP deadline the same distance
+before the start. The edit form moved the end with a changed start and left
+the deadline on its old date, so an event moved a month out closed its RSVPs a
+month early. With the fix the form carries the deadline with the start, the
+same time of day ahead of it, and the deadline stays a field the officer can
+change.
+
+**Still open:** the API does not move a deadline by itself. A call that sends
+only a new start leaves the stored deadline where it was, and so does
 rescheduling an outreach request whose event is already on the calendar. The
-next sitting reads the edit form to see whether it sends the moved deadline;
-this entry is then either fixed or narrowed to the request path.
+API also accepts a deadline after the start; only the form refuses one.
+
+### EV2-100 (LOW) — Small things seen in the events screens and not changed
+
+- The event form checks that the end is after the start, and the deadline
+  before it, in the browser's time zone and not the department's. The two
+  disagree only inside a clock change, for someone in another zone.
+- An event that spans the hour the clocks repeat in autumn shows the same
+  hour twice, so the form cannot hold it, and saving it again can change its
+  length. Not reproduced.
+- In the first hour of the day the clocks go back, an event the next day
+  shows its date and not "Tomorrow".
+- The calendar file download does not fold long lines.
+- The Upcoming list holds the nearest 100 events and offers no way to load
+  more, so search and the title and RSVP-count sorts act on those 100.
+  EV2-12's decision covers the Past view.
 
 ### EV2-97 (LOW) — Small things seen in this pass and not changed
 
