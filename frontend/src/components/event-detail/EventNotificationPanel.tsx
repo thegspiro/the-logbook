@@ -8,8 +8,9 @@
 import React from 'react';
 import { Send } from 'lucide-react';
 import { formatDateTime } from '../../utils/dateFormatting';
+import { notificationTypeToSend, typesOffered, type NotificationType } from './eventNotificationTypes';
 
-export type NotificationType = 'announcement' | 'reminder' | 'follow_up' | 'missed_event' | 'check_in_confirmation';
+export type { NotificationType };
 
 export type NotificationTarget = 'all' | 'going' | 'not_responded' | 'checked_in' | 'not_checked_in';
 
@@ -33,6 +34,8 @@ export interface EventNotificationPanelProps {
   onSendNotification: () => void;
   lastNotification: LastNotificationInfo | null;
   timezone: string;
+  /** Attendance is finalized: only the kinds that follow an event are offered. */
+  attendanceClosed?: boolean;
 }
 
 const TARGET_OPTIONS = [
@@ -56,7 +59,10 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
   onSendNotification,
   lastNotification,
   timezone,
+  attendanceClosed = false,
 }) => {
+  // Worked out once: the select and the confirmation name the same kind.
+  const sentAs = notificationTypeToSend(notificationType, attendanceClosed);
   return (
     <div className="card p-6">
       <h2 className="text-theme-text-primary mb-4 flex items-center gap-2 text-lg font-medium">
@@ -72,15 +78,15 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
           </label>
           <select
             id="notification-type"
-            value={notificationType}
+            value={sentAs}
             onChange={(e) => onNotificationTypeChange(e.target.value as NotificationType)}
             className="form-input shadow-xs sm:text-sm"
           >
-            <option value="announcement">Announcement</option>
-            <option value="reminder">Pre-Event Reminder</option>
-            <option value="follow_up">Post-Event Follow-Up</option>
-            <option value="missed_event">Missed Event Notice</option>
-            <option value="check_in_confirmation">Check-In Confirmation</option>
+            {typesOffered(attendanceClosed).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -133,7 +139,7 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
         ) : (
           <div className="rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-900/20">
             <p className="mb-3 text-sm text-amber-800 dark:text-amber-300">
-              Send a <strong>{notificationType.replace(/_/g, ' ')}</strong> notification to{' '}
+              Send a <strong>{sentAs.replace(/_/g, ' ')}</strong> notification to{' '}
               <strong>{notificationTarget.replace(/_/g, ' ')}</strong>?
             </p>
             <div className="flex items-center gap-2">

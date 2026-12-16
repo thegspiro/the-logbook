@@ -109,6 +109,48 @@ def find_loop(
 
 
 @dataclass
+class ReportingLine:
+    """One current member's place in today's reporting lines."""
+
+    member: User
+    # Who they report to today, when that person is a current member too.
+    supervisor_id: Optional[str]
+    supervised_since: Optional[date]
+    # An assignment covers today but names someone who is no longer a current
+    # member (dropped, or hard-deleted and SET NULL). Crew access and
+    # approvals already treat this as no supervisor; the chart says so, so a
+    # manager can reassign the member.
+    supervisor_not_current: bool
+    # Part of a loop in today's lines -- only possible for rows written
+    # before loops were refused on 2026-11-04.
+    in_loop: bool
+
+
+def members_in_loops(supervisor_of: Dict[str, str]) -> set:
+    """Members on a cycle of ``member -> supervisor`` links.
+
+    Each member has at most one supervisor on a given day, so following the
+    links from anyone either ends at a member with no supervisor or enters a
+    cycle; the members on the cycle are the ones returned. A member who merely
+    reports into a loop is not on it.
+    """
+    on_loop: set = set()
+    settled: set = set()
+    for start in supervisor_of:
+        path: List[str] = []
+        position: Dict[str, int] = {}
+        node: Optional[str] = start
+        while node is not None and node not in settled and node not in position:
+            position[node] = len(path)
+            path.append(node)
+            node = supervisor_of.get(node)
+        if node is not None and node in position:
+            on_loop.update(path[position[node] :])
+        settled.update(path)
+    return on_loop
+
+
+@dataclass
 class SupervisorChange:
     """What a write did, for the endpoint's audit entry."""
 
@@ -286,6 +328,80 @@ class MemberSupervisorService:
             str(u.id)
             for u, _ in await self.current_crew(organization_id, supervisor_id)
         ]
+
+    async def reporting_lines(
+        self, organization_id: str
+    ) -> Tuple[date, List[ReportingLine]]:
+        """Every current member and who they report to today, for the chart.
+
+        The same reading of "today" as crew access and approvals: an
+        assignment covering today on the department's calendar, whose
+        supervisor is still a current member. Former members are left out
+        entirely; a member whose assignment still names one is reported with
+        ``supervisor_not_current`` rather than placed under them. Ordered by
+        name, which is the order the chart lists each supervisor's reports.
+        """
+        today = await resolve_org_today(self.db, organization_id)
+        members = list(
+            (
+                await self.db.execute(
+                    select(User)
+                    .where(
+                        User.organization_id == str(organization_id),
+                        User.deleted_at.is_(None),
+                        User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                    )
+                    .order_by(User.last_name.asc(), User.first_name.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+        current_ids = {str(m.id) for m in members}
+        rows = (
+            (
+                await self.db.execute(
+                    select(MemberSupervisorAssignment).where(
+                        MemberSupervisorAssignment.organization_id
+                        == str(organization_id),
+                        *self._in_effect_on(today),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        # Assignments never overlap, so at most one row covers today per member.
+        in_effect = {str(r.member_id): r for r in rows}
+
+        supervisor_of: Dict[str, str] = {}
+        for member_id, assignment in in_effect.items():
+            supervisor = (
+                str(assignment.supervisor_id) if assignment.supervisor_id else None
+            )
+            if (
+                member_id in current_ids
+                and supervisor in current_ids
+                and supervisor != member_id
+            ):
+                supervisor_of[member_id] = supervisor
+        looped = members_in_loops(supervisor_of)
+
+        lines: List[ReportingLine] = []
+        for member in members:
+            member_id = str(member.id)
+            row = in_effect.get(member_id)
+            supervisor = supervisor_of.get(member_id)
+            lines.append(
+                ReportingLine(
+                    member=member,
+                    supervisor_id=supervisor,
+                    supervised_since=row.starts_on if row and supervisor else None,
+                    supervisor_not_current=row is not None and supervisor is None,
+                    in_loop=member_id in looped,
+                )
+            )
+        return today, lines
 
     async def find_existing_loops(self, organization_id: str) -> List[List[str]]:
         """Loops already in the department's assignments, one chain each.
