@@ -2,8 +2,9 @@
 
 import asyncio
 import uuid
-from datetime import date, datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -13,6 +14,7 @@ from sqlalchemy import func, select, text
 from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import grants as grant_endpoints
 from app.core.database import database_manager, get_db
+from app.models.document import Document
 from app.models.finance import (
     ApprovalEntityType,
     Budget,
@@ -38,6 +40,7 @@ from app.models.user import Organization
 from app.services import grant_charges
 from app.services.finance_service import FinanceService
 from app.services.grant_service import GrantService
+from app.utils.org_timezone import local_date, timezone_named
 from tests.audit_cleanup import discard_committed_audit_rows
 from tests.clock_support import reread_each_test
 from tests.test_finance_budget_owners import _client
@@ -47,11 +50,17 @@ from tests.test_finance_budget_owners import _position, _user, _year
 D = Decimal
 
 
-def _clock() -> dict[str, date]:
-    return {"TODAY": datetime.now(timezone.utc).date()}
+def _clock() -> dict[str, Any]:
+    now = datetime.now(timezone.utc)
+    # 03:00 UTC is still the evening before in Los Angeles, so a payment dated
+    # by its UTC day, or by today, lands on the wrong day of the grant ledger.
+    three_days_ago = (now - timedelta(days=3)).replace(
+        hour=3, minute=0, second=0, microsecond=0
+    )
+    return {"TODAY": now.date(), "THREE_DAYS_AGO": three_days_ago}
 
 
-(TODAY,) = _clock().values()
+TODAY, THREE_DAYS_AGO = _clock().values()
 _reread_clock = reread_each_test(__name__, _clock)
 
 PR = FinanceEntityType.PURCHASE_REQUEST
@@ -1055,3 +1064,427 @@ class TestReservation:
         line = await _line(db_session, charging["line"])
         assert line.amount_committed == D("700.00")
         assert line.amount_remaining == D("-100.00")
+
+
+# ============================================
+# Payment spends the grant; void undoes it
+# ============================================
+
+EXPENSE_LINE = FinanceEntityType.EXPENSE_LINE
+CHECK = FinanceEntityType.CHECK_REQUEST
+
+
+async def _receipt(db, charging) -> str:
+    doc = Document(
+        organization_id=charging["org_id"], name="Receipt", file_name="r.pdf"
+    )
+    db.add(doc)
+    await db.flush()
+    return doc.id
+
+
+async def _approved_pr(db, charging, amount="80.00", **fields) -> PurchaseRequest:
+    pr = await _pending_pr(
+        db,
+        charging,
+        amount,
+        grant_budget_item_id=charging["line"],
+        receipt_document_id=await _receipt(db, charging),
+        vendor="Glove Shop",
+        **fields,
+    )
+    assert await _approve(db, charging, ApprovalEntityType.PURCHASE_REQUEST, pr.id)
+    return pr
+
+
+async def _approved_check(db, charging, amount="50.00", **fields) -> CheckRequest:
+    cr = await _pending_check(
+        db,
+        charging,
+        amount,
+        grant_budget_item_id=charging["line"],
+        receipt_document_id=await _receipt(db, charging),
+        **fields,
+    )
+    assert await _approve(db, charging, ApprovalEntityType.CHECK_REQUEST, cr.id)
+    return cr
+
+
+async def _expenditures(db, line_id: str) -> list[GrantExpenditure]:
+    result = await db.execute(
+        select(GrantExpenditure)
+        .where(GrantExpenditure.budget_item_id == line_id)
+        .execution_options(populate_existing=True)
+    )
+    return list(result.scalars().all())
+
+
+async def _set_timezone(db, org_id: str, name: str) -> None:
+    await db.execute(
+        text("UPDATE organizations SET timezone = :tz WHERE id = :org"),
+        {"tz": name, "org": org_id},
+    )
+
+
+async def _reimbursement(db, charging) -> tuple[PurchaseRequest, ExpenseReport]:
+    """An approved purchase the member paid for, claimed back on an approved
+    report, as the reimbursement flow leaves them before the check."""
+    pr = await _approved_pr(db, charging)
+    report = await FinanceService(db).create_reimbursement_report(
+        pr.id, charging["org_id"], charging["member"].id, requester_scope=None
+    )
+    report.status = ExpenseReportStatus.APPROVED
+    await db.flush()
+    return pr, report
+
+
+async def _reimbursement_check(db, charging, report) -> CheckRequest:
+    cr = CheckRequest(
+        organization_id=charging["org_id"],
+        fiscal_year_id=charging["year"],
+        request_number=f"CK-2026-{uuid.uuid4().hex[:6]}",
+        requested_by=charging["member"].id,
+        payee_name="Member",
+        amount=D(str(report.total_amount)),
+        expense_report_id=report.id,
+        status=CheckRequestStatus.APPROVED,
+    )
+    db.add(cr)
+    await db.flush()
+    return cr
+
+
+@pytest.mark.integration
+class TestPayment:
+    async def test_mark_paid_releases_and_writes_one_linked_expenditure(
+        self, db_session, charging
+    ):
+        pr = await _approved_pr(db_session, charging)
+        paid = await FinanceService(db_session).mark_pr_paid(
+            pr.id, charging["org_id"], acted_by=charging["treasurer"].id
+        )
+        line = await _line(db_session, charging["line"])
+        assert (line.amount_committed, line.amount_spent) == (D("0"), D("80.00"))
+        assert line.amount_remaining == D("520.00")
+        (row,) = await _expenditures(db_session, charging["line"])
+        assert row.source == "finance"
+        assert row.finance_entity_type == PR
+        assert row.finance_entity_id == pr.id
+        assert row.created_by == charging["treasurer"].id
+        assert row.amount == D("80.00")
+        assert row.description == "Gloves"
+        assert row.vendor == "Glove Shop"
+        assert row.payment_method == "purchase request"
+        assert row.expenditure_date == local_date(paid.paid_at, timezone_named("UTC"))
+        assert paid._grant_warnings == []
+
+    async def test_mark_paid_twice_spends_the_grant_once(self, db_session, charging):
+        pr = await _approved_pr(db_session, charging)
+        service = FinanceService(db_session)
+        await service.mark_pr_paid(
+            pr.id, charging["org_id"], acted_by=charging["treasurer"].id
+        )
+        with pytest.raises(ValueError, match="cannot be marked as paid"):
+            await service.mark_pr_paid(
+                pr.id, charging["org_id"], acted_by=charging["treasurer"].id
+            )
+        assert len(await _expenditures(db_session, charging["line"])) == 1
+        line = await _line(db_session, charging["line"])
+        assert line.amount_spent == D("80.00")
+
+    async def test_record_is_idempotent_under_a_replayed_spend_call(
+        self, db_session, charging
+    ):
+        pr = await _approved_pr(db_session, charging)
+        await FinanceService(db_session).mark_pr_paid(
+            pr.id, charging["org_id"], acted_by=charging["treasurer"].id
+        )
+        (first,) = await _expenditures(db_session, charging["line"])
+        again = await grant_charges.record_finance_spend(
+            db_session,
+            charging["org_id"],
+            **_spend(charging["line"], pr.id, "80.00"),
+        )
+        assert again.id == first.id
+        assert len(await _expenditures(db_session, charging["line"])) == 1
+        line = await _line(db_session, charging["line"])
+        assert line.amount_spent == D("80.00")
+
+    async def test_paying_more_than_the_estimate_spends_the_actual(
+        self, db_session, charging
+    ):
+        pr = await _approved_pr(db_session, charging)
+        await FinanceService(db_session).mark_pr_paid(
+            pr.id,
+            charging["org_id"],
+            actual_amount=D("95.00"),
+            acted_by=charging["treasurer"].id,
+        )
+        line = await _line(db_session, charging["line"])
+        assert (line.amount_committed, line.amount_spent) == (D("0"), D("95.00"))
+        assert line.amount_remaining == D("505.00")
+        (row,) = await _expenditures(db_session, charging["line"])
+        assert row.amount == D("95.00")
+
+    async def test_issuing_a_grant_check_spends_and_voiding_removes_it(
+        self, db_session, charging
+    ):
+        cr = await _approved_check(db_session, charging)
+        service = FinanceService(db_session)
+        issued = await service.issue_check(
+            cr.id, charging["org_id"], "1001", acted_by=charging["treasurer"].id
+        )
+        line = await _line(db_session, charging["line"])
+        assert (line.amount_committed, line.amount_spent) == (D("0"), D("50.00"))
+        (row,) = await _expenditures(db_session, charging["line"])
+        assert (row.finance_entity_type, row.finance_entity_id) == (CHECK, cr.id)
+        assert row.invoice_number == "1001"
+        assert row.vendor == "Vendor"
+        assert row.payment_method == "check"
+        assert row.description == "Check to Vendor"
+        assert row.created_by == charging["treasurer"].id
+        assert issued._grant_warnings == []
+
+        await service.void_check(cr.id, charging["org_id"])
+        assert await _expenditures(db_session, charging["line"]) == []
+        line = await _line(db_session, charging["line"])
+        assert (line.amount_committed, line.amount_spent) == (D("0"), D("0"))
+        assert line.amount_remaining == D("600")
+
+    async def test_backdated_check_dates_the_expenditure_on_the_check_date(
+        self, db_session, charging
+    ):
+        await _set_timezone(db_session, charging["org_id"], "America/Los_Angeles")
+        cr = await _approved_check(db_session, charging)
+        await FinanceService(db_session).issue_check(
+            cr.id,
+            charging["org_id"],
+            "1002",
+            check_date=THREE_DAYS_AGO,
+            acted_by=charging["treasurer"].id,
+        )
+        (row,) = await _expenditures(db_session, charging["line"])
+        assert row.expenditure_date == THREE_DAYS_AGO.date() - timedelta(days=1)
+
+    async def test_expense_report_payment_writes_one_expenditure_per_grant_line(
+        self, db_session, charging
+    ):
+        report = await _pending_report(
+            db_session,
+            charging,
+            [
+                (charging["line"], "40.00"),
+                (charging["unnamed_line"], "25.00"),
+                (charging["line"], "10.00"),
+            ],
+        )
+        await _approve(
+            db_session, charging, ApprovalEntityType.EXPENSE_REPORT, report.id
+        )
+        paid = await FinanceService(db_session).mark_expense_paid(
+            report.id, charging["org_id"], "ach", acted_by=charging["treasurer"].id
+        )
+        gear = await _line(db_session, charging["line"])
+        other = await _line(db_session, charging["unnamed_line"])
+        assert (gear.amount_committed, gear.amount_spent) == (D("0"), D("50.00"))
+        assert (other.amount_committed, other.amount_spent) == (D("0"), D("25.00"))
+        rows = await _expenditures(db_session, charging["line"]) + (
+            await _expenditures(db_session, charging["unnamed_line"])
+        )
+        item_ids = {item.id for item in paid.line_items}
+        assert len(rows) == 3
+        assert {row.finance_entity_id for row in rows} == item_ids
+        assert {row.finance_entity_type for row in rows} == {EXPENSE_LINE}
+        assert {row.payment_method for row in rows} == {"ach"}
+        assert {row.description for row in rows} == {"Parts"}
+        assert {row.created_by for row in rows} == {charging["treasurer"].id}
+        assert paid._grant_warnings == []
+
+    async def test_reimbursement_settlement_releases_the_pr_and_keys_spend_to_the_line(
+        self, db_session, charging
+    ):
+        pr, report = await _reimbursement(db_session, charging)
+        cr = await _reimbursement_check(db_session, charging, report)
+        await FinanceService(db_session).issue_check(
+            cr.id, charging["org_id"], "2001", acted_by=charging["treasurer"].id
+        )
+        line = await _line(db_session, charging["line"])
+        assert (line.amount_committed, line.amount_spent) == (D("0"), D("80.00"))
+        (row,) = await _expenditures(db_session, charging["line"])
+        (item,) = report.line_items
+        assert (row.finance_entity_type, row.finance_entity_id) == (
+            EXPENSE_LINE,
+            item.id,
+        )
+        assert row.payment_method == "check"
+        await db_session.refresh(pr)
+        assert pr.status == PurchaseRequestStatus.REIMBURSED
+
+    async def test_voiding_a_reimbursement_check_removes_spend_and_re_reserves_the_pr(
+        self, db_session, charging
+    ):
+        pr, report = await _reimbursement(db_session, charging)
+        cr = await _reimbursement_check(db_session, charging, report)
+        service = FinanceService(db_session)
+        await service.issue_check(
+            cr.id, charging["org_id"], "2002", acted_by=charging["treasurer"].id
+        )
+        await service.void_check(cr.id, charging["org_id"])
+        assert await _expenditures(db_session, charging["line"]) == []
+        line = await _line(db_session, charging["line"])
+        assert (line.amount_committed, line.amount_spent) == (D("80.00"), D("0"))
+        assert line.amount_remaining == D("520.00")
+        await db_session.refresh(pr)
+        assert pr.status == PurchaseRequestStatus.APPROVED
+        await db_session.refresh(report)
+        assert report.status == ExpenseReportStatus.APPROVED
+
+    async def test_paying_after_the_grant_closed_still_records_the_spend(
+        self, db_session, charging
+    ):
+        pr = await _approved_pr(db_session, charging)
+        grant = await db_session.get(GrantApplication, charging["gear_grant"])
+        grant.application_status = ApplicationStatus.CLOSED
+        await db_session.flush()
+        await FinanceService(db_session).mark_pr_paid(
+            pr.id, charging["org_id"], acted_by=charging["treasurer"].id
+        )
+        (row,) = await _expenditures(db_session, charging["line"])
+        assert row.amount == D("80.00")
+        line = await _line(db_session, charging["line"])
+        assert (line.amount_committed, line.amount_spent) == (D("0"), D("80.00"))
+
+    async def test_payment_with_long_purpose_and_300_char_payee_records_the_spend(
+        self, db_session, charging
+    ):
+        payee = "P" * 300
+        cr = await _approved_check(db_session, charging, purpose="x" * 900)
+        cr.payee_name = payee
+        await db_session.flush()
+        issued = await FinanceService(db_session).issue_check(
+            cr.id, charging["org_id"], "1003", acted_by=charging["treasurer"].id
+        )
+        assert issued.status == CheckRequestStatus.ISSUED
+        (row,) = await _expenditures(db_session, charging["line"])
+        assert len(row.description) == 500
+        assert row.vendor == payee
+
+    async def test_overspending_payment_returns_warnings(self, db_session, charging):
+        pr = await _approved_pr(db_session, charging, "650.00")
+        paid = await FinanceService(db_session).mark_pr_paid(
+            pr.id, charging["org_id"], acted_by=charging["treasurer"].id
+        )
+        assert len(paid._grant_warnings) == 1
+        assert "Line 0" in paid._grant_warnings[0]
+
+
+async def _committed_reports_in_reversed_order() -> dict[str, Any]:
+    """Two approved reports charging lines A and B, one listing A first and
+    the other B first, committed so separate sessions can contend for them."""
+    setup = database_manager.session_factory()
+    try:
+        org_id = await _dept_org(setup, "grantsettle")
+        member = await _user(setup, org_id, "settler", [])
+        year = _year(org_id, "FY2026", FiscalYearStatus.ACTIVE, member.id, 2026)
+        setup.add(year)
+        await setup.flush()
+        _, (line_a, line_b) = await _grant(setup, org_id, budgets=("600", "600"))
+        line_a.amount_committed = line_b.amount_committed = D("20.00")
+        line_a.amount_remaining = line_b.amount_remaining = D("580.00")
+        start = datetime(2026, 3, 1, tzinfo=timezone.utc)
+        report_ids = []
+        for order in ((line_a, line_b), (line_b, line_a)):
+            report = ExpenseReport(
+                organization_id=org_id,
+                fiscal_year_id=year.id,
+                report_number=f"ER-2026-{uuid.uuid4().hex[:6]}",
+                submitted_by=member.id,
+                title="Parts run",
+                total_amount=D("20.00"),
+                status=ExpenseReportStatus.APPROVED,
+                budget_committed_at=start,
+            )
+            setup.add(report)
+            await setup.flush()
+            for position, line in enumerate(order):
+                setup.add(
+                    ExpenseLineItem(
+                        expense_report_id=report.id,
+                        grant_budget_item_id=line.id,
+                        description="Parts",
+                        amount=D("10.00"),
+                        date_incurred=start,
+                        created_at=start + timedelta(minutes=position),
+                    )
+                )
+            report_ids.append(report.id)
+        await setup.flush()
+        ids = {
+            "org_id": org_id,
+            "reports": report_ids,
+            "lines": (line_a.id, line_b.id),
+        }
+        await setup.commit()
+    finally:
+        await setup.close()
+    return ids
+
+
+async def _remove_committed_reports(org_id: str) -> None:
+    cleanup = database_manager.session_factory()
+    try:
+        for statement in (
+            "DELETE FROM expense_line_items WHERE expense_report_id IN "
+            "(SELECT id FROM expense_reports WHERE organization_id = :org)",
+            "DELETE FROM expense_reports WHERE organization_id = :org",
+            "DELETE FROM fiscal_years WHERE organization_id = :org",
+            "DELETE FROM users WHERE organization_id = :org",
+        ):
+            await cleanup.execute(text(statement), {"org": org_id})
+        await cleanup.commit()
+    finally:
+        await cleanup.close()
+    await _remove_committed(org_id)
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("_initialize_database")
+async def test_concurrent_settlements_in_reversed_line_order_do_not_deadlock():
+    """Each report writes its lines in creation order, A then B for one and B
+    then A for the other; without locking both lines up front in id order,
+    each payment holds the line the other is waiting for."""
+    setup = await _committed_reports_in_reversed_order()
+    org_id = setup["org_id"]
+
+    async def settle(report_id: str) -> None:
+        session = database_manager.session_factory()
+        try:
+            await FinanceService(session).mark_expense_paid(report_id, org_id, "check")
+            await session.commit()
+        finally:
+            await session.close()
+
+    try:
+        await asyncio.gather(*(settle(report_id) for report_id in setup["reports"]))
+        reader = database_manager.session_factory()
+        try:
+            totals = (
+                await reader.execute(
+                    select(
+                        GrantBudgetItem.amount_spent, GrantBudgetItem.amount_committed
+                    ).where(GrantBudgetItem.id.in_(setup["lines"]))
+                )
+            ).all()
+            statuses = (
+                await reader.scalars(
+                    select(ExpenseReport.status).where(
+                        ExpenseReport.id.in_(setup["reports"])
+                    )
+                )
+            ).all()
+        finally:
+            await reader.close()
+        assert sorted(totals) == [(D("20.00"), D("0")), (D("20.00"), D("0"))]
+        assert set(statuses) == {ExpenseReportStatus.PAID}
+    finally:
+        await _remove_committed_reports(org_id)

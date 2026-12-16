@@ -82,6 +82,7 @@ from app.models.finance import (
     QuickBooksPosting,
     check_request_needs_receipt,
 )
+from app.models.grant import FinanceEntityType
 from app.models.user import Organization, Position, User
 from app.services.cash_advances import (
     AdvanceNotSettleableError,
@@ -150,7 +151,11 @@ from app.services.finance_second_approval import (
 from app.services.grant_charges import (
     adjust_reserved,
     assert_grant_line_chargeable,
+    expenditure_description,
     lock_lines,
+    preview_warnings,
+    record_finance_spend,
+    remove_finance_spend,
 )
 from app.services.restricted_funds import (
     KIND_CHECK,
@@ -183,7 +188,11 @@ from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import QUICKBOOKS_EXPORT, lock_organization_scope
 from app.utils.org_scoping import assert_in_org
-from app.utils.org_timezone import resolve_org_today, resolve_scheduling_timezone
+from app.utils.org_timezone import (
+    local_date,
+    resolve_org_today,
+    resolve_scheduling_timezone,
+)
 from app.utils.quickbooks_chart import ChartAccount
 from app.utils.sql_search import LIKE_ESCAPE_CHAR
 
@@ -5978,8 +5987,34 @@ class FinanceService:
                 spent_delta=paid,
             )
 
+        warnings: list[str] = []
+        if pr.grant_budget_item_id:
+            # As on the budget line: the reserved estimate is released and
+            # what was paid is spent. A grant closed since approval still
+            # settles; closing stops new charges, not old ones.
+            await self._reserve_grant(
+                pr.grant_budget_item_id, -Decimal(str(pr.estimated_amount)), org_id
+            )
+            await record_finance_spend(
+                self.db,
+                org_id,
+                line_id=pr.grant_budget_item_id,
+                entity_type=FinanceEntityType.PURCHASE_REQUEST,
+                entity_id=pr.id,
+                amount=paid,
+                description=pr.title,
+                expenditure_date=await self._payment_day(pr.paid_at, org_id),
+                vendor=pr.vendor,
+                invoice_number=None,
+                payment_method="purchase request",
+                paid_by=acted_by,
+            )
+            warnings = await self._grant_warnings([pr.grant_budget_item_id], org_id)
+
         await self.db.flush()
         await self.db.refresh(pr, ["updated_at"])
+        # Transient, for the endpoint to report; overspend never blocks (GF-7).
+        setattr(pr, "_grant_warnings", warnings)
         return pr
 
     async def cancel_purchase_request(
@@ -6713,11 +6748,12 @@ class FinanceService:
                 "paying the report another way."
             )
 
-        await self._settle_report(
-            er, org_id, datetime.now(timezone.utc), payment_method
+        warnings = await self._settle_report(
+            er, org_id, datetime.now(timezone.utc), payment_method, paid_by=acted_by
         )
         await self.db.flush()
         await self.db.refresh(er, ["updated_at"])
+        setattr(er, "_grant_warnings", warnings)
         return er
 
     # ========================================
@@ -7015,15 +7051,22 @@ class FinanceService:
         org_id: str,
         paid_at: datetime,
         payment_method: Optional[str],
-    ) -> None:
+        paid_by: Optional[str] = None,
+    ) -> list[str]:
         """Pay an approved report: its lines are spent on their budget lines,
         and the purchase it claims back, if any, closes as reimbursed.
 
         The purchase's encumbrance is released in the same budget mutation as
         the spend on that line, as ``mark_pr_paid`` does, so a line that is
         nearly full is not refused for briefly counting both.
+
+        Each grant-charged line becomes its own grant expenditure, and the
+        claimed purchase's grant reservation is released: the spend is keyed
+        to the report's lines, never to the purchase. Returns the grant
+        overspend warnings after the writes.
         """
         deltas: dict[str, list[Decimal]] = {}
+        pr: Optional[PurchaseRequest] = None
         for item in er.line_items:
             if item.budget_id:
                 deltas.setdefault(item.budget_id, [Decimal("0"), Decimal("0")])
@@ -7048,9 +7091,78 @@ class FinanceService:
             await self._mutate_budget(
                 budget_id, org_id, spent_delta=spent, encumbered_delta=encumbered
             )
+        grant_lines = await self._lock_report_grant_lines(er, pr, org_id)
+        if grant_lines:
+            spend_day = await self._payment_day(paid_at, org_id)
+            for item in er.line_items:
+                if not item.grant_budget_item_id:
+                    continue
+                if er.budget_committed_at is not None:
+                    await self._reserve_grant(
+                        item.grant_budget_item_id,
+                        -Decimal(str(item.amount)),
+                        org_id,
+                    )
+                await record_finance_spend(
+                    self.db,
+                    org_id,
+                    line_id=item.grant_budget_item_id,
+                    entity_type=FinanceEntityType.EXPENSE_LINE,
+                    entity_id=item.id,
+                    amount=Decimal(str(item.amount)),
+                    description=expenditure_description(item.description, er.title),
+                    expenditure_date=spend_day,
+                    vendor=item.merchant or None,
+                    invoice_number=None,
+                    payment_method=payment_method,
+                    paid_by=paid_by,
+                )
+            if pr is not None and pr.grant_budget_item_id:
+                await self._reserve_grant(
+                    pr.grant_budget_item_id,
+                    -Decimal(str(pr.estimated_amount)),
+                    org_id,
+                )
         er.status = ExpenseReportStatus.PAID
         er.paid_at = paid_at
         er.payment_method = payment_method
+        return await self._grant_warnings(grant_lines, org_id)
+
+    async def _lock_report_grant_lines(
+        self, er: ExpenseReport, pr: Optional[PurchaseRequest], org_id: str
+    ) -> list[str]:
+        """Lock every grant line settling or unsettling a report touches, in id
+        order, before any of them is written. The writes follow the report's
+        lines in creation order, which is not line order, so two reports
+        charging the same lines in opposite orders would otherwise each hold
+        one the other is waiting for. Budget rows are already locked by then,
+        the budget-before-grant order every Finance path keeps."""
+        line_ids = {
+            item.grant_budget_item_id
+            for item in er.line_items
+            if item.grant_budget_item_id
+        }
+        if pr is not None and pr.grant_budget_item_id:
+            line_ids.add(pr.grant_budget_item_id)
+        ordered = sorted(line_ids)
+        await lock_lines(self.db, org_id, ordered)
+        return ordered
+
+    async def _payment_day(self, paid_at: Optional[datetime], org_id: str) -> date:
+        """The department's calendar day of a payment, the day the accounting
+        export books it on, so the grant ledger and the books agree on the
+        period. A backdated check is dated by its own date, never today."""
+        tz = await resolve_scheduling_timezone(self.db, org_id)
+        return local_date(paid_at or datetime.now(timezone.utc), tz)
+
+    async def _grant_warnings(self, line_ids: list[str], org_id: str) -> list[str]:
+        """Overspend warnings for the grant lines a payment just wrote, as
+        they now stand."""
+        if not line_ids:
+            return []
+        return await preview_warnings(
+            self.db, org_id, {line_id: Decimal(0) for line_id in sorted(set(line_ids))}
+        )
 
     async def _report_line_charges(self, er_id: str) -> dict[str, Decimal]:
         """What a report's lines charge, per budget line, summed in the
@@ -7158,6 +7270,7 @@ class FinanceService:
                 # Approved again, so committed again.
                 if er.budget_committed_at is not None:
                     deltas[item.budget_id][1] += Decimal(str(item.amount))
+        reopened: Optional[PurchaseRequest] = None
         if er.purchase_request_id:
             pr = await lock_purchase(self.db, org_id, er.purchase_request_id)
             if pr is not None and pr.status == PurchaseRequestStatus.REIMBURSED:
@@ -7166,11 +7279,29 @@ class FinanceService:
                     deltas[pr.budget_id][1] += Decimal(str(pr.estimated_amount))
                 pr.status = reopened_status(pr)
                 pr.paid_at = None
+                reopened = pr
         for budget_id in sorted(deltas):
             spent, encumbered = deltas[budget_id]
             await self._mutate_budget(
                 budget_id, org_id, spent_delta=spent, encumbered_delta=encumbered
             )
+        if await self._lock_report_grant_lines(er, reopened, org_id):
+            for item in er.line_items:
+                if not item.grant_budget_item_id:
+                    continue
+                await remove_finance_spend(
+                    self.db, org_id, FinanceEntityType.EXPENSE_LINE, item.id
+                )
+                if er.budget_committed_at is not None:
+                    await self._reserve_grant(
+                        item.grant_budget_item_id, Decimal(str(item.amount)), org_id
+                    )
+            if reopened is not None and reopened.grant_budget_item_id:
+                await self._reserve_grant(
+                    reopened.grant_budget_item_id,
+                    Decimal(str(reopened.estimated_amount)),
+                    org_id,
+                )
         er.status = ExpenseReportStatus.APPROVED
         er.paid_at = None
         er.payment_method = None
@@ -7466,13 +7597,41 @@ class FinanceService:
             await self.require_year_accepts(
                 report.fiscal_year_id, org_id, action="finish"
             )
-            await self._settle_report(report, org_id, cr.check_date, "check")
+            warnings = await self._settle_report(
+                report, org_id, cr.check_date, "check", paid_by=acted_by
+            )
+        else:
+            warnings = []
 
         if cr.budget_id:
             await self._add_to_spent(cr.budget_id, cr.amount, org_id)
 
+        if cr.grant_budget_item_id:
+            await self._reserve_grant(
+                cr.grant_budget_item_id, -Decimal(str(cr.amount)), org_id
+            )
+            await record_finance_spend(
+                self.db,
+                org_id,
+                line_id=cr.grant_budget_item_id,
+                entity_type=FinanceEntityType.CHECK_REQUEST,
+                entity_id=cr.id,
+                amount=Decimal(str(cr.amount)),
+                description=expenditure_description(
+                    cr.purpose, f"Check to {cr.payee_name}"
+                ),
+                # The check's own date, which may be backdated.
+                expenditure_date=await self._payment_day(cr.check_date, org_id),
+                vendor=cr.payee_name,
+                invoice_number=cr.check_number,
+                payment_method="check",
+                paid_by=acted_by,
+            )
+            warnings = await self._grant_warnings([cr.grant_budget_item_id], org_id)
+
         await self.db.flush()
         await self.db.refresh(cr, ["updated_at"])
+        setattr(cr, "_grant_warnings", warnings)
         return cr
 
     async def _lock_reimbursed_report(
@@ -7535,6 +7694,13 @@ class FinanceService:
         # silently discarding that writer's spend when this write lands.
         if cr.budget_id:
             await self._mutate_budget(cr.budget_id, org_id, spent_delta=-cr.amount)
+
+        # Voided is terminal, so the reservation the check's approval made is
+        # not restored: the expenditure goes and nothing is left committed.
+        if cr.grant_budget_item_id:
+            await remove_finance_spend(
+                self.db, org_id, FinanceEntityType.CHECK_REQUEST, cr.id
+            )
 
         await self.db.flush()
         await self.db.refresh(cr, ["updated_at"])
