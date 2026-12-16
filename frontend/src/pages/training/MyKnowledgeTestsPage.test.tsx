@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
-import type { KnowledgeTest } from '../../types/knowledgeTest';
+import type { KnowledgeAttemptSummary, KnowledgeTest } from '../../types/knowledgeTest';
 
 const list = vi.fn();
 const startAttempt = vi.fn();
@@ -28,20 +28,45 @@ const test = (over: Partial<KnowledgeTest> = {}): KnowledgeTest => ({
   instructions: null,
   requirement_id: 'r1',
   requirement_name: 'Hazmat Exam',
+  requirement_ids: ['r1'],
+  requirements: [{ id: 'r1', name: 'Hazmat Exam' }],
   passing_score: null,
   effective_passing_score: 80,
   time_limit_minutes: 20,
   question_count: 10,
   shuffle_questions: true,
   show_correct_answers: false,
+  scoring_mode: 'all_or_nothing',
+  retake_fresh_draw: true,
+  retake_cooldown_hours: null,
+  retake_requires_unlock: false,
   status: 'published',
   active_question_count: 10,
   attempt_count: 0,
+  pending_review_count: 0,
   my_latest_attempt: null,
+  my_retake: null,
   created_at: null,
   updated_at: null,
   ...over,
 });
+
+const submitted: KnowledgeAttemptSummary = {
+  id: 'a1',
+  test_id: 't1',
+  user_id: 'u1',
+  user_name: 'Mary',
+  status: 'submitted',
+  started_at: '2026-10-01T10:00:00Z',
+  expires_at: null,
+  submitted_at: '2026-10-01T10:30:00Z',
+  score: 85,
+  passed: true,
+  credited: true,
+  credit_note: null,
+  attempt_number: 1,
+  reviewed_at: null,
+};
 
 describe('MyKnowledgeTestsPage', () => {
   beforeEach(() => {
@@ -72,6 +97,8 @@ describe('MyKnowledgeTestsPage', () => {
           user_id: 'u1',
           user_name: 'Mary',
           status: 'in_progress',
+          attempt_number: 1,
+          reviewed_at: null,
           started_at: '2026-10-01T10:00:00Z',
           expires_at: null,
           submitted_at: null,
@@ -84,5 +111,50 @@ describe('MyKnowledgeTestsPage', () => {
     ]);
     renderWithRouter(<MyKnowledgeTestsPage />);
     expect(await screen.findByRole('button', { name: /continue/i })).toBeInTheDocument();
+  });
+
+  it('offers the pending attempt for viewing instead of a retake', async () => {
+    list.mockResolvedValue([
+      test({
+        my_latest_attempt: { ...submitted, status: 'pending_review', score: null, passed: null, credited: false },
+      }),
+    ]);
+    renderWithRouter(<MyKnowledgeTestsPage />);
+    expect(await screen.findByText('Awaiting officer review')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View submitted attempt' })).toHaveAttribute(
+      'href',
+      '/training/knowledge-tests/attempts/a1'
+    );
+    expect(screen.queryByRole('button', { name: 'Take again' })).not.toBeInTheDocument();
+  });
+
+  it('displays cooldown and officer unlock separately alongside the last result', async () => {
+    list.mockResolvedValue([
+      test({
+        my_latest_attempt: submitted,
+        my_retake: { can_start: false, reason: 'Cooldown', available_at: '2035-10-01T10:00:00Z', needs_unlock: false },
+      }),
+      test({
+        id: 't2',
+        name: 'Pumps',
+        my_latest_attempt: { ...submitted, id: 'a2', passed: false, credited: false },
+        my_retake: { can_start: false, reason: 'Contact an officer', available_at: null, needs_unlock: true },
+      }),
+    ]);
+    renderWithRouter(<MyKnowledgeTestsPage />);
+    expect(await screen.findByText('Retake cooldown')).toBeInTheDocument();
+    expect(screen.getByText(/next eligible:/i)).toBeInTheDocument();
+    expect(screen.getByText('Officer unlock needed')).toBeInTheDocument();
+    expect(screen.getByText('Requirement credit recorded.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Take again' })).not.toBeInTheDocument();
+  });
+
+  it('distinguishes a list error from an empty list', async () => {
+    list.mockRejectedValueOnce(new Error('Cannot load tests')).mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderWithRouter(<MyKnowledgeTestsPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot load tests');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('No knowledge tests yet')).toBeInTheDocument();
   });
 });
