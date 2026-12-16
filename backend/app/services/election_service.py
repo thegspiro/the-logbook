@@ -4482,6 +4482,15 @@ class ElectionService:
                 total_votes,
             )
 
+        # Co-winners fill seats; a Yes/No item has none. Approve and Deny both
+        # "winning" — tied under most_votes, or both clearing a bar of 50% or
+        # less — is a question that did not carry, and seating both read as
+        # a passed motion and an elected applicant on close.
+        if is_approval_item and sum(r.is_winner for r in results) > 1:
+            for r in results:
+                if r.is_winner:
+                    r.is_winner = False
+                    r.is_tied = True
         return results
 
     @staticmethod
@@ -11033,7 +11042,11 @@ class ElectionService:
 
     @staticmethod
     def _tie_outcome_line(
-        tie_policy: Optional[str], runoff_created: bool, last_place: bool = False
+        tie_policy: Optional[str],
+        runoff_created: bool,
+        last_place: bool = False,
+        motion: bool = False,
+        quorum_failed: bool = False,
     ) -> str:
         """The one line a tied race gets in the close report.
 
@@ -11054,8 +11067,19 @@ class ElectionService:
                 "Tie for last place \u2014 count stopped, no winner declared; "
                 "a runoff is called for, but none was created"
             )
+        if quorum_failed:
+            # The tally cleared every winner; there is no outcome for the
+            # tie policy to settle (as the results screen says).
+            return (
+                "Tie \u2014 quorum was not met, so no winner is declared and "
+                "the tie is not resolved"
+            )
         policy = tie_policy or "co_winners"
         if policy == "co_winners":
+            if motion:
+                # Co-winners fill seats; a tied question has none, and the
+                # tally declares no winner on it (see _calculate_candidate_results).
+                return "Tie \u2014 the motion fails; a tied question does not carry"
             return "Tie \u2014 co-winners per the election's tie policy"
         if policy == "runoff":
             if runoff_created:
@@ -11082,14 +11106,19 @@ class ElectionService:
         return "Quorum Met" if results.quorum_met else "Quorum NOT Met"
 
     @staticmethod
-    def _motion_verdict(pos_result: Any) -> Optional[str]:
+    def _motion_verdict(
+        pos_result: Any,
+        tie_policy: Optional[str] = None,
+        quorum_failed: bool = False,
+    ) -> Optional[str]:
         """The verdict line for an Approve/Deny item: passed or failed.
 
         It passed exactly when its Approve row won — the rule the package
         sync applies (``_sync_package_statuses``), so the report and the
         applicant's status cannot disagree (pitfall #29). A tie with no
         winner declared is left to the tie line, which names the revote,
-        runoff or chair that will decide it.
+        runoff or chair that will decide it. Under co_winners nothing is
+        left to decide it: a tied question has failed.
         """
         approve = next(
             (
@@ -11101,7 +11130,11 @@ class ElectionService:
         )
         if approve is not None and approve.is_winner:
             return "Motion passed"
-        if pos_result.is_tie and not any(c.is_winner for c in pos_result.candidates):
+        if (
+            pos_result.is_tie
+            and not any(c.is_winner for c in pos_result.candidates)
+            and (quorum_failed or (tie_policy or "co_winners") != "co_winners")
+        ):
             return None
         return "Motion failed"
 
@@ -11176,13 +11209,23 @@ class ElectionService:
                     getattr(results, "tie_policy", None),
                     runoff_created,
                     last_place=getattr(pos_result, "is_last_place_tie", False),
+                    motion=is_motion,
+                    quorum_failed=getattr(results, "quorum_met", None) is False,
                 )
                 rows.append(
                     f'<tr><td style="{TD_STYLE}" colspan="3">'
                     f"<strong>{html.escape(outcome)}</strong></td></tr>"
                 )
                 text_parts.append(f"  {outcome}")
-            verdict = self._motion_verdict(pos_result) if is_motion else None
+            verdict = (
+                self._motion_verdict(
+                    pos_result,
+                    getattr(results, "tie_policy", None),
+                    quorum_failed=getattr(results, "quorum_met", None) is False,
+                )
+                if is_motion
+                else None
+            )
             if verdict:
                 rows.append(
                     f'<tr><td style="{TD_STYLE}" colspan="3">'

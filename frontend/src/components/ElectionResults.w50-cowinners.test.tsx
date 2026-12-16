@@ -91,4 +91,30 @@ describe('ElectionResults co-winner ties (W50-32)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Unresolved tie for Chief — no winner is declared.');
     expect(screen.getByRole('alert')).toHaveTextContent('a runoff round decides the seat');
   });
+
+  it('says a tied Yes/No question failed rather than naming co-winners', async () => {
+    // The tally declares no winner on a tied question even under
+    // co_winners: Approve and Deny cannot both carry.
+    const base = tiedContest('co_winners');
+    const contest = {
+      ...base,
+      results_by_position: base.results_by_position.map((p) => ({
+        ...p,
+        vote_type: 'approval',
+        label: 'Approve Pat Quinn',
+        candidates: p.candidates.map((c, i) => ({
+          ...c,
+          candidate_name: i === 0 ? 'Approve' : 'Deny',
+          is_winner: false,
+        })),
+      })),
+    };
+    mockGetResults.mockResolvedValue(contest);
+    render(<ElectionResults electionId="e1" election={election} />);
+    expect(await screen.findAllByText('Tied')).toHaveLength(2);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Tie for Approve Pat Quinn — the motion fails; a tied question does not carry.'
+    );
+    expect(screen.getByRole('alert')).not.toHaveTextContent('co-winners');
+  });
 });

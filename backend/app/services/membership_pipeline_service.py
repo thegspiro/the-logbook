@@ -73,6 +73,7 @@ from app.models.user import (
     UserStatus,
     generate_uuid,
 )
+from app.schemas.election import VALID_VICTORY_CONDITIONS
 from app.schemas.membership_pipeline import resolve_conversion_outcome
 from app.services import file_storage_service as file_storage
 from app.services import pending_file_deletions
@@ -713,6 +714,41 @@ def _with_target_role_setter(
     return result
 
 
+def _vote_stage_percentage(value: Any) -> Optional[int]:
+    """A vote stage's supermajority percentage as the whole number a ballot
+    item holds (``BallotItem.victory_percentage`` is an int), or None when
+    none was set.
+
+    JSON has one number type, so ``75.0`` is the 75 the editor typed and is
+    accepted. Anything else — a fraction, a string, a boolean, a value
+    outside 1-100 — raises ``ValueError``.
+    """
+    if value is None:
+        return None
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 100:
+        raise ValueError(
+            "A vote stage's required percentage must be a whole number " "from 1 to 100"
+        )
+    return value
+
+
+def _assert_vote_stage_config(step_type: Any, config: Any) -> None:
+    """Refuse a vote stage config whose pass rule no ballot item can carry.
+
+    Only Supermajority reads the percentage. The editor keeps one typed under
+    it when the coordinator switches rule, so a leftover on any other rule is
+    ignored here as it is at assignment (``_stage_pass_rule``).
+    """
+    if str(getattr(step_type, "value", step_type)) != (
+        PipelineStepType.ELECTION_VOTE.value
+    ):
+        return
+    if isinstance(config, dict) and config.get("victory_condition") == "supermajority":
+        _vote_stage_percentage(config.get("victory_percentage"))
+
+
 class MembershipPipelineService:
     """Service for membership pipeline management"""
 
@@ -1105,6 +1141,7 @@ class MembershipPipelineService:
             data.get("email_template_id"), organization_id
         )
         await self._assert_form_in_org(data.get("config"), organization_id)
+        _assert_vote_stage_config(data.get("step_type"), data.get("config"))
 
         # Determine sort_order if not provided — or if the one provided would
         # collide. sort_order is not just display order: "the next stage" is
@@ -1213,6 +1250,9 @@ class MembershipPipelineService:
             )
         if "config" in data:
             await self._assert_form_in_org(data.get("config"), organization_id)
+            _assert_vote_stage_config(
+                data.get("step_type") or step.step_type, data.get("config")
+            )
 
         # Capture the old form_id before applying updates so we can clean up
         # the integration if the step is being reassigned to a different form.
@@ -8626,6 +8666,49 @@ class MembershipPipelineService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def _stage_pass_rule(
+        self, step_id: Optional[str], organization_id: str
+    ) -> Tuple[Optional[str], Optional[int]]:
+        """The victory condition and percentage an election-vote stage sets.
+
+        ``(None, None)`` — "use the election's rule" — when the package has no
+        stage, the stage is gone or is not a vote stage, or its stored rule is
+        not one the tally knows. ``threshold`` is excluded because the stage
+        cannot supply the vote count it needs. The stage's voting method is
+        deliberately not returned: a membership item is a Yes/No question,
+        one answer per voter whatever the method, and an ``approval`` method
+        on it would make the paper tally treat the whole ballot as
+        multi-select.
+        """
+        if not step_id:
+            return None, None
+        result = await self.db.execute(
+            select(MembershipPipelineStep)
+            .join(
+                MembershipPipeline,
+                MembershipPipeline.id == MembershipPipelineStep.pipeline_id,
+            )
+            .where(
+                MembershipPipelineStep.id == step_id,
+                MembershipPipeline.organization_id == organization_id,
+            )
+        )
+        step = result.scalars().first()
+        if not step or step.step_type != PipelineStepType.ELECTION_VOTE:
+            return None, None
+        stage = step.config or {}
+        condition = stage.get("victory_condition")
+        if condition not in VALID_VICTORY_CONDITIONS or condition == "threshold":
+            return None, None
+        if condition != "supermajority":
+            return condition, None
+        # The stage editor shows 67 when no percentage was typed, so that is
+        # the bar the coordinator saw and saved. A stored value that is not a
+        # whole percentage is refused rather than replaced: swapping a saved
+        # 75.5 for 67 would carry an applicant the stage meant to stop.
+        percentage = _vote_stage_percentage(stage.get("victory_percentage"))
+        return condition, 67 if percentage is None else percentage
+
     async def assign_package_to_election(
         self,
         prospect_id: str,
@@ -8718,6 +8801,19 @@ class MembershipPipelineService:
         # Use stage config overrides if available
         config = pkg.package_config or {}
         recommended = config.get("recommended_ballot_item") or {}
+        if recommended.get("victory_condition"):
+            victory_condition = recommended.get("victory_condition")
+            victory_percentage = recommended.get("victory_percentage")
+        else:
+            # The vote stage is where a coordinator sets how an applicant
+            # carries, and nothing copies that onto the package — so without
+            # this the item reached the ballot with no rule and the tally fell
+            # back to the election's, letting a two-thirds stage pass on a
+            # plurality. Read when the item is built, so the ballot carries
+            # the rule in force when the applicant was put on it.
+            victory_condition, victory_percentage = await self._stage_pass_rule(
+                pkg.step_id, organization_id
+            )
         ballot_item_id = f"pkg_{pkg.id[:8]}_{generate_uuid()[:8]}"
 
         ballot_item = {
@@ -8730,8 +8826,8 @@ class MembershipPipelineService:
             ),
             "vote_type": "approval",
             "require_attendance": recommended.get("require_attendance", True),
-            "victory_condition": recommended.get("victory_condition"),
-            "victory_percentage": recommended.get("victory_percentage"),
+            "victory_condition": victory_condition,
+            "victory_percentage": victory_percentage,
             "voting_method": recommended.get("voting_method"),
             "prospect_package_id": pkg.id,
         }
