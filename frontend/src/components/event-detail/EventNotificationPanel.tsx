@@ -8,8 +8,9 @@
 import React from 'react';
 import { Send } from 'lucide-react';
 import { formatDateTime } from '../../utils/dateFormatting';
+import { notificationTypeToSend, typesOffered, type NotificationType } from './eventNotificationTypes';
 
-export type NotificationType = 'announcement' | 'reminder' | 'follow_up' | 'missed_event' | 'check_in_confirmation';
+export type { NotificationType };
 
 export type NotificationTarget = 'all' | 'going' | 'not_responded' | 'checked_in' | 'not_checked_in';
 
@@ -33,6 +34,8 @@ export interface EventNotificationPanelProps {
   onSendNotification: () => void;
   lastNotification: LastNotificationInfo | null;
   timezone: string;
+  /** Attendance is finalized: only the kinds that follow an event are offered. */
+  attendanceClosed?: boolean;
 }
 
 const TARGET_OPTIONS = [
@@ -56,6 +59,7 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
   onSendNotification,
   lastNotification,
   timezone,
+  attendanceClosed = false,
 }) => {
   return (
     <div className="card p-6">
@@ -72,15 +76,15 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
           </label>
           <select
             id="notification-type"
-            value={notificationType}
+            value={notificationTypeToSend(notificationType, attendanceClosed)}
             onChange={(e) => onNotificationTypeChange(e.target.value as NotificationType)}
             className="form-input shadow-xs sm:text-sm"
           >
-            <option value="announcement">Announcement</option>
-            <option value="reminder">Pre-Event Reminder</option>
-            <option value="follow_up">Post-Event Follow-Up</option>
-            <option value="missed_event">Missed Event Notice</option>
-            <option value="check_in_confirmation">Check-In Confirmation</option>
+            {typesOffered(attendanceClosed).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </div>
 
