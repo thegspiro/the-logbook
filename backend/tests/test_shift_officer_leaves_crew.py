@@ -126,6 +126,45 @@ class TestTheOfficerLeavesTheCrew:
 
         assert await _officer_of(db_session, shift.id) is None
 
+    async def test_a_bulk_delete_of_seats_clears_it_through_the_helper(
+        self, db_session, setup_org_and_users  # noqa: F811
+    ):
+        """A bulk DELETE bypasses the flush hook. The history-import undo
+        removes imported seats that way, so it calls the helper first."""
+        from app.models.training import clear_officers_of_seats_about_to_go
+
+        org_id, manager_id, officer_id = setup_org_and_users
+        _, shift, seat = await _shift_with_officer(
+            db_session, org_id, manager_id, officer_id
+        )
+
+        await clear_officers_of_seats_about_to_go(db_session, org_id, [seat.id])
+
+        assert await _officer_of(db_session, shift.id) is None
+
+    def test_the_history_import_undo_calls_the_helper_before_its_delete(self):
+        import ast
+        from pathlib import Path
+
+        source = (
+            Path(__file__).resolve().parent.parent
+            / "app"
+            / "services"
+            / "historical_import_undo.py"
+        ).read_text()
+        function = next(
+            node
+            for node in ast.walk(ast.parse(source))
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "_delete_staffing"
+        )
+        called = [
+            getattr(node.func, "id", getattr(node.func, "attr", ""))
+            for node in ast.walk(function)
+            if isinstance(node, ast.Call)
+        ]
+        assert "clear_officers_of_seats_about_to_go" in called
+
 
 class TestTheDesignationStaysWhereItShould:
     async def test_another_members_seat_going_leaves_the_officer(
