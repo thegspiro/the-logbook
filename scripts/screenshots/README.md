@@ -160,6 +160,22 @@ to an absolute path outside the repo (ending in `.xlsx`) when capturing
 Open that file in a desktop spreadsheet app and capture the bold header row,
 filter arrows, and Joined dates. Keep the workbook itself out of the repo.
 
+**Screening confirmation email (13-14):** Use a disposable demo backend and a
+local Mailpit inbox with no external relay. Bind Mailpit's SMTP and UI ports
+to loopback (host ports 11025 and 18025), and start the demo backend with
+`EMAIL_ENABLED=true SMTP_HOST=127.0.0.1 SMTP_PORT=11025 SMTP_ENCRYPTION=none`
+and no SMTP credentials. After the regular demo seed, run:
+
+```bash
+backend/.venv/bin/python scripts/screenshots/seed_screening_email.py
+node scripts/screenshots/capture_screening_email.mjs
+```
+
+Use `--port` on the seeder if the demo backend uses a different port. It sets
+the demo clinic details and saves an annual physical for the demo member,
+two weeks out at 9:30 AM. The capture opens the received message in Mailpit
+and reveals the `appointment.ics` filename.
+
 **The Claude (MCP) shots need two backend settings.** `16-09` to `16-15`
 picture the OAuth sign-in a claude.ai connector takes, which the backend offers
 only when started with:

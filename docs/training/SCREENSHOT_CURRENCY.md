@@ -357,9 +357,9 @@ down, and they are not repeated here.
 | Guide | Screen | Action |
 | --- | --- | --- |
 | 13 | **Add Screening Record** with Status **Scheduled**, a date, **Appointment time** 9:30 AM with **Clear time**, and the ticked **Email the member a confirmation** box (#4957, #4961) | Create `13-17-record-form-time-and-confirm` |
-| 13 | Placeholder `13-14-screening-scheduled-email`: capture from a real record save, not a template test send, so it shows "at 9:30 AM" and the `appointment.ics` attachment (#4961). A test send was not checked for the attachment | Check |
-| 13 | Placeholder `13-13-info-page-tab-editor`: the instruction fields and FAQ answers now have the formatting toolbar; show a bulleted list (#4960) | Check |
-| 13 | Placeholder `13-12-physicals-page-member`: when captured, show **Last updated** under the title and formatted sections (#4955, #4960) | Check |
+| 13 | Placeholder `13-14-screening-scheduled-email`: capture from a real record save, not a template test send, so it shows "at 9:30 AM" and the `appointment.ics` attachment (#4961). A test send was not checked for the attachment | Captured in `13-14-screening-scheduled-email` |
+| 13 | Placeholder `13-13-info-page-tab-editor`: the instruction fields and FAQ answers now have the formatting toolbar; show a bulleted list (#4960) | Captured in `13-13-info-page-tab-editor` |
+| 13 | Placeholder `13-12-physicals-page-member`: when captured, show **Last updated** under the title and formatted sections (#4955, #4960) | Captured in `13-12-physicals-page-member` |
 | 08 | `08-22-screening-record-form`: the form now shows **Appointment time** and the confirmation box when the status is Scheduled (#4957, #4961); replace if the shot is of a scheduled record | Check |
 | 12 | `12-02-grants-dashboard`: Recent Donations name directory donors, Grant Pipeline lists every stage (Internal Review and Denied), deadlines read **Due today** (#4969) | Check |
 | 04 | `04-10-event-attendance`: a **Not Going** line can now carry **Excuse pending**, **Excused**, **Excuse denied** or **Excuse expired** (#4973) | Check |
@@ -387,8 +387,8 @@ in the guide and in the row further down.
 | 08 | A link's click report: **Clicks**, **Visitors**, **Automated visits**, the daily chart and breakdowns (#4924) | Create `08-163-short-link-clicks` |
 | 08 | The public **Support** page with **What we are raising for** and a campaign's progress bar (#4949) | Create `08-164-public-website-fundraising-goals` |
 | 12 | A campaign's **Public website** dialog with **Show the goal**, **Show the amount raised** and **Show a progress bar** (#4949), and the **Donors** choice with **Say nothing about donors** selected (#4968, added 2026-12-07) | Create `12-22-campaign-public-website` |
-| 13 | The applicant's public Physicals page at `/physicals/<link>` (#4963) | Create `13-15-applicant-physicals-page` |
-| 13 | Dashboard readiness card with **Physicals: where to go and what to bring** (#4963) | Create `13-16-dashboard-physicals-link` |
+| 13 | The applicant's public Physicals page at `/physicals/<link>` (#4963) | Captured in `13-15-applicant-physicals-page` |
+| 13 | Dashboard readiness card with **Physicals: where to go and what to bring** (#4963) | Captured in `13-16-dashboard-physicals-link` |
 | 15 | Pipeline Settings, **Pause Recruitment** card while paused (#4920) | Create `15-48-pause-recruitment-card` |
 | 15 | The public application form reading **Applications are closed for now** (#4920) | Create `15-49-public-form-recruitment-closed` |
 | 04 | `04-102-event-request-page`: the page no longer has its own **All requests** link; the way back is **Outreach Requests** in the trail (#4950). Update its alt text, which still names **All requests** | Re-shot 2026-12-07 |
@@ -447,9 +447,9 @@ every guide; `08-140` was already taken and the IP-exception shot is `08-146`.
 | 08    | The public **Support** page with **Give with PayPal** and **Give with Zeffy** (#4868)                                               | Create `08-144-public-website-support`                  |
 | 08    | The public **Our history** page with "Today in history" (#4872, #4878)                                                              | Create `08-145-public-website-history`                  |
 | 08    | **My IP Exceptions** after a failed load (#4854)                                                                                    | Create `08-146-my-ip-exceptions-load-failed`            |
-| 13    | The **Physicals** page as a member (#4863)                                                                                          | Create `13-12-physicals-page-member`                    |
-| 13    | Medical Screening's **Info Page** tab as a manager (#4863)                                                                          | Create `13-13-info-page-tab-editor`                     |
-| 13    | The **Medical Screening Scheduled** email as received, office details filled (#4863)                                                | Create `13-14-screening-scheduled-email`                |
+| 13    | The **Physicals** page as a member (#4863)                                                                                          | Captured in `13-12-physicals-page-member` |
+| 13    | Medical Screening's **Info Page** tab as a manager (#4863)                                                                          | Captured in `13-13-info-page-tab-editor` |
+| 13    | The **Medical Screening Scheduled** email as received, office details filled (#4863)                                                | Captured in `13-14-screening-scheduled-email` |
 | 16    | Integrations catalog with a connected card showing **Failing** (#4838)                                                              | Create `16-36-integration-card-failing`                 |
 | 00    | `00-09-account-settings`: the tab row lacks **Event Needs** (#4869)                                                                 | Re-shot 2026-12-07 |
 | 04    | `04-09-rsvp-modal`: the dietary box now shows only on events that serve food, with the "Saved to your profile…" hint (#4869)         | Re-shot 2026-12-07 |
@@ -513,8 +513,8 @@ needed**` placeholder in its guide. Ids were checked against `images/` and the g
 | 06    | The Facilities dashboard after a failed load, with **Try again** (#4823, FAC2-14)                                                                                                         | Create `06-42-facilities-dashboard-load-failed` |
 | 07    | **Manage folder → Move** with "The folders here could not be loaded." and **Try again** (#4830, DOC2-20)                                                                                  | Create `07-53-move-folder-load-failed`          |
 | 07    | **My Notifications** with "Your notifications could not be loaded." and **Try again** (#4836)                                                                                             | Create `07-54-my-notifications-load-failed`     |
-| 13    | The Compliance list with a **No requirement applies** / **Not applicable** row (#4808, MS2-12)                                                                                            | Create `13-10-compliance-not-applicable-row`    |
-| 13    | A member's panel with a **Waiver expired** verdict, demo data only (#4808, MS2-13)                                                                                                        | Create `13-11-panel-waiver-expired`             |
+| 13    | The Compliance list with a **No requirement applies** / **Not applicable** row (#4808, MS2-12)                                                                                            | Captured in `13-10-compliance-not-applicable-row` |
+| 13    | A member's panel with a **Waiver expired** verdict, demo data only (#4808, MS2-13)                                                                                                        | Captured in `13-11-panel-waiver-expired` |
 | 04    | `04-116-apparatus-seat-requests` (placeholder): the waiting members now sit full width under the seat, headed **Waiting for your answer, first asked first**; description updated (#4810) | Check when taken                                |
 | 13    | `13-04-compliance-tab`: the "_n_ of _m_ met" text is wrong if a member shown has requirements scoped to positions they do not hold (#4808)                                                | Check                                           |
 | 13    | `13-09-compliance-by-frequency-waiver`: fine unless it shows a lapsed waiver, which now reads **Waiver expired** (#4808)                                                                  | Check                                           |

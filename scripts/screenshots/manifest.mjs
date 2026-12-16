@@ -5499,6 +5499,62 @@ const memberPhysicalsScreenshot = (id, line, options) => ({
   selector: '[aria-labelledby="my-physicals-heading"]', ...options,
 });
 
+function demoPhysicalsInfo(page, { applicant = false, editor = false } = {}) {
+  const categories = editor ? page.route("**/api/v1/admin-hours/categories?*", (route) =>
+    route.fulfill({ json: [{ id: "demo-screening-hours", name: "Medical Appointments", is_active: true }] }),
+  ) : Promise.resolve();
+  return Promise.all([categories, page.route(
+    applicant ? "**/api/public/v1/physicals/demo-screening-appointment" : "**/api/v1/medical-screening/info",
+    (route) => route.fulfill({ json: {
+      is_configured: true, office_name: "Oakville Occupational Health",
+      address_line1: "250 Station Road", address_line2: null, city: "Oakville", state: "NY", zip_code: "10990",
+      phone: "(555) 010-2020", email: null, hours: "Monday–Friday, 7:30 a.m.–3:30 p.m.",
+      scheduling_instructions: "<p>Call the clinic to book your fire department physical.</p>",
+      preparation_instructions: "<ul><li>Bring a photo ID and the completed forms below.</li><li>Bring your glasses if you wear them.</li></ul>",
+      general_information: null, content_format: "html", updated_at: new Date().toISOString(),
+      faq_entries: [
+        { question: "Can I reschedule?", answer: "<p>Yes. Call the clinic at least one business day before your appointment.</p>" },
+        { question: "Do I need to fast?", answer: "<p>Ask the clinic when you schedule your visit.</p>" },
+      ],
+      documents: ["Medical History Questionnaire", "Physical Examination Form"].map((name, index) => ({
+        id: `demo-physical-form-${index}`, name, description: null,
+        file_name: `${name.toLowerCase().replaceAll(" ", "-")}.pdf`, file_size: 42000, file_type: "application/pdf",
+      })),
+      documents_folder_id: "demo-physical-forms",
+      admin_hours_category_id: "demo-screening-hours",
+    } }),
+  )]);
+}
+
+function demoMedicalCompliance(page) {
+  const names = ["Dana Ruiz", "Riley Chen", "Jordan Avery"];
+  const summary = (subject, status) => ({
+    subject_id: `demo-compliance-${subject}`, subject_name: names[subject], subject_type: "user",
+    compliant_count: status === "not_applicable" ? 0 : subject === 0 ? 2 : 1,
+    non_compliant_count: status === "not_compliant" ? 1 : 0,
+    expiring_soon_count: 0, standing: status,
+  });
+  const rows = [summary(0, "compliant"), summary(1, "not_compliant"), summary(2, "not_applicable")];
+  return Promise.all([
+    page.route(/\/api\/v1\/medical-screening\/compliance(?:\?.*)?$/, (route) =>
+      route.fulfill({ json: { total_requirements: 3, total_subjects: 3, compliant: 1, expiring_soon: 0, not_compliant: 1, rows } }),
+    ),
+    page.route("**/api/v1/medical-screening/compliance/demo-compliance-1", (route) =>
+      route.fulfill({ json: {
+        ...rows[1], total_requirements: 2, is_fully_compliant: false, self_recorded_count: 0,
+        items: [
+          { requirement_id: "demo-annual", requirement_name: "Annual Physical Exam", screening_type: "physical_exam",
+            is_compliant: false, expiration_date: new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10),
+            status: "waived", self_recorded: false },
+          { requirement_id: "demo-fit", requirement_name: "Respirator Fit Test", screening_type: "fitness_assessment",
+            is_compliant: true, expiration_date: new Date(Date.now() + 120 * 86_400_000).toISOString().slice(0, 10),
+            status: "passed", self_recorded: false },
+        ],
+      } }),
+    ),
+  ]);
+}
+
 function schedulingDetailShot(id, line, alt, expect, options) {
   const shiftId = "f0000000-0000-4000-8000-000000000003";
   const crew = options.crew ?? [];
@@ -20224,6 +20280,82 @@ export const SHOTS = [
     expect: "Booked for",
     beforeNavigate: demoMemberPhysicals(),
     prepare: (page) => page.getByText(/^Up to date until /).waitFor(),
+  }),
+  {
+    id: "13-14-screening-scheduled-email",
+    doc: "13-medical-screening.md",
+    line: 700,
+    anchor: "13-14-screening-scheduled-email.png",
+    alt: "The scheduled physical confirmation in Mailpit shows 9:30 AM, clinic details, the Information Page button and the appointment.ics attachment",
+    capturedElsewhere: "scripts/screenshots/capture_screening_email.mjs",
+  },
+  memberPhysicalsScreenshot("13-12-physicals-page-member", 774, {
+    selector: undefined,
+    fullPage: true,
+    expect: "Last updated",
+    alt: "The signed-in Physicals page shows Your physicals, clinic details, scheduling and preparation instructions, forms and an expanded FAQ",
+    beforeNavigate: (page) => Promise.all([demoMemberPhysicals()(page), demoPhysicalsInfo(page)]),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Can I reschedule?" }).click();
+      await page.getByText("Yes. Call the clinic at least one business day before your appointment.").waitFor();
+    },
+  }),
+  memberPhysicalsScreenshot("13-13-info-page-tab-editor", 938, {
+    auth: "admin",
+    route: "/medical-screening?tab=info",
+    selector: undefined,
+    fullPage: true,
+    expect: "Where physicals take place",
+    alt: "The Physicals editor shows the clinic details, formatted instructions, FAQ, forms folder and admin hours category",
+    beforeNavigate: (page) => demoPhysicalsInfo(page, { editor: true }),
+    prepare: async (page) => {
+      await page.getByRole("option", { name: "Medical Appointments" }).waitFor({ state: "attached" });
+      await page.getByRole("link", { name: "Open Documents" }).waitFor();
+    },
+  }),
+  memberPhysicalsScreenshot("13-15-applicant-physicals-page", 994, {
+    auth: "anonymous",
+    route: "/physicals/demo-screening-appointment",
+    viewport: { width: 390, height: 844 },
+    selector: undefined,
+    fullPage: true,
+    expect: "Medical History Questionnaire",
+    alt: "The anonymous Physicals page on a phone shows the clinic, scheduling instructions and two downloadable forms",
+    beforeNavigate: (page) => demoPhysicalsInfo(page, { applicant: true }),
+    prepare: (page) => page.getByText("Physical Examination Form", { exact: true }).waitFor(),
+  }),
+  memberPhysicalsScreenshot("13-10-compliance-not-applicable-row", 1156, {
+    auth: "admin",
+    route: "/medical-screening?tab=compliance",
+    allowEmptyState: true,
+    selector: 'section:has(button[aria-label="View Jordan Avery compliance"])',
+    expect: "No requirement applies",
+    alt: "The compliance roster shows Jordan Avery as Not applicable beside members graded on the requirements that apply to them",
+    beforeNavigate: demoMedicalCompliance,
+  }),
+  memberPhysicalsScreenshot("13-11-panel-waiver-expired", 1161, {
+    auth: "admin",
+    route: "/medical-screening?tab=compliance",
+    selector: '[aria-labelledby="subject-compliance-heading"]',
+    expect: "Waiver expired",
+    alt: "Riley Chen’s compliance panel shows an expired waiver for the annual physical exam",
+    beforeNavigate: demoMedicalCompliance,
+    prepare: (page) => page.getByRole("button", { name: "View Riley Chen compliance" }).click(),
+  }),
+  memberPhysicalsScreenshot("13-16-dashboard-physicals-link", 1080, {
+    route: "/dashboard",
+    viewport: { width: 390, height: 844 },
+    selector: 'div:has(> a:text-is("Physicals: where to go and what to bring"))',
+    expect: "Clear, with conditions",
+    alt: "The phone dashboard shows a screening expiring soon and links to the Physicals information page",
+    beforeNavigate: (page) => page.route("**/api/v1/medical-screening/compliance/me", (route) =>
+      route.fulfill({ json: {
+        member_view: "standing", duty_clearance: "cleared",
+        total_requirements: 1, compliant_count: 1, non_compliant_count: 0,
+        expiring_soon_count: 1, is_fully_compliant: true, days_until_next_expiration: 21,
+      } }),
+    ),
+    prepare: (page) => page.getByRole("link", { name: "Physicals: where to go and what to bring" }).scrollIntoViewIfNeeded(),
   }),
   memberPhysicalsScreenshot("13-42-mark-done-dialog-hours", 861, {
     alt: "Mark it done for an annual physical with a completion date and admin hours from 9:30 AM to 10:15 AM",
