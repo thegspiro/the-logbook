@@ -779,7 +779,17 @@ async function main() {
   const shots = SHOTS.filter(
     (shot) => !only || only.some((prefix) => shot.id.startsWith(prefix)),
   );
-  const desktop = headed && shots.some((shot) => shot.nativePopup);
+  const nativeRequested = headed && shots.some((shot) => shot.nativePopup);
+  const hasX11 = Boolean(process.env.DISPLAY);
+  let desktop = false;
+  if (nativeRequested && hasX11) {
+    try {
+      await run("import", ["-version"]);
+      desktop = true;
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
   await mkdir(OUTPUT_DIR, { recursive: true });
   if (shots.some((shot) => shot.wiki)) {
     await mkdir(WIKI_OUTPUT_DIR, { recursive: true });
@@ -793,7 +803,7 @@ async function main() {
   // capture on every such machine until someone sets the variable by hand.
   const executablePath = resolveChromium();
   const browser = await chromium.launch({
-    headless: !headed,
+    headless: !headed || (nativeRequested && !hasX11 && !process.env.WAYLAND_DISPLAY),
     ...(desktop ? { args: ["--kiosk"] } : {}),
     ...(executablePath ? { executablePath } : {}),
   });
@@ -831,7 +841,7 @@ async function main() {
     // overwrite a correct picture with a wrong one on every run, silently,
     // because the capture itself succeeds.
     if (shot.capturedElsewhere || (shot.nativePopup && !desktop)) {
-      const capturedElsewhere = shot.capturedElsewhere || "a headed X11 session (see screenshot README)";
+      const capturedElsewhere = shot.capturedElsewhere || "a headed X11 session with ImageMagick import (see screenshot README)";
       results.push({
         id: shot.id,
         status: "skipped",
