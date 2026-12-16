@@ -23,7 +23,7 @@ from app.models.admin_hours import (
     AdminHoursEntryStatus,
     EventHourMapping,
 )
-from app.models.apparatus_event import EventApparatusPlan
+from app.models.apparatus_event import EventApparatusPlan, EventApparatusSeat
 from app.models.event import Event
 from app.models.user import Organization, User
 from app.services.import_provenance import admin_hours_imported, label_for
@@ -2234,9 +2234,15 @@ class AdminHoursService:
         return by_source
 
     async def crew_hour_category_overrides(
-        self, organization_id: str, event_ids: Sequence[str]
+        self,
+        organization_id: str,
+        event_ids: Sequence[str],
+        user_id: Optional[str],
+        *,
+        lock: bool = False,
     ) -> Dict[str, AdminHoursCategory]:
-        """The Admin Hours category an apparatus night credits, by event id.
+        """The Admin Hours category an apparatus night credits one member, by
+        event id.
 
         An apparatus event names its own category, and that category replaces
         the event-type mapping for the night — it is never credited *as well*,
@@ -2245,13 +2251,42 @@ class AdminHoursService:
         :meth:`credit_event_attendance` and by the events list and detail
         estimate, so the card and the ledger cannot disagree (pitfall #29).
 
+        It applies only to a member holding a seat on the night's crew (owner
+        decision, 2026-12-16). Anyone else at the event, such as a volunteer
+        from the request's signup sheet or a walk-up attendee, is credited by
+        the event's own mapping, as at an event with no crew. ``user_id`` None
+        is nobody's seat, so it returns nothing.
+
+        ``lock`` is for the credit path, whose caller holds the event's row
+        lock. The seats are then read with a locking read: under REPEATABLE
+        READ a plain read answers from the snapshot taken at the
+        transaction's first read, so a seat assigned and committed while the
+        finalizer waited for the event lock would be missed and the member
+        credited to the wrong category (pitfall #27). The list and detail
+        estimates read without it.
+
         A night whose category is unset or no longer active is absent, and so
         falls back to the ordinary mapping exactly as any other event does.
         """
         ids = [str(event_id) for event_id in event_ids if event_id]
-        if not ids:
+        if not ids or not user_id:
             return {}
-        result = await self.db.execute(
+        seat_query = select(EventApparatusSeat.event_id).where(
+            EventApparatusSeat.organization_id == str(organization_id),
+            EventApparatusSeat.event_id.in_(ids),
+            EventApparatusSeat.user_id == str(user_id),
+        )
+        if lock:
+            # A shared locking read (pitfall #27): it reads current and holds
+            # the seats until commit. Not FOR UPDATE: see the category read.
+            seat_query = seat_query.with_for_update(read=True)
+        seated = {
+            str(event_id)
+            for event_id in (await self.db.execute(seat_query)).scalars().all()
+        }
+        if not seated:
+            return {}
+        category_query = (
             select(EventApparatusPlan.event_id, AdminHoursCategory)
             .join(
                 AdminHoursCategory,
@@ -2259,11 +2294,25 @@ class AdminHoursService:
             )
             .where(
                 EventApparatusPlan.organization_id == str(organization_id),
-                EventApparatusPlan.event_id.in_(ids),
+                EventApparatusPlan.event_id.in_(sorted(seated)),
                 AdminHoursCategory.organization_id == str(organization_id),
                 AdminHoursCategory.is_active.is_(True),
             )
         )
+        if lock:
+            # The plan's category and whether it is still active are read
+            # current too, for the same reason as the seats: a category
+            # retired while finalize waited must not be credited.
+            #
+            # Shared, never exclusive. Inserting an admin hours entry takes a
+            # shared lock on its category through the foreign key, so two
+            # finalizes that each credited a volunteer to this category would
+            # deadlock upgrading to FOR UPDATE. A shared read still blocks the
+            # category being edited until commit.
+            category_query = category_query.with_for_update(
+                read=True
+            ).execution_options(populate_existing=True)
+        result = await self.db.execute(category_query)
         return {str(event_id): category for event_id, category in result.all()}
 
     async def credit_event_attendance(
@@ -2304,7 +2353,9 @@ class AdminHoursService:
             return 0
 
         crew_category = (
-            await self.crew_hour_category_overrides(organization_id, [event_id])
+            await self.crew_hour_category_overrides(
+                organization_id, [event_id], user_id, lock=True
+            )
         ).get(str(event_id))
         mappings: List[Tuple[str, int, Optional[AdminHoursCategory]]]
         if crew_category is not None:

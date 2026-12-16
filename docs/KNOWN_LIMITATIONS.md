@@ -1481,6 +1481,13 @@ without a ruling:
   added to it.** A department that maps Public Education to an Admin Hours
   category would otherwise pay a Santamobile crew twice. A night with no
   category set falls back to the mapping.
+- **The night's category is the crew's only** _(owner decision,
+  2026-12-16)_. It credits members holding a seat on the crew. Anyone else
+  at the same event, such as a volunteer from the request's signup sheet or
+  a walk-up attendee, is credited by the event's own mapping, as at an event
+  with no crew. The event card's estimate follows the viewer the same way. A
+  member removed from their seat before attendance is finalized is credited
+  by the event's mapping.
 - **Conflict checks consider other apparatus nights and the apparatus's
   status, not shifts.** The in-service engine is on a shift every day, so
   checking shifts would flag every night ever planned. A conflict is a
