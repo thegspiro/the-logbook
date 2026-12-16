@@ -23,7 +23,7 @@
 #
 # Environment:
 #   DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD   dump credentials
-#   MYSQL_ROOT_PASSWORD                           verification (CREATE/DROP)
+#   BACKUP_VERIFY_LOCAL  1 uses a private MySQL instance for the drill
 #   DB_TLS_DIR           directory with ca.pem client.pem client.key; when present
 #                        the dump connects over verified TLS (scripts/db_tls.sh)
 #   BACKUP_KEYS_DIR      default /keys: backup-recipient.pem / backup-drill.key
@@ -186,17 +186,17 @@ maybe_verify() {
     if [[ "$counter" -ge "$VERIFY_EVERY" ]]; then
         echo "[backup] running restore-verification drill"
         if DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" \
-            MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-}" \
             bash "$SCRIPT_DIR/verify_backup.sh" "$archive"; then
             counter=0
         else
             # Keep the counter maxed so every subsequent nightly run keeps
             # retrying (and keeps failing loudly in the logs) until fixed.
             echo "[backup] !!! RESTORE VERIFICATION FAILED — investigate now" >&2
+            counter="$VERIFY_EVERY"
             drill_rc=1
         fi
     fi
-    echo "$counter" > "$RUN_COUNTER_FILE"
+    echo "$counter" > "$RUN_COUNTER_FILE" || return 1
     # A backup that cannot be restored has failed, so the run is recorded as
     # failed and the application raises its notice until a drill passes.
     return "$drill_rc"
@@ -225,7 +225,7 @@ seconds_until() {
 
 if [[ "${RUN_ONCE:-0}" == "1" ]]; then
     run_backup_recorded
-    exit 0
+    exit "$?"
 fi
 
 echo "[backup] sidecar started; daily at $BACKUP_TIME, retention ${RETENTION_DAYS}d, verify every $VERIFY_EVERY run(s)"
