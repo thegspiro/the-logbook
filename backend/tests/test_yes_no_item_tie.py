@@ -9,13 +9,17 @@ membership vote stage's "Most Votes" rule reaches its ballot item.
 DB mocked; no MySQL.
 """
 
+from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
+from pypdf import PdfReader
 
+from app.schemas.election import CandidateResult, ElectionResults, PositionResults
 from app.services.election_service import ElectionService
+from app.utils.certified_results_pdf import render_certified_results_pdf
 
 pytestmark = pytest.mark.unit
 
@@ -78,3 +82,75 @@ async def test_a_tied_candidate_race_still_seats_co_winners():
     a, b = _candidate("A"), _candidate("B")
     results = await _tally([a, b], _votes((a, 2), (b, 2)), None)
     assert all(r.is_winner for r in results)
+
+
+# --- The close report and certified PDF say the question failed ------------
+
+
+def _row(name):
+    return CandidateResult(
+        candidate_id=uuid4(),
+        candidate_name=name,
+        position="item-1",
+        vote_count=3,
+        percentage=50.0,
+        is_winner=False,
+        is_tied=True,
+    )
+
+
+def _tied_motion_results():
+    rows = [_row("Approve"), _row("Deny")]
+    return ElectionResults(
+        election_id=uuid4(),
+        election_title="Membership Vote",
+        status="closed",
+        total_votes=6,
+        total_eligible_voters=10,
+        voter_turnout_percentage=60.0,
+        results_by_position=[
+            PositionResults(
+                position="item-1",
+                label="Approve Pat Quinn for Regular Membership",
+                ballot_item_id="item-1",
+                vote_type="approval",
+                total_votes=6,
+                candidates=rows,
+                is_tie=True,
+            )
+        ],
+        overall_results=[],
+        tie_policy="co_winners",
+    )
+
+
+def test_close_report_says_a_tied_motion_failed():
+    svc = ElectionService(MagicMock())
+    html_table, text_table = svc._build_results_tables(_tied_motion_results())
+    assert "co-winners" not in text_table
+    assert "Tie — the motion fails" in text_table
+    assert "Motion failed" in text_table
+    assert "Motion failed" in html_table
+
+
+def test_certified_pdf_says_a_tied_motion_failed():
+    results = _tied_motion_results().model_dump(mode="json")
+    pdf = render_certified_results_pdf(
+        {
+            "election": {
+                "title": "Membership Vote",
+                "closed_display": "2026-12-16 21:00",
+                "closed_by_display": "Alice Anderson",
+                "tie_policy": "co_winners",
+            },
+            "results": results,
+            "stats": {"electronic_votes": 6, "manual_votes": 0},
+            "batches": [],
+        },
+        {"org_name": "Test FD", "generated_at": "today"},
+    )
+    reader = PdfReader(BytesIO(pdf.getvalue()))
+    text = "\n".join(p.extract_text() for p in reader.pages)
+    flat = " ".join(text.split())
+    assert "declared winners" not in flat
+    assert "the motion fails" in flat

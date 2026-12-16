@@ -263,13 +263,20 @@ def _layout(
         elif position.get("is_tie"):
             policy = data.get("election", {}).get("tie_policy") or "co_winners"
             tie_heading = "TIE" if policy == "co_winners" else "UNRESOLVED TIE"
+            # Co-winners fill seats; a tied Yes/No question has none, and the
+            # tally declares no winner on it, so it failed.
+            tie_line = (
+                "the motion fails; a tied question does not carry"
+                if policy == "co_winners" and position.get("vote_type") == "approval"
+                else _TIE_POLICY_LABELS.get(policy, policy)
+            )
             body += [
                 Spacer(1, 6),
                 panel(
                     [
                         Paragraph(
                             f"{tie_heading} for {esc(contest or 'this election')} — "
-                            f"{_TIE_POLICY_LABELS.get(policy, policy)}.",
+                            f"{tie_line}.",
                             styles["notice"],
                         )
                     ]
