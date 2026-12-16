@@ -1753,3 +1753,69 @@ class TestPostShiftValidationTemplate:
             .all()
         )
         assert [n.recipient_id for n in notifs] == [officer]
+
+
+class TestPostShiftValidationCountsTraineeReports:
+    """The prompt counts the reports close-out will ask for, and no others.
+
+    SCH2-97. Close-out asks for a report on each member in a training seat
+    (``SchedulingService.missing_trainee_reports``). The prompt counted every
+    crew member the officer had not written about, so an officer with four
+    firefighters and no trainee was told four reports were still needed.
+    """
+
+    @staticmethod
+    async def _prompt(db: AsyncSession, org_id: str) -> str:
+        await TestPostShiftValidationTemplate._run(db)
+        notif = (
+            await db.execute(
+                select(NotificationLog).where(
+                    NotificationLog.organization_id == org_id,
+                    NotificationLog.category == "shift_validation",
+                )
+            )
+        ).scalar_one()
+        return str(notif.message)
+
+    async def test_a_crew_with_no_trainee_needs_no_reports(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        officer = await _insert_user(db_session, org_id=org_id)
+        shift_id = await TestPostShiftValidationTemplate._ended_shift(
+            db_session, org_id, officer
+        )
+        for _ in range(2):
+            member = await _insert_user(db_session, org_id=org_id)
+            await _insert_assignment(
+                db_session, org_id=org_id, shift_id=shift_id, user_id=member
+            )
+        await db_session.flush()
+
+        assert "still needed" not in await self._prompt(db_session, org_id)
+
+    async def test_only_a_member_in_a_training_seat_is_counted(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        officer = await _insert_user(db_session, org_id=org_id)
+        shift_id = await TestPostShiftValidationTemplate._ended_shift(
+            db_session, org_id, officer
+        )
+        member = await _insert_user(db_session, org_id=org_id)
+        await _insert_assignment(
+            db_session, org_id=org_id, shift_id=shift_id, user_id=member
+        )
+        trainee = await _insert_user(db_session, org_id=org_id)
+        trainee_seat = await _insert_assignment(
+            db_session, org_id=org_id, shift_id=shift_id, user_id=trainee
+        )
+        await db_session.execute(
+            text("UPDATE shift_assignments SET is_training = 1 WHERE id = :id"),
+            {"id": trainee_seat},
+        )
+        await db_session.flush()
+
+        message = await self._prompt(db_session, org_id)
+
+        assert " 1 shift completion report still needed." in message

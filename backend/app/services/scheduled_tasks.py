@@ -2634,6 +2634,7 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
     from app.models.email_template import EmailTemplateType
     from app.models.notification import NotificationChannel, NotificationLog
     from app.models.training import (
+        WORKING_ASSIGNMENT_STATUSES,
         Shift,
         ShiftAssignment,
         ShiftAttendance,
@@ -2728,8 +2729,8 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                 officer_map = {str(u.id): u for u in ores.scalars().all()}
 
             att_count_map: dict[str, int] = {}
-            assigned_map: dict[str, list[str]] = {}
-            report_map: dict[tuple[str, str], set[str]] = {}
+            trainee_map: dict[str, list[str]] = {}
+            report_map: dict[str, set[str]] = {}
             checks_done_map: dict[str, set[str]] = {}
             if shift_ids:
                 ares = await db.execute(
@@ -2743,26 +2744,24 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                 asres = await db.execute(
                     select(ShiftAssignment.shift_id, ShiftAssignment.user_id)
                     .where(ShiftAssignment.shift_id.in_(shift_ids))
+                    .where(ShiftAssignment.is_training.is_(True))
                     .where(
-                        ShiftAssignment.assignment_status.notin_(
-                            ["declined", "cancelled"]
+                        ShiftAssignment.assignment_status.in_(
+                            WORKING_ASSIGNMENT_STATUSES
                         )
                     )
                 )
                 for sid, uid in asres.all():
-                    assigned_map.setdefault(str(sid), []).append(str(uid))
+                    trainee_map.setdefault(str(sid), []).append(str(uid))
 
                 rres = await db.execute(
                     select(
                         ShiftCompletionReport.shift_id,
-                        ShiftCompletionReport.officer_id,
                         ShiftCompletionReport.trainee_id,
                     ).where(ShiftCompletionReport.shift_id.in_(shift_ids))
                 )
-                for report_sid, officer_id, trainee_id in rres.all():
-                    report_map.setdefault(
-                        (str(report_sid), str(officer_id)), set()
-                    ).add(str(trainee_id))
+                for report_sid, trainee_id in rres.all():
+                    report_map.setdefault(str(report_sid), set()).add(str(trainee_id))
 
                 cres = await db.execute(
                     select(
@@ -2827,19 +2826,18 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                             t.name for t in eos_templates if str(t.id) not in done_ids
                         ]
 
-                # Check if any trainees on the shift still need
-                # a completion report from this officer
-                assigned_ids = assigned_map.get(str(shift.id), [])
-                reported_ids = report_map.get(
-                    (str(shift.id), str(shift.shift_officer_id)), set()
-                )
+                # The reports close-out will ask for: one per member in a
+                # training seat, whoever files it. The same rule as
+                # SchedulingService.missing_trainee_reports, batched here; a
+                # count of the whole crew told an officer with no trainee
+                # that reports were still needed.
+                reported_ids = report_map.get(str(shift.id), set())
                 missing_reports = len(
-                    [
+                    {
                         uid
-                        for uid in assigned_ids
+                        for uid in trainee_map.get(str(shift.id), [])
                         if uid not in reported_ids
-                        and uid != str(shift.shift_officer_id)
-                    ]
+                    }
                 )
 
                 shift_date_str = (
