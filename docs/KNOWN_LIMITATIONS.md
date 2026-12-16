@@ -13835,14 +13835,14 @@ nothing.
 
 ### EV2-91 (LOW/MED) — An excused business meeting stayed on the member's missed list
 
-**Fix in review, #5318.** The "missed mandatory events" list left out an event
+**Fixed 2026-12-16, #5318.** The "missed mandatory events" list left out an event
 an approved attendance waiver excuses only when the event was a training
 session. A member excused from a mandatory business meeting still saw it
 listed as missed, under a heading that says the list clears as they respond.
 
 ### EV2-92 (MED) — An organizer's notice could tell a member something untrue
 
-**Fix in review, #5319.** The Notifications panel on an event sends any kind
+**Fixed 2026-12-16, #5319.** The Notifications panel on an event sends any kind
 of notice to any audience at any time, to the bell and by email. A "Missed
 Event Notice" to all members told the members who had checked in that they
 missed the event, and one sent before the event told everybody so. A
@@ -13854,7 +13854,7 @@ reported as sent.
 
 ### EV2-93 (MED) — Editing an event's time or place did not tell the waitlist, and a picked location told nobody
 
-**Fix in review, #5320.** Saving a new time, title or typed location told the
+**Fixed 2026-12-16, #5320.** Saving a new time, title or typed location told the
 Going and Maybe members. Waitlisted members were left out, though a freed
 seat confirms them into the event as it now stands. The location picker on
 the edit form stores a location id, which was not among the watched fields, so
@@ -13875,7 +13875,7 @@ the next occurrence only.
 
 ### EV2-95 (MED) — "Remind everyone" reminded members on leave
 
-**Fix in review, #5322.** Send reminders works out who is due one and leaves
+**Fixed 2026-12-16, #5322.** Send reminders works out who is due one and leaves
 out a member on leave for the event who has not answered Going or Maybe
 (owner decision, 2026-12-01). The route then sent to every active member
 instead of to that list. With the fix the reminder goes to the members worked
@@ -13891,6 +13891,27 @@ for the whole span, and attendance does not finalize itself until the end
 passes. The default event length in settings is already limited to 30 days.
 **The decision:** whether an event's own length should have the same limit,
 or another.
+
+### EV2-98 (LOW) — An attendance correction is not held to the event it is for
+
+**Open: the owner's decision.** An officer's Edit Times and an approved
+attendance request both record a check-in and a check-out and credit the time
+between them. The only checks are that the check-out follows the check-in and
+is not in the future. A date typed one day early credits a member with a day
+of hours for a two-hour drill, and nothing on the page questions it.
+
+**The decision:** refuse times outside the event's own day, cap the credit at
+the event's length, warn and let the officer confirm, or leave corrections
+free as they are.
+
+### EV2-99 (LOW/MED) — Moving one event's start can leave its RSVP deadline behind
+
+**Open: being checked in this pass.** Postponing an event and editing a series
+both keep the RSVP deadline the same distance before the start. Editing one
+event's start does not move the deadline by itself, and neither does
+rescheduling an outreach request whose event is already on the calendar. The
+next sitting reads the edit form to see whether it sends the moved deadline;
+this entry is then either fixed or narrowed to the request path.
 
 ### EV2-97 (LOW) — Small things seen in this pass and not changed
 
@@ -14998,10 +15019,54 @@ seats the scheduled generation run left empty went only to members who hold
 `scheduling.manage` through a position, and missed those who hold it through
 their rank (SCH2-80).
 
-A fix is open in #5321 and #5330, neither merged when this was written: a
-seat change that was saved can be answered with an error, because work that runs after the save
-failed (the evaluation-credit re-sync, SCH2-85) or rolled back and left the
-saved row unreadable (SCH2-86).
+### SCH2-87 (MEDIUM) — A two-way exchange never asks the colleague it names
+
+A member can ask to exchange their seat for a named colleague's seat on
+another shift. The request goes to an officer, whose approval moves both
+members. The colleague is sent a notice that says "Please review and
+respond", and has nothing to respond with: only the requester can cancel,
+the accept-or-decline route refuses a two-way exchange, and a participant
+cannot review. A colleague who does not want the exchange can only ask the
+officer or the requester outside the system.
+
+**The decision:** one of
+
+- the colleague accepts first, and only then does the request reach an
+  officer;
+- the colleague may decline a pending exchange, which closes it;
+- leave it with the officer, and change the notice to say an officer will
+  decide and whom to speak to.
+
+### SCH2-90 (LOW) — A shift cancelled after members checked in leaves their hours pending for good
+
+Attendance cannot be recorded on a cancelled shift, and a cancelled shift
+cannot be closed out. A shift can be cancelled after attendance has been
+recorded on it. Those hours then show as "pending" on the member's hours
+screen and in their shift history with no way to become credit or to clear.
+
+**The decision:** one of
+
+- refuse to cancel a shift that has attendance, and name the members
+  checked in;
+- allow it, and leave cancelled shifts out of pending hours;
+- allow it, and let an officer close out a cancelled shift that has
+  attendance.
+
+SCH2-85 is fixed (#5321): a failed evaluation-credit re-sync no longer fails
+a seat change that was already saved. A fix is open, not merged when this
+was written, for two more:
+
+- **SCH2-86** (#5330): a saved decline or new seat can be answered with an
+  error, because follow-up work rolled back and left the saved row
+  unreadable. The same defect remains on the swap, time-off and leave paths
+  (SCH2-88, open, to follow #5330).
+- **SCH2-89** (#5350): a member's cancel of their own swap or time-off
+  request can overwrite a decision made at the same moment.
+
+Open, with a fix to follow: **SCH2-91**. Approving time off cancels the
+member's seats on every shift in its dates that is not closed out,
+including shifts already worked. A leave of absence never touches a shift
+before today.
 
 ### Outside the shifts module — two inventory notices choose recipients by position only
 
