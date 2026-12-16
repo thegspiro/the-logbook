@@ -56,6 +56,7 @@ from app.api.dependencies import user_has_permission
 from app.core.permissions import get_all_permissions
 from app.models.finance import ApprovalChainStep, ApprovalStepType, ApproverType
 from app.models.user import Position, User
+from app.services.suspension_policy import authority_positions
 
 FINANCE_APPROVE = "finance.approve"
 APPROVALS_ADMIN_PERMISSION = "finance.configure_approvals"
@@ -217,7 +218,7 @@ async def user_matches_step(
         return any(
             str(position.organization_id) == str(org_id)
             and _clean(position.slug).lower() == wanted
-            for position in user.positions
+            for position in authority_positions(user)
         )
     if approver_type == ApproverType.PERMISSION:
         return user_has_permission(user, value)

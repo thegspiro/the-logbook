@@ -67,6 +67,8 @@ def send(monkeypatch):
         event_row.scalar_one_or_none.return_value = event
         db = MagicMock()
         db.execute = AsyncMock(side_effect=[event_row, members, rsvps])
+        # The suspension switches: an organization with none saved.
+        db.get = AsyncMock(return_value=None)
         service = EventService(db)
         service._email_event_notification = AsyncMock()
         told.clear()

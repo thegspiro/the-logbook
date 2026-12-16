@@ -58,6 +58,7 @@ from app.services.shift_evaluation_link_service import (
     link_response,
 )
 from app.services.shift_evaluation_service import ShiftEvaluationService
+from app.services.suspension_policy import is_suspended
 
 router = APIRouter()
 
@@ -550,9 +551,11 @@ async def get_shift_evaluation(
             evaluation, current_user.organization_id
         )
     else:
-        allowed = _manages_training(current_user) or str(
-            evaluation.evaluator_id
-        ) == str(current_user.id)
+        # Being the evaluator lapses with a suspension, as a position does.
+        allowed = _manages_training(current_user) or (
+            str(evaluation.evaluator_id) == str(current_user.id)
+            and not is_suspended(current_user)
+        )
     if not allowed:
         # Same answer as a missing row: a member must not learn that an
         # evaluation exists before they may read it.

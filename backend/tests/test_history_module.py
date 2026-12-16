@@ -643,6 +643,32 @@ class TestClearance:
         assert len(await clearance.queue(dept.org_id, str(dept.president.id))) == 1
         assert await clearance.queue(dept.org_id, str(dept.member.id)) == []
 
+    async def test_a_suspended_clearer_holds_no_clearance_authority(
+        self, db_session, dept
+    ):
+        """Their positions stay on the record but decide nothing, and show
+        them no queue or draft (PR #5328 review)."""
+        await self._with_list(db_session, dept)
+        clearance = HistoryClearanceService(db_session)
+        person = await _person(db_session, dept)
+        request, _ = await clearance.submit(
+            person, ClearancePurpose.PUBLIC, str(dept.historian.id)
+        )
+        await db_session.execute(
+            text("UPDATE users SET status = 'suspended' WHERE id = :id"),
+            {"id": str(dept.president.id)},
+        )
+        await db_session.flush()
+        dept.president.status = "suspended"
+
+        assert await clearance.queue(dept.org_id, str(dept.president.id)) == []
+        assert not await clearance.can_decide(request, str(dept.president.id))
+        with pytest.raises(HTTPException) as caught:
+            await endpoint.review_clearance_request(
+                request.id, db=db_session, current_user=dept.president
+            )
+        assert caught.value.status_code == 404
+
     async def test_a_clearance_list_cannot_name_another_departments_position(
         self, db_session, dept
     ):

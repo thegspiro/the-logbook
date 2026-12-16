@@ -94,6 +94,8 @@ async def test_a_notice_given_its_recipients_reaches_only_those_members(monkeypa
     ]
     db = MagicMock()
     db.execute = AsyncMock(side_effect=[event_row, members, rsvps])
+    # The suspension switches: an organization with none saved.
+    db.get = AsyncMock(return_value=None)
     service = EventService(db)
     service._email_event_notification = AsyncMock()
 

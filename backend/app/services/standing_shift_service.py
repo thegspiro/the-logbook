@@ -457,14 +457,22 @@ class StandingShiftService:
         release_future: bool = False,
         withdraw: Any = None,
         today: Optional[date] = None,
+        commit: bool = True,
     ) -> Dict[str, Any]:
         """Stop the series. Optionally give up the dates not yet worked.
+
+        ``commit=False`` leaves the commit to a caller ending several claims
+        under locks it took first, which a commit per claim would end. It
+        cannot be combined with ``release_future``: a refused release rolls
+        back, and the uncommitted end of the series would go with it.
 
         Ending a series and giving up its remaining dates are separate
         decisions: a member who is moving off Tuesdays next quarter still
         works the Tuesdays already on the roster, and silently emptying those
         seats is how a shift goes short with nobody notified.
         """
+        if not commit and release_future:
+            raise ValueError("commit=False cannot release future dates")
         claim.is_active = False
         claim.ended_at = datetime.now(timezone.utc)
         # Read once and committed before the release loop, as ``create``
@@ -481,7 +489,8 @@ class StandingShiftService:
         series = series_dates(
             claim.pattern, claim.weekday, claim.start_date, claim.end_date
         )
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
 
         released = 0
         if release_future and withdraw is not None:

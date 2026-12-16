@@ -202,6 +202,7 @@ from app.services.email_service import _redact_email
 from app.services.scheduling_module_config_service import department_seat_labels
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_wording import shift_wording
+from app.services.suspension_policy import SuspensionPolicy
 from app.utils.email_providers import stored_email_section
 from app.utils.hours import hours_from_minutes
 from app.utils.org_timezone import (
@@ -2102,14 +2103,18 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                 if not due_intervals:
                     continue
 
-                # Determine recipients once for all due intervals
+                # Determine recipients once for all due intervals. Current
+                # members, and suspended members where the department lets
+                # them attend -- the same audience as a manual reminder.
+                attending_statuses = SuspensionPolicy.for_org(org).event_statuses()
                 recipients = []
                 reminder_target = _resolve_event_reminder_target(event)
                 if reminder_target == "all":
                     users_result = await db.execute(
                         select(User)
                         .where(User.organization_id == str(org.id))
-                        .where(User.is_active.is_(True))
+                        .where(User.deleted_at.is_(None))
+                        .where(User.status.in_(attending_statuses))
                     )
                     recipients = list(users_result.scalars().all())
                     # Not a member on leave for a training session or business
@@ -2155,7 +2160,8 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                             select(User)
                             .where(User.id.in_(going_user_ids))
                             .where(User.organization_id == str(org.id))
-                            .where(User.is_active.is_(True))
+                            .where(User.deleted_at.is_(None))
+                            .where(User.status.in_(attending_statuses))
                         )
                         recipients = list(users_result.scalars().all())
 
@@ -3259,7 +3265,14 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             user_rows = await db.execute(
                                 select(User)
                                 .where(User.id.in_(member_ids))
-                                .where(User.is_active.is_(True))
+                                .where(User.deleted_at.is_(None))
+                                # A suspended member the department lets work
+                                # shifts is crew like anyone else.
+                                .where(
+                                    User.status.in_(
+                                        SuspensionPolicy.for_org(org).shift_statuses()
+                                    )
+                                )
                             )
                             user_map = {str(u.id): u for u in user_rows.scalars().all()}
                         for assignment in assignments:
@@ -3740,6 +3753,9 @@ async def run_end_of_shift_checklist_reminders(
                 # Exclude inactive users — matches run_shift_reminders (a
                 # member assigned before being deactivated should not
                 # receive reminders); previously missing here (CRON2-31-5).
+                # Current members only, even where the department lets a
+                # suspended member work shifts: a suspended sign-in is
+                # read-only and cannot submit the checklist this asks for.
                 .where(User.is_active)
             )
             for sid, uid in asres.all():

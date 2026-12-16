@@ -65,6 +65,7 @@ from app.models.user import (
     MemberLeaveOfAbsence,
     Organization,
     User,
+    UserStatus,
 )
 from app.schemas.organization import SchedulingNotificationSettings
 from app.services.call_tracking_service import CallTrackingService
@@ -88,6 +89,12 @@ from app.services.shift_eligibility_service import (
     DEFAULT_SIGNUP_CLOSES_MINUTES_BEFORE,
 )
 from app.services.shift_wording import shift_wording
+from app.services.suspension_policy import (
+    SUSPENDED_FROM_SHIFTS,
+    SuspensionPolicy,
+    is_suspended,
+    load_suspension_policy,
+)
 from app.services.training_compliance import (
     ComplianceGrading,
     CreditedHours,
@@ -3128,7 +3135,14 @@ class SchedulingService:
                         select(User.id).where(
                             User.id == str(new_officer),
                             User.organization_id == str(organization_id),
-                            User.is_active,
+                            User.deleted_at.is_(None),
+                            User.status.in_(
+                                (
+                                    await load_suspension_policy(
+                                        self.db, organization_id
+                                    )
+                                ).shift_statuses()
+                            ),
                         )
                     )
                 ).scalar_one_or_none()
@@ -4004,6 +4018,20 @@ class SchedulingService:
             )
         ).scalar_one_or_none()
         settings = (org.settings or {}) if org else {}
+
+        # Checking in is working the shift, so a suspended member needs the
+        # department's shifts switch -- and on an outreach sheet, which is an
+        # event as well, the events switch too (as for a seat on one).
+        # Check-out stays open: leaving is recorded whatever the switches say.
+        member = await self.db.get(User, str(user_id))
+        if is_suspended(member):
+            policy = SuspensionPolicy.for_org(org)
+            allowed = policy.may_work_shifts and (
+                policy.may_attend_events
+                or getattr(shift, "is_outreach", False) is not True
+            )
+            if not allowed:
+                return None, SUSPENDED_FROM_SHIFTS
 
         window_error = self._checkin_window_error(shift, settings)
         if window_error:
@@ -5163,7 +5191,16 @@ class SchedulingService:
                         select(User.id)
                         .where(User.id.in_(member_ids))
                         .where(User.organization_id == str(organization_id))
-                        .where(User.is_active)
+                        .where(User.deleted_at.is_(None))
+                        .where(
+                            User.status.in_(
+                                (
+                                    await load_suspension_policy(
+                                        self.db, organization_id
+                                    )
+                                ).shift_statuses()
+                            )
+                        )
                     )
                     valid_ids = {row[0] for row in valid_result.all()}
                     assigned_members = [
@@ -5225,7 +5262,12 @@ class SchedulingService:
                     select(User.id, User.platoon).where(
                         User.organization_id == str(organization_id),
                         User.platoon.isnot(None),
-                        User.is_active,
+                        User.deleted_at.is_(None),
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).shift_statuses()
+                        ),
                     )
                 )
                 for uid, platoon_name in live_result.all():
@@ -5832,15 +5874,47 @@ class SchedulingService:
                 or _as_utc(getattr(shift, "start_time", None)) is None
             ):
                 return "Cannot sign up for a past shift"
+        # A suspended member is seated only where the department allows it. A
+        # community outreach signup sheet is an event as well as a shift --
+        # its seats become Going RSVPs (sync_volunteer_rsvps) -- so it needs
+        # both switches, not either.
+        shift_policy = await load_suspension_policy(self.db, organization_id)
+        seat_statuses = set(shift_policy.shift_statuses())
+        if getattr(shift, "is_outreach", False) is True:
+            seat_statuses &= set(shift_policy.event_statuses())
         active_user_result = await self.db.execute(
-            select(User.id).where(
+            select(User.status).where(
                 User.id == str(user_id),
                 User.organization_id == str(organization_id),
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(sorted(seat_statuses, key=lambda st: st.value)),
             )
         )
-        if not user_id or active_user_result.scalar_one_or_none() is None:
+        seated_status = active_user_result.scalar_one_or_none()
+        if not user_id or seated_status is None:
             return "Participating member is no longer active in this organization"
+        if str(getattr(seated_status, "value", seated_status)) == (
+            UserStatus.SUSPENDED.value
+        ):
+            # Read the switches again under a share lock on the organization
+            # row and hold it to this transaction's commit. Turning a switch
+            # off updates that row, so it waits for this seat to commit, and
+            # the seat release that follows the save then sees it; a seat
+            # validated after the save reads the new switches. Only a
+            # suspended candidate pays for the lock.
+            locked = SuspensionPolicy.from_settings(
+                await self.db.scalar(
+                    select(Organization.settings)
+                    .where(Organization.id == str(organization_id))
+                    .with_for_update(read=True)
+                )
+            )
+            allowed = locked.may_work_shifts and (
+                locked.may_attend_events
+                or getattr(shift, "is_outreach", False) is not True
+            )
+            if not allowed:
+                return "Participating member is no longer active in this organization"
 
         active = ShiftAssignment.assignment_status.notin_(
             self.INACTIVE_ASSIGNMENT_STATUSES
@@ -9583,7 +9657,6 @@ class SchedulingService:
         from sqlalchemy.exc import IntegrityError
 
         from app.models.shift_swap_notice import OpenSwapNotice
-        from app.models.user import ACTIVE_ACCOUNT_STATUSES
         from app.services.shift_eligibility_service import ShiftEligibilityService
 
         listed = await self._listable_open_swaps(organization_id)
@@ -9614,7 +9687,16 @@ class SchedulingService:
                 await self.db.execute(
                     select(User).where(
                         User.organization_id == str(organization_id),
-                        User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                        # The pickup list's statuses: a suspended member the
+                        # department lets work shifts may pick one up, so is
+                        # told of it too -- on an outreach sheet only where
+                        # they may attend events as well.
+                        User.status.in_(
+                            self._swap_statuses(
+                                await load_suspension_policy(self.db, organization_id),
+                                bool(shift.is_outreach),
+                            )
+                        ),
                         User.deleted_at.is_(None),
                         User.id != offerer_id,
                         User.id.notin_(on_shift),
@@ -9710,6 +9792,17 @@ class SchedulingService:
             await self.db.commit()
         return len(recipients)
 
+    @staticmethod
+    def _swap_statuses(
+        policy: SuspensionPolicy, outreach: bool
+    ) -> Tuple[UserStatus, ...]:
+        """Who may pick up an open swap, by account status. An outreach seat is
+        an event RSVP too, so a suspended member needs both switches for it,
+        as assignment validation requires."""
+        if outreach and not policy.may_attend_events:
+            return SuspensionPolicy().shift_statuses()
+        return policy.shift_statuses()
+
     async def get_open_swaps_for_member(
         self, organization_id: UUID | str, user_id: UUID | str
     ) -> List[Dict[str, Any]]:
@@ -9774,9 +9867,18 @@ class SchedulingService:
                 {str(shift.apparatus_id) for _, shift, _ in rows if shift.apparatus_id}
             ),
         )
+        policy = (
+            await load_suspension_policy(self.db, organization_id)
+            if is_suspended(member)
+            else None
+        )
         results: List[Dict[str, Any]] = []
         for req, shift, seat in rows:
             if not self._seat_in(eligible.get(str(shift.id), []), seat.position):
+                continue
+            if policy is not None and member.status not in self._swap_statuses(
+                policy, bool(shift.is_outreach)
+            ):
                 continue
             unit = (
                 apparatus.get(str(shift.apparatus_id)) if shift.apparatus_id else None
@@ -10838,7 +10940,10 @@ class SchedulingService:
             ).where(
                 User.organization_id == str(org_id),
                 User.platoon == shift.platoon,
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(
+                    (await load_suspension_policy(self.db, org_id)).shift_statuses()
+                ),
             )
         )
         members = member_result.all()
@@ -11312,7 +11417,12 @@ class SchedulingService:
                     select(User).where(
                         User.organization_id == str(organization_id),
                         User.deleted_at.is_(None),
-                        User.is_active,
+                        User.deleted_at.is_(None),
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).shift_statuses()
+                        ),
                     )
                 )
             )

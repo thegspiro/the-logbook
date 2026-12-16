@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.security import email_fingerprints
 from app.models.user import Organization, User
+from app.services.suspension_policy import may_sign_in
 
 GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"  # nosec B105
@@ -76,7 +77,7 @@ async def _link_existing_user(
     if not user:
         logger.warning(f"{provider} login: no local account for email")
         return None, "no_account"
-    if not user.is_active:
+    if not await may_sign_in(db, user):
         return None, "inactive"
 
     if user.oauth_subject and subject and user.oauth_subject != subject:
