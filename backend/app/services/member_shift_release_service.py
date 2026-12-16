@@ -35,8 +35,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
 from app.models.training import Shift, ShiftAssignment, StandingShiftClaim
+from app.models.user import User, UserStatus
 from app.services.scheduling_service import SchedulingService
 from app.services.standing_shift_service import StandingShiftService
+from app.services.suspension_policy import SuspensionPolicy
 
 
 @dataclass
@@ -159,3 +161,75 @@ async def release_future_shift_commitments(
         )
 
     return summary
+
+
+async def release_seats_the_suspension_policy_forbids(
+    db: AsyncSession,
+    *,
+    organization_id: str,
+    policy: SuspensionPolicy,
+    performed_by_id: Optional[str] = None,
+    performed_by_username: Optional[str] = None,
+) -> None:
+    """Release future seats suspended members hold that ``policy`` forbids.
+
+    Run after every save of the suspension settings, not only when a switch
+    goes from on to off: it decides from the policy as it now stands, so a
+    save interrupted part-way is finished by the next save rather than
+    stranded because nothing appears to change. With shifts off every future
+    seat and standing claim goes; with shifts on and events off, only outreach
+    seats, which are event RSVPs too.
+
+    Two races are closed elsewhere and here. An assignment validated under the
+    old policy takes a share lock on the organization row
+    (``SchedulingService._validate_assignment_candidate``), so the settings
+    update waits for it to commit and this sweep then sees its seat. A member
+    reinstated while the sweep runs is skipped: each member's row is locked
+    and their status read again before anything of theirs is released. The
+    release commits as it goes, so a reinstatement can land part-way through
+    one member's release; the outcome is then the same as the sweep finishing
+    first, because reinstating never puts a released seat back.
+    """
+    if policy.may_work_shifts and policy.may_attend_events:
+        return
+    outreach_only = policy.may_work_shifts
+    organization_id = str(organization_id)
+    suspended_ids = (
+        (
+            await db.execute(
+                select(User.id).where(
+                    User.organization_id == organization_id,
+                    User.status == UserStatus.SUSPENDED,
+                    User.deleted_at.is_(None),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for user_id in suspended_ids:
+        still_suspended = await db.scalar(
+            select(User.id)
+            .where(
+                User.id == str(user_id),
+                User.organization_id == organization_id,
+                User.status == UserStatus.SUSPENDED,
+                User.deleted_at.is_(None),
+            )
+            .with_for_update()
+        )
+        if still_suspended is None:
+            await db.commit()
+            continue
+        await release_future_shift_commitments(
+            db,
+            organization_id=organization_id,
+            user_id=str(user_id),
+            reason="suspension_settings_changed",
+            performed_by_id=performed_by_id,
+            performed_by_username=performed_by_username,
+            outreach_only=outreach_only,
+        )
+        # Ends the row lock for a member who had nothing to release, which
+        # the release itself would not have committed.
+        await db.commit()

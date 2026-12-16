@@ -637,46 +637,58 @@ class TestOutreachWaitlist:
         assert raised.value.detail == SUSPENDED_FROM_EVENTS
 
 
-class TestTurningASwitchOff:
-    """Seats held under a switch that is turned off are released."""
+class TestReleasingWhatThePolicyForbids:
+    """Saving the switches releases seats they no longer allow, from the
+    policy as it stands, so a retried save finishes an interrupted one."""
 
     @staticmethod
-    def _run(monkeypatch, before, after):
-        from app.api.v1.endpoints import organizations
+    def _run(monkeypatch, settings, still_suspended=("u1", "u2")):
+        from app.services import member_shift_release_service as service
 
         release = AsyncMock()
-        monkeypatch.setattr(organizations, "release_future_shift_commitments", release)
-        result = MagicMock()
-        result.scalars.return_value.all.return_value = ["u1", "u2"]
+        monkeypatch.setattr(service, "release_future_shift_commitments", release)
+        listed = MagicMock()
+        listed.scalars.return_value.all.return_value = ["u1", "u2"]
         db = AsyncMock()
-        db.execute.return_value = result
-        admin = SimpleNamespace(id="a1", organization_id="org-1", username="admin")
-        return release, organizations._release_seats_suspension_no_longer_allows(
+        db.execute.return_value = listed
+
+        async def recheck(statement):
+            # The locked re-read: the id comes back only while suspended.
+            user_id = statement.compile().params["id_1"]
+            return user_id if user_id in still_suspended else None
+
+        db.scalar.side_effect = recheck
+        run = service.release_seats_the_suspension_policy_forbids(
             db,
-            admin,
-            SuspensionPolicy.from_settings({"suspension": before}),
-            SuspensionPolicy.from_settings({"suspension": after}),
+            organization_id="org-1",
+            policy=SuspensionPolicy.from_settings({"suspension": settings}),
+            performed_by_id="a1",
         )
+        return release, run
 
     async def test_shifts_off_releases_every_seat(self, monkeypatch):
-        release, run = self._run(
-            monkeypatch, {"may_work_shifts": True}, {"may_work_shifts": False}
-        )
+        release, run = self._run(monkeypatch, {})
         await run
         assert [c.kwargs["user_id"] for c in release.await_args_list] == ["u1", "u2"]
         assert all(c.kwargs["outreach_only"] is False for c in release.await_args_list)
 
     async def test_events_off_releases_only_outreach_seats(self, monkeypatch):
-        both = {"may_work_shifts": True, "may_attend_events": True}
-        release, run = self._run(monkeypatch, both, {"may_work_shifts": True})
+        release, run = self._run(monkeypatch, {"may_work_shifts": True})
         await run
         assert release.await_count == 2
         assert all(c.kwargs["outreach_only"] is True for c in release.await_args_list)
 
-    async def test_turning_a_switch_on_releases_nothing(self, monkeypatch):
-        release, run = self._run(monkeypatch, {}, {"may_work_shifts": True})
+    async def test_both_on_releases_nothing(self, monkeypatch):
+        release, run = self._run(
+            monkeypatch, {"may_work_shifts": True, "may_attend_events": True}
+        )
         await run
         release.assert_not_awaited()
+
+    async def test_a_member_reinstated_meanwhile_is_skipped(self, monkeypatch):
+        release, run = self._run(monkeypatch, {}, still_suspended=("u2",))
+        await run
+        assert [c.kwargs["user_id"] for c in release.await_args_list] == ["u2"]
 
 
 class TestEvaluationsWhileSuspended:
@@ -711,3 +723,41 @@ class TestFurtherAllowedActions:
         prefix = "app.api.v1.endpoints.suggestions."
         assert suspended_write_allowed("POST", _endpoint(prefix + "lookup_by_key"))
         assert not suspended_write_allowed("POST", _endpoint(prefix + "reply_by_key"))
+
+
+class TestTheGeneralSettingsSave:
+    async def test_saving_the_section_there_also_releases_seats(self, monkeypatch):
+        from app.api.v1.endpoints import organizations
+        from app.schemas.organization import (
+            OrganizationSettingsUpdate,
+            SuspensionSettings,
+        )
+
+        monkeypatch.setattr(
+            organizations.OrganizationService,
+            "update_organization_settings",
+            AsyncMock(return_value=None),
+        )
+        release = AsyncMock(side_effect=RuntimeError("released"))
+        monkeypatch.setattr(
+            organizations, "release_seats_the_suspension_policy_forbids", release
+        )
+        from fastapi import HTTPException
+
+        admin = _member("active")
+        admin.username = "admin"
+        # handle_service_errors answers the stand-in failure with a 500.
+        with pytest.raises(HTTPException):
+            await organizations.update_organization_settings(
+                OrganizationSettingsUpdate(
+                    suspension=SuspensionSettings(may_work_shifts=True)
+                ),
+                request=SimpleNamespace(headers={}),
+                db=AsyncMock(),
+                current_user=admin,
+                access_token=None,
+            )
+        release.assert_awaited_once()
+        assert release.await_args.kwargs["policy"] == SuspensionPolicy(
+            may_work_shifts=True
+        )

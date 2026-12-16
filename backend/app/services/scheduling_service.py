@@ -65,6 +65,7 @@ from app.models.user import (
     MemberLeaveOfAbsence,
     Organization,
     User,
+    UserStatus,
 )
 from app.schemas.organization import SchedulingNotificationSettings
 from app.services.call_tracking_service import CallTrackingService
@@ -5873,15 +5874,38 @@ class SchedulingService:
         if getattr(shift, "is_outreach", False) is True:
             seat_statuses &= set(shift_policy.event_statuses())
         active_user_result = await self.db.execute(
-            select(User.id).where(
+            select(User.status).where(
                 User.id == str(user_id),
                 User.organization_id == str(organization_id),
                 User.deleted_at.is_(None),
                 User.status.in_(sorted(seat_statuses, key=lambda st: st.value)),
             )
         )
-        if not user_id or active_user_result.scalar_one_or_none() is None:
+        seated_status = active_user_result.scalar_one_or_none()
+        if not user_id or seated_status is None:
             return "Participating member is no longer active in this organization"
+        if str(getattr(seated_status, "value", seated_status)) == (
+            UserStatus.SUSPENDED.value
+        ):
+            # Read the switches again under a share lock on the organization
+            # row and hold it to this transaction's commit. Turning a switch
+            # off updates that row, so it waits for this seat to commit, and
+            # the seat release that follows the save then sees it; a seat
+            # validated after the save reads the new switches. Only a
+            # suspended candidate pays for the lock.
+            locked = SuspensionPolicy.from_settings(
+                await self.db.scalar(
+                    select(Organization.settings)
+                    .where(Organization.id == str(organization_id))
+                    .with_for_update(read=True)
+                )
+            )
+            allowed = locked.may_work_shifts and (
+                locked.may_attend_events
+                or getattr(shift, "is_outreach", False) is not True
+            )
+            if not allowed:
+                return "Participating member is no longer active in this organization"
 
         active = ShiftAssignment.assignment_status.notin_(
             self.INACTIVE_ASSIGNMENT_STATUSES
