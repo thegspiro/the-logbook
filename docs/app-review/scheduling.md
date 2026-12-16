@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 12 fixed, 8 flagged, 2 open, 1 with a fix awaiting merge (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 12 fixed, 9 flagged, 2 open, 4 with a fix awaiting merge (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -295,11 +295,75 @@ returns counts, not rows, and needed no change. Tests: three in
 and update-assignment reloads share the tested helper and have no test of
 their own.
 
+### Scope — tranche 9 (in progress)
+
+Read in full:
+
+- `backend/app/services/external_shift_hours_service.py` and the routes
+  over it in `endpoints/external_shift_hours.py`.
+- `backend/app/api/v1/endpoints/scheduling.py`, lines 150 to 860: the
+  authorization helpers, `_enrich_shifts` and the member-visibility
+  helpers. Nothing found.
+- In `backend/app/schemas/scheduling.py`, every request class. The response
+  classes were not read line by line.
+- In `backend/app/services/scheduled_tasks.py`:
+  `run_shift_pattern_generation`, `run_swap_offer_expiry`,
+  `run_shift_auto_checkout`, and `run_post_shift_validation` as far as the
+  message it builds. Its sending half, `run_shift_reminders`,
+  `run_end_of_shift_checklist_reminders` and `run_end_of_shift_summary`
+  were not read.
+
+#### SCH2-94 — LOW/MED — The SCH2-86 defect on logged outside shifts — fix open in #5361, not yet merged
+
+`ExternalShiftHoursService.create`, `update_own`, `approve`, `reject` and
+`restore` commit and then notify officers or re-sync evaluation credit. A
+failure there rolled the session back and expired the row being returned
+and the caller, or propagated out of a decision that had been saved: the
+officer was told the approval failed, and a second try was refused because
+the entry was no longer pending. In the fix the re-sync runs through a
+guarded helper, the row and the caller are reloaded, and a failed re-sync
+is written to the audit log. Tests: two in
+`test_external_shift_approval.py`, red first. `delete_own`'s re-sync after
+the delete is unguarded and was left.
+
+#### SCH2-95 — LOW/MED — Evaluation credit left wrong by a failed re-sync is never retried — FLAGGED
+
+Raised by an automated review of #5361 and confirmed against the code:
+no scheduled task re-runs the credit sync after a failure; it runs only
+from a member's or officer's own action. A retry is a new background task and was not built. In
+`docs/KNOWN_LIMITATIONS.md` → Pass 10.
+
+#### SCH2-96 — LOW — Template, pattern and shift fields were wider than their columns — fix open in #5362, not yet merged
+
+`ShiftTemplateCreate/Update`, `ShiftPatternCreate/Update` and
+`ShiftCreate/Update` took a `name`, `color`, `category` and
+`apparatus_type` of any length, any string as a time of day, and a negative
+`duration_hours` or `min_staffing`. An over-long value was refused by the
+database and answered as a general 400; `25:99` fits the five-character
+column, was stored, and stopped generation from that template. The fix is
+schema only. Tests: `test_scheduling_schema_bounds.py`, red first (16 of
+18). The Text columns' free-text fields were left without a cap.
+
+#### SCH2-97 — LOW/MED — The post-shift prompt counted the whole crew as needing reports — fix open in #5363, not yet merged
+
+`run_post_shift_validation` counted every crew member the shift's officer
+had not written a report about. `missing_trainee_reports` (owner decision,
+2026-10-29) asks for one per member in a training seat, whoever files it.
+An officer with four firefighters and no trainee was told four reports
+were still needed. In the fix the task's batch queries follow that rule.
+Tests: two in `test_shift_scheduled_tasks.py`, red first.
+
+Noted, not findings: `ShiftTemplate.duration_hours` and
+`ShiftPattern.rotation_days` are stored and no backend code reads them.
+`run_shift_auto_checkout` looks back two hours, so a longer scheduler
+outage leaves a member checked in until the shift is finalized, which
+settles it. Its check-out reminder is a bell notice only.
+
 Not read yet: `shift_completion_service.py`, the shift evaluation services,
-`external_shift_hours_service.py`, the history-import services, the
-scheduled tasks, the widget and module-config services,
-`schemas/scheduling.py`, the models, lines 1 to 860 of the endpoint file
-in full, and all of the frontend.
+the history-import services, the widget and module-config services, the
+response classes in `schemas/scheduling.py`, the shift models, the
+scheduled tasks named above as unread, lines 1 to 150 of the endpoint file
+(imports and constants), and all of the frontend.
 
 ### Fixed — backend
 

@@ -4531,8 +4531,16 @@ secrets redacted for non-admins. See
   the waiting-list and seat-clearance services, and every hunk of
   `scheduling_service.py` since pass 9; tranches 2 to 7 read that file to its
   end, and the standing-shift, eligibility, pre-shift work, member
-  shift-release and signup-sheet waiting-list services in full. **12 fixed,
-  8 flagged, 2 open, 1 with a fix awaiting merge:**
+  shift-release and signup-sheet waiting-list services in full; tranche 9
+  read the outside-shift service, the scheduling request schemas, the rest
+  of the endpoint file and four of the scheduled tasks that touch shifts.
+  **12 fixed, 9 flagged, 2 open, 4 with a fix awaiting merge:**
+  - Tranche 9: fixes open, not yet merged, for SCH2-94 (#5361, a saved
+    outside-shift change answered with an error when a follow-up fails),
+    SCH2-96 (#5362, template, pattern and shift fields wider than their
+    columns) and SCH2-97 (#5363, the post-shift prompt counted the whole
+    crew as needing reports). Flagged SCH2-95 (evaluation credit left wrong
+    by a failed re-sync is never retried).
   - Tranche 8: a fix is open, not yet merged, for SCH2-88 (#5359, a saved
     swap, time-off, shift or close-out change answered with an error when a
     follow-up fails). SCH2-86, SCH2-89, SCH2-91, SCH2-92 and SCH2-93 merged.
@@ -4568,10 +4576,9 @@ secrets redacted for non-admins. See
     unchecked. Open SCH2-78 (LOW/MED): an attendance-only walk-on cannot
     open the shift from My Shifts.
 
-  Not read yet: the rest of `scheduling_service.py`, the schemas and models,
-  the eligibility, completion, standing, external-shift, pre-shift and
-  history-import services, the scheduled tasks and the frontend. See
-  scheduling.md → Pass 10.
+  Not read yet: the response schemas and the models, the completion,
+  evaluation and history-import services, three of the scheduled tasks that
+  touch shifts, and the frontend. See scheduling.md → Pass 10.
 
 - **B26 public-portal ✅ (pass 9).** Read the delta since pass 8: the
   members' preview of the website (`preview_router`, behind `settings.manage`
