@@ -3401,10 +3401,7 @@ repeated failed sign-ins) now shows **Member:** with their username. The
 description no longer carries an internal id; it reads, for example, _"Brute
 force attack targeting one member's account"_.
 
-> **Screenshot needed** (`08-191-security-alert-member.png`): a **Security
-> Alerts** card for repeated failed sign-ins on one account, with the
-> description "Brute force attack targeting one member's account" and the
-> **Member:** line naming the username (#5151).
+![A brute-force sign-in alert showing the targeted demo member's username on its Member line](./images/08-191-security-alert-member.png)
 
 _(2026-11-08)_ Connecting, changing or disconnecting an integration records
 the **IP** of the person who did it, and their browser in the expanded row, as

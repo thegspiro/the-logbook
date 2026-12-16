@@ -5649,6 +5649,23 @@ export const SHOTS = [
     },
     prepare: (page) => page.getByText("Station open house", { exact: true }).waitFor(),
   }),
+  adminScreenshot("08-191-security-alert-member", 3404, {
+    route: "/admin/security-alerts",
+    selector: 'ul[aria-label="Security alerts"] > li',
+    expect: "Brute force attack targeting one member's account",
+    alt: "A brute-force sign-in alert showing the targeted demo member's username on its Member line",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/security\/alerts\?/, (route) =>
+      route.fulfill({ json: {
+        alerts: [{
+          id: "demo-account-alert", alert_type: "brute_force", threat_level: "high",
+          timestamp: new Date().toISOString(), description: "Brute force attack targeting one member's account",
+          source_ip: "203.0.113.42", user_id: "demo-member", username: "druiz",
+          details: {}, acknowledged: false, resolved: false,
+        }],
+        total: 1, counts: { open: 1, unacknowledged: 1, acknowledged: 0, resolved: 0 },
+      } }),
+    ),
+  }),
   adminScreenshot("08-175-ip-pending-50-plus", 3797, {
     route: "/ip-security",
     expect: "Showing the 50 oldest requests.",
