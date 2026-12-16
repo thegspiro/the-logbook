@@ -5845,14 +5845,20 @@ class SchedulingService:
                 or _as_utc(getattr(shift, "start_time", None)) is None
             ):
                 return "Cannot sign up for a past shift"
-        # A suspended member is seated only where the department allows it.
+        # A suspended member is seated only where the department allows it. A
+        # community outreach signup sheet is an event as well as a shift --
+        # its seats become Going RSVPs (sync_volunteer_rsvps) -- so it needs
+        # both switches, not either.
         shift_policy = await load_suspension_policy(self.db, organization_id)
+        seat_statuses = set(shift_policy.shift_statuses())
+        if getattr(shift, "is_outreach", False) is True:
+            seat_statuses &= set(shift_policy.event_statuses())
         active_user_result = await self.db.execute(
             select(User.id).where(
                 User.id == str(user_id),
                 User.organization_id == str(organization_id),
                 User.deleted_at.is_(None),
-                User.status.in_(shift_policy.shift_statuses()),
+                User.status.in_(sorted(seat_statuses, key=lambda st: st.value)),
             )
         )
         if not user_id or active_user_result.scalar_one_or_none() is None:

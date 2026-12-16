@@ -4250,6 +4250,23 @@ class EventService:
             .where(EventRSVP.event_id == str(event_id))
             .where(EventRSVP.organization_id == str(organization_id))
             .where(EventRSVP.status == RSVPStatus.WAITLISTED)
+            # Only a member who may attend is handed the seat: a suspended
+            # member waits until the department allows it, rather than taking
+            # a place they cannot use from somebody behind them (and a member
+            # who has left never gets one, pitfall #32).
+            .where(
+                EventRSVP.user_id.in_(
+                    select(User.id).where(
+                        User.organization_id == str(organization_id),
+                        User.deleted_at.is_(None),
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).event_statuses()
+                        ),
+                    )
+                )
+            )
         )
         if cap is not None:
             head_of_queue = head_of_queue.where(

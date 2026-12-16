@@ -49,6 +49,7 @@ from app.services.member_shift_release_service import (
     release_future_shift_commitments,
 )
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
+from app.services.suspension_policy import load_suspension_policy
 from app.utils.membership import (
     LEGACY_MEMBERSHIP_TYPES,
     canonical_member_status,
@@ -538,12 +539,14 @@ async def change_member_status(
         username=current_user.username,
     )
 
-    # A status outside ACTIVE_ACCOUNT_STATUSES fails the is_active check that
-    # signing in and scheduling require, so the member cannot work the seats
-    # still ahead of them. Hand those back to the roster. Run on every such
-    # change, not only on leaving active: it is idempotent, and it also sweeps
-    # up anything rostered while the member was already inactive.
-    if new_status not in ACTIVE_ACCOUNT_STATUSES:
+    # A status the department does not let work shifts means the member
+    # cannot work the seats still ahead of them. Hand those back to the
+    # roster. Run on every such change, not only on leaving active: it is
+    # idempotent, and it also sweeps up anything rostered while the member
+    # was already inactive. A suspension keeps them where the department lets
+    # suspended members work shifts (app/services/suspension_policy.py).
+    shift_policy = await load_suspension_policy(db, current_user.organization_id)
+    if new_status not in shift_policy.shift_statuses():
         await release_future_shift_commitments(
             db,
             organization_id=str(current_user.organization_id),

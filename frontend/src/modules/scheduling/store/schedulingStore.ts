@@ -7,7 +7,7 @@
  */
 
 import { create } from 'zustand';
-import { userService } from '../../../services/api';
+import { organizationService, userService } from '../../../services/api';
 import { schedulingService } from '../services/api';
 import type {
   SchedulingSummary,
@@ -16,7 +16,7 @@ import type {
   ShiftApparatusOption,
 } from '../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { isActiveAccount } from '../../../constants/enums';
+import { isActiveAccount, UserStatus } from '../../../constants/enums';
 import { DEFAULT_SIGNUP_WINDOW } from '../utils/shiftBoard';
 import type { CallTypeOption } from '../types';
 import { displayNameOf } from '../../../utils/memberName';
@@ -172,6 +172,21 @@ let accountGeneration = 0;
  */
 let templatesGeneration = 0;
 
+/**
+ * Whether the department lets suspended members be scheduled (Members
+ * Settings → Suspension). The server decides every seat either way; this only
+ * keeps the pickers offering the members it will accept. A settings read that
+ * fails reads as off, which is the department default.
+ */
+const suspendedMembersMayWorkShifts = async (): Promise<boolean> => {
+  try {
+    const settings = await organizationService.getSettings();
+    return settings.suspension?.may_work_shifts === true;
+  } catch {
+    return false;
+  }
+};
+
 export const useSchedulingStore = create<SchedulingState>((set, get) => ({
   // ─── Initial State ──────────────────────────────────────────────────────
   members: [],
@@ -306,11 +321,11 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
     const generation = accountGeneration;
     set({ membersLoading: true });
     try {
-      const users = await userService.getUsers();
+      const [users, suspendedMayWork] = await Promise.all([userService.getUsers(), suspendedMembersMayWorkShifts()]);
       // Started under a different account: this roster is not theirs.
       if (generation !== accountGeneration) return;
       const members = users
-        .filter((m) => isActiveAccount(m.status))
+        .filter((m) => isActiveAccount(m.status) || (suspendedMayWork && m.status === UserStatus.SUSPENDED))
         .map((m) => ({
           id: String(m.id),
           label: displayNameOf(m) || String(m.email || m.id),

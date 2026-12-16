@@ -291,3 +291,24 @@ class TestSelfCheckOut:
             await self._service().self_check_in(
                 event_id="e1", user_id="u1", organization_id="org-1", is_checkout=True
             )
+
+
+class TestDocumentFolders:
+    """The folder gate computes permissions itself, so it is held to the rule."""
+
+    def test_a_suspended_member_holds_no_positions_for_folder_access(self):
+        from app.services.documents_service import (
+            _get_user_permissions,
+            _get_user_position_ids,
+        )
+
+        position = SimpleNamespace(id="pos-chief", permissions=["*"])
+        member = SimpleNamespace(
+            status="suspended", deleted_at=None, roles=[position], rank="chief"
+        )
+        assert _get_user_position_ids(member) == set()
+        assert _get_user_permissions(member) == set(SUSPENDED_MEMBER_PERMISSIONS)
+
+        member.status = "active"
+        assert _get_user_position_ids(member) == {"pos-chief"}
+        assert "*" in _get_user_permissions(member)
