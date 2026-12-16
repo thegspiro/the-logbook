@@ -26,7 +26,7 @@ from sqlalchemy import (
     event,
 )
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import text, update
+from sqlalchemy import select, text, update
 from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 from sqlalchemy.sql import false as sa_false
@@ -5084,6 +5084,44 @@ def _clear_officer_whose_seat_went(
             .where(
                 Shift.id == shift_id,
                 Shift.shift_officer_id == user_id,
+                Shift.status != ShiftStatus.CANCELLED,
+            )
+            .values(shift_officer_id=None)
+        )
+
+
+async def clear_officers_of_seats_about_to_go(
+    db: Any, organization_id: str, assignment_ids: Any
+) -> None:
+    """Clear the officer designation held through seats a bulk DELETE removes.
+
+    A bulk ``DELETE`` of assignments bypasses the flush hook above, so a
+    caller that removes seats that way (the history-import undo) calls this
+    first, while the rows can still be read. Same rule as the hook: an
+    active seat whose member is the shift's officer, on a shift that is not
+    cancelled.
+    """
+    seat_ids = [str(seat_id) for seat_id in assignment_ids]
+    if not seat_ids:
+        return
+    seats = (
+        await db.execute(
+            select(ShiftAssignment.shift_id, ShiftAssignment.user_id).where(
+                ShiftAssignment.organization_id == str(organization_id),
+                ShiftAssignment.id.in_(seat_ids),
+                ShiftAssignment.assignment_status.notin_(
+                    [AssignmentStatus.DECLINED, AssignmentStatus.CANCELLED]
+                ),
+            )
+        )
+    ).all()
+    for shift_id, user_id in seats:
+        await db.execute(
+            update(Shift)
+            .where(
+                Shift.id == str(shift_id),
+                Shift.organization_id == str(organization_id),
+                Shift.shift_officer_id == str(user_id),
                 Shift.status != ShiftStatus.CANCELLED,
             )
             .values(shift_officer_id=None)

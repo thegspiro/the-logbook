@@ -67,6 +67,7 @@ from app.models.training import (
     ShiftAttendance,
     TrainingRecord,
     TrainingSession,
+    clear_officers_of_seats_about_to_go,
 )
 from app.models.user import User, UserStatus
 from app.services.file_storage_service import StorageArea
@@ -759,6 +760,13 @@ class HistoricalImportUndoService:
             )
         removed += await self._delete_ids(
             EventRSVP, org_id, by_kind.get(ImportedRecordKind.EVENT_RSVP.value, [])
+        )
+        # The bulk delete below bypasses the hook that clears a shift's
+        # officer when their seat goes (SCH2-84), so it is done here first.
+        await clear_officers_of_seats_about_to_go(
+            self.db,
+            org_id,
+            by_kind.get(ImportedRecordKind.SHIFT_ASSIGNMENT.value, []),
         )
         removed += await self._delete_ids(
             ShiftAssignment,
