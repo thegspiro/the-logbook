@@ -178,6 +178,11 @@ const PublicRequestsOverview: React.FC<PublicRequestsOverviewProps> = ({
             onKeyDown={(e) => {
               if (e.key === 'Enter') commitLeadTime();
             }}
+            // Locked while any save on this screen is in flight: the answer
+            // replaces the settings and resets this box, which dropped whatever
+            // had been typed since, and a number put back to the stored one
+            // before the answer arrived was taken for no change.
+            disabled={saving}
             aria-invalid={!leadTimeIsValid}
             aria-describedby={leadTimeIsValid ? undefined : 'request-lead-time-error'}
             className="form-input w-20"

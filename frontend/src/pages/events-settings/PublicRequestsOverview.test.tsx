@@ -19,11 +19,11 @@ const settingsWithLead = (days: number) =>
 
 const onUpdateLeadTime = vi.fn();
 
-const renderOverview = (days = 21) =>
+const renderOverview = (days = 21, saving = false) =>
   render(
     <PublicRequestsOverview
       settings={settingsWithLead(days)}
-      saving={false}
+      saving={saving}
       members={[]}
       emailTemplates={[]}
       eventRequestForms={[]}
@@ -88,6 +88,12 @@ describe('PublicRequestsOverview — minimum lead time', () => {
     expect(input).toHaveValue(null);
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a whole number from 0 to 365.');
     expect(onUpdateLeadTime).not.toHaveBeenCalled();
+  });
+
+  it('cannot be edited while a save is in flight, so the answer cannot overwrite newer typing', () => {
+    renderOverview(21, true);
+
+    expect(screen.getByLabelText('Minimum Lead Time')).toBeDisabled();
   });
 
   it('does not save a number left as it was', async () => {
