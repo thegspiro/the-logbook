@@ -4534,7 +4534,11 @@ secrets redacted for non-admins. See
   shift-release and signup-sheet waiting-list services in full; tranche 9
   read the outside-shift service, the scheduling request schemas, the rest
   of the endpoint file and four of the scheduled tasks that touch shifts.
-  **17 fixed, 10 flagged, 2 open:**
+  **18 fixed, 10 flagged, 2 open:**
+  - Tranche 11: fixed SCH2-100 (#5376, a shift finalized late never sent
+    its crew the end-of-shift summary); one part of it is flagged (a shift
+    entered after the fact still sends none). Read the shift models; nothing
+    found.
   - Tranche 10: fixed SCH2-98 (#5369, a draft end-of-shift check read as
     done in the officer's prompt). Flagged SCH2-99 (a CC'd address gets one
     copy of the shift reminder per crew member).
