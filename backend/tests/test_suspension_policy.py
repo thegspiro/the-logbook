@@ -1371,6 +1371,45 @@ class TestClearanceWhileSuspended:
         assert "users.status != 'suspended'" in sql
 
 
+class TestDriverExceptionsWhileSuspended:
+    """``scheduling.view`` opens the exceptions list; a suspended member sees
+    only their own, not others' justifications (PR #5328 review)."""
+
+    @staticmethod
+    async def _list(monkeypatch, status, asked_for=None):
+        from app.api.v1.endpoints import apparatus as endpoint
+
+        listed = AsyncMock(return_value=[])
+        monkeypatch.setattr(endpoint.DriverExceptionService, "list_exceptions", listed)
+        member = SimpleNamespace(
+            id="00000000-0000-0000-0000-0000000000f1",
+            organization_id="org-1",
+            status=status,
+            deleted_at=None,
+        )
+        await endpoint.list_driver_exceptions(
+            status_filter=None,
+            user_id=asked_for,
+            include_expired=True,
+            db=AsyncMock(),
+            current_user=member,
+        )
+        return listed.await_args.kwargs["user_id"]
+
+    async def test_a_suspended_member_sees_only_their_own(self, monkeypatch):
+        assert (
+            await self._list(monkeypatch, UserStatus.SUSPENDED)
+            == "00000000-0000-0000-0000-0000000000f1"
+        )
+        assert (
+            await self._list(monkeypatch, UserStatus.SUSPENDED, asked_for="someone")
+            == "00000000-0000-0000-0000-0000000000f1"
+        )
+
+    async def test_an_active_member_still_sees_the_department(self, monkeypatch):
+        assert await self._list(monkeypatch, UserStatus.ACTIVE) is None
+
+
 class TestFurtherAllowedActions:
     def test_a_running_timer_can_be_stopped_but_not_started(self):
         prefix = "app.api.v1.endpoints.scheduling."

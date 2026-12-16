@@ -115,6 +115,7 @@ from app.services.documents_service import DocumentsService
 from app.services.driver_exception_service import DriverExceptionService
 from app.services.evoc_level_service import EvocLevelService
 from app.services.file_storage_service import PreparedUpload
+from app.services.suspension_policy import is_suspended
 from app.utils import download_names
 from app.utils.apparatus_nfpa import apparatus_nfpa_state, require_apparatus_nfpa
 from app.utils.db_retry import (
@@ -3537,6 +3538,11 @@ async def list_driver_exceptions(
     **Permissions required:** apparatus.view, apparatus.manage,
     scheduling.view, or scheduling.manage
     """
+    if is_suspended(current_user):
+        # A suspended member keeps ``scheduling.view`` for their own shifts;
+        # the department's exceptions carry other members' justifications and
+        # review notes, so they see only their own (own records only).
+        user_id = str(current_user.id)
     service = DriverExceptionService(db)
     exceptions = await service.list_exceptions(
         organization_id=current_user.organization_id,
