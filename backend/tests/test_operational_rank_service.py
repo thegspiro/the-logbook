@@ -52,6 +52,12 @@ def _rows(rows):
     return MagicMock(all=MagicMock(return_value=rows))
 
 
+def _org_lock():
+    """A code change locks the organization row first (the hours board's
+    lists live in its settings)."""
+    return MagicMock()
+
+
 def _rename_moves():
     """What a rank-code rename executes after the duplicate check: the member
     update, the org chart seat update, the training requirements and saved
@@ -194,7 +200,7 @@ class TestCrud:
             id="r1", rank_code="station_captain", display_name="Station Captain"
         )
         # get_rank -> rank, then duplicate lookup -> a different rank
-        db = _db([_one(rank), _one(SimpleNamespace(id="r2"))])
+        db = _db([_org_lock(), _one(rank), _one(SimpleNamespace(id="r2"))])
         with pytest.raises(ValueError, match="already exists"):
             await OperationalRankService(db).update_rank(
                 "r1", RankUpdate(rank_code="lieutenant"), "org-1"
@@ -206,13 +212,13 @@ class TestCrud:
         rank = SimpleNamespace(
             id="r1", rank_code="station_captain", display_name="Station Captain"
         )
-        db = _db([_one(rank), _one(None), *_rename_moves()])
+        db = _db([_org_lock(), _one(rank), _one(None), *_rename_moves()])
 
         out = await OperationalRankService(db).update_rank(
             "r1", RankUpdate(rank_code="company_captain"), "org-1"
         )
 
-        migration = db.execute.await_args_list[2].args[0]
+        migration = db.execute.await_args_list[3].args[0]
         compiled = migration.compile(compile_kwargs={"literal_binds": True})
         sql = str(compiled)
         assert "UPDATE users SET rank='company_captain'" in sql
@@ -221,17 +227,45 @@ class TestCrud:
         assert out.rank_code == "company_captain"
         db.commit.assert_awaited_once()
 
+    async def test_a_code_change_locks_the_organization_before_the_rank(self):
+        # The hours board's settings save locks the organization, then reads
+        # rank codes; taking them the other way round here could deadlock it
+        # or let it write the old code back over this rename.
+        rank = SimpleNamespace(
+            id="r1", rank_code="station_captain", display_name="Station Captain"
+        )
+        db = _db([_org_lock(), _one(rank), _one(None), *_rename_moves()])
+
+        await OperationalRankService(db).update_rank(
+            "r1", RankUpdate(rank_code="company_captain"), "org-1"
+        )
+
+        first = str(
+            db.execute.await_args_list[0]
+            .args[0]
+            .compile(compile_kwargs={"literal_binds": True})
+        )
+        second = str(
+            db.execute.await_args_list[1]
+            .args[0]
+            .compile(compile_kwargs={"literal_binds": True})
+        )
+        assert "FROM organizations" in first
+        assert "FOR UPDATE" in first
+        assert "FROM operational_ranks" in second
+        assert "FOR UPDATE" in second
+
     async def test_rank_rename_is_tenant_isolated(self):
         rank = SimpleNamespace(
             id="r1", rank_code="station_captain", display_name="Station Captain"
         )
-        db = _db([_one(rank), _one(None), *_rename_moves()])
+        db = _db([_org_lock(), _one(rank), _one(None), *_rename_moves()])
 
         await OperationalRankService(db).update_rank(
             "r1", RankUpdate(rank_code="commander"), "tenant-a"
         )
 
-        migration = db.execute.await_args_list[2].args[0]
+        migration = db.execute.await_args_list[3].args[0]
         sql = str(migration.compile(compile_kwargs={"literal_binds": True}))
         assert "users.organization_id = 'tenant-a'" in sql
 
@@ -239,7 +273,7 @@ class TestCrud:
         rank = SimpleNamespace(
             id="r1", rank_code="station_captain", display_name="Station Captain"
         )
-        db = _db([_one(rank), _one(None), *_rename_moves()])
+        db = _db([_org_lock(), _one(rank), _one(None), *_rename_moves()])
         db.commit.side_effect = RuntimeError("database unavailable")
 
         with pytest.raises(RuntimeError, match="database unavailable"):
@@ -251,7 +285,7 @@ class TestCrud:
 
     async def test_built_in_rank_code_change_is_refused(self):
         rank = SimpleNamespace(id="r1", rank_code="captain", display_name="Captain")
-        db = _db([_one(rank)])
+        db = _db([_org_lock(), _one(rank)])
 
         with pytest.raises(ValueError, match="built-in rank"):
             await OperationalRankService(db).update_rank(
@@ -259,7 +293,7 @@ class TestCrud:
             )
 
         assert rank.rank_code == "captain"
-        assert db.execute.await_count == 1  # nothing moved
+        assert db.execute.await_count == 2  # the two locks; nothing moved
         db.commit.assert_not_awaited()
 
     async def test_display_name_rename_preserves_permission_and_shift_keys(self):
@@ -337,7 +371,7 @@ class TestCrud:
             created_at=now,
             updated_at=now,
         )
-        db = _db([_one(rank), _one(rank), _one(None), *_rename_moves()])
+        db = _db([_one(rank), _org_lock(), _one(rank), _one(None), *_rename_moves()])
         # A rename now clears the grant ceiling at both ends -- the rank being
         # renamed as well as the code it becomes -- so this caller needs the
         # authority for it. The wildcard short-circuits before any query, which

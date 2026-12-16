@@ -108,20 +108,36 @@ describe('HoursBoardSection', () => {
     expect(lastSaved().order).toBe('alphabetical');
   });
 
-  it('leaves a new list out of each save until it has a name', async () => {
+  it('saves a new list as untitled until it has a name', async () => {
     const user = userEvent.setup();
     renderWithRouter(<HoursBoardSection save={save} saveDebounced={saveDebounced} />);
     await screen.findByLabelText('List name');
 
     await user.click(screen.getByRole('button', { name: 'Add list' }));
 
-    expect(updateSettings.mock.calls.every(([sent]) => (sent as HoursBoardSettings).lists.length === 1)).toBe(true);
-    expect(screen.getByText('A list without a name is not saved until you give it one.')).toBeInTheDocument();
+    await waitFor(() => expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers', 'Untitled list']));
+    expect(
+      screen.getByText(/A list without a name is saved as .Untitled list. until you give it one\./)
+    ).toBeInTheDocument();
 
     const names = screen.getAllByLabelText('List name');
     await user.type(names[1] as HTMLElement, 'Admin');
 
     await waitFor(() => expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers', 'Admin']));
+  });
+
+  it('keeps a new leadership-only list restricted while it has no name', async () => {
+    const user = userEvent.setup();
+    getSettings.mockResolvedValue({ ...structuredClone(stored), enabled: false, lists: [] });
+    renderWithRouter(<HoursBoardSection save={save} saveDebounced={saveDebounced} />);
+    await screen.findByRole('switch', { name: 'Show the board' });
+
+    await user.click(screen.getByRole('button', { name: 'Add list' }));
+    await user.selectOptions(screen.getByLabelText('Who can see it'), 'leadership');
+    await user.click(screen.getByRole('switch', { name: 'Show the board' }));
+
+    await waitFor(() => expect(lastSaved().enabled).toBe(true));
+    expect(lastSaved().lists.map((l) => [l.name, l.visibility])).toEqual([['Untitled list', 'leadership']]);
   });
 
   it('still saves the rest of the section while a new list has no name', async () => {
@@ -133,7 +149,7 @@ describe('HoursBoardSection', () => {
     await user.click(screen.getByRole('switch', { name: 'Show the board' }));
 
     await waitFor(() => expect(lastSaved().enabled).toBe(false));
-    expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers']);
+    expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers', 'Untitled list']);
   });
 
   it('keeps a saved list under its stored name while its name box is empty', async () => {
@@ -160,8 +176,7 @@ describe('HoursBoardSection', () => {
     await user.click(screen.getByRole('button', { name: 'Add list' }));
     await queued[queued.length - 1]?.();
 
-    expect(updateSettings.mock.calls.every(([sent]) => (sent as HoursBoardSettings).lists.length === 1)).toBe(true);
-    expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers Only']);
+    expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers Only', 'Untitled list']);
 
     const names = screen.getAllByLabelText('List name');
     await user.type(names[1] as HTMLElement, 'Admin');

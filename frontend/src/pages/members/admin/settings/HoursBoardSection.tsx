@@ -6,10 +6,12 @@
  * Writes its own endpoint (`PUT /hours-board/settings`) with the whole section
  * every time, like Suspension, so two screens showing it cannot revert each
  * other's other keys. The server refuses a nameless list, so a new list is
- * left out of each save until it has a name, and a saved list whose name box
- * is emptied keeps its stored name. Everything else on the screen still saves
- * meanwhile: holding the whole section back would let the switch move on
- * screen while the board stayed on.
+ * saved as "Untitled list" until it has a name, and a saved list whose name
+ * box is emptied keeps its stored name. Everything else on the screen still
+ * saves meanwhile: holding the whole section back would let the switch move
+ * on screen while the board stayed on. A new list is not left out instead:
+ * a board whose only list was dropped would fall back to everyone's list,
+ * open to every member, over the leadership list the officer was setting up.
  */
 
 import React, { useEffect, useId, useRef, useState } from 'react';
@@ -124,16 +126,16 @@ const ChoiceGroup: React.FC<ChoiceGroupProps> = ({ legend, items, chosen, onTogg
 
 const hasUnnamedList = (value: HoursBoardSettings): boolean => value.lists.some((entry) => !entry.name.trim());
 
-/** What may be sent: new unnamed lists left out, emptied names kept as stored. */
+const UNTITLED_LIST_NAME = 'Untitled list';
+
+/** What may be sent: an emptied name kept as stored, or a placeholder. */
 const savable = (value: HoursBoardSettings, stored: HoursBoardSettings): HoursBoardSettings => {
   const storedNames = new Map(stored.lists.map((entry) => [entry.id, entry.name]));
   return {
     ...value,
-    lists: value.lists.flatMap((entry) => {
-      if (entry.name.trim()) return [entry];
-      const name = storedNames.get(entry.id);
-      return name ? [{ ...entry, name }] : [];
-    }),
+    lists: value.lists.map((entry) =>
+      entry.name.trim() ? entry : { ...entry, name: storedNames.get(entry.id) || UNTITLED_LIST_NAME }
+    ),
   };
 };
 
@@ -466,7 +468,7 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
         </div>
         {unnamed && (
           <p className="alert-warning mt-3 text-sm" role="status">
-            A list without a name is not saved until you give it one.
+            A list without a name is saved as &ldquo;{UNTITLED_LIST_NAME}&rdquo; until you give it one.
           </p>
         )}
         <ul className="mt-3 space-y-3">

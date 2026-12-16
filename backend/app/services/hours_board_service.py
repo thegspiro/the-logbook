@@ -199,7 +199,7 @@ class HoursBoardService:
     ) -> Organization:
         query = select(Organization).where(Organization.id == organization_id)
         if for_update:
-            query = query.with_for_update()
+            query = query.with_for_update().execution_options(populate_existing=True)
         org = (await self.db.execute(query)).scalar_one_or_none()
         if org is None:
             raise ValueError("Department not found")
@@ -208,14 +208,19 @@ class HoursBoardService:
     async def get_settings(self, organization_id: str) -> HoursBoardSettings:
         return read_settings(await self._organization(organization_id))
 
-    async def _rank_names(self, organization_id: str) -> Dict[str, str]:
-        rows = (
-            await self.db.execute(
-                select(OperationalRank.rank_code, OperationalRank.display_name)
-                .where(OperationalRank.organization_id == organization_id)
-                .order_by(OperationalRank.sort_order, OperationalRank.display_name)
-            )
-        ).all()
+    async def _rank_names(
+        self, organization_id: str, current: bool = False
+    ) -> Dict[str, str]:
+        query = (
+            select(OperationalRank.rank_code, OperationalRank.display_name)
+            .where(OperationalRank.organization_id == organization_id)
+            .order_by(OperationalRank.sort_order, OperationalRank.display_name)
+        )
+        if current:
+            # A locking read answers from the latest commit, not from the
+            # snapshot the request's first read opened (pitfall #27).
+            query = query.with_for_update(read=True)
+        rows = (await self.db.execute(query)).all()
         return {code: name for code, name in rows}
 
     async def options(self, organization_id: str) -> Dict[str, Any]:
@@ -263,7 +268,7 @@ class HoursBoardService:
         somebody found and unticked a choice that no longer exists. It matches
         nobody, so keeping it never widens the list.
         """
-        known_ranks = set(await self._rank_names(organization_id))
+        known_ranks = set(await self._rank_names(organization_id, current=True))
         stored_by_id = {entry.id: entry for entry in stored}
         wanted_positions = {p for entry in lists for p in entry.position_ids}
         found_positions: set[str] = set()
@@ -306,6 +311,12 @@ class HoursBoardService:
         The organization row is locked and the settings deep-copied: the whole
         JSON column is written back, so an unlocked read would revert a
         concurrent writer's other keys (pitfalls #12 and #27).
+
+        The rank codes are then read current, after that lock. A rank rename
+        takes the same organization lock before it locks the rank, so once
+        this holds it any rename has committed and its new code is the one
+        seen here; read from the request's snapshot instead, the old code
+        would pass as a real rank and be written back over the rename.
         """
         org = await self._organization(organization_id, for_update=True)
         stored = read_settings(org)

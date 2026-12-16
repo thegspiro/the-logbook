@@ -347,6 +347,16 @@ class OperationalRankService:
         # two renames of the same rank (or a rename racing a delete) deciding
         # from the same snapshot would move the references to whichever code
         # lost the race.
+        if data.rank_code is not None:
+            # A code change rewrites the hours board's lists, which live in
+            # the organization's settings. Take that row before the rank, the
+            # order the board's own settings save takes them in, so the two
+            # cannot deadlock and the save sees this rename once it gets in.
+            await self.db.execute(
+                select(Organization.id)
+                .where(Organization.id == organization_id)
+                .with_for_update()
+            )
         rank = await self.get_rank(rank_id, organization_id, for_update=True)
         if not rank:
             return None

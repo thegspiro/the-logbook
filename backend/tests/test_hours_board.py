@@ -19,6 +19,7 @@ import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import text
+from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.hours_board import get_hours_board, get_hours_board_status
@@ -452,6 +453,35 @@ class TestLists:
         rows = (await _board(db_session, org)).lists[0].rows
 
         assert [(r.name, r.former_member) for r in rows] == [("Quiet Spell", False)]
+
+
+@pytest.mark.unit
+class TestRankCodesReadCurrent:
+    """A settings save reads rank codes after the organization lock, current.
+
+    A rank rename takes that lock first and rewrites the lists; read from the
+    request's snapshot, the old code would pass and be written back.
+    """
+
+    async def test_the_save_validates_against_a_locking_read(self):
+        service = HoursBoardService(MagicMock())
+        org = SimpleNamespace(id="org-1", settings={})
+        with (
+            patch.object(service, "_organization", AsyncMock(return_value=org)),
+            patch.object(
+                service, "_rank_names", AsyncMock(return_value={})
+            ) as rank_names,
+        ):
+            service.db.flush = AsyncMock()
+            await service.update_settings("org-1", HoursBoardSettings())
+        rank_names.assert_awaited_once_with("org-1", current=True)
+
+    async def test_the_current_read_is_a_shared_lock(self):
+        db = MagicMock()
+        db.execute = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[])))
+        await HoursBoardService(db)._rank_names("org-1", current=True)
+        sql = str(db.execute.await_args.args[0].compile(dialect=mysql.dialect()))
+        assert "LOCK IN SHARE MODE" in sql or "FOR SHARE" in sql
 
 
 @pytest.mark.unit
