@@ -176,12 +176,13 @@ the demo clinic details and saves an annual physical for the demo member,
 two weeks out at 9:30 AM. The capture opens the received message in Mailpit
 and reveals the `appointment.ics` filename.
 
-**Driver exception apparatus list (03-630):** This native dropdown is
-painted outside the page, so capture it in an isolated X11 display using
-Xvfb and ImageMagick's `import`:
+**Native dropdowns (03-630 and 01-94):** These menus are painted outside
+the page, so capture them in isolated X11 displays using Xvfb and
+ImageMagick's `import`:
 
 ```bash
 xvfb-run -a -s '-screen 0 1440x1000x24' node scripts/screenshots/capture.mjs --headed --only 03-630
+xvfb-run -a -s '-screen 0 1440x1700x24' node scripts/screenshots/capture.mjs --headed --only 01-94
 ```
 
 **The Claude (MCP) shots need two backend settings.** `16-09` to `16-15`

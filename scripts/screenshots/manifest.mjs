@@ -5193,6 +5193,73 @@ const historyTimelineEntry = {
   publication_level: "members",
 };
 
+function qualificationShot(id, line, withdrawn) {
+  const section = 'div.card:has(> div > h2:text-is("Qualifications"))';
+  const date = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return {
+    id, line, doc: "01-membership.md", anchor: id + ".png",
+    route: "/members",
+    viewport: { width: 390, height: 844 },
+    selector: section,
+    expect: withdrawn ? "Licence suspended" : "Also supported by completed training until",
+    alt: withdrawn
+      ? "A withdrawn Driver / Operator qualification shows the officer, reason and Restore action"
+      : "The phone-width Qualifications card shows an entered qualification backed by training and a qualification from a training record",
+    beforeNavigate: (page) => page.route("**/api/v1/users/*/qualifications", (route) => {
+      const user_id = new URL(route.request().url()).pathname.split("/").at(-2);
+      const entry = { user_id, granted_on: date(-180), expires_on: date(180), in_force: true };
+      const driver = {
+        ...entry, id: "demo-driver", label: "Driver / Operator", qualification_code: "driver_operator",
+        positions: ["driver"], source: "training_record",
+      };
+      return route.fulfill({ json: withdrawn ? [{
+        ...driver, in_force: false, withdrawn: true, withdrawn_at: date(-10),
+        withdrawn_by_name: "Dana Ruiz", withdrawn_reason: "Licence suspended",
+      }] : [{
+        ...entry, id: "demo-emt", label: "EMT", qualification_code: "emt", positions: ["ems"],
+        source: "manual", notes: "State EMT card verified", training_supported: true, training_expires_on: date(360),
+      }, driver] });
+    }),
+    prepare: async (page) => {
+      await openMemberProfile(page);
+      await page.locator(section).getByRole("button", { name: withdrawn ? "Restore Driver / Operator" : "Edit Driver / Operator" }).waitFor();
+    },
+  };
+}
+
+async function demoHistoryStation(page) {
+  const id = "demo-station-1";
+  const station = {
+    id, name: "Old Central Station", number: "1", address: "12 Station Road",
+    opened_date: "1928-06-01", opened_precision: "day", opened_circa: false,
+    closed_date: "1998-01-01", closed_precision: "year", closed_circa: false,
+    fate: "museum", current_use: "Oakville Fire Museum", description: "Oakville’s original brick fire station.",
+    names: [{ id: "demo-hose-house", name: "Central Hose House", number: "1", start_date: "1928-01-01",
+      start_precision: "year", end_date: "1948-01-01", end_precision: "year" }],
+    span: "1928–1998", is_retired: true, view: "full", publication_level: "members",
+    can_edit: true, can_publish: true, published_at: "2026-11-10T12:00:00Z",
+    revision_number: 1, created_at: "2026-11-10T12:00:00Z", updated_at: "2026-11-10T12:00:00Z",
+  };
+  const opened = { ...historyTimelineEntry, key: "station-opened", kind: "station_opened",
+    date: station.opened_date, label: station.name, record_type: "station", record_id: id };
+  await Promise.all([
+    page.route(`**/api/v1/history/stations/${id}`, (route) => route.fulfill({ json: station })),
+    page.route(`**/api/v1/history/stations/${id}/timeline`, (route) => route.fulfill({ json: [opened, historyTimelineEntry] })),
+    page.route(`**/api/v1/history/stations/${id}/revisions`, (route) => route.fulfill({ json: [{
+      id: "demo-station-published", kind: "published", revision_number: 1,
+      actor_name: "Dana Ruiz", created_at: station.published_at, note: null,
+    }] })),
+    page.route("**/api/v1/history/apparatus?*station_id=demo-station-1*", (route) => route.fulfill({ json: {
+      total: 1, items: [{ id: "demo-history-engine", name: "1948 American LaFrance pumper",
+        designations: ["Engine 1"], service_span: "1948–1976", publication_level: "members" }],
+    } })),
+    page.route("**/api/v1/history/media?*station_id=demo-station-1*", (route) => route.fulfill({ json: {
+      total: 1, items: [{ id: "demo-station-photo", title: "Firehouse on dedication day",
+        kind: "photo", taken_date: "1964-06-15", taken_date_precision: "day", has_thumbnail: false }],
+    } })),
+  ]);
+}
+
 const openMonthlyMeeting = (query = "") =>
   openFirstFromApi("/events?event_type=business_meeting&limit=100", (id) => `/events/${id}${query}`, "events",
     (event) => event.title === "Monthly Business Meeting");
@@ -8190,6 +8257,50 @@ export const SHOTS = [
         route.fulfill({ json: [historyTimelineEntry] }));
     },
     prepare: (page) => page.getByRole("link", { name: historyTimelineEntry.label }).waitFor(),
+  },
+  qualificationShot("01-96-qualifications-card", 2167, false),
+  qualificationShot("01-97-qualification-withdrawn", 2185, true),
+  {
+    id: "01-84-history-station-page", doc: "01-membership.md", line: 3866,
+    anchor: "01-84-history-station-page.png",
+    route: "/history/stations/demo-station-1",
+    viewport: { width: 1440, height: 1250 },
+    fullPage: true,
+    expect: "Dedication of the Oakville firehouse",
+    alt: "The published Old Central Station record shows its earlier name, timeline, apparatus and archive media beside its publication and change history",
+    beforeNavigate: demoHistoryStation,
+    prepare: (page) => page.getByText("Firehouse on dedication day", { exact: true }).waitFor(),
+  },
+  {
+    id: "01-94-history-station-form", doc: "01-membership.md", line: 3873,
+    anchor: "01-94-history-station-form.png",
+    route: "/history/stations/new",
+    viewport: { width: 1440, height: 1700 },
+    nativePopup: 'label:has-text("What became of it") select',
+    expect: "Start from a Facilities record",
+    alt: "Add a station shows a Facilities record selected, station fields and one earlier name in Names over time",
+    beforeNavigate: (page) => Promise.all([
+      page.route("**/api/v1/organization/modules", async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const modules = await response.json();
+        return route.fulfill({ response, json: {
+          ...modules, enabled_modules: [...new Set([...modules.enabled_modules, "facilities"])],
+        } });
+      }),
+      page.route("**/api/v1/history/stations/facilities", (route) => route.fulfill({ json: [{
+        id: "demo-facility", name: "Station 1 – Headquarters", facility_number: "1",
+        address: "12 Station Road", is_station: true, is_archived: false, history_station_id: null,
+      }] })),
+    ]),
+    prepare: async (page) => {
+      await page.getByRole("region", { name: "Start from a Facilities record" })
+        .getByRole("combobox").selectOption("demo-facility");
+      await page.getByPlaceholder("Central Station").fill("Central Station");
+      await page.getByLabel("What became of it").selectOption("in_use");
+      await page.getByRole("button", { name: "Add a name" }).click();
+      await page.getByPlaceholder("Hose House No. 2").fill("Central Hose House");
+    },
   },
   {
     id: "01-65-history-event-form",

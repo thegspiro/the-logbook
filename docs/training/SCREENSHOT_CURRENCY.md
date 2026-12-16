@@ -87,7 +87,7 @@ collide.
 
 | Guide | Screen | Action |
 | --- | --- | --- |
-| 01 | A Qualifications card with a **Withdrawn** entry, its "Withdrawn _date_ by _name_: _reason_" line and **Restore** (#5186) | Create `01-97-qualification-withdrawn` |
+| 01 | A Qualifications card with a **Withdrawn** entry, its "Withdrawn _date_ by _name_: _reason_" line and **Restore** (#5186) | Captured in `01-97-qualification-withdrawn` |
 | 02 | My Training requirement card reading "Only time as Driver/Operator counts" (#5200) | Create `02-210-requirement-seat-named` |
 | 02 | **Withdraw qualification?** with the optional **Reason** (#5186) | Create `02-211-qualification-withdraw-dialog` |
 | 02 | Waiver queue with a series grouped under one line and **Approve all** (#5192) | Create `02-212-waiver-series-approve-all` |
@@ -129,7 +129,7 @@ every guide and this file, and none collide.
 
 | Guide | Screen | Action |
 | --- | --- | --- |
-| 01 | A member's Qualifications card at phone width: an **Entered directly** entry with **Also supported by completed training until …**, a **From a training record** entry, buttons on the first line (#5150, #5147) | Create `01-96-qualifications-card` |
+| 01 | A member's Qualifications card at phone width: an **Entered directly** entry with **Also supported by completed training until …**, a **From a training record** entry, buttons on the first line (#5150, #5147) | Captured in `01-96-qualifications-card` |
 | 02 | **Curriculum → Qualifications**: two department qualifications with their usage lines, one bin greyed, the **Built-in qualifications** card (#5150) | Create `02-206-department-qualifications` |
 | 02 | **Add a qualification** with a refusal, e.g. "'Paramedic' is already one of the built-in qualifications." (#5150) | Create `02-207-department-qualification-add` |
 | 02 | The course form's **Certifies** list with the built-in choices greyed for an officer without **Manage member profiles** (#5150) | Create `02-208-course-certifies-built-in-locked` |
@@ -245,8 +245,8 @@ remaining.
 
 | Guide | Screen | Action |
 | --- | --- | --- |
-| 01 | A station's History page: address, dates, earlier names, Timeline, Apparatus, Photos and media (#5038) | Create `01-84-history-station-page` |
-| 01 | **Add a station** with **Start from a Facilities record** and **Names over time** (#5038) | Create `01-94-history-station-form` |
+| 01 | A station's History page: address, dates, earlier names, Timeline, Apparatus, Photos and media (#5038) | Captured in `01-84-history-station-page` |
+| 01 | **Add a station** with **Start from a Facilities record** and **Names over time** (#5038) | Captured in `01-94-history-station-form` |
 | 02 | A finalized evaluation's response card with **Discard your draft response?** open (#5060) | Create `02-182-evaluation-discard-draft-response` |
 | 02 | The evaluator's part with **Suggested:** and "the form's rating for 40 h or more" (#5057) | Create `02-202-evaluation-suggested-range` |
 | 02 | Training Administration on **Course Library**, with the Training sections strip above the header (#5062) | Create `02-201-admin-training-strip` |
