@@ -968,6 +968,7 @@ async function main() {
         ? await page.locator(shot.selector).first()
         : null;
       if (shot.nativePopup) {
+        await page.bringToFront();
         const select = page.locator(shot.nativePopup);
         await select.focus();
         await page.keyboard.press("Alt+ArrowDown");
