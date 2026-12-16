@@ -4,7 +4,6 @@ The decisions still waiting on the owner, one line per entry in [KNOWN_LIMITATIO
 
 When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove its line here.
 
-- [Public Website — Owner Decisions and What the First Version Leaves Out](KNOWN_LIMITATIONS.md#public-website--owner-decisions-and-what-the-first-version-leaves-out-2026-11-26)
 - [Found by the November 29 – 30 Documentation Pass](KNOWN_LIMITATIONS.md#found-by-the-november-29--30-documentation-pass-2026-11-30)
 - [Training — Waiver Request Documents: What Was Left Out](KNOWN_LIMITATIONS.md#training--waiver-request-documents-what-was-left-out-2026-11-11)
 - [Apparatus — Three Decisions From App Review B2 Pass 6](KNOWN_LIMITATIONS.md#apparatus--three-decisions-from-app-review-b2-pass-6-2026-11-20) (AP2-13, AP2-14)
@@ -14,8 +13,6 @@ When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove 
 - [Integrations — Decisions and Open Defects From App Review B12 Pass 6](KNOWN_LIMITATIONS.md#integrations--decisions-and-open-defects-from-app-review-b12-pass-6-2026-11-26) (INT2-15, INT2-16, INT2-17)
 - [Forms — Decisions and Open Defects From App Review B13 Pass 6](KNOWN_LIMITATIONS.md#forms--decisions-and-open-defects-from-app-review-b13-pass-6-2026-11-26) (FORM2-4, FORM2-5, FORM2-6, FORM2-7, FORM2-8, FORM2-9)
 - [Notifications — Decisions From App Review B11 Pass 6](KNOWN_LIMITATIONS.md#notifications--decisions-from-app-review-b11-pass-6-2026-11-26) (NOTIF2-12, NOTIF2-13, NOTIF2-14, NOTIF2-15, NOTIF2-16)
-- [Grants & Fundraising — Decisions From App Review B14 Pass 6](KNOWN_LIMITATIONS.md#grants--fundraising--decisions-from-app-review-b14-pass-6-2026-11-26) (GF2-3, GF2-4, GF2-6, GF2-7, GF2-8)
-- [Finance — Decisions From App Review B20 Pass 6](KNOWN_LIMITATIONS.md#finance--decisions-from-app-review-b20-pass-6-2026-11-26) (FIN2-3, FIN2-4, FIN2-5, FIN2-6, FIN2-7, FIN2-8, FIN2-9)
 - [Scheduling — Decisions From App Review B19 Pass 6](KNOWN_LIMITATIONS.md#scheduling--decisions-from-app-review-b19-pass-6-2026-11-26) (9 items)
 - [Training — Decisions From App Review B18 Pass 6](KNOWN_LIMITATIONS.md#training--decisions-from-app-review-b18-pass-6-2026-11-26) (TR2-5, TR2-6, TR2-7, TR2-8, TR2-9)
 - [Events — Decisions and Open Defects From App Review B17 Pass 6](KNOWN_LIMITATIONS.md#events--decisions-and-open-defects-from-app-review-b17-pass-6-2026-11-26) (EV2-8, EV2-9, EV2-10, EV2-11, EV2-12, EV2-13, EV2-14)
@@ -25,8 +22,6 @@ When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove 
 - [Department Messages — Decisions From App Review B10 Pass 6](KNOWN_LIMITATIONS.md#department-messages--decisions-from-app-review-b10-pass-6-2026-11-26) (MSG2-13, MSG2-15, MSG2-16)
 - [Membership Pipeline — Decisions From App Review B9 Pass 6](KNOWN_LIMITATIONS.md#membership-pipeline--decisions-from-app-review-b9-pass-6-2026-11-26) (MP2-14, MP2-18, MP2-19, MP2-20, MP2-21, MP2-22, MP2-23)
 - [Compliance & Skills — Decisions From App Review B22 Pass 6](KNOWN_LIMITATIONS.md#compliance--skills--decisions-from-app-review-b22-pass-6-2026-11-30) (CS6-3, CS6-4, CS6-8, CS6-9, CS6-F3, CS6-F4, CS6-F9, CS6-F14)
-- [Public Portal — Decision From App Review B26 Pass 7](KNOWN_LIMITATIONS.md#public-portal--decision-from-app-review-b26-pass-7-2026-12-03) (PP7-6)
-- [Public Portal — Decisions From App Review B26 Pass 6](KNOWN_LIMITATIONS.md#public-portal--decisions-from-app-review-b26-pass-6-2026-11-30) (PP2-8, PP2-10, PP2-11; PP2-9 resolved 2026-12-06 by #5009)
 - [Medical Screening — Decisions From App Review B1 Pass 7](KNOWN_LIMITATIONS.md#medical-screening--decisions-from-app-review-b1-pass-7-2026-11-30) (MS2-18, MS2-19, MS2-20)
 - [Inventory — Decisions From App Review B3 Pass 7](KNOWN_LIMITATIONS.md#inventory--decisions-from-app-review-b3-pass-7-2026-11-30) (INV2-26, INV2-27, INV2-28, INV2-29, INV2-30, INV2-31, INV2-32)
 - [Inventory — Decisions From App Review B3 Pass 9](KNOWN_LIMITATIONS.md#inventory--decisions-from-app-review-b3-pass-9-2026-12-10) (INV2-61, INV2-62, INV2-63, INV2-64)
@@ -41,10 +36,7 @@ When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove 
 - [Membership Pipeline — Decisions From App Review B9 Pass 8](KNOWN_LIMITATIONS.md#membership-pipeline--decisions-from-app-review-b9-pass-8-2026-12-05) (MP2-46, MP2-47)
 - [Membership Pipeline — Decisions From App Review B9 Pass 7](KNOWN_LIMITATIONS.md#membership-pipeline--decisions-from-app-review-b9-pass-7-2026-11-30) (MP2-31, MP2-32, MP2-33)
 - [Events — Decisions From App Review B17 Pass 7](KNOWN_LIMITATIONS.md#events--decisions-from-app-review-b17-pass-7-2026-12-01) (EV2-38 (LOW-MED), EV2-40 (LOW), EV2-41 (LOW))
-- [Finance — Decisions From App Review B20 Pass 7](KNOWN_LIMITATIONS.md#finance--decisions-from-app-review-b20-pass-7-2026-12-01) (FIN2-33 (LOW), FIN2-34 (LOW), FIN2-35 (LOW), FIN2-36 (LOW), FIN2-37 (LOW))
 - [Admin Hours — Decisions From App Review B15 Pass 7](KNOWN_LIMITATIONS.md#admin-hours--decisions-from-app-review-b15-pass-7-2026-12-01) (AH2-27 (LOW-MED), AH2-28 (LOW), AH2-29 (LOW))
-- [Grants & Fundraising — Decisions From App Review B14 Pass 8](KNOWN_LIMITATIONS.md#grants--fundraising--decisions-from-app-review-b14-pass-8-2026-12-05) (GF2-32, GF2-33, GF2-34, GF2-35)
-- [Grants & Fundraising — Decisions From App Review B14 Pass 7](KNOWN_LIMITATIONS.md#grants--fundraising--decisions-from-app-review-b14-pass-7-2026-12-01) (GF2-27 (MED), GF2-28 (LOW-MED), GF2-29 (LOW), GF2-30 (LOW))
 - [Messaging — Decisions From App Review B10 Pass 7](KNOWN_LIMITATIONS.md#messaging--decisions-from-app-review-b10-pass-7-2026-11-30) (MSG2-23, MSG2-24, MSG2-25, MSG2-26)
 - [Integrations — Decisions From App Review B12 Pass 8](KNOWN_LIMITATIONS.md#integrations--decisions-from-app-review-b12-pass-8-2026-12-05) (INT2-13, INT2-41, INT2-42)
 - [Integrations — Decisions From App Review B12 Pass 7](KNOWN_LIMITATIONS.md#integrations--decisions-from-app-review-b12-pass-7-2026-12-01) (INT2-25 (MED, payments), INT2-26 (LOW, auth), INT2-28 (MED, security), INT2-27 (LOW))
