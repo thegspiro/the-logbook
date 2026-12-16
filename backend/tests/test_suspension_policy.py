@@ -677,3 +677,37 @@ class TestTurningASwitchOff:
         release, run = self._run(monkeypatch, {}, {"may_work_shifts": True})
         await run
         release.assert_not_awaited()
+
+
+class TestEvaluationsWhileSuspended:
+    """A suspended viewer reads only the evaluation they are the subject of."""
+
+    @staticmethod
+    def _roles(evaluation, viewer):
+        from app.services.evaluation_service import EvaluationService
+
+        return EvaluationService(AsyncMock())._roles(evaluation, viewer, [])
+
+    def test_a_suspended_evaluator_reads_nothing_of_another(self):
+        evaluation = SimpleNamespace(evaluator_id="u1", member_id="u2")
+        assert self._roles(evaluation, _member("suspended")).any is False
+
+    def test_a_suspended_member_still_reads_their_own(self):
+        evaluation = SimpleNamespace(evaluator_id="u9", member_id="u1")
+        roles = self._roles(evaluation, _member("suspended"))
+        assert roles.is_member is True
+        assert roles.is_evaluator is False
+
+
+class TestFurtherAllowedActions:
+    def test_a_running_timer_can_be_stopped_but_not_started(self):
+        prefix = "app.api.v1.endpoints.scheduling."
+        assert suspended_write_allowed("POST", _endpoint(prefix + "end_pre_shift_work"))
+        assert not suspended_write_allowed(
+            "POST", _endpoint(prefix + "start_pre_shift_work")
+        )
+
+    def test_an_anonymous_author_can_read_their_suggestion(self):
+        prefix = "app.api.v1.endpoints.suggestions."
+        assert suspended_write_allowed("POST", _endpoint(prefix + "lookup_by_key"))
+        assert not suspended_write_allowed("POST", _endpoint(prefix + "reply_by_key"))

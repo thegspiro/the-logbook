@@ -249,6 +249,39 @@ class TestShiftRemindersRosterFilter:
         assert "Alice User" in all_roster_names
         assert "Bob User" in all_roster_names
 
+    @pytest.mark.parametrize("may_work", [False, True])
+    async def test_a_suspended_member_is_crew_only_where_the_department_allows(
+        self,
+        db_session: AsyncSession,
+        may_work: bool,
+    ):
+        settings = {"suspension": {"may_work_shifts": may_work}}
+        org_id = await _insert_org(db_session, settings_json=json.dumps(settings))
+        suspended = await _insert_user(
+            db_session, org_id=org_id, status="suspended", first_name="Sam"
+        )
+        shift_id, _, _ = await _insert_shift(
+            db_session, org_id=org_id, start_offset_minutes=30
+        )
+        await _insert_assignment(
+            db_session, org_id=org_id, shift_id=shift_id, user_id=suspended
+        )
+        await db_session.flush()
+
+        await run_shift_reminders(db_session)
+
+        recipients = set(
+            (
+                await db_session.execute(
+                    select(NotificationLog.recipient_id).where(
+                        NotificationLog.organization_id == org_id,
+                        NotificationLog.category == "shift_reminder",
+                    )
+                )
+            ).scalars()
+        )
+        assert (suspended in recipients) is may_work
+
     @pytest.mark.parametrize("switched_off", [False, True])
     async def test_a_switched_off_template_stops_only_the_email(
         self, db_session: AsyncSession, switched_off: bool

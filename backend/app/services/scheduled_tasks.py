@@ -3265,7 +3265,14 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             user_rows = await db.execute(
                                 select(User)
                                 .where(User.id.in_(member_ids))
-                                .where(User.is_active.is_(True))
+                                .where(User.deleted_at.is_(None))
+                                # A suspended member the department lets work
+                                # shifts is crew like anyone else.
+                                .where(
+                                    User.status.in_(
+                                        SuspensionPolicy.for_org(org).shift_statuses()
+                                    )
+                                )
                             )
                             user_map = {str(u.id): u for u in user_rows.scalars().all()}
                         for assignment in assignments:
@@ -3746,7 +3753,9 @@ async def run_end_of_shift_checklist_reminders(
                 # Exclude inactive users — matches run_shift_reminders (a
                 # member assigned before being deactivated should not
                 # receive reminders); previously missing here (CRON2-31-5).
-                .where(User.is_active)
+                # A suspended member the department lets work shifts is crew.
+                .where(User.deleted_at.is_(None))
+                .where(User.status.in_(SuspensionPolicy.for_org(org).shift_statuses()))
             )
             for sid, uid in asres.all():
                 assigned_map.setdefault(str(sid), []).append(str(uid))

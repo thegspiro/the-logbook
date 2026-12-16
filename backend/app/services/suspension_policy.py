@@ -92,6 +92,9 @@ SUSPENDED_WRITE_ENDPOINTS = frozenset(
         f"{_SCHEDULING}.cancel_time_off_request",
         f"{_SCHEDULING}.confirm_assignment",
         f"{_SCHEDULING}.decline_assignment",
+        # Stopping a timer already running records the time worked, as
+        # checking out does. Starting one is not allowed.
+        f"{_SCHEDULING}.end_pre_shift_work",
         # The member's own inbox and devices.
         f"{_NOTIFICATIONS}.mark_my_category_read",
         f"{_NOTIFICATIONS}.mark_all_my_notifications_read",
@@ -99,6 +102,10 @@ SUSPENDED_WRITE_ENDPOINTS = frozenset(
         f"{_NOTIFICATIONS}.toggle_my_notification_pin",
         f"{_NOTIFICATIONS}.subscribe_to_push",
         f"{_NOTIFICATIONS}.unsubscribe_from_push",
+        # Reads by POST, so the key stays out of URLs and logs: an anonymous
+        # suggestion's author reading it, and its files, by follow-up key.
+        "app.api.v1.endpoints.suggestions.lookup_by_key",
+        "app.api.v1.endpoints.suggestions.download_attachment_by_key",
         # The browser's own error reports.
         "app.api.v1.endpoints.error_logs.log_error",
     }
