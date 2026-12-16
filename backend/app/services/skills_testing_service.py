@@ -1171,8 +1171,12 @@ def resolve_result_view(
     uid = str(user_id)
 
     # The examiner sees what they themselves recorded, including a practice
-    # test they ran as a peer with no officer involved.
-    if not subject_only and str(test.examiner_id) == uid:
+    # test they ran as a peer with no officer involved. Read as the subject
+    # only, that still covers a test they ran on themselves: it is their own
+    # record, not a grant over somebody else's.
+    if str(test.examiner_id) == uid and (
+        not subject_only or str(test.candidate_id) == uid
+    ):
         return ResultDisclosure.FULL.value
 
     is_candidate = str(test.candidate_id) == uid

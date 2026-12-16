@@ -781,6 +781,32 @@ class TestNamedRecordsWhileSuspended:
             test, None, None, is_officer=False, user_id="u2", subject_only=True
         ) == resolve_result_view(test, None, None, is_officer=False, user_id="u2")
 
+    def test_subject_only_keeps_a_test_they_ran_on_themselves(self):
+        """A solo practice drill: candidate and examiner are the same member,
+        so it is their own record whatever the disclosure policy says."""
+        from app.services.skills_testing_service import resolve_result_view
+
+        test = self._skill_test(
+            candidate_id="u1", is_practice=True, result_disclosure="none"
+        )
+        assert (
+            resolve_result_view(
+                test, None, None, is_officer=False, user_id="u1", subject_only=True
+            )
+            == "full"
+        )
+
+    async def test_a_suspended_case_manager_holds_no_applicant(self):
+        from app.services.prospect_access import (
+            assigned_prospect_ids,
+            assigned_roles,
+        )
+
+        db = AsyncMock()
+        assert await assigned_roles(db, _member("suspended"), "p1") == frozenset()
+        assert await assigned_prospect_ids(db, _member("suspended")) == set()
+        db.execute.assert_not_awaited()
+
     async def test_a_suspended_examiner_cannot_open_the_test(self, monkeypatch):
         from app.api.v1.endpoints import skills_testing
 
