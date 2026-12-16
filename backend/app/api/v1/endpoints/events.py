@@ -2173,8 +2173,10 @@ async def update_event(
             db, current_user, event_id, service.last_training_plans, scope="this_event"
         )
 
-        # Notify RSVP'd members if significant fields changed
-        if changed_significant and notify_ids:
+        # Notify members who answered if significant fields changed. Not for
+        # an event that is a draft after the save: members cannot open one,
+        # and /notify and Send reminders refuse it for the same reason.
+        if changed_significant and notify_ids and not event.is_draft:
             changes_desc = _describe_changes(old_values, event)
             if changes_desc:
                 try:

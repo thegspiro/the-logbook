@@ -40,6 +40,7 @@ def _event(**changed):
         "end_datetime": START + timedelta(hours=2),
         "location": None,
         "location_id": STATION_1,
+        "is_draft": False,
         "rsvps": [
             SimpleNamespace(user_id="going", status=RSVPStatus.GOING),
             SimpleNamespace(user_id="maybe", status=RSVPStatus.MAYBE),
@@ -144,6 +145,20 @@ async def test_changes_are_named_in_the_order_a_member_reads_an_event():
 async def test_an_edit_that_resends_the_same_values_tells_nobody():
     email, belled = await _edit(
         EventUpdate(location_id=STATION_1, start_datetime=START), _event()
+    )
+
+    assert belled == []
+    email.assert_not_awaited()
+
+
+async def test_an_event_saved_as_a_draft_sends_no_notice():
+    # Members cannot open a draft, and /notify and Send reminders refuse one.
+    # An edit that returned a published event to draft and moved it told the
+    # members who had answered about an event that then answered them 404.
+    later = START + timedelta(days=1)
+    email, belled = await _edit(
+        EventUpdate(start_datetime=later, is_draft=True),
+        _event(start_datetime=later, is_draft=True),
     )
 
     assert belled == []
