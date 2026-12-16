@@ -6963,6 +6963,12 @@ export const SHOTS = [
     viewport: { width: 390, height: 1020 },
     fullPage: true,
     expect: "No camera was found on this device",
+    beforeNavigate: (page) => page.addInitScript(() => {
+      navigator.mediaDevices.enumerateDevices = async () => [];
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException("No camera was found on this device", "NotFoundError");
+      };
+    }),
     prepare: async (page) => {
       await page.getByRole("button", { name: "Start Scanning" }).click();
       await page.getByRole("alert").filter({ hasText: "No camera was found on this device" }).waitFor();
