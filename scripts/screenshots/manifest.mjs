@@ -7051,6 +7051,81 @@ export const SHOTS = [
     },
   },
   {
+    id: "06-44-locations-building-card",
+    doc: "06-apparatus-facilities.md",
+    line: 650,
+    anchor: "06-44-locations-building-card.png",
+    route: "/locations",
+    auth: "member",
+    alt: "Below the station cards, Station 17 has its own card listing the Training Room and Equipment Room",
+    expect: "Equipment Room #102",
+    fullPage: true,
+    allowEmptyState: "No details is the label for an unrelated room with no floor or capacity.",
+    beforeNavigate: (page) => page.route((url) => url.pathname === "/api/v1/locations", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const rooms = ["Training Room", "Equipment Room"].map((name, i) => ({
+        id: `demo-station-17-room-${i + 1}`, name, building: "Station 17", room_number: String(101 + i),
+        floor: 1, capacity: i === 0 ? 24 : 8, is_active: true,
+      }));
+      return route.fulfill({ response, json: [...await response.json(), ...rooms] });
+    }),
+  },
+  {
+    id: "06-46-facility-contact-priority-error",
+    doc: "06-apparatus-facilities.md",
+    line: 1188,
+    anchor: "06-46-facility-contact-priority-error.png",
+    route: "/facilities",
+    selector: 'form:has(#facility-contact-priority)',
+    alt: "The Add Contact form has a name but no priority, showing Enter a priority of 1 or more above Save Contact and Cancel",
+    expect: "Enter a priority of 1 or more.",
+    prepare: async (page) => {
+      await openFirstFromApi("/facilities", (id) => `/facilities/${id}`, "facilities")(page);
+      await page.getByRole("button", { name: "Emergency Contacts", exact: true }).click();
+      await page.getByRole("button", { name: "Add Contact", exact: true }).click();
+      await page.getByLabel("Contact Name", { exact: true }).fill("Jordan Ellis");
+      await page.getByLabel("Priority (1 = highest)", { exact: true }).clear();
+      await page.getByRole("button", { name: "Save Contact", exact: true }).click();
+    },
+  },
+  {
+    id: "06-47-apparatus-list-expirations",
+    doc: "06-apparatus-facilities.md",
+    line: 103,
+    anchor: "06-47-apparatus-list-expirations.png",
+    route: "/apparatus",
+    viewport: { width: 1600, height: 1100 },
+    selector: "table.rwd-table-xwide",
+    alt: "The Expirations column lists an overdue inspection, a registration due soon, a current date and a unit with no expirations recorded",
+    expect: "Expired 7 days ago",
+    beforeNavigate: (page) => page.route((url) => url.pathname === "/api/v1/apparatus" && url.searchParams.has("page"), async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const data = await response.json();
+      const expiration = (kind, standing, daysRemaining) => [{
+        kind, standing, daysRemaining,
+        expiresOn: new Date(Date.now() + daysRemaining * 86_400_000).toISOString().slice(0, 10),
+      }];
+      const expirations = [
+        expiration("inspection", "expired", -7),
+        expiration("registration", "expiring_soon", 12),
+        expiration("insurance", "current", 180),
+        [],
+      ];
+      return route.fulfill({ response, json: {
+        ...data,
+        items: data.items.map((unit, i) => ({ ...unit, expirations: expirations[i] ?? unit.expirations })),
+      } });
+    }),
+    prepare: async (page) => {
+      const expirations = page.locator('td[data-label="Expirations"]');
+      await page.getByRole("columnheader", { name: "Expirations" }).waitFor();
+      await expirations.getByText("Expires in 12 days", { exact: true }).first().waitFor();
+      await expirations.getByText("None recorded", { exact: true }).first().waitFor();
+    },
+  },
+  {
     id: "02-185-decline-reminder-notification",
     doc: "02-training.md",
     line: 4110,
