@@ -32,6 +32,7 @@
  *   selector optional CSS/locator to clip to instead of the full viewport
  *   fullPage capture the whole scroll height rather than the viewport
  *   nativePopup selector for a native select to capture from the X11 desktop
+ *   nativePopupKeys optional keys to move within the open native list
  *   viewport 'mobile' to shoot at phone width instead of desktop
  *   allowPageError one exact phrase on the screen that capture.mjs's in-page
  *            error pattern mistakes for an error (a label, not a failed load);
@@ -203,6 +204,11 @@ export const DEMO_COMPLIANCE_CREDENTIALS = {
 export const DEMO_GEARLESS_CREDENTIALS = {
   username: "dokonkwo",
   password: "DemoMember!2026",
+};
+
+export const DEMO_EVALUATION_MEMBER_CREDENTIALS = {
+  username: "isolberg",
+  password: DEMO_MEMBER_CREDENTIALS.password,
 };
 
 /**
@@ -13884,6 +13890,556 @@ export const SHOTS = [
 
   // ── 02 Training ─────────────────────────────────────────────────────
   {
+    id: "02-163-evaluation-review-history", doc: "02-training.md", line: 7667,
+    anchor: "__placed-by-hand-02-163__", route: "/reports/evaluations",
+    expect: "Officer Development Review",
+    allowEmptyState: '"No longer applies" is a goal result, not an empty evaluation.',
+    alt: "Last review sits above three graded Review history entries on two evaluation forms",
+    viewport: { width: 1440, height: 1100 },
+    beforeNavigate: (page) => page.route("**/api/v1/evaluations/*/history", (route) => route.fulfill({ json: [
+      [2025, "Annual Member Evaluation", "Exceeds expectations"],
+      [2024, "Annual Member Evaluation", "Meets expectations"],
+      [2023, "Officer Development Review", "Meets expectations"],
+    ].map(([year, template_name, overall]) => ({
+      evaluation_id: `demo-review-${year}`, template_name, overall, period_name: String(year),
+      period_start: `${year}-01-01`, period_end: `${year}-12-31`,
+    })) })),
+    prepare: async (page, helpers) => {
+      await openFirstFromApi("/evaluations", (id) => `/reports/evaluations/${id}`,
+        "evaluations", (row) => row.member?.name === "Ingrid Solberg" && row.period_name === "2026")(page, helpers);
+      await page.getByText("Officer Development Review", { exact: true }).waitFor();
+      await page.locator("#previous-review-heading").evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+    },
+  },
+  {
+    id: "02-182-evaluation-discard-draft-response", doc: "02-training.md", line: 7378,
+    anchor: "02-182-evaluation-discard-draft-response.png",
+    auth: "evaluation-member", route: "/reports/evaluations/mine",
+    viewport: { width: 1440, height: 1200 },
+    expect: "Discard your draft response?",
+    allowEmptyState: "Individual evaluation figures can be unavailable even on a finalized evaluation.",
+    alt: "The member's written response card with a saved draft and the Keep it or Discard draft confirmation",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/(?!mine(?:\?|$))[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (body.viewer?.is_member && body.status === "finalized") {
+        body.viewer.can_respond = true;
+        body.response_due = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+        body.parts = body.parts.filter((part) => part.kind !== "member_response");
+        body.parts.push({ kind: "member_response", status: "draft", submitted_at: null, updated_at: null,
+          content: { answers: {}, overall_comment: "I would like to discuss the next driver training dates." } });
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page, helpers) => {
+      await openFirstFromApi("/evaluations/mine", (id) => `/reports/evaluations/${id}`,
+        "evaluations", (row) => row.status === "finalized")(page, helpers);
+      const discard = page.getByRole("button", { name: "Discard draft", exact: true });
+      await discard.evaluate((button) => button.scrollIntoView({ block: "center" }));
+      await discard.click();
+    },
+  },
+  {
+    id: "02-202-evaluation-suggested-range", doc: "02-training.md", line: 7347,
+    anchor: "02-202-evaluation-suggested-range.png", route: "/reports/evaluations",
+    expect: "the form's rating for 40 h or more",
+    alt: "The evaluator's Training participation item shows training hours, Suggested: Outstanding, and the 40-hour range",
+    selector: 'fieldset:has(> legend:text-is("Training participation"))',
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      const item = body.definition?.sections.flatMap((section) => section.items)
+        .find((entry) => entry.label === "Training participation");
+      if (item && body.suggested_scores?.[item.key] !== undefined) {
+        body.suggested_ranges = { ...body.suggested_ranges, [item.key]: "40 h or more" };
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page, helpers) => {
+      await openFirstFromApi("/evaluations", (id) => `/reports/evaluations/${id}`,
+        "evaluations", (row) => row.member?.name === "Ingrid Solberg" && row.period_name === "2026")(page, helpers);
+      await page.getByText("Suggested: Outstanding", { exact: true }).first().waitFor();
+    },
+  },
+  ...[
+    ["02-164-evaluation-self-comparison", "Self-evaluation beside the evaluation",
+      "The evaluator and member ratings differ substantially on two items"],
+    ["02-165-evaluation-goals-list", "Add a goal",
+      "The evaluator is writing two goals with target dates, with Add a goal below"],
+    ["02-161-evaluation-goal-review", "Goals set in the review for 2025.",
+      "Last year's goals shows two earlier goals, their results, and the evaluator's comment"],
+  ].map(([id, expect, alt]) => ({
+    id, expect, alt, doc: "02-training.md", line: 7667,
+    anchor: "__placed-by-hand-" + id.slice(0, 6) + "__",
+    route: "/reports/evaluations",
+    allowEmptyState: '"No longer applies" is an available goal result.',
+    selector: ({
+      "02-164-evaluation-self-comparison": 'section[aria-labelledby="self-comparison-heading"]',
+      "02-165-evaluation-goals-list": 'fieldset:has(> legend:text-is("Goals for the coming year"))',
+      "02-161-evaluation-goal-review": 'fieldset:has(> legend:text-is("Last year\'s goals"))',
+    })[id],
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (!body.definition) return route.fulfill({ response });
+      const items = body.definition.sections.flatMap((section) => section.items);
+      const evaluator = body.parts.find((part) => part.kind === "evaluator");
+      if (id === "02-164-evaluation-self-comparison") {
+        const rated = items.filter((item) => item.include_in_self_evaluation && item.levels.length >= 3).slice(0, 2);
+        body.parts = body.parts.filter((part) => part.kind !== "self_evaluation" && part.kind !== "evaluator");
+        for (const [kind, index, status] of [["self_evaluation", -1, "submitted"], ["evaluator", 0, "draft"]]) {
+          body.parts.push({ kind, status, content: { answers: Object.fromEntries(
+            rated.map((item) => [item.key, { rating: item.levels.at(index).value }]),
+          ) } });
+        }
+      } else if (id === "02-161-evaluation-goal-review") {
+        const review = { key: "demo-goal-review", label: "Last year's goals", tool: "goal_review",
+          levels: [], require_example_for: [], checklist_options: [], allow_na: false, weight: 0,
+          comment: "none", data_block: null, help_text: null, include_in_self_evaluation: false };
+        body.definition.sections[0].items.push(review);
+        body.goals_under_review = {
+          period_name: "2025", period_start: "2025-01-01", period_end: "2025-12-31",
+          evaluation_id: "demo-previous-review",
+          goals: [
+            { key: "driver", label: "Driver training", text: "Complete the driver-operator course.", target_date: "2026-06-30" },
+            { key: "mentor", label: "Mentoring", text: "Lead two drills for new members.", target_date: "2026-11-30" },
+          ],
+        };
+        const content = evaluator?.content ?? { answers: {} };
+        content.answers[review.key] = { goal_ratings: {
+          driver: { result: "met", comment: "Completed the course and passed the practical assessment." },
+          mentor: { result: "partly_met", comment: "" },
+        } };
+        if (!evaluator) body.parts.push({ kind: "evaluator", status: "draft", content });
+      } else {
+        const item = items.find((entry) => entry.tool === "goals");
+        if (!item) throw new Error("The demo evaluation form is missing a goals item");
+        const content = evaluator?.content ?? { answers: {} };
+        content.answers[item.key] = { goals: [
+          { id: "goal-1", text: "Complete the driver-operator course.", target_date: "2027-06-30" },
+          { id: "goal-2", text: "Lead two drills for new members.", target_date: "2027-11-30" },
+        ] };
+        if (!evaluator) body.parts.push({ kind: "evaluator", status: "draft", content });
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page) => {
+      await openFirstFromApi("/evaluations", (id) => `/reports/evaluations/${id}`,
+        "evaluations", (row) => row.member?.name === "Ingrid Solberg" && row.period_name === "2026")(page);
+      await page.getByText(expect, { exact: true }).first().waitFor();
+    },
+  })),
+  {
+    id: "02-160-evaluation-hand-over-preview", doc: "02-training.md", line: 7789,
+    anchor: "__placed-by-hand-02-160__", route: "/reports/evaluations/conduct",
+    selector: '[role="dialog"]', expect: "Skipped: They are the member being evaluated.",
+    alt: "The hand-over preview shows one evaluation moving and another skipped because the recipient is its subject",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/evaluations/periods/*/reassign-options", (route) => route.fulfill({ json: [
+        { user_id: "demo-outgoing-evaluator", name: "Dana Ruiz", evaluations: 2 },
+      ] }));
+      await page.route("**/api/v1/evaluations/periods/*/reassign-preview?*", (route) => route.fulfill({ json: {
+        from_name: "Dana Ruiz", to_name: "Ingrid Solberg",
+        rows: [
+          { evaluation_id: "demo-move-review", member_name: "Delia Okonkwo", moves_evaluator: true, steps: [], skipped_reason: null },
+          { evaluation_id: "demo-skip-review", member_name: "Ingrid Solberg", moves_evaluator: true, steps: [],
+            skipped_reason: "They are the member being evaluated." },
+        ],
+      } }));
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Hand over work" }).click();
+      const dialog = page.getByRole("dialog", { name: "Hand over open work" });
+      const period = dialog.getByLabel("Review period");
+      await period.locator("option").nth(1).waitFor({ state: "attached" });
+      await period.selectOption({ index: 1 });
+      await dialog.getByLabel("Hand over the work of").selectOption("demo-outgoing-evaluator");
+      await dialog.getByLabel("To", { exact: true }).selectOption({ label: "Ingrid Solberg" });
+      await dialog.getByRole("button", { name: "Preview", exact: true }).click();
+    },
+  },
+  {
+    id: "02-162-evaluation-data-sources-new", doc: "02-training.md", line: 7791,
+    anchor: "__placed-by-hand-02-162__", route: "/reports/evaluations",
+    viewport: { width: 1440, height: 1000 },
+    nativePopup: 'select[data-screenshot-source="true"]',
+    nativePopupKeys: ["End", "ArrowUp"],
+    expect: "Data shown with this item",
+    allowEmptyState: '"No comment box" is a builder option, not an empty form.',
+    alt: "The template builder's open data list shows the Apparatus & equipment and Inventory groups",
+    prepare: async (page) => {
+      await page.getByRole("link", { name: "Open builder" }).first().click();
+      const source = page.getByLabel("Data shown with this item").first();
+      await source.locator('optgroup[label="Inventory"]').waitFor({ state: "attached" });
+      await source.evaluate((select) => {
+        select.dataset.screenshotSource = "true";
+        select.scrollIntoView({ block: "center" });
+      });
+    },
+  },
+  {
+    id: "02-197-evaluation-preview-goal-review-member", doc: "02-training.md", line: 7527,
+    anchor: "02-197-evaluation-preview-goal-review-member.png", route: "/reports/evaluations",
+    viewport: { width: 1440, height: 1250 },
+    expect: "There are no goals from an earlier review on this form, so there is nothing to rate here.",
+    allowEmptyState: "The missing earlier goals on a first review are the subject.",
+    alt: "The form preview for a member on their first review explains why there are no earlier goals to rate",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/templates\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      const sections = (body.draft ?? body.published)?.definition.sections;
+      const index = sections?.findIndex((section) => section.items.some((item) => item.tool === "goal_review")) ?? -1;
+      if (index > 0) sections.unshift(...sections.splice(index, 1));
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("link", { name: "Open builder" }).first().click();
+      await page.getByRole("tab", { name: "Preview", exact: true }).click();
+      await page.getByLabel("Figures from").selectOption({ label: "Delia Okonkwo" });
+      await page.getByText("Delia Okonkwo's figures", { exact: false }).waitFor();
+    },
+  },
+  ...[
+    ["02-219-evaluation-calibration-flags", "Mark calibration complete", "Complete calibration", false],
+    ["02-220-evaluation-amend", "Amend", "Amend this evaluation?", true],
+    ["02-221-evaluation-delete", "Delete", "Delete this evaluation?", true],
+    ["02-222-evaluation-acknowledge", "Acknowledge receipt", "Type your full name to sign", false],
+  ].map(([id, button, expect, finalized]) => ({
+    id, expect, doc: "02-training.md", line: 7780,
+    anchor: "__placed-by-hand-" + id.slice(0, 6) + "__",
+    alt: `An evaluation with the ${button} dialog open`,
+    route: id === "02-222-evaluation-acknowledge" ? "/reports/evaluations/mine" : "/reports/evaluations/conduct",
+    auth: id === "02-222-evaluation-acknowledge" ? "evaluation-member" : "admin",
+    allowEmptyState: "The open dialog is the subject, not background evaluation figures.",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/(?!mine$)[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (body.viewer && id === "02-219-evaluation-calibration-flags") {
+        body.viewer.can_calibrate = true;
+      }
+      if (body.viewer && id === "02-222-evaluation-acknowledge") {
+        body.viewer.can_sign = { step_key: "acknowledgement", label: "Acknowledge receipt",
+          dispositions: ["acknowledged", "refused"] };
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page) => {
+      const member = id === "02-222-evaluation-acknowledge";
+      await openFirstFromApi(member ? "/evaluations/mine" : "/evaluations",
+        (evaluationId) => `/reports/evaluations/${evaluationId}`, "evaluations",
+        (row) => (member || row.member?.name === "Ingrid Solberg") &&
+          (finalized ? row.status === "finalized" : row.status !== "finalized"))(page);
+      await page.getByRole("button", { name: button, exact: true }).click();
+      if (id === "02-219-evaluation-calibration-flags") {
+        await page.getByRole("dialog").getByRole("checkbox", { name: "Training participation" }).check();
+      }
+    },
+  })),
+  {
+    id: "02-223-evaluation-grade-ranges", doc: "02-training.md", line: 7710,
+    anchor: "__placed-by-hand-02-223__", route: "/reports/evaluations",
+    selector: 'div.card:has(#overall-mode)', expect: "Outstanding from",
+    allowEmptyState: '"No overall rating" is an alternative builder option.',
+    alt: "Graded by section is selected and the builder shows grade range boundaries",
+    prepare: async (page) => {
+      await page.getByRole("link", { name: "Open builder" }).first().click();
+      await page.getByLabel("Overall rating").selectOption("sectioned");
+    },
+  },
+  {
+    id: "02-224-evaluation-section-grade", doc: "02-training.md", line: 7710,
+    anchor: "__placed-by-hand-02-224__", route: "/reports/evaluations/conduct",
+    selector: 'div:has(> p > span:text-is("Section grade:"))',
+    expect: "Why is this Exceeds expectations rather than Meets expectations?",
+    alt: "An evaluator changed the calculated section grade and entered the required reason",
+    allowEmptyState: '"No longer applies" is an available goal result.',
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (!body.definition) return route.fulfill({ response });
+      const section = body.definition.sections[0];
+      const answers = Object.fromEntries(section.items.filter((item) => item.levels.length === 5)
+        .map((item) => [item.key, { rating: item.levels[2].value }]));
+      body.parts = body.parts.filter((part) => part.kind !== "evaluator");
+      body.parts.push({ kind: "evaluator", status: "draft", content: { answers, section_grades: {
+        [section.key]: { level: 4, reason: "Observed consistently across the full review period." },
+      } } });
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: (page) => openFirstFromApi("/evaluations", (id) => `/reports/evaluations/${id}`, "evaluations",
+      (row) => row.member?.name === "Ingrid Solberg" && row.status !== "finalized")(page),
+  },
+  {
+    id: "02-225-evaluation-removed-list", doc: "02-training.md", line: 7390,
+    anchor: "__placed-by-hand-02-225__", route: "/reports/evaluations/conduct",
+    viewport: { width: 1440, height: 1250 }, expect: "Duplicate draft for this review period.",
+    alt: "All evaluations filtered to Complete, with a separate Removed evaluations record and its reason",
+    beforeNavigate: (page) => page.route("**/api/v1/evaluations/removed*", (route) => route.fulfill({ json: [{
+      id: "demo-removed-evaluation", member: { id: "demo-member", name: "Delia Okonkwo" },
+      period_name: "2025", period_start: "2025-01-01", period_end: "2025-12-31",
+      template_name: "Annual Member Evaluation", evaluator_name: "Dana Ruiz", was_finalized: false,
+      reason: "Duplicate draft for this review period.", deleted_by_name: "Dana Ruiz", deleted_at: "2026-01-12T12:00:00Z",
+    }] })),
+    prepare: (page) => page.getByLabel("Show", { exact: true }).selectOption("finalized"),
+  },
+  ...[
+    ["02-226-evaluation-amendments-panel", "Amendments", 'section[aria-labelledby="amendments-heading"]'],
+    ["02-227-evaluation-response-pdfs", "Signed PDF, without response"],
+    ["02-228-evaluation-calibration-mark", "Flagged at calibration", 'fieldset:has(> legend:has-text("Flagged at calibration"))'],
+  ].map(([id, expect, selector]) => {
+    const member = id === "02-227-evaluation-response-pdfs";
+    return {
+      id, expect, selector, doc: "02-training.md", line: 7780,
+      anchor: "__placed-by-hand-" + id.slice(0, 6) + "__",
+      alt: `An evaluation showing ${expect}`,
+      route: member ? "/reports/evaluations/mine" : "/reports/evaluations/conduct",
+      viewport: { width: 1440, height: 1050 },
+      allowEmptyState: "Background evaluation figures can be unavailable.",
+      auth: member ? "evaluation-member" : "admin",
+      beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/(?!mine$)[^/?]+$/, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const body = await response.json();
+        if (!body.viewer) return route.fulfill({ response });
+        if (id === "02-226-evaluation-amendments-panel") {
+          body.amendments = [{ from_revision: 1, to_revision: 2, amended_by_name: "Dana Ruiz",
+            amended_at: "2026-12-12T12:00:00Z", reason: "Correct an omitted driver-training record." }];
+        } else if (member) {
+          body.response_document_available = true;
+          body.parts = body.parts.filter((part) => part.kind !== "member_response");
+          body.parts.push({ kind: "member_response", status: "submitted", submitted_at: "2026-12-06T12:00:00Z",
+            content: { answers: {}, overall_comment: "I would like to schedule my driver practical assessment." } });
+        } else {
+          const item = body.definition.sections.flatMap((section) => section.items)
+            .find((entry) => entry.label === "Training participation");
+          if (item) body.calibration_flags = [item.key];
+        }
+        return route.fulfill({ response, json: body });
+      }),
+      prepare: (page) => openFirstFromApi(member ? "/evaluations/mine" : "/evaluations",
+        (evaluationId) => `/reports/evaluations/${evaluationId}`, "evaluations",
+        (row) => (member || row.member?.name === "Ingrid Solberg") &&
+          (member ? row.status === "finalized" : row.status !== "finalized"))(page),
+    };
+  }),
+  {
+    id: "02-229-evaluation-draft-exclusions", doc: "02-training.md", line: 7290,
+    anchor: "__placed-by-hand-02-229__", route: "/reports/evaluations/conduct",
+    expect: "Already has an evaluation for this period.",
+    alt: "Draft a review period previews an eligible member and a member excluded because they already have an evaluation",
+    beforeNavigate: (page) => page.route("**/api/v1/evaluations/bulk-preview?*", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      const included = body.rows.find((row) => !row.skip_reason && row.evaluator);
+      const excluded = body.rows.find((row) => row.skip_reason === "Already has an evaluation for this period.");
+      if (!included || !excluded) throw new Error("The demo review period needs both eligible and already-drafted members");
+      return route.fulfill({ response, json: { ...body, rows: [included, excluded] } });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Draft a review period" }).click();
+      const dialog = page.getByRole("dialog", { name: "Draft a review period" });
+      const period = dialog.getByLabel("Review period");
+      const option = period.locator("option").filter({ hasText: /^2026 \(/ });
+      await option.waitFor({ state: "attached" });
+      await period.selectOption(await option.getAttribute("value"));
+      await dialog.getByRole("button", { name: "Preview members" }).click();
+    },
+  },
+  {
+    id: "02-230-evaluation-email-templates", doc: "02-training.md", line: 7770,
+    anchor: "__placed-by-hand-02-230__", route: "/communications/email-templates",
+    selector: '[data-screenshot-evaluation-emails]',
+    expect: "Performance Evaluations",
+    alt: "Email Templates lists all seven Performance Evaluations notices",
+    prepare: async (page) => {
+      await page.getByPlaceholder(/filter templates/i).fill("evaluation_");
+      await page.getByRole("button", { name: /Performance Evaluations/ }).evaluate((button) => {
+        button.parentElement.dataset.screenshotEvaluationEmails = "true";
+      });
+    },
+  },
+  {
+    id: "02-208-course-certifies-built-in-locked", doc: "02-training.md", line: 735,
+    anchor: "02-208-course-certifies-built-in-locked.png", route: "/training/admin?page=setup&tab=courses",
+    auth: "trainingofficer", nativePopup: "#course-grants-qualification",
+    expect: "Putting a built-in qualification on a course",
+    alt: "The training officer's open Certifies list shows disabled built-in qualifications and Rescue Swimmer available",
+    beforeNavigate: (page) => page.route("**/api/v1/qualifications", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (!body.department.some((qualification) => qualification.label === "Rescue Swimmer")) {
+        body.department.push({ code: "rescue_swimmer", label: "Rescue Swimmer" });
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Add Course", exact: true }).click();
+      const picker = page.locator("#course-grants-qualification");
+      await picker.locator("option:disabled").first().waitFor({ state: "attached" });
+      await picker.getByRole("option", { name: "Rescue Swimmer" }).waitFor({ state: "attached" });
+    },
+  },
+  {
+    id: "02-184-dashboard-cant-opens-rsvp", doc: "02-training.md", line: 3964,
+    anchor: "02-184-dashboard-cant-opens-rsvp.png", auth: "member",
+    route: "/dashboard", viewport: { width: 1440, height: 1100 },
+    expect: "Ask to be excused from this session",
+    alt: "The Dashboard RSVP dialog opened by Can't on a counting training session, with Not Going selected",
+    beforeNavigate: async (page) => {
+      const id = "demo-counting-training-session";
+      const title = "Search and Rescue Drill";
+      const start = new Date(Date.now() + 3 * 3600_000).toISOString();
+      const end = new Date(Date.parse(start) + 2 * 3600_000).toISOString();
+      const event = {
+        id, title, event_type: "training", start_datetime: start, end_datetime: end,
+        requires_rsvp: true, rsvp_deadline: start, allowed_rsvp_statuses: ["going", "not_going"],
+        attendance_requirement_ids: ["demo-drill-attendance"],
+      };
+      await Promise.all([
+        page.route(/\/api\/v1\/events\?.*end_after=/, (route) => route.fulfill({ json: [event] })),
+        page.route(`**/api/v1/events/${id}`, (route) => route.fulfill({ json: event })),
+        page.route("**/api/v1/training/waivers/requests/eligibility?*", (route) => route.fulfill({ json: {
+          event_id: id, allowed: true, deadline: start, session_date: start.slice(0, 10),
+          cap: 3, cap_period: "calendar_year", cap_used: 1, cap_remaining: 2,
+          reason_text: "required", attachment: "off", categories: [],
+        } })),
+      ]);
+    },
+    prepare: async (page) => {
+      const row = page.getByRole("listitem").filter({ hasText: "Search and Rescue Drill" });
+      await row.getByRole("button", { name: "Can't", exact: true }).click();
+      const notGoing = page.getByRole("dialog").getByRole("radio", { name: "Not Going", exact: true });
+      await notGoing.waitFor();
+      if (!(await notGoing.isChecked())) throw new Error("The Dashboard did not preselect Not Going");
+    },
+  },
+  {
+    id: "02-186-decline-reminder-email", doc: "02-training.md", line: 4112,
+    anchor: "02-186-decline-reminder-email.png",
+    alt: "The training Waiver Reminder email shows the deadline, one of three waivers used, and Ask to Be Excused",
+    capturedElsewhere: "scripts/screenshots/render_sample_waiver_reminder.py --training (see screenshot README)",
+  },
+  {
+    id: "02-209-session-attendance-requirement", doc: "02-training.md", line: 2049,
+    anchor: "__placed-by-hand-02-209__",
+    alt: "The Create Requirement form with Session Attendance selected",
+    route: "/training/admin?page=curriculum&tab=requirements",
+    expect: "Sessions to Attend",
+    selector: '[role="dialog"]',
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Create Requirement", exact: true }).click();
+      await page.locator("#req-requirement-type").selectOption("session_attendance");
+    },
+  },
+  {
+    id: "02-216-session-attendance-checklist", doc: "02-training.md", line: 2049,
+    anchor: "__placed-by-hand-02-216__",
+    route: "/training/admin?page=records&tab=sessions",
+    expect: "Quarterly Drill Attendance",
+    selector: 'fieldset[aria-describedby="training-attendance-note"]',
+    alt: "The Counts toward attendance checklist with Quarterly Drill Attendance selected in the Training Info step",
+    beforeNavigate: (page) => page.route("**/api/v1/training/requirements?*", (route) => route.fulfill({ json: [
+      { id: "demo-quarterly-drills", name: "Quarterly Drill Attendance", requirement_type: "session_attendance", active: true },
+      { id: "demo-driver-drills", name: "Driver Training Attendance", requirement_type: "session_attendance", active: true },
+    ] })),
+    prepare: async (page) => {
+      await openSessionTrainingInfo(page);
+      await page.getByRole("checkbox", { name: /Quarterly Drill Attendance/ }).check();
+    },
+  },
+  ...[
+    ["02-192-compliance-matrix-excused", 4490, false,
+      "A Compliance Matrix member's requirement reads Excused for the whole period, with Excused and No sessions yet in the legend"],
+    ["02-217-session-attendance-override", 2049, true,
+      "A Compliance Matrix requirement is met by the Chief's override and shows the override control"],
+  ].map(([id, line, overridden, alt]) => ({
+    id, doc: "02-training.md", line, alt,
+    anchor: overridden ? "__placed-by-hand-02-217__" : id + ".png",
+    route: "/training/admin?page=dashboard&tab=compliance",
+    expect: overridden ? "Met by the Chief's override" : "Excused for the whole period",
+    allowEmptyState: '"No sessions yet" is a legend entry, not an empty page.',
+    selector: 'div.card:has(h2:text-is("Compliance"))',
+    viewport: { width: 1440, height: 1450 },
+    beforeNavigate: async (page) => {
+      const id = "demo-quarterly-drills";
+      const name = "Quarterly Drill Attendance";
+      const year = new Date().getUTCFullYear();
+      await Promise.all([
+        page.route(/\/api\/v1\/training\/compliance-matrix(?:\?.*)?$/, async (route) => {
+          const response = await route.fetch();
+          if (!response.ok()) return route.fulfill({ response });
+          const body = await response.json();
+          const member = body.members.find((row) => row.member_name.startsWith("Okonkwo"));
+          if (!member) throw new Error("The demo Compliance Matrix is missing Okonkwo");
+          body.requirements.push({ id, name, requirement_type: "session_attendance", target: 75, target_unit: "%", can_override: overridden });
+          member.requirements.unshift({
+            requirement_id: id, requirement_name: name, status: "completed",
+            progress_current: overridden ? 50 : 0, progress_required: overridden ? 75 : 0,
+            progress_unit: "%", overridden, excused: !overridden,
+            window_start: `${year}-01-01`, window_end: `${year}-12-31`,
+          });
+          return route.fulfill({ response, json: body });
+        }),
+        page.route(`**/api/v1/training/requirements/${id}/overrides`, (route) => route.fulfill({ json: [] })),
+      ]);
+    },
+    prepare: (page) => page.getByRole("button", { name: /Okonkwo/ }).first().click(),
+  })),
+  {
+    id: "02-218-session-attendance-event-card", doc: "02-training.md", line: 2049,
+    anchor: "__placed-by-hand-02-218__",
+    route: "/events", auth: "member",
+    expect: "Counts toward attendance",
+    alt: "The Events calendar card for a training drill displays Counts toward attendance",
+    selector: 'a:has(h4:text-is("Quarterly Ladder Drill"))',
+    beforeNavigate: (page) => {
+      const start = new Date(Date.now() + 86_400_000);
+      const end = new Date(start.getTime() + 2 * 3_600_000);
+      return page.route(/\/api\/v1\/events(?:\?.*)?$/, (route) => route.fulfill({ json: [{
+        id: "demo-ladder-drill", title: "Quarterly Ladder Drill", event_type: "training",
+        start_datetime: start.toISOString(), end_datetime: end.toISOString(),
+        counts_toward_attendance: true, location: "Station 1",
+      }] }));
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Calendar view" }).click();
+      const calendar = page.getByRole("button", { name: /, 1 event$/ });
+      if (!(await calendar.count())) await page.getByRole("button", { name: "Next month" }).click();
+      await calendar.click();
+    },
+  },
+  {
+    id: "02-180-evaluation-new-form-choice", doc: "02-training.md", line: 7806,
+    anchor: "02-180-evaluation-new-form-choice.png",
+    route: "/reports/evaluations/conduct",
+    viewport: { width: 1440, height: 1000 },
+    nativePopup: "#draft-template",
+    expect: "New evaluation",
+    alt: "The open Form list in New evaluation offers matching by member class and status or choosing a specific annual form",
+    beforeNavigate: (page) => page.route("**/api/v1/evaluations/draft-options", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      const existing = body.templates.filter((template) => template.kind === "annual");
+      if (existing.length < 2 && !existing.some((template) => template.name === "Annual Officer Evaluation")) {
+        body.templates.push({ id: "demo-officer-form", name: "Annual Officer Evaluation", kind: "annual" });
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "New evaluation" }).click();
+      await page.locator("#draft-template option").nth(2).waitFor({ state: "attached" });
+    },
+  },
+  {
     // A new profile typed in, not saved: priority 10, the same as Line
     // Officers, so the tie warning shows, with one requirement ticked under
     // Required and another under Optional. Cancel discards it.
@@ -14106,40 +14662,44 @@ export const SHOTS = [
     },
   },
   {
-    // The same review's Last review card: last year's finalized review for
-    // the same member on the same form, with the goal it set.
-    id: "02-145-evaluation-last-review",
-    doc: "02-training.md",
-    line: 5824,
-    anchor: "__placed-by-hand-02-145__",
-    alt: "The Last review card on this year's evaluation: last year's period, its overall grade and each section's grade, the goal set then under Goals set then, and Open the last review",
-    route: "/reports/evaluations",
-    expect: "Goals set then",
-    selector: "section[aria-labelledby='previous-review-heading']",
-    prepare: openFirstFromApi(
-      "/evaluations",
-      (id) => `/reports/evaluations/${id}`,
-      "evaluations",
-      (e) => e.member?.name === "Ingrid Solberg" && e.period_name === "2026",
-    ),
-  },
-  {
     // Last year's period chosen: three of its four reviews finalized, with
     // their grades, as the administrator, who holds evaluations.view_all.
     id: "02-146-evaluation-period-results",
     doc: "02-training.md",
     line: 5843,
     anchor: "__placed-by-hand-02-146__",
-    alt: "Evaluations I conduct with the 2025 period chosen: the Period results card reading 3 of 4 complete with how many stand at each grade and Export CSV, above the list with its Overall grade column, blank for the review still in progress",
+    alt: "All evaluations for 2025 with Export CSV, Download signed PDFs, and grades for three evaluators",
     route: "/reports/evaluations/conduct",
     viewport: { width: 1440, height: 1200 },
-    expect: "Period results",
+    expect: "Grades by evaluator",
+    beforeNavigate: async (page) => {
+      const evaluators = [
+        { evaluator_id: "demo-dana", name: "Dana Ruiz", counts: [0, 0, 0, 1, 0], other: 0, total: 1 },
+        { evaluator_id: "demo-owen", name: "Owen Kittredge", counts: [0, 0, 1, 0, 0], other: 0, total: 1 },
+        { evaluator_id: "demo-yuki", name: "Yuki Tanaka", counts: [0, 0, 1, 0, 0], other: 0, total: 1 },
+      ];
+      await page.route("**/api/v1/evaluations/grade-spread?*", (route) => route.fulfill({ json: {
+        levels: ["Unsatisfactory", "Needs improvement", "Meets expectations", "Exceeds expectations", "Outstanding"],
+        department: { counts: [0, 0, 2, 1, 0], other: 0, total: 3 },
+        evaluators,
+      } }));
+      await page.route(/\/api\/v1\/evaluations(?:\?.*)?$/, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const body = await response.json();
+        const rows = Array.isArray(body) ? body : body.evaluations;
+        for (const row of rows.filter((row) => row.period_name === "2025")) {
+          const evaluator = { "Marcus Bell": evaluators[1], "Sofia Marchetti": evaluators[2] }[row.member?.name];
+          if (evaluator) row.evaluator = { ...row.evaluator, id: evaluator.evaluator_id, name: evaluator.name };
+        }
+        return route.fulfill({ response, json: body });
+      });
+    },
     prepare: async (page) => {
       await page
         .locator("#evaluation-period")
         .selectOption({ label: "2025" }, { timeout: 20_000 });
-      await page.getByText("Period results").waitFor();
-      await page.waitForTimeout(800);
+      await page.getByRole("heading", { name: "Grades by evaluator" }).waitFor();
     },
   },
   {

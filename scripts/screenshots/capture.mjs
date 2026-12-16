@@ -29,6 +29,7 @@ import {
   DEMO_FORWARDEE_CREDENTIALS,
   DEMO_GEARLESS_CREDENTIALS,
   DEMO_TRAINING_OFFICER_CREDENTIALS,
+  DEMO_EVALUATION_MEMBER_CREDENTIALS,
   DEMO_MEMBER_CREDENTIALS,
   DEMO_MFA_GRACE_CREDENTIALS,
   DEMO_ON_LEAVE_CREDENTIALS,
@@ -666,6 +667,8 @@ function makeSessions(browser, baseOptions) {
         // Holds the Training Officer position, which is what a new training
         // submission prompts in the inbox.
         await login(page, DEMO_TRAINING_OFFICER_CREDENTIALS);
+      } else if (auth === "evaluation-member") {
+        await login(page, DEMO_EVALUATION_MEMBER_CREDENTIALS);
       } else if (auth === "mfagrace") {
         // Privileged and deliberately not enrolled in two-step sign-in, for
         // the grace-period banner and the password step-up box.
@@ -968,6 +971,7 @@ async function main() {
         const select = page.locator(shot.nativePopup);
         await select.focus();
         await page.keyboard.press("Alt+ArrowDown");
+        for (const key of shot.nativePopupKeys ?? []) await page.keyboard.press(key);
         await page.waitForTimeout(500);
         await run("import", ["-window", "root", "png:" + pending]);
         await page.keyboard.press("Escape");

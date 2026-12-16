@@ -732,11 +732,7 @@ greyed out, and the rest of the course can still be edited.
 > completions officers record for themselves on certifying courses. See
 > [Known Limitations](../KNOWN_LIMITATIONS.md).
 
-> **Screenshot needed** (`02-208-course-certifies-built-in-locked.png`): the
-> Course Library's course form, opened by a training officer without **Manage
-> member profiles**, with the **Certifies** list open: the built-in
-> qualifications greyed out and the department's own (such as Rescue Swimmer)
-> selectable.
+![A training officer's open Certifies list shows the locked built-in choices and the department's Rescue Swimmer qualification](./images/02-208-course-certifies-built-in-locked.png)
 
 **Changing what a course certifies.** A member who already completed the
 course keeps the qualification it certified at the time. Completions recorded
@@ -2046,10 +2042,13 @@ someone else decides.
 Overrides are revoked, never deleted; grant and revoke are audited with ids and
 dates only, and the reason is stored encrypted.
 
-> **Screenshots needed:** the requirement form with Session Attendance chosen;
-> the create-session checklist; a Compliance Matrix cell with the Chief override
-> control and **Met by the Chief's override**; the **Counts toward attendance**
-> badge on an event card.
+![The Create Requirement form with Session Attendance selected, the attendance percentage field, and the option to allow a Chief override](./images/02-209-session-attendance-requirement.png)
+
+![The create-session checklist with Quarterly Drill Attendance selected](./images/02-216-session-attendance-checklist.png)
+
+![The Compliance Matrix shows Met by the Chief's override and the Chief override control](./images/02-217-session-attendance-override.png)
+
+![The Quarterly Ladder Drill calendar card shows Counts toward attendance](./images/02-218-session-attendance-event-card.png)
 
 ### Never Use an Hours Requirement for a Required Topic
 
@@ -3961,9 +3960,7 @@ names at least one the session counts toward, which is wider than the warning
 above: a waiver naming only some of them shows the badge, while the card still
 offers **Request to be excused** without the warning.
 
-> **Screenshot needed** (`02-184-dashboard-cant-opens-rsvp.png`): the
-> Dashboard timeline after **Can't** on a counting training session: the RSVP
-> dialog open over it with **Not Going** already chosen.
+![The Dashboard RSVP dialog after choosing Can't on a counting training session, with Not Going selected](./images/02-184-dashboard-cant-opens-rsvp.png)
 
 The card then shows the request as waiting, approved or not approved, with
 who decided and their note. While it is waiting you can **Withdraw request**
@@ -4109,9 +4106,7 @@ RSVP note.
 
 ![The Notifications inbox opened from the bell, with an expanded training reminder to ask to be excused before the deadline](./images/02-185-decline-reminder-notification.png)
 
-> **Screenshot needed** (`02-186-decline-reminder-email.png`): the **Waiver
-> Reminder** email for a training session: the deadline sentence, "You have
-> used 1 of 3 waivers (2 left).", and the **Ask to Be Excused** button.
+![The Waiver Reminder email for a training session shows the deadline, one of three waivers used, and Ask to Be Excused](./images/02-186-decline-reminder-email.png)
 
 ### Requests nobody decides close after seven days _(2026-11-13)_
 
@@ -4487,10 +4482,7 @@ sessions held yet** and is not graded.
 
 ![A My Training hours requirement reads Excused for the whole period, with a grey clock, an Excused footer, and no progress bar.](./images/02-191-requirement-card-excused.png)
 
-> **Screenshot needed** (`02-192-compliance-matrix-excused.png`): the
-> Compliance Matrix detail for a member with one requirement excused for the
-> whole period: the neutral cell reading _"Excused for the whole period"_, and
-> the legend showing **Excused** beside **No sessions yet**.
+![The Compliance Matrix shows Excused for the whole period, with Excused and No sessions yet in the legend](./images/02-192-compliance-matrix-excused.png)
 
 **Reading waiver reasons is logged** _(2026-11-30)_. Listing training waivers
 (on the Waivers page or the **Training Waivers** tab), and opening the training
@@ -7285,6 +7277,8 @@ heading.
 
 ![The New template dialog with Annual Evaluation with Officer Sections chosen as the starter: the Officer ranks tick boxes, none ticked yet, and Create and open builder greyed out until one is](./images/02-147-evaluation-officer-starter.png)
 
+![The Annual Member Evaluation builder shows a section weight and the item's weight within the section](../../wiki/images/evaluations-template-builder.png)
+
 ### How an evaluation moves
 
 1. **Draft.** A manager (`evaluations.manage`) or conductor drafts it. If a
@@ -7302,6 +7296,9 @@ heading.
    review period**, the note saying why **Draft** is greyed out (a ticked
    member with no evaluator) now sits beside the button, not at the foot of
    the list.
+
+   ![Draft a review period shows an eligible member and one excluded because their evaluation already exists](./images/02-229-evaluation-draft-exclusions.png)
+
 2. **Self-evaluation, evaluator, calibration.** Each part is filled in on the
    evaluation page. Every item shows the member's figure and a suggested rating;
    a rating that departs from the suggestion needs a reason, and some levels need
@@ -7344,10 +7341,13 @@ heading.
    left-out dates (leave and gaps in membership) now prints dates like the
    rest of the page (Aug 10, 2026); PDFs already frozen are unchanged.
 
-   > **Screenshot needed** (`02-202-evaluation-suggested-range.png`): the
-   > evaluator's part of an evaluation, with an item showing the member's
-   > training hours figure, the **Suggested: Outstanding** badge and beside it
-   > "the form's rating for 40 h or more".
+   ![The evaluator’s form shows the member’s figures, the suggested rating, and the step list](../../wiki/images/evaluations-in-progress.png)
+
+   ![Training participation shows the training hours and Suggested: Outstanding for 40 hours or more](./images/02-202-evaluation-suggested-range.png)
+
+   ![Complete calibration with Training participation ticked for review](./images/02-219-evaluation-calibration-flags.png)
+
+   ![The evaluator’s Training participation item displays Flagged at calibration](./images/02-228-evaluation-calibration-mark.png)
 
 3. **Approvals and signing.** The approving position signs; the member
    acknowledges receipt or refuses with a reason. Signing asks you to re-verify
@@ -7364,10 +7364,16 @@ heading.
    they hold the approving position. See
    [Naming who takes a step](#naming-who-takes-a-step-2026-11-16) for a
    department where that leaves nobody to sign.
+
+   ![The member can acknowledge receipt or refuse, and must type their own name to sign](./images/02-222-evaluation-acknowledge.png)
+
 4. **Member's response.** For 30 days (the form's setting) after finalization the
    member may write a response: **Save draft** (only they see it), then
    **Submit response** (final). A second PDF carries the response; **Signed PDF,
    without response** downloads the original.
+
+   ![A finalized evaluation shows the written response and both PDF download buttons](./images/02-227-evaluation-response-pdfs.png)
+
    _(2026-12-07)_ Once a draft is saved, **Discard draft** throws it away. It
    asks first (**Discard your draft response?**, with **Keep it** and
    **Discard draft**), and also clears anything typed since the last save.
@@ -7375,11 +7381,7 @@ heading.
    the window closes. Before, a saved draft could be replaced but never
    removed.
 
-   > **Screenshot needed** (`02-182-evaluation-discard-draft-response.png`):
-   > a finalized evaluation's response card as the member, with a saved draft,
-   > the **Discard draft**, **Save draft** and **Submit response** buttons, and
-   > the **Discard your draft response?** confirmation open over it with
-   > **Keep it** and **Discard draft**.
+   ![Discard your draft response? over the member's saved draft, with Keep it and Discard draft](./images/02-182-evaluation-discard-draft-response.png)
 
 5. **Amending.** An evaluations manager may reopen a finalized evaluation with a
    written reason (not their own). It becomes a new revision: the evaluator's
@@ -7391,6 +7393,11 @@ heading.
    (password, passkey or authenticator) before it goes ahead, as for
    deleting. A manager who signs in only through Google or Microsoft and has
    no password or MFA cannot confirm, and must enroll in MFA first.
+
+   ![Amend this evaluation? explains what is replaced and asks for a reason](./images/02-220-evaluation-amend.png)
+
+   ![The Amendments panel shows the revision, date, and reason](./images/02-226-evaluation-amendments-panel.png)
+
 6. **Deleting.** Only the Chief (`evaluations.delete`) can delete, with a reason
    and a re-verified session. A record of who, when and why is kept and shown
    under **Removed evaluations**; the member is emailed without the reason.
@@ -7398,6 +7405,10 @@ heading.
    own back link names (**My evaluations**, the conduct list or **My
    crew**), not always the conduct list, which `evaluations.delete` alone
    cannot open.
+
+   ![Delete this evaluation? explains the permanent removal and asks for a reason](./images/02-221-evaluation-delete.png)
+
+   ![All evaluations filtered to Complete, with a separate Deleted evaluations record and its reason](./images/02-225-evaluation-removed-list.png)
 
 A PDF frozen before 2026-11-20 keeps its old "Page N" footer; only PDFs made
 from then on read "Page X of Y".
@@ -7496,7 +7507,7 @@ evaluator who is not allowed to read last year's review (because someone else
 wrote it and they do not hold `evaluations.view_all`) does not get it. The card
 is not printed on the PDF, which records this review alone.
 
-![The Last review card on this year's evaluation: last year's period, its overall grade and each section's grade, the goal set then under Goals set then, and Open the last review](./images/02-145-evaluation-last-review.png)
+![The Last review card shows the previous period and grades, a goal with its target date, and Open the last review](../../wiki/images/evaluations-last-review.png)
 
 ### Rating last year's goals _(2026-11-21)_
 
@@ -7531,11 +7542,7 @@ result. If the item is in the self-evaluation, the member rates them too.
   figures it shows one example goal. A form that has not been saved yet has no
   earlier reviews, so every member shows the sentence.
 
-> **Screenshot needed** (`02-197-evaluation-preview-goal-review-member.png`):
-> the template builder's **Preview** tab with a member chosen under **Figures
-> from** whose first review this is, the **Last year's goals** item reading
-> "There are no goals from an earlier review on this form, so there is nothing
-> to rate here."
+![Preview with Delia Okonkwo chosen under Figures from; Last year's goals explains that there is nothing to rate on a first review](./images/02-197-evaluation-preview-goal-review-member.png)
 
 ### Period results and export _(2026-11-20)_
 
@@ -7555,7 +7562,7 @@ On **Evaluations I conduct** / **All evaluations**, a **Period** list beside
 without reading what is in the evaluations. Your own evaluation is left out of
 both the list and the export.
 
-![Evaluations I conduct with the 2025 period chosen: the Period results card reading 3 of 4 complete with how many stand at each grade and Export CSV, above the list with its Overall grade column, blank for the review still in progress](./images/02-146-evaluation-period-results.png)
+![All evaluations for 2025 with Export CSV, Download signed PDFs, and grades for three evaluators](./images/02-146-evaluation-period-results.png)
 
 ### Grades by evaluator _(2026-11-23)_
 
@@ -7664,15 +7671,11 @@ has a target, and the PDF prints them the same way.
   one goal. A part already submitted keeps its text exactly as signed, and
   next year's review reads it as one goal.
 
-> **Screenshots needed** _(2026-11-22 – 23)_: `02-146-evaluation-period-results`,
-> still to be taken, should now show **Download signed PDFs** beside **Export
-> CSV** and **Grades by evaluator** at the foot of the card (three evaluators),
-> and `02-145-evaluation-last-review` a goal with its **Target:** date. New:
-> `02-163-evaluation-review-history` (the **Review history** card below **Last
-> review**, three entries on two forms), `02-164-evaluation-self-comparison`
-> (the **Self-evaluation beside the evaluation** card with two **Far apart**
-> items) and `02-165-evaluation-goals-list` (a **Goals** item being written,
-> two goals with target dates and **Add a goal**).
+![Three graded Review history entries on two forms, below Last review](./images/02-163-evaluation-review-history.png)
+
+![Self-evaluation beside the evaluation, with two Far apart ratings](./images/02-164-evaluation-self-comparison.png)
+
+![Two goals with target dates and the Add a goal button](./images/02-165-evaluation-goals-list.png)
 
 ### Figures on the form _(2026-11-14)_
 
@@ -7753,6 +7756,10 @@ member rated Meets on every item read as failing.
   section / weight / grade table in the summary.
 - The **Annual Member Evaluation** starter is graded by section.
 
+![The template builder set to Graded by section, with grade range boundaries](./images/02-223-evaluation-grade-ranges.png)
+
+![A section’s calculated grade is Meets expectations; the evaluator chose Exceeds expectations and entered a reason](./images/02-224-evaluation-section-grade.png)
+
 ### The page header _(2026-11-04)_
 
 The section strip shows counts: evaluations waiting on you and, for a conductor
@@ -7767,6 +7774,8 @@ Editable under **Communications → Email Templates**, group **Performance
 Evaluations**: Waiting on You, Step Due Soon, Step Overdue, Finalized, Amended,
 Response, Deleted. They name the member, period, step, due date and a link, never
 a rating or comment. A daily task sends reminders and overdue notices once each.
+
+![The Performance Evaluations group in Email Templates lists all seven evaluation notices](./images/02-230-evaluation-email-templates.png)
 
 The member being evaluated is labelled **Member evaluated** in these emails
 _(2026-12-13; it was just **Member**)_, so an evaluator greeted by name is not
@@ -7788,24 +7797,19 @@ that template.
 - Shift-evaluation credit (**Evaluated shifts**, **Transports**, **Refusals**
   requirement types) is described under Shift Evaluations, not here.
 
-> **Screenshots needed:** see `SCREENSHOT_CURRENCY.md` (the grading-by-section builder and evaluation page, evaluations list, draft
-> dialog, evaluation page, sign dialog, calibration flags, response card, amend
-> and delete dialogs). Also needed _(2026-11-20)_: the step list with **Assign**
-> and the **Who takes "…"** dialog; the **Last review** card; the conduct list
-> with a period chosen, showing **Period results** and **Export CSV**; and the
-> **New template** dialog with the officer starter and its **Officer ranks**
-> boxes. Also needed _(2026-11-21)_: `02-160-evaluation-hand-over-preview`
-> (the **Hand over open work** dialog after **Preview**, with one evaluation
-> moving and one **Skipped:**), `02-161-evaluation-goal-review` (an
-> evaluation's **Last year's goals** item with two goals, results and a
-> comment) and `02-162-evaluation-data-sources-new` (the **Data shown with this
-> item** list open on the **Apparatus & equipment** and **Inventory** groups).
-> The wiki's [Performance Evaluations](../../wiki/Module-Evaluations.md) page
-> now carries screenshots from the running app of most screens listed above.
+### More evaluation screens
 
-> **Screenshot needed** (`02-180-evaluation-new-form-choice.png`): the **New
-> evaluation** dialog with the **Form** list open below **Kind**, showing
-> **Matched to the member's class and status** and two forms.
+![My evaluations shows the member's open and completed reviews beside their figures for the current period](../../wiki/images/evaluations-my-evaluations.png)
+
+![The hand-over preview shows one evaluation moving and one skipped because the recipient is the member being evaluated](./images/02-160-evaluation-hand-over-preview.png)
+
+![Last year's goals shows two earlier goals with ratings and a comment](./images/02-161-evaluation-goal-review.png)
+
+![The open Data shown with this item list includes Apparatus & equipment and Inventory](./images/02-162-evaluation-data-sources-new.png)
+
+![The open Form list in New evaluation offers matching by member class and status or choosing one of two annual forms](./images/02-180-evaluation-new-form-choice.png)
+
+For more examples, see [Performance Evaluations](../../wiki/Module-Evaluations.md).
 
 ---
 

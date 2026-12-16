@@ -55,6 +55,13 @@ backend/.venv/bin/python scripts/screenshots/render_sample_waiver_reminder.py > 
 node scripts/screenshots/email-shots.mjs waiver-reminder.html 04-139-meeting-decline-reminder-email
 ```
 
+For the training session reminder, use the same renderer with `--training`:
+
+```bash
+backend/.venv/bin/python scripts/screenshots/render_sample_waiver_reminder.py --training > training-waiver-reminder.html
+node scripts/screenshots/email-shots.mjs training-waiver-reminder.html 02-186-decline-reminder-email
+```
+
 To regenerate the sample report PDF with signature lines:
 
 ```bash
@@ -176,13 +183,14 @@ the demo clinic details and saves an annual physical for the demo member,
 two weeks out at 9:30 AM. The capture opens the received message in Mailpit
 and reveals the `appointment.ics` filename.
 
-**Native dropdowns (03-630 and 01-94):** These menus are painted outside
+**Native dropdowns:** These menus are painted outside
 the page, so capture them in isolated X11 displays using Xvfb and
 ImageMagick's `import`:
 
 ```bash
 xvfb-run -a -s '-screen 0 1440x1000x24' node scripts/screenshots/capture.mjs --headed --only 03-630
 xvfb-run -a -s '-screen 0 1440x1700x24' node scripts/screenshots/capture.mjs --headed --only 01-94
+xvfb-run -a -s '-screen 0 1440x1000x24' node scripts/screenshots/capture.mjs --headed --only 02-162,02-180,02-208
 ```
 
 **The Claude (MCP) shots need two backend settings.** `16-09` to `16-15`

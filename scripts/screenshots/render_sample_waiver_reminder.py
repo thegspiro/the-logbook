@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Write a sample meeting waiver reminder email to stdout without sending it."""
+"""Write a sample waiver reminder email to stdout without sending it."""
 
+import argparse
 import asyncio
 import html
 import sys
@@ -11,31 +12,34 @@ from unittest.mock import AsyncMock, MagicMock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 
 
-async def render() -> str:
+async def render(training: bool) -> str:
     from app.models.user import Organization, User
-    from app.schemas.attendance_waiver import AttendanceWaiverPolicy
     from app.services.attendance_waiver_decline_reminders import reminder_notice
     from app.services.attendance_waiver_service import (
         MEETING_SPEC,
+        TRAINING_SPEC,
         Eligibility,
         send_waiver_email,
     )
+    from app.schemas.attendance_waiver import AttendanceWaiverPolicy
 
     org = Organization(
         id="demo-org", name="Oakville Fire Department", timezone="America/New_York"
     )
     member = User(email="demo@example.com", notification_preferences={})
     deadline = datetime(2026, 12, 9, 20, tzinfo=timezone.utc)
+    spec = TRAINING_SPEC if training else MEETING_SPEC
+    title = "Search and Rescue Drill" if training else "Monthly Business Meeting"
     eligibility = Eligibility(
-        event_id="demo-meeting",
+        event_id="demo-training" if training else "demo-meeting",
         allowed=True,
-        policy=AttendanceWaiverPolicy(enabled=True),
+        policy=AttendanceWaiverPolicy(enabled=True, cap=3 if training else None),
         deadline=deadline,
         session_date=deadline.date(),
+        cap_used=1 if training else None,
+        cap_remaining=2 if training else None,
     )
-    subject, sentences = reminder_notice(
-        MEETING_SPEC, "Monthly Business Meeting", eligibility, org
-    )
+    subject, sentences = reminder_notice(spec, title, eligibility, org)
     db = AsyncMock()
     result = MagicMock()
     result.scalar_one_or_none.return_value = org
@@ -48,10 +52,10 @@ async def render() -> str:
             db,
             org.id,
             [member],
-            MEETING_SPEC.decline_reminder_email_kind,
+            spec.decline_reminder_email_kind,
             subject,
             sentences,
-            "/events/demo-meeting",
+            f"/events/{eligibility.event_id}",
             "Ask to Be Excused",
             heading="Waiver Reminder",
         )
@@ -65,4 +69,6 @@ async def render() -> str:
 
 
 if __name__ == "__main__":
-    print(asyncio.run(render()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--training", action="store_true")
+    print(asyncio.run(render(parser.parse_args().training)))

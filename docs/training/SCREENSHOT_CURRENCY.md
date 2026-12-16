@@ -132,7 +132,7 @@ every guide and this file, and none collide.
 | 01 | A member's Qualifications card at phone width: an **Entered directly** entry with **Also supported by completed training until …**, a **From a training record** entry, buttons on the first line (#5150, #5147) | Captured in `01-96-qualifications-card` |
 | 02 | **Curriculum → Qualifications**: two department qualifications with their usage lines, one bin greyed, the **Built-in qualifications** card (#5150) | Create `02-206-department-qualifications` |
 | 02 | **Add a qualification** with a refusal, e.g. "'Paramedic' is already one of the built-in qualifications." (#5150) | Create `02-207-department-qualification-add` |
-| 02 | The course form's **Certifies** list with the built-in choices greyed for an officer without **Manage member profiles** (#5150) | Create `02-208-course-certifies-built-in-locked` |
+| 02 | The course form's **Certifies** list with the built-in choices greyed for an officer without **Manage member profiles** (#5150) | Captured in `02-208-course-certifies-built-in-locked` |
 | 03 | **Scheduling Settings → General → Seat trainers** (#5155) | Create `03-634-seat-trainers-card` |
 | 03 | A department seat's training seat with "Rescue Swimmer trainer needed." (#5155) | Create `03-635-custom-seat-trainer-needed` |
 | 04 | Event Templates **Starter templates** gallery, one card reading **In your templates** (#5152) | Create `04-167-event-templates-starter-gallery` |
@@ -247,8 +247,8 @@ remaining.
 | --- | --- | --- |
 | 01 | A station's History page: address, dates, earlier names, Timeline, Apparatus, Photos and media (#5038) | Captured in `01-84-history-station-page` |
 | 01 | **Add a station** with **Start from a Facilities record** and **Names over time** (#5038) | Captured in `01-94-history-station-form` |
-| 02 | A finalized evaluation's response card with **Discard your draft response?** open (#5060) | Create `02-182-evaluation-discard-draft-response` |
-| 02 | The evaluator's part with **Suggested:** and "the form's rating for 40 h or more" (#5057) | Create `02-202-evaluation-suggested-range` |
+| 02 | A finalized evaluation's response card with **Discard your draft response?** open (#5060) | Captured in `02-182-evaluation-discard-draft-response` |
+| 02 | The evaluator's part with **Suggested:** and "the form's rating for 40 h or more" (#5057) | Captured in `02-202-evaluation-suggested-range` |
 | 02 | Training Administration on **Course Library**, with the Training sections strip above the header (#5062) | Create `02-201-admin-training-strip` |
 | 04 | The Needs You band with an event whose check-in opened early: **Check-in open** (#5010) | Create `04-163-needs-you-check-in-open` |
 | 04 | Attendance tab with the **Requests:** line and **Has a request (3)** selected (#5039) | Create `04-153-attendance-requests-summary` |
@@ -379,7 +379,7 @@ in the guide and in the row further down.
 | --- | --- | --- |
 | 04 | A meeting's RSVP form at **Going** with "Your request to be excused from this meeting will be withdrawn when you save." (#4958) | Create `04-148-meeting-rsvp-going-withdraws` |
 | 14 | A closed election, quorum not met, with the tied-race line "…quorum was not met, so no winner is declared and the tie is not resolved." (#4937) | Create `14-36-tie-quorum-not-met` |
-| 02 | Evaluation template builder **Preview** with a member on a first review under **Figures from**: the **Last year's goals** empty sentence (#4948) | Create `02-197-evaluation-preview-goal-review-member` |
+| 02 | Evaluation template builder **Preview** with a member on a first review under **Figures from**: the **Last year's goals** empty sentence (#4948) | Captured in `02-197-evaluation-preview-goal-review-member` |
 | 03 | A community outreach sheet's details as an officer: **Event lead**, **Cancel event**, **Close out event** (#4951) | Create `03-165-outreach-sheet-event-wording` |
 | 06 | A facility's **Building Systems** section after a failed load, with **Try again** (#4935) | Create `06-43-facility-section-load-failed` |
 | 08 | **Short Links** list as a `links.manage` holder, one active, one expired and one switched-off link (#4924) | Create `08-161-short-links-list` |
@@ -473,7 +473,7 @@ needed**` placeholder in its guide. The ids were checked against `images/` and t
 | Guide | Screen                                                                                                          | Action                                        |
 | ----- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | 02    | My Training requirement card reading **Excused**, "Excused for the whole period", no progress bar (#4856)       | Create `02-191-requirement-card-excused`      |
-| 02    | Compliance Matrix with an **Excused** cell and the legend's **Excused** and **No sessions yet** entries (#4856) | Create `02-192-compliance-matrix-excused`     |
+| 02    | Compliance Matrix with an **Excused** cell and the legend's **Excused** and **No sessions yet** entries (#4856) | Captured in `02-192-compliance-matrix-excused` |
 | 02    | Compliance requirements configuration after a failed load, with **Try again** (#4852)                           | Create `02-193-compliance-config-load-failed` |
 | 02    | Annual compliance report after a failed load (#4852)                                                            | Create `02-194-annual-report-load-failed`     |
 | 02    | Monthly Status after a failed load (#4852)                                                                      | Create `02-195-monthly-status-load-failed`    |
@@ -547,9 +547,9 @@ needed**` placeholder in its guide. Ids were checked against `images/` and the g
 | 02 | A counting session's RSVP form at **Not Going** with the **Ask to be excused** section, waivers left and fields (2026-12-05) | Create `02-190-rsvp-ask-to-be-excused` |
 | 02 | A recurring session's RSVP form declining the series, with **Ask to be excused from each session in this series** and the requests count (2026-12-05) | Created 2026-12-09 |
 | 04 | The **Attendance** tab with **Excuse pending** and **Excused** beside **Not Going** lines (2026-12-05) | Created 2026-12-06 |
-| 02    | Dashboard **Can't** on a counting session opening the RSVP form (#4788)                                                                                                                                          | Create `02-184-dashboard-cant-opens-rsvp`           |
+| 02    | Dashboard **Can't** on a counting session opening the RSVP form (#4788)                                                                                                                                          | Captured in `02-184-dashboard-cant-opens-rsvp` |
 | 02    | The bell row for the decline reminder (#4801)                                                                                                                                                                    | Create `02-185-decline-reminder-notification`       |
-| 02    | The Waiver Reminder email for a training session (#4801)                                                                                                                                                         | Create `02-186-decline-reminder-email`              |
+| 02    | The Waiver Reminder email for a training session (#4801)                                                                                                                                                         | Captured in `02-186-decline-reminder-email` |
 | 08    | **Public Website** settings: the Events, News and Join sections and **Website address** (#4791, #4802)                                                                                                           | Create `08-133-public-website-events-join-settings` |
 | 08    | The published **Events** page (#4791)                                                                                                                                                                            | Create `08-134-public-website-events`               |
 | 08    | The published **Join us** page (#4791)                                                                                                                                                                           | Create `08-135-public-website-join`                 |
@@ -702,7 +702,7 @@ its guide. Two older clashes are settled: the signature-lines shot moves from
 | 02    | **Records → Possible Double Credit** with one pair: "Same name" and the date found, **From the event** beside **Self-report**, **Keep both** and the two **Void** buttons          | Create `02-177-possible-double-credit`        |
 | 02    | Member Training History → Files on a record whose certificate retention removed: the "Certificate file removed under the department's retention policy on …" note, no **Download** | Create `02-178-certificate-removed-notice`    |
 | 02    | A decided waiver request, **Supporting documents** reading "2 documents removed under retention on …"                                                                              | Create `02-179-waiver-documents-removed`      |
-| 02    | **New evaluation** with the **Form** list open ("Matched to the member's class and status", two forms)                                                                             | Create `02-180-evaluation-new-form-choice`    |
+| 02    | **New evaluation** with the **Form** list open ("Matched to the member's class and status", two forms)                                                                             | Captured in `02-180-evaluation-new-form-choice` |
 | 02    | `02-66-compliance-matrix`: a missing certification's figure now reads **Not recorded** (caption and manifest alt text already updated)                                             | **Replace**                                   |
 | 02    | `02-01-my-training`: Recent Training columns tightened; Self-Reported Training is a table at tablet width                                                                          | Check                                         |
 | 03    | **Settings → General → Community outreach hours** after **Check past outreach sheets**                                                                                             | Create `03-155-outreach-credit-card`          |
@@ -794,11 +794,11 @@ saving.
 
 | Guide | Screen                                                                                                                                          | Action                                                                                                    |
 | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| 02    | Evaluation **Review history** card below **Last review**, three entries on two forms, each with its grade                                       | Create `02-163-evaluation-review-history`                                                                 |
-| 02    | The self-evaluation comparison card with two **Far apart** items                                                                                | Create `02-164-evaluation-self-comparison`                                                                |
-| 02    | A Goals item being written: two goals with target dates and **Add a goal**                                                                      | Create `02-165-evaluation-goals-list`                                                                     |
-| 02    | `02-146-evaluation-period-results` (queued by #4568)                                                                                            | Widen the request: also show **Download signed PDFs** and **Grades by evaluator**                         |
-| 02    | `02-145-evaluation-last-review` (queued by #4568)                                                                                               | Widen the request: show a goal with its **Target:** date                                                  |
+| 02    | Evaluation **Review history** card below **Last review**, three entries on two forms, each with its grade                                       | Captured in `02-163-evaluation-review-history` |
+| 02    | The self-evaluation comparison card with two **Far apart** items                                                                                | Captured in `02-164-evaluation-self-comparison` |
+| 02    | A Goals item being written: two goals with target dates and **Add a goal**                                                                      | Captured in `02-165-evaluation-goals-list` |
+| 02    | `02-146-evaluation-period-results` (queued by #4568)                                                                                            | Refreshed with signed PDF export and the grade spread for three evaluators. |
+| 02    | `02-145-evaluation-last-review` (queued by #4568)                                                                                               | Reused wiki `evaluations-last-review.png`, including the goal’s target date. |
 | 02    | `02-66-compliance-matrix`: a certification cell now reads **On file** / **Expired** / **Not recorded** with its date                            | **Replace**; update the caption and the manifest text ("Nothing on file", "No date on record")            |
 | 02    | `02-65-print-compliance`: certification columns print a short expiry under the mark, and the key has a new line                                 | **Replace**                                                                                               |
 | 04    | An outreach event's page as an ordinary member: the **Volunteer** card with two roles, the "What would you like to do?" menu and **Sign me up** | Create `04-109-event-volunteer-signup`                                                                    |
@@ -833,10 +833,10 @@ of this pass; check them against `images/` before saving.
 | 02     | Compliance Forecast with the new subtitle and colours by each member's thresholds                                                                                                                                                | **Replace** `02-75-compliance-forecast` (re-shot 2026-11-21 before #4485/#4525 merged)                                          |
 | 02     | Training record attachments with the bin icon                                                                                                                                                                                    | **Replace** `02-79-training-attachments`                                                                                        |
 | 02     | `02-62-print-member-history` (if an exempt member is shown: **Exempt** now grey), Compliance Matrix detail images showing a met hours cell with a past expiry, `02-02-historical-import-preview` (mobile sweep)                  | Check                                                                                                                           |
-| 02     | **Hand over open work** dialog after **Preview**: one row moving, one **Skipped:** row                                                                                                                                           | Create `02-160-evaluation-hand-over-preview`                                                                                    |
-| 02     | An evaluation's **Last year's goals** item with two goals rated and a comment                                                                                                                                                    | Create `02-161-evaluation-goal-review`                                                                                          |
-| 02     | Template builder **Data shown with this item** open on **Apparatus & equipment** and **Inventory**                                                                                                                               | Create `02-162-evaluation-data-sources-new`                                                                                     |
-| 02     | Planned `02-146-evaluation-period-results`                                                                                                                                                                                       | When captured: the header now also has **Hand over work**                                                                       |
+| 02     | **Hand over open work** dialog after **Preview**: one row moving, one **Skipped:** row                                                                                                                                           | Captured in `02-160-evaluation-hand-over-preview` |
+| 02     | An evaluation's **Last year's goals** item with two goals rated and a comment                                                                                                                                                    | Captured in `02-161-evaluation-goal-review` |
+| 02     | Template builder **Data shown with this item** open on **Apparatus & equipment** and **Inventory**                                                                                                                               | Captured in `02-162-evaluation-data-sources-new` |
+| 02     | Planned `02-146-evaluation-period-results`                                                                                                                                                                                       | Captured; the header includes **Hand over work**. |
 | 04     | Community Outreach **Overview** at desktop width: a request under Waiting for a reply, an event under Short of people, Month view with a day selected, the four glance figures                                                   | Create `04-108-outreach-overview`                                                                                               |
 | 04     | `04-20-event-requests`                                                                                                                                                                                                           | **Replace**: the tab reads **Outreach Requests**, and the strip starts with **Overview**                                        |
 | 04     | `04-100-community-engagement`, `04-99-event-request-drawer` (page strip), `04-84-public-minutes-phone` (taller list links)                                                                                                       | Check                                                                                                                           |
@@ -1394,15 +1394,15 @@ Nothing was captured by this pass.
 | Guide  | Screen                                                                                                                                                                                         | Action                        |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | 03     | Shift list with the **Awaiting approval** filter and **Approve**                                                                                                                               | Created `03-167-outside-shifts-awaiting-approval` 2026-12-14 |
-| 02     | Session Attendance requirement form                                                                                                                                                            | Create                        |
+| 02     | Session Attendance requirement form                                                                                                                                                            | Captured in `02-209-session-attendance-requirement` |
 | 16     | Historical Data Import, **5. Training**                                                                                                                                                        | Create                        |
 | 01     | Member profile **Shift & Call History**                                                                                                                                                        | Create                        |
 | 02, 08 | Training Admin **Settings & Data** with the Compliance Settings card                                                                                                                           | Replace                       |
 | 00     | Dashboard Department pulse and Today's Staffing                                                                                                                                                | Replace                       |
 | 13     | Medical Screening requirement with **Not linked to a requirement**                                                                                                                             | Replace                       |
-| 02     | Create-session step 2 with the attendance checklist; event card **Counts toward attendance** badge (2026-11-11: step 2 is now the training-event form's Training Info)                         | Create                        |
-| 02     | Compliance Matrix cell: Chief override control and **Met by the Chief's override**                                                                                                             | Create                        |
-| 02     | Evaluation builder **Graded by section** with grade ranges; evaluation page with a regraded section                                                                                            | Create                        |
+| 02     | Create-session step 2 with the attendance checklist; event card **Counts toward attendance** badge (2026-11-11: step 2 is now the training-event form's Training Info)                         | Captured in `02-216-session-attendance-checklist` and `02-218-session-attendance-event-card` |
+| 02     | Compliance Matrix cell: Chief override control and **Met by the Chief's override**                                                                                                             | Captured in `02-217-session-attendance-override` |
+| 02     | Evaluation builder **Graded by section** with grade ranges; evaluation page with a regraded section                                                                                            | Captured in `02-223-evaluation-grade-ranges` and `02-224-evaluation-section-grade` |
 | 02     | `02-92` and any capture of the Requirements tab showing Import from Registry (now below the list)                                                                                              | Replace                       |
 | 05     | `05-127-items-not-seen` (items added today no longer first as Never)                                                                                                                           | Replace                       |
 | 04     | Event form location picker and Create Training Session picker (no repeated building; 2026-11-11: both are now the same Location section); Public Requests Overview with an amber Handling step | Replace / Create              |
@@ -1523,15 +1523,15 @@ Nothing was captured by this pass.
 
 | Guide | Screen                                                                 | Action   |
 | ----- | ---------------------------------------------------------------------- | -------- |
-| 02    | Evaluations list (Conduct) with status filter and removed records      | Create   |
-| 02    | **Draft a review period** dialog (preview with exclusions)             | Create   |
-| 02    | Evaluation page: form with figures and suggested ratings, steps beside | Create   |
-| 02    | Calibration dialog with flag checkboxes; "Flagged at calibration" mark | Create   |
-| 02    | Sign / Acknowledge dialog                                              | Create   |
-| 02    | Response card and the two PDF download buttons                         | Create   |
-| 02    | Amend dialog and Amendments panel; Delete dialog                       | Create   |
-| 02    | My Evaluations                                                         | Create   |
-| 02    | Email Templates, group Performance Evaluations                         | Create   |
+| 02    | Evaluations list (Conduct) with status filter and removed records      | Captured in `02-225-evaluation-removed-list` |
+| 02    | **Draft a review period** dialog (preview with exclusions)             | Captured in `02-229-evaluation-draft-exclusions` |
+| 02    | Evaluation page: form with figures and suggested ratings, steps beside | Reused wiki `evaluations-in-progress.png`. |
+| 02    | Calibration dialog with flag checkboxes; "Flagged at calibration" mark | Captured in `02-219-evaluation-calibration-flags` and `02-228-evaluation-calibration-mark` |
+| 02    | Sign / Acknowledge dialog                                              | Captured in `02-222-evaluation-acknowledge` |
+| 02    | Response card and the two PDF download buttons                         | Captured in `02-227-evaluation-response-pdfs` |
+| 02    | Amend dialog and Amendments panel; Delete dialog                       | Captured in `02-220-evaluation-amend`, `02-226-evaluation-amendments-panel`, and `02-221-evaluation-delete` |
+| 02    | My Evaluations                                                         | Reused wiki `evaluations-my-evaluations.png`. |
+| 02    | Email Templates, group Performance Evaluations                         | Captured in `02-230-evaluation-email-templates` |
 | 00    | Top navigation menu (Medical Screening, My ID Card)                    | Re-check |
 
 ## Queued by the November 2 Zeffy documentation pass
