@@ -128,25 +128,21 @@ async def release_future_shift_commitments(
 
     scheduling = SchedulingService(db)
     assignment_ids = (
-        (
-            await db.execute(
-                select(ShiftAssignment.id, Shift.is_outreach)
-                .join(Shift, Shift.id == ShiftAssignment.shift_id)
-                .where(
-                    ShiftAssignment.user_id == user_id,
-                    ShiftAssignment.organization_id == organization_id,
-                    Shift.organization_id == organization_id,
-                    Shift.start_time > cutoff,
-                    *((Shift.is_outreach.is_(True),) if outreach_only else ()),
-                    ShiftAssignment.assignment_status.notin_(
-                        SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
-                    ),
-                )
+        await db.execute(
+            select(ShiftAssignment.id, Shift.is_outreach)
+            .join(Shift, Shift.id == ShiftAssignment.shift_id)
+            .where(
+                ShiftAssignment.user_id == user_id,
+                ShiftAssignment.organization_id == organization_id,
+                Shift.organization_id == organization_id,
+                Shift.start_time > cutoff,
+                *((Shift.is_outreach.is_(True),) if outreach_only else ()),
+                ShiftAssignment.assignment_status.notin_(
+                    SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
+                ),
             )
         )
-        .tuples()
-        .all()
-    )
+    ).all()
     for assignment_id, is_outreach in assignment_ids:
         if still_forbidden is not None and not await still_forbidden(bool(is_outreach)):
             continue

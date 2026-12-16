@@ -725,7 +725,7 @@ class TestReleasingOneMemberUnderAChangingPolicy:
         seats = MagicMock()
         duty = "00000000-0000-0000-0000-0000000000a1"
         outreach = "00000000-0000-0000-0000-0000000000a2"
-        seats.tuples.return_value.all.return_value = [(duty, False), (outreach, True)]
+        seats.all.return_value = [(duty, False), (outreach, True)]
         db = AsyncMock()
         db.execute.side_effect = [claims, seats]
         end_claim = AsyncMock()
@@ -769,7 +769,7 @@ class TestTheReleaseLockOrder:
         claims = MagicMock()
         claims.scalars.return_value.all.return_value = [SimpleNamespace(id="c1")]
         seats = MagicMock()
-        seats.tuples.return_value.all.return_value = []
+        seats.all.return_value = []
         results = iter([claims, seats])
         db = AsyncMock()
 
@@ -800,7 +800,7 @@ class TestTheReleaseLockOrder:
         from app.services import member_shift_release_service as service
 
         seats = MagicMock()
-        seats.tuples.return_value.all.return_value = []
+        seats.all.return_value = []
         db = AsyncMock()
         db.execute.return_value = seats
         end_claim = AsyncMock()
@@ -838,7 +838,7 @@ class TestEndingSeveralClaimsUnderOneAnswer:
             SimpleNamespace(id="c2"),
         ]
         seats = MagicMock()
-        seats.tuples.return_value.all.return_value = []
+        seats.all.return_value = []
         db = AsyncMock()
         db.execute.side_effect = [claims, seats]
         db.commit.side_effect = lambda: order.append("commit")
