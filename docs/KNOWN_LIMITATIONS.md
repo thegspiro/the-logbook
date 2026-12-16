@@ -2895,6 +2895,22 @@ assignment; none existed in the development database when this was built.
 decision 2026-12-15: build an org chart from the supervisor assignments
 before 1.0.** Recorded, not yet built.
 
+**✅ Built 2026-12-16: Reporting Lines** (`/members/admin/reporting-lines`,
+`GET /users/reporting-lines`). The org chart drawn from the assignments, by
+the same reading of today as crew access and approvals: an assignment
+covering today on the department's calendar whose supervisor is a current
+member (active or probationary). Each line starts at a member with no
+supervisor today and at least one report, with links to each profile, where
+the line is changed; the page edits nothing. It also lists the members whose
+assignment still names someone who is no longer a current member (they have
+no supervisor today and need a new one), any loop recorded before loops were
+refused, and the current members outside every line. Held to
+`members.manage`, the permission that reads anyone else's supervisor on the
+profile, so the chart shows nobody more than the profiles already do. Former
+members, including members on leave or suspended, are not on it, as they are
+not on any crew. Separate from Governance → Organizational Chart, which
+leadership draws by hand and publishes to every member.
+
 ## Frontend API Cache — An Inventory Item's Detail Is Cacheable and Names the Holder (2026-10-31)
 
 `GET /inventory/items/{id}` fills in `assigned_to_name` — who currently holds the
