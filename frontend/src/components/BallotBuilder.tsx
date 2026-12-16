@@ -135,6 +135,13 @@ const getVictoryLabel = (item: BallotItem) => {
 
 // ─── SortableBallotCard ─────────────────────────────────────────
 
+interface QueuedBallotEdit {
+  edit: (items: BallotItem[]) => BallotItem[];
+  optimistic: boolean;
+  settings?: Pick<Election, 'voting_method' | 'allow_write_ins'>;
+  resolve: (saved: boolean) => void;
+}
+
 interface SortableBallotCardProps {
   item: BallotItem;
   index: number;
@@ -213,6 +220,11 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
   const isRankedRace =
     item.vote_type === VoteType.CANDIDATE_SELECTION &&
     (item.voting_method || election.voting_method) === VotingMethod.RANKED_CHOICE;
+
+  // A race with no position of its own may still be linked to one by its
+  // title or id, which is how its nominees are matched.
+  const needsPosition =
+    !item.position && !(election.positions ?? []).some((pos) => pos === item.title || pos === item.id);
 
   // Turning a question into a ranked candidate race would carry its victory
   // condition into a race that instant runoff decides, which the server
@@ -461,7 +473,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                     value={item.position ?? ''}
                     onChange={(e) => onUpdateItem(item.id, { position: e.target.value || undefined })}
                     disabled={isLocked}
-                    aria-describedby={item.position ? undefined : `ballot-item-position-hint-${item.id}`}
+                    aria-describedby={needsPosition ? `ballot-item-position-hint-${item.id}` : undefined}
                   >
                     <option value="">Select position...</option>
                     {item.position && <option value={item.position}>{item.position}</option>}
@@ -471,7 +483,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                       </option>
                     ))}
                   </select>
-                  {!item.position && (
+                  {needsPosition && (
                     <p id={`ballot-item-position-hint-${item.id}`} className="text-theme-text-muted mt-1 text-xs">
                       Candidates are nominated for a position. Pick the one this race fills.
                     </p>
@@ -715,24 +727,15 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   const [savedTemplates, setSavedTemplates] = useState<SavedBallotTemplate[]>([]);
   const [ballotItems, setBallotItems] = useState<BallotItem[]>(election.ballot_items || []);
   const [saving, setSaving] = useState(false);
-  // The ballot as the server last accepted it. Edits are shown before they
-  // are saved, so a refused save puts this back rather than leaving the
-  // screen describing a ballot that was never stored.
-  const savedItemsRef = useRef<BallotItem[]>(election.ballot_items || []);
-  // Typing saves on every keystroke, so saves overlap and may settle in any
-  // order. A save decides what the screen shows only when no newer save is
-  // still in flight and no newer one has been accepted: an older failure must
-  // not wipe text a later request carries, and an older success that lands
-  // after a newer failure must still reach the screen.
-  const latestSaveRef = useRef(0);
-  const pendingSavesRef = useRef<Set<number>>(new Set());
-  const lastAcceptedSaveRef = useRef(0);
-  // The list as last rendered. A card's switch waits on a confirmation, and
-  // the handler it calls afterwards must edit the list as it is then, not as
-  // it was when the dialog opened: a save that landed meanwhile (an added
-  // item) would otherwise be overwritten.
-  const ballotItemsRef = useRef<BallotItem[]>(ballotItems);
-  ballotItemsRef.current = ballotItems;
+  // Ballot writes replace the whole list, and typing writes on every
+  // keystroke, so writes are serialized: each change is queued as an edit
+  // and applied to the ballot as the server last accepted it at the moment
+  // it is sent. The screen shows that ballot with the queued edits on top.
+  // A refused write drops only its own edits, so an item another write added
+  // meanwhile, or text typed after it, is never lost or overwritten.
+  const acceptedItemsRef = useRef<BallotItem[]>(election.ballot_items || []);
+  const saveQueueRef = useRef<QueuedBallotEdit[]>([]);
+  const drainingRef = useRef(false);
 
   // Template popover
   const [showTemplatePopover, setShowTemplatePopover] = useState(false);
@@ -772,8 +775,21 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     election.status === ElectionStatus.CLOSED ||
     election.status === ElectionStatus.CANCELLED;
 
-  // Positions already used by existing ballot items (one ballot item per position)
-  const usedPositions = useMemo(() => new Set(ballotItems.map((item) => item.position).filter(Boolean)), [ballotItems]);
+  // Positions already used by existing ballot items (one ballot item per
+  // position). A race saved without a position takes its nominees by its
+  // title or id (ballot_item_candidate_positions on the server,
+  // candidatesForItem on the ballot), so those claim a position too.
+  const usedPositions = useMemo(() => {
+    const used = new Set<string>();
+    for (const item of ballotItems) {
+      if (item.position) used.add(item.position);
+      else if (item.vote_type === VoteType.CANDIDATE_SELECTION) {
+        used.add(item.title);
+        used.add(item.id);
+      }
+    }
+    return used;
+  }, [ballotItems]);
 
   // Available positions that haven't been added to the ballot yet
   const availablePositions = useMemo(
@@ -874,9 +890,12 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     // that may already be referenced by this draft's local UI state.
     const items = template.ballot_items.map((item) => ({ ...item, id: generateId() }));
     if (
-      await saveItems(items, {
-        voting_method: template.voting_method,
-        allow_write_ins: template.allow_write_ins,
+      await saveEdit(() => items, {
+        optimistic: false,
+        settings: {
+          voting_method: template.voting_method,
+          allow_write_ins: template.allow_write_ins,
+        },
       })
     ) {
       setShowTemplatePopover(false);
@@ -896,37 +915,79 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     }
   };
 
-  const saveItems = useCallback(
-    async (items: BallotItem[], settings?: Pick<Election, 'voting_method' | 'allow_write_ins'>) => {
-      const saveId = ++latestSaveRef.current;
-      pendingSavesRef.current.add(saveId);
-      const ownsScreen = () =>
-        saveId > lastAcceptedSaveRef.current && ![...pendingSavesRef.current].some((id) => id > saveId);
-      try {
-        setSaving(true);
-        const updated = await electionService.updateElection(electionId, {
-          ballot_items: items,
-          ...settings,
-        });
-        pendingSavesRef.current.delete(saveId);
-        if (ownsScreen()) setBallotItems(items);
-        if (saveId > lastAcceptedSaveRef.current) {
-          lastAcceptedSaveRef.current = saveId;
-          savedItemsRef.current = items;
+  const showQueuedBallot = useCallback(() => {
+    setBallotItems(
+      saveQueueRef.current
+        .filter((entry) => entry.optimistic)
+        .reduce((items, entry) => entry.edit(items), acceptedItemsRef.current)
+    );
+  }, []);
+
+  const drainSaveQueue = useCallback(async () => {
+    if (drainingRef.current) return;
+    drainingRef.current = true;
+    setSaving(true);
+    try {
+      while (saveQueueRef.current.length > 0) {
+        // Plain edits go out together; one that also changes election
+        // settings (a saved template) goes out on its own.
+        const first = saveQueueRef.current[0];
+        if (!first) break;
+        const batch = first.settings
+          ? [first]
+          : saveQueueRef.current.slice(
+              0,
+              saveQueueRef.current.findIndex((entry) => entry.settings) === -1
+                ? saveQueueRef.current.length
+                : saveQueueRef.current.findIndex((entry) => entry.settings)
+            );
+        const items = batch.reduce((list, entry) => entry.edit(list), acceptedItemsRef.current);
+        let ok = false;
+        try {
+          const updated = await electionService.updateElection(electionId, {
+            ballot_items: items,
+            ...first.settings,
+          });
+          acceptedItemsRef.current = items;
+          onUpdate(updated);
+          toast.success('Ballot items saved');
+          ok = true;
+        } catch (err: unknown) {
+          toast.error(getErrorMessage(err, 'Failed to save ballot items'));
         }
-        onUpdate(updated);
-        toast.success('Ballot items saved');
-        return true;
-      } catch (err: unknown) {
-        pendingSavesRef.current.delete(saveId);
-        if (ownsScreen()) setBallotItems(savedItemsRef.current);
-        toast.error(getErrorMessage(err, 'Failed to save ballot items'));
-        return false;
-      } finally {
-        setSaving(false);
+        saveQueueRef.current = saveQueueRef.current.slice(batch.length);
+        showQueuedBallot();
+        batch.forEach((entry) => entry.resolve(ok));
       }
-    },
-    [electionId, onUpdate]
+    } finally {
+      drainingRef.current = false;
+      setSaving(false);
+    }
+  }, [electionId, onUpdate, showQueuedBallot]);
+
+  /**
+   * Queue a change to the ballot. ``optimistic`` shows it before the server
+   * accepts it; otherwise it appears once saved. Resolves true when saved.
+   */
+  const saveEdit = useCallback(
+    (
+      edit: (items: BallotItem[]) => BallotItem[],
+      options: { optimistic: boolean; settings?: Pick<Election, 'voting_method' | 'allow_write_ins'> }
+    ) =>
+      new Promise<boolean>((resolve) => {
+        saveQueueRef.current = [
+          ...saveQueueRef.current,
+          {
+            edit,
+            optimistic: options.optimistic,
+            resolve,
+            ...(options.settings ? { settings: options.settings } : {}),
+          },
+        ];
+        showQueuedBallot();
+        void drainSaveQueue();
+      }),
+    [drainSaveQueue, showQueuedBallot]
   );
 
   // ── Drag handlers ──
@@ -938,13 +999,14 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const oldIndex = ballotItems.findIndex((i) => i.id === active.id);
-    const newIndex = ballotItems.findIndex((i) => i.id === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
-
-    const reordered = arrayMove(ballotItems, oldIndex, newIndex);
-    setBallotItems(reordered);
-    void saveItems(reordered);
+    void saveEdit(
+      (items) => {
+        const oldIndex = items.findIndex((i) => i.id === active.id);
+        const newIndex = items.findIndex((i) => i.id === over.id);
+        return oldIndex === -1 || newIndex === -1 ? items : arrayMove(items, oldIndex, newIndex);
+      },
+      { optimistic: true }
+    );
   };
 
   // ── Item CRUD ──
@@ -957,11 +1019,9 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   };
 
   const handleConfirmDelete = (id: string) => {
-    const updated = ballotItems.filter((item) => item.id !== id);
     setDeleteConfirmId(null);
     if (expandedItemId === id) setExpandedItemId(null);
-    setBallotItems(updated);
-    void saveItems(updated);
+    void saveEdit((items) => items.filter((item) => item.id !== id), { optimistic: true });
   };
 
   const handleCancelDelete = () => {
@@ -969,10 +1029,9 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   };
 
   const handleUpdateItem = (id: string, updates: Partial<BallotItem>) => {
-    const updated = ballotItemsRef.current.map((item) => (item.id === id ? { ...item, ...updates } : item));
-    ballotItemsRef.current = updated;
-    setBallotItems(updated);
-    void saveItems(updated);
+    void saveEdit((items) => items.map((item) => (item.id === id ? { ...item, ...updates } : item)), {
+      optimistic: true,
+    });
   };
 
   // ── Template handlers ──
@@ -1003,8 +1062,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
       require_attendance: selectedTemplate.require_attendance,
     };
 
-    const updated = [...ballotItems, newItem];
-    await saveItems(updated);
+    await saveEdit((items) => [...items, newItem], { optimistic: false });
     setSelectedTemplate(null);
     setTemplateNameInput('');
     setShowTemplatePopover(false);
@@ -1034,8 +1092,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
       require_attendance: customForm.require_attendance ?? eligibilityDefaults.default_require_attendance,
     };
 
-    const updated = [...ballotItems, newItem];
-    await saveItems(updated);
+    await saveEdit((items) => [...items, newItem], { optimistic: false });
     setShowCustomForm(false);
     setCustomForm(blankCustomForm());
   };

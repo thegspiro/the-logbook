@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import type { Election } from '../types/election';
@@ -149,7 +149,7 @@ describe('turning a motion with its own rule into a ranked race', () => {
     await waitFor(() => expect(screen.getByLabelText('Vote Type')).toHaveValue('approval'));
   });
 
-  it('keeps newer typing when an older save is refused', async () => {
+  it('sends one write at a time and keeps text typed after a refused one', async () => {
     const user = userEvent.setup();
     let rejectFirst: (err: Error) => void = () => undefined;
     updateElection
@@ -170,52 +170,50 @@ describe('turning a motion with its own rule into a ranked race', () => {
     await user.click(await screen.findByRole('button', { name: 'Expand' }));
     const title = screen.getByLabelText('Title');
     await user.type(title, 'XY');
-    expect(updateElection).toHaveBeenCalledTimes(2);
+    expect(updateElection).toHaveBeenCalledTimes(1);
 
-    const toast = (await import('react-hot-toast')).default;
-    vi.mocked(toast.error).mockClear();
     rejectFirst(new Error('refused'));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() => expect(updateElection).toHaveBeenCalledTimes(2));
+    const payload = updateElection.mock.calls[1]?.[1] as { ballot_items: Record<string, unknown>[] };
+    expect(payload.ballot_items[0]?.title).toBe('ChiefXY');
     expect(title).toHaveValue('ChiefXY');
   });
 
-  it('shows an older save that succeeds after a newer one was refused', async () => {
+  it('keeps an added item when an edit queued behind it is refused', async () => {
     const user = userEvent.setup();
-    let finishFirst: (value: unknown) => void = () => undefined;
-    let rejectSecond: (err: Error) => void = () => undefined;
+    let finishAdd: (value: unknown) => void = () => undefined;
     updateElection
       .mockImplementationOnce(
         () =>
           new Promise((resolve) => {
-            finishFirst = resolve;
+            finishAdd = resolve;
           })
       )
-      .mockImplementationOnce(
-        () =>
-          new Promise((_resolve, reject) => {
-            rejectSecond = reject;
-          })
-      );
+      .mockRejectedValueOnce(new Error('A title is required'))
+      .mockImplementation(() => new Promise(() => undefined));
     renderWithRouter(
       <BallotBuilder
         electionId="elec-1"
-        election={electionWith('simple_majority', race({ vote_type: 'approval', title: 'Chief' }))}
+        election={electionWith('simple_majority', race({ vote_type: 'approval', title: 'Bylaw change' }))}
         onUpdate={vi.fn()}
       />
     );
+    await user.click(await screen.findByRole('button', { name: /custom item/i }));
+    await user.type(screen.getByLabelText(/^title/i, { selector: '#ballot-custom-title' }), 'Budget');
+    await user.click(screen.getByRole('button', { name: 'Add to Ballot' }));
     await user.click(await screen.findByRole('button', { name: 'Expand' }));
-    const title = screen.getByLabelText('Title');
-    await user.type(title, 'XY');
-    expect(updateElection).toHaveBeenCalledTimes(2);
+    const title = screen.getByLabelText('Title', { selector: '#ballot-item-title-chief' });
+    await user.clear(title);
+    expect(updateElection).toHaveBeenCalledTimes(1);
 
-    const toast = (await import('react-hot-toast')).default;
-    vi.mocked(toast.error).mockClear();
-    vi.mocked(toast.success).mockClear();
-    rejectSecond(new Error('refused'));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    finishFirst(electionWith('simple_majority', race({ vote_type: 'approval', title: 'ChiefX' })));
-    await waitFor(() => expect(toast.success).toHaveBeenCalled());
-    expect(title).toHaveValue('ChiefX');
+    finishAdd(electionWith('simple_majority', race()));
+    expect(await screen.findByText('Budget')).toBeInTheDocument();
+    await waitFor(() => expect(title).toHaveValue('Bylaw change'));
+
+    await user.type(title, '!');
+    await waitFor(() => expect(updateElection).toHaveBeenCalledTimes(3));
+    const payload = updateElection.mock.calls[2]?.[1] as { ballot_items: Record<string, unknown>[] };
+    expect(payload.ballot_items.map((i) => i.title)).toEqual(['Bylaw change!', 'Budget']);
   });
 
   it('keeps an item added while the switch was being confirmed', async () => {
@@ -261,7 +259,7 @@ describe('a question turned into a race', () => {
     updateElection.mockReset();
     getBallotTemplates.mockResolvedValue([]);
     getSavedBallotTemplates.mockResolvedValue([]);
-    updateElection.mockImplementation(() => new Promise(() => undefined));
+    updateElection.mockImplementation(() => Promise.resolve(electionWith('simple_majority', race())));
   });
 
   it('offers the configured positions so the race can take nominees', async () => {
@@ -278,10 +276,35 @@ describe('a question turned into a race', () => {
     expect(screen.getByText(/pick the one this race fills/i)).toBeInTheDocument();
     await user.selectOptions(picker, 'Chief');
 
+    await waitFor(() => expect(updateElection).toHaveBeenCalledTimes(2));
     const payload = updateElection.mock.calls[updateElection.mock.calls.length - 1]?.[1] as {
       ballot_items: Record<string, unknown>[];
     };
     expect(payload.ballot_items[0]?.position).toBe('Chief');
     expect(payload.ballot_items[0]?.vote_type).toBe('candidate_selection');
+  });
+
+  it('does not offer a position a race already takes by its title', async () => {
+    const user = userEvent.setup();
+    const chiefRace = race({ id: 'chief-race', title: 'Chief', position: undefined });
+    const question = race({ id: 'bylaw', vote_type: 'approval', title: 'Bylaw change', position: undefined });
+    const election = {
+      ...electionWith('simple_majority', chiefRace),
+      positions: ['Chief', 'Secretary'],
+      ballot_items: [chiefRace, question],
+    } as unknown as Election;
+    renderWithRouter(<BallotBuilder electionId="elec-1" election={election} onUpdate={vi.fn()} />);
+    const expanders = await screen.findAllByRole('button', { name: 'Expand' });
+    await user.click(expanders[1] as HTMLElement);
+    await user.selectOptions(
+      screen.getByLabelText('Vote Type', { selector: '#ballot-item-vote-type-bylaw' }),
+      'candidate_selection'
+    );
+
+    const picker = screen.getByLabelText('Position', { selector: '#ballot-item-position-bylaw' });
+    const offered = within(picker)
+      .getAllByRole('option')
+      .map((o) => (o as HTMLOptionElement).value);
+    expect(offered).toEqual(['', 'Secretary']);
   });
 });
