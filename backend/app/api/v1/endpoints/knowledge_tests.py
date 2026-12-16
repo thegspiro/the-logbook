@@ -33,7 +33,7 @@ from fastapi import (
     status,
 )
 from loguru import logger
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -151,6 +151,9 @@ _CLOSED = (
 # What a file-upload answer may be, by the kinds an author allows. Bounded
 # under MAX_REQUEST_BODY_SIZE (60 MB) so the proxy never cuts a video off.
 EVIDENCE_MAX_BYTES = 50 * 1024 * 1024
+# What one attempt, and one department's attempts together, may store.
+EVIDENCE_ATTEMPT_BUDGET = 250 * 1024 * 1024
+EVIDENCE_ORG_BUDGET = 50 * 1024 * 1024 * 1024
 _EVIDENCE_TYPES: dict[str, dict[str, str]] = {
     "image": {
         "image/jpeg": ".jpg",
@@ -184,6 +187,42 @@ def evidence_rules(kinds: Iterable[str]) -> FileRules:
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+async def _check_evidence_budget(
+    db: AsyncSession, org_id: str, attempt_id: str, incoming: int
+) -> None:
+    """413 when *incoming* more bytes would pass the attempt's or the
+    department's evidence budget."""
+    used_attempt, used_org = (
+        await db.execute(
+            select(
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (
+                                KnowledgeTestEvidence.attempt_id == attempt_id,
+                                KnowledgeTestEvidence.file_size,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ),
+                func.coalesce(func.sum(KnowledgeTestEvidence.file_size), 0),
+            ).where(KnowledgeTestEvidence.organization_id == org_id)
+        )
+    ).one()
+    if int(used_attempt) + incoming > EVIDENCE_ATTEMPT_BUDGET:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="This attempt has no room left for more files",
+        )
+    if int(used_org) + incoming > EVIDENCE_ORG_BUDGET:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="The department's storage for test evidence is full",
+        )
 
 
 def _utc(dt: datetime | None) -> datetime | None:
@@ -679,6 +718,32 @@ def _summary(attempt: KnowledgeTestAttempt, name: str | None = None) -> AttemptS
         credited=bool(attempt.credited),
         credit_note=attempt.credit_note,
         reviewed_at=attempt.reviewed_at,
+    )
+
+
+async def attempt_history(
+    db: AsyncSession, test_id: str, org_id: str, user_id: str
+) -> list[KnowledgeTestAttempt]:
+    """The member's attempts at the test, newest first, read locked.
+
+    Under REPEATABLE READ a plain SELECT answers from the request's first
+    snapshot, so an attempt submitted meanwhile would still look open and a
+    retake would skip review, unlock and cooldown.
+    """
+    return list(
+        (
+            await db.execute(
+                select(KnowledgeTestAttempt)
+                .where(KnowledgeTestAttempt.test_id == test_id)
+                .where(KnowledgeTestAttempt.organization_id == org_id)
+                .where(KnowledgeTestAttempt.user_id == user_id)
+                .order_by(KnowledgeTestAttempt.started_at.desc())
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        )
+        .scalars()
+        .all()
     )
 
 
@@ -1363,6 +1428,7 @@ async def upload_evidence(
         return attempt, test, question
 
     attempt, test, question = await _checked()
+    await _check_evidence_budget(db, org_id, attempt.id, int(file.size or 0))
     kinds = (question.get("config") or {}).get("accepted_kinds") or ["image", "video"]
     # Stored and scanned outside the row lock; re-checked locked below.
     await db.commit()
@@ -1394,6 +1460,9 @@ async def upload_evidence(
         db.expire(attempt)
         db.expire(test)
         attempt, test, question = await _checked()
+        # Exact now, under the attempt's lock; concurrent uploads to other
+        # attempts can pass the department budget by at most one file each.
+        await _check_evidence_budget(db, org_id, attempt.id, stored.size)
         evidence = KnowledgeTestEvidence(
             organization_id=org_id,
             attempt_id=attempt.id,
@@ -2637,19 +2706,7 @@ async def start_attempt(
         await _finalize(db, open_attempt, org_id)
         test = await _get_test(db, test_id, current_user, for_update=True)
 
-    previous = list(
-        (
-            await db.execute(
-                select(KnowledgeTestAttempt)
-                .where(KnowledgeTestAttempt.test_id == test.id)
-                .where(KnowledgeTestAttempt.organization_id == org_id)
-                .where(KnowledgeTestAttempt.user_id == user_id)
-                .order_by(KnowledgeTestAttempt.started_at.desc())
-            )
-        )
-        .scalars()
-        .all()
-    )
+    previous = await attempt_history(db, test.id, org_id, user_id)
     unlocks = await _unused_unlocks(db, org_id, [test.id], user_id, for_update=True)
     retake = retake_status(test, previous, len(unlocks))
     if not retake.can_start:

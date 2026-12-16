@@ -924,6 +924,36 @@ class TestEvidence:
         ).all()
         assert left == []
 
+    async def test_evidence_budgets(self, db_session, dept, monkeypatch):
+        test, attempt, qid = await self._setup(
+            db_session, dept, accepted_kinds=["image"], max_files=3
+        )
+        url = f"/kt/attempts/{attempt['id']}/evidence/{qid}"
+        monkeypatch.setattr(endpoint, "EVIDENCE_ATTEMPT_BUDGET", len(PNG) + 10)
+        async with _client(db_session, dept["member"]) as client:
+            await _ok(
+                await client.post(url, files={"file": ("a.png", PNG, "image/png")}),
+                201,
+            )
+            full = await client.post(url, files={"file": ("b.png", PNG, "image/png")})
+        assert full.status_code == 413
+
+        monkeypatch.setattr(endpoint, "EVIDENCE_ATTEMPT_BUDGET", 10 * len(PNG))
+        monkeypatch.setattr(endpoint, "EVIDENCE_ORG_BUDGET", len(PNG) + 10)
+        async with _client(db_session, dept["member"]) as client:
+            org_full = await client.post(
+                url, files={"file": ("c.png", PNG, "image/png")}
+            )
+        assert org_full.status_code == 413
+        rows = (
+            await db_session.execute(
+                select(KnowledgeTestEvidence).where(
+                    KnowledgeTestEvidence.attempt_id == attempt["id"]
+                )
+            )
+        ).all()
+        assert len(rows) == 1
+
     async def test_only_file_questions_take_files(self, db_session, dept):
         async with _client(db_session, dept["officer"]) as client:
             test = await _make_test(client, [_choice("Q")])

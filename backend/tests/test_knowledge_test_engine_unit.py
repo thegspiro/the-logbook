@@ -961,3 +961,9 @@ def test_evidence_rules_follow_the_accepted_kinds():
     assert "video/mp4" in rules.allowed_types
     assert "image/jpeg" not in rules.allowed_types
     assert "application/pdf" in evidence_rules(["document"]).allowed_types
+
+
+@pytest.mark.parametrize("formula", ["1e300", "-1e300", "-(1e16)", "+1e16"])
+def test_literal_results_are_range_checked(formula):
+    with pytest.raises(FormulaError, match="out of range"):
+        evaluate_formula(formula, {})

@@ -325,6 +325,11 @@ app/api/v1/endpoints/inventory.py::upsert_my_size_preferences
 app/api/v1/endpoints/ip_security.py::get_my_exceptions
 app/api/v1/endpoints/ip_security.py::request_ip_exception
 
+# Evidence on an attempt: _load_attempt scopes it to the caller's organization
+# and, for upload and delete, to the member sitting it; a download is the
+# member's own or an officer's (training.manage, checked in the handler).
+app/api/v1/endpoints/knowledge_tests.py::delete_evidence
+app/api/v1/endpoints/knowledge_tests.py::download_evidence
 app/api/v1/endpoints/knowledge_tests.py::get_attempt
 app/api/v1/endpoints/knowledge_tests.py::get_knowledge_test
 app/api/v1/endpoints/knowledge_tests.py::list_attempts
@@ -332,6 +337,8 @@ app/api/v1/endpoints/knowledge_tests.py::list_knowledge_tests
 app/api/v1/endpoints/knowledge_tests.py::save_answers
 app/api/v1/endpoints/knowledge_tests.py::start_attempt
 app/api/v1/endpoints/knowledge_tests.py::submit_attempt
+# The member sitting the attempt only (_load_attempt owner_only, org-scoped).
+app/api/v1/endpoints/knowledge_tests.py::upload_evidence
 
 app/api/v1/endpoints/labels.py::generate_labels
 app/api/v1/endpoints/labels.py::get_label_preset

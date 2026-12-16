@@ -134,7 +134,10 @@ def _eval(node: ast.AST, values: Mapping[str, float]) -> float:
         raise FormulaError("Expression not allowed in a formula")
     if isinstance(result, complex):
         raise FormulaError("The formula has no real result for these values")
-    result = float(result)
+    return _in_range(float(result))
+
+
+def _in_range(result: float) -> float:
     if math.isnan(result) or math.isinf(result) or abs(result) > MAX_MAGNITUDE:
         raise FormulaError("The formula's result is out of range")
     return result
@@ -144,7 +147,8 @@ def evaluate_formula(formula: str, values: Mapping[str, float]) -> float:
     """Evaluate ``formula`` with ``values``; raise :class:`FormulaError`."""
     tree = parse_formula(formula, set(values))
     try:
-        return _eval(tree, values)
+        # Literals and unary results return before _eval's own check.
+        return _in_range(_eval(tree, values))
     except FormulaError:
         raise
     except (ArithmeticError, ValueError, TypeError) as e:
