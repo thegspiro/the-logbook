@@ -462,15 +462,35 @@ class StandingShiftService:
         """Stop the series. Optionally give up the dates not yet worked.
 
         ``commit=False`` leaves the commit to a caller ending several claims
-        under locks it took first, which a commit per claim would end.
+        under locks it took first, which a commit per claim would end. It
+        cannot be combined with ``release_future``: a refused release rolls
+        back, and the uncommitted end of the series would go with it.
 
         Ending a series and giving up its remaining dates are separate
         decisions: a member who is moving off Tuesdays next quarter still
         works the Tuesdays already on the roster, and silently emptying those
         seats is how a shift goes short with nobody notified.
         """
+        if not commit and release_future:
+            raise ValueError("commit=False cannot release future dates")
         claim.is_active = False
         claim.ended_at = datetime.now(timezone.utc)
+        # Read once and committed before the release loop, as ``create``
+        # commits the claim before its seating loop. ``withdraw`` is
+        # ``delete_assignment``, which rolls back when it refuses a date (a
+        # locked roster, a seat already gone). The end of the series was
+        # still unflushed in that transaction and went with it: the member
+        # was told the series had ended and new shifts kept seating them.
+        # The rollback also expires the claim, so nothing below reads it.
+        organization_id = claim.organization_id
+        user_id = claim.user_id
+        period = claim.period
+        apparatus_id = claim.apparatus_id
+        series = series_dates(
+            claim.pattern, claim.weekday, claim.start_date, claim.end_date
+        )
+        if commit:
+            await self.db.commit()
 
         released = 0
         if release_future and withdraw is not None:
@@ -478,37 +498,25 @@ class StandingShiftService:
             # local midnight would classify the org's current day as future
             # and release a seat the member is about to work; west of UTC the
             # first genuinely future date would instead be kept.
-            cutoff = (
-                today or datetime.now(await self._org_tz(claim.organization_id)).date()
-            )
-            dates = [
-                d
-                for d in series_dates(
-                    claim.pattern, claim.weekday, claim.start_date, claim.end_date
-                )
-                if d > cutoff
+            tz = await self._org_tz(organization_id)
+            cutoff = today or datetime.now(tz).date()
+            dates = [d for d in series if d > cutoff]
+            held = await self._held_shift_ids(organization_id, user_id, dates)
+            by_date = await self._shifts_on_dates(organization_id, dates)
+            # Matched before the first release, for the same reason: a
+            # refused date expires the shifts read above.
+            to_release = [
+                shift.id
+                for day in dates
+                for shift in by_date.get(day, [])
+                if str(shift.id) in held
+                and self._matches(shift, period, apparatus_id, tz)
             ]
-            held = await self._held_shift_ids(
-                claim.organization_id, claim.user_id, dates
-            )
-            by_date = await self._shifts_on_dates(claim.organization_id, dates)
-            tz = await self._org_tz(claim.organization_id)
-            for day in dates:
-                for shift in by_date.get(day, []):
-                    if str(shift.id) not in held:
-                        continue
-                    if not self._matches(shift, claim.period, claim.apparatus_id, tz):
-                        continue
-                    ok, _error = await withdraw(
-                        claim.organization_id,
-                        shift.id,
-                        claim.user_id,
-                    )
-                    if ok:
-                        released += 1
+            for shift_id in to_release:
+                ok, _error = await withdraw(organization_id, shift_id, user_id)
+                if ok:
+                    released += 1
 
-        if commit:
-            await self.db.commit()
         return {"released": released}
 
     # ------------------------------------------------------------------

@@ -599,6 +599,56 @@ class TestEndClaim:
         assert str(night_past.id) not in str(withdraw.await_args)
 
 
+class TestTheEndSurvivesARefusedRelease:
+    """The end of the series is committed before any date is released.
+
+    ``withdraw`` is ``delete_assignment``, which rolls back when it refuses a
+    date (the roster is locked, the seat is already gone). The series' end
+    was still unflushed in that transaction and went with it: the member was
+    told the series had ended, it stayed active, and new shifts kept seating
+    them. The rollback also expired the claim the loop goes on reading.
+    """
+
+    async def test_the_end_is_committed_before_any_date_is_released(self):
+        order = []
+        night = _shift("n-future", date(2026, 8, 25), 18)
+        service = StandingShiftService(
+            db=SimpleNamespace(
+                commit=AsyncMock(side_effect=lambda: order.append("commit"))
+            )
+        )
+        service._org_tz = AsyncMock(return_value=ZoneInfo("UTC"))
+        service._shifts_on_dates = AsyncMock(return_value={date(2026, 8, 25): [night]})
+        service._held_shift_ids = AsyncMock(return_value={"n-future"})
+        claim = SimpleNamespace(
+            is_active=True,
+            ended_at=None,
+            organization_id=str(ORG),
+            user_id=str(USER),
+            pattern=StandingShiftPattern.WEEKLY,
+            weekday=TUESDAY,
+            start_date=AUG_START,
+            end_date=AUG_END,
+            period=StandingShiftPeriod.NIGHT,
+            apparatus_id=None,
+        )
+
+        async def withdraw(*_args):
+            order.append("withdraw")
+            return False, "The roster for this shift is locked"
+
+        result = await service.end_claim(
+            claim, release_future=True, withdraw=withdraw, today=date(2026, 8, 20)
+        )
+
+        assert result["released"] == 0
+        assert "withdraw" in order, f"the release loop never ran: {order}"
+        assert order[0] == "commit", (
+            "The end of the series must be committed before the first release: "
+            f"a rollback inside one would undo it. Order was {order}."
+        )
+
+
 class TestReleaseCutoffUsesTheOrgTimezone:
     """ "Future" means future to the department, not to the server.
 

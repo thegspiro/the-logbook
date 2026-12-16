@@ -15082,7 +15082,7 @@ screen and in their shift history with no way to become credit or to clear.
 
 SCH2-85 is fixed (#5321): a failed evaluation-credit re-sync no longer fails
 a seat change that was already saved. A fix is open, not merged when this
-was written, for two more:
+was written, for five more:
 
 - **SCH2-86** (#5330): a saved decline or new seat can be answered with an
   error, because follow-up work rolled back and left the saved row
@@ -15091,10 +15091,22 @@ was written, for two more:
 - **SCH2-89** (#5350): a member's cancel of their own swap or time-off
   request can overwrite a decision made at the same moment.
 
-Open, with a fix to follow: **SCH2-91**. Approving time off cancels the
-member's seats on every shift in its dates that is not closed out,
-including shifts already worked. A leave of absence never touches a shift
-before today.
+- **SCH2-91** (#5354): approving time off cancels the member's seats on
+  every shift in its dates that is not closed out, including shifts already
+  worked. A leave of absence never touches a shift before today.
+- **SCH2-92** and **SCH2-93** (#5355): ending a standing shift series and
+  giving up its remaining dates did not apply the roster lock to those
+  dates, and a date that was refused left the series running although the
+  member was told it had ended.
+
+SCH2-88 also covers reopening a shift: the reopen is saved, and an error in
+the evaluation-credit re-sync that follows is reported as the reopen
+failing.
+
+Seen alongside SCH2-90 and part of the same decision: the close-out
+attendance and call saves accept a cancelled shift where the roster's
+own attendance form refuses one, and pre-shift work can be approved
+against a cancelled shift.
 
 ### Outside the shifts module — two inventory notices choose recipients by position only
 

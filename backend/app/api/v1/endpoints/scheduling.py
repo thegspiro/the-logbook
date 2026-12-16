@@ -4672,19 +4672,25 @@ async def _withdraw_member(
     organization_id: UUID,
     shift_id: UUID,
     user_id: UUID,
+    actor: SignupActor,
 ) -> tuple[bool, str | None]:
     """Drop one member's seat on one shift, by ids.
 
     ``StandingShiftService.end_claim`` needs a way to release the dates a
     member has not worked yet, and the assignment id it would otherwise have
     to look up is exactly what this endpoint module already resolves.
+
+    ``actor`` is the caller as the roster lock sees them, as
+    ``withdraw_from_shift`` passes it. Left to ``delete_assignment``'s
+    manager default, a member giving up a series' remaining dates dropped
+    seats on rosters the lock refuses them one shift at a time.
     """
     service = SchedulingService(db)
     assignments = await service.get_shift_assignments(shift_id, organization_id)
     mine = next((a for a in assignments if str(a.user_id) == str(user_id)), None)
     if not mine:
         return False, "Not assigned"
-    return await service.delete_assignment(UUID(mine.id), organization_id)
+    return await service.delete_assignment(UUID(mine.id), organization_id, actor=actor)
 
 
 @router.get("/standing-shifts/preview", response_model=StandingShiftPreviewResponse)
@@ -4873,8 +4879,16 @@ async def end_standing_shift(
             status_code=403, detail="You can only end your own standing shifts."
         )
 
+    # Read before the release: a refused date rolls the session back, which
+    # expires the claim and the signed-in member the audit below names.
+    actor = _roster_actor(current_user)
+    ended_claim_id = str(claim.id)
+    actor_id = str(current_user.id)
+    actor_name = current_user.username
+    actor_org_id = str(current_user.organization_id)
+
     async def _withdraw(org_id: UUID, shift_id: UUID, user_id: UUID):
-        return await _withdraw_member(db, org_id, shift_id, user_id)
+        return await _withdraw_member(db, org_id, shift_id, user_id, actor)
 
     result = await standing.end_claim(
         claim, release_future=release_future, withdraw=_withdraw
@@ -4884,10 +4898,10 @@ async def end_standing_shift(
         event_type="standing_shift_ended",
         event_category="scheduling",
         severity="INFO",
-        event_data={"standing_shift_claim_id": str(claim.id), **result},
-        user_id=str(current_user.id),
-        username=current_user.username,
-        organization_id=str(current_user.organization_id),
+        event_data={"standing_shift_claim_id": ended_claim_id, **result},
+        user_id=actor_id,
+        username=actor_name,
+        organization_id=actor_org_id,
     )
     return result
 

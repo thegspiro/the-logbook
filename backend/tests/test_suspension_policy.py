@@ -6,6 +6,7 @@ scheduled for shifts. A suspended member who may sign in holds only
 ``SUSPENDED_MEMBER_PERMISSIONS``, never their positions' or rank's grants.
 """
 
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -863,12 +864,42 @@ class TestEndingSeveralClaimsUnderOneAnswer:
         from app.services.standing_shift_service import StandingShiftService
 
         db = AsyncMock()
-        claim = SimpleNamespace(is_active=True, ended_at=None)
+        claim = self._claim()
         await StandingShiftService(db).end_claim(claim, commit=False)
         assert claim.is_active is False
         db.commit.assert_not_awaited()
         await StandingShiftService(db).end_claim(claim)
         db.commit.assert_awaited_once()
+
+    async def test_end_claim_refuses_to_release_without_committing(self):
+        # A refused release rolls back; an uncommitted end would go with it.
+        from app.services.standing_shift_service import StandingShiftService
+
+        db = AsyncMock()
+        claim = self._claim()
+        with pytest.raises(ValueError, match="cannot release"):
+            await StandingShiftService(db).end_claim(
+                claim, commit=False, release_future=True, withdraw=AsyncMock()
+            )
+        assert claim.is_active is True
+        db.commit.assert_not_awaited()
+
+    @staticmethod
+    def _claim():
+        from app.models.training import StandingShiftPattern
+
+        return SimpleNamespace(
+            is_active=True,
+            ended_at=None,
+            organization_id="org-1",
+            user_id="u1",
+            period="day",
+            apparatus_id=None,
+            pattern=StandingShiftPattern.WEEKLY,
+            weekday=2,
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 3, 1),
+        )
 
 
 class TestAttendancePetitionsWhileSuspended:

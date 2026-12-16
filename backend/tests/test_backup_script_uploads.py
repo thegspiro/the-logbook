@@ -32,6 +32,20 @@ case "$1" in
         [[ -n "${STUB_PS_NAMES:-}" ]] && printf '%s\n' $STUB_PS_NAMES
         exit 0
         ;;
+    cp)
+        [[ -n "${STUB_TAR_FAIL:-}" ]] && exit 2
+        exec tar -cf - -C "$STUB_ROOT/app" "${2##*/}"
+        ;;
+    inspect)
+        [[ "$*" == *".Config.Env"* ]] && echo '[]' || echo 'sha256:stub'
+        exit 0
+        ;;
+    run)
+        cd "$STUB_ROOT/app" || exit 1
+        shift
+        while [[ "$1" != "-c" ]]; do shift; done
+        exec python "$@"
+        ;;
     exec)
         shift
         [[ "$1" == "-i" ]] && shift
@@ -65,6 +79,7 @@ def env(tmp_path: Path) -> Iterator[dict[str, str]]:
         "TMP_ROOT": str(tmp_path),
         "TEST_BACKUP_NAME": f"logbook_test_{uuid.uuid4().hex}",
     }
+    _install_docker(values, "")
     yield values
     shutil.rmtree(Path("/tmp") / values["TEST_BACKUP_NAME"], ignore_errors=True)
 
@@ -123,7 +138,7 @@ class TestBackupUploads:
 
         assert result.returncode == 0, result.stderr + result.stdout
         log = Path(env["STUB_LOG"]).read_text()
-        assert "docker exec intranet-backend tar -czf - -C /app uploads" in log, log
+        assert "docker cp intranet-backend:/app/uploads -" in log, log
         assert {
             "uploads/documents/report.pdf",
             "uploads/photos/a.jpg",
@@ -136,7 +151,10 @@ class TestBackupUploads:
         result = _run(env, "backup_uploads")
 
         assert result.returncode == 0, result.stderr + result.stdout
-        assert "docker exec logbook-backend tar" in Path(env["STUB_LOG"]).read_text()
+        assert (
+            "docker cp logbook-backend:/app/uploads -"
+            in Path(env["STUB_LOG"]).read_text()
+        )
         assert "uploads/x.txt" in _archive_members(_archive(env))
 
     def test_backend_container_override_wins(self, env):
@@ -147,7 +165,9 @@ class TestBackupUploads:
         result = _run(env, "backup_uploads")
 
         assert result.returncode == 0, result.stderr + result.stdout
-        assert "docker exec custom-api tar" in Path(env["STUB_LOG"]).read_text()
+        assert (
+            "docker cp custom-api:/app/uploads -" in Path(env["STUB_LOG"]).read_text()
+        )
 
     def test_failed_container_archive_fails_the_backup(self, env):
         _install_docker(env, "intranet-backend")
@@ -202,7 +222,10 @@ def _install_bucket_check(
     script = Path(env["STUB_ROOT"]) / "app" / "scripts" / name
     script.parent.mkdir(parents=True, exist_ok=True)
     script.write_text(
-        f"import sys\nsys.stdout.write({output!r})\nsys.exit({exit_code})\n"
+        f"import sys\n"
+        f"with open({env['STUB_LOG']!r}, 'a') as f:\n"
+        f"    print(' '.join(sys.argv), file=f)\n"
+        f"sys.stdout.write({output!r})\nsys.exit({exit_code})\n"
     )
     python = Path(env["PATH"].split(":", 1)[0]) / "python"
     if not python.exists():
@@ -238,7 +261,10 @@ class TestBucketNotice:
         )
         log = Path(env["STUB_LOG"]).read_text()
         assert "migrate_uploads_to_remote.py --stores" in log
-        assert "migrate_uploads_to_s3.py" not in log
+        assert "migrate_uploads_to_s3.py --buckets" not in log
+        assert "docker run --rm -i --memory=384m --memory-swap=384m" in log
+        assert "--network container:intranet-backend" in log
+        assert "--volumes-from intranet-backend:ro" in log
 
     def test_an_older_backend_image_is_asked_by_the_old_name(self, env):
         """A host script updated before its backend image: the image has only
