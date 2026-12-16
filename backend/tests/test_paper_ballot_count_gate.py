@@ -267,3 +267,38 @@ async def test_a_share_bar_batch_with_its_count_goes_on():
 
 async def test_a_most_votes_batch_needs_no_count():
     assert await _record(_election(victory_condition="most_votes"), None) is None
+
+
+# ── An Approve/Deny item is single-choice under any method ─────────────
+#
+# A motion takes one answer per voter, so its answers are its votes cast.
+# Under an approval election it was graded over the sheet count, putting
+# voters who left the motion blank in the denominator, and its paper tally
+# could not be recorded without that count.
+
+_MOTION = {
+    "id": "m1",
+    "title": "Budget",
+    "position": "Board",
+    "vote_type": "approval",
+    "victory_condition": "two_thirds",
+}
+
+
+async def test_a_motion_is_graded_over_its_answers_not_the_sheets():
+    service = ElectionService(db=None)
+    votes = _paper(Alex=4, Blair=2)  # Alex = Approve, Blair = Deny
+    results = await service._calculate_candidate_results(
+        _candidates("Alex", "Blair"),
+        votes,
+        _election(),
+        total_eligible=40,
+        item=_MOTION,
+        recorded_ballots={"b1": 8},  # two sheets left the motion blank
+    )
+    assert {r.candidate_name for r in results if r.is_winner} == {"Alex"}
+
+
+async def test_a_motion_batch_needs_no_sheet_count():
+    election = _election(ballot_items=[_MOTION])
+    assert await _record(election, ballots_cast=None) is None
