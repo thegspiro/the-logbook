@@ -15651,6 +15651,58 @@ export const SHOTS = [
 
   // ── 10 Mobile & PWA ─────────────────────────────────────────────────
   {
+    id: "10-32-admin-header-buttons-phone",
+    doc: "10-mobile-pwa.md",
+    line: 481,
+    anchor: "10-32-admin-header-buttons-phone.png",
+    route: "/inventory/storage-areas",
+    viewport: "mobile",
+    alt: "On a phone, the Storage Areas administration header places equal-width action buttons beneath the title",
+    expect: "Add Storage Area",
+    allowEmptyState: "A room does not need to be selected to show the page header.",
+  },
+  {
+    id: "10-31-day-sheet-on-leave",
+    doc: "10-mobile-pwa.md",
+    line: 519,
+    anchor: "10-31-day-sheet-on-leave.png",
+    route: "/scheduling?tab=schedule&view=month",
+    auth: "member",
+    viewport: "mobile",
+    alt: "The phone day sheet says the member is on leave but still offers Take a seat on this shift",
+    expect: "You are on a leave of absence on this day. You can still sign up.",
+    beforeNavigate: async (page) => {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const day = tomorrow.toISOString().slice(0, 10);
+      await page.route("**/api/v1/users/leaves-of-absence/me", (route) => route.fulfill({
+        json: [{ id: "demo-leave", leave_type: "leave_of_absence", start_date: day, end_date: day, active: true }],
+      }));
+      await page.route("**/api/v1/scheduling/eligibility/positions/bulk?*", (route) => route.fulfill({
+        json: { "demo-open-shift": ["firefighter"] },
+      }));
+      await page.route("**/api/v1/scheduling/calendar/month?*", (route) => route.fulfill({
+        json: [{
+          id: "demo-open-shift", shift_date: day, start_time: `${day}T14:00:00Z`,
+          end_time: `${day}T22:00:00Z`, positions: [{ position: "firefighter", required: true }],
+          attendee_count: 0, call_count: 0, is_finalized: false, roster: [],
+        }],
+      }));
+    },
+    prepare: async (page) => {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const url = new URL(page.url());
+      url.searchParams.set("date", tomorrow.toISOString().slice(0, 10));
+      await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
+      const dayLabel = tomorrow.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+      await page.getByRole("gridcell", { name: new RegExp(`${dayLabel}, 1 open seat`) }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Take a seat on this shift" }).evaluate(
+        (button) => button.scrollIntoView({ block: "center" }),
+      );
+    },
+  },
+  {
     id: "10-10-mobile-minimum-text",
     doc: "10-mobile-pwa.md",
     line: 175,
