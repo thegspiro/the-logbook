@@ -43,6 +43,7 @@ def _running_event():
         actual_end_time=None,
         is_cancelled=False,
         is_draft=False,
+        max_attendees=None,
         check_in_window_type=None,
         check_in_minutes_before=60,
         check_in_minutes_after=15,

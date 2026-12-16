@@ -174,6 +174,131 @@ describe('RoleManagementPage', () => {
     expect(screen.queryByText('driver')).not.toBeInTheDocument();
   });
 
+  describe('position grant review', () => {
+    const coordinator = {
+      ...fixedSystemRole,
+      id: 'coordinator-role',
+      name: 'Membership Coordinator',
+      slug: 'membership_coordinator',
+    };
+    const retiredChair = {
+      ...fixedSystemRole,
+      id: 'chair-role',
+      name: 'Membership Committee Chair',
+      slug: 'membership_committee_chair',
+    };
+
+    it.each([
+      { permissions: ['inventory.check_submit'], missing: 'storefront.view, storefront.order' },
+      { permissions: ['inventory.check_submit', 'storefront.view'], missing: 'storefront.order' },
+    ])('lists only the member grants not held: $missing', async ({ permissions, missing }) => {
+      vi.mocked(roleService.getRoles).mockResolvedValue([{ ...memberRole, name: 'Volunteer', permissions }]);
+      renderWithRouter(<RoleManagementPage />);
+
+      const notice = await screen.findByRole('region', { name: 'Review position permissions' });
+      expect(notice).toHaveTextContent('The omissions may be intentional.');
+      expect(within(notice).getByRole('listitem')).toHaveTextContent(`Volunteer: ${missing}`);
+      expect(notice.textContent?.match(/(?:storefront|inventory)\.[a-z_]+/g)).toEqual(missing.split(', '));
+    });
+
+    it('shows missing system coordinator grants and opens the editor without writing', async () => {
+      const user = userEvent.setup();
+      vi.mocked(roleService.getRoles).mockResolvedValue([coordinator]);
+      renderWithRouter(<RoleManagementPage />);
+
+      const notice = await screen.findByRole('region', { name: 'Review position permissions' });
+      expect(notice).toHaveTextContent('Membership Coordinator: storefront.view, storefront.order, training.configure');
+      await user.click(within(notice).getByRole('button', { name: 'Review permissions for Membership Coordinator' }));
+
+      expect(screen.getByRole('dialog', { name: 'Edit Role: Membership Coordinator' })).toBeInTheDocument();
+      expect(roleService.updateRole).not.toHaveBeenCalled();
+    });
+
+    it('restores focus to the position edit button when saving removes the review notice', async () => {
+      const user = userEvent.setup();
+      const existingGrants = ['storefront.view', 'storefront.order'];
+      const updatedCoordinator = { ...coordinator, permissions: [...existingGrants, 'training.configure'] };
+      vi.mocked(roleService.getRoles)
+        .mockResolvedValueOnce([{ ...coordinator, permissions: existingGrants }])
+        .mockResolvedValue([updatedCoordinator]);
+      vi.mocked(roleService.updateRole).mockResolvedValueOnce(updatedCoordinator);
+      vi.mocked(roleService.getPermissionsByCategory).mockResolvedValue([
+        {
+          category: 'training',
+          permissions: [{ name: 'training.configure', description: 'Configure training', category: 'training' }],
+        },
+      ]);
+      renderWithRouter(<RoleManagementPage />);
+
+      const review = await screen.findByRole('button', { name: 'Review permissions for Membership Coordinator' });
+      review.focus();
+      await user.keyboard('{Enter}');
+      const dialog = screen.getByRole('dialog', { name: 'Edit Role: Membership Coordinator' });
+      await user.click(within(dialog).getByRole('checkbox', { name: /^training\.configure/ }));
+      await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Membership Coordinator' })).toHaveFocus());
+      expect(dialog).not.toBeInTheDocument();
+      expect(review).not.toBeInTheDocument();
+    });
+
+    it.each([
+      { memberGrants: ['storefront.*'], coordinatorGrants: ['*'] },
+      {
+        memberGrants: ['storefront.view', 'storefront.order'],
+        coordinatorGrants: ['storefront.*', 'training.*'],
+      },
+    ])(
+      'does not warn when exact grants or wildcards cover the defaults',
+      async ({ memberGrants, coordinatorGrants }) => {
+        vi.mocked(roleService.getRoles).mockResolvedValue([
+          { ...memberRole, permissions: memberGrants },
+          { ...coordinator, permissions: coordinatorGrants },
+        ]);
+        renderWithRouter(<RoleManagementPage />);
+
+        expect(await screen.findByRole('button', { name: 'Edit Membership Coordinator' })).toBeInTheDocument();
+        expect(screen.queryByRole('region', { name: 'Review position permissions' })).not.toBeInTheDocument();
+      }
+    );
+
+    it('does not warn about grants on unrelated or department-created positions', async () => {
+      vi.mocked(roleService.getRoles).mockResolvedValue([
+        fixedSystemRole,
+        { ...memberRole, is_system: false },
+        { ...coordinator, is_system: false },
+      ]);
+      renderWithRouter(<RoleManagementPage />);
+
+      expect(await screen.findByRole('button', { name: 'Edit Membership Coordinator' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Review position permissions' })).not.toBeInTheDocument();
+    });
+
+    it('identifies the retired system chair and the existing coordinator with their holder counts', async () => {
+      vi.mocked(roleService.getRoles).mockResolvedValue([
+        { ...retiredChair, user_count: 1 },
+        { ...coordinator, is_system: false, user_count: 3 },
+      ]);
+      renderWithRouter(<RoleManagementPage />);
+
+      const notice = await screen.findByRole('region', { name: 'Review two membership positions' });
+      expect(notice).toHaveTextContent('Membership Committee Chair (membership_committee_chair): 1 member');
+      expect(notice).toHaveTextContent('Membership Coordinator (membership_coordinator): 3 members');
+      expect(notice).toHaveTextContent('Review both positions’ permissions and member assignments');
+    });
+
+    it.each([
+      [retiredChair, { ...coordinator, slug: 'membership_coordinator_2' }],
+      [{ ...retiredChair, is_system: false }, coordinator],
+    ])('does not warn about a collision without both exact slugs and a system chair', async (chair, otherPosition) => {
+      vi.mocked(roleService.getRoles).mockResolvedValue([chair, otherPosition]);
+      renderWithRouter(<RoleManagementPage />);
+
+      expect(await screen.findByRole('button', { name: 'Edit Membership Committee Chair' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Review two membership positions' })).not.toBeInTheDocument();
+    });
+  });
+
   // ORU-7c: the member position is held by everyone, so changing its grants
   // asks first and names how many members it reaches.
   describe('changing the baseline member position', () => {

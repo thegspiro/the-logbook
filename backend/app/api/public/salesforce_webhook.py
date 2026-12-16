@@ -8,7 +8,9 @@ HMAC-SHA256 signatures with the per-integration webhook secret.
 Security:
 - Rate limited per IP (30 requests/minute, 60-second sliding window; no
   additional lockout is applied beyond the window — see _rate_limit_webhook)
-- HMAC-SHA256 signature verification
+- HMAC-SHA256 signature over ``"{X-Salesforce-Timestamp}." + body``; a
+  timestamp more than ``SIGNATURE_TOLERANCE_SECONDS`` from now is refused, so
+  a captured delivery cannot be replayed once the dedup window has passed
 - Payload size capped by `RequestSizeLimitMiddleware` (ASGI, applies
   regardless of whether nginx is in front of this deployment) and, when
   nginx is present, by its own `client_max_body_size` as well — not a
@@ -19,6 +21,8 @@ Security:
 
 import hashlib
 import hmac
+import time
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from loguru import logger
@@ -47,6 +51,14 @@ router = APIRouter(
 # drive an unbounded number of DB round-trips per record.
 MAX_RECORDS_PER_WEBHOOK = 500
 
+# The signature alone proves authenticity, not freshness. Binding a timestamp
+# into it bounds how long a captured delivery stays valid. The dedup TTL
+# (WEBHOOK_DEDUP_TTL_SECONDS) must outlast the whole accepted span -- a
+# timestamp up to the tolerance in the future stays valid for twice the
+# tolerance after receipt -- so a replay inside the window is still caught
+# while Redis is up; test_salesforce_webhook.py holds that invariant.
+SIGNATURE_TOLERANCE_SECONDS = 5 * 60
+
 
 async def _rate_limit_webhook(request: Request) -> None:
     """Rate limit inbound webhooks: 30/minute per IP, 60-second sliding
@@ -69,9 +81,35 @@ async def _rate_limit_webhook(request: Request) -> None:
         )
 
 
-def _verify_signature(body: bytes, secret: str, provided_signature: str) -> bool:
-    """Verify the HMAC-SHA256 signature from Salesforce."""
-    expected = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+def _verify_signature(
+    body: bytes,
+    secret: str,
+    provided_signature: str,
+    timestamp: str,
+    now: Optional[float] = None,
+) -> bool:
+    """Verify the HMAC-SHA256 signature from Salesforce.
+
+    The sender signs ``"{timestamp}." + body`` with the webhook secret, where
+    *timestamp* is Unix seconds sent in ``X-Salesforce-Timestamp``. False for
+    a missing or non-integer timestamp, one outside the tolerance, or a
+    mismatch.
+    """
+    # The length cap keeps int()/float arithmetic from raising (500) on a
+    # header of hundreds of digits; 12 digits reaches year 33658.
+    if (
+        not timestamp
+        or len(timestamp) > 12
+        or not timestamp.isascii()
+        or not timestamp.isdigit()
+    ):
+        return False
+    current = time.time() if now is None else now
+    if abs(current - int(timestamp)) > SIGNATURE_TOLERANCE_SECONDS:
+        return False
+    expected = hmac.new(
+        secret.encode("utf-8"), f"{timestamp}.".encode() + body, hashlib.sha256
+    ).hexdigest()
     return text_equals(f"sha256={expected}", provided_signature)
 
 
@@ -129,7 +167,10 @@ async def salesforce_inbound_webhook(
         )
 
     sig_header = request.headers.get("X-Salesforce-Signature", "")
-    if not sig_header or not _verify_signature(body, webhook_secret, sig_header):
+    ts_header = request.headers.get("X-Salesforce-Timestamp", "")
+    if not sig_header or not _verify_signature(
+        body, webhook_secret, sig_header, ts_header
+    ):
         logger.warning(
             "Salesforce webhook signature mismatch for integration {}",
             integration_id,

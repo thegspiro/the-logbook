@@ -730,15 +730,9 @@ and permissions, is on the **Role Management** screen.
 > from their **Rank** field, which uses the built-in list for that rank.
 > Editing the position here does not change what the rank grants.
 
-> **Screenshot needed** (`08-189-role-wildcard-boxes.png`): Role Management's
-> permission editor on a position that holds all of one module (for example
-> `events.*` from the setup wizard's **Manage** box): every box in that
-> module ticked, beside a module with only some boxes ticked (#5151).
+![The Event Venue Coordinator position has every Locations permission checked, but only View forms and submissions under Forms](./images/08-189-role-wildcard-boxes.png)
 
-> **Screenshot needed** (`08-190-role-full-access-locked.png`): the IT
-> Manager position open in Role Management: every box ticked and greyed out,
-> under the note "This position holds every permission, including any added
-> later, so each box is ticked and cannot be changed here." (#5151).
+![The IT Manager position's permissions are all checked and locked, with a note explaining why](./images/08-190-role-full-access-locked.png)
 
 ![The Inventory Coordinator position, which holds all of Inventory (inventory.*), after a save in Role Management: its card now lists the events.view permission just added](./images/08-04b-role-save-wildcard.png)
 
@@ -987,9 +981,7 @@ Pages outside Administration that have no trail have a **Back to …** link
 instead. Back links always go to the parent page, not to wherever you came
 from, so they work the same from an emailed link or a bookmark.
 
-> **Screenshot needed** (`08-200-admin-page-header.png`): Edit Member on a laptop: the trail
-> "⌂ > Administration > Members > Members Administration", the ADMINISTRATION
-> label, and the title "Edit Member: _name_", with no back link.
+![Edit Member at laptop width, with the Administration breadcrumb trail, section label and the member's name](./images/08-200-admin-page-header.png)
 
 ![A breadcrumb trail at the top of an expense report detail page](./images/08-59-breadcrumbs.png)
 
@@ -1050,11 +1042,7 @@ come and events nobody answered as 0%, and listed cancelled and draft events,
 so it could read "2 events at 25%" where the dashboard read "1 event at
 100%".
 
-> **Screenshot needed** (`08-201-event-attendance-report-going.png`): the
-> **Event Attendance** report on a laptop for a period holding one ended
-> event, one upcoming event and one cancelled event: the cards above the
-> table, and the table with its **Going** column, the ended event's rate and
-> **-** for the upcoming one, and no cancelled event listed.
+![Event Attendance shows the Going count and attendance rate for a past drill, and no rate yet for an upcoming class](./images/08-201-event-attendance-report-going.png)
 
 **Hours by Position** lists one row per member per seat (Driver/Operator,
 Officer, the department's own seats) for credited shifts that start in the
@@ -1212,10 +1200,7 @@ department's setting.
    - If you ask for one report and then another before the first has loaded,
      the screen shows the one you asked for last _(2026-12-05)_.
 
-     > **Screenshot needed** (`08-165-report-compare-unavailable.png`): an open
-     > report run with the end date left blank, the **Compare** button greyed
-     > out and the line "Compare needs a report run with both a start and an end
-     > date." beneath it.
+     ![A report run without an end date with Compare disabled and an explanation that both dates are needed](./images/08-165-report-compare-unavailable.png)
 
 **The downloads** _(2026-11-15)_. The **CSV** has the same columns as before,
 so a spreadsheet built on it keeps working. The **PDF**:
@@ -1288,15 +1273,11 @@ Things to know:
   refused the report. Ask an administrator to run Test on the Google
   Workspace integration."
 
-> **Screenshot needed** (`08-188-report-google-sheets-button.png`): an open
-> report (for example **Member Roster**) with **CSV**, **Excel**, **PDF** and
-> **Google Sheets**, and the **Open the sheet** link beside them after a
-> send.
+![Member Roster report with CSV, Excel, PDF and Google Sheets export controls, and an Open the sheet link after sending](./images/08-188-report-google-sheets-button.png)
 
-> **Screenshot needed** (`08-177-report-excel-workbook.png`): an open report
-> (for example **Member Roster**) with the **CSV**, **Excel** and **PDF**
-> buttons, and the downloaded workbook open in a spreadsheet: bold frozen
-> header row with filter arrows, and a date column right-aligned as dates.
+![The open Member Roster report offers CSV, Excel and PDF downloads](./images/08-177-report-excel-workbook.png)
+
+![The downloaded Member Roster workbook open in LibreOffice Calc, with bold column headers, filter arrows and right-aligned Joined dates](./images/08-177-report-excel-workbook-calc.png)
 
 **Report numbers** _(2026-11-23)_. Every PDF download gets its own number,
 such as `RPT-20261123-7K2Q` — the department's date and four characters. It
@@ -1906,15 +1887,9 @@ published, so you can check how it looks before the public sees it.
   validate credentials" when you follow a link. Close it and select
   **Preview website** again.
 
-> **Screenshot needed** (`08-179-public-website-preview-button.png`): Public
-> Website settings with **Preview website** under **Publish the website**,
-> and its hint "See the website as a visitor would, whether or not it is
-> published. Only members who manage the website can open it."
+![Public Website settings with the Publish the website switch, Preview website button and explanation](./images/08-179-public-website-preview-button.png)
 
-> **Screenshot needed** (`08-180-public-website-preview-band.png`): the
-> website's home page opened in a preview tab, with the band across the top
-> reading "Preview of the website. The website is switched off, so the public
-> cannot see any of it."
+![The public website home preview with a banner explaining that the switched-off website is not visible to the public](./images/08-180-public-website-preview-band.png)
 
 If the installation holds more than one department, the page says the website
 is not served for any of them.
@@ -1946,10 +1921,7 @@ unchanged. Before this date a signed-out visitor could read the requester's
 full name and their intake text there. To list a visit publicly under its
 own name, create a separate event for it.
 
-> **Screenshot needed** (`08-153-public-events-outreach-generic.png`): the
-> public Events page, signed out, listing an event scheduled from a Station
-> Tour request as **Community outreach event** with only its date and time,
-> beside an ordinary fundraiser that shows its title, place and description.
+![The public Events page shows the outreach event without its name, location or description, next to a fundraiser with details](./images/08-153-public-events-outreach-generic.png)
 
 **Program request form** is optional. Choose one of your published public forms
 (for example a copy of the **Community Event Request** starter template) and
@@ -2132,16 +2104,11 @@ draft. This post is not on the website." or "Preview of a scheduled post. It
 is not on the website until its date." A post that is already on the website
 has no **Preview** button; see it on the website, or in **Preview website**.
 
-> **Screenshot needed** (`08-181-public-website-news-post-preview.png`): a
-> draft news post opened from its **Preview** button, with the band "Preview
-> of a draft. This post is not on the website." above the post's page.
+![A draft Station 1 news post preview with a banner explaining that the post is not on the website](./images/08-181-public-website-news-post-preview.png)
 
-> **Screenshot needed** (`08-176-public-website-news-scheduled.png`): **Website
-> News** with one post reading "Scheduled for …. Not on the website until
-> then." and its **Publish now** button beside **Edit**, **Take back to
-> draft** and **Delete**, and the **Edit post** dialog open behind or beside it
-> showing **Appears on the website (optional)** filled in, with the hint
-> naming the department's time zone.
+![A scheduled Website News post with Edit, Take back to draft, Publish now and Delete actions](./images/08-176-public-website-news-scheduled.png)
+
+![The Edit post dialog shows the scheduled publication date and the department time zone](./images/08-176-public-website-news-scheduled-editor.png)
 
 - **The address never changes.** It is made from the title the first time the
   post is saved. Correcting the title later keeps the old address, so a link
@@ -2179,9 +2146,7 @@ reader (RSS)**, so residents can follow your news in a feed reader or app.
 There is nothing to switch on: while **Website address** is empty, or the News
 page is off, there is no feed and no link to one.
 
-> **Screenshot needed** (`08-182-public-website-news-feed-link.png`): the
-> public News page with **Follow the news in a feed reader (RSS)** under the
-> list of posts.
+![The public News page shows its RSS feed link below the list of posts](./images/08-182-public-website-news-feed-link.png)
 
 ![Public Website settings show publishing off, the Classic look selected and the phone, email and address on record](./images/08-131-public-website-settings.png)
 
@@ -2792,9 +2757,7 @@ send that failed is recorded as failed. Two things to know:
   cut to 500 characters. A ballot subject can carry the voter's own link, and
   History is readable by everyone who manages settings.
 
-> **Screenshot needed** (`08-202-email-history-inventory-rows.png`): Email
-> Templates → **History** with the daily low-stock alert and an election
-> ballot listed, their **Type** column showing what each was.
+![Email Templates History lists a daily inventory low-stock alert and an election ballot, each with its message type](./images/08-202-email-history-inventory-rows.png)
 
 If the **Scheduled** list cannot be loaded, it says "The scheduled emails
 could not be loaded, so any still queued are not shown." with **Try again**.
@@ -3028,10 +2991,7 @@ app in Light. The switch is not shown on the plain-text view, or when your
 department sends mail **Always light**, because then there is no dark
 rendering to look at.
 
-> **Screenshot needed** (`08-185-email-preview-appearance-dark.png`): a
-> template open on the **Templates** tab with **Appearance:** set to **Dark**
-> above the subject line, and the preview showing the dark rendering of the
-> solid-tab email.
+![The Shift Assignment email preview with Dark selected above the subject and the email rendered in dark colors](./images/08-185-email-preview-appearance-dark.png)
 
 Sending needs working email settings. If they are not set up, or wrong, the
 button reports the failure and the reason instead of claiming success.
@@ -3066,10 +3026,7 @@ every email your department sends looks in a mail app set to dark mode:
 The app's own Light/Dark theme cannot decide this: it is kept in each
 member's browser, and the server sending a reminder never sees it.
 
-> **Screenshot needed** (`08-186-email-appearance-card.png`): the **Footers**
-> tab of Email Templates with the **Light and dark mode** card at the top,
-> **Follow the reader's device** selected and **Always light** below it, above
-> the footer library.
+![Email Templates Footers tab with Follow the reader's device selected above Always light and the footer library](./images/08-186-email-appearance-card.png)
 
 ### Email footers
 
@@ -3317,15 +3274,9 @@ What it counts:
 
 Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 
-> **Screenshot needed** (`08-183-email-recipients-by-message.png`): the
-> **Recipients** tab on **Email**, **By message**, **Last 30 days**, with one
-> message opened to show its members, **Positions that received it** and the
-> **Change it in:** links, and a sensitive message row below with its
-> "Recipients are not shown…" line.
+![Email recipients by message, showing two members, positions, settings links and a sensitive message without recipients](./images/08-183-email-recipients-by-message.png)
 
-> **Screenshot needed** (`08-184-email-recipients-by-position.png`): the same
-> tab on **By position**, with the Fire Chief row opened to show what its
-> holder received.
+![Email recipients by position, with the Fire Chief row open to show messages received by its holder](./images/08-184-email-recipients-by-position.png)
 
 | What if …?                                                  | What happens                                                                                                                                     |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -3431,10 +3382,7 @@ repeated failed sign-ins) now shows **Member:** with their username. The
 description no longer carries an internal id; it reads, for example, _"Brute
 force attack targeting one member's account"_.
 
-> **Screenshot needed** (`08-191-security-alert-member.png`): a **Security
-> Alerts** card for repeated failed sign-ins on one account, with the
-> description "Brute force attack targeting one member's account" and the
-> **Member:** line naming the username (#5151).
+![A brute-force sign-in alert showing the targeted demo member's username on its Member line](./images/08-191-security-alert-member.png)
 
 _(2026-11-08)_ Connecting, changing or disconnecting an integration records
 the **IP** of the person who did it, and their browser in the expanded row, as
@@ -3482,9 +3430,7 @@ Things to know:
   for this department. Try again when it finishes."
 - **The export is itself recorded** in the audit log (`audit_log_exported`).
 
-> **Screenshot needed** (`08-187-audit-log-export-button.png`): **Audit Log**
-> as an officer holding **audit.export**, with **Export** beside **Refresh**
-> in the page header, and the "Audit log exported." message showing.
+![Audit Log with Export next to Refresh and the Audit log exported confirmation](./images/08-187-audit-log-export-button.png)
 
 > **Note: what the log shows.** It shows every event recorded for your
 > department. That includes events with no member behind them — a kiosk guest
@@ -3826,11 +3772,7 @@ waiting, its badge reads **50+** and a note says "Showing the 50 oldest
 requests. More are waiting; refresh after deciding these to see the rest."
 Before, the badge read 50 and the list looked complete.
 
-> **Screenshot needed** (`08-175-ip-pending-50-plus.png`): **IP Security** on
-> the **Pending Requests** tab with more than 50 demo requests waiting, the tab
-> badge reading **50+** and the note "Showing the 50 oldest requests. More are
-> waiting; refresh after deciding these to see the rest." Use documentation
-> addresses (203.0.113.x) only.
+![IP Security shows a 50+ badge on Pending Requests and explains that only the 50 oldest requests are shown](./images/08-175-ip-pending-50-plus.png)
 
 Switching tabs or
 filters quickly no longer lets a slower, older answer replace the list you are
@@ -4154,7 +4096,7 @@ The **Status Preview** under the fields restates the three bands in the numbers
 you entered ("Compliant: ≥ 100% · At Risk: 75% – 99% · Non-Compliant: < 75%").
 Check it before you save.
 
-> **Screenshot needed** (`08-178-compliance-threshold-profile-refusal.png`): the compliance **Thresholds** tab after **Save Configuration** with the Compliant threshold lowered below a profile's own At-Risk override, showing the refusal that names the profile ("…the _name_ profile would grade at-risk from 90% but compliant from 85%. Change that profile's override first."). Demo department with one profile overriding only At-Risk.
+![Changing the department’s Compliant threshold to 85% is refused because the Interior Firefighter profile has a 90% At-Risk override](./images/08-178-compliance-threshold-profile-refusal.png)
 
 **Grace Period (days)** is on this tab but is **not in effect yet**. The screen
 says so: the value is saved, but nothing uses it, so a deadline is not extended

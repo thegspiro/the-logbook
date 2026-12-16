@@ -423,6 +423,7 @@ async def _evaluate_member_requirements(
             today,
             waivers=user_waivers,
             org_include_current_month=org_include_current,
+            count_excluded_month=grading.count_excluded_month,
             join_date=join_date,
             shift_dates=shift_dates,
             held_sessions=held_sessions,

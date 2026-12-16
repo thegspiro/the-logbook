@@ -69,6 +69,12 @@ def test_a_failed_shot_discards_its_pending_capture() -> None:
     ), "a failed shot leaves its rejected capture beside the image"
 
 
+def test_native_popup_activates_its_page_before_opening() -> None:
+    source = _source()
+    popup = source.split("if (shot.nativePopup) {", 1)[1].split("} else if (clip)", 1)[0]
+    assert popup.index("await page.bringToFront()") < popup.index('press("Alt+ArrowDown")')
+
+
 def test_an_empty_state_keeps_an_existing_image() -> None:
     assert re.search(
         r"const keptExisting = Boolean\(emptyState\) && existsSync\(target\);",

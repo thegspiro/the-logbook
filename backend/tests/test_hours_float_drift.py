@@ -124,6 +124,7 @@ class TestEveryGradingPathAgrees:
             today=TODAY,
             shift_dates=[],
             org_include_current_month=True,
+            count_excluded_month=True,
         )
         assert progress.is_complete is True
         assert progress.percentage_complete == 100.0

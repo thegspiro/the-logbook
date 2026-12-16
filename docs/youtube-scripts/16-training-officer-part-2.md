@@ -745,8 +745,7 @@ the demonstrated checkbox, and comment field._
 > scores feed competency tracking and pipeline progress. **Amber** skills are
 > observed on reports but aren't formally tracked."
 
-**[SCREENSHOT NEEDED]:** _The apparatus skills settings panel showing
-green and amber linkage tags on skills._
+![Apparatus Skills settings for Engine showing a green linked skill, amber unlinked skills, and their legend](../training/images/video-16-apparatus-skill-linkage.png)
 
 ### BATCH REVIEW (13:15 – 14:15)
 

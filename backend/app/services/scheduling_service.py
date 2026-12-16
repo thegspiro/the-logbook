@@ -94,6 +94,7 @@ from app.services.training_compliance import (
     _load_compliance_config,
     biannual_window,
     completion_window,
+    counted_through,
     counts_shift_attendance,
     evaluate_member_requirement_detail,
     load_credited_shift_dates,
@@ -1553,6 +1554,14 @@ class SchedulingService:
         return seated
 
     async def _reload_if_expired(self, obj: Any) -> None:
+        """Load a row again when a rollback has expired it.
+
+        The work that follows a committed change (swap clean-up, notices,
+        RSVP and waiting-list sync) guards its own failures by rolling back,
+        and a rollback expires every row the session holds. An expired row
+        cannot load lazily under asyncio, so reading or serializing it turns
+        a change that was saved into an error.
+        """
         if sa_inspect(obj).expired_attributes:
             await self.db.refresh(obj)
 
@@ -6383,6 +6392,7 @@ class SchedulingService:
                 await self.db.commit()
 
             await self._sync_outreach_rsvps(shift_id, organization_id)
+            await self._reload_if_expired(assignment)
             return assignment, None
         except IntegrityError:
             await self.db.rollback()
@@ -7509,8 +7519,11 @@ class SchedulingService:
 
             await self.db.commit()
             await self.db.refresh(assignment)
+            # Read once: a follow-up below that fails rolls back, which
+            # expires the assignment (see _reload_if_expired).
+            shift_id, member_id = assignment.shift_id, assignment.user_id
             await self._cancel_swaps_for_vacated_seats(
-                organization_id, [(assignment.shift_id, assignment.user_id)]
+                organization_id, [(shift_id, member_id)]
             )
 
             # Only on the transition, so a repeated tap — or a retry after a
@@ -7519,14 +7532,15 @@ class SchedulingService:
             # same way.
             if not already_declined:
                 await self._notify_shift_decline(
-                    shift_id=assignment.shift_id,
-                    user_id=assignment.user_id,
+                    shift_id=shift_id,
+                    user_id=member_id,
                     position=str(position or ""),
                     organization_id=organization_id,
                     action="declined",
                 )
 
-            await self._sync_outreach_rsvps(assignment.shift_id, organization_id)
+            await self._sync_outreach_rsvps(shift_id, organization_id)
+            await self._reload_if_expired(assignment)
             return assignment, None
         except Exception as e:
             await self.db.rollback()
@@ -8808,14 +8822,21 @@ class SchedulingService:
         )
 
     async def get_swap_request_by_id(
-        self, request_id: UUID, organization_id: UUID | str
+        self,
+        request_id: UUID,
+        organization_id: UUID | str,
+        *,
+        for_update: bool = False,
     ) -> Optional[ShiftSwapRequest]:
         """Get a swap request by ID"""
-        result = await self.db.execute(
+        query = (
             select(ShiftSwapRequest)
             .where(ShiftSwapRequest.id == str(request_id))
             .where(ShiftSwapRequest.organization_id == str(organization_id))
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         shift_swap_request: Optional[ShiftSwapRequest] = result.scalar_one_or_none()
         return shift_swap_request
 
@@ -10123,8 +10144,13 @@ class SchedulingService:
     ) -> Tuple[Optional[ShiftSwapRequest], Optional[str]]:
         """Cancel a swap request (only by the requesting user)"""
         try:
+            # Locked, and read again from the database: a review, an answer
+            # to the offer or a pick-up may be deciding the same request, and
+            # each of those locks this row first. An unlocked read let the
+            # cancel write CANCELLED over an approval whose seat had already
+            # moved (pitfall #27).
             swap_request = await self.get_swap_request_by_id(
-                request_id, organization_id
+                request_id, organization_id, for_update=True
             )
             if not swap_request:
                 return None, "Swap request not found"
@@ -10630,13 +10656,24 @@ class SchedulingService:
 
         Returns the (shift_id, user_id) seat of each assignment cancelled, so
         the caller can withdraw the swaps offering them once it has committed.
+
+        Never a shift before today, as ``cancel_member_assignments_in_range``
+        holds for a leave of absence. Time off can be requested for dates
+        already past, and a shift worked on one of them may still await
+        close-out: cancelling that seat dropped the member from a roster
+        they had worked.
         """
+        effective_start = max(
+            start_date, await resolve_org_today(self.db, organization_id)
+        )
+        if end_date < effective_start:
+            return []
         result = await self.db.execute(
             select(ShiftAssignment)
             .join(Shift, ShiftAssignment.shift_id == Shift.id)
             .where(ShiftAssignment.user_id == str(user_id))
             .where(Shift.organization_id == str(organization_id))
-            .where(Shift.shift_date >= start_date)
+            .where(Shift.shift_date >= effective_start)
             .where(Shift.shift_date <= end_date)
             # A finalized shift was worked and its hours credited: time off
             # approved for those dates afterwards must not cancel the seat,
@@ -10659,7 +10696,13 @@ class SchedulingService:
     ) -> Tuple[Optional[ShiftTimeOff], Optional[str]]:
         """Cancel a time-off request (only by the requesting user)"""
         try:
-            time_off = await self.get_time_off_by_id(time_off_id, organization_id)
+            # Locked as review_time_off locks it: an approval cancels the
+            # member's seats, and a cancel that read the request before that
+            # committed wrote CANCELLED over it, leaving the seats gone for
+            # time off nobody has.
+            time_off = await self.get_time_off_by_id(
+                time_off_id, organization_id, for_update=True
+            )
             if not time_off:
                 return None, "Time-off request not found"
 
@@ -12899,9 +12942,15 @@ class SchedulingService:
 
         for req in requirements:
             is_shifts = req.requirement_type == RequirementType.SHIFTS.value
+            req_as_of = requirement_as_of(req, reference_date, include_current_month)
+            # The grader's last counted day: a rolling window's credit runs to
+            # it, so the hours loaded below must reach it too.
             open_start, open_end = completion_window(
                 req,
-                requirement_as_of(req, reference_date, include_current_month),
+                req_as_of,
+                counted_through(
+                    reference_date, req_as_of, grading.count_excluded_month
+                ),
             )
             # The attendance and external queries below need concrete bounds;
             # an open end of the window reads every shift on that side.
@@ -13073,6 +13122,7 @@ class SchedulingService:
                     reference_date,
                     waivers=waivers_by_user.get(str(user.id), []),
                     org_include_current_month=include_current_month,
+                    count_excluded_month=grading.count_excluded_month,
                     join_date=member_join_date(user),
                     shift_dates=shifts_by_user.get(str(user.id), []),
                     credited_hours=(

@@ -92,6 +92,22 @@ class TestTheLapseDate:
         )
         assert since is None
 
+    def test_a_stamp_from_an_excluded_month_is_read_as_last_month_end(self):
+        req = _req(rolling=True)
+        req.include_current_month = None
+        assert report._graded_last_met(
+            req, date(2026, 12, 31), org_flag=False, count_flag=False
+        ) == date(2026, 11, 30)
+
+    def test_a_stamp_stands_when_the_department_counts_that_month(self):
+        # Met on Dec 31 with December's own hours (Devin review on #5335):
+        # met through the 31st, so a lapse can start no earlier than Jan 1.
+        req = _req(rolling=True)
+        req.include_current_month = None
+        assert report._graded_last_met(
+            req, date(2026, 12, 31), org_flag=False, count_flag=True
+        ) == date(2026, 12, 31)
+
     def test_passed_catch_up_since_deadline(self):
         req = _req(cutoff=date(2026, 1, 1), deadline=date(2026, 7, 1))
         since = report.lapse_since(

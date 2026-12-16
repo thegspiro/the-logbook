@@ -4529,11 +4529,24 @@ secrets redacted for non-admins. See
   module. It is read in tranches; the rotation's next feature is unchanged.
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
   the waiting-list and seat-clearance services, and every hunk of
-  `scheduling_service.py` since pass 9; tranches 2 to 5 have reached line
-  7947 of that file. **6 fixed, 6 flagged, 2 open, 2 with a fix awaiting merge:**
-  - Tranche 5: a fix is open, not yet merged, for SCH2-85 (#5321, a failed
-    evaluation-credit re-sync failed a saved seat change) and SCH2-86 (#5330,
-    a follow-up's rollback
+  `scheduling_service.py` since pass 9; tranches 2 to 7 read that file to its
+  end, and the standing-shift, eligibility, pre-shift work, member
+  shift-release and signup-sheet waiting-list services in full. **12 fixed,
+  8 flagged, 2 open, 1 with a fix awaiting merge:**
+  - Tranche 8: a fix is open, not yet merged, for SCH2-88 (#5359, a saved
+    swap, time-off, shift or close-out change answered with an error when a
+    follow-up fails). SCH2-86, SCH2-89, SCH2-91, SCH2-92 and SCH2-93 merged.
+  - Tranche 7: fixed SCH2-91 (#5354, approving time off cancels seats on
+    shifts already worked) and SCH2-92 and SCH2-93 (#5355, ending a standing
+    series skipped the roster lock, and a refused date left the series
+    running). SCH2-88 widened to reopening a shift.
+  - Tranche 6: flagged SCH2-87 (MEDIUM, a two-way exchange never asks the
+    colleague it names) and SCH2-90 (LOW, a shift cancelled after check-in
+    leaves hours pending for good). Fixed SCH2-89 (#5350, a member's cancel
+    can overwrite a decision made at the same moment). Found SCH2-88 (the
+    SCH2-86 defect on the swap, time-off and leave paths) and SCH2-91.
+  - Tranche 5: fixed SCH2-85 (#5321, a failed evaluation-credit re-sync
+    failed a saved seat change) and SCH2-86 (#5330, a follow-up's rollback
     left a saved decline or new seat unreadable). Flagged SCH2-84 (MEDIUM):
     a shift officer who leaves the crew keeps the officer's authority.
   - Fixed since: SCH2-75 and SCH2-76 (#5297, stale texts and the close-out
@@ -4754,7 +4767,8 @@ secrets redacted for non-admins. See
 
 - **B17 events 🔄 (pass 10, in progress, 2026-12-15).** A line-by-line read
   of the whole module asked for by the owner, with how events are calculated
-  first; it runs over two days. Five sittings so far: series date generation,
+  first; it runs over two days. Six sittings so far (the sixth read parts of the
+  request, attendance-request, leave and signup-sheet services): series date generation,
   credited attendance time, the check-in window, End Event and Record Times,
   RSVP seats and the waitlist, `update_event`, `update_future_events`,
   postponing, cancelling, duplicating and deleting, the attendance writers,
@@ -4762,7 +4776,7 @@ secrets redacted for non-admins. See
   and listing events, the missed-mandatory list, templates, the CSV import,
   reminders and organizer notices, the events endpoint file, and the
   recurrence and check-in controls of the event form.
-  **14 fixed, 5 fixes in review, 7 flagged, 3 open:** EV2-70 (an annual by-weekday series ended at
+  **19 fixed, 1 fix in review, 8 flagged, 4 open:** EV2-70 (an annual by-weekday series ended at
   the first year without its ordinal, #5254), EV2-71 (impossible ordinals and
   skipped dates were accepted and ignored, #5254), EV2-72 ("Minutes after end"
   could not be 0, #5256), EV2-73 (End Event worked before the start, #5261),
@@ -4777,12 +4791,13 @@ secrets redacted for non-admins. See
   arrival when it was exactly the start, #5304), EV2-88 (waitlisted members
   were not told of a cancellation or postponement, #5305), EV2-89 (a series
   cancel or delete left admin hours on the ledger, #5306).
-  Fixes in review, not merged when this was written: EV2-90 (Add a member
-  could free or queue a seat without the waitlist following, #5317), EV2-91
-  (an excused business meeting stayed on the missed list, #5318), EV2-92 (an
-  organizer's notice could tell a member something untrue, #5319), EV2-93 (an
-  edit did not tell the waitlist, or tell of a picked location, #5320) and
-  EV2-95 ("Remind everyone" reminded members on leave, #5322).
+  Fixed in the fifth sitting: EV2-91 (an excused business meeting stayed on
+  the missed list, #5318), EV2-92 (an organizer's notice could tell a member
+  something untrue, #5319), EV2-93 (an edit did not tell the waitlist, or tell
+  of a picked location, #5320), EV2-95 ("Remind everyone" reminded members
+  on leave, #5322) and EV2-90 (Add a member could free or queue a seat
+  without the waitlist following, #5317). In review: EV2-99 (the edit form
+  left the RSVP deadline behind a moved start, #5357).
   Flagged for the owner: EV2-74 (a series' first event is the start date even
   when the pattern does not fall on it); EV2-80 (a waiting party with guests
   is promoted after guests are turned off, and Promote works on a draft);
@@ -4791,10 +4806,13 @@ secrets redacted for non-admins. See
   chosen); EV2-84 (a recorded actual start does not change credit, though the
   dialog says it does); EV2-86 (the dashboard's Check-in Rate divides by
   answers that cannot be check-ins); EV2-94 (a "this and future" edit tells
-  nobody); and EV2-96 (nothing limits an event's length).
+  nobody); EV2-96 (nothing limits an event's length); and EV2-98 (an attendance
+  correction is not held to the event it is for).
   Open: EV2-81 (two first RSVPs to different capped events can deadlock; not
-  reproduced), the rolling extender's part of EV2-82, and EV2-97 (small things
-  seen and not changed). See events.md → Pass 10 for what is still unread.
+  reproduced), the rolling extender's part of EV2-82, and EV2-97 and EV2-100
+  (small things seen and not changed). The seventh sitting read the frontend's
+  calculations against the backend rules they mirror. See events.md → Pass 10
+  for what is still unread.
 - **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
   follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync
   to upcoming RSVPs, 30-day retention, the recorded export), the apparatus

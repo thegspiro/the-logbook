@@ -18,7 +18,9 @@ from fastapi import (
     Response,
     status,
 )
-from sqlalchemy import func, select
+from sqlalchemy import func
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -3194,6 +3196,19 @@ async def _audit_clearance_override(
     )
 
 
+async def _reload_actor_if_expired(db: AsyncSession, current_user: User) -> None:
+    """Load the signed-in member again when a rollback has expired them.
+
+    The work that follows a saved seat (waiting-list and RSVP sync, swap
+    clean-up) guards its own failure by rolling back. The request shares one
+    session with ``get_current_user``, so that expires the member as well, and
+    an expired row cannot load lazily under asyncio: reading the member for
+    the audit or the advisories turned a saved seat into a 500.
+    """
+    if sa_inspect(current_user).expired_attributes:
+        await db.refresh(current_user)
+
+
 async def _audit_seat_override(
     db: AsyncSession, current_user: User, assignment, reason: str | None
 ) -> None:
@@ -3293,6 +3308,7 @@ async def create_assignment(
         raise HTTPException(
             status_code=400, detail=_safe_detail("Unable to create assignment.", error)
         )
+    await _reload_actor_if_expired(db, current_user)
     if service.last_assignment_overrode_seat:
         await _audit_seat_override(db, current_user, result, assignment.override_reason)
     if service.last_assignment_overrode_clearance:
@@ -4512,6 +4528,7 @@ async def signup_for_shift(
         raise HTTPException(
             status_code=400, detail=_safe_detail("Unable to sign up for shift.", error)
         )
+    await _reload_actor_if_expired(db, current_user)
     enriched = await service.enrich_assignments([result])
     response = enriched[0]
     # Same soft advisories a member would get if an officer assigned them.
@@ -4646,19 +4663,25 @@ async def _withdraw_member(
     organization_id: UUID,
     shift_id: UUID,
     user_id: UUID,
+    actor: SignupActor,
 ) -> tuple[bool, str | None]:
     """Drop one member's seat on one shift, by ids.
 
     ``StandingShiftService.end_claim`` needs a way to release the dates a
     member has not worked yet, and the assignment id it would otherwise have
     to look up is exactly what this endpoint module already resolves.
+
+    ``actor`` is the caller as the roster lock sees them, as
+    ``withdraw_from_shift`` passes it. Left to ``delete_assignment``'s
+    manager default, a member giving up a series' remaining dates dropped
+    seats on rosters the lock refuses them one shift at a time.
     """
     service = SchedulingService(db)
     assignments = await service.get_shift_assignments(shift_id, organization_id)
     mine = next((a for a in assignments if str(a.user_id) == str(user_id)), None)
     if not mine:
         return False, "Not assigned"
-    return await service.delete_assignment(UUID(mine.id), organization_id)
+    return await service.delete_assignment(UUID(mine.id), organization_id, actor=actor)
 
 
 @router.get("/standing-shifts/preview", response_model=StandingShiftPreviewResponse)
@@ -4826,8 +4849,16 @@ async def end_standing_shift(
             status_code=403, detail="You can only end your own standing shifts."
         )
 
+    # Read before the release: a refused date rolls the session back, which
+    # expires the claim and the signed-in member the audit below names.
+    actor = _roster_actor(current_user)
+    ended_claim_id = str(claim.id)
+    actor_id = str(current_user.id)
+    actor_name = current_user.username
+    actor_org_id = str(current_user.organization_id)
+
     async def _withdraw(org_id: UUID, shift_id: UUID, user_id: UUID):
-        return await _withdraw_member(db, org_id, shift_id, user_id)
+        return await _withdraw_member(db, org_id, shift_id, user_id, actor)
 
     result = await standing.end_claim(
         claim, release_future=release_future, withdraw=_withdraw
@@ -4837,10 +4868,10 @@ async def end_standing_shift(
         event_type="standing_shift_ended",
         event_category="scheduling",
         severity="INFO",
-        event_data={"standing_shift_claim_id": str(claim.id), **result},
-        user_id=str(current_user.id),
-        username=current_user.username,
-        organization_id=str(current_user.organization_id),
+        event_data={"standing_shift_claim_id": ended_claim_id, **result},
+        user_id=actor_id,
+        username=actor_name,
+        organization_id=actor_org_id,
     )
     return result
 

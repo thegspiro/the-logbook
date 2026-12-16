@@ -177,9 +177,7 @@ the positions chosen for it.
   has no positions yet." Before, both read "No positions could be loaded."
   with no way to retry.
 
-> **Screenshot needed** (`07-57-folder-positions-load-failed.png`): **Create
-> Folder** with **Specific positions** chosen and the positions list failed:
-> "Could not load the positions. …" with **Try again**.
+![The Create Folder dialog with Specific positions selected and a Try again button after the positions failed to load](./images/07-57-folder-positions-load-failed.png)
 
 ### Managing a Folder
 
@@ -201,9 +199,7 @@ settings:
   deleted too, and it cannot be undone. **Delete folder and contents**
   confirms; **Keep it** backs out.
 
-> **Screenshot needed** (`07-53-move-folder-load-failed.png`): **Manage
-> folder → Move** with a level that failed to load: "The folders here could
-> not be loaded." and **Try again**.
+![Manage folder shows the Move list's load failure and a Try again button](./images/07-53-move-folder-load-failed.png)
 
 **A folder only administrators could open is confirmed first.** Creating a
 folder, changing who can open it, or moving it could leave a folder no active
@@ -277,9 +273,7 @@ retry." See [Location in the Photos You Upload](./17-privacy-data-rights.md#loca
   a tablet the table ran past the edge of its card and its last columns had
   to be scrolled to sideways.
 
-> **Screenshot needed** (`07-58-documents-list-cards-tablet.png`):
-> **Documents & Files** in **List view** on a tablet (about 820px wide),
-> showing documents as cards with a long name wrapping onto two lines.
+![At tablet width, Documents and Files in List view shows cards with labeled fields and a long document name on two lines](./images/07-58-documents-list-cards-tablet.png)
 
 - **Published minutes and property return reports open in place**
   _(2026-12-06)_. These documents are made by The Logbook rather than
@@ -290,11 +284,7 @@ retry." See [Location in the Photos You Upload](./17-privacy-data-rights.md#loca
   at the top of the page. _(Before, they had no **Download**, could not be
   opened from Documents, and showed as 0 B.)_
 
-<!-- Screenshot needed (07-55-document-preview.png):
-The Meeting Minutes folder in Documents with a published set of minutes opened
-from its underlined name: the window titled with the minutes' name, the
-minutes read in place, and Close at the foot.
--->
+![Published business meeting minutes open in a Documents preview with a Close button](./images/07-55-document-preview.png)
 
 - **Delete** — permanently deletes the document and its file, after a
   **Delete Document** confirmation that names the document and says it cannot
@@ -671,12 +661,7 @@ the public link stops working until you publish it again. Select
 **Unpublish** to go ahead, then **Publish Form** when the form is ready.
 Before this, the only way to stop a form taking answers was **Archive**.
 
-<!-- Screenshot needed (07-56-form-unpublish-confirm.png):
-The Forms tab with the Unpublish this form? dialog open over a published
-public form's card: the form's name, the note that existing submissions are
-kept and the public link stops working until it is published again, and
-Cancel beside Unpublish.
--->
+![The Unpublish this form confirmation for a public form explains that submissions are kept but the public link stops working, with Cancel and Unpublish buttons](./images/07-56-form-unpublish-confirm.png)
 
 ### Internal Forms
 
@@ -945,9 +930,7 @@ loaded." with **Try again**, rather than showing an empty inbox
 _(2026-11-30)_. Changing **Show read** quickly shows only the answer for the
 setting you ended on.
 
-> **Screenshot needed** (`07-54-my-notifications-load-failed.png`): **My
-> Notifications** after a failed load: "Your notifications could not be
-> loaded." with **Try again**.
+![My Notifications shows that the inbox could not be loaded and offers Try again](./images/07-54-my-notifications-load-failed.png)
 
 ![Notifications → My Notifications: a collapsed stack of attendance validations with its Latest line, unread badge and Mark all read, among single notifications and other stacks](./images/07-28-notification-stack.png)
 

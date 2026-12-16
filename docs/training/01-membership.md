@@ -229,12 +229,7 @@ will not scan, type or paste the code into **Member ID code** and select
 **Look up member** _(2026-12-06)_. A code that matches nobody reads _No member
 found for "…"_.
 
-<!-- Screenshot needed (01-82-scan-member-id-manual-entry.png):
-The Scan Member ID page on a phone with no camera: Start Scanning, the
-Member ID code box below it with a code typed in and Look up member enabled,
-then the red "No camera was found on this device" banner and the How to use
-steps.
--->
+![Scan Member ID on a phone without a camera: a manually entered code, the Look up member button, the camera warning and usage instructions](./images/01-82-scan-member-id-manual-entry.png)
 
 ![The Administration section's Members group expanded, Scan Member ID among its links](./images/01-39-scan-member-id-nav.png)
 
@@ -2169,11 +2164,7 @@ record** entry in its place, which follows the training from then on. See
 [02 — Training](./02-training.md#department-qualifications-2026-12-11) for
 how a course grants and takes back a qualification.
 
-> **Screenshot needed** (`01-96-qualifications-card.png`): a member profile's
-> **Qualifications** card at phone width, with one entry **Entered directly**
-> that has an expiry date, a note and **Also supported by completed training
-> until …**, and one **From a training record** entry, each with **In force**
-> and the edit and remove buttons on the right of the first line.
+![The Qualifications card at phone width shows an entered EMT qualification supported by completed training and a Driver / Operator qualification from a training record, both in force](./images/01-96-qualifications-card.png)
 
 **Withdrawing a qualification training earned** _(2026-12-12)_. On a **From a
 training record** entry the remove button is **Withdraw**. The confirmation,
@@ -2187,10 +2178,7 @@ brings it back as your own entry. An entry you **Entered directly** is still
 removed outright. See
 [02 — Training](./02-training.md#department-qualifications-2026-12-11).
 
-> **Screenshot needed** (`01-97-qualification-withdrawn.png`): a member
-> profile's **Qualifications** card with one **From a training record** entry
-> marked **Withdrawn**, the line "Withdrawn _date_ by _officer_: _reason_"
-> beneath it, and the **Restore** button in place of **Withdraw** (#5186).
+![A withdrawn Driver / Operator qualification shows the date, officer, and reason for withdrawal, plus a Restore button](./images/01-97-qualification-withdrawn.png)
 
 **Your department's own qualifications** _(2026-12-11)_. A qualification your
 department defined (see
@@ -3394,11 +3382,7 @@ shift, event or admin-hours record.
   with **Save** available, and saving replaced a period nobody had seen. A
   shorter period deletes older taps that night.
 
-> **Screenshot needed** (`01-95-id-cards-settings-load-failed.png`): the
-> **Settings** tab of Member ID Cards after a failed load: the red alert
-> "Unable to load ID card settings" (or the server's reason) with
-> **Try again**, and no **Keep the tap log for (months)** field or **Save**
-> beneath it.
+![Member ID Cards Settings after a failed read, with a Try again button and no retention field or Save button](./images/01-95-id-cards-settings-load-failed.png)
 
 ![The Member ID Cards page on the Cards tab: the search and filters, two cards ticked, and the bar offering Suspend, Reactivate, Report lost and Revoke for them](./images/01-53-id-cards-roster.png)
 
@@ -3872,18 +3856,9 @@ station on that list now has an **Open record** button.
 
 **Not recorded yet:** which members served at which station.
 
-> **Screenshot needed** (`01-84-history-station-page.png`): a published
-> station's page, showing its details (**Number**, **Address**, **Opened**,
-> **Closed**, **What became of it**), names over time, the **Timeline** with
-> **Station opened** and an event, and the **Apparatus** and **Photos and
-> media** sections; the **Publication** panel and **Change history** on the
-> right.
+![The published Old Central Station record shows its details, earlier name, opening and dedication timeline entries, apparatus, and archive media beside Publication and Change history](./images/01-84-history-station-page.png)
 
-> **Screenshot needed** (`01-94-history-station-form.png`): **Add a station**
-> with the Facilities module on: **Start from a Facilities record** at the
-> top with a **Facility** chosen and **Start record**, then the station
-> fields, **What became of it** open, and **Names over time** with one
-> earlier name and **Add a name**.
+![Add a station shows a selected Facilities record and Start record, the open What became of it list, and one earlier name above Add a name](./images/01-94-history-station-form.png)
 
 ### The Public Website _(2026-11-24)_
 

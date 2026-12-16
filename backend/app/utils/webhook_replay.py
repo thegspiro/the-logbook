@@ -11,6 +11,11 @@ Keyed on a hash of (scope + raw body), it needs no cooperation from the sender
 providers that don't still can't replay the identical captured request). When
 Redis is unavailable the check fails OPEN — freshness degrades but authentic,
 signature-verified deliveries are not dropped.
+
+Because it fails open and expires, this is not a replay defence on its own for
+a handler whose effect can be reverted by an old delivery: such a handler must
+also bind a timestamp into its signature and refuse stale ones, with this TTL
+outlasting the accepted span (see ``salesforce_webhook.py``).
 """
 
 import hashlib

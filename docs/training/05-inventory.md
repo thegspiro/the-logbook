@@ -1078,10 +1078,7 @@ reason and **Try again**, in place of the tiles and lists. Before, a failed
 load showed three tiles at 0 and "Nothing has been issued to you yet.", which
 told you that you held nothing when the page simply had not loaded.
 
-> **Screenshot needed** (`05-162-my-equipment-load-failed.png`): **My Issued
-> Gear** after its load failed: the red alert with the reason ("Failed to load
-> your equipment" or the server's message) and **Try again** where the three
-> tiles and the lists would be, and no "Nothing has been issued to you yet."
+![My Issued Gear shows that the equipment could not be loaded and offers Try again](./images/05-162-my-equipment-load-failed.png)
 
 The gear widget on your dashboard uses the same counts and words as this page.
 
@@ -2634,10 +2631,7 @@ be loaded, the tab reads "Could not load the items never inspected, so this
 list may be incomplete." with a **Try again** button. Before, a loading or
 failed list read as though every item had been inspected.
 
-> **Screenshot needed** (`05-159-maintenance-never-inspected.png`): the
-> **Maintenance** page on the **Never Inspected** tab, with the explanation line
-> and two items, one listed for its own interval and one because its category
-> requires maintenance, each with **Log Maintenance**.
+![The Never Inspected tab explains why a gas meter and a turnout coat need their first inspections](./images/05-159-maintenance-never-inspected.png)
 
 ### Creating a Maintenance Record
 
@@ -3515,7 +3509,9 @@ item picker and **Catalog Links** allow for this:
   a suggestion came from one. A match through another name is never ticked for
   you, because two items can share a nickname.
 
-<!-- Screenshots needed: the item form with the Also called field; the picker showing a "matched through" suggestion (queued in SCREENSHOT_CURRENCY.md). -->
+![The inventory item form records BVM and Ambu bag as alternate names for a bag valve mask](./images/05-164-item-also-called.png)
+
+![The checklist inventory picker offers Bag Valve Mask through its BVM alias without selecting it](./images/05-165-checklist-alias-match.png)
 
 ### Doing a check
 
@@ -3546,9 +3542,7 @@ item picker and **Catalog Links** allow for this:
   history could not be loaded." with **Try again**, instead of "No check
   history found.", which read as though your checks had never been filed.
 
-  > **Screenshot needed** (`05-163-my-checklists-history-load-failed.png`):
-  > **My Checklists** with **Completed checklists** expanded, showing the red
-  > "Your check history could not be loaded." notice and **Try again**.
+  ![My Checklists shows the expanded Completed checklists section with a history load failure and Try again](./images/05-163-my-checklists-history-load-failed.png)
 
 - **Retrying an unscheduled check does not file it twice** _(2026-11-30)_. If
   **Submit** on a check started from **Unscheduled checklist** times out after
@@ -3580,9 +3574,7 @@ item picker and **Catalog Links** allow for this:
 
   ![Fleet Readiness reports that no apparatus can be shown after its load failed, with a Try again button](./images/05-160-fleet-board-load-failed.png)
 
-  > **Screenshot needed** (`05-161-apparatus-findings-supply-failed.png`): one
-  > apparatus opened from Fleet Readiness, **Findings** tab, with the red "The
-  > supply list could not be loaded…" notice.
+  ![The apparatus Findings tab says the supply list could not be loaded](./images/05-161-apparatus-findings-supply-failed.png)
 
 - A rig a published checklist applies to shows **No checks yet** until one is
   filed.
