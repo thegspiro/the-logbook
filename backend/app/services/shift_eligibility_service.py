@@ -30,7 +30,6 @@ from app.models.training import (
     TrainingProgram,
 )
 from app.models.user import (
-    ACTIVE_ACCOUNT_STATUSES,
     Organization,
     Position,
     User,
@@ -52,6 +51,7 @@ from app.services.scheduling_module_config_service import (
     load_custom_positions,
     load_trainer_cards,
 )
+from app.services.suspension_policy import SuspensionPolicy
 from app.utils.membership import (
     effective_member_class,
     is_administrative,
@@ -316,7 +316,7 @@ class ShiftEligibilityService:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _account_is_active(user) -> bool:
+    def _account_is_active(user, org: Optional[Organization] = None) -> bool:
         """Whether this member's account is in a state that can work a shift.
 
         ``User.status`` and the member's *standing* are two different axes that
@@ -325,13 +325,13 @@ class ShiftEligibilityService:
         touches ``membership_type``, so a retired member reads as a regular
         operational one to every rule that consults membership.
 
-        ``get_position_roster`` already filters ``User.is_active`` and so gets
+        ``get_position_roster`` already filters on account status and so gets
         this right; self-signup did not, which made the roster stricter than the
         endpoint it exists to mirror.
 
         This is not closing a stale-session gap: ``get_current_user`` calls
         ``AuthService.get_user_from_token``, which reloads the user on every
-        request and returns ``None`` unless ``is_active`` holds, so a member's
+        request and returns ``None`` unless the account may sign in, so a member's
         own session is already rejected the request after their status
         changes. The gap this closes is narrower and does not run through
         that check at all — ``_validate_assignment_candidate``'s
@@ -342,6 +342,9 @@ class ShiftEligibilityService:
         shift (``create_assignment`` with ``self_signup=False``). Without this
         check, that target's inactive status was never consulted by anything.
 
+        ``org`` carries the department's suspension switches; without it a
+        suspended member is refused, which is the default policy.
+
         Absent status means "not a real User row" — a stub, or a caller passing
         a lighter object — and is left alone rather than guessed at. The gate is
         for the values that explicitly say the account is no longer active.
@@ -350,9 +353,11 @@ class ShiftEligibilityService:
         if status_value is None:
             return True
         raw = getattr(status_value, "value", status_value)
-        # The same statuses as ``User.is_active``, which the roster filters on:
-        # a probationary member works shifts.
-        return str(raw) in {status.value for status in ACTIVE_ACCOUNT_STATUSES}
+        # The same statuses as the roster filters on: a probationary member
+        # works shifts, and a suspended one does where the department allows
+        # it (app/services/suspension_policy.py).
+        allowed = SuspensionPolicy.for_org(org).shift_statuses()
+        return str(raw) in {status.value for status in allowed}
 
     async def get_eligible_positions(
         self,
@@ -387,7 +392,7 @@ class ShiftEligibilityService:
         # Ahead of the open-to-all bypass, deliberately. "Open to all members"
         # waives the membership-type and rank checks; it does not make a
         # dropped, suspended or archived account a member again.
-        if not self._account_is_active(user):
+        if not self._account_is_active(user, org):
             return []
 
         administrative = is_administrative(
@@ -501,7 +506,7 @@ class ShiftEligibilityService:
         nothing about this member's capacity to lead it.
         """
         org = await self._get_org(organization_id)
-        if not org or not self._account_is_active(user):
+        if not org or not self._account_is_active(user, org):
             return False
 
         slug_map = await self._get_slug_eligibility_map(organization_id)
@@ -546,7 +551,7 @@ class ShiftEligibilityService:
         # Ahead of everything else, matching get_eligible_positions: an
         # account that is no longer active is not eligible for an open-to-all
         # shift either, and there is nothing left to look up once that is true.
-        if not self._account_is_active(user):
+        if not self._account_is_active(user, org):
             return {shift_id: [] for shift_id in shift_ids}
 
         result = await self.db.execute(
@@ -690,7 +695,7 @@ class ShiftEligibilityService:
             select(User)
             .where(User.organization_id == str(organization_id))
             .where(User.deleted_at.is_(None))
-            .where(User.is_active)
+            .where(User.status.in_(SuspensionPolicy.for_org(org).shift_statuses()))
             .order_by(User.last_name, User.first_name)
         )
         users = list(users_result.scalars().all())

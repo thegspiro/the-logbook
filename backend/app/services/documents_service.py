@@ -61,6 +61,7 @@ from app.services.file_storage_service import StorageArea
 from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
 )
+from app.services.suspension_policy import SUSPENDED_MEMBER_PERMISSIONS, is_suspended
 from app.utils.document_locks import read_referencing_rows_nowait
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -197,7 +198,12 @@ def _get_user_permissions(user: User) -> Set[str]:
     facilities grants come from their rank — the endpoint admitted them and
     then the folder gate turned them away, so the file they were entitled to
     was unreachable with no indication why.
+
+    That includes a suspension: a suspended member who may sign in holds only
+    the reduced set, never their positions' or rank's grants.
     """
+    if is_suspended(user):
+        return set(SUSPENDED_MEMBER_PERMISSIONS)
     perms: Set[str] = set()
     for role in user.roles:
         perms.update(role.permissions or [])
@@ -207,7 +213,13 @@ def _get_user_permissions(user: User) -> Set[str]:
 
 
 def _get_user_position_ids(user: User) -> Set[str]:
-    """The ids of a user's positions, which a folder's allowed_roles holds."""
+    """The ids of a user's positions, which a folder's allowed_roles holds.
+
+    None while suspended: a folder restricted to a position is that position's
+    authority, which a suspension pauses along with its permissions.
+    """
+    if is_suspended(user):
+        return set()
     return {str(role.id) for role in user.roles}
 
 

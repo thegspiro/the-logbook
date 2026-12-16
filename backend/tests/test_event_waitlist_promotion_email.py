@@ -30,6 +30,7 @@ def _one(obj):
 
 def _db(side_effect):
     db = MagicMock()
+    db.get = AsyncMock(return_value=None)
     db.execute = AsyncMock(side_effect=side_effect)
     db.add = MagicMock()
     db.commit = AsyncMock()

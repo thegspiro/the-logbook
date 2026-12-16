@@ -7,6 +7,7 @@ const mockGetBasicApparatus = vi.fn();
 const mockGetApparatusOptions = vi.fn();
 const mockGetSummary = vi.fn();
 const mockGetFeatureSettings = vi.fn();
+const mockGetOrgSettings = vi.fn();
 
 vi.mock('../services/api', () => ({
   schedulingService: {
@@ -21,6 +22,9 @@ vi.mock('../services/api', () => ({
 vi.mock('../../../services/api', () => ({
   userService: {
     getUsers: (...args: unknown[]) => mockGetUsers(...args) as unknown,
+  },
+  organizationService: {
+    getSettings: (...args: unknown[]) => mockGetOrgSettings(...args) as unknown,
   },
 }));
 
@@ -57,6 +61,8 @@ describe('schedulingStore', () => {
     // #28).
     mockGetFeatureSettings.mockReset();
     mockGetFeatureSettings.mockResolvedValue({ platoons_enabled: false });
+    mockGetOrgSettings.mockReset();
+    mockGetOrgSettings.mockResolvedValue({ contact_info_visibility: {} });
   });
 
   describe('loadMembers', () => {
@@ -73,8 +79,8 @@ describe('schedulingStore', () => {
       expect(state.membersLoaded).toBe(true);
       expect(state.membersLoading).toBe(false);
       expect(state.members).toHaveLength(2);
-      expect(state.members[0]).toEqual({ id: '1', label: 'Jane Doe' });
-      expect(state.members[1]).toEqual({ id: '2', label: 'John Smith' });
+      expect(state.members[0]).toEqual({ id: '1', label: 'Jane Doe', outreachEligible: true });
+      expect(state.members[1]).toEqual({ id: '2', label: 'John Smith', outreachEligible: true });
     });
 
     it('should not re-fetch if already loaded', async () => {
@@ -101,6 +107,59 @@ describe('schedulingStore', () => {
 
       expect(state.membersLoading).toBe(false);
       expect(state.members).toEqual([]);
+    });
+
+    it('offers suspended members only where the department lets them work shifts', async () => {
+      const users = [
+        { id: '1', first_name: 'Jane', last_name: 'Doe', email: 'jane@test.com', status: 'active' },
+        { id: '2', first_name: 'Sam', last_name: 'Suspended', email: 'sam@test.com', status: 'suspended' },
+        { id: '3', first_name: 'Rita', last_name: 'Retired', email: 'rita@test.com', status: 'retired' },
+      ];
+      mockGetUsers.mockResolvedValue(users);
+
+      await useSchedulingStore.getState().loadMembers();
+      expect(useSchedulingStore.getState().members.map((m) => m.id)).toEqual(['1']);
+
+      useSchedulingStore.setState({ members: [], membersLoaded: false });
+      mockGetOrgSettings.mockResolvedValue({ suspension: { may_work_shifts: true } });
+
+      await useSchedulingStore.getState().loadMembers();
+      expect(useSchedulingStore.getState().members.map((m) => m.id)).toEqual(['1', '2']);
+    });
+
+    it('keeps a suspended member off outreach sheets unless events are allowed too', async () => {
+      mockGetUsers.mockResolvedValue([
+        { id: '1', first_name: 'Jane', last_name: 'Doe', email: 'jane@test.com', status: 'active' },
+        { id: '2', first_name: 'Sam', last_name: 'Suspended', email: 'sam@test.com', status: 'suspended' },
+      ]);
+      mockGetOrgSettings.mockResolvedValue({ suspension: { may_work_shifts: true } });
+
+      await useSchedulingStore.getState().loadMembers();
+      expect(useSchedulingStore.getState().members.map((m) => [m.id, m.outreachEligible])).toEqual([
+        ['1', true],
+        ['2', false],
+      ]);
+
+      useSchedulingStore.setState({ members: [], membersLoaded: false });
+      mockGetOrgSettings.mockResolvedValue({ suspension: { may_work_shifts: true, may_attend_events: true } });
+
+      await useSchedulingStore.getState().loadMembers();
+      expect(useSchedulingStore.getState().members.map((m) => [m.id, m.outreachEligible])).toEqual([
+        ['1', true],
+        ['2', true],
+      ]);
+    });
+
+    it('reads a failed settings load as suspended members off the roster', async () => {
+      mockGetUsers.mockResolvedValue([
+        { id: '2', first_name: 'Sam', last_name: 'Suspended', email: 'sam@test.com', status: 'suspended' },
+      ]);
+      mockGetOrgSettings.mockRejectedValue(new Error('offline'));
+
+      await useSchedulingStore.getState().loadMembers();
+
+      expect(useSchedulingStore.getState().membersLoaded).toBe(true);
+      expect(useSchedulingStore.getState().members).toEqual([]);
     });
 
     it('should fall back to email for members without names', async () => {

@@ -27,10 +27,10 @@
  * part of the move.
  */
 
-import { CalendarOff, Eye, Hash, Layers, Shield, Truck } from 'lucide-react';
+import { Ban, CalendarOff, Eye, Hash, Layers, Shield, Truck } from 'lucide-react';
 import type { SettingsSection } from '../../../../components/settings/SettingsLayout';
 
-export type MembersSettingsTab = 'visibility' | 'ids' | 'ranks' | 'tiers' | 'leave' | 'evoc';
+export type MembersSettingsTab = 'visibility' | 'ids' | 'ranks' | 'tiers' | 'leave' | 'suspension' | 'evoc';
 
 export interface MembersSettingsSection extends SettingsSection<MembersSettingsTab> {
   /** The route this section is reached at. */
@@ -91,6 +91,15 @@ export const MEMBERS_SETTINGS_SECTIONS: MembersSettingsSection[] = [
     path: '/members/admin/settings/leave',
     // GET/PUT /users/leaves-of-absence/settings — both require members.manage.
     permissions: ['members.manage'],
+  },
+  {
+    key: 'suspension',
+    label: 'Suspension',
+    icon: Ban,
+    description: 'What a suspended member may still do',
+    path: '/members/admin/settings/suspension',
+    // PATCH /organization/settings/suspension
+    permissions: ['settings.manage', 'organization.update_settings', 'members.manage'],
   },
   {
     key: 'evoc',

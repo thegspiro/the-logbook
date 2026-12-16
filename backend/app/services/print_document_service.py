@@ -29,6 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.scheduling_module_config_service import department_seat_labels
+from app.services.suspension_policy import is_suspended
 from app.utils.check_types import (
     COUNT,
     EXPIRY,
@@ -152,7 +153,11 @@ def _may_see_pass_down(shift, assignments, viewer) -> bool:
 
     if user_has_permission(viewer, "scheduling.manage"):
         return True
-    if shift.shift_officer_id and str(shift.shift_officer_id) == str(viewer.id):
+    if (
+        shift.shift_officer_id
+        and str(shift.shift_officer_id) == str(viewer.id)
+        and not is_suspended(viewer)
+    ):
         return True
     return any(
         str(assignment.user_id) == str(viewer.id)

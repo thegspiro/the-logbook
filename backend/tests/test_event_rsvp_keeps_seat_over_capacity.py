@@ -58,6 +58,7 @@ async def _edit(guests_held, occupied_by_others, **answer):
         updated_at=None,
     )
     db = MagicMock()
+    db.get = AsyncMock(return_value=None)
     db.execute = AsyncMock(
         side_effect=[_one(_event()), _one(existing), _scalar(occupied_by_others)]
     )
@@ -99,6 +100,7 @@ async def test_asking_for_more_seats_than_held_is_still_waitlisted():
 
 def _service(existing, occupied_by_others):
     db = MagicMock()
+    db.get = AsyncMock(return_value=None)
     db.execute = AsyncMock(
         side_effect=[_one(_event()), _one(existing), _scalar(occupied_by_others)]
     )

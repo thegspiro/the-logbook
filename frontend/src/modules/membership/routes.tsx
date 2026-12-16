@@ -77,6 +77,7 @@ export const MEMBERS_SETTINGS_IDS_GATE = ['settings.edit', 'organization.update_
 export const MEMBERS_SETTINGS_RANKS_GATE = ['settings.manage', 'members.manage'];
 export const MEMBERS_SETTINGS_TIERS_GATE = ['members.manage'];
 export const MEMBERS_SETTINGS_LEAVE_GATE = ['members.manage'];
+export const MEMBERS_SETTINGS_SUSPENSION_GATE = ['settings.manage', 'organization.update_settings', 'members.manage'];
 export const MEMBERS_SETTINGS_EVOC_GATE = ['apparatus.manage', 'members.manage'];
 
 /**
@@ -306,6 +307,16 @@ export const getMembershipRoutes = () => {
           <ProtectedRoute requiredAnyPermission={MEMBERS_SETTINGS_LEAVE_GATE}>
             <Suspense fallback={null}>
               <MembersSettingsPage section="leave" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/members/admin/settings/suspension"
+        element={
+          <ProtectedRoute requiredAnyPermission={MEMBERS_SETTINGS_SUSPENSION_GATE}>
+            <Suspense fallback={null}>
+              <MembersSettingsPage section="suspension" />
             </Suspense>
           </ProtectedRoute>
         }

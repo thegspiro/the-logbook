@@ -1,0 +1,291 @@
+"""What a suspension stops a member from doing, as the department decided.
+
+A suspended member is not a current member (``ACTIVE_ACCOUNT_STATUSES``), and
+by default a suspension stops everything: signing in, attending training and
+events, and being scheduled for shifts. A department can relax each of the
+three separately in ``settings["suspension"]`` (owner decision 2026-12-16).
+Every switch defaults to off, so a department that never opens the screen
+keeps exactly the behaviour it had before the switches existed.
+
+Only ``SUSPENDED`` is affected. Retired, dropped, archived, inactive and
+on-leave accounts keep every restriction they had; leave in particular is not
+a suspension and must not borrow these switches.
+
+A suspended member who may sign in does not keep the permissions of their
+positions or rank: see ``SUSPENDED_MEMBER_PERMISSIONS`` and
+``app.api.dependencies._collect_user_permissions``. The switch lets them reach
+their own records, not act as an officer.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Mapping, Optional, Tuple
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, UserStatus
+
+SETTINGS_KEY = "suspension"
+
+#: What a suspended member who may sign in can open: their own profile and
+#: records, and the read-only screens those records live on. Narrower than the
+#: plain-member baseline on purpose: the directory (``members.view``),
+#: requests, orders and sign-ups are participation, which a suspension exists
+#: to pause.
+#:
+#: ``scheduling.swap`` is the one non-view grant, because trading is governed
+#: by the shifts switch rather than by a permission: the swap endpoints check
+#: the grant first, and taking a seat then goes through the eligibility and
+#: assignment checks that read the switch. Without it a department that
+#: allows suspended members to work shifts would still see their trades
+#: refused, and with the switch off a trade still cannot seat them.
+SUSPENDED_MEMBER_PERMISSIONS = frozenset(
+    {
+        "organization.view",
+        "documents.view",
+        "events.view",
+        "training.view",
+        "scheduling.view",
+        "scheduling.swap",
+    }
+)
+
+
+#: The only changes a suspended member who may sign in can make, named by the
+#: endpoint function that handles them. Every other POST, PUT, PATCH or DELETE
+#: under ``/api/v1`` is refused in ``get_current_user`` (owner decision
+#: 2026-12-16, "own records only"). Reducing permissions alone does not achieve
+#: that: many routes act on a bare sign-in, a position, a rank or a name on a
+#: record, and a review of this change kept finding more of them. Refusing by
+#: default means a route added later stays closed to a suspended member until
+#: someone decides otherwise.
+#:
+#: Named by function, not by URL template: the request's own route reports
+#: only the template local to its router (``/{event_id}/rsvp``), and a function
+#: cannot be reached through a crafted path. Each entry decides the suspended
+#: case itself, through the events or shifts switch, or concerns only the
+#: member's own account. Everything in the auth endpoints (signing out, the
+#: password, a second factor) is allowed by module.
+_EVENTS = "app.api.v1.endpoints.events"
+_SCHEDULING = "app.api.v1.endpoints.scheduling"
+_NOTIFICATIONS = "app.api.v1.endpoints.notifications"
+SUSPENDED_WRITE_ENDPOINTS = frozenset(
+    {
+        # Events switch: create_or_update_rsvp and self_check_in decide.
+        f"{_EVENTS}.create_or_update_rsvp",
+        f"{_EVENTS}.rsvp_to_series",
+        f"{_EVENTS}.self_check_in",
+        # Shifts switch: seat validation, eligibility and the check-in,
+        # waitlist and time-off gates decide. Leaving is always allowed.
+        f"{_SCHEDULING}.signup_for_shift",
+        f"{_SCHEDULING}.withdraw_from_shift",
+        f"{_SCHEDULING}.join_shift_waitlist",
+        f"{_SCHEDULING}.leave_shift_waitlist",
+        f"{_SCHEDULING}.member_check_in",
+        f"{_SCHEDULING}.member_check_out",
+        f"{_SCHEDULING}.create_swap_request",
+        f"{_SCHEDULING}.pick_up_open_swap",
+        f"{_SCHEDULING}.respond_to_swap_offer",
+        f"{_SCHEDULING}.cancel_swap_request",
+        f"{_SCHEDULING}.create_time_off_request",
+        f"{_SCHEDULING}.cancel_time_off_request",
+        f"{_SCHEDULING}.confirm_assignment",
+        f"{_SCHEDULING}.decline_assignment",
+        # A recurring claim: the endpoint checks the shifts switch, and each
+        # date goes through the ordinary seat validation. Ending one's own is
+        # allowed, as leaving a seat is.
+        f"{_SCHEDULING}.create_standing_shift",
+        f"{_SCHEDULING}.end_standing_shift",
+        # Stopping a timer already running records the time worked, as
+        # checking out does. Starting one is not allowed.
+        f"{_SCHEDULING}.end_pre_shift_work",
+        # The member's own inbox and devices.
+        f"{_NOTIFICATIONS}.mark_my_category_read",
+        f"{_NOTIFICATIONS}.mark_all_my_notifications_read",
+        f"{_NOTIFICATIONS}.mark_my_notification_read",
+        f"{_NOTIFICATIONS}.toggle_my_notification_pin",
+        f"{_NOTIFICATIONS}.subscribe_to_push",
+        f"{_NOTIFICATIONS}.unsubscribe_from_push",
+        # Reads by POST, so the key stays out of URLs and logs: an anonymous
+        # suggestion's author reading it, and its files, by follow-up key.
+        "app.api.v1.endpoints.suggestions.lookup_by_key",
+        "app.api.v1.endpoints.suggestions.download_attachment_by_key",
+        # The browser's own error reports.
+        "app.api.v1.endpoints.error_logs.log_error",
+    }
+)
+_AUTH_MODULE = "app.api.v1.endpoints.auth"
+_READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+SUSPENDED_READ_ONLY = (
+    "Your membership is suspended. You can view your own records, but not "
+    "make changes."
+)
+
+
+def endpoint_name(endpoint: Any) -> str:
+    """``module.qualname`` of a route's endpoint function, or ``""``."""
+    module = getattr(endpoint, "__module__", None)
+    qualname = getattr(endpoint, "__qualname__", None)
+    if not module or not qualname:
+        return ""
+    return f"{module}.{qualname}"
+
+
+def suspended_write_allowed(method: str, endpoint: Any) -> bool:
+    """Whether a suspended member's request may go ahead.
+
+    ``endpoint`` is the matched route's handler (``scope["endpoint"]``).
+    """
+    if method.upper() in _READ_METHODS:
+        return True
+    name = endpoint_name(endpoint)
+    # An unidentifiable handler is not given the benefit of the doubt. Nor is
+    # a public route reached signed in: this gate runs only once a request
+    # has resolved to the suspended account, and a public form that reads
+    # its submitter (``get_optional_current_user``) would otherwise record
+    # them as a member, RSVP included, past the events switch. Anonymous
+    # public requests never reach here.
+    if not name:
+        return False
+    if name.startswith(_AUTH_MODULE + "."):
+        return True
+    return name in SUSPENDED_WRITE_ENDPOINTS
+
+
+@dataclass(frozen=True)
+class SuspensionPolicy:
+    """The three department switches. All ``False`` is today's behaviour."""
+
+    may_sign_in: bool = False
+    may_attend_events: bool = False
+    may_work_shifts: bool = False
+
+    @classmethod
+    def from_settings(cls, settings: Optional[Mapping[str, Any]]) -> "SuspensionPolicy":
+        """Read the policy from an organization's stored settings.
+
+        Settings are free-form JSON. Anything other than a literal ``True``
+        reads as off, so a malformed value fails closed to the default rather
+        than opening a door the department did not open.
+        """
+        if not isinstance(settings, Mapping):
+            return cls()
+        section = settings.get(SETTINGS_KEY)
+        if not isinstance(section, Mapping):
+            return cls()
+        return cls(
+            may_sign_in=section.get("may_sign_in") is True,
+            may_attend_events=section.get("may_attend_events") is True,
+            may_work_shifts=section.get("may_work_shifts") is True,
+        )
+
+    @classmethod
+    def for_org(cls, org: Any) -> "SuspensionPolicy":
+        """The policy of an ``Organization`` row, or of a stub with no settings."""
+        return cls.from_settings(getattr(org, "settings", None))
+
+    def event_statuses(self) -> Tuple[UserStatus, ...]:
+        """Account statuses that may be invited to and attend events."""
+        return _with_suspended(self.may_attend_events)
+
+    def shift_statuses(self) -> Tuple[UserStatus, ...]:
+        """Account statuses that may be scheduled for shifts."""
+        return _with_suspended(self.may_work_shifts)
+
+
+def _with_suspended(allowed: bool) -> Tuple[UserStatus, ...]:
+    if allowed:
+        return (*ACTIVE_ACCOUNT_STATUSES, UserStatus.SUSPENDED)
+    return tuple(ACTIVE_ACCOUNT_STATUSES)
+
+
+def authority_positions(user: Any) -> list:
+    """The positions that give ``user`` authority over anyone else's records.
+
+    None while suspended: a check that reads positions directly, rather than
+    through permissions, must use this so a suspension reaches it as well.
+    """
+    if is_suspended(user):
+        return []
+    return list(getattr(user, "positions", None) or [])
+
+
+def status_value(user: Any) -> Optional[str]:
+    """A member's status as a plain string, whether stored as enum or string."""
+    raw = getattr(user, "status", None)
+    if raw is None:
+        return None
+    return str(getattr(raw, "value", raw))
+
+
+def is_suspended(user: Any) -> bool:
+    """Whether ``user`` is a live (not deleted) suspended account."""
+    return status_value(user) == UserStatus.SUSPENDED.value and not getattr(
+        user, "deleted_at", None
+    )
+
+
+async def load_suspension_policy(
+    db: AsyncSession, organization_id: Any
+) -> SuspensionPolicy:
+    """Read one organization's policy.
+
+    ``Session.get`` rather than a query: the organization row is usually
+    already in the session's identity map by the time a gate asks, so most
+    reads cost no round trip at all.
+    """
+    org = await db.get(Organization, str(organization_id))
+    return SuspensionPolicy.for_org(org)
+
+
+async def may_sign_in(db: AsyncSession, user: Any) -> bool:
+    """Whether ``user``'s account may hold a session.
+
+    Current members always may. A suspended member may only when their
+    department has switched it on; the settings are read only in that case, so
+    every other sign-in pays nothing for the check.
+    """
+    if user is None:
+        return False
+    if user.is_active:
+        return True
+    if not is_suspended(user):
+        return False
+    policy = await load_suspension_policy(db, user.organization_id)
+    return policy.may_sign_in
+
+
+async def may_attend_events(db: AsyncSession, user: Any) -> bool:
+    """Whether ``user`` may RSVP to, be added to, or check in to an event.
+
+    Only the suspended case is decided here. Every other status keeps the
+    rules its callers already apply.
+    """
+    if not is_suspended(user):
+        return True
+    policy = await load_suspension_policy(db, user.organization_id)
+    return policy.may_attend_events
+
+
+async def may_work_shifts(db: AsyncSession, user: Any) -> bool:
+    """Whether ``user`` may take part in shifts: sign up, check in, ask for time off.
+
+    Only the suspended case is decided here, as for ``may_attend_events``.
+    """
+    if not is_suspended(user):
+        return True
+    policy = await load_suspension_policy(db, user.organization_id)
+    return policy.may_work_shifts
+
+
+SUSPENDED_FROM_SHIFTS = (
+    "This member is suspended, and the department does not allow suspended "
+    "members to work shifts."
+)
+
+SUSPENDED_FROM_EVENTS = (
+    "This member is suspended, and the department does not allow suspended "
+    "members to attend training or events."
+)
