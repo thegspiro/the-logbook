@@ -127,11 +127,7 @@ ends goes back to **Check-in open** for those minutes. Before this change an
 event read **Happening now** from the moment its early check-in opened, which
 could be an hour before anyone arrived.
 
-> **Screenshot needed** (`04-163-needs-you-check-in-open.png`): the Events
-> list with an event whose check-in opened before its start. The **Needs You**
-> band row reads "Check-in is open for _event_" with **Check-in closes at …**
-> and **Check In**, and the event's card shows the green **Check-in open**
-> strip.
+![The Needs You band offers early check-in for Thursday Skills Review, with the closing time and a green Check-in open strip on its event card](./images/04-163-needs-you-check-in-open.png)
 
 **How far ahead a mandatory event asks for your answer** _(2026-11-17)_. An
 unanswered mandatory event joins the band, with the card's **Response needed**
@@ -355,10 +351,7 @@ Before, the card's **Going** only said "Could not save your RSVP". If you
 agree while offline, your answer is queued with that agreement and is not
 refused again when it is sent.
 
-> **Screenshot needed** (`04-176-quick-going-phase-gate.png`): the events list
-> as a member enrolled in a training program, after tapping **Going** on a
-> program session in a later phase: the **RSVP anyway?** dialog with the
-> server's reason, **RSVP** and **Not now**. Demo data only.
+![Quick Going opens the RSVP anyway confirmation for a drill ahead of the member's training phase](./images/04-176-quick-going-phase-gate.png)
 
 **Series RSVP.** On a recurring event you can answer for **every event in the
 series** at once. Each occurrence is checked on its own: its capacity, guests
@@ -545,11 +538,7 @@ this change no screen showed it.
 > **Hint:** for a meal head count, read the **Requests** line, or select
 > **Has a request** and open the **⋮** on each line.
 
-> **Screenshot needed** (`04-153-attendance-requests-summary.png`): the
-> **Attendance** tab of an event that asks about food, with one member
-> checked in, **Requests:** 2 dietary, 1 accessibility above the list and the filter row reading **All**,
-> **Checked in**, **Not checked in** and **Has a request (3)**, with **Has a
-> request** selected.
+![The attendance roster is filtered to three members with requests, with two dietary and one accessibility request and one check-in](./images/04-153-attendance-requests-summary.png)
 
 #### Who asked to be excused _(2026-12-05)_
 
@@ -1914,10 +1903,7 @@ so renaming or deactivating your copy offers the starter again. A suggested
 role your department does not have is named on the card ("Leaves out …,
 which is not in your outreach roles.") and left out of the copy.
 
-> **Screenshot needed** (`04-167-event-templates-starter-gallery.png`): the
-> **Event Templates** page's **Starter templates** gallery, with **Station
-> Tour** reading **In your templates** and the other four cards each showing
-> their length, roles and **Add**.
+![Five outreach starter templates, with Station Tour already in the department's templates](./images/04-167-event-templates-starter-gallery.png)
 
 **Making one:**
 
@@ -2319,9 +2305,7 @@ messaged" line first.
 
 ![Message crew, with a note to the night's three crew members typed in, explains it goes to this night's crew by email and in the app](./images/04-170-apparatus-message-crew.png)
 
-> **Screenshot needed** (`04-175-apparatus-night-message-crew.png`): an
-> apparatus night's crew card showing the "Crew last messaged" line after a
-> message has been sent (#5198)
+![The apparatus crew card shows when Morgan Bell last messaged the three crew members and what the message said](./images/04-175-apparatus-night-message-crew.png)
 
 ### Emailing members about open seats
 
@@ -2399,11 +2383,7 @@ down. Manage the crew on that event's page.
 > someone who has it adds a crew from the request's **Apparatus Crew**
 > section.
 
-> **Screenshot needed** (`04-165-request-crew-carried-over.png`): a public
-> request re-scheduled after a postponement to a date TBD, its **Apparatus
-> Crew** section showing the crew back on the new calendar event,
-> and **Comments & Activity** showing "Brought the apparatus crew over from the
-> postponed date, with every seat open".
+![The rescheduled outreach request links to the apparatus crew with every seat open, and the activity log records the carryover](./images/04-165-request-crew-carried-over.png)
 
 > **Moving a request that has a crew.** When you schedule or postpone it to a
 > new date, the apparatus is checked on that date. If it is already on another
@@ -2832,10 +2812,7 @@ Member pages in the section (the events list, an event's page, **Attendance
 Requests**, **CRR Activities**) keep the Events header. See
 [Every administration page has the same header](./08-admin-reports.md#breadcrumbs).
 
-> **Screenshot needed** (`04-187-officer-page-admin-header.png`): Event
-> Templates on a laptop: the trail "⌂ › Administration › Events", the Events
-> sections row with **Event Templates** selected, the ADMINISTRATION label and
-> the **Event Templates** title.
+![Event Templates at laptop width, with the Administration breadcrumb and Event Templates selected in the Events sections row](./images/04-187-officer-page-admin-header.png)
 
 ![A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status](./images/04-121-outreach-request-header.png)
 
@@ -4176,11 +4153,7 @@ On the request's page you can also:
    **Email status link** is not offered, and **Email requester** offers their
    phone number instead.
 
-   > **Screenshot needed** (`04-186-email-status-link-dialog.png`): a
-   > request's page with **Email status link** and **Copy status link** under
-   > **Contact**, and the **Email the status link?** dialog open, naming the
-   > requester and their address, with the **Note (optional)** box, **Send
-   > link** and **Not now**. (#5193)
+   ![An outreach request's Email the status link dialog shows the recipient, optional note, and Send link and Not now buttons](./images/04-186-email-status-link-dialog.png)
 
 ![An outreach request on its own page: the breadcrumb back to Outreach Requests, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist](./images/04-102-event-request-page.png)
 
@@ -4269,11 +4242,7 @@ Events created as a repeating series open no sheets; open each from its own
 page. If a sheet cannot be opened, the event is still saved and its roles
 wait on the **Volunteer staffing** card for you to open.
 
-> **Screenshot needed** (`04-168-create-event-volunteer-signup.png`): **Create
-> Event** for a **Public Education** event started from the Station Tour
-> template, its **Volunteer Sign-Up** section filled with two Tour Guides
-> (essential) and one Greeter (optional), and the line "Members can sign up
-> for these roles as soon as the event is created."
+![Create Event from the Station Tour template shows two essential Tour Guide roles and one optional Greeter](./images/04-168-create-event-volunteer-signup.png)
 
 The card then lists every seat on the sheet, one row each, the way the shift
 crew board does _(2026-11-23)_: the member holding it, or **Open position**
@@ -4484,10 +4453,7 @@ at a resident's home, a home safety survey:
 
 ![The CRR activity list shows a repeat visit to a fictional address and an earlier visit without that badge](./images/04-127-crr-repeat-visit-card.png)
 
-> **Screenshot needed** (`04-164-crr-edit-repeat-visit.png`): **Edit** on a
-> CRR activity whose street address has just been changed to a fictional
-> address visited before, with the notice "This address has 2 other visits on
-> record, most recently on …" under the resident details.
+![Edit CRR activity shows two other visits to the newly entered fictional street address and the date of the latest visit](./images/04-164-crr-edit-repeat-visit.png)
 
 **At an event,** an outreach event's page has a **CRR activities** card on
 its **Staffing & outreach** tab:
@@ -4593,9 +4559,7 @@ greeter — rather than which seat you ride. On the Events page, an event still
 short of volunteers carries a **Volunteers needed · 3 open** badge
 _(2026-12-11)_, and selecting it opens the event on its signup sheet.
 
-> **Screenshot needed** (`04-169-events-list-volunteers-needed.png`): an
-> Events list card for an upcoming outreach event with the **Volunteers
-> needed · 3 open** badge.
+![An upcoming outreach event card with the Volunteers needed · 3 open badge](./images/04-169-events-list-volunteers-needed.png)
 
 There are three places to sign up, and they all work the same way:
 
@@ -4661,11 +4625,7 @@ example "You are number 2 in line for Tour Guide."
   schedule, an open seat held for the line is not offered for signup; the
   signup box says to join the waiting list from the event page.
 
-> **Screenshot needed** (`04-171-volunteer-waiting-list.png`): the
-> **Volunteer staffing** card on an outreach event whose Tour Guide seats are
-> all taken, with the **Waiting list** box under the seats listing two
-> members in order, "You are number 2 in line for Tour Guide." and **Leave
-> the waiting list**. (#5173)
+![The volunteer staffing card shows two filled Tour Guide seats and a waiting list with the signed-in member second](./images/04-171-volunteer-waiting-list.png)
 
 **Offering your spot to a colleague** _(2026-12-12)_. If you can no longer
 come but know who could take your place, your own seat
@@ -4689,11 +4649,9 @@ to ask a duty officer to reassign your seat. To drop the seat without naming any
 **Give up my spot**. The offer needs the swap permission every member holds
 by default; a member without it does not see the button.
 
-> **Screenshot needed** (`04-172-offer-spot-from-event.png`): an outreach
-> event's **Volunteer staffing** card with the member's own seat showing
-> **Offer to someone…** beside **Give up my spot**, and the **Give up this
-> event** window open on its list of available members with one chosen and
-> **Send offer to Lee Park**. (#5195)
+![The member's Tour Guide seat offers Give up my spot and Offer to someone](./images/04-172-offer-spot-from-event.png)
+
+![The Give up this event dialog shows available members with Lee Park selected for the handoff](./images/04-172-offer-spot-from-event-dialog.png)
 
 Officers who can manage events see the organizer's **Volunteer staffing** card
 on the event instead, with the same seat rows. An officer seating someone else from the shift's **Assign someone to this shift**
@@ -4927,10 +4885,7 @@ Outreach Reminders** has a switch for each, **Roles still open** and
 many days before (or after) the event it goes, a whole number from 1 to 30;
 it saves when you leave the box or press Enter.
 
-> **Screenshot needed** (`04-173-outreach-reminders-settings.png`): Event
-> settings, **Outreach Reminders**, with **Roles still open** on and **When**
-> set to 3 "days before the event", and **Close-out** on with 1 "days after
-> the event", with the hints "Default 3 days." and "Default 1 day." (#5208)
+![Outreach reminders enabled for essential roles still open three days before an event and close-out one day after](./images/04-173-outreach-reminders-settings.png)
 
 The wording is the **Outreach Roles Still Open** and **Outreach Close-out
 Reminder** templates (the second was called **Guest Headcount Reminder**)
@@ -4978,10 +4933,7 @@ pictures for a newsletter or a post:
 It is a warning, not a block: nothing in The Logbook publishes photos, so
 whoever runs the department's social media still has to act on it.
 
-> **Screenshot needed** (`04-174-no-photo-consent-badge.png`): an outreach
-> event's page header with the amber **Do not publish photos** badge among
-> its status badges, after its close-out recorded photos taken
-> without consent. (#5197)
+![The Pre-K station tour event header showing the amber Do not publish photos badge](./images/04-174-no-photo-consent-badge.png)
 
 ![The How it went card on the pre-K station tour: the outcome note, Engine 1 ticked under Apparatus that attended, two materials handed out with their counts, and Photos taken, with the host's consent chosen](./images/04-106-outreach-closeout.png)
 
@@ -5069,11 +5021,7 @@ fails, the page says the note could not be saved and the box stays open
 with what you typed, so you can try again. A rating above the low range has
 no follow-up panel.
 
-> **Screenshot needed** (`04-166-feedback-follow-up-edit-note.png`): a
-> low-rated response marked followed up, with **Edit note** selected: the
-> member's name and time still shown above, the **What was done** box filled
-> with the current note and the hint "Who followed up and when stay as they
-> are.", and **Save note** and **Cancel** below it.
+![The requester feedback card shows who followed up and when, the existing note being edited, and Save note and Cancel](./images/04-166-feedback-follow-up-edit-note.png)
 
 In the **Feedback** list, low ratings not yet followed up come first, then the
 ones already followed up, marked **Low rating · followed up**. Only members

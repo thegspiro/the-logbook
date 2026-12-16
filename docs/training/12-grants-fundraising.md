@@ -488,10 +488,7 @@ dates and frequency, then move it to Awarded, or add the tasks yourself with
    deleted task is gone; it is not kept as completed. Only people who can
    manage fundraising see the button.
 
-> **Screenshot needed** (`12-27-compliance-task-delete.png`): the **Compliance
-> & Follow-Up** tab with a task's status list, **Mark Complete** and the bin
-> button, and the "Delete this compliance task?" confirmation with **Keep it**
-> and **Delete task** (#5179)
+![Compliance task deletion confirmation with Keep it and Delete task](./images/12-27-compliance-task-delete.png)
 
 ### Task Reminders
 
@@ -607,9 +604,7 @@ removed. Set its status to Completed or Cancelled instead." To end a campaign
 that was used, change its **Status** to **Completed** or **Cancelled**; its
 totals, donations and restricted-fund balance keep working.
 
-> **Screenshot needed** (`12-28-campaign-remove.png`): a campaign card with its
-> pencil and bin buttons, and the "Remove this campaign?" confirmation with
-> **Keep it** and **Remove campaign** (#5179)
+![Campaign card with edit and remove controls behind the Remove this campaign confirmation](./images/12-28-campaign-remove.png)
 
 ### Showing a campaign on the public website _(2026-12-05)_
 
@@ -666,11 +661,7 @@ were on the Support page.
 - A removed campaign keeps its address, so the address can never come to show
   a different campaign.
 
-> **Screenshot needed** (`12-25-campaign-public-page.png`): a campaign's own
-> page on the public website (`/support/<address>`), with its name and
-> description, the amount raised and progress bar, the **Give with …**
-> buttons, the **With thanks to** list of approved names, and **All the ways
-> to support us** at the foot.
+![The public Rescue equipment fund page shows the amount raised, progress, giving links and approved donor names](./images/12-25-campaign-public-page.png)
 
 - **It is listed only while it is Active.** A draft, paused, completed or
   cancelled campaign is not listed, and its card says "Listed there only while
@@ -705,11 +696,7 @@ were on the Support page.
 - **An Active campaign is listed even past its end date** (GF2-32, open).
   Change its status when it ends.
 
-> **Screenshot needed** (`12-22-campaign-public-website.png`): the **Public
-> website** dialog for a campaign, with **Show this campaign on the public
-> website** ticked, **Show the amount raised** and **Show a progress bar**
-> ticked under **Figures the public may see**, and **Say nothing about
-> donors** chosen under **Donors**.
+![Campaign website settings show the amount and progress bar without identifying donors](./images/12-22-campaign-public-website.png)
 
 #### Approving donor names _(2026-12-06)_
 
@@ -782,18 +769,9 @@ Anonymous gifts are never counted.
   email preferences. A member can turn it off, unless your department has
   made those reminders required.
 
-> **Screenshot needed** (`12-24-campaign-names-waiting.png`): the
-> **Campaigns** page as a fundraising manager, with the note "… donor names
-> are waiting for review in … campaigns" at the top and a **2 names to
-> review** badge beside one campaign's **Public website** button.
+![Campaigns shows a donor-name review summary and a badge for two names beside Public website](./images/12-24-campaign-names-waiting.png)
 
-<!-- Screenshot needed:
-The Public website dialog for a campaign with Show the names you have approved
-chosen under Donors, and Names to review below it: three names, one Approved and
-two Waiting for review ticked, with "2 selected", Approve selected and Decline
-selected.
-12-23-campaign-donor-names.png
--->
+![Campaign donor-name review shows one approved name and two selected names waiting for review](./images/12-23-campaign-donor-names.png)
 
 ### Edge Cases
 
@@ -912,10 +890,7 @@ gift is dated the day it was given.
    - **Notes**
 3. Select **Record donation**. You return to the Donations list.
 
-> **Screenshot needed** (`12-26-donation-public-name.png`): the **Record
-> Donation** form's donor section with **Anonymous** unticked and **Name to
-> show publicly (optional)** filled in as "The Smith Family", its hint text
-> beneath.
+![Record Donation shows The Smith Family as the requested public name and explains that names are reviewed](./images/12-26-donation-public-name.png)
 
 The form has no place for a recurring-gift schedule, a check number or a
 transaction ID. Put a check number in **Notes**.
@@ -1237,9 +1212,7 @@ The confirmation is recorded in the member's payment history under your name,
 and in the audit log. Dues payments credited automatically before 2026-11-21
 stay as they were.
 
-> **Screenshot needed** (`12-21-zeffy-confirm-dues.png`): the **Confirm member
-> dues** window for a membership payment, with the payer's email suggestion
-> pre-selected under **Member**, the hint below it, and **Credit dues**.
+![Confirm member dues with the suggested member already selected and Credit dues available](./images/12-21-zeffy-confirm-dues.png)
 
 ### Refunds and Disputes
 

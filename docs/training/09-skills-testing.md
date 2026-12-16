@@ -300,11 +300,7 @@ The page shows:
 There is nothing to type into and no **Save** or **Publish**. Use **Print** for
 the blank sheet, or **Edit Template** to open the builder.
 
-> **Screenshot needed** (`09-41-template-read-only-view.png`): a published
-> template opened from the **View** icon: its name with **Print** and **Edit
-> Template** at the top right, the **Template Settings** card with the
-> **Published** badge, and the first section with its numbered steps and a
-> **Critical** badge.
+![A published skill template in read-only view with Print, Edit Template, settings and numbered criteria marked Critical](./images/09-41-template-read-only-view.png)
 
 **Editing a published template.** You can still edit it. Every save of a
 published template raises the version number by one, whether or not the
@@ -425,12 +421,7 @@ decides this one**, with no validate or void icon and no checkbox for bulk
 **Accept**. **Release** is still offered: releasing your own accepted result is
 allowed.
 
-> **Screenshot needed** (`09-42-own-result-officer-actions.png`): a training
-> officer's own official result, examined by a peer and awaiting validation,
-> opened by that officer: **Officer actions** with the line "This is your own
-> result. Another training officer has to accept, send back or void it: nobody
-> decides their own evaluation." and no Accept, Send back or Void result
-> buttons. Demo data only.
+![A training officer’s own result awaits another officer’s decision, with no accept, send-back or void actions](./images/09-42-own-result-officer-actions.png)
 
 ![Start skill test form with its template and candidate fields](./images/09-06-new-test-form.png)
 
@@ -977,14 +968,9 @@ _(2026-12-08)_ Three more screens do the same:
 - **A test opened from Skills Test Records** that fails to load shows the
   reason and **Try again** in place of a plain message.
 
-> **Screenshot needed** (`09-36-review-queue-load-failed.png`): Skills Test
-> Records with the **Needs Validation** filter after a failed load: the red
-> notice with its reason and **Try again** where the list would be, and no
-> "Nothing waiting on you".
+![Skills Test Records with Needs Validation selected shows a load failure and Try again](./images/09-36-review-queue-load-failed.png)
 
-> **Screenshot needed** (`09-37-templates-load-failed.png`): Skill Test
-> Templates after a failed load: the red notice and **Try again** instead of
-> "No templates found" and the library link.
+![Skill Test Templates shows a load failure and Try again instead of an empty list](./images/09-37-templates-load-failed.png)
 
 ### What the member sees
 
