@@ -5,9 +5,11 @@
  *
  * Writes its own endpoint (`PUT /hours-board/settings`) with the whole section
  * every time, like Suspension, so two screens showing it cannot revert each
- * other's other keys. A list with no name is kept on screen and not saved
- * until it has one: the server refuses a nameless list, and a save failing on
- * every keystroke of a new list would read as something broken.
+ * other's other keys. The server refuses a nameless list, so a new list is
+ * left out of each save until it has a name, and a saved list whose name box
+ * is emptied keeps its stored name. Everything else on the screen still saves
+ * meanwhile: holding the whole section back would let the switch move on
+ * screen while the board stayed on.
  */
 
 import React, { useEffect, useId, useRef, useState } from 'react';
@@ -18,6 +20,7 @@ import { SettingsToggle as Toggle } from '../../../../components/settings/Settin
 import { useConfirm } from '../../../../contexts/ConfirmContext';
 import { useHoursBoardNavStore } from '../../../../hooks/useHoursBoardNav';
 import { useAuthStore } from '../../../../stores/authStore';
+import { newRequestId } from '../../../../utils/requestId';
 import { MEMBER_CLASS_LABELS, type MemberClass } from '../../../../constants/enums';
 import {
   DEFAULT_HOURS_BOARD_SETTINGS,
@@ -58,7 +61,8 @@ const STYLES: { value: HoursBoardSettings['ranking_style']; label: string }[] = 
 ];
 
 const newList = (): HoursBoardList => ({
-  id: globalThis.crypto.randomUUID(),
+  // Not crypto.randomUUID: it is missing over plain HTTP on a station LAN.
+  id: newRequestId(),
   name: '',
   visibility: 'members',
   member_classes: [],
@@ -74,37 +78,64 @@ interface ChoiceGroupProps {
   items: { value: string; label: string }[];
   chosen: string[];
   onToggle: (value: string) => void;
+  /** How to name a chosen value the department no longer offers. */
+  missingLabel: (value: string) => string;
 }
 
-const ChoiceGroup: React.FC<ChoiceGroupProps> = ({ legend, items, chosen, onToggle }) => (
-  <fieldset className="min-w-0">
-    <legend className="form-label">
-      {legend}
-      <span className="text-theme-text-muted ml-1 font-normal">
-        {chosen.length === 0 ? '· any' : `· ${chosen.length} chosen`}
-      </span>
-    </legend>
-    {items.length === 0 ? (
-      <p className="text-theme-text-muted text-sm">None set up yet.</p>
-    ) : (
-      <div className="border-theme-surface-border max-h-44 overflow-y-auto rounded-md border p-2">
-        {items.map((item) => (
-          <label key={item.value} className="text-theme-text-secondary touch:min-h-11 flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="form-checkbox"
-              checked={chosen.includes(item.value)}
-              onChange={() => onToggle(item.value)}
-            />
-            {item.label}
-          </label>
-        ))}
-      </div>
-    )}
-  </fieldset>
-);
+const ChoiceGroup: React.FC<ChoiceGroupProps> = ({ legend, items, chosen, onToggle, missingLabel }) => {
+  // A rank or position deleted after the list was saved still filters it (to
+  // nobody), so it stays listed here, ticked, where it can be unticked.
+  const offered = new Set(items.map((item) => item.value));
+  const shown = [
+    ...items,
+    ...chosen.filter((value) => !offered.has(value)).map((value) => ({ value, label: missingLabel(value) })),
+  ];
+  return (
+    <fieldset className="min-w-0">
+      <legend className="form-label">
+        {legend}
+        <span className="text-theme-text-muted ml-1 font-normal">
+          {chosen.length === 0 ? '· any' : `· ${chosen.length} chosen`}
+        </span>
+      </legend>
+      {shown.length === 0 ? (
+        <p className="text-theme-text-muted text-sm">None set up yet.</p>
+      ) : (
+        <div className="border-theme-surface-border max-h-44 overflow-y-auto rounded-md border p-2">
+          {shown.map((item) => (
+            <label
+              key={item.value}
+              className="text-theme-text-secondary touch:min-h-11 flex items-center gap-2 text-sm"
+            >
+              <input
+                type="checkbox"
+                className="form-checkbox"
+                checked={chosen.includes(item.value)}
+                onChange={() => onToggle(item.value)}
+              />
+              {item.label}
+            </label>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+};
 
 const hasUnnamedList = (value: HoursBoardSettings): boolean => value.lists.some((entry) => !entry.name.trim());
+
+/** What may be sent: new unnamed lists left out, emptied names kept as stored. */
+const savable = (value: HoursBoardSettings, stored: HoursBoardSettings): HoursBoardSettings => {
+  const storedNames = new Map(stored.lists.map((entry) => [entry.id, entry.name]));
+  return {
+    ...value,
+    lists: value.lists.flatMap((entry) => {
+      if (entry.name.trim()) return [entry];
+      const name = storedNames.get(entry.id);
+      return name ? [{ ...entry, name }] : [];
+    }),
+  };
+};
 
 interface Props {
   /** The page's autosave; see ContactVisibilitySection for why it is not our own. */
@@ -121,6 +152,7 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const ref = useRef<HoursBoardSettings>(DEFAULT_HOURS_BOARD_SETTINGS);
+  const storedRef = useRef<HoursBoardSettings>(DEFAULT_HOURS_BOARD_SETTINGS);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,6 +164,7 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
         if (cancelled) return;
         const merged = { ...DEFAULT_HOURS_BOARD_SETTINGS, ...loaded };
         ref.current = merged;
+        storedRef.current = merged;
         setSettings(merged);
         setOptions(choices);
       } catch {
@@ -151,16 +184,12 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
     const next = { ...ref.current, ...patch };
     ref.current = next;
     setSettings(next);
-    if (hasUnnamedList(next)) return;
-    // Read at fire time, so a debounced write persists the latest value.
+    // Read at fire time, so a debounced write persists the latest value, and
+    // filtered then too, since a list may have been added or emptied after
+    // this write was queued.
     const write = async () => {
-      const current = ref.current;
-      // A list added or emptied after this write was queued would make the
-      // server refuse the whole save, and the autosave would keep reporting
-      // that failure after the list is named. Naming it queues a fresh write
-      // carrying everything, so skipping this one loses nothing.
-      if (hasUnnamedList(current)) return current;
-      const saved = await hoursBoardService.updateSettings(current);
+      const saved = await hoursBoardService.updateSettings(savable(ref.current, storedRef.current));
+      storedRef.current = saved;
       // The menu offers the board only while it is on; ask again so this
       // officer's own menu follows the switch without a reload.
       const userId = useAuthStore.getState().user?.id;
@@ -437,7 +466,7 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
         </div>
         {unnamed && (
           <p className="alert-warning mt-3 text-sm" role="status">
-            Name each list to save your changes.
+            A list without a name is not saved until you give it one.
           </p>
         )}
         <ul className="mt-3 space-y-3">
@@ -512,18 +541,21 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
                     legend="Member class"
                     items={classItems}
                     chosen={entry.member_classes}
+                    missingLabel={(v) => v}
                     onToggle={(v) => updateList(entry.id, { member_classes: toggle(entry.member_classes, v) })}
                   />
                   <ChoiceGroup
                     legend="Rank"
                     items={rankItems}
                     chosen={entry.ranks}
+                    missingLabel={(v) => `${v} (no longer offered)`}
                     onToggle={(v) => updateList(entry.id, { ranks: toggle(entry.ranks, v) })}
                   />
                   <ChoiceGroup
                     legend="Position"
                     items={positionItems}
                     chosen={entry.position_ids}
+                    missingLabel={() => 'A position that was removed'}
                     onToggle={(v) => updateList(entry.id, { position_ids: toggle(entry.position_ids, v) })}
                   />
                 </div>

@@ -71,6 +71,9 @@ HoursBoardRankingStyle = Literal["medals", "numbers", "table"]
 HoursBoardVisibility = Literal["members", "leadership"]
 
 #: A department with more lists than this is better served by a report.
+# Where the section lives in ``organization.settings``.
+SETTINGS_KEY = "hours_board"
+
 MAX_LISTS = 20
 
 _Value = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]

@@ -459,6 +459,52 @@ class TestSavingSettings:
                 ),
             )
 
+    async def test_a_deleted_rank_or_position_a_list_held_does_not_block_saves(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        gone_position = _uid()
+        # Stored while the rank and position existed; both have since been
+        # deleted, which nothing on the rank or position screens prevents.
+        org.settings = {
+            "hours_board": {
+                "enabled": True,
+                "lists": [
+                    {
+                        "id": "x",
+                        "name": "Crew leads",
+                        "ranks": ["crew_lead"],
+                        "position_ids": [gone_position],
+                    }
+                ],
+            }
+        }
+        await db_session.flush()
+        service = HoursBoardService(db_session)
+        kept = HoursBoardList(
+            id="x", name="Crew leads", ranks=["crew_lead"], position_ids=[gone_position]
+        )
+
+        saved = await service.update_settings(
+            org.id, HoursBoardSettings(enabled=False, lists=[kept])
+        )
+        assert saved.enabled is False
+
+        with pytest.raises(ValueError, match="rank"):
+            await service.update_settings(
+                org.id,
+                HoursBoardSettings(
+                    lists=[kept.model_copy(update={"ranks": ["crew_lead", "admiral"]})]
+                ),
+            )
+        with pytest.raises(ValueError, match="rank"):
+            await service.update_settings(
+                org.id,
+                HoursBoardSettings(
+                    lists=[kept.model_copy(update={"id": "y", "name": "Copy"})]
+                ),
+            )
+
     async def test_the_general_settings_save_cannot_write_the_board(self, db_session):
         org = await _org(db_session)
         await _configure(db_session, org, period="quarter")

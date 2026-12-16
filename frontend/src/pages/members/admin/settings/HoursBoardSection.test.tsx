@@ -108,15 +108,15 @@ describe('HoursBoardSection', () => {
     expect(lastSaved().order).toBe('alphabetical');
   });
 
-  it('does not save a new list until it has a name', async () => {
+  it('leaves a new list out of each save until it has a name', async () => {
     const user = userEvent.setup();
     renderWithRouter(<HoursBoardSection save={save} saveDebounced={saveDebounced} />);
     await screen.findByLabelText('List name');
 
     await user.click(screen.getByRole('button', { name: 'Add list' }));
 
-    expect(updateSettings).not.toHaveBeenCalled();
-    expect(screen.getByText('Name each list to save your changes.')).toBeInTheDocument();
+    expect(updateSettings.mock.calls.every(([sent]) => (sent as HoursBoardSettings).lists.length === 1)).toBe(true);
+    expect(screen.getByText('A list without a name is not saved until you give it one.')).toBeInTheDocument();
 
     const names = screen.getAllByLabelText('List name');
     await user.type(names[1] as HTMLElement, 'Admin');
@@ -124,7 +124,30 @@ describe('HoursBoardSection', () => {
     await waitFor(() => expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers', 'Admin']));
   });
 
-  it('does not send an unnamed list from a save queued before it was added', async () => {
+  it('still saves the rest of the section while a new list has no name', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<HoursBoardSection save={save} saveDebounced={saveDebounced} />);
+    await screen.findByLabelText('List name');
+
+    await user.click(screen.getByRole('button', { name: 'Add list' }));
+    await user.click(screen.getByRole('switch', { name: 'Show the board' }));
+
+    await waitFor(() => expect(lastSaved().enabled).toBe(false));
+    expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers']);
+  });
+
+  it('keeps a saved list under its stored name while its name box is empty', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<HoursBoardSection save={save} saveDebounced={saveDebounced} />);
+    await screen.findByLabelText('List name');
+
+    await user.clear(screen.getByLabelText('List name'));
+
+    await waitFor(() => expect(updateSettings).toHaveBeenCalled());
+    expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers']);
+  });
+
+  it('sends the latest names from a save queued before a list was added', async () => {
     const user = userEvent.setup();
     const queued: Array<() => Promise<unknown>> = [];
     const holdDebounced = vi.fn((_key: string, saver: () => Promise<unknown>) => {
@@ -137,13 +160,46 @@ describe('HoursBoardSection', () => {
     await user.click(screen.getByRole('button', { name: 'Add list' }));
     await queued[queued.length - 1]?.();
 
-    expect(updateSettings).not.toHaveBeenCalled();
+    expect(updateSettings.mock.calls.every(([sent]) => (sent as HoursBoardSettings).lists.length === 1)).toBe(true);
+    expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers Only']);
 
     const names = screen.getAllByLabelText('List name');
     await user.type(names[1] as HTMLElement, 'Admin');
     await queued[queued.length - 1]?.();
 
     expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers Only', 'Admin']);
+  });
+
+  it('adds a list where crypto.randomUUID is missing, as over plain HTTP', async () => {
+    const user = userEvent.setup();
+    const original = crypto.randomUUID;
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+    try {
+      renderWithRouter(<HoursBoardSection save={save} saveDebounced={saveDebounced} />);
+      await screen.findByLabelText('List name');
+
+      await user.click(screen.getByRole('button', { name: 'Add list' }));
+
+      expect(screen.getAllByLabelText('List name')).toHaveLength(2);
+    } finally {
+      Object.defineProperty(crypto, 'randomUUID', { value: original, configurable: true });
+    }
+  });
+
+  it('shows a deleted rank a list still holds, so it can be unticked', async () => {
+    const user = userEvent.setup();
+    getSettings.mockResolvedValue({
+      ...structuredClone(stored),
+      lists: [{ ...structuredClone(stored.lists[0]), ranks: ['captain', 'crew_lead'] }],
+    });
+    renderWithRouter(<HoursBoardSection save={save} saveDebounced={saveDebounced} />);
+
+    const gone = await screen.findByRole('checkbox', { name: 'crew_lead (no longer offered)' });
+    expect(gone).toBeChecked();
+
+    await user.click(gone);
+
+    await waitFor(() => expect(lastSaved().lists[0]?.ranks).toEqual(['captain']));
   });
 
   it('asks before removing a list', async () => {

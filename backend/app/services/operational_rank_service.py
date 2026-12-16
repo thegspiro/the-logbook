@@ -21,6 +21,7 @@ from app.models.operational_rank import OperationalRank
 from app.models.org_chart import OrgChartNode
 from app.models.training import TrainingRequirement
 from app.models.user import Organization, User, UserStatus
+from app.schemas.hours_board import SETTINGS_KEY as HOURS_BOARD_KEY
 from app.schemas.operational_rank import RankCreate, RankUpdate
 from app.utils.member_names import format_display_name
 
@@ -499,6 +500,31 @@ class OperationalRankService:
                 plan.filters = filters
                 flag_modified(plan, "filters")
                 moved["impact_plans"] += 1
+
+        # The hours board's lists filter by rank code inside the organization's
+        # settings JSON. Locked and deep-copied: the whole column is written
+        # back, so an unlocked read would revert another writer's keys.
+        org = (
+            await self.db.execute(
+                select(Organization)
+                .where(Organization.id == organization_id)
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        moved["hours_board_lists"] = 0
+        board = (org.settings or {}).get(HOURS_BOARD_KEY) if org else None
+        if org is not None and isinstance(board, dict):
+            settings = copy.deepcopy(org.settings or {})
+            for entry in settings[HOURS_BOARD_KEY].get("lists") or []:
+                if not isinstance(entry, dict):
+                    continue
+                renamed = _renamed_code_list(entry.get("ranks"), old_code, new_code)
+                if renamed is not None:
+                    entry["ranks"] = renamed
+                    moved["hours_board_lists"] += 1
+            if moved["hours_board_lists"]:
+                org.settings = settings
+                flag_modified(org, "settings")
 
         await self.db.flush()
         return moved

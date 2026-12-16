@@ -41,6 +41,7 @@ from app.models.operational_rank import OperationalRank
 from app.models.user import Organization, Position, User, UserStatus
 from app.schemas.hours_board import (
     PERIOD_MONTHS,
+    SETTINGS_KEY,
     TOTALLED_COLUMNS,
     HoursBoard,
     HoursBoardColumn,
@@ -53,8 +54,6 @@ from app.services.evaluation_data_service import Coverage, EvaluationDataService
 from app.utils.hours import round_hours_to_quarter, sum_hours_to_quarter
 from app.utils.membership import MemberClass, effective_member_class
 from app.utils.org_timezone import scheduling_timezone, today_in
-
-SETTINGS_KEY = "hours_board"
 
 #: May change the board's settings and see every list.
 MANAGE_PERMISSIONS = ("settings.manage", "members.manage")
@@ -247,14 +246,24 @@ class HoursBoardService:
         }
 
     async def _validate_lists(
-        self, organization_id: str, lists: Sequence[HoursBoardList]
+        self,
+        organization_id: str,
+        lists: Sequence[HoursBoardList],
+        stored: Sequence[HoursBoardList] = (),
     ) -> None:
         """Refuse a class, rank or position the department does not have.
 
         Ranks may be retired ones: a list made for last year's ladder still
         reads last year's board correctly.
+
+        A rank or position the list already held when it was saved is let
+        through even once it has been deleted. Every save sends every list, so
+        refusing it would block the whole section, the switch included, until
+        somebody found and unticked a choice that no longer exists. It matches
+        nobody, so keeping it never widens the list.
         """
         known_ranks = set(await self._rank_names(organization_id))
+        stored_by_id = {entry.id: entry for entry in stored}
         wanted_positions = {p for entry in lists for p in entry.position_ids}
         found_positions: set[str] = set()
         if wanted_positions:
@@ -272,15 +281,18 @@ class HoursBoardService:
                 .all()
             }
         for entry in lists:
+            previous = stored_by_id.get(entry.id)
+            kept_ranks = set(previous.ranks) if previous else set()
+            kept_positions = set(previous.position_ids) if previous else set()
             if set(entry.member_classes) - set(MemberClass.ALL):
                 raise ValueError(
                     f'"{entry.name}" names a member class that does not exist.'
                 )
-            if set(entry.ranks) - known_ranks:
+            if set(entry.ranks) - known_ranks - kept_ranks:
                 raise ValueError(
                     f'"{entry.name}" names a rank this department does not have.'
                 )
-            if set(entry.position_ids) - found_positions:
+            if set(entry.position_ids) - found_positions - kept_positions:
                 raise ValueError(
                     f'"{entry.name}" names a position this department does not have.'
                 )
@@ -294,8 +306,9 @@ class HoursBoardService:
         JSON column is written back, so an unlocked read would revert a
         concurrent writer's other keys (pitfalls #12 and #27).
         """
-        await self._validate_lists(organization_id, settings.lists)
         org = await self._organization(organization_id, for_update=True)
+        stored = read_settings(org)
+        await self._validate_lists(organization_id, settings.lists, stored.lists)
         current = copy.deepcopy(org.settings or {})
         current[SETTINGS_KEY] = settings.model_dump(mode="json")
         org.settings = current

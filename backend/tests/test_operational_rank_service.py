@@ -54,9 +54,10 @@ def _rows(rows):
 
 def _rename_moves():
     """What a rank-code rename executes after the duplicate check: the member
-    update, the org chart seat update, then the training requirements and
-    saved impact plans it scans for the old code."""
-    return [MagicMock(), MagicMock(), _scalars([]), _scalars([])]
+    update, the org chart seat update, the training requirements and saved
+    impact plans it scans for the old code, then the organization whose hours
+    board lists may name it."""
+    return [MagicMock(), MagicMock(), _scalars([]), _scalars([]), _one(None)]
 
 
 def _nested_transaction_cm():
