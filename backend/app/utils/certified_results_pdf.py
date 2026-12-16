@@ -30,6 +30,7 @@ from reportlab.platypus import (
     Table,
 )
 
+from app.schemas.election import AWAITING_BALLOT_COUNT_LINE
 from app.utils.election_pdf_style import (
     BOTTOM_MARGIN,
     CONTENT_WIDTH,
@@ -287,6 +288,13 @@ def _layout(
                             styles["notice"],
                         )
                     ]
+                ),
+            ]
+        if position.get("awaiting_ballot_count"):
+            body += [
+                Spacer(1, 6),
+                panel(
+                    [Paragraph(esc(AWAITING_BALLOT_COUNT_LINE) + ".", styles["notice"])]
                 ),
             ]
         story.append(section(heading, body, styles))

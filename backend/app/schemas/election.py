@@ -1704,6 +1704,14 @@ class CandidateResult(BaseModel):
     tied_for_last: bool = False
 
 
+# Shared by the close report and the certified PDF so the two records say the
+# same thing about a contest whose bar waits for a paper ballot count.
+AWAITING_BALLOT_COUNT_LINE = (
+    "No winner yet \u2014 the number of paper ballots cast has not been "
+    "entered for every paper batch, and the bar is graded over ballots"
+)
+
+
 class PositionResults(BaseModel):
     """Results for a specific position"""
 
@@ -1724,6 +1732,10 @@ class PositionResults(BaseModel):
     # the count stopped and the remaining field goes to a runoff, whatever
     # the election's tie_policy says about a tie for the seat.
     is_last_place_tie: bool = False
+    # An approval or multi-seat contest graded on a share bar has paper
+    # batches with no ballot count entered, so nobody can clear the bar yet
+    # (ElectionService._contest_awaits_ballot_count).
+    awaiting_ballot_count: bool = False
 
 
 class VoterRuleException(BaseModel):
