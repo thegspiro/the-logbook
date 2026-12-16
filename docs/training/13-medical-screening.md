@@ -46,6 +46,7 @@ seat to a member who is not.
 7. [Compliance Dashboard](#compliance-dashboard)
    - [What Members See on Their Own Dashboard](#what-members-see-on-their-own-dashboard)
 8. [Expiring Screenings](#expiring-screenings)
+   - [Daily Clearance Digest](#daily-clearance-digest-2026-12-15)
 9. [Prospect Screening](#prospect-screening)
 10. [Realistic Example: Annual Physical Compliance](#realistic-example-annual-physical-compliance)
 11. [Troubleshooting](#troubleshooting)
@@ -396,8 +397,10 @@ counts toward nothing until you link it.
 
 The tab lists the **newest 100 records** only, with no further pages and no
 count. In a department with a year or two of screenings, older records do not
-appear and cannot be edited or deleted from this tab. This is an open item
-awaiting a decision (MS2-19 in `docs/KNOWN_LIMITATIONS.md`).
+appear and cannot be edited or deleted from this tab (MS2-19 in
+`docs/KNOWN_LIMITATIONS.md`). The project owner decided on 2026-12-15 to add
+pages with a count and filters by person and screening type; that is not
+built yet.
 
 ![Medical screening records tab listing completed screenings](./images/13-03-records-tab.png)
 
@@ -1092,21 +1095,21 @@ Which requirements apply to a member is set by
 
 **What if …?**
 
-| What happened                                            | What it means                                                                                                                 |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| A person has several records for one requirement         | Only the result with the latest Completed Date counts                                                                         |
-| A Passed record, then a newer Failed one                 | Not met. The older Passed record no longer counts                                                                             |
-| A Failed record, then a newer Passed one                 | Met: the newer pass clears the failure                                                                                        |
-| Two results on the same day                              | The one entered later counts                                                                                                  |
-| A record has no Completed Date                           | It is treated as the oldest, so any dated record for that requirement wins                                                    |
-| A requirement is not Active                              | It is left out of compliance completely                                                                                       |
-| A record with no expiration date                         | Due by the requirement's frequency; met for good if it has none                                                               |
-| A Waived record with no expiration date                  | The same: due by frequency, or met for good                                                                                   |
-| A Waived record with an expiration date                  | Met until that date                                                                                                           |
-| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Nothing limits how far ahead a date, frequency or grace period may be, so check for a typing mistake |
-| The screening expires today                              | Still met, and counted as expiring soon                                                                                       |
-| Past the due date, inside the grace period               | Still met, shown as past due, and counted as expiring soon                                                                    |
-| A record linked to no requirement                        | Counts toward nothing                                                                                                         |
+| What happened                                            | What it means                                                                                                                                                                                   |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A person has several records for one requirement         | Only the result with the latest Completed Date counts                                                                                                                                           |
+| A Passed record, then a newer Failed one                 | Not met. The older Passed record no longer counts                                                                                                                                               |
+| A Failed record, then a newer Passed one                 | Met: the newer pass clears the failure                                                                                                                                                          |
+| Two results on the same day                              | The one entered later counts                                                                                                                                                                    |
+| A record has no Completed Date                           | It is treated as the oldest, so any dated record for that requirement wins                                                                                                                      |
+| A requirement is not Active                              | It is left out of compliance completely                                                                                                                                                         |
+| A record with no expiration date                         | Due by the requirement's frequency; met for good if it has none                                                                                                                                 |
+| A Waived record with no expiration date                  | The same: due by frequency, or met for good                                                                                                                                                     |
+| A Waived record with an expiration date                  | Met until that date                                                                                                                                                                             |
+| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Nothing limits how far ahead a date, frequency or grace period may be, so check for a typing mistake. Limits were decided on 2026-12-15 (MS2-20) but are not built yet |
+| The screening expires today                              | Still met, and counted as expiring soon                                                                                                                                                         |
+| Past the due date, inside the grace period               | Still met, shown as past due, and counted as expiring soon                                                                                                                                      |
+| A record linked to no requirement                        | Counts toward nothing                                                                                                                                                                           |
 
 ### Per-Member Compliance
 
@@ -1178,8 +1181,9 @@ nothing is due, it reads _"No screenings expire in the next 60 days."_
 
 People who have left the department, and prospects who withdrew or were
 rejected, can still appear on this list with a lapsing screening, although the
-roster above no longer grades them. This is an open item awaiting a decision
-(MS2-18 in `docs/KNOWN_LIMITATIONS.md`).
+roster above no longer grades them (MS2-18 in `docs/KNOWN_LIMITATIONS.md`).
+The project owner decided on 2026-12-15 that the list will name only the
+people the roster grades; that is not built yet.
 
 ### Reminder Emails _(2026-11-10)_
 
@@ -1205,6 +1209,55 @@ email once, not three emails on one morning.
   no rule, they are on.
 - A member who turns off **Training and certification reminders** in **My
   Account → Notifications** gets no screening reminders either.
+
+### Daily Clearance Digest _(2026-12-15)_
+
+**Who receives it:** every current member who can view medical screening.
+
+When your department marks seats that need medical clearance (see
+[03 — Scheduling](./03-scheduling.md#seats-that-need-medical-clearance-2026-12-14)),
+each morning at about 06:20 the people who can view medical screening are
+emailed one list: the members seated in a marked seat over the next 14 days,
+today included, who will not be cleared for duty on the day of their shift.
+It is the same answer the seat check and the **Medically cleared** badges
+give, so a member inside a grace period is cleared and not listed.
+
+- **What it says.** Each line names the member, the shift date and the seat.
+  It never names the requirement, a result or a lapse date. The subject,
+  _"Scheduled members who need medical clearance (3)"_, names nobody. The
+  email links to Medical Screening.
+- **Who is listed.** Current members on live seats (not declined or
+  cancelled) in a marked seat. Training seats are not checked, so they are
+  never listed.
+- **When nothing is sent.** On a day with nobody to list. And not at all
+  unless the Medical Screening module is on, the **Medical clearance**
+  enforcement is **Warn** or **Block** with at least one seat ticked, the
+  **Medical Clearance Digest** template is switched on, and the **Medical
+  Clearance Digest** rule on the **Notification Rules** tab of
+  **Notifications** is not disabled (with no rule, it is on).
+- **Only by email.** There is no bell notice and no text, and no copy is kept
+  in **Message History**, because the email carries a department-wide list of
+  members who are not cleared.
+- **Turning it off for yourself.** It counts as **Scheduling officer duties**
+  under **My Account → Notifications → Emails you can turn off**.
+- **Sent once a day.** A second run the same day sends nothing more; a send
+  the mail server refused is tried again on the next run.
+
+The wording is the **Medical Clearance Digest** template under **Training &
+Certifications** in **Communications → Email Templates**. It cannot be
+scheduled by hand, and its subject may not carry the member list. **Only
+someone who can view medical screening may change a medical screening
+template** (this one, the due reminder, the scheduled-screening email and the
+two appointment reminders), switch it off or change its attachments. Anyone
+else is refused with _"This email names members' medical screening, so only
+someone who can view medical screening may change it."_ A link in one of
+these templates may point only to The Logbook itself, an email address or a
+phone number.
+
+> **Screenshot needed** — the Medical Clearance Digest email as received:
+> the greeting, the list of members with their shift date and seat, and the
+> **Open Medical Screening** button. Save as
+> `images/13-50-medical-clearance-digest-email.png`.
 
 ---
 

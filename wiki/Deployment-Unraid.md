@@ -269,8 +269,11 @@ ClamAV's signatures live in the Docker volume `clamav_data`, not under
 The `backup` container archives the database and uploads nightly at
 `BACKUP_TIME` (container `TZ`) into `/mnt/user/backups/the-logbook/`. Settings,
 the restore drill and off-host copies work as described in
-[Production → Backup and Recovery](Deployment-Production#backup-and-recovery);
-sync the backups share off the array.
+[Production → Backup and Recovery](Deployment-Production#backup-and-recovery),
+with one difference: the Unraid sidecar's drill still loads the dump into a
+throwaway schema on the live `db` container as root, rather than into a private
+MySQL server inside the backup container _(2026-12-16)_. Sync the backups share
+off the array.
 
 ```bash
 cd /mnt/user/appdata/the-logbook
@@ -325,6 +328,15 @@ docker compose up -d
 ```
 
 Migrations run when the backend starts. Then [verify](#verify).
+
+_(2026-12-16)_ Both Unraid templates now mount `database/healthcheck.sh` and
+mark `logbook-db` healthy only once a TCP `SELECT 1` succeeds as `DB_USER`
+with `DB_PASSWORD` in `DB_NAME`. Before, a socket ping as root passed while a
+fresh volume was still being set up, and the backend could start early and fail
+with `ERROR 1045` or `ERROR 2003`. The re-copied compose file picks this up. If
+`logbook-db` now stays `unhealthy` after an update, the `DB_PASSWORD` in `.env`
+no longer matches the password the existing MySQL volume holds for `DB_USER`;
+the old root probe did not notice that.
 
 **`unraid/update.sh`** is the safe updater for the build-from-source layout
 (`unraid/docker-compose-build-from-source.yml` copied to `docker-compose.yml`):

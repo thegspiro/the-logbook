@@ -299,7 +299,7 @@ If the decision is refused (for example, an amount below what the line has alrea
 
 _(2026-12-01)_ Switching **Fiscal year** while the list is loading now shows the year picked last. Before, the table, the counts and the totals could be the previous year's under the new year's name, and **Review** opened that year's request.
 
-> **Check it yourself (FIN2-35):** in leadership review, the **Total** row's **Approved** figure adds up only the Treasurer's approved amounts, and the **Leadership** column has no total. Where leadership changed an amount, the line holds leadership's figure, so the Approved total is not what the draft lines add up to. Use the budget's own totals for that.
+> **Check it yourself (FIN2-35):** in leadership review, the **Total** row's **Approved** figure adds up only the Treasurer's approved amounts, and the **Leadership** column has no total. Where leadership changed an amount, the line holds leadership's figure, so the Approved total is not what the draft lines add up to. Use the budget's own totals for that. The owner decided on 2026-12-16 that the Approved total will use leadership's amount where one is set; that is not built yet.
 
 ### Edge Cases
 
@@ -801,7 +801,9 @@ buttons beside it to **Move up** or **Move down**, the pencil to **Edit step**
 > shares its place with a step still pending is sent a link that is refused
 > (_"An earlier approval step is still pending"_), and its 7 days are already
 > running. After an error while deleting or moving a step, reload the page and
-> check the steps' order. _(2026-12-05)_ When the step was deleted and only
+> check the steps' order. The owner decided on 2026-12-16 that reordering will
+> become one step that cannot fail part-way, and that steps sharing a place
+> will be refused on save; neither is built yet. _(2026-12-05)_ When the step was deleted and only
 > the renumbering after it failed, the message now says so: _"The step was
 > deleted, but the steps after it could not be renumbered. Check the order
 > below."_ Before, it read _"Could not delete the step."_ even though the step
@@ -1535,7 +1537,7 @@ The advance's own page (open the check request) shows **Accounting for this adva
 
 The member who owes the advance cannot record their own return. A return entered by mistake can be removed with the bin icon until a QuickBooks export has included it.
 
-> **Check it yourself (FIN2-33):** a return removed while a QuickBooks export is being made still goes into that file, and nothing reverses it. Do not remove returns while someone is running an export; if it happened, check the file and reverse the entry in QuickBooks by hand.
+> **Check it yourself (FIN2-33):** a return removed while a QuickBooks export is being made still goes into that file, and nothing reverses it. Do not remove returns while someone is running an export; if it happened, check the file and reverse the entry in QuickBooks by hand. The owner decided on 2026-12-16 that removing a return will be refused while an export is running; that is not built yet.
 
 **Finance › Reports › Cash advances** lists every advance not yet fully accounted for, who has it, when it is due and which are overdue, with a CSV.
 
@@ -1634,6 +1636,11 @@ the 30th day after the due date, and a grace period of 0 adds the late fee on
 the due date. If members may pay through a given day without being late, set
 the due date to the day after it. _(Corrected 2026-11-27: this guide used to
 say "the day after the due date".)_
+
+> **Decided, not yet built (FIN2-6):** the owner decided on 2026-12-16 that
+> dues will become overdue from the **end** of the due day, so members may pay
+> on the due date itself, and the late fee moves a day later too. Until that
+> is built, the rule above is what happens.
 
 The late fee is added by a daily check: the member's amount due grows by the
 fee, the dues record notes it, and it is never added twice. Changing the fee

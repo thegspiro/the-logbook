@@ -1279,7 +1279,9 @@ the guide must be revisited when it is made.
   honours it.
 - **A whole month on leave** (TR2-5). Guide 02 said it is excused in full; the
   one-month floor contradicts that for a monthly requirement and for a fully
-  excused period.
+  excused period. _(2026-12-16)_ TR2-5 and TR2-6 were decided on 2026-12-15
+  (remove the floor; apply the tier exemption everywhere) and guide 02 says
+  so; both guides need revisiting again when the code is built.
 - **When dues read Overdue** (FIN2-6). Guide 11 said the day after the due
   date in four places; the code makes it the due date itself. If the decision
   is to measure from the end of the due day, guide 11 and `wiki/Module-Finance`
@@ -11933,7 +11935,7 @@ late is "pending" in the report and "overdue" everywhere else.
 
 **The decision:** whether overdue means the status, or open and past due.
 
-✅ **Owner decision 2026-12-16: overdue means open and past due, so the report matches the dashboard and the emails.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: overdue means open and past due, so the report matches the dashboard and the emails.** Already built: #5267 (merged 2026-12-15) counts an open task past its due date as overdue in the grant report, beside the ones marked Overdue.
 
 ### GF2-5 — The closeout deadline is fixed, and "Final Report Due" is not read
 
@@ -12166,6 +12168,11 @@ started, or leave this to the officer.
 
 ✅ **Owner decision 2026-12-15: approving time off cancels seats only on shifts that have not started.** Recorded, not yet built.
 
+**Partly built 2026-12-16 (#5354, SCH2-91):** a shift dated before the
+department's today is no longer touched, finalized or not. A shift dated
+today that has already started still loses the seat; that last part of the
+decision is still to build.
+
 ### SCH2-7 — Two claims at once can double-book a member
 
 Each signup locks its own shift, so two requests for overlapping shifts at the
@@ -12350,7 +12357,7 @@ to the waitlist the next time they re-save their RSVP, even a notes edit.
 cleared (a clear fix, left with the rest of this item), and whether a going
 member whose party did not grow may be waitlisted by a lowered cap.
 
-✅ **Owner decision 2026-12-16: raising or clearing the cap promotes everyone who now fits; lowering it never bumps a going member unless their own party grew.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: raising or clearing the cap promotes everyone who now fits; lowering it never bumps a going member unless their own party grew.** Both halves were already built when it was recorded: #5282 (EV2-78, 2026-12-15) promotes on a raised or cleared cap, and #5272 (EV2-77) keeps a going member's seats unless they ask for more.
 
 ### EV2-9 — Self check-out after the event has ended
 
@@ -12384,7 +12391,7 @@ promotes the waitlist when it moves someone off "going".
 **The decision:** skip existing responses as documented, or document the
 overwrite (and promote after it).
 
-✅ **Owner decision 2026-12-16: bulk add skips members who already responded, as documented.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: bulk add skips members who already responded, as documented.** Recorded, not yet built. #5317 (EV2-90, merged the same day) took the other option meanwhile: bulk add still overwrites an existing response and now moves the waitlist after it, so building this decision will reverse part of that change.
 
 ### EV2-12 — The Past view shows the oldest past events
 

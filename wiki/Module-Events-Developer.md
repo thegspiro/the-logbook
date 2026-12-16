@@ -157,12 +157,12 @@ GET    /events/{id}/attendees                    # Going-only names (events.view
 GET    /events/{id}/rsvp-history                 # RSVP activity (attendance access)
 GET    /events/{id}/eligible-members             # Active members for manual check-in (attendance access)
 POST   /events/{id}/add-attendee                 # Add attendee (attendance access)
-POST   /events/{id}/bulk-add-attendees           # Bulk add (attendance access)
+POST   /events/{id}/bulk-add-attendees           # Bulk add (attendance access); moves the waitlist once after all rows, duplicate ids ignored (2026-12-16, #5317)
 PATCH  /events/{id}/rsvps/{user_id}/override     # Edit Times override (attendance access; not an organizer on Training)
 DELETE /events/{id}/rsvps/{user_id}              # Remove attendee (attendance access)
-POST   /events/{id}/promote-waitlist             # Promote from waitlist (manage)
-POST   /events/{id}/send-reminders               # Reminders to non-respondents or all members; 400 on a draft (manage)
-POST   /events/{id}/notify                       # Targeted notification (manage; 400 on a draft)
+POST   /events/{id}/promote-waitlist             # Promote from waitlist (manage); works with no cap since 2026-12-15 (#5282)
+POST   /events/{id}/send-reminders               # Reminders to non-respondents or all members; sends to send_event_reminders' list (leave rule), 400 on a draft or with nobody due (manage; 2026-12-16, #5322)
+POST   /events/{id}/notify                       # Targeted notification (manage; 400 on a draft, on missed_event before the end, or when nobody would receive it; 2026-12-16, #5319)
 ```
 
 **Training-event administration.** Edit, update-future, record-times,
@@ -303,7 +303,7 @@ GET    /events/{id}/qr-check-in-data             # QR / self check-in payload (a
 POST   /events/{id}/self-check-in                # Member self check-in / check-out
 POST   /events/{id}/check-in                     # Checks a member in (attendance access)
 GET    /events/{id}/check-in-monitoring          # Live monitoring (manage)
-POST   /events/{id}/record-times                 # Record actual start/end (manage, or training.manage on Training)
+POST   /events/{id}/record-times                 # Record actual start/end (manage, or training.manage on Training); refuses a future time, and an end at or before the scheduled start with no actual start (2026-12-15, #5303)
 PUT    /events/{id}/guest-headcount              # Set or clear the guests counted at an outreach event (manage)
 PUT    /events/{id}/outreach-closeout            # Replace the outreach close-out: outcome note, apparatus, materials, photos (manage)
 GET    /events/{id}/staffing                     # The volunteer signup sheet staffing this event, its own or its request's (manage)
@@ -404,7 +404,8 @@ re-read the event `FOR UPDATE` before the rewrite _(2026-12-01, #4845,
 EV2-33)_; the upload takes the lock after the file is stored and scanned, and
 deletes the stored file if the event vanished meanwhile. The edit form leaves
 `attachments` out of the `PATCH` (`useEventFormModel`, EV2-34); it still sends
-`custom_fields` as loaded (EV2-41, open).
+`custom_fields` as loaded (EV2-41; owner decision 2026-12-16: send them only
+when the form changed them, not yet built).
 
 `POST /events/import-csv` reads naive times in
 `resolve_scheduling_timezone` and stores UTC _(2026-12-01, EV2-29)_. Title
@@ -622,7 +623,8 @@ DELETE /event-requests/email-templates/{id}           # Delete
   (400) for a cancelled or past event, one with no sheet, and one linked to a
   request, and _(2026-12-01, #4845)_ for a draft ("This event has not been
   published yet."). Opening the sheet on a draft is still allowed (EV2-38, in
-  `KNOWN_LIMITATIONS.md`). Email only — not an `SmsAlert`.
+  `KNOWN_LIMITATIONS.md`; owner decision 2026-12-16: allowed, with the shift
+  hidden from members until the event is published, not yet built). Email only — not an `SmsAlert`.
 - **Phone-only requests on a skipped migration.** Migration `c4e7a9d2f1b8`
   re-applies `5a41041e328b` (nullable `contact_email`, `source`) on an
   installation stamped past it by the "already exists" fallback in `main.py`,

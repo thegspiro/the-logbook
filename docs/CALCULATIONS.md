@@ -187,6 +187,7 @@ _qualifies_; the seats then go to the highest qualifiers.
 | `most_votes`    | has at least one vote; the top count wins                           |
 | `majority`      | `votes ≥ floor(total / 2) + 1` — strictly more than half            |
 | `supermajority` | `percentage ≥ victory_percentage` (default 67)                      |
+| `two_thirds`    | `votes × 3 ≥ total × 2` — exactly two-thirds, no percentage         |
 | `threshold`     | `votes ≥ victory_threshold`, else `percentage ≥ victory_percentage` |
 
 A ballot item (a motion, a bylaw amendment) may override the election's
@@ -279,8 +280,11 @@ resolve it. A race left without a
 winner by a tie re-runs between the tied candidates and
 everyone who finished above them. Otherwise
 `top_two` advances the top two (a multi-seat race keeps one more than its
-seats) and `eliminate_lowest` drops only the last; a tie at that cut line is
-broken by ballot order. A race with no more candidates than seats has no
+seats) and `eliminate_lowest` drops only the last, and only while more
+candidates than seats remain after it (otherwise it keeps the top-two field,
+so a 3-3 race under `majority` runs off between both; before 2026-12-15 it
+drafted a runoff with one candidate); a tie at that cut line is broken by
+ballot order. A race with no more candidates than seats has no
 runoff. Motions never run off.
 
 ---
@@ -379,7 +383,12 @@ total.
 department (or the requirement) excludes the current month. Every window is
 measured from `as_of`, never from the viewer's clock. A record dated after
 `as_of` is not counted, even where an annual, quarterly or biannual window
-runs past it, so the month rows add up to the total. A certificate's expiry
+runs past it, so the month rows add up to the total. The department can
+instead count credit dated in the excluded month through today
+(`compliance_configs.count_excluded_month`, **Counts now**, 2026-12-15): the
+cut-off is then today for every kind of credit, a rolling window's end moves
+to today, and only the deadline stays at `as_of`. Nothing dated after today
+counts either way. A certificate's expiry
 is the exception: it is read against the department's real date, so a card
 that lapsed earlier this month is expired while the month is excluded (owner
 decision D2, 2026-12-14). A compliance-officer report for a period that has

@@ -5,6 +5,53 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 15 – 16, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-15--16-2026).
+
+- **Suspension.** A department can now choose what a suspension blocks:
+  signing in (read-only), attending training and events, and working shifts,
+  each switched on its own under Members Admin → Settings → **Suspension**.
+  A suspended member never acts as an officer. See
+  [Role System](Role-System).
+- **Members and administration.** **Reporting Lines** draws an org chart from
+  supervisor assignments. A notice points out positions missing a permission
+  they need. Officer emails now go to the members who hold the duty, such as
+  the Quartermaster for low stock, instead of the IT Manager.
+- **Elections.** A new **Two-thirds** winner rule. Members see their own
+  election eligibility on their profile. Paper ballots are counted as votes,
+  a nominee can decline after accepting, a refused ballot email is logged as
+  failed, and a ranked-choice tie for last place with no winner is handled.
+  See [Elections](Module-Elections).
+- **Training and compliance.** A department chooses whether training done in
+  an excluded month counts now or waits until the month closes. Exempt
+  members are graded and labelled, and former members are graded through
+  their last day. Historical import understands more hour formats and flags
+  duplicates for review. See [Training](Module-Training) and
+  [Compliance Configuration](Compliance-Configuration).
+- **Medical screening.** Medical officers get a daily clearance digest email.
+  See [Medical Screening](Module-Medical-Screening).
+- **Events and meetings.** Edit, cancel and postpone notices reach the
+  waitlist; raising or removing Max Attendees promotes waitlisted members;
+  checking in makes the answer **Going**; notices are only sent to members
+  they are true of, and the Messages tab stays after finalize. Attendance
+  waivers can be withdrawn for a whole series, and officers get warnings
+  before a request closes undecided and a waiver report. See
+  [Events](Module-Events) and [Meeting Minutes](Module-Meeting-Minutes).
+- **Scheduling.** Who can open a shift is now enforced on its crew,
+  attendance and calls. Approving time off no longer cancels a seat on a
+  shift before today. Ending a standing series is saved before its dates are
+  released. Summary counts leave out cancelled shifts. See
+  [Scheduling](Module-Scheduling).
+- **Store, integrations and deployment.** Store sales tax keeps three
+  decimals. Salesforce updates must carry a signed timestamp. The backup's
+  restore drill now runs inside the backup container, and MySQL reports
+  healthy only once the application user can connect; see
+  [Backup and Recovery](Backup-Recovery) and the upgrade notes.
+- **Owner decisions.** Many items the guides called "open" have been decided;
+  they now say what was decided and that it is not built yet.
+
 ## Recent changes: December 14 – 15, 2026
 
 The engineering audit is

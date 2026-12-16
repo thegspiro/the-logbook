@@ -346,6 +346,16 @@ Salesforce administrator sets this up with a shared secret. Without a secret,
 every message is refused. Each message received is recorded in the audit log,
 without the contact's details.
 
+_(2026-12-16)_ Each message must also carry the time it was sent, signed
+together with the message. A message sent more than 5 minutes before or after
+The Logbook's own clock is refused, so an old message cannot be sent again to
+put back a member's old name, phone number or address. A message signed the
+earlier way, over its contents only, is refused too: give your Salesforce
+administrator the "Signing a delivery" steps on the wiki's Salesforce page.
+Until the sender is updated, either set **Sync Direction** to **Push**, which
+ignores these messages, or bring changes in with **Contacts → Members**, which
+does not use them.
+
 ### Edge Cases
 
 | What happens                                       | What The Logbook does                                                                                                                                           |
@@ -1158,9 +1168,15 @@ dropped without a word.
 to have attended a share of business meetings, and it reads only the meetings
 on record. With none on record it passes every member, so until now it waved
 everyone through for the first year. Step **8. Business meetings** turns the
-old export's meeting attendance into past meetings:
+old export's meeting attendance into past meetings. Select **Set up
+meetings**, settle how meetings are found, check the count, then select
+**Create meetings** and confirm **Create the business meetings?** (**Add new
+meetings** once some exist). Each change to the settings is saved as you make
+it. If the section stays on _"Reading the file…"_, reload the page: it does
+not retry on its own.
 
-- **Finding them.** Choose **A column marks meetings** and pick the yes/no
+- **Finding them.** Under **How meetings are found**, choose **A column marks
+  meetings** and pick the yes/no
   column (a header ending in "meeting", such as `FCVFDCoMeeting`, is chosen for
   you), or **Meetings follow a schedule** and set the week of the month, the
   day and the time window. The schedule starts at the second Monday, 8 to

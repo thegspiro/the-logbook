@@ -8,6 +8,19 @@ you can read as an outline or as a diagram.
 - **Editing:** `orgchart.manage` **or** `settings.manage`
 - **Tables:** `org_chart_nodes`, `org_chart_node_holders`
 
+> **Not the same as Reporting Lines** _(2026-12-16, #5327)_.
+> `/members/admin/reporting-lines` (`members.manage`;
+> `GET /users/reporting-lines`, `MemberSupervisorService.reporting_lines()`) is
+> drawn, read-only, from `member_supervisor_assignments`: every current
+> (active or probationary, not deleted) member with the supervisor whose
+> assignment covers today on the department calendar and who is still a
+> current member, the same reading as My Crew and time-off approvals. A member
+> whose assignment names someone no longer current is flagged
+> `supervisor_not_current`; members on a loop recorded before 2026-11-04 are
+> flagged `in_loop` and drawn apart. `buildReportingTree`
+> (`modules/membership/utils/reportingTree.ts`) only arranges the server's
+> answer. This chart, by contrast, is drawn by hand and readable by everyone.
+
 ## Why reading needs no permission
 
 The chart exists so an ordinary member can work out who is in charge of an

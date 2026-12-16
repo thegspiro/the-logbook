@@ -148,6 +148,37 @@ Details: [Backend Development](Development-Backend) ·
 5. **Review security settings:** [Security Configuration](Configuration-Security)
    and [Security Overview](Security-Overview).
 6. **Create users and roles:** [Role System](Role-System).
+7. **Public website (optional).** It is served on a port of its own
+   (`PUBLIC_SITE_PORT`) and needs a hostname of its own, such as
+   `www.yourdepartment.org`; see [Public Website](Public-Website#serving-it-operators).
+   A proxy you already run (Nginx Proxy Manager, Traefik, Caddy, a Cloudflare
+   Tunnel) just gets a proxy host for that port. With a host-installed nginx
+   or the Compose `production` profile, `setup-ssl.sh` neither adds the server
+   block nor requests the certificate, so do both by hand _(accepted for 1.0,
+   owner decision 2026-12-16)_. For a host-installed nginx:
+
+   ```bash
+   # 1. Point the hostname's DNS at this server.
+   # 2. Copy the example and set the hostname in it.
+   sudo cp infrastructure/nginx/public-site.conf.example \
+     /etc/nginx/sites-available/logbook-public-site
+   sudo sed -i 's/www\.yourdepartment\.org/www.example.org/g' \
+     /etc/nginx/sites-available/logbook-public-site
+   # 3. Enable only its port-80 block first (comment out the `listen 443`
+   #    server block): nginx refuses a certificate path that does not exist.
+   sudo ln -s /etc/nginx/sites-available/logbook-public-site /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   # 4. Request the certificate through that block's ACME location.
+   sudo certbot certonly --webroot -w /var/www/certbot -d www.example.org
+   # 5. Uncomment the 443 block, then test and reload.
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+   The renewal timer `setup-ssl.sh` installed runs `certbot renew`, which
+   renews this certificate too. Under the Compose `production` profile, mount
+   the file as `/etc/nginx/conf.d/public-site.conf`, change the upstream to
+   `server frontend:8080;` and point the certificate paths at
+   `/etc/nginx/ssl/`, as the file's header says.
 
 ---
 

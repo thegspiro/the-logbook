@@ -114,7 +114,8 @@ reopening keeps them on file and the corrected version starts unsigned.
 A version approved while the minutes were **executive** stays with members who
 manage minutes even if the minutes are later retyped and approved as another
 meeting type _(2026-11-30, MM7-7)_; whether the type may change at all after
-an approval is an open owner decision (MM7-8).
+an approval was decided on 2026-12-16: the type is locked once any version is
+approved (MM7-8, not yet built).
 
 ## Roll call and quorum
 
@@ -407,6 +408,23 @@ period, waived meetings and meetings during leave, and a **Voting** column.
     index already leads on `meeting_id`.
   - Viewing and removing a request's documents (#4619, #4645) applies to
     training requests only: the meeting policy takes no documents.
+- **Added 2026-12-15** (member guide:
+  [Events & Meetings](https://github.com/thegspiro/the-logbook/blob/main/docs/training/04-events-meetings.md#business-meeting-waiver-report-2026-12-15)):
+  - **Waiver report** at `/minutes/attendance/waiver-report`
+    (`meetings.manage`; the **Waiver report** button on Meeting Attendance),
+    from `GET /meetings/waiver-requests/report` and `/report/export` (CSV).
+    No reason or category; each page and export is audited (#5289).
+  - **Withdraw all _n_** on the meeting page's waiver card withdraws the
+    series' requests still pending, through
+    `POST /meetings/waiver-requests/series/{batch_id}/withdraw`, with one
+    email per decider (#5279, #5293).
+  - **Show all sessions** in the queue loads a series past the first 50
+    (`?series=`) before **Approve all** (#5277).
+  - **Closing warnings**: deciders get a list two days before a request's
+    last open day and on it; on the last day the Chief and the President are
+    told too, and a member whose request waits on them is reminded (#5283,
+    #5296; migration `28d4027b4355`). The deciders' email follows **Event
+    officer duties**.
 
 ## Minutes settings
 

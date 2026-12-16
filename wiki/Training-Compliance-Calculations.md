@@ -124,8 +124,14 @@ last month:
 
 Turning it off suits departments that drill late in the month: on the 15th,
 members are measured as they stood on the last day of last month, so nobody
-reads short for a drill that has not happened yet. The trade-off is that
-training done this month does not count until the month closes. The
+reads short for a drill that has not happened yet. Whether training done
+this month counts meanwhile is a separate department choice, **Training done
+in an excluded month** _(2026-12-15, #5335)_: **Waits until the month closes
+(default)** counts nothing dated after last month-end until the month is
+over; **Counts now** counts it through today and moves only the deadline
+back. Every kind of credit (records, credited hours, shifts, evaluations,
+session attendance, knowledge tests) reads the same cut-off
+(`counted_through`), and nothing dated after today ever counts. The
 certificate **"expiring soon" look-ahead always uses the real date**, and
 _(2026-12-14, #5270)_ so does a certificate's **expiry**: one that lapsed on
 the 3rd reads expired from the 4th, though the month is otherwise excluded.
@@ -158,7 +164,10 @@ Before, it was graded completed until the month ended.
   applies).
 - Only **completed** training records count. Each "today" above means the
   as-of date, and a record dated after the as-of date is not counted even
-  where the window runs on past it _(2026-12-14, #5268)_. Before, with the
+  where the window runs on past it _(2026-12-14, #5268)_, unless the
+  department chose **Counts now** for an excluded month, when the cut-off is
+  today instead _(2026-12-15, #5335)_. A rolling window's end then moves to
+  today; a calendar period's does not. Before, with the
   current month excluded, an annual, quarterly or every-2-years total still
   took this month's hours, so the month-by-month rows did not add up to it.
 

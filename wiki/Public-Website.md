@@ -145,7 +145,8 @@ audited (which fields changed, not the text).
   it.
 - No pictures or formatting.
 - The screen lists only the 50 most recently written posts, with no paging
-  (an open item in `docs/KNOWN_LIMITATIONS.md`).
+  (`docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to add a
+  **Load more** control, not yet built).
 - Creating, editing and deleting are audited by post id, address and state,
   not the text.
 
@@ -164,7 +165,9 @@ from whatever already fronts the installation: Nginx Proxy Manager, SWAG,
 Traefik, Caddy, a Cloudflare Tunnel or a load balancer. A host-installed nginx
 or the Compose `production` profile uses
 `infrastructure/nginx/public-site.conf.example`, added by hand; `setup-ssl.sh`
-does not request a certificate for the second hostname.
+does not request a certificate for the second hostname. The owner accepted
+this for 1.0 on 2026-12-16; [Installation → After Installing](Installation#after-installing)
+gives the steps.
 
 The listener accepts only `GET` and `HEAD` and reaches nothing but the
 website: not the API, not the members' application, and no shared cookie. Its
