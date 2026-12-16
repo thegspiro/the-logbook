@@ -71,6 +71,18 @@ repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`, filtered to
 `claude/security-review-` heads) was re-run immediately before pushing and
 found no other open `claude/security-review-*` PR.
 
+**CI finished green, no unresolved review threads — but auto-merge could not
+be armed.** All checks on the current head (`173d9a11`) passed, including
+`CI Success`; `mergeable_state` is `clean`; `gh api .../ccr/review_threads`
+returned none; Codex's code and security reviews both completed with no
+findings, and Devin's review found no issues. `gh api
+repos/thegspiro/the-logbook/pulls/5346/ccr/auto_merge -X PUT -f
+merge_method=squash` was refused with `422 "Pull request is in clean
+status"` — GitHub's way of saying there is nothing left to wait for, not a
+scheduling failure. Per this rotation's standing rule, the call was not
+retried. **This PR is fully green and needs a maintainer's direct merge**;
+a direct `pulls/5346/merge` call is outside what this session may do.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 26, Forms, pass 19, PR
 #5313), preserved for history</summary>
