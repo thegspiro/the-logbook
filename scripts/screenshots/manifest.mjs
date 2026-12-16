@@ -5029,7 +5029,7 @@ function failedLoadShot({
     },
     beforeNavigate: (page) =>
       page.route(
-        (url) => url.pathname === "/api/v1" + apiPath,
+        (url) => typeof apiPath === "string" ? url.pathname === "/api/v1" + apiPath : apiPath.test(url.pathname),
         (request) =>
           request.request().method() === "GET"
             ? request.fulfill({ status, json: { detail } })
@@ -7047,6 +7047,33 @@ export const SHOTS = [
       )(page);
       await page.getByRole("tab", { name: "Findings" }).click();
     },
+  }),
+  failedLoadShot({
+    id: "05-162-my-equipment-load-failed",
+    doc: "05-inventory.md",
+    line: 1081,
+    route: "/inventory/my-equipment",
+    auth: "member",
+    apiPath: /^\/api\/v1\/inventory\/users\/[^/]+\/inventory$/,
+    status: 500,
+    detail: "Failed to load your equipment",
+    alt: "My Issued Gear shows that the equipment could not be loaded and offers Try again",
+    expect: "Failed to load your equipment",
+    allowPageError: "Failed to load",
+  }),
+  failedLoadShot({
+    id: "05-163-my-checklists-history-load-failed",
+    doc: "05-inventory.md",
+    line: 3548,
+    route: "/inventory/checklists/my",
+    auth: "member",
+    apiPath: "/equipment-checks/my-checklists/history",
+    status: 500,
+    viewport: { width: 1440, height: 1500 },
+    alt: "My Checklists shows the expanded Completed checklists section with a history load failure and Try again",
+    expect: "Your check history could not be loaded.",
+    allowPageError: "could not be loaded",
+    prepare: (page) => page.getByRole("button", { name: "Completed checklists" }).click(),
   }),
   {
     id: "05-159-maintenance-never-inspected",

@@ -1078,10 +1078,7 @@ reason and **Try again**, in place of the tiles and lists. Before, a failed
 load showed three tiles at 0 and "Nothing has been issued to you yet.", which
 told you that you held nothing when the page simply had not loaded.
 
-> **Screenshot needed** (`05-162-my-equipment-load-failed.png`): **My Issued
-> Gear** after its load failed: the red alert with the reason ("Failed to load
-> your equipment" or the server's message) and **Try again** where the three
-> tiles and the lists would be, and no "Nothing has been issued to you yet."
+![My Issued Gear shows that the equipment could not be loaded and offers Try again](./images/05-162-my-equipment-load-failed.png)
 
 The gear widget on your dashboard uses the same counts and words as this page.
 
@@ -3545,9 +3542,7 @@ item picker and **Catalog Links** allow for this:
   history could not be loaded." with **Try again**, instead of "No check
   history found.", which read as though your checks had never been filed.
 
-  > **Screenshot needed** (`05-163-my-checklists-history-load-failed.png`):
-  > **My Checklists** with **Completed checklists** expanded, showing the red
-  > "Your check history could not be loaded." notice and **Try again**.
+  ![My Checklists shows the expanded Completed checklists section with a history load failure and Try again](./images/05-163-my-checklists-history-load-failed.png)
 
 - **Retrying an unscheduled check does not file it twice** _(2026-11-30)_. If
   **Submit** on a check started from **Unscheduled checklist** times out after
