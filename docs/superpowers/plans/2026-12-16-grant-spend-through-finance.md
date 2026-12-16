@@ -192,6 +192,7 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
   - `FinanceService._assert_single_charge_target(merged: dict) -> None` — the same rule against the stored row merged with the update, `ValueError` with the same messages (400). Called in `update_purchase_request`, `update_check_request`, `update_expense_line_item`.
   - `_validate_finance_fks` gains: `grant_budget_item_id` present and truthy → `await assert_grant_line_chargeable(self.db, org_id, id)`. Like `budget_id`, only checked on create or on a change of value.
   - `create_reimbursement_report` copies `grant_budget_item_id=pr.grant_budget_item_id` onto the line it builds.
+  - `_refuse_advance_charges` and `_refuse_reimbursement_changes` also refuse a truthy `grant_budget_item_id`, with their messages saying "budget line, grant line or fund": a cash advance and a reimbursement check charge nothing themselves (their expense report does), so a grant charge on either would count the spend twice.
   - `GET /finance/grant-lines` → `list[GrantChargeOptionResponse]`, permissions as `GET /finance/funds`. `GrantChargeOptionResponse` (camelCase): `grant_id`, `grant_title`, `lines: list[GrantChargeLineOption]` with `id`, `name` (description, else the category label), `category`. Nothing else — no amounts, no funder. Backed by `async def chargeable_grant_lines(db, org_id) -> list[GrantChargeOptionResponse]` in `grant_charges.py`, grants in open statuses only, sorted by title then `sort_order`.
   - `GrantService.delete_budget_item` and `delete_application`: before deleting, if any PR / CR / expense line references the line (or any line of the application), raise `GrantLineChargedError` (a `ValueError` subclass in `grant_charges.py`); the endpoints map it to 409 with "Finance documents are charged to this grant line; cancel or move them first."
 
@@ -199,6 +200,7 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
   - `test_purchase_request_can_charge_an_open_grant_line`
   - `test_charging_a_closed_grant_is_refused` (400, "cannot take new charges")
   - `test_charge_to_another_orgs_grant_line_is_refused` (400 "Grant line not found"; nothing stored)
+  - `test_cash_advance_cannot_charge_a_grant_line` (create and update both refused) and `test_reimbursement_check_cannot_take_a_grant_line` (update refused)
   - `test_grant_and_budget_in_one_payload_is_a_field_error` (422, `loc[-1] == "grantBudgetItemId"`), and the same for `fundCampaignId`
   - `test_update_adding_a_grant_line_to_a_budgeted_draft_is_refused` (stored `budget_id`, payload only `grantBudgetItemId` → 400)
   - `test_check_request_and_expense_line_can_charge_a_grant_line`
@@ -258,7 +260,7 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
 
 - Consumes: `adjust_reserved`, `record_finance_spend`, `remove_finance_spend` (Task 2).
 - Produces (hooks; all in the existing transaction, after the existing `_mutate_budget` calls):
-  - Expenditure date everywhere: `await resolve_org_today(self.db, org_id)` (`app/utils/org_timezone.py`) — the department's calendar day of the payment, not UTC's.
+  - Expenditure date: the payment's own timestamp in the department's timezone — `local_date(ts, await resolve_scheduling_timezone(self.db, org_id))` (`app/utils/org_timezone.py`; the same timezone `generate_export`'s `local_day` dates the payment with), where `ts` is `pr.paid_at` for a purchase request, `cr.check_date` for a check (it may be backdated), and the `paid_at` passed to `_settle_report` for a report. Never today's date: the two ledgers must put a payment in the same period.
   - `mark_pr_paid` (signature unchanged; `acted_by` is the payer): `adjust_reserved(-estimated_amount)` then `record_finance_spend(entity_type=PURCHASE_REQUEST, entity_id=pr.id, amount=paid, description=pr.title, vendor=pr.vendor, invoice_number=None, payment_method="purchase request", paid_by=acted_by)`.
   - `issue_check` for a plain grant-charged check: `adjust_reserved(-cr.amount)`, `record_finance_spend(CHECK_REQUEST, cr.id, cr.amount, description=cr.purpose or f"Check to {cr.payee_name}", vendor=cr.payee_name, invoice_number=cr.check_number, payment_method="check", paid_by=acted_by)`.
   - `void_check`: `remove_finance_spend(CHECK_REQUEST, cr.id)` only. A voided check is terminal (`VOIDED`), so nothing is re-reserved.
@@ -271,6 +273,7 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
   - `test_mark_paid_twice_spends_the_grant_once` (second call raises the existing status error; still one row) and `test_record_is_idempotent_under_a_replayed_spend_call` (call `record_finance_spend` again for the paid PR: one row)
   - `test_paying_more_than_the_estimate_spends_the_actual`
   - `test_issuing_a_grant_check_spends_and_voiding_removes_it` (after void: no row, spent 0, committed 0)
+  - `test_backdated_check_dates_the_expenditure_on_the_check_date` (issue with `check_date` three days ago → `expenditure_date` is that local day)
   - `test_expense_report_payment_writes_one_expenditure_per_grant_line`
   - `test_reimbursement_settlement_releases_the_pr_and_keys_spend_to_the_line` (spend rows keyed `expense_line`; none keyed `purchase_request`)
   - `test_voiding_a_reimbursement_check_removes_spend_and_re_reserves_the_pr`
@@ -294,8 +297,9 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
 - Consumes: `preview_warnings` (Task 2), `_grant_warnings` transient (Task 5).
 - Produces: `grant_warnings: list[str] = []` on `PendingApprovalResponse`, `UnroutedApprovalResponse`, `PurchaseRequestResponse`, `CheckRequestResponse`, `ExpenseReportResponse`. Filled:
   - for an undecided document (`_UNDECIDED_STATUSES`), in `_with_approval_steps` and beside each `fund_shortfall` fill in the pending/unrouted lists (`finance_service.py` ~4412 and ~4878): `preview_warnings(line, amount)` per grant line, concatenated;
+  - for a payable document (PR `approved`/`ordered`/`received`, check request `approved`, expense report `approved`) in `_with_approval_steps`, which builds the detail response the payment dialogs load: `preview_warnings(line, Decimal("0"))` — its reservation is already counted on the line, so the current state is the warning the treasurer needs before paying;
   - for a payment response: the transient list from Task 5.
-- [ ] **Step 1: Write failing tests**: `test_pending_approval_row_carries_grant_warning_when_it_would_go_over`, `test_pending_approval_row_has_no_warning_when_it_fits`, `test_mark_paid_response_carries_the_overspend_warning`.
+- [ ] **Step 1: Write failing tests**: `test_pending_approval_row_carries_grant_warning_when_it_would_go_over`, `test_pending_approval_row_has_no_warning_when_it_fits`, `test_mark_paid_response_carries_the_overspend_warning`, `test_approved_pr_detail_warns_the_treasurer_before_payment` (approved PR whose reservation takes the line over: detail response `grantWarnings` non-empty).
 - [ ] **Step 2: Run; expect FAIL.**
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run; expect PASS.**
@@ -307,7 +311,7 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
 
 **Files:**
 
-- Modify: `backend/app/services/finance_service.py` (`_resolve_export_accounts`, `generate_export`'s `line_accounts` / `check_accounts` and their callers), `backend/app/services/functional_expenses.py`, `backend/app/services/finance_report_service.py` (~865), `backend/app/api/v1/endpoints/finance.py` (~3622)
+- Modify: `backend/app/services/finance_service.py` (`_resolve_export_accounts`, `generate_export`'s `line_accounts` / `check_accounts` and their callers), `backend/app/services/functional_expenses.py`, `backend/app/services/finance_report_service.py` (~865), `backend/app/api/v1/endpoints/finance.py` (~3622), `backend/app/services/quickbooks_sync_service.py` (`_Payment`, the builders near lines 687–769, the account lookup near 804–813, `_purchase_body`)
 - Test: `backend/tests/test_grant_finance_export.py`
 
 **Interfaces:**
@@ -315,13 +319,14 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
 - Produces:
   - `def grant_line_key(line_id: str) -> str` returning `f"grant:{line_id}"` in `finance_service.py`; the resolved-accounts dict keys grant lines by it, so its return type is unchanged.
   - Each `sources` select in `generate_export` gains a third column (`grant_budget_item_id`). `_resolve_export_accounts` reads triples: a row with a grant line resolves from that line's `qb_account_name` / `qb_offset_account_name` (org-scoped through the application); missing either adds the issue `"grant '{title}' line '{line}' has no account"` / `"... has no offset account"`, and an account starting with `=`, `+`, `-` or `@` adds the same unsafe-name issue categories get. A grant-charged row no longer counts as "no budget line".
+  - Live QuickBooks Online posting (`quickbooks_sync_service.py`) builds its own payment lines from `budget_id` alone and refuses a line with none. `_Payment.lines` becomes `list[tuple[Optional[str], Optional[str], Decimal]]` (budget line id, grant line id, amount); each builder fills the grant line id from the document or expense line; the account lookup resolves grant lines from their own account/offset with the same problem codes; `_purchase_body` refuses only a line with neither id, and names the grant and line when a grant line has no account.
   - `line_accounts(budget_id, grant_line_id)` — grant first, else budget.
   - `FunctionalClassifier.load` also loads `{line_id: functional_class}` for the org's grant lines; `resolve(override, budget_id, grant_budget_item_id: Optional[str] = None)` — override, else grant line class, else category class. Both callers pass the document's / line's `grant_budget_item_id`.
   - `PUT /grants/budget-items/{item_id}/posting` (`finance.manage`), body `GrantBudgetItemPostingUpdate` (`qb_account_name`, `qb_offset_account_name`, `functional_class`, all optional, update semantics via `apply_updates`; account names stripped and rejected if they start with `=`, `+`, `-`, `@`). `GrantBudgetItemResponse` gains `amount_committed`, `qb_account_name`, `qb_offset_account_name`, `functional_class`.
-- [ ] **Step 1: Write failing tests**: `test_export_posts_a_grant_payment_to_its_line_accounts`, `test_export_refuses_a_grant_line_with_no_offset_naming_grant_and_line`, `test_functional_class_falls_back_to_the_grant_line`, `test_posting_endpoint_needs_finance_manage` (fundraising.manage only → 403), `test_posting_endpoint_refuses_a_formula_account_name` (422).
+- [ ] **Step 1: Write failing tests**: `test_export_posts_a_grant_payment_to_its_line_accounts`, `test_export_refuses_a_grant_line_with_no_offset_naming_grant_and_line`, `test_functional_class_falls_back_to_the_grant_line`, `test_posting_endpoint_needs_finance_manage` (fundraising.manage only → 403), `test_posting_endpoint_refuses_a_formula_account_name` (422), `test_quickbooks_online_posts_a_grant_payment_to_its_line_accounts` and `test_quickbooks_online_refuses_a_grant_line_with_no_account` (following the fakes in the existing QuickBooks sync tests).
 - [ ] **Step 2: Run; expect FAIL.** `python -m pytest tests/test_grant_finance_export.py -v`
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run; expect PASS**, plus `python -m pytest tests/test_finance_export_stream.py tests/test_finance_functional_expenses.py -q`.
+- [ ] **Step 4: Run; expect PASS**, plus `python -m pytest tests/test_finance_export_stream.py tests/test_finance_functional_expenses.py tests/test_quickbooks_sync*.py -q`.
 - [ ] **Step 5: Commit** — `feat(finance): post grant payments to the grant line's accounts`
 
 ---
