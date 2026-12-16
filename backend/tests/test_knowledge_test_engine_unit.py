@@ -569,6 +569,34 @@ def test_highlight_units_hide_the_marks():
     assert grade_question(entry, targets + wrong)["correct"] is False
 
 
+def test_two_step_ordering_does_not_give_the_answer_away():
+    items = [{"id": "a", "text": "First"}, {"id": "b", "text": "Second"}]
+    shown = {
+        tuple(
+            i["id"]
+            for i in delivered(_entry("ordering", seed=seed, config={"items": items}))[
+                "config"
+            ]["items"]
+        )
+        for seed in range(30)
+    }
+    assert shown == {("a", "b"), ("b", "a")}
+
+
+def test_whole_number_variable_needs_a_whole_number_in_range():
+    payload = {
+        **CASES["calculated_numeric"]["payload"],
+        "config": {
+            "formula": "w * 2",
+            "variables": [{"name": "w", "min": 1.2, "max": 1.8}],
+        },
+    }
+    with pytest.raises(ValidationError, match="no whole number"):
+        QuestionWrite(**payload)
+    payload["config"]["variables"][0]["decimals"] = 1
+    QuestionWrite(**payload)
+
+
 def test_ordering_is_never_delivered_in_order():
     for seed in range(20):
         entry = _entry("ordering", seed=seed)
@@ -825,6 +853,55 @@ def test_overlapping_rules_retry_instead_of_failing():
             rng=random.Random(seed),
         )
         assert len(drawn) == 2
+
+
+def test_overlapping_rules_find_the_only_allocation():
+    # 18 of 20 HazMat questions, and both numeric ones are HazMat: the topic
+    # rule must leave exactly those two for the type rule.
+    questions = [_q(i, cat="hazmat", qtype="numeric") for i in range(2)] + [
+        _q(10 + i, cat="hazmat") for i in range(18)
+    ]
+    units = build_units(questions, {})
+    rules = [
+        Rule(count=18, category_id="hazmat"),
+        Rule(count=2, question_type="numeric"),
+    ]
+    check_drawable(units, rules, None)
+    for seed in range(10):
+        drawn = draw_units(
+            units,
+            rules=rules,
+            question_count=None,
+            shuffle=True,
+            rng=random.Random(seed),
+        )
+        assert len(drawn) == 20
+
+
+def test_rules_no_paper_can_meet_are_refused():
+    questions = [_q(1, cat="hazmat", qtype="numeric"), _q(2, cat="ems")]
+    units = build_units(questions, {})
+    with pytest.raises(DrawError, match="overlap"):
+        check_drawable(
+            units,
+            [
+                Rule(count=1, category_id="hazmat"),
+                Rule(count=1, question_type="numeric"),
+            ],
+            None,
+        )
+
+
+def test_papers_larger_than_an_attempt_are_refused():
+    questions = [_q(i, scenario="s", pos=i) for i in range(4)] + [_q(10), _q(11)]
+    units = build_units(questions, {"s": _scenario("s")})
+    check_drawable(units, [], None, max_questions=6)
+    with pytest.raises(DrawError, match="at most 5"):
+        check_drawable(units, [], None, max_questions=5)
+    # One unit drawn, and it could be the four-question scenario.
+    with pytest.raises(DrawError, match="could hold 4"):
+        check_drawable(units, [], 1, max_questions=3)
+    check_drawable(units, [], 1, max_questions=4)
 
 
 def test_impossible_rules_are_refused_up_front():

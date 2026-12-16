@@ -108,37 +108,48 @@ def _matches(unit: Unit, rule: Rule) -> bool:
     return True
 
 
-# Rules that overlap (3 HazMat, then 2 numeric) can starve a later rule when an
-# earlier one happens to take the units it needed; a fresh random draw almost
-# always finds a fit, so a failed pass is retried before giving up.
-RULE_ATTEMPTS = 50
-
-
 def _apply_rules(
     units: list[Unit], rules: Sequence[Rule], rng: random.Random
 ) -> tuple[list[Unit], list[Unit]]:
-    error: Optional[DrawError] = None
-    for _ in range(RULE_ATTEMPTS):
-        chosen: list[Unit] = []
-        left = list(units)
-        try:
-            for rule in rules:
-                candidates = [u for u in left if _matches(u, rule)]
-                if len(candidates) < rule.count:
-                    raise DrawError(
-                        f"A draw rule asks for {rule.count} of {rule.label()} "
-                        f"but only {len(candidates)} are available"
-                    )
-                picked = rng.sample(candidates, rule.count)
-                chosen.extend(picked)
-                taken = {u.key for u in picked}
-                left = [u for u in left if u.key not in taken]
-        except DrawError as e:
-            error = e
-            continue
-        return chosen, left
-    assert error is not None
-    raise error
+    """Give every rule its count of distinct units, chosen at random.
+
+    Rules overlap (3 HazMat, then 2 numeric, where some HazMat questions are
+    numeric), so taking each rule's units in turn can starve a later rule
+    that a different choice would have satisfied. Each rule's slots are
+    matched to units instead (augmenting paths over a shuffled pool), which
+    finds an allocation whenever one exists.
+    """
+    pool = list(units)
+    rng.shuffle(pool)
+    candidates: list[list[int]] = []
+    for rule in rules:
+        fits = [i for i, u in enumerate(pool) if _matches(u, rule)]
+        if len(fits) < rule.count:
+            raise DrawError(
+                f"A draw rule asks for {rule.count} of {rule.label()} "
+                f"but only {len(fits)} are available"
+            )
+        candidates.extend([fits] * rule.count)
+    owner: dict[int, int] = {}
+
+    def assign(slot: int, seen: set[int]) -> bool:
+        for i in candidates[slot]:
+            if i in seen:
+                continue
+            seen.add(i)
+            if i not in owner or assign(owner[i], seen):
+                owner[i] = slot
+                return True
+        return False
+
+    for slot in range(len(candidates)):
+        if not assign(slot, set()):
+            raise DrawError(
+                "The draw rules overlap: no paper can meet all of them at once"
+            )
+    chosen = [pool[i] for i in sorted(owner)]
+    left = [u for i, u in enumerate(pool) if i not in owner]
+    return chosen, left
 
 
 def draw_units(
@@ -178,7 +189,11 @@ def draw_units(
 
 
 def check_drawable(
-    units: list[Unit], rules: Sequence[Rule], question_count: Optional[int]
+    units: list[Unit],
+    rules: Sequence[Rule],
+    question_count: Optional[int],
+    *,
+    max_questions: Optional[int] = None,
 ) -> None:
     """Raise :class:`DrawError` if no paper could be drawn.
 
@@ -187,6 +202,20 @@ def check_drawable(
     """
     if not units:
         raise DrawError("A published test needs at least one active question")
+    if max_questions is not None:
+        # The largest paper a draw could produce: scenario blocks count as one
+        # unit but bring all their questions.
+        if rules or question_count:
+            drawn = max(question_count or 0, sum(r.count for r in rules))
+        else:
+            drawn = len(units)
+        sizes = sorted((len(u.questions) for u in units), reverse=True)
+        largest = sum(sizes[:drawn])
+        if largest > max_questions:
+            raise DrawError(
+                f"A paper could hold {largest} questions; an attempt takes at "
+                f"most {max_questions}. Lower the question count."
+            )
     draw_units(
         units,
         rules=rules,

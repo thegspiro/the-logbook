@@ -16,6 +16,7 @@ config (pairs, items, zones, blanks, ...) are chosen by the author's client so
 the key can refer to them; they must be unique within the question.
 """
 
+import math
 import re
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
@@ -335,6 +336,8 @@ class Variable(_Config):
     def _check(self) -> "Variable":
         if self.min > self.max:
             raise ValueError(f"Variable {self.name}: minimum is above maximum")
+        if self.decimals == 0 and math.ceil(self.min) > math.floor(self.max):
+            raise ValueError(f"Variable {self.name}: no whole number lies in its range")
         return self
 
 

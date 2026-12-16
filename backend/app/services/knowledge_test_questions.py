@@ -206,8 +206,9 @@ def snapshot_entry(
         config["responses"] = shuffled(config["responses"])
     elif qtype == "ordering":
         display = shuffled(config["items"])
-        # Never hand over a list already in the right order.
-        if len(display) > 1 and [i["id"] for i in display] == [
+        # Never hand over a list already in the right order. Not for two
+        # items: always swapping them would hand over the answer instead.
+        if len(display) > 2 and [i["id"] for i in display] == [
             i["id"] for i in config["items"]
         ]:
             display = display[1:] + display[:1]
