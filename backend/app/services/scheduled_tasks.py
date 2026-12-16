@@ -3480,12 +3480,16 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                     TABLE_STYLE,
                                     TD_STYLE,
                                 )
+                                from app.utils.external_recipients import (
+                                    dedupe_addresses,
+                                )
 
-                                copy_emails = [
-                                    address
-                                    for address in (reminder_cfg.get("cc_emails") or [])
-                                    if isinstance(address, str) and address.strip()
-                                ]
+                                # One roster per mailbox: the settings
+                                # screen refuses an exact repeat only, so
+                                # the same address can be saved in two cases.
+                                copy_emails = dedupe_addresses(
+                                    reminder_cfg.get("cc_emails")
+                                )
                                 email_svc = EmailService(organization=org)
 
                                 checklist_html = ""

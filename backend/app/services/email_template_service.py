@@ -4097,7 +4097,7 @@ DEFAULT_SHIFT_REMINDER_SUBJECT = (
 # decision 2026-12-16, SCH2-99).
 DEFAULT_SHIFT_REMINDER_COPY_HTML = build_shell(
     "{{shift_noun_title}} Roster",
-    """        <p>The crew for the upcoming {{shift_noun}} is below. Each member has been sent their own reminder.</p>
+    """        <p>The crew for the upcoming {{shift_noun}} is below.</p>
         {{event_html}}
 """
     + facts([[fact("Date", "{{shift_date}}"), fact("Time", "{{time_range}}")]])
@@ -4112,8 +4112,7 @@ DEFAULT_SHIFT_REMINDER_COPY_HTML = build_shell(
 
 DEFAULT_SHIFT_REMINDER_COPY_TEXT = """{{shift_noun_title}} Roster
 
-The crew for the upcoming {{shift_noun}} is below. Each member has been sent
-their own reminder.
+The crew for the upcoming {{shift_noun}} is below.
 
 {{event_text}}
 Date: {{shift_date}}
