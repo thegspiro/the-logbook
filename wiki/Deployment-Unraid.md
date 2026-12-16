@@ -20,9 +20,9 @@ start, naming the folder, when uid 1000 cannot write to it; see
 [UPGRADING](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md#unraid-audit-archives-move-onto-a-host-folder-2026-12-12).
 The `Release Image` workflow publishes that image when a
 release tag is pushed. The template pulls `latest`, which only a stable release
-moves, so the first release candidate (**1.0.0-rc.1**, 2026-12-06) does not
-reach it: to try a candidate, set the container's repository to the exact tag,
-for example `ghcr.io/thegspiro/the-logbook:1.0.0-rc.1`. See
+moves, so a release candidate (the first published one is **1.0.0-rc.2**) does
+not reach it: to try a candidate, set the container's repository to the exact tag,
+for example `ghcr.io/thegspiro/the-logbook:1.0.0-rc.2`. See
 [UNRAID-INSTALLATION.md](https://github.com/thegspiro/the-logbook/blob/main/unraid/UNRAID-INSTALLATION.md).
 
 ---

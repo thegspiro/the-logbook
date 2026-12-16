@@ -280,7 +280,8 @@ Ubuntu 24.04, and no `alembic upgrade head` in the update steps.
 - **07 Secretary, public website (about line 915).** An event scheduled from a
   request shows only as **Community outreach event** (#5010).
 - **No script covers** history stations, the donor names-waiting notice, the
-  day-of screening reminder, or the 1.0.0-rc.1 release images beyond 01.
+  day-of screening reminder, or the release images (first published as
+  1.0.0-rc.2) beyond 01.
 
 ## 2026-12-07 pass
 

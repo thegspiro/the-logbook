@@ -461,14 +461,17 @@ Left open:
   as a `data:` URI, EXIF and GPS included. Only someone with
   `settings.manage` or `organization.update_settings` can upload one, and
   only to an email template. The 2026-12-09 decision named WebP and GIF;
-  nothing parses SVG. Open for an owner decision.
+  nothing parses SVG. ✅ **Owner decision 2026-12-15: SVG stays accepted on
+  email templates, and a JPEG or PNG embedded in one as a `data:` URI is
+  stripped of its metadata as an uploaded photo is.** Recorded, not yet built.
 
 - **An equipment-check signature is stored as the client sent it.**
   `signature_data` on a check submission is the PNG data URI the form's
   signature pad draws, kept verbatim. The pad writes no metadata, but a direct
   API call could send a PNG carrying text or EXIF chunks of its own. It is a
   signature rather than a photo upload, so it was left out of the 2026-12-02
-  change. Open for an owner decision.
+  change. ✅ **Owner decision 2026-12-15: the signature PNG goes through the
+  same metadata stripper as photos.** Recorded, not yet built.
 - ~~**HEIC: no gap on these paths today.**~~ ✅ **Owner decision 2026-12-09:
   every path above takes HEIC and converts it, as waiver photos are.** A
   HEIC or HEIF photo (by detected type) has its original malware-scanned,
@@ -941,7 +944,9 @@ item below is a process gap.
   has no `ignore` entry for it, so every npm minor-patch group will propose
   4.14.1 and fail the same way. **Owner decision needed:** add an `ignore`
   for `axe-core` `4.14.1` (or `>4.14.0` until upstream fixes it), or adapt the
-  sweep to 4.14.1's undecidable results.
+  sweep to 4.14.1's undecidable results. ✅ **Owner decision 2026-12-15:
+  add a Dependabot `ignore` for `axe-core` versions above 4.14.0, lifted once
+  upstream fixes it.** Recorded, not yet built.
 
 ## Found by the December 2 – 3 Documentation Pass (2026-12-03)
 
@@ -2888,7 +2893,9 @@ refused. Loops already recorded before 2026-11-04 are not changed:
 any exist) for a members-manager to break by changing or ending one
 assignment; none existed in the development database when this was built.
 
-**Still open:** an org chart does not read the relationship.
+**Still open:** an org chart does not read the relationship. ✅ **Owner
+decision 2026-12-15: build an org chart from the supervisor assignments
+before 1.0.** Recorded, not yet built.
 
 ## Frontend API Cache — An Inventory Item's Detail Is Cacheable and Names the Holder (2026-10-31)
 
@@ -4254,6 +4261,8 @@ says whether one will be. Two questions are open:
 - **Should a membership number be required when numbering is off?** If so, the rule belongs on `POST /users`, so that both paths and any API caller meet it.
 - **What happens to members already stored without one?** They can be found by a query and given numbers from each profile; no bulk assignment was checked.
 
+✅ **Owner decision 2026-12-15: a membership number is optional everywhere when automatic numbering is off.** Add Member stops requiring one, matching import and `POST /users`. No members are stored, so nothing needs numbering. Recorded, not yet built.
+
 ## Department Contact Details — Settings Stores Them However They Are Typed (W06-6, 2026-11-08)
 
 **Owner decision needed.** Under Settings → Contact, the department's phone
@@ -4277,6 +4286,8 @@ Three questions are open, the same three as the emergency-contact entry below:
 - **Refuse a bad value, or save it and flag the field** under the 2026-11-05 forms decision?
 - **What happens to values already stored?**
 
+✅ **Owner decision 2026-12-15: the Settings path applies the onboarding website check and the W04-7 phone rule, and refuses a bad value.** No installation exists, so no stored values need settling. Recorded, not yet built.
+
 ## Emergency Contacts — The Phone Has No Format Check (W04-12, 2026-11-08)
 
 **Owner decision needed.** A member's emergency contact is saved with any phone
@@ -4293,6 +4304,8 @@ member. Three questions are open:
 - **Extend the W04-7 rule to emergency-contact phones?** As there, it would apply to new writes only, with a value sent back unchanged still accepted.
 - **What happens to contacts already stored?** They are encrypted (`emergency_contacts` is an encrypted column), so finding bad ones means decrypting each.
 - **Follow the 2026-11-05 forms decision?** A contact with a bad phone could be kept and flagged rather than refused.
+
+✅ **Owner decision 2026-12-15: the W04-7 rule applies to emergency-contact phones, and a bad number is refused.** No contacts are stored, so none need checking. Recorded, not yet built.
 
 ## Suggestion Boxes — What Anonymity Does and Does Not Cover (2026-09-23)
 
@@ -10850,7 +10863,9 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     pi-heif 1.4.0 still crashes, gives a reproducer that builds its own file,
     offers the backport, and asks whether a final 1.4.1 or a notice on
     pi-heif's PyPI page is possible. Nothing from this repository is attached,
-    because its fixtures carry GPS EXIF.
+    because its fixtures carry GPS EXIF. ✅ **Owner decision 2026-12-15:
+    not sent.** pi-heif is discontinued, nothing here uses it any longer,
+    and its maintainer already fixed the crash in `pillow-heif` 1.8.0.
   - **One conversion at a time per backend process; a request waits at most
     15 seconds for its turn** _(default taken)_, then gets a 503 _"Photos are
     being converted for other uploads. Please try again in a moment."_ with
@@ -10878,7 +10893,9 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     memory limit that scales with workers, or make the slot cross-process (a
     file lock in the temp directory, or a Redis semaphore with the current one
     as the fallback), which makes uploads wait longer on multi-worker
-    deployments.
+    deployments. ✅ **Owner decision 2026-12-15: document a memory limit that
+    scales with workers (about 200 MB more per worker) rather than change
+    the slot.** Recorded, not yet written into the deployment docs.
   - **A request waiting on a conversion keeps its database connection**
     _(not changed)_. The upload reads the policy and the request before the
     files are converted, so the session's transaction is open while the
@@ -11893,6 +11910,8 @@ archived one (reproduced). The restored member gets `*` back.
 status route does. This narrows who may restore a member, so it waits for your
 sign-off. It is the recommended fix.
 
+✅ **Owner decision 2026-12-15: apply the same account ceiling and step-up to undo-drop and reactivate as the status route.** Recorded, not yet built.
+
 ### ORU2-6 — Two definitions of "on leave"
 
 The admin hub's "On leave" tile counts members whose status is LEAVE. The leave
@@ -11904,6 +11923,8 @@ record, grants no training waiver, and blocks sign-in (reproduced).
 **The decision:** which one is the source of truth. At minimum, the widget
 should count only leaves covering today.
 
+✅ **Owner decision 2026-12-15: leave records covering today are the source of truth for "on leave".** The admin hub tile and the leave widget count leaves whose dates cover today. Recorded, not yet built.
+
 ### ORU2-7 — Overlapping leaves
 
 An officer can record a leave that overlaps, or duplicates, one the member
@@ -11913,6 +11934,8 @@ member's own request path extends an overlapping leave instead (owner decision
 
 **The decision:** refuse an overlapping leave, or extend the existing one as
 the request path does.
+
+✅ **Owner decision 2026-12-15: an officer's overlapping leave extends the existing one,** as the member's request path does. Recorded, not yet built.
 
 ### ORU2-8 — Undo-drop can turn a suspension into leave
 
@@ -11924,6 +11947,8 @@ suspension.
 **The decision:** limit the restore status to what the status before the drop
 allows, or keep leave as an allowed restore.
 
+✅ **Owner decision 2026-12-15: leave stays an allowed undo-drop restore, including after a suspension.** The code comment saying undo-drop must not launder a suspension is to be corrected to match. Recorded, not yet built.
+
 ### ORU2-9 — Position counts include deleted members
 
 A position's member count, its holders list (which includes emails) and the
@@ -11931,6 +11956,8 @@ A position's member count, its holders list (which includes emails) and the
 members.
 
 **The decision:** whether deleted members should be counted or listed at all.
+
+✅ **Owner decision 2026-12-15: deleted members are left out** of position counts, holder lists and the delete warning. Recorded, not yet built.
 
 ### ORU2-10 — Two member totals
 
@@ -11940,6 +11967,8 @@ members too.
 
 **The decision:** which definition of "total" is authoritative, and whether the
 roster gets a Dropped tile or filter.
+
+✅ **Owner decision 2026-12-15: the member total is everyone not archived, on both the roster and the dashboard,** and the roster gets a Dropped tile and filter. Recorded, not yet built.
 
 ## Finance — Decisions From App Review B20 Pass 6 (2026-11-26)
 
@@ -12678,6 +12707,8 @@ cap lockouts per address, or use a plain window (as the address backstop does)
 for the per-account key while Redis is down. Either change alters the
 brute-force posture decided on 2026-11-01.
 
+✅ **Owner decision 2026-12-15: cap the number of per-account lockouts one address can hold in the in-memory fallback.** Recorded, not yet built.
+
 ## Public Portal — Decisions From App Review B26 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/public-portal.md` → Pass 8.
@@ -12798,6 +12829,8 @@ the address.
 **The decision:** show the entry whenever the module is on, or keep it as an
 administrator's entry point.
 
+✅ **Owner decision 2026-12-15: show the entry whenever the module is on.** Recorded, not yet built.
+
 ### FE2-11 — A due date reads overdue on its own day
 
 `isPastDate`, `isFutureDate` and `daysUntil` read a date-only value
@@ -12807,6 +12840,8 @@ York. Grants already works around it locally.
 
 **The decision:** read date-only values in the department's zone (this changes
 which items are coloured overdue), or leave it.
+
+✅ **Owner decision 2026-12-15: read date-only values in the department's time zone.** Recorded, not yet built.
 
 ### FE2-12 — After one recovery reload, the next deployment shows the error page
 
@@ -12818,6 +12853,8 @@ the next deployment.
 **The decision:** allow another reload after a time window (for example 10
 minutes), accepting a rare second reload, or keep the once-per-tab rule.
 
+✅ **Owner decision 2026-12-15: allow another recovery reload after 10 minutes.** Recorded, not yet built.
+
 ### FE2-13 — A list can be left past its last page
 
 The shared pager does nothing when the current page is beyond the last one. It
@@ -12827,6 +12864,8 @@ rows. Deleting already steps back a page there; completing does not.
 
 **The decision:** have the shared pager move back to the last page by itself
 (this touches every list that uses it), or fix each page as found.
+
+✅ **Owner decision 2026-12-15: the shared pager moves back to the last page by itself.** Recorded, not yet built.
 
 ## Onboarding — Decisions From App Review B25 Pass 8 (2026-12-05)
 
@@ -12909,6 +12948,8 @@ status row.
 setup session (delete it, or have `validate_session` refuse) once setup
 completes. The second also closes any route added later.
 
+✅ **Owner decision 2026-12-15: end the setup session when setup completes,** so every setup route, including any added later, refuses afterwards. Recorded, not yet built.
+
 ### ONB2-10 — Going back to File Storage can discard saved credentials
 
 After storage credentials are saved, going Back and Continue on the choice page
@@ -12920,6 +12961,8 @@ The choice page was changed earlier to stop exactly this overwrite.
 **The decision:** show "Credentials already saved" with a Keep option when the
 platform matches (`GET /session/data` already says whether storage is
 configured), or keep the current behaviour.
+
+✅ **Owner decision 2026-12-15: show "Credentials already saved" with a Keep option when the platform matches.** Recorded, not yet built.
 
 ## Security & Audit — Decisions From App Review B23 Pass 6 (2026-11-30)
 
@@ -12938,6 +12981,8 @@ screen calls these routes today; anyone holding `audit.view` can.
 should skip a new alert while an unresolved one of the same kind is open, and
 the status check should be capped or cached.
 
+✅ **Owner decision 2026-12-15: status reads raise no alerts.** The detectors skip a new alert while an unresolved one of the same kind is open, and the chain check is capped as the weekly report's is. Recorded, not yet built.
+
 ### SEC2-12 — Audit-log paging repeats a row
 
 Viewing the audit log records that read (a HIPAA requirement), and that row is
@@ -12947,6 +12992,8 @@ the last row of page 1 appears again and the total rises on every view.
 **The decision:** page behind a fixed anchor taken from the first load, or
 leave the viewer's own reads out of the default list. The read is recorded
 either way.
+
+✅ **Owner decision 2026-12-15: page behind a fixed anchor taken from the first load.** The viewer's own read is still recorded and listed. Recorded, not yet built.
 
 ### SEC2-13 — Error Monitor route permission
 
@@ -12960,6 +13007,8 @@ API would serve them.
 **The decision:** which permission owns the screen. Moving it to `audit.view`
 changes who can see members' error context.
 
+✅ **Owner decision 2026-12-15: `audit.view` owns the Error Monitor screen.** Recorded, not yet built.
+
 ### SEC2-14 — The weekly security report sends right after it is re-enabled
 
 The report is due when the last send is older than this week's slot. Turning it
@@ -12967,6 +13016,8 @@ back on after a pause, or moving the slot earlier in the week, therefore sends
 on the next hourly tick, not at the next slot.
 
 **The decision:** whether a settings change should wait for the next slot.
+
+✅ **Owner decision 2026-12-15: a settings change waits for the next scheduled slot.** Recorded, not yet built.
 
 ## Medical Screening — Decisions From App Review B1 Pass 7 (2026-11-30)
 
@@ -13465,6 +13516,8 @@ ORU-7a.
 **The decision:** whether removing, deleting or renaming a role needs the same
 ceiling as granting it.
 
+✅ **Owner decision 2026-12-15: deleting, renaming or removing a role needs the same ceiling as granting it.** Recorded, not yet built.
+
 ### ORU2-35 (MED) — Anonymizing a member does not reach their audit history
 
 `GET /users/{id}/audit-history` returns audit rows as stored. For an
@@ -13477,6 +13530,8 @@ into audit rows survives erasure.
 anonymized member (the hash chain is untouched), or record ids only when the
 row is written.
 
+✅ **Owner decision 2026-12-15: redact `event_data` when reading an anonymized member's audit history.** Stored rows and the hash chain are untouched. Recorded, not yet built.
+
 ### ORU2-36 (LOW) — A member's photo has no account ceiling
 
 An officer with `members.manage` can replace or remove any member's photo,
@@ -13484,6 +13539,8 @@ including a more privileged member's. Every other administrator action on a
 member applies the account ceiling.
 
 **The decision:** whether the photo routes apply it too.
+
+✅ **Owner decision 2026-12-15: the photo routes apply the account ceiling.** Recorded, not yet built.
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 8 (2026-12-05)
 
@@ -15302,6 +15359,8 @@ needs no backfill), with the sweep writing `None` and the response schema
 `Optional[str]`. Recommended; it is flagged rather than done because it is a
 schema change.
 
+✅ **Owner decision 2026-12-15: approved: the migration making `performed_by` nullable,** with the sweep writing `None` and the response schema `Optional[str]`. Recorded, not yet built.
+
 ### SEC7-7 (LOW) — An approved exception outlives the member it was granted for
 
 `approve_exception` does not check that the member is current, and nothing in
@@ -15314,6 +15373,8 @@ only.
 **The decision:** whether to refuse approval for a member who is not current
 (`ACTIVE_ACCOUNT_STATUSES`), revoke a member's exceptions when they leave, check
 the member in the allow decision, or some combination.
+
+✅ **Owner decision 2026-12-15: refuse approval for a member who is not current, and revoke a member's exceptions when they leave.** The allow decision is not changed. Recorded, not yet built.
 
 ## Equipment Check — Decisions From App Review B7 Pass 7 (2026-11-30)
 
