@@ -21,6 +21,8 @@ import type {
 export type { ElectionStatus, VotingMethod, VictoryCondition, BallotChoice, RunoffType, QuorumType };
 
 export type TiePolicy = 'co_winners' | 'runoff' | 'revote' | 'chair_decides';
+/** Ranked choice: a tie for last place in a round that is not the last. */
+export type RcvLastPlaceTie = 'earlier_rounds' | 'eliminate_all' | 'runoff';
 
 export interface BallotItem {
   id: string;
@@ -263,6 +265,7 @@ export interface Election {
   /** Set by Close Nominations; the slate is frozen while it is (W50-38). */
   nominations_closed_at?: string | null;
   tie_policy?: TiePolicy;
+  rcv_last_place_tie?: RcvLastPlaceTie;
   created_by?: string;
   // Actual close, distinct from the scheduled end_date. closed_by is null
   // for a lifecycle (automatic) close at the scheduled end.
@@ -409,6 +412,7 @@ export interface ElectionCreate {
   reminder_hours_before_close?: number | undefined;
   nomination_deadline?: string | undefined;
   tie_policy?: TiePolicy | undefined;
+  rcv_last_place_tie?: RcvLastPlaceTie | undefined;
   quorum_type?: QuorumType | undefined;
   quorum_value?: number | undefined;
 }
@@ -452,6 +456,7 @@ export interface ElectionUpdate {
   reminder_hours_before_close?: number;
   nomination_deadline?: string | undefined;
   tie_policy?: TiePolicy | undefined;
+  rcv_last_place_tie?: RcvLastPlaceTie | undefined;
 }
 
 export interface Candidate {
@@ -568,6 +573,9 @@ export interface CandidateResult {
   // Part of an unresolved top-count tie (no winner declared; resolution
   // per the election's tie_policy)
   is_tied?: boolean;
+  // Ranked choice under the "runoff" last-place rule: tied for last in a
+  // round that was not the last, so the count stopped. Never a winner.
+  tied_for_last?: boolean;
 }
 
 export interface PositionResults {
@@ -581,6 +589,9 @@ export interface PositionResults {
   total_votes: number;
   candidates: CandidateResult[];
   is_tie?: boolean;
+  // The tie is for last place in a ranked-choice round, not for the seat:
+  // the tie policy does not apply, and the remaining field goes to a runoff.
+  is_last_place_tie?: boolean;
 }
 
 export interface ElectionResults {
@@ -597,6 +608,10 @@ export interface ElectionResults {
   quorum_met?: boolean | null;
   quorum_detail?: string | null;
   tie_policy?: TiePolicy;
+  /** Whether closing this election may create a runoff round (runoffs on, round cap not reached). */
+  runoff_allowed?: boolean;
+  /** The same for candidates outside every position: only a ballot with no positions runs them off. */
+  overall_runoff_allowed?: boolean;
   /** Where this election's voter rules departed from the department's defaults. */
   voter_rule_exceptions?: VoterRuleException[];
 }
@@ -929,6 +944,8 @@ export interface ElectionSettings {
   default_allow_write_ins?: boolean;
   default_quorum_type?: QuorumType;
   default_quorum_value?: number | null;
+  /** How a ranked-choice count settles a tie for last place (owner decision 2026-12-15). */
+  default_rcv_last_place_tie?: RcvLastPlaceTie;
   proxy_voting_enabled?: boolean;
   max_proxies_per_person?: number;
   // Per-department feature toggles (all default ON)

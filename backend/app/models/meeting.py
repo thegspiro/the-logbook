@@ -185,8 +185,16 @@ class AttendanceRecordedVia:
     EVENT_RSVP = "event_rsvp"  # imported from an event RSVP with no check-in
     WAIVER = "waiver"  # a secretary granted a waiver for a missed meeting
     WAIVER_REQUEST = "waiver_request"  # an approved member waiver request
+    HISTORICAL_IMPORT = "historical_import"  # the Historical Data Import
 
-    ALL = (MANUAL, EVENT_CHECK_IN, EVENT_RSVP, WAIVER, WAIVER_REQUEST)
+    ALL = (
+        MANUAL,
+        EVENT_CHECK_IN,
+        EVENT_RSVP,
+        WAIVER,
+        WAIVER_REQUEST,
+        HISTORICAL_IMPORT,
+    )
 
 
 class MeetingAttendee(Base):

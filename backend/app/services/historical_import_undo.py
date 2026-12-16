@@ -27,9 +27,12 @@ makes the step whole again: committing it once more writes every row afresh.
 from __future__ import annotations
 
 import copy
+import hashlib
 import importlib
+import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
+from enum import Enum
 from functools import lru_cache
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence
@@ -40,7 +43,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import Base
 from app.models.admin_hours import AdminHoursEntry
+from app.models.attendance_waiver import AttendanceWaiverRequest
 from app.models.call_tracking import CallSource, OrgCall, OrgCallResponse
+from app.models.election import Election
 from app.models.event import Event, EventRSVP
 from app.models.external_shift_hours import ExternalShiftHours
 from app.models.historical_import import (
@@ -48,6 +53,8 @@ from app.models.historical_import import (
     ImportedRecordKind,
     ImportedSourceRecord,
 )
+from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
+from app.models.minute import MeetingMinutes
 from app.models.pending_file_deletion import PendingDeletionReason
 from app.models.shift_history_import import (
     ShiftHistoryImport,
@@ -83,8 +90,16 @@ STEP_TRAINING = "training"
 STEP_DRILLS = "drills"
 STEP_STAFFING = "staffing"
 STEP_SHIFTS = "shifts"
+STEP_MEETINGS = "meetings"
 
-UNDOABLE_STEPS = (STEP_SHIFTS, STEP_ADMIN, STEP_TRAINING, STEP_DRILLS, STEP_STAFFING)
+UNDOABLE_STEPS = (
+    STEP_SHIFTS,
+    STEP_ADMIN,
+    STEP_TRAINING,
+    STEP_DRILLS,
+    STEP_STAFFING,
+    STEP_MEETINGS,
+)
 
 # A step and the later steps that build on it: undo those first.
 _DEPENDENTS: Dict[str, Sequence[str]] = {
@@ -99,6 +114,7 @@ _STEP_LABELS = {
     STEP_DRILLS: "company drills",
     STEP_STAFFING: "staffing roster",
     STEP_SHIFTS: "shift hours",
+    STEP_MEETINGS: "business meetings",
 }
 
 _CHUNK = 500
@@ -144,6 +160,61 @@ class StepUndoPlan:
     )
     #: How many of them an undo puts back.
     positions_restored: int = 0
+
+
+# What a secretary can change on an imported meeting and its event. The import
+# writes these and records their digest; undo keeps a meeting whose digest
+# moved, however soon after the import the change was made.
+_MEETING_CONTENT = (
+    "title",
+    "meeting_type",
+    "meeting_date",
+    "start_time",
+    "end_time",
+    "location",
+    "location_id",
+    "called_by",
+    "status",
+    "agenda",
+    "agenda_items",
+    "notes",
+    "motions",
+    "approved_by",
+)
+_EVENT_CONTENT = (
+    "title",
+    "description",
+    "location",
+    "location_id",
+    "start_datetime",
+    "end_datetime",
+    "cancelled_at",
+)
+
+
+def _plain(value: Any) -> Any:
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, datetime):
+        utc = as_utc(value)
+        return utc.isoformat() if utc else None
+    if isinstance(value, (date, time)):
+        return value.isoformat()
+    return value
+
+
+def meeting_content(meeting: Any, event: Any) -> str:
+    """A digest of an imported meeting's and its event's editable content."""
+    values = {
+        "meeting": {k: _plain(getattr(meeting, k, None)) for k in _MEETING_CONTENT},
+        "event": (
+            {k: _plain(getattr(event, k, None)) for k in _EVENT_CONTENT}
+            if event is not None
+            else None
+        ),
+    }
+    encoded = json.dumps(values, sort_keys=True, default=str).encode()
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def _chunks(values: Sequence[str]) -> Iterable[List[str]]:
@@ -218,6 +289,8 @@ class HistoricalImportUndoService:
             await self._plan_drills(record, plan)
         elif step == STEP_STAFFING:
             await self._plan_staffing(record, plan)
+        elif step == STEP_MEETINGS:
+            await self._plan_meetings(record, plan)
         else:
             if await self._batches(record, ShiftHistoryImportStatus.DRAFT):
                 plan.blocked_reason = (
@@ -319,6 +392,151 @@ class HistoricalImportUndoService:
         plan.already_gone = len(set(entered) - set(sessions))
         plan._ledger_ids = [e.id for e in ledger if e.record_id not in kept_ids]
         plan.kept.sort(key=lambda k: k.label)
+
+    async def _plan_meetings(
+        self, record: HistoricalImport, plan: StepUndoPlan
+    ) -> None:
+        """Remove a meeting only if nobody has touched it since the import.
+
+        Touched is any of: the meeting or its event edited (``updated_at``);
+        its attendance no longer what the import wrote, which is compared with
+        the snapshot taken at commit because attendance rows carry no
+        ``updated_at``; a waiver granted on it; or anything built on it
+        (action items, minutes, an election). The secretary's corrections are
+        the reason these meetings exist, so a doubt keeps the meeting.
+        """
+        org_id = record.organization_id
+        ledger = await self._ledger(record, ImportedRecordKind.MEETING)
+        meetings = await self._load(Meeting, org_id, [e.record_id for e in ledger])
+        events = await self._load(
+            Event,
+            org_id,
+            [str(m.event_id) for m in meetings.values() if m.event_id],
+        )
+        results = record.results if isinstance(record.results, dict) else {}
+        stored = results.get(STEP_MEETINGS)
+        snapshots = stored.get("snapshots") or {} if isinstance(stored, dict) else {}
+        ids = list(meetings)
+        attendance: Dict[str, Dict[str, bool]] = {}
+        waived: set[str] = set()
+        built_on: set[str] = set()
+        for chunk in _chunks(ids):
+            rows = await self.db.execute(
+                select(
+                    MeetingAttendee.meeting_id,
+                    MeetingAttendee.user_id,
+                    MeetingAttendee.present,
+                    MeetingAttendee.excused,
+                    MeetingAttendee.waiver_reason,
+                ).where(MeetingAttendee.meeting_id.in_(chunk))
+            )
+            for meeting_id, user_id, present, excused, waiver in rows.all():
+                attendance.setdefault(str(meeting_id), {})[str(user_id)] = bool(present)
+                if excused or waiver:
+                    waived.add(str(meeting_id))
+            for model in (MeetingActionItem, MeetingMinutes, Election):
+                built_on.update(
+                    str(m)
+                    for m in (
+                        await self.db.execute(
+                            select(model.meeting_id).where(model.meeting_id.in_(chunk))
+                        )
+                    ).scalars()
+                )
+        # Minutes, an election or a member's waiver request may hang on the
+        # event alone; deleting it would unlink or void them.
+        event_ids = list(events)
+        events_built_on: set[str] = set()
+        for chunk in _chunks(event_ids):
+            for event_col, org_col in (
+                (MeetingMinutes.event_id, MeetingMinutes.organization_id),
+                (Election.event_id, Election.organization_id),
+                (
+                    AttendanceWaiverRequest.event_id,
+                    AttendanceWaiverRequest.organization_id,
+                ),
+            ):
+                events_built_on.update(
+                    str(e)
+                    for e in (
+                        await self.db.execute(
+                            select(event_col).where(
+                                org_col == org_id, event_col.in_(chunk)
+                            )
+                        )
+                    ).scalars()
+                )
+        entered = {e.record_id: as_utc(e.created_at) for e in ledger}
+        kept_ids = set()
+        for meeting_id, meeting in meetings.items():
+            event = events.get(str(meeting.event_id))
+            at = entered[meeting_id] or datetime.now(timezone.utc)
+            snapshot = snapshots.get(meeting_id)
+            written_content = (
+                snapshot.get("content") if isinstance(snapshot, dict) else None
+            )
+            written = (
+                {
+                    **{u: True for u in snapshot.get("present", [])},
+                    **{u: False for u in snapshot.get("absent", [])},
+                }
+                if isinstance(snapshot, dict)
+                else None
+            )
+            if (
+                written is None
+                or written_content != meeting_content(meeting, event)
+                or attendance.get(meeting_id, {}) != written
+                or meeting_id in waived
+                or meeting_id in built_on
+                or str(meeting.event_id) in events_built_on
+                or changed_since(meeting.updated_at, at)
+                or (event is not None and changed_since(event.updated_at, at))
+            ):
+                kept_ids.add(meeting_id)
+                plan.kept.append(
+                    KeptRecord(
+                        ImportedRecordKind.MEETING.value,
+                        meeting_id,
+                        f"{meeting.title} ({meeting.meeting_date.isoformat()})",
+                    )
+                )
+            else:
+                plan._remove_ids.append(meeting_id)
+        plan.removable = len(plan._remove_ids)
+        plan.kept_total = len(kept_ids)
+        plan.already_gone = len(set(entered) - set(meetings))
+        plan._ledger_ids = [e.id for e in ledger if e.record_id not in kept_ids]
+        plan.kept.sort(key=lambda k: k.label)
+
+    async def _delete_meetings(
+        self, org_id: str, meeting_ids: Sequence[str], undone_by: str
+    ) -> int:
+        """Delete each meeting, its attendance and its event."""
+        meetings = await self._load(Meeting, org_id, meeting_ids)
+        event_ids = [str(m.event_id) for m in meetings.values() if m.event_id]
+        if event_ids:
+            from app.services.attendance_waiver_service import (
+                void_pending_for_events,
+            )
+
+            self.waiver_notices.extend(
+                await void_pending_for_events(
+                    self.db, org_id, event_ids, "deleted", actor_id=undone_by
+                )
+            )
+        for chunk in _chunks(list(meetings)):
+            await self.db.execute(
+                delete(MeetingAttendee)
+                .where(
+                    MeetingAttendee.organization_id == org_id,
+                    MeetingAttendee.meeting_id.in_(chunk),
+                )
+                .execution_options(synchronize_session=False)
+            )
+        removed = await self._delete_ids(Meeting, org_id, list(meetings))
+        await self._delete_ids(Event, org_id, event_ids)
+        return removed
 
     async def _plan_staffing(
         self, record: HistoricalImport, plan: StepUndoPlan
@@ -841,6 +1059,10 @@ class HistoricalImportUndoService:
         elif step == STEP_STAFFING:
             counts["removed"] = await self._delete_staffing(org_id, plan, undone_by)
             counts["positions_restored"] = plan.positions_restored
+        elif step == STEP_MEETINGS:
+            counts["removed"] = await self._delete_meetings(
+                record.organization_id, plan._remove_ids, undone_by
+            )
         else:
             counts["removed"] = await self._delete_shifts(org_id, plan)
         for chunk in _chunks(plan._ledger_ids):

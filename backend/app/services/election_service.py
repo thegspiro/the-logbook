@@ -4187,6 +4187,9 @@ class ElectionService:
                         total_votes=len(position_votes),
                         candidates=candidate_results,
                         is_tie=any(c.is_tied for c in candidate_results),
+                        is_last_place_tie=any(
+                            c.tied_for_last for c in candidate_results
+                        ),
                     )
                 )
 
@@ -4238,6 +4241,7 @@ class ElectionService:
                     total_votes=len(item_votes),
                     candidates=item_results,
                     is_tie=any(c.is_tied for c in item_results),
+                    is_last_place_tie=any(c.tied_for_last for c in item_results),
                 )
             )
 
@@ -4313,6 +4317,10 @@ class ElectionService:
             quorum_met=quorum_met,
             quorum_detail=quorum_detail,
             tie_policy=getattr(election, "tie_policy", None) or "co_winners",
+            runoff_allowed=self.runoff_allowed(election),
+            overall_runoff_allowed=self.overall_runoff_allowed(
+                election, results_by_position
+            ),
             voter_rule_exceptions=_voter_rule_exceptions(election),
         )
 
@@ -4568,9 +4576,34 @@ class ElectionService:
         The same holds for any round in which every remaining candidate is
         level, however many remain.
         A race with no ballots elects nobody.
+
+        A tie for last place in an earlier round follows the election's
+        ``rcv_last_place_tie``, which starts from the department's choice
+        (owner decisions 2026-12-14 and 2026-12-15). ``earlier_rounds`` (the
+        default) applies the backwards tie-break in step 3.
+        ``eliminate_all`` drops every tied candidate together. ``runoff``
+        stops the count with no winner and flags the tied candidates, never
+        as winners whatever the tie policy, so the remaining field goes to a
+        runoff. A round in which every remaining candidate is level is a tie
+        for the seat under every rule.
         """
-        candidate_map = {str(c.id): c for c in candidates}
-        active_candidates = set(candidate_map.keys())
+        # The field is who stood: a nomination still pending (or declined)
+        # when nominations closed stays in the candidate table but off the
+        # ballot, and cast_vote refuses to rank it. Left in the count it sat
+        # at zero, and two such nominees level at the bottom stopped a
+        # count under the runoff rule that should have elected somebody.
+        # It is still listed in the results, with no votes. A candidate
+        # holding ballots is in the field whatever its status: an officer
+        # can merge write-ins into a pending nomination, and the results
+        # pass has already moved those ballots onto it.
+        voted_for = {str(v.candidate_id) for v in votes}
+        active_candidates = {
+            str(c.id)
+            for c in candidates
+            if getattr(c, "accepted", True)
+            or getattr(c, "is_write_in", False)
+            or str(c.id) in voted_for
+        }
 
         # Group votes into ballots: an electronic ballot by its voter, a
         # ranked paper ballot by its paper_ballot_id, and any other paper
@@ -4600,6 +4633,12 @@ class ElectionService:
         winner_id = None
         tied_ids: set = set()
         history: List[Dict[str, int]] = []
+        # Tied for last in a middle round under the runoff rule: flagged so
+        # the runoff names them, never declared winners.
+        bottom_tied_ids: set = set()
+        last_place_rule = (
+            getattr(election, "rcv_last_place_tie", None) or "earlier_rounds"
+        )
 
         # Run elimination rounds
         max_rounds = len(candidates)
@@ -4642,6 +4681,12 @@ class ElectionService:
                 tied_ids = set(active_candidates)
                 break
             bottom = [cid for cid, n in round_counts.items() if n == min_count]
+            if len(bottom) > 1 and last_place_rule == "runoff":
+                bottom_tied_ids = set(bottom)
+                break
+            if len(bottom) > 1 and last_place_rule == "eliminate_all":
+                active_candidates -= set(bottom)
+                continue
             # Backwards tie-break (decided 2026-12-15): of the candidates
             # level at the bottom, eliminate the one with fewest votes in the
             # most recent earlier round that separated them.
@@ -4658,7 +4703,13 @@ class ElectionService:
             active_candidates.discard(eliminated)
 
         # If no winner after all rounds, last standing candidate wins
-        if not winner_id and not tied_ids and total_voters and active_candidates:
+        if (
+            not winner_id
+            and not tied_ids
+            and not bottom_tied_ids
+            and total_voters
+            and active_candidates
+        ):
             winner_id = max(active_candidates, key=lambda cid: final_counts.get(cid, 0))
 
         # Build results
@@ -4679,7 +4730,8 @@ class ElectionService:
                         cid == winner_id
                         or (cid in tied_ids and tie_policy == "co_winners")
                     ),
-                    is_tied=cid in tied_ids,
+                    is_tied=cid in tied_ids or cid in bottom_tied_ids,
+                    tied_for_last=cid in bottom_tied_ids,
                 )
             )
 
@@ -6669,6 +6721,8 @@ class ElectionService:
             victory_threshold=source.victory_threshold,
             victory_percentage=source.victory_percentage,
             tie_policy=getattr(source, "tie_policy", None) or "co_winners",
+            rcv_last_place_tie=getattr(source, "rcv_last_place_tie", None)
+            or "earlier_rounds",
             enable_runoffs=source.enable_runoffs,
             runoff_type=source.runoff_type,
             max_runoff_rounds=source.max_runoff_rounds,
@@ -7629,13 +7683,8 @@ class ElectionService:
         # off. Only a ballot with no contests at all (legacy candidates
         # without a position) still reads the overall list.
         configured_positions = list(election.positions or [])
-        races = [
-            pr
-            for pr in results.results_by_position
-            if pr.position in configured_positions
-            or (pr.ballot_item_id and pr.vote_type == "candidate_selection")
-        ]
-        by_contests = bool(configured_positions) or bool(races)
+        races = self._runoff_races(election, results.results_by_position)
+        by_contests = not self._runs_off_overall(election, results.results_by_position)
         if by_contests:
             unresolved = [
                 pr for pr in races if not any(c.is_winner for c in pr.candidates)
@@ -7740,7 +7789,13 @@ class ElectionService:
         # would name them in whatever order the rows were scanned.
         tied_names = [c.name for c in all_candidates if str(c.id) in tied_ids]
         base_title = _runoff_base_title(election)
-        if tied_names:
+        last_place = self._stopped_on_last_place(results, unresolved, by_contests)
+        if tied_names and last_place:
+            runoff_description = (
+                f"Runoff election for {base_title}. The previous count stopped "
+                f"on a tie for last place between {_join_names(tied_names)}."
+            )
+        elif tied_names:
             runoff_description = (
                 f"Runoff election for {base_title}. The previous round ended "
                 f"in a tie between {_join_names(tied_names)}."
@@ -7830,6 +7885,8 @@ class ElectionService:
             # elected and never reached round 2 — the opposite of what the
             # parent's "runoff" policy promised (W50-34).
             tie_policy=getattr(election, "tie_policy", None) or "co_winners",
+            rcv_last_place_tie=getattr(election, "rcv_last_place_tie", None)
+            or "earlier_rounds",
             runoff_type=election.runoff_type,
             max_runoff_rounds=election.max_runoff_rounds,
             is_runoff=True,
@@ -8014,10 +8071,7 @@ class ElectionService:
             )
 
         # Check if runoffs are enabled and if we should create one
-        if (
-            election.enable_runoffs
-            and election.runoff_round < election.max_runoff_rounds
-        ):
+        if self.runoff_allowed(election):
             runoff = await self._check_and_create_runoff(election, organization_id)
             if runoff:
                 logger.info(
@@ -10918,14 +10972,88 @@ class ElectionService:
             return False, "Failed to send eligibility summary email"
 
     @staticmethod
-    def _tie_outcome_line(tie_policy: Optional[str], runoff_created: bool) -> str:
+    def _stopped_on_last_place(
+        results: Any, unresolved: List[Any], by_contests: bool
+    ) -> bool:
+        """Whether the count a runoff follows stopped on a tie for last
+        place, read from the contests or, on a ballot with none, from the
+        overall list's ``tied_for_last``."""
+        if by_contests:
+            return any(pr.is_last_place_tie for pr in unresolved)
+        return any(c.tied_for_last for c in results.overall_results)
+
+    @staticmethod
+    def _runoff_races(
+        election: Election, results_by_position: List[PositionResults]
+    ) -> List[PositionResults]:
+        """The contests a runoff can re-run: configured positions and
+        candidate-selection ballot items. Motions are decided in one round."""
+        configured_positions = list(election.positions or [])
+        return [
+            pr
+            for pr in results_by_position
+            if pr.position in configured_positions
+            or (pr.ballot_item_id and pr.vote_type == "candidate_selection")
+        ]
+
+    @classmethod
+    def _runs_off_overall(
+        cls, election: Election, results_by_position: List[PositionResults]
+    ) -> bool:
+        """Whether a runoff re-runs ``overall_results``: only on a ballot
+        with no contests at all (legacy candidates without a position)."""
+        return not (election.positions or []) and not cls._runoff_races(
+            election, results_by_position
+        )
+
+    @classmethod
+    def overall_runoff_allowed(
+        cls, election: Election, results_by_position: List[PositionResults]
+    ) -> bool:
+        """Whether closing may run off the candidates outside every contest.
+
+        With contests on the ballot, _check_and_create_runoff never reads
+        ``overall_results``, so a stopped count there gets no runoff.
+        """
+        return cls.runoff_allowed(election) and cls._runs_off_overall(
+            election, results_by_position
+        )
+
+    @staticmethod
+    def runoff_allowed(election: Election) -> bool:
+        """Whether closing this election may create a runoff round.
+
+        The one gate close_election applies; the results carry it so the
+        results panel and certified PDF say the same thing about a runoff
+        the count called for.
+        """
+        return bool(election.enable_runoffs) and (
+            (election.runoff_round or 0) < (election.max_runoff_rounds or 0)
+        )
+
+    @staticmethod
+    def _tie_outcome_line(
+        tie_policy: Optional[str], runoff_created: bool, last_place: bool = False
+    ) -> str:
         """The one line a tied race gets in the close report.
 
         Two 50% rows do not tell the secretary whether the seat is decided;
         the tie policy does, and for a runoff whether the round was in fact
         created (runoffs disabled, or the round cap reached, leave the seat
-        open with nothing scheduled).
+        open with nothing scheduled). A ranked-choice tie for last place is
+        not a tie for the seat: the tie policy does not apply to it, and the
+        count stopped for a runoff of the remaining field.
         """
+        if last_place:
+            if runoff_created:
+                return (
+                    "Tie for last place \u2014 count stopped, no winner "
+                    "declared; runoff round created"
+                )
+            return (
+                "Tie for last place \u2014 count stopped, no winner declared; "
+                "a runoff is called for, but none was created"
+            )
         policy = tie_policy or "co_winners"
         if policy == "co_winners":
             return "Tie \u2014 co-winners per the election's tie policy"
@@ -11045,7 +11173,9 @@ class ElectionService:
                 )
             if pos_result.is_tie:
                 outcome = self._tie_outcome_line(
-                    getattr(results, "tie_policy", None), runoff_created
+                    getattr(results, "tie_policy", None),
+                    runoff_created,
+                    last_place=getattr(pos_result, "is_last_place_tie", False),
                 )
                 rows.append(
                     f'<tr><td style="{TD_STYLE}" colspan="3">'

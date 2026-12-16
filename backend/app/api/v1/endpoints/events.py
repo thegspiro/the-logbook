@@ -150,6 +150,7 @@ from app.services.event_service import (
     FinalizeOutcome,
     SeriesPhaseGateWarning,
     attendance_lock_reason,
+    members_to_tell_of_a_change,
     resolve_attendee_visibility,
     rsvp_seats,
 )
@@ -2048,6 +2049,36 @@ async def get_event(
     )
 
 
+# The fields whose change members who answered are told of, each with the
+# word the notice uses, in the order an event is read. A location is either
+# typed or picked from the department's locations; the edit form's picker
+# writes location_id, so a move to another station is a change of location
+# exactly as a retyped address is.
+CHANGES_MEMBERS_ARE_TOLD_OF = {
+    "title": "title",
+    "start_datetime": "start time",
+    "end_datetime": "end time",
+    "location": "location",
+    "location_id": "location",
+}
+
+
+def _describe_changes(old_values: dict, event: Event) -> str:
+    """Which of the fields an edit sent now differ, as the notice names them.
+
+    The edit form sends every field on every save, so a field's presence in
+    the request says nothing; its value is compared.
+    """
+    changed: list[str] = []
+    for field, word in CHANGES_MEMBERS_ARE_TOLD_OF.items():
+        if field not in old_values:
+            continue
+        if str(old_values[field]) != str(getattr(event, field, None)):
+            if word not in changed:
+                changed.append(word)
+    return ", ".join(changed)
+
+
 @router.patch("/{event_id}", response_model=EventResponse)
 async def update_event(
     event_id: UUID,
@@ -2070,13 +2101,9 @@ async def update_event(
     service = EventService(db)
 
     try:
-        significant_fields = {
-            "title",
-            "start_datetime",
-            "end_datetime",
-            "location",
-        }
-        changed_significant = significant_fields & set(update_fields.keys())
+        changed_significant = set(CHANGES_MEMBERS_ARE_TOLD_OF) & set(
+            update_fields.keys()
+        )
 
         # Snapshot old values and RSVPs before update
         old_values: dict = {}
@@ -2096,11 +2123,9 @@ async def update_event(
             if old_event_obj is not None:
                 for field in changed_significant:
                     old_values[field] = getattr(old_event_obj, field, None)
-                notify_ids = [
-                    str(rsvp.user_id)
-                    for rsvp in old_event_obj.rsvps
-                    if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
-                ]
+                # The waitlist too: a freed seat confirms them into the event
+                # as it now stands, and a cancellation already tells them.
+                notify_ids = members_to_tell_of_a_change(old_event_obj.rsvps)
 
         # Unticking Save as Draft on Edit Event publishes the event as surely
         # as Publish does, so it opens the planned signup sheet too. Read
@@ -2148,17 +2173,12 @@ async def update_event(
             db, current_user, event_id, service.last_training_plans, scope="this_event"
         )
 
-        # Notify RSVP'd members if significant fields changed
-        if changed_significant and notify_ids:
-            # Check if values actually changed
-            actually_changed = []
-            for field in changed_significant:
-                new_val = getattr(event, field, None)
-                if str(old_values.get(field, "")) != str(new_val):
-                    actually_changed.append(field)
-
-            if actually_changed:
-                changes_desc = ", ".join(f.replace("_", " ") for f in actually_changed)
+        # Notify members who answered if significant fields changed. Not for
+        # an event that is a draft after the save: members cannot open one,
+        # and /notify and Send reminders refuse it for the same reason.
+        if changed_significant and notify_ids and not event.is_draft:
+            changes_desc = _describe_changes(old_values, event)
+            if changes_desc:
                 try:
                     # Inside the guard: the edit is already saved, and the
                     # email below filters to current members on its own.
@@ -2522,8 +2542,8 @@ async def postpone_event(
 
     Moves the event, clears its check-ins and attendance corrections (and the
     admin hours and training credit they produced), keeps its RSVPs, records
-    when and from what start it was postponed, and tells members who RSVP'd
-    Going or Maybe. Refused on a cancelled or finalized event, for a new
+    when and from what start it was postponed, and tells every member who
+    has not declined (Going, Maybe or waitlisted). Refused on a cancelled or finalized event, for a new
     start in the past, and while attendance requests are pending. Sending the
     same postponement twice changes nothing the second time.
 
