@@ -59,7 +59,7 @@ class TestTemplateBounds:
         )
 
     @pytest.mark.parametrize(
-        "field, value",
+        ("field", "value"),
         [
             ("name", "n" * 201),
             ("name", ""),
@@ -94,7 +94,7 @@ class TestPatternBounds:
 
 class TestShiftBounds:
     @pytest.mark.parametrize(
-        "field, value", [("color", "#991b1b0"), ("min_staffing", -1)]
+        ("field", "value"), [("color", "#991b1b0"), ("min_staffing", -1)]
     )
     def test_a_shift_value_the_column_cannot_hold_is_refused(self, field, value):
         start = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
