@@ -3309,6 +3309,9 @@ async def bulk_add_attendees(
     service = EventService(db)
     created_count = 0
     errors = []
+    # Every answer is set before the waitlist moves: promoting between rows
+    # confirmed, and notified, a member this same request went on to change.
+    changed: list[Any] = []
 
     # Pre-fetch all users in a single query to avoid N+1
     user_results = await db.execute(
@@ -3344,6 +3347,7 @@ async def bulk_add_attendees(
             status=data.status,
             checked_in=False,
             notes=None,
+            fill_freed_seats=False,
         )
         if error:
             # A finalize can land between the up-front lock check and this
@@ -3356,6 +3360,12 @@ async def bulk_add_attendees(
             )
         else:
             created_count += 1
+            changed.append(rsvp)
+
+    if any(getattr(rsvp, "freed_seats", False) for rsvp in changed):
+        await service.fill_freed_seats(
+            event_id, current_user.organization_id, moved=changed
+        )
 
     await log_audit_event(
         db=db,

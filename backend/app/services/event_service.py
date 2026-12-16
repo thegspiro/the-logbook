@@ -4147,7 +4147,19 @@ class EventService:
         # waiting now is the most this can do. Bounded for the reason
         # MAX_WAITLIST_PROMOTIONS_PER_RELEASE exists, but not by that figure:
         # a removed cap can rightly admit more than fifty.
-        waiting = (
+        waiting = await self._waitlist_size(event_id, organization_id)
+        admitted = 0
+        for _ in range(waiting):
+            if not await self.promote_from_waitlist(event_id, organization_id):
+                break
+            admitted += 1
+        return admitted
+
+    async def _waitlist_size(
+        self, event_id: UUID | str, organization_id: UUID | str
+    ) -> int:
+        """How many responses are on an event's waitlist now."""
+        waiting: int = (
             await self.db.execute(
                 select(func.count())
                 .select_from(EventRSVP)
@@ -4156,15 +4168,14 @@ class EventService:
                 .where(EventRSVP.status == RSVPStatus.WAITLISTED)
             )
         ).scalar_one()
-        admitted = 0
-        for _ in range(waiting):
-            if not await self.promote_from_waitlist(event_id, organization_id):
-                break
-            admitted += 1
-        return admitted
+        return waiting
 
     async def promote_from_waitlist(
-        self, event_id: UUID | str, organization_id: UUID | str
+        self,
+        event_id: UUID | str,
+        organization_id: UUID | str,
+        *,
+        passing_over: Collection[str] = (),
     ) -> Optional[EventRSVP]:
         """
         Promote the earliest waitlisted RSVP for an event to 'going'.
@@ -4223,6 +4234,12 @@ class EventService:
         if cap is not None:
             head_of_queue = head_of_queue.where(
                 1 + EventRSVP.guest_count <= event.max_attendees
+            )
+        if passing_over:
+            # Responses an officer has just moved to the waitlist by hand:
+            # the seats they gave up are not theirs to take straight back.
+            head_of_queue = head_of_queue.where(
+                EventRSVP.id.notin_([str(rsvp_id) for rsvp_id in passing_over])
             )
         result = await self.db.execute(
             head_of_queue.order_by(EventRSVP.responded_at.asc(), EventRSVP.id.asc())
@@ -4582,12 +4599,20 @@ class EventService:
         status: str = "going",
         checked_in: bool = False,
         notes: Optional[str] = None,
+        *,
+        fill_freed_seats: bool = True,
     ) -> Tuple[Optional[EventRSVP], Optional[str]]:
         """
         Manager adds an attendee to an event and optionally marks them checked in.
 
         This allows managers to add someone who had trouble logging in, or
         to retroactively give credit for attendance.
+
+        ``fill_freed_seats=False`` leaves the waitlist alone for a caller
+        setting many answers at once, who reads ``freed_seats`` on each row
+        returned and calls ``fill_freed_seats`` once at the end. Promoting
+        between rows confirmed, and notified, a member the same batch was
+        about to change.
         """
         # Verify event exists and belongs to organization
         event_result = await self.db.execute(
@@ -4630,10 +4655,32 @@ class EventService:
         now = datetime.now(dt_timezone.utc)
 
         was_update = existing_rsvp is not None
+        new_status = RSVPStatus(status)
+        was_going = False
+        # A member recorded as present is made Going below whatever answer
+        # was sent, so that answer gives up nothing.
+        stays_present = checked_in or bool(existing_rsvp and existing_rsvp.checked_in)
 
         if existing_rsvp:
-            # Update existing RSVP
-            existing_rsvp.status = RSVPStatus(status)
+            was_going = existing_rsvp.status == RSVPStatus.GOING
+            # The queue is ordered on responded_at, so a member put on the
+            # waitlist joins at the back, as on the member's own path; one
+            # already waiting keeps their place.
+            if (
+                not stays_present
+                and new_status == RSVPStatus.WAITLISTED
+                and existing_rsvp.status != RSVPStatus.WAITLISTED
+            ):
+                existing_rsvp.responded_at = now
+            # Only a Going or waitlisted response carries guests; left on a
+            # Maybe or Not going row they come back as seats nobody asked for
+            # when the answer next changes.
+            if not stays_present and new_status in (
+                RSVPStatus.NOT_GOING,
+                RSVPStatus.MAYBE,
+            ):
+                existing_rsvp.guest_count = 0
+            existing_rsvp.status = new_status
             if notes is not None:
                 existing_rsvp.notes = notes
             existing_rsvp.updated_at = now
@@ -4651,7 +4698,7 @@ class EventService:
                 organization_id=organization_id,
                 event_id=event_id,
                 user_id=user_id,
-                status=RSVPStatus(status),
+                status=new_status,
                 guest_count=0,
                 notes=notes,
                 responded_at=now,
@@ -4680,7 +4727,42 @@ class EventService:
         # Not a mapped column; lost when the object is detached.
         rsvp.was_update = was_update
 
+        # The seats a Going member gave up go to the waitlist, as they do when
+        # the member changes their own answer or is removed. Also transient.
+        rsvp.freed_seats = bool(
+            was_going and rsvp.status != RSVPStatus.GOING and event.max_attendees
+        )
+        if fill_freed_seats and rsvp.freed_seats:
+            await self.fill_freed_seats(event_id, organization_id, moved=[rsvp])
+
         return rsvp, None
+
+    async def fill_freed_seats(
+        self,
+        event_id: UUID | str,
+        organization_id: UUID | str,
+        *,
+        moved: Collection[EventRSVP] = (),
+    ) -> None:
+        """Promote from the waitlist into seats ``manager_add_attendee`` freed.
+
+        ``moved`` are the responses that call changed. Any of them now on the
+        waitlist is passed over: an officer who moves a Going member to the
+        waitlist was otherwise answered with that member promoted straight
+        back into the seat they had just given up, and told a spot had opened.
+        They keep their place in the queue for the next seat that opens.
+        """
+        passing_over = [
+            str(rsvp.id) for rsvp in moved if rsvp.status == RSVPStatus.WAITLISTED
+        ]
+        # Bounded by the waitlist, as admit_from_waitlist is, and not by
+        # MAX_WAITLIST_PROMOTIONS_PER_RELEASE: one request can set 200
+        # members to Not going and free more than fifty seats.
+        for _ in range(await self._waitlist_size(event_id, organization_id)):
+            if not await self.promote_from_waitlist(
+                event_id, organization_id, passing_over=passing_over
+            ):
+                break
 
     async def override_rsvp_attendance(
         self,

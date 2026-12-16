@@ -8,10 +8,10 @@
 #
 # Plaintext connections are accepted unless DB_REQUIRE_TLS=true, which adds
 # --require-secure-transport=ON: every TCP connection must then be encrypted.
-# Connections over the container's own unix socket (the health check, and
-# `docker exec ... mysqldump` in scripts/backup.sh) are exempt by the server's
-# definition, so they keep working. Switch it on with scripts/tls-enforce.sh,
-# which first lists any client still connecting without TLS.
+# The health check uses TCP and the MySQL client's default TLS negotiation.
+# Socket connections (e.g. `docker exec ... mysqldump` in scripts/backup.sh)
+# are exempt. Switch it on with scripts/tls-enforce.sh, which first lists any
+# client still connecting without TLS.
 #
 # The server key must be readable by the database user. That is checked as that
 # user, because root inside the container has no DAC_OVERRIDE in the hardened

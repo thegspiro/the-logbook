@@ -6646,8 +6646,8 @@ docker exec -it intranet-backend alembic downgrade <revision_id>
 # Check MySQL logs
 docker logs intranet-mysql
 
-# Check if MySQL is ready (use TCP, not Unix socket)
-docker exec intranet-mysql mysqladmin ping -h 127.0.0.1 --port=3306
+# Check if MySQL is ready (run the application's TCP readiness probe)
+docker exec intranet-mysql sh /healthcheck.sh
 
 # Check backend logs for specific errors
 docker logs intranet-backend | grep ERROR
@@ -9376,7 +9376,7 @@ docker inspect --format='{{json .State.Health}}' logbook-backend | jq
 | ------------------ | -------- | ------------------------------------------------------------------------------------- |
 | `logbook-backend`  | healthy  | HTTP GET /health                                                                      |
 | `logbook-frontend` | healthy  | `wget http://127.0.0.1:80/` — the literal address, **not** `localhost` _(2026-08-07)_ |
-| `logbook-db`       | healthy  | mysqladmin ping                                                                       |
+| `logbook-db`       | healthy  | TCP `SELECT 1` as the application user in the configured database                     |
 | `logbook-redis`    | healthy  | redis-cli ping                                                                        |
 
 ---
