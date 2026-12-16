@@ -137,10 +137,19 @@ install. Then, in **Settings → Email**, configure the department's email (or s
 
 ## 10. Back it up offsite
 
-The `backup` container in each install writes nightly, self-verifying,
-encrypted archives to that install's own volume,
-`logbook-station12_backups`. Sync each department's volume offsite, the same
-way for every department; see "Automated: the backup sidecar" in
+The `backup` container in each install writes nightly, self-verifying
+archives to that install's own volume, `logbook-station12_backups`. They are
+encrypted only once the install has backup keys, so create them first, in the
+department's directory, and keep the private key off this host (see "Set it
+up (once)" in [BACKUP.md](BACKUP.md)):
+
+```bash
+./scripts/backup-keygen.sh
+```
+
+Until then the sidecar logs that its archives are not encrypted: do not sync
+those offsite. Then sync each department's volume offsite, the same way for
+every department; see "Automated: the backup sidecar" in
 [BACKUP.md](BACKUP.md). Add the department to the register.
 
 ---
