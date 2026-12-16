@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from app.api.v1.endpoints.elections import (
     ElectionSettingsUpdate,
+    _department_rcv_last_place_tie,
     _election_defaults_view,
     get_election_settings,
     update_election_settings,
@@ -26,6 +27,7 @@ BUILT_INS = {
     "default_allow_write_ins": False,
     "default_quorum_type": "none",
     "default_quorum_value": None,
+    "default_rcv_last_place_tie": "earlier_rounds",
 }
 
 
@@ -46,7 +48,12 @@ def _settings_db(election_defaults):
 
 @pytest.mark.parametrize(
     "field",
-    ["default_voting_method", "default_victory_condition", "default_quorum_type"],
+    [
+        "default_voting_method",
+        "default_victory_condition",
+        "default_quorum_type",
+        "default_rcv_last_place_tie",
+    ],
 )
 def test_an_unknown_choice_is_refused(field):
     with pytest.raises(ValidationError, match="must be one of"):
@@ -79,6 +86,7 @@ def test_a_value_saved_before_validation_reads_as_the_built_in():
             "allow_write_ins": "yes",
             "quorum_type": "quorum",
             "quorum_value": True,
+            "rcv_last_place_tie": "coin_toss",
         }
     )
     assert view == BUILT_INS
@@ -99,6 +107,7 @@ async def test_saved_defaults_come_back_on_the_next_read():
                 "default_allow_write_ins": True,
                 "default_quorum_type": "percentage",
                 "default_quorum_value": 51,
+                "default_rcv_last_place_tie": "runoff",
             }
         ),
         db=db,
@@ -114,4 +123,24 @@ async def test_saved_defaults_come_back_on_the_next_read():
         "default_allow_write_ins": True,
         "default_quorum_type": "percentage",
         "default_quorum_value": 51,
+        "default_rcv_last_place_tie": "runoff",
     }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("stored", "expected"),
+    [
+        ({"rcv_last_place_tie": "eliminate_all"}, "eliminate_all"),
+        ({"rcv_last_place_tie": "runoff"}, "runoff"),
+        ({}, "earlier_rounds"),
+        ({"rcv_last_place_tie": "coin_toss"}, "earlier_rounds"),
+    ],
+)
+async def test_a_new_election_takes_the_departments_last_place_tie_rule(
+    stored, expected
+):
+    # Owner decision 2026-12-15: the department chooses how a ranked-choice
+    # tie for last place is settled, and a new election starts from it.
+    db, _organization = _settings_db(stored)
+    assert await _department_rcv_last_place_tie(db, "org-1") == expected

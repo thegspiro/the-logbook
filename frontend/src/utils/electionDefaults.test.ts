@@ -60,6 +60,16 @@ describe('electionDefaultsFrom', () => {
       quorum_value: 150,
     });
   });
+
+  // Owner decision 2026-12-15: the department chooses how a ranked-choice
+  // tie for last place is settled; a new election starts from it.
+  it("starts the last-place tie rule from the department's choice", () => {
+    expect(electionDefaultsFrom({ default_rcv_last_place_tie: 'runoff' }).rcv_last_place_tie).toBe('runoff');
+    expect(electionDefaultsFrom({ default_rcv_last_place_tie: 'eliminate_all' }).rcv_last_place_tie).toBe(
+      'eliminate_all'
+    );
+    expect(electionDefaultsFrom({}).rcv_last_place_tie).toBe('earlier_rounds');
+  });
 });
 
 describe('describeQuorum', () => {
