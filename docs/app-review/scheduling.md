@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 8 fixed, 6 flagged, 2 open (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 6 fixed, 6 flagged, 2 open, 2 with a fix awaiting merge (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -144,24 +144,25 @@ vacate. `_is_shift_officer` in the endpoint file reads only that column, so
 a member no longer on the crew passes `_authorize_shift_management`. In
 `docs/KNOWN_LIMITATIONS.md` → Pass 10.
 
-#### SCH2-85 — LOW/MED — A failed evaluation-credit re-sync failed a saved seat change — ✅ FIXED (#5321)
+#### SCH2-85 — LOW/MED — A failed evaluation-credit re-sync failed a saved seat change — fix open in #5321, not yet merged
 
 `_resync_evaluation_credit` ran after the commit in `update_assignment` and
 `delete_assignment` with no guard, inside the caller's `try`. An error there
-was returned as the seat change's error although the change was saved. It
-now rolls back, logs and reports failure, and `update_assignment` reloads
-the row. Test: `test_a_failed_credit_resync_does_not_fail_the_seat_change`,
+was returned as the seat change's error although the change was saved. In
+the fix it rolls back, logs and reports failure, and `update_assignment`
+reloads the row. Test: `test_a_failed_credit_resync_does_not_fail_the_seat_change`,
 red first.
 
-#### SCH2-86 — LOW/MED — A follow-up's rollback left a saved decline or new seat unreadable — ✅ FIXED (#5330)
+#### SCH2-86 — LOW/MED — A follow-up's rollback left a saved decline or new seat unreadable — fix open in #5330, not yet merged
 
 The swap clean-up and the RSVP and waiting-list sync roll back when they
 fail. That expires the assignment `decline_assignment` then reads and
 `create_assignment` returns, and an expired row cannot load under asyncio.
 A saved decline came back as an error; a saved seat failed when the route
-serialized it. Both now reload the row (`_reload_if_expired`), and the
-decline reads its ids once. `confirm_assignment` has no follow-up that
-rolls back. Tests: `test_scheduling.py` →
+serialized it. In the fix both reload the row (`_reload_if_expired`), the
+decline reads its ids once, and the two create routes reload the signed-in
+member, whom the same rollback expires (found by the automated review of
+#5330). `confirm_assignment` has no follow-up that rolls back. Tests: `test_scheduling.py` →
 `test_a_failed_swap_clean_up_does_not_fail_the_decline` and
 `test_a_new_seat_can_be_read_after_a_follow_up_rolled_back`, red first.
 

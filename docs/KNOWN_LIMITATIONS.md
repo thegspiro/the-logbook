@@ -14779,8 +14779,8 @@ seats the scheduled generation run left empty went only to members who hold
 `scheduling.manage` through a position, and missed those who hold it through
 their rank (SCH2-80).
 
-Fixed in #5321 and #5330 and not repeated here: a seat change that was saved
-could be answered with an error, because work that runs after the save
+A fix is open in #5321 and #5330, neither merged when this was written: a
+seat change that was saved can be answered with an error, because work that runs after the save
 failed (the evaluation-credit re-sync, SCH2-85) or rolled back and left the
 saved row unreadable (SCH2-86).
 
