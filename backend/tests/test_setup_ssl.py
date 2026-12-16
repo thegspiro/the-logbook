@@ -328,12 +328,13 @@ class TestNginxAcceptsTheConfigs:
 
     def test_department_sites_load_together(self, tmp_path, certs):
         # Two departments behind one host nginx: the http-level definitions
-        # once, and each site with its own upstreams.
+        # once, and each site with its own upstreams. These two hostnames
+        # would flatten to the same name if upstreams were named after them.
         shared = _render("render_shared_config", str(REPO))
         sites = []
         for domain, port in (
-            ("alpha.example.org", "3100"),
-            ("bravo.example.org", "3110"),
+            ("north-east.example.org", "3100"),
+            ("north.east.example.org", "3110"),
         ):
             site = _render("render_department_site_config", domain, port, str(REPO))
             sites.append(site.replace(f"/live/{domain}/", "/live/logbook.example.org/"))
@@ -349,8 +350,8 @@ class TestDepartmentSite:
         site = _render(
             "render_department_site_config", "alpha.example.org", "3100", str(REPO)
         )
-        assert _upstream(site, "backend_api_alpha_example_org") == "127.0.0.1:3100"
-        assert _upstream(site, "frontend_app_alpha_example_org") == "127.0.0.1:3100"
+        assert _upstream(site, "backend_api_3100") == "127.0.0.1:3100"
+        assert _upstream(site, "frontend_app_3100") == "127.0.0.1:3100"
         assert "http://backend_api;" not in site
         assert "http://frontend_app;" not in site
 

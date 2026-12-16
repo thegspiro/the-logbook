@@ -107,8 +107,8 @@ render_site_config() {
 # hostname. nginx.conf's http-level definitions -- the access-log map and the
 # rate-limit zones -- may be declared only once per nginx, so they go into one
 # shared file and each department's site carries only the part from its
-# upstreams down, with the upstreams renamed after the hostname so two sites'
-# do not clash. A department's hostname is its own subdomain, so www is not
+# upstreams down, with the upstreams renamed after the department's loopback
+# port, which no two departments on a host share, so two sites' do not clash. A department's hostname is its own subdomain, so www is not
 # added. The rate limits stay per client address across the host's
 # departments, which is what they were sized for: one station's members.
 DEPARTMENT_MARKER="# Upstream backends"
@@ -122,14 +122,13 @@ render_shared_config() {
 }
 
 render_department_site_config() {
-    local domain="$1" port="$2" project_dir="$3" id
-    id="${domain//[.-]/_}"
+    local domain="$1" port="$2" project_dir="$3"
     sed -n "/^$DEPARTMENT_MARKER\$/,\$p" "$project_dir/infrastructure/nginx/nginx.conf" \
         | sed -e "s/yourdomain\.com/$domain/g" \
             -e "s/ www\.$domain;/;/" \
             -e "s/^    server 127\.0\.0\.1:300[01]\( \|;\)/    server 127.0.0.1:$port\1/" \
-            -e "s/\bbackend_api\b/backend_api_$id/g" \
-            -e "s/\bfrontend_app\b/frontend_app_$id/g"
+            -e "s/\bbackend_api\b/backend_api_$port/g" \
+            -e "s/\bfrontend_app\b/frontend_app_$port/g"
 }
 
 # Traditional mode only: the frontend container's own config, run on the host
