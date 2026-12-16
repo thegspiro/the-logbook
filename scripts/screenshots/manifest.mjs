@@ -7126,6 +7126,35 @@ export const SHOTS = [
     },
   },
   {
+    id: "04-163-needs-you-check-in-open",
+    doc: "04-events-meetings.md",
+    line: 130,
+    anchor: "04-163-needs-you-check-in-open.png",
+    route: "/events",
+    auth: "member",
+    viewport: { width: 1440, height: 1250 },
+    alt: "The Needs You band offers early check-in for Thursday Skills Review, with the closing time and a green Check-in open strip on its event card",
+    expect: "Check-in is open for Thursday Skills Review",
+    allowEmptyState: "Missed check-in alerts for other events are normal Needs You rows.",
+    beforeNavigate: (page) => page.route((url) => url.pathname === "/api/v1/events", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const now = Date.now();
+      const time = (minutes) => new Date(now + minutes * 60_000).toISOString();
+      return route.fulfill({ response, json: [{
+        id: "demo-early-check-in", title: "Thursday Skills Review", event_type: "training",
+        start_datetime: time(90), end_datetime: time(210),
+        check_in_opens_at: time(-30), check_in_closes_at: time(210),
+        requires_rsvp: false, is_mandatory: false, is_cancelled: false,
+      }, ...await response.json()] });
+    }),
+    prepare: async (page) => {
+      const row = page.getByText("Check-in is open for Thursday Skills Review", { exact: true });
+      await row.waitFor();
+      await page.getByText("Check-in open", { exact: true }).first().waitFor();
+    },
+  },
+  {
     id: "02-185-decline-reminder-notification",
     doc: "02-training.md",
     line: 4110,

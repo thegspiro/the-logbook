@@ -127,11 +127,7 @@ ends goes back to **Check-in open** for those minutes. Before this change an
 event read **Happening now** from the moment its early check-in opened, which
 could be an hour before anyone arrived.
 
-> **Screenshot needed** (`04-163-needs-you-check-in-open.png`): the Events
-> list with an event whose check-in opened before its start. The **Needs You**
-> band row reads "Check-in is open for _event_" with **Check-in closes at …**
-> and **Check In**, and the event's card shows the green **Check-in open**
-> strip.
+![The Needs You band offers early check-in for Thursday Skills Review, with the closing time and a green Check-in open strip on its event card](./images/04-163-needs-you-check-in-open.png)
 
 **How far ahead a mandatory event asks for your answer** _(2026-11-17)_. An
 unanswered mandatory event joins the band, with the card's **Response needed**
