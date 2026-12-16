@@ -135,7 +135,11 @@ export interface RequirementRollup {
   waived: number;
 }
 
-const MET_STATUSES = new Set(['completed', 'verified']);
+// The grader reports a requirement met as `completed` once the value reached
+// meets the target (owner decision 2026-12-15: 6 of 6 hours is met). It never
+// sends `verified`, a training-program status, and a cell must not count as
+// met on anything but the value.
+const MET_STATUSES = new Set(['completed']);
 
 /**
  * Does this tone count toward "requirements met"?
@@ -442,7 +446,10 @@ export const rollUpRequirements = (
     // entirely, so the denominator is who it was actually asked of.
     // A member still inside their catch-up period is not behind on it, and
     // not part of the denominator, until the deadline passes.
+    // An exempt member is shown graded but counted in no department figure
+    // (owner decision 2026-12-15).
     const applicable = members
+      .filter((m) => m.standing !== Standing.EXEMPT)
       .map((m) => ({ member: m, cell: m.cells.find((c) => c.cell.requirement_id === requirement.id) }))
       .filter((entry): entry is { member: EvaluatedMember; cell: EvaluatedCell } => !!entry.cell)
       .filter((entry) => isGradedTone(entry.cell.tone));

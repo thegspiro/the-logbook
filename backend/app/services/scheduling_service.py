@@ -1471,7 +1471,7 @@ class SchedulingService:
             # Auto-assign shift officer to apparatus "officer" position
             if shift.shift_officer_id:
                 await self._sync_officer_assignment(
-                    shift, shift.shift_officer_id, organization_id
+                    shift, shift.shift_officer_id, organization_id, created_by
                 )
 
             await self.db.commit()
@@ -2766,14 +2766,19 @@ class SchedulingService:
         return upcoming
 
     async def _sync_officer_assignment(
-        self, shift: "Shift", officer_id: str, organization_id: UUID | str
+        self,
+        shift: "Shift",
+        officer_id: str,
+        organization_id: UUID | str,
+        assigned_by: UUID | str | None = None,
     ) -> None:
         """Ensure the shift officer is assigned to the 'officer'
         position on the shift's crew board.
 
         When a shift officer is designated and the crew board has an 'officer'
         position, this creates or updates assignments so the officer fills that
-        seat on the board.
+        seat on the board. ``assigned_by`` is whoever named the officer, and
+        is what the new seat records; the officer did not assign themselves.
         """
         # Resolve the seats the crew board actually renders, which is what
         # `_enrich_shift_dict` puts on the wire as `apparatus_positions`: the
@@ -2886,7 +2891,7 @@ class SchedulingService:
                 user_id=str(officer_id),
                 position=ShiftPosition.OFFICER,
                 assignment_status=AssignmentStatus.ASSIGNED,
-                assigned_by=str(officer_id),
+                assigned_by=str(assigned_by) if assigned_by else None,
             )
             self.db.add(new_assignment)
 
@@ -3043,9 +3048,17 @@ class SchedulingService:
         )
 
     async def update_shift(
-        self, shift_id: UUID, organization_id: UUID | str, update_data: Dict[str, Any]
+        self,
+        shift_id: UUID,
+        organization_id: UUID | str,
+        update_data: Dict[str, Any],
+        updated_by: UUID | str | None = None,
     ) -> Tuple[Optional[Shift], Optional[str]]:
-        """Update a shift"""
+        """Update a shift.
+
+        ``updated_by`` is the member making the edit. It is recorded as who
+        seated a newly named shift officer on the crew board.
+        """
         try:
             shift = await self.get_shift_by_id(shift_id, organization_id)
             if not shift:
@@ -3162,7 +3175,7 @@ class SchedulingService:
             new_officer_id = shift.shift_officer_id
             if new_officer_id and new_officer_id != old_officer_id:
                 await self._sync_officer_assignment(
-                    shift, new_officer_id, organization_id
+                    shift, new_officer_id, organization_id, updated_by
                 )
 
             # After the officer sync, so the crew is graded in the seats the

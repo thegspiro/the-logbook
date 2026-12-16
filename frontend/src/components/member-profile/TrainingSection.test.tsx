@@ -37,7 +37,9 @@ describe('member profile TrainingSection', () => {
     expect(screen.getByText('Source: The Logbook')).toBeInTheDocument();
   });
 
-  it('shows a former member as not graded, not as a grade', () => {
+  // Owner decision 2026-12-15: a former member is graded through their last
+  // day of service, so a member who returns finds the figures they left with.
+  it('shows a former member graded as of the day they left, not as a live grade', () => {
     renderWithRouter(
       <TrainingSection
         userId="member-1"
@@ -45,14 +47,15 @@ describe('member profile TrainingSection', () => {
         trainingsLoading={false}
         complianceSummary={{
           user_id: 'member-1',
-          requirements_met: 0,
-          requirements_total: 0,
+          requirements_met: 1,
+          requirements_total: 2,
           certs_expiring_soon: 0,
           certs_expired: 0,
           compliance_status: 'not_current_member',
           compliance_label: 'Not a Current Member',
           hours_this_year: 3,
           active_certifications: 1,
+          graded_as_of: '2026-10-20',
         }}
         tz="America/New_York"
       />
@@ -60,8 +63,37 @@ describe('member profile TrainingSection', () => {
 
     const badge = screen.getByText('Not a Current Member');
     expect(badge.className).toContain('text-theme-text-muted');
-    expect(screen.getByText(/not a current member of the department/)).toBeInTheDocument();
-    expect(screen.queryByText('0/0')).not.toBeInTheDocument();
+    expect(screen.getByText(/graded as of Oct 20, 2026, their last day of service/)).toBeInTheDocument();
+    expect(screen.getByText('1/2')).toBeInTheDocument();
+  });
+
+  // Owner decision 2026-12-15: an exempt member is graded, so the figures are
+  // there when the exemption ends, and labelled Exempt.
+  it('shows an exempt member graded, with the Exempt label', () => {
+    renderWithRouter(
+      <TrainingSection
+        userId="member-1"
+        trainings={[]}
+        trainingsLoading={false}
+        complianceSummary={{
+          user_id: 'member-1',
+          requirements_met: 1,
+          requirements_total: 2,
+          certs_expiring_soon: 0,
+          certs_expired: 0,
+          compliance_status: 'exempt',
+          compliance_label: 'Exempt',
+          hours_this_year: 3,
+          active_certifications: 1,
+          is_exempt: true,
+        }}
+        tz="America/New_York"
+      />
+    );
+
+    expect(screen.getByText('Exempt').className).toContain('text-theme-text-muted');
+    expect(screen.getByText('1/2')).toBeInTheDocument();
+    expect(screen.getByText(/exempt from compliance requirements/)).toBeInTheDocument();
   });
 });
 

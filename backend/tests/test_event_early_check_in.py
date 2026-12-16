@@ -146,3 +146,42 @@ class TestWarningThreshold:
         """Warning on every tap that beats the start by a minute would bury the
         one that matters under a page of "2 minutes early"."""
         assert EventService.EARLY_CHECK_IN_WARNING_MINUTES > 0
+
+
+class TestCreditedCheckOut:
+    """The check-out side of what the Edit Times dialog pre-fills: an override
+    is never clamped, so pre-filling a tap after the end would make an
+    unchanged save credit the minutes past it."""
+
+    @staticmethod
+    def _event():
+        return SimpleNamespace(
+            start_datetime=START, end_datetime=END, actual_end_time=None
+        )
+
+    @staticmethod
+    def _rsvp(checked_out_at=None, override_check_out_at=None):
+        return SimpleNamespace(
+            checked_out_at=checked_out_at,
+            override_check_out_at=override_check_out_at,
+        )
+
+    def test_a_tap_after_the_end_is_credited_to_the_end(self):
+        rsvp = self._rsvp(checked_out_at=END + timedelta(minutes=15))
+        assert EventService.credited_check_out_time(self._event(), rsvp) == END
+
+    def test_a_tap_before_the_end_is_credited_as_tapped(self):
+        left = END - timedelta(minutes=30)
+        rsvp = self._rsvp(checked_out_at=left)
+        assert EventService.credited_check_out_time(self._event(), rsvp) == left
+
+    def test_an_override_is_reported_as_set(self):
+        override = END + timedelta(minutes=20)
+        rsvp = self._rsvp(
+            checked_out_at=END + timedelta(minutes=15),
+            override_check_out_at=override,
+        )
+        assert EventService.credited_check_out_time(self._event(), rsvp) == override
+
+    def test_no_check_out_reports_none(self):
+        assert EventService.credited_check_out_time(self._event(), self._rsvp()) is None

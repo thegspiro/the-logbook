@@ -244,10 +244,12 @@ class TrainingService:
         requirements_met = []
         requirements_pending = []
 
-        # Graded only as the profile card grades (get_compliance_summary): a
-        # member who is no longer current, or whom the department exempts
-        # from compliance, is graded on nothing (TR2-31, pitfall #29).
+        # Graded as the profile card grades (get_compliance_summary, TR2-31,
+        # pitfall #29): an exempt member like anyone else, and a member who is
+        # no longer current through their last day of service (owner decision
+        # 2026-12-15).
         graded_member = None
+        graded_through: Optional[date] = None
         if user_id:
             from app.services.training_compliance import is_current_member
 
@@ -258,10 +260,14 @@ class TrainingService:
                 )
             )
             graded_member = member_result.scalar_one_or_none()
-            if graded_member is not None and (
-                not is_current_member(graded_member) or graded_member.compliance_exempt
-            ):
-                graded_member = None
+            if graded_member is not None and not is_current_member(graded_member):
+                from app.services.member_service_history_service import (
+                    MemberServiceHistoryService,
+                )
+
+                graded_through = await MemberServiceHistoryService(
+                    self.db
+                ).last_day_of_service_for(graded_member)
 
         if user_id and graded_member is not None:
             # Check tier-based training exemptions
@@ -310,7 +316,7 @@ class TrainingService:
                 str(organization_id),
                 str(user_id),
             )
-            today = await resolve_org_today(self.db, organization_id)
+            today = graded_through or await resolve_org_today(self.db, organization_id)
             from app.services.training_compliance import (
                 get_org_include_current_month,
                 load_credited_shift_dates,
@@ -334,6 +340,60 @@ class TrainingService:
             held_sessions = await load_held_sessions(
                 self.db, str(organization_id), requirements
             )
+            # A former member: nothing done after their last day counts, so
+            # their credit is loaded once here and cut off, rather than read
+            # whole by each check below.
+            completed_records: Optional[List[Any]] = None
+            evaluation_credits: Optional[Dict[str, List[Tuple[date, float]]]] = None
+            knowledge_test_attempts: Optional[
+                Dict[str, List[Tuple[date, bool, bool]]]
+            ] = None
+            if graded_through is not None:
+                from app.services.training_compliance import (
+                    credit_through,
+                    load_evaluation_credits,
+                    load_knowledge_test_attempts,
+                )
+
+                credit = credit_through(
+                    graded_through,
+                    records=list(
+                        (
+                            await self.db.execute(
+                                select(*_PROGRESS_RECORD_COLUMNS).where(
+                                    TrainingRecord.user_id == str(user_id),
+                                    TrainingRecord.organization_id
+                                    == str(organization_id),
+                                    TrainingRecord.status == TrainingStatus.COMPLETED,
+                                )
+                            )
+                        ).all()
+                    ),
+                    shift_dates=shift_dates,
+                    evaluation_credits=(
+                        await load_evaluation_credits(
+                            self.db,
+                            str(organization_id),
+                            [str(user_id)],
+                            requirements,
+                            today,
+                            org_include_current_month,
+                            full_history=True,
+                        )
+                    ).get(str(user_id), {}),
+                    knowledge_test_attempts=(
+                        await load_knowledge_test_attempts(
+                            self.db,
+                            str(organization_id),
+                            [str(user_id)],
+                            requirements,
+                        )
+                    ).get(str(user_id), {}),
+                )
+                completed_records = credit.records
+                shift_dates = credit.shift_dates
+                evaluation_credits = credit.evaluation_credits
+                knowledge_test_attempts = credit.knowledge_test_attempts
 
             for req in requirements:
                 # Tier-based exemption: treat requirement as met
@@ -358,6 +418,9 @@ class TrainingService:
                     shift_dates=shift_dates,
                     held_sessions=held_sessions,
                     org_include_current_month=org_include_current_month,
+                    completed_records=completed_records,
+                    evaluation_credits=evaluation_credits,
+                    knowledge_test_attempts=knowledge_test_attempts,
                 )
                 if progress.is_complete:
                     requirements_met.append(req.id)

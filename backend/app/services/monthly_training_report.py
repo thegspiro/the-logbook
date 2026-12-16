@@ -59,6 +59,7 @@ from app.services.training_compliance import (
     tally_standing,
 )
 from app.services.training_period import effective_include_current_month
+from app.utils.hours import round_hours_to_quarter
 
 _COMPLETED = TrainingStatus.COMPLETED.value
 _EXPIRED = "expired"
@@ -538,7 +539,10 @@ async def build_monthly_report(
                 graded=graded,
                 lapses=tuple(lapses),
                 expiring=tuple(sorted(expiring, key=lambda item: item[1])),
-                hours_logged=round(sum(r.hours_completed or 0.0 for r in records), 2),
+                # Recorded time, on the quarter as My Training shows it.
+                hours_logged=round_hours_to_quarter(
+                    sum(r.hours_completed or 0.0 for r in records)
+                ),
                 sessions_logged=tuple(r.course_name for r in records),
             )
         )

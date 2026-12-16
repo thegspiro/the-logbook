@@ -763,5 +763,56 @@ class TestCheckInWindowConsistency:
         assert data["can_check_in"] is False
 
 
+class TestSelfCheckOutCredit:
+    """A tap-out after the event has ended is credited only to its end.
+
+    An early check-in already counts from the scheduled start; the check-out
+    is the other end of the same window (owner decision 2026-12-15).
+    """
+
+    async def _check_out(self, event, checked_in_at):
+        org_id = event.organization_id
+        user = _make_user(org_id=org_id)
+        rsvp = EventRSVP(
+            id=uuid4(),
+            event_id=event.id,
+            user_id=user.id,
+            status=RSVPStatus.GOING,
+            guest_count=0,
+            checked_in=True,
+            checked_in_at=checked_in_at,
+        )
+        mock_db = _mock_db_returning(event, user, _make_org(org_id=org_id), rsvp)
+        service = _make_service(mock_db)
+        result, error, _ = await service.self_check_in(
+            event.id, user.id, org_id, is_checkout=True
+        )
+        assert error is None
+        return result
+
+    async def test_a_tap_out_after_the_end_stops_at_the_end(self):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        start = now - timedelta(hours=2)
+        event = _make_event(
+            start_datetime=start,
+            end_datetime=now - timedelta(minutes=10),
+            check_in_window_type="window",
+            check_in_minutes_after=30,
+        )
+        rsvp = await self._check_out(event, start)
+        assert rsvp.checked_out_at is not None
+        assert rsvp.attendance_duration_minutes == 110
+
+    async def test_a_tap_out_before_the_end_is_credited_as_tapped(self):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        start = now - timedelta(hours=1)
+        event = _make_event(
+            start_datetime=start,
+            end_datetime=now + timedelta(hours=3),
+        )
+        rsvp = await self._check_out(event, start)
+        assert rsvp.attendance_duration_minutes == 60
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

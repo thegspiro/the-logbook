@@ -208,6 +208,28 @@ def implicit_separation_date(member: Any, today: date, tz: tzinfo) -> date:
     return min(changed_date, today)
 
 
+def last_day_of_service(
+    member: Any,
+    periods: Sequence[MemberServicePeriod],
+    today: date,
+    tz: tzinfo,
+) -> date:
+    """The last day a member who is no longer current was serving.
+
+    The end of their last stint when every recorded stint is closed;
+    otherwise -- no stints recorded, or a status such as suspended that
+    closes none -- the day their status last changed, as
+    :func:`implicit_separation_date` reads it. Never later than ``today``.
+    Training is graded through this day for a member who has left (owner
+    decision 2026-12-15), so a member who returns finds the figures they left
+    with.
+    """
+    ends = [p.end_date for p in periods]
+    if ends and all(end is not None for end in ends):
+        return min(max(end for end in ends if end is not None), today)
+    return implicit_separation_date(member, today, tz)
+
+
 def summarize(
     member: Any,
     periods: Sequence[MemberServicePeriod],
@@ -391,6 +413,12 @@ class MemberServiceHistoryService:
         for period in result.scalars().all():
             grouped.setdefault(str(period.user_id), []).append(period)
         return grouped
+
+    async def last_day_of_service_for(self, member: User) -> date:
+        """``last_day_of_service`` for one member, on the department's calendar."""
+        periods = await self.list_periods(member.organization_id, member.id)
+        tz = await resolve_scheduling_timezone(self.db, member.organization_id)
+        return last_day_of_service(member, periods, today_in(tz), tz)
 
     async def service_since_for(self, member: User) -> Optional[date]:
         """``service_since`` for one member, on the department's calendar."""
