@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**452 tables · 6881 columns · 1486 foreign keys**
+**461 tables · 6967 columns · 1516 foreign keys**
 
 ---
 
@@ -512,9 +512,18 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`knowledge_test_attempts`](#knowledge_test_attempts) | `KnowledgeTestAttempt` | 21 | One member's sitting of a test. |
-| [`knowledge_test_questions`](#knowledge_test_questions) | `KnowledgeTestQuestion` | 13 | One question in a test's bank. |
-| [`knowledge_tests`](#knowledge_tests) | `KnowledgeTest` | 15 | A test definition and the bank its questions are drawn from. |
+| [`knowledge_question_banks`](#knowledge_question_banks) | `KnowledgeQuestionBank` | 8 | A standalone, reusable set of questions any test may draw from. |
+| [`knowledge_test_attempt_requirements`](#knowledge_test_attempt_requirements) | `KnowledgeTestAttemptRequirement` | 4 | The requirements an attempt counts toward, frozen when it starts. |
+| [`knowledge_test_attempts`](#knowledge_test_attempts) | `KnowledgeTestAttempt` | 24 | One member's sitting of a test. |
+| [`knowledge_test_bank_links`](#knowledge_test_bank_links) | `KnowledgeTestBankLink` | 6 | A test drawing from a standalone bank. |
+| [`knowledge_test_draw_rules`](#knowledge_test_draw_rules) | `KnowledgeTestDrawRule` | 9 | Draw ``count`` random units matching the filters onto every paper. |
+| [`knowledge_test_evidence`](#knowledge_test_evidence) | `KnowledgeTestEvidence` | 10 | A file a member uploaded as the answer to a ``file_upload`` question. |
+| [`knowledge_test_questions`](#knowledge_test_questions) | `KnowledgeTestQuestion` | 21 | One question, owned by a test or by a standalone bank. |
+| [`knowledge_test_requirement_links`](#knowledge_test_requirement_links) | `KnowledgeTestRequirementLink` | 6 | A ``knowledge_test`` requirement a passed attempt at the test credits. |
+| [`knowledge_test_retake_unlocks`](#knowledge_test_retake_unlocks) | `KnowledgeTestRetakeUnlock` | 8 | An officer's permission for one member to sit a test once more. |
+| [`knowledge_test_scenarios`](#knowledge_test_scenarios) | `KnowledgeTestScenario` | 13 | A story or case that several questions build on, in sequence. |
+| [`knowledge_tests`](#knowledge_tests) | `KnowledgeTest` | 18 | A test definition: its settings, sources, draw rules and retake rules. |
+| [`knowledge_topic_categories`](#knowledge_topic_categories) | `KnowledgeTopicCategory` | 7 | A department's own topic label (HazMat, EMS, ...) for draw quotas. |
 
 ### Label_Printer
 
@@ -8964,6 +8973,49 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 ## Knowledge_Test
 
+### `knowledge_question_banks`
+
+**KnowledgeQuestionBank** · `app/models/knowledge_test.py`
+
+> A standalone, reusable set of questions any test may draw from.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `name` | VARCHAR(255) | no |  |  |  |
+| `description` | TEXT | yes |  |  |  |
+| `active` | BOOL | no |  | `True` |  |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_question_banks_organization_id` (`organization_id`)
+
+### `knowledge_test_attempt_requirements`
+
+**KnowledgeTestAttemptRequirement** · `app/models/knowledge_test.py`
+
+> The requirements an attempt counts toward, frozen when it starts.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `attempt_id` | VARCHAR(36) | no | FK |  | → `knowledge_test_attempts.id` ON DELETE CASCADE |
+| `requirement_id` | VARCHAR(36) | no | FK, IDX |  | → `training_requirements.id` ON DELETE CASCADE |
+
+**Indexes**
+
+- `ix_knowledge_test_attempt_requirements_organization_id` (`organization_id`)
+- `ix_knowledge_test_attempt_requirements_requirement_id` (`requirement_id`)
+
+**Constraints**
+
+- UNIQUE `uq_knowledge_attempt_requirement` (`attempt_id`, `requirement_id`)
+
 ### `knowledge_test_attempts`
 
 **KnowledgeTestAttempt** · `app/models/knowledge_test.py`
@@ -8977,44 +9029,127 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `test_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_tests.id` ON DELETE CASCADE |
 | `user_id` | VARCHAR(36) | no | FK, IDX |  | → `users.id` ON DELETE CASCADE |
 | `status` | VARCHAR(20) | no |  | `'in_progress'` |  |
+| `attempt_number` | INTEGER | no |  | `1` |  |
 | `started_at` | DATETIME | no |  |  |  |
 | `expires_at` | DATETIME | yes |  |  |  |
 | `submitted_at` | DATETIME | yes |  |  |  |
 | `questions_snapshot` | JSON | no |  |  |  |
 | `answers` | JSON | yes |  |  |  |
+| `question_results` | JSON | yes |  |  |  |
 | `score` | FLOAT | yes |  |  |  |
 | `points_earned` | FLOAT | yes |  |  |  |
 | `points_possible` | FLOAT | yes |  |  |  |
 | `passed` | BOOL | yes |  |  |  |
 | `passing_score` | FLOAT | no |  |  |  |
-| `requirement_id` | VARCHAR(36) | yes | FK |  | → `training_requirements.id` ON DELETE SET NULL |
 | `show_correct_answers` | BOOL | no |  | `False` |  |
 | `credited` | BOOL | no |  | `False` |  |
 | `credit_note` | VARCHAR(500) | yes |  |  |  |
+| `reviewed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `reviewed_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
 **Indexes**
 
+- `idx_knowledge_attempt_org_status` (`organization_id`, `status`)
 - `idx_knowledge_attempt_test_user` (`test_id`, `user_id`, `status`)
 - `idx_knowledge_attempt_user` (`user_id`)
 - `ix_knowledge_test_attempts_organization_id` (`organization_id`)
 
-### `knowledge_test_questions`
+### `knowledge_test_bank_links`
 
-**KnowledgeTestQuestion** · `app/models/knowledge_test.py`
+**KnowledgeTestBankLink** · `app/models/knowledge_test.py`
 
-> One question in a test's bank.
+> A test drawing from a standalone bank.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `test_id` | VARCHAR(36) | no | FK |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `bank_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_question_banks.id` ON DELETE CASCADE |
+| `sort_order` | INTEGER | no |  | `0` |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_test_bank_links_bank_id` (`bank_id`)
+- `ix_knowledge_test_bank_links_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_knowledge_test_bank` (`test_id`, `bank_id`)
+
+### `knowledge_test_draw_rules`
+
+**KnowledgeTestDrawRule** · `app/models/knowledge_test.py`
+
+> Draw ``count`` random units matching the filters onto every paper. Filters left null match anything; ``category_id`` and ``question_type`` together slice by both (e.g. 3 HazMat numeric questions). Rules are applied in ``sort_order``, each drawing from units no earlier rule took.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `test_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `bank_id` | VARCHAR(36) | yes | FK |  | → `knowledge_question_banks.id` ON DELETE CASCADE |
+| `category_id` | VARCHAR(36) | yes | FK |  | → `knowledge_topic_categories.id` ON DELETE CASCADE |
+| `question_type` | VARCHAR(20) | yes |  |  |  |
+| `count` | INTEGER | no |  |  |  |
+| `sort_order` | INTEGER | no |  | `0` |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_test_draw_rules_organization_id` (`organization_id`)
+- `ix_knowledge_test_draw_rules_test_id` (`test_id`)
+
+### `knowledge_test_evidence`
+
+**KnowledgeTestEvidence** · `app/models/knowledge_test.py`
+
+> A file a member uploaded as the answer to a ``file_upload`` question. Stored through ``FileStorageService`` in the training-records area under the attempt's directory, and listed by ``upload_relocation`` so erasure, relocation and orphan sweeps see it. Graded by an officer.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `attempt_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_test_attempts.id` ON DELETE CASCADE |
+| `question_id` | VARCHAR(36) | no |  |  |  |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `file_path` | VARCHAR(500) | no |  |  |  |
+| `file_name` | VARCHAR(255) | no |  |  |  |
+| `content_type` | VARCHAR(100) | no |  |  |  |
+| `file_size` | INTEGER | no |  |  |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_test_evidence_attempt_id` (`attempt_id`)
+- `ix_knowledge_test_evidence_organization_id` (`organization_id`)
+
+### `knowledge_test_questions`
+
+**KnowledgeTestQuestion** · `app/models/knowledge_test.py`
+
+> One question, owned by a test or by a standalone bank.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `test_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `bank_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_question_banks.id` ON DELETE CASCADE |
+| `category_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_topic_categories.id` ON DELETE SET NULL |
+| `scenario_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_test_scenarios.id` ON DELETE SET NULL |
+| `scenario_position` | INTEGER | no |  | `0` |  |
 | `prompt` | TEXT | no |  |  |  |
 | `question_type` | VARCHAR(20) | no |  |  |  |
 | `options` | JSON | no |  |  |  |
 | `correct_option_ids` | JSON | no |  |  |  |
+| `config` | JSON | yes |  |  |  |
+| `image_url` | VARCHAR(2000) | yes |  |  |  |
+| `scoring_mode` | VARCHAR(20) | yes |  |  |  |
+| `locked_progression` | BOOL | no |  | `0` |  |
 | `explanation` | TEXT | yes |  |  |  |
 | `points` | FLOAT | no |  | `1.0` |  |
 | `sort_order` | INTEGER | no |  | `0` |  |
@@ -9024,14 +9159,99 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Indexes**
 
+- `ix_knowledge_test_questions_bank_id` (`bank_id`)
+- `ix_knowledge_test_questions_category_id` (`category_id`)
 - `ix_knowledge_test_questions_organization_id` (`organization_id`)
+- `ix_knowledge_test_questions_scenario_id` (`scenario_id`)
 - `ix_knowledge_test_questions_test_id` (`test_id`)
+
+**Constraints**
+
+- CHECK `ck_knowledge_test_questions_one_owner`: `(test_id IS NULL) <> (bank_id IS NULL)`
+
+### `knowledge_test_requirement_links`
+
+**KnowledgeTestRequirementLink** · `app/models/knowledge_test.py`
+
+> A ``knowledge_test`` requirement a passed attempt at the test credits. One test may serve many requirements (and through them many pipelines), and one requirement may be met by any of several tests.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `test_id` | VARCHAR(36) | no | FK |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `requirement_id` | VARCHAR(36) | no | FK, IDX |  | → `training_requirements.id` ON DELETE CASCADE |
+| `sort_order` | INTEGER | no |  | `0` |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_test_requirement_links_organization_id` (`organization_id`)
+- `ix_knowledge_test_requirement_links_requirement_id` (`requirement_id`)
+
+**Constraints**
+
+- UNIQUE `uq_knowledge_test_requirement` (`test_id`, `requirement_id`)
+
+### `knowledge_test_retake_unlocks`
+
+**KnowledgeTestRetakeUnlock** · `app/models/knowledge_test.py`
+
+> An officer's permission for one member to sit a test once more. Consumed by the attempt it allows (``used_by_attempt_id``). It also lifts the cooldown for that attempt; it never lifts a requirement's ``max_attempts``.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `test_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `unlocked_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `note` | VARCHAR(500) | yes |  |  |  |
+| `used_by_attempt_id` | VARCHAR(36) | yes | FK |  | → `knowledge_test_attempts.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `idx_knowledge_unlock_test_user` (`test_id`, `user_id`)
+- `ix_knowledge_test_retake_unlocks_organization_id` (`organization_id`)
+
+### `knowledge_test_scenarios`
+
+**KnowledgeTestScenario** · `app/models/knowledge_test.py`
+
+> A story or case that several questions build on, in sequence. Owned like a question: by one test or by one bank. Its questions are drawn together as one unit, kept in ``scenario_position`` order however the rest of the paper is shuffled, and with ``locked_progression`` revealed one at a time with no going back.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `test_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `bank_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_question_banks.id` ON DELETE CASCADE |
+| `title` | VARCHAR(255) | no |  |  |  |
+| `narrative` | TEXT | yes |  |  |  |
+| `image_url` | VARCHAR(2000) | yes |  |  |  |
+| `category_id` | VARCHAR(36) | yes | FK |  | → `knowledge_topic_categories.id` ON DELETE SET NULL |
+| `locked_progression` | BOOL | no |  | `False` |  |
+| `sort_order` | INTEGER | no |  | `0` |  |
+| `active` | BOOL | no |  | `True` |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_test_scenarios_bank_id` (`bank_id`)
+- `ix_knowledge_test_scenarios_organization_id` (`organization_id`)
+- `ix_knowledge_test_scenarios_test_id` (`test_id`)
+
+**Constraints**
+
+- CHECK `ck_knowledge_test_scenarios_one_owner`: `(test_id IS NULL) <> (bank_id IS NULL)`
 
 ### `knowledge_tests`
 
 **KnowledgeTest** · `app/models/knowledge_test.py`
 
-> A test definition and the bank its questions are drawn from.
+> A test definition: its settings, sources, draw rules and retake rules.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -9040,12 +9260,15 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `name` | VARCHAR(255) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
 | `instructions` | TEXT | yes |  |  |  |
-| `requirement_id` | VARCHAR(36) | yes | FK |  | → `training_requirements.id` ON DELETE SET NULL |
 | `passing_score` | FLOAT | yes |  |  |  |
 | `time_limit_minutes` | INTEGER | yes |  |  |  |
 | `question_count` | INTEGER | yes |  |  |  |
 | `shuffle_questions` | BOOL | no |  | `True` |  |
 | `show_correct_answers` | BOOL | no |  | `False` |  |
+| `scoring_mode` | VARCHAR(20) | no |  | `all_or_nothing` |  |
+| `retake_fresh_draw` | BOOL | no |  | `1` |  |
+| `retake_cooldown_hours` | INTEGER | yes |  |  |  |
+| `retake_requires_unlock` | BOOL | no |  | `0` |  |
 | `status` | VARCHAR(20) | no |  | `'draft'` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | yes |  | `now()` |  |
@@ -9055,6 +9278,30 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `idx_knowledge_test_org_status` (`organization_id`, `status`)
 - `ix_knowledge_tests_organization_id` (`organization_id`)
+
+### `knowledge_topic_categories`
+
+**KnowledgeTopicCategory** · `app/models/knowledge_test.py`
+
+> A department's own topic label (HazMat, EMS, ...) for draw quotas.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `name` | VARCHAR(100) | no |  |  |  |
+| `description` | TEXT | yes |  |  |  |
+| `active` | BOOL | no |  | `True` |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_topic_categories_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_knowledge_topic_name` (`organization_id`, `name`)
 
 ## Label_Printer
 
@@ -15086,7 +15333,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (528 references)
+### → `users` (533 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15371,7 +15618,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `item_issuances` | `returned_by` | RESTRICT | yes |
 | `item_issuances` | `user_id` | CASCADE | no |
 | `item_variant_groups` | `created_by` | RESTRICT | yes |
+| `knowledge_question_banks` | `created_by` | SET NULL | yes |
+| `knowledge_test_attempts` | `reviewed_by` | SET NULL | yes |
 | `knowledge_test_attempts` | `user_id` | CASCADE | no |
+| `knowledge_test_evidence` | `user_id` | CASCADE | no |
+| `knowledge_test_retake_unlocks` | `unlocked_by` | SET NULL | yes |
+| `knowledge_test_retake_unlocks` | `user_id` | CASCADE | no |
 | `knowledge_tests` | `created_by` | SET NULL | yes |
 | `label_printers` | `created_by_id` | SET NULL | yes |
 | `leave_approver_covers` | `approver_id` | CASCADE | no |
@@ -15619,7 +15871,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (361 references)
+### → `organizations` (370 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15814,9 +16066,18 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `item_assignments` | `organization_id` | CASCADE | no |
 | `item_issuances` | `organization_id` | CASCADE | no |
 | `item_variant_groups` | `organization_id` | CASCADE | no |
+| `knowledge_question_banks` | `organization_id` | CASCADE | no |
+| `knowledge_test_attempt_requirements` | `organization_id` | CASCADE | no |
 | `knowledge_test_attempts` | `organization_id` | CASCADE | no |
+| `knowledge_test_bank_links` | `organization_id` | CASCADE | no |
+| `knowledge_test_draw_rules` | `organization_id` | CASCADE | no |
+| `knowledge_test_evidence` | `organization_id` | CASCADE | no |
 | `knowledge_test_questions` | `organization_id` | CASCADE | no |
+| `knowledge_test_requirement_links` | `organization_id` | CASCADE | no |
+| `knowledge_test_retake_unlocks` | `organization_id` | CASCADE | no |
+| `knowledge_test_scenarios` | `organization_id` | CASCADE | no |
 | `knowledge_tests` | `organization_id` | CASCADE | no |
+| `knowledge_topic_categories` | `organization_id` | CASCADE | no |
 | `label_printers` | `organization_id` | CASCADE | no |
 | `leave_approver_covers` | `organization_id` | CASCADE | no |
 | `leave_notice_sends` | `organization_id` | CASCADE | no |
@@ -16136,8 +16397,8 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `course_classes` | `requirement_id` | SET NULL | yes |
 | `course_cohort_classes` | `requirement_id` | SET NULL | yes |
-| `knowledge_test_attempts` | `requirement_id` | SET NULL | yes |
-| `knowledge_tests` | `requirement_id` | SET NULL | yes |
+| `knowledge_test_attempt_requirements` | `requirement_id` | CASCADE | no |
+| `knowledge_test_requirement_links` | `requirement_id` | CASCADE | no |
 | `program_requirements` | `requirement_id` | CASCADE | no |
 | `recertification_pathways` | `source_requirement_id` | CASCADE | yes |
 | `requirement_progress` | `requirement_id` | CASCADE | no |
@@ -16312,6 +16573,19 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_event_members` | `member_id` | CASCADE | no |
 | `history_import_rows` | `target_member_id` | SET NULL | yes |
 | `history_media_tags` | `member_id` | CASCADE | no |
+
+### → `knowledge_tests` (8 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `knowledge_test_attempts` | `test_id` | CASCADE | no |
+| `knowledge_test_bank_links` | `test_id` | CASCADE | no |
+| `knowledge_test_draw_rules` | `test_id` | CASCADE | no |
+| `knowledge_test_questions` | `test_id` | CASCADE | yes |
+| `knowledge_test_requirement_links` | `test_id` | CASCADE | no |
+| `knowledge_test_retake_unlocks` | `test_id` | CASCADE | no |
+| `knowledge_test_scenarios` | `test_id` | CASCADE | yes |
+| `program_milestone_items` | `knowledge_test_id` | CASCADE | yes |
 
 ### → `external_training_providers` (7 references)
 
@@ -16627,6 +16901,15 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `imported_source_records` | `historical_import_id` | SET NULL | yes |
 | `shift_history_imports` | `historical_import_id` | SET NULL | yes |
 
+### → `knowledge_question_banks` (4 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `knowledge_test_bank_links` | `bank_id` | CASCADE | no |
+| `knowledge_test_draw_rules` | `bank_id` | CASCADE | yes |
+| `knowledge_test_questions` | `bank_id` | CASCADE | yes |
+| `knowledge_test_scenarios` | `bank_id` | CASCADE | yes |
+
 ### → `meetings` (4 references)
 
 | From table | Column | On delete | Nullable |
@@ -16720,13 +17003,21 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_vendor_contacts` | `vendor_id` | CASCADE | no |
 | `reorder_requests` | `vendor_id` | SET NULL | yes |
 
-### → `knowledge_tests` (3 references)
+### → `knowledge_test_attempts` (3 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
-| `knowledge_test_attempts` | `test_id` | CASCADE | no |
-| `knowledge_test_questions` | `test_id` | CASCADE | no |
-| `program_milestone_items` | `knowledge_test_id` | CASCADE | yes |
+| `knowledge_test_attempt_requirements` | `attempt_id` | CASCADE | no |
+| `knowledge_test_evidence` | `attempt_id` | CASCADE | no |
+| `knowledge_test_retake_unlocks` | `used_by_attempt_id` | SET NULL | yes |
+
+### → `knowledge_topic_categories` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `knowledge_test_draw_rules` | `category_id` | CASCADE | yes |
+| `knowledge_test_questions` | `category_id` | SET NULL | yes |
+| `knowledge_test_scenarios` | `category_id` | SET NULL | yes |
 
 ### → `public_portal_config` (3 references)
 
@@ -17269,6 +17560,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `inventory_items` | `variant_group_id` | SET NULL | yes |
+
+### → `knowledge_test_scenarios` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `knowledge_test_questions` | `scenario_id` | SET NULL | yes |
 
 ### → `maintenance_records` (1 references)
 
