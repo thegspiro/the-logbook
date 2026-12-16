@@ -1284,6 +1284,70 @@ class TestOpenSwapStatuses:
         )
 
 
+class TestClaimingASeriesWhileSuspended:
+    """A suspended member the shifts switch allows may claim a recurring
+    shift as they may sign up for one date; one it does not is refused
+    (PR #5328 review)."""
+
+    def test_the_request_reaches_the_endpoint(self):
+        assert suspended_write_allowed(
+            "POST", _endpoint("app.api.v1.endpoints.scheduling.create_standing_shift")
+        )
+
+    @staticmethod
+    async def _create(monkeypatch, suspension):
+        from datetime import date
+
+        from app.api.v1.endpoints import scheduling as endpoint
+        from app.schemas.scheduling import StandingShiftCreate
+
+        claim = SimpleNamespace(id="00000000-0000-0000-0000-0000000000e1")
+        create = AsyncMock(return_value=(claim, {"claimed": 0}, None))
+        monkeypatch.setattr(endpoint.StandingShiftService, "create", create)
+        monkeypatch.setattr(
+            endpoint.SchedulingService,
+            "resolve_department_seat",
+            AsyncMock(return_value="firefighter"),
+        )
+        monkeypatch.setattr(endpoint, "log_audit_event", AsyncMock())
+        db = AsyncMock()
+        db.scalar.return_value = {"suspension": suspension}
+        member = SimpleNamespace(
+            id="00000000-0000-0000-0000-0000000000e2",
+            organization_id="org-1",
+            username="member",
+            status=UserStatus.SUSPENDED,
+            deleted_at=None,
+        )
+        payload = StandingShiftCreate(
+            pattern="weekly",
+            weekday=2,
+            period="day",
+            start_date=date(2030, 1, 1),
+            end_date=date(2030, 3, 1),
+        )
+        result = await endpoint.create_standing_shift(
+            payload, db=db, current_user=member
+        )
+        return result, create, db
+
+    async def test_refused_when_shifts_are_off(self, monkeypatch):
+        from fastapi import HTTPException
+
+        with pytest.raises(HTTPException) as refused:
+            await self._create(monkeypatch, {})
+        assert refused.value.status_code == 403
+
+    async def test_saved_when_shifts_are_on(self, monkeypatch):
+        result, create, db = await self._create(monkeypatch, {"may_work_shifts": True})
+        create.assert_awaited_once()
+        assert result["claim"].id == "00000000-0000-0000-0000-0000000000e1"
+        # The policy is read under the organization row's share lock.
+        statement = db.scalar.await_args.args[0]
+        assert statement._for_update_arg is not None
+        assert statement._for_update_arg.read is True
+
+
 class TestFurtherAllowedActions:
     def test_a_running_timer_can_be_stopped_but_not_started(self):
         prefix = "app.api.v1.endpoints.scheduling."

@@ -92,7 +92,10 @@ SUSPENDED_WRITE_ENDPOINTS = frozenset(
         f"{_SCHEDULING}.cancel_time_off_request",
         f"{_SCHEDULING}.confirm_assignment",
         f"{_SCHEDULING}.decline_assignment",
-        # Ending one's own recurring claim, as leaving a seat is.
+        # A recurring claim: the endpoint checks the shifts switch, and each
+        # date goes through the ordinary seat validation. Ending one's own is
+        # allowed, as leaving a seat is.
+        f"{_SCHEDULING}.create_standing_shift",
         f"{_SCHEDULING}.end_standing_shift",
         # Stopping a timer already running records the time worked, as
         # checking out does. Starting one is not allowed.

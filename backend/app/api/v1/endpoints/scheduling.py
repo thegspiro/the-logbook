@@ -183,6 +183,7 @@ from app.services.standing_shift_service import MAX_SERIES_DAYS, StandingShiftSe
 from app.services.suspension_policy import (
     SUSPENDED_FROM_EVENTS,
     SUSPENDED_FROM_SHIFTS,
+    SuspensionPolicy,
     is_suspended,
     may_attend_events,
     may_work_shifts,
@@ -4768,6 +4769,23 @@ async def list_standing_shifts(
     )
 
 
+async def _suspended_may_claim_series(db: AsyncSession, organization_id) -> bool:
+    """Whether the saved settings let a suspended member claim a series.
+
+    Read under a share lock on the organization row, held until the claim
+    commits: a save turning shifts off waits for it, and the release that
+    follows the save then ends it. Every date it seats is checked again by
+    the ordinary seat validation, so a claim with no shifts yet is covered
+    when they are created.
+    """
+    settings_now = await db.scalar(
+        select(Organization.settings)
+        .where(Organization.id == str(organization_id))
+        .with_for_update(read=True)
+    )
+    return SuspensionPolicy.from_settings(settings_now).may_work_shifts
+
+
 @router.post(
     "/standing-shifts",
     response_model=StandingShiftCreateResult,
@@ -4785,6 +4803,10 @@ async def create_standing_shift(
     single tap on the calendar. Dates it refuses are reported as skipped
     rather than failing the series.
     """
+    if is_suspended(current_user) and not await _suspended_may_claim_series(
+        db, current_user.organization_id
+    ):
+        raise HTTPException(status_code=403, detail=SUSPENDED_FROM_SHIFTS)
     service = SchedulingService(db)
     try:
         position = await service.resolve_department_seat(
