@@ -18538,6 +18538,79 @@ export const SHOTS = [
     fullPage: true,
   },
   {
+    id: "13-17-record-form-time-and-confirm",
+    doc: "13-medical-screening.md",
+    line: 506,
+    anchor: "13-17-record-form-time-and-confirm.png",
+    alt: "A new member screening record scheduled for 9:30 AM, with the confirmation email checked",
+    route: "/medical-screening",
+    selector: '[aria-labelledby="screening-record-dialog-title"] .modal-panel',
+    viewport: { width: 1440, height: 1200 },
+    expect: "Email the member a confirmation",
+    prepare: async (page) => {
+      await clickByName(/records/i)(page);
+      await page.getByRole("button", { name: /Add Record/ }).first().click();
+      const subject = page.locator("#rec-subject");
+      const member = subject.locator("option:not([value=''])").first();
+      await member.waitFor({ state: "attached" });
+      await subject.selectOption(await member.getAttribute("value"));
+      await page.locator("#rec-status").selectOption("scheduled");
+      await page.getByLabel("Scheduled Date", { exact: true }).fill(
+        new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10),
+      );
+      await page.getByLabel("Appointment time hour", { exact: true }).selectOption({ label: "9" });
+      await page.getByLabel("Appointment time minute", { exact: true }).selectOption("30");
+      await page.getByLabel("Appointment time AM/PM", { exact: true }).selectOption("AM");
+      await page.getByRole("checkbox", { name: /^Email the member a confirmation/ }).check();
+    },
+  },
+  {
+    id: "13-43-physicals-page-load-failed",
+    doc: "13-medical-screening.md",
+    line: 829,
+    anchor: "13-43-physicals-page-load-failed.png",
+    alt: "Your physicals still offers Set date and Mark done when the department's physicals information fails to load",
+    route: "/medical-screening/info",
+    auth: "member",
+    expect: "Could not load the physicals information: the server hit a problem on its end.",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/medical-screening/info", (route) =>
+        route.fulfill({ status: 503, json: { detail: "Service unavailable" } }),
+      );
+      await page.route("**/api/v1/medical-screening/my/screenings", (route) =>
+        route.fulfill({ json: {
+          member_view: "standing", duty_clearance: "not_cleared", claims_admin_hours: false,
+          items: [{
+            requirement_id: "demo-annual-physical", requirement_name: "Annual Physical Exam",
+            is_compliant: false, expiring_soon: false, due_date: null, in_grace_period: false,
+            last_done: null, self_recorded: false, appointment: null,
+          }],
+        } }),
+      );
+    },
+    prepare: (page) => page.getByRole("button", { name: "Mark done for Annual Physical Exam" }).waitFor(),
+  },
+  {
+    id: "13-45-member-view-setting",
+    doc: "13-medical-screening.md",
+    line: 907,
+    anchor: "13-45-member-view-setting.png",
+    alt: "The officer's three choices for what members see about their screenings, with Determination only selected and Save enabled",
+    route: "/medical-screening",
+    selector: 'section[aria-labelledby="member-view-heading"]',
+    expect: { selector: '#member-view-determination:checked' },
+    beforeNavigate: (page) => page.route("**/api/v1/medical-screening/settings", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: { member_view: "standing" } })
+        : route.fallback(),
+    ),
+    prepare: async (page) => {
+      await clickByName(/info page/i)(page);
+      await page.getByRole("radio", { name: /^Determination only/ }).check();
+      await page.locator('section[aria-labelledby="member-view-heading"] button:enabled').waitFor();
+    },
+  },
+  {
     id: "12-06-application-budget-tab",
     doc: "12-grants-fundraising.md",
     line: 184,

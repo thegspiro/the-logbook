@@ -503,11 +503,7 @@ Things to know about the form:
   an appointment the person booked and already knows about; that save sends
   nothing.
 
-> **Screenshot needed** (`13-17-record-form-time-and-confirm.png`): the **Add
-> Screening Record** dialog for a member, with **Status** set to Scheduled, a
-> **Scheduled Date** two weeks out, **Appointment time** set to 9:30 AM with
-> **Clear time** beside it, and the ticked **Email the member a confirmation**
-> box below.
+![A new member screening record scheduled for 9:30 AM, with the confirmation email checked](./images/13-17-record-form-time-and-confirm.png)
 
 ![The Add Screening Record dialog with Record is for set to Member and a member chosen, above Linked Requirement and Screening Type](./images/13-07-add-record-linkage-notice.png)
 
@@ -826,12 +822,7 @@ replaced by an error (usually "The physicals information could not be
 loaded.") and **Try again**, but you can still book and mark done. Before, a failed load hid the
 box too.
 
-> **Screenshot needed** (`13-43-physicals-page-load-failed.png`): the
-> **Physicals** page as a regular member after the page itself failed to
-> load: **Your physicals** with one requirement and its **Set date** / **Mark
-> done** buttons at the top, and below it the red "The physicals information
-> could not be loaded." notice with **Try again** in place of the office
-> details and forms.
+![Your physicals still offers Set date and Mark done when the department's physicals information fails to load](./images/13-43-physicals-page-load-failed.png)
 
 **To mark it done:**
 
@@ -904,10 +895,7 @@ what members see** confirms it.
   refresh your records." with **Try again**.
 - Each change to the setting is written to the audit log.
 
-> **Screenshot needed** (`13-45-member-view-setting.png`): the top of the
-> **Info Page** tab as an officer who can manage medical screenings, showing
-> the **What members see about their own screenings** card with its three
-> choices, **Determination only** selected, and **Save** enabled.
+![The officer's three choices for what members see about their screenings, with Determination only selected and Save enabled](./images/13-45-member-view-setting.png)
 
 > **Screenshot needed** (`13-46-your-physicals-determination-only.png`): the
 > **Physicals** page as a regular member under **Determination only**, with
