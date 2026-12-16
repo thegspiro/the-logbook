@@ -348,6 +348,56 @@ class TestApprovalRequired:
         assert [i["id"] for i in listing["items"]] == [pending]
 
 
+class TestASavedEntrySurvivesAFailedFollowUp:
+    """Work that runs after an entry is saved must not fail the save.
+
+    The officers' notice guards its own failure by rolling back, which
+    expires the entry and the signed-in member the route reads next; the
+    evaluation-credit re-sync after a decision was not guarded at all. Either
+    way a change that was saved was answered with an error.
+    """
+
+    async def test_a_logged_entry_answers_when_the_officers_notice_fails(
+        self, db_session
+    ):
+        org_id = await _org(db_session, require_approval=True)
+        member = await _person(db_session, org_id, "Casey")
+        await _person(db_session, org_id, "Olive", officer=True)
+        unit_id = await _unit(db_session, org_id)
+
+        async def _notice_fails(self, _entry):
+            await self.db.execute(text("SELECT 1"))
+            raise RuntimeError("mail server down")
+
+        with patch.object(
+            ExternalShiftHoursService, "_send_awaiting_approval_notice", _notice_fails
+        ):
+            result = await _log(db_session, member, unit_id)
+
+        assert result["status"] == "pending"
+        assert result["member_name"]
+
+    async def test_an_approval_answers_when_the_credit_re_sync_fails(self, db_session):
+        org_id = await _org(db_session, require_approval=True)
+        member = await _person(db_session, org_id, "Casey")
+        officer = await _person(db_session, org_id, "Olive", officer=True)
+        unit_id = await _unit(db_session, org_id)
+        with patch(_SEND, new=AsyncMock()):
+            logged = await _log(db_session, member, unit_id)
+
+        with patch(
+            "app.services.shift_evaluation_service.ShiftEvaluationService"
+            ".sync_credit_for_entry",
+            AsyncMock(side_effect=RuntimeError("credit sync failed")),
+        ):
+            approved = await endpoint.approve_external_shift(
+                uuid.UUID(logged["id"]), db_session, officer
+            )
+
+        assert approved["status"] == "counted"
+        assert (await _report_hours(db_session, org_id)) == {member.id: 12.0}
+
+
 class TestEditsAfterApproval:
     async def test_changing_the_hours_sends_it_back_for_review(self, db_session):
         org_id = await _org(db_session, require_approval=True)
