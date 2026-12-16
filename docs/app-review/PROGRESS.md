@@ -4529,26 +4529,24 @@ secrets redacted for non-admins. See
   module. It is read in tranches; the rotation's next feature is unchanged.
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
   the waiting-list and seat-clearance services, and every hunk of
-  `scheduling_service.py` since pass 9; tranches 2 to 5 have reached line
-  the end of that file, and the standing-shift, eligibility and pre-shift
-  work services are read in full. **7 fixed, 8 flagged, 3 open, 5 with a fix
-  awaiting merge:**
-  - Tranche 7: a fix is open, not yet merged, for SCH2-91 (#5354, approving
-    time off cancels seats on shifts already worked) and for SCH2-92 and
-    SCH2-93 (#5355, ending a standing series skipped the roster lock, and a
-    refused date left the series running). SCH2-88 widened to reopening a
-    shift.
+  `scheduling_service.py` since pass 9; tranches 2 to 7 read that file to its
+  end, and the standing-shift, eligibility, pre-shift work, member
+  shift-release and signup-sheet waiting-list services in full. **12 fixed,
+  8 flagged, 2 open, 1 with a fix awaiting merge:**
+  - Tranche 8: a fix is open, not yet merged, for SCH2-88 (#5359, a saved
+    swap, time-off, shift or close-out change answered with an error when a
+    follow-up fails). SCH2-86, SCH2-89, SCH2-91, SCH2-92 and SCH2-93 merged.
+  - Tranche 7: fixed SCH2-91 (#5354, approving time off cancels seats on
+    shifts already worked) and SCH2-92 and SCH2-93 (#5355, ending a standing
+    series skipped the roster lock, and a refused date left the series
+    running). SCH2-88 widened to reopening a shift.
   - Tranche 6: flagged SCH2-87 (MEDIUM, a two-way exchange never asks the
     colleague it names) and SCH2-90 (LOW, a shift cancelled after check-in
-    leaves hours pending for good). A fix is open, not yet merged, for
-    SCH2-89 (#5350, a member's cancel can overwrite a decision made at the
-    same moment). Open: SCH2-88 (the SCH2-86 defect on the swap, time-off
-    and leave paths) and SCH2-91 (approving time off cancels seats on
-    shifts already worked). SCH2-85 merged (#5321).
+    leaves hours pending for good). Fixed SCH2-89 (#5350, a member's cancel
+    can overwrite a decision made at the same moment). Found SCH2-88 (the
+    SCH2-86 defect on the swap, time-off and leave paths) and SCH2-91.
   - Tranche 5: fixed SCH2-85 (#5321, a failed evaluation-credit re-sync
-    failed a saved seat change). A fix is open, not yet merged, for SCH2-86
-    (#5330,
-    a follow-up's rollback
+    failed a saved seat change) and SCH2-86 (#5330, a follow-up's rollback
     left a saved decline or new seat unreadable). Flagged SCH2-84 (MEDIUM):
     a shift officer who leaves the crew keeps the officer's authority.
   - Fixed since: SCH2-75 and SCH2-76 (#5297, stale texts and the close-out
