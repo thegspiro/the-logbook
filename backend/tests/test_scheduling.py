@@ -2274,6 +2274,81 @@ class TestAssignmentManagement:
         )
         assert updated_shift.shift_officer_id == user_id  # unchanged
 
+    async def test_a_failed_swap_clean_up_does_not_fail_the_decline(
+        self, db_session, setup_org_and_users
+    ):
+        """Pending swaps on a vacated seat are cancelled after the decline has
+        been committed. When that step fails it rolls back, which expires the
+        assignment the decline goes on to read: the member was told their
+        decline failed although it had been saved, and the officers were not
+        told the seat had opened."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        assignment, _ = await svc.create_assignment(
+            uuid.UUID(org_id),
+            uuid.UUID(shift.id),
+            {"user_id": user2_id, "position": "firefighter"},
+            uuid.UUID(user_id),
+        )
+        broken = AsyncMock(side_effect=RuntimeError("swap clean-up is down"))
+
+        with patch.object(svc, "_lock_and_cancel_swaps", broken), patch.object(
+            svc, "_notify_shift_decline", AsyncMock()
+        ) as notice:
+            declined, error = await svc.decline_assignment(
+                uuid.UUID(assignment.id), user2_id, uuid.UUID(org_id)
+            )
+
+        assert error is None
+        assert declined.assignment_status == AssignmentStatus.DECLINED
+        assert broken.await_count == 1
+        assert notice.await_count == 1
+
+    async def test_a_new_seat_can_be_read_after_a_follow_up_rolled_back(
+        self, db_session, setup_org_and_users
+    ):
+        """The RSVP and waiting-list sync after a new seat guards its own
+        failure by rolling back. The seat returned to the route was expired
+        by that, and serializing it failed a signup that had been saved."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+
+        async def _fails_and_rolls_back(*_args, **_kwargs):
+            # A read first, as the real sync makes: a rollback only expires
+            # rows once the session has begun a transaction.
+            await db_session.execute(text("SELECT 1"))
+            await db_session.rollback()
+
+        with patch.object(svc, "_sync_outreach_rsvps", _fails_and_rolls_back):
+            assignment, error = await svc.create_assignment(
+                uuid.UUID(org_id),
+                uuid.UUID(shift.id),
+                {"user_id": user2_id, "position": "firefighter"},
+                uuid.UUID(user_id),
+            )
+
+        assert error is None
+        assert assignment.user_id == user2_id
+        assert assignment.position == "firefighter"
+
     async def test_a_failed_credit_resync_does_not_fail_the_seat_change(
         self, db_session, setup_org_and_users
     ):

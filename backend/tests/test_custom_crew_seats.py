@@ -360,6 +360,35 @@ class TestSignup:
         assert response["position"] == CUSTOM
         assert await _position_of(db_session, shift.id, m["rescue"]) == CUSTOM
 
+    async def test_a_saved_signup_answers_after_a_follow_up_rolled_back(
+        self, db_session, department, monkeypatch
+    ):
+        """The sync that runs after a seat is saved rolls back when it fails.
+        That expires the signed-in member along with the seat, and the route
+        reads the member again for the advisories: a saved signup answered
+        with an error."""
+        org_id, m = department
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, org_id, m["manager"])
+
+        async def _fails_and_rolls_back(self, *_args, **_kwargs):
+            await self.db.execute(text("SELECT 1"))
+            await self.db.rollback()
+
+        monkeypatch.setattr(
+            SchedulingService, "_sync_outreach_rsvps", _fails_and_rolls_back
+        )
+
+        response = await scheduling_endpoint.signup_for_shift(
+            uuid.UUID(shift.id),
+            ShiftSignupRequest(position=CUSTOM),
+            db=db_session,
+            current_user=await _user(db_session, m["rescue"]),
+        )
+
+        assert response["position"] == CUSTOM
+        assert await _position_of(db_session, shift.id, m["rescue"]) == CUSTOM
+
     async def test_a_seat_the_shift_does_not_have_is_a_422(
         self, db_session, department
     ):
