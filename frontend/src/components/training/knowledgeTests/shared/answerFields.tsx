@@ -32,8 +32,8 @@ export function MapSelect({
 export function Template({ prompt, render }: { prompt: string; render: (id: string) => ReactNode }) {
   return (
     <div className="break-words whitespace-pre-wrap">
-      {prompt.split(/(\{\{[\w-]+\}\})/g).map((part, index) => (
-        <span key={index}>{index % 2 ? render(part.slice(2, -2)) : part}</span>
+      {prompt.split(/(\{\{\s*[A-Za-z0-9_-]{1,36}\s*\}\})/g).map((part, index) => (
+        <span key={index}>{index % 2 ? render(part.slice(2, -2).trim()) : part}</span>
       ))}
     </div>
   );
