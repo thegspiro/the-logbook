@@ -57,7 +57,7 @@ import {
   rootFontSizePx,
   type PopoverPlacement,
 } from '../utils/popoverPlacement';
-import { ElectionStatus, VoteType, BallotItemType, VictoryCondition as VC } from '../constants/enums';
+import { ElectionStatus, VoteType, BallotItemType, VictoryCondition as VC, VotingMethod } from '../constants/enums';
 
 // ─── Type color/icon/label maps ─────────────────────────────────
 
@@ -202,6 +202,12 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
   const victoryLabel = getVictoryLabel(item);
 
   const hasOverride = !!item.victory_condition;
+  // Instant runoff reads no victory condition, and the server refuses one on
+  // a ranked candidate race. A leftover override stays visible so it can be
+  // switched off.
+  const isRankedRace =
+    item.vote_type === VoteType.CANDIDATE_SELECTION &&
+    (item.voting_method || election.voting_method) === VotingMethod.RANKED_CHOICE;
 
   return (
     <div ref={setNodeRef} style={style} className="group">
@@ -473,41 +479,49 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
               <h4 className="text-theme-text-muted mb-3 text-xs font-semibold tracking-wider uppercase">
                 Approval Rules
               </h4>
-              <div className="mb-3 flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  id={`override_${item.id}`}
-                  checked={hasOverride}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      const condition = election.victory_condition ?? VC.MOST_VOTES;
-                      const needsPercentage = condition === VC.SUPERMAJORITY || condition === VC.THRESHOLD;
-                      onUpdateItem(item.id, {
-                        victory_condition: condition,
-                        // The percentage input renders "?? 67" as its default,
-                        // and the backend rejects a supermajority item with no
-                        // percentage (422) — persist the displayed default so
-                        // what the user sees is what is submitted.
-                        victory_percentage: needsPercentage
-                          ? (election.victory_percentage ?? 67)
-                          : election.victory_percentage,
-                      });
-                    } else {
-                      onUpdateItem(item.id, {
-                        victory_condition: undefined,
-                        victory_percentage: undefined,
-                      });
-                    }
-                  }}
-                  disabled={isLocked}
-                  className="border-theme-input-border h-4 w-4 rounded text-red-600"
-                />
-                <label htmlFor={`override_${item.id}`} className="text-theme-text-secondary text-sm">
-                  Override election default
-                </label>
-              </div>
+              {isRankedRace && (
+                <p className="text-theme-text-muted mb-3 text-sm">
+                  Decided by instant runoff: the candidate holding a majority of the ballots still counted wins, so this
+                  race cannot set its own victory condition.
+                </p>
+              )}
+              {(!isRankedRace || hasOverride) && (
+                <div className="mb-3 flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id={`override_${item.id}`}
+                    checked={hasOverride}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        const condition = election.victory_condition ?? VC.MOST_VOTES;
+                        const needsPercentage = condition === VC.SUPERMAJORITY || condition === VC.THRESHOLD;
+                        onUpdateItem(item.id, {
+                          victory_condition: condition,
+                          // The percentage input renders "?? 67" as its default,
+                          // and the backend rejects a supermajority item with no
+                          // percentage (422) — persist the displayed default so
+                          // what the user sees is what is submitted.
+                          victory_percentage: needsPercentage
+                            ? (election.victory_percentage ?? 67)
+                            : election.victory_percentage,
+                        });
+                      } else {
+                        onUpdateItem(item.id, {
+                          victory_condition: undefined,
+                          victory_percentage: undefined,
+                        });
+                      }
+                    }}
+                    disabled={isLocked}
+                    className="border-theme-input-border h-4 w-4 rounded text-red-600"
+                  />
+                  <label htmlFor={`override_${item.id}`} className="text-theme-text-secondary text-sm">
+                    Override election default
+                  </label>
+                </div>
+              )}
 
-              {hasOverride ? (
+              {isRankedRace && !hasOverride ? null : hasOverride ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor={`ballot-item-victory-condition-${item.id}`} className={labelClass}>
