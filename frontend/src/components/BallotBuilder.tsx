@@ -685,6 +685,11 @@ interface BallotBuilderProps {
    * apply — every member, check-in required.
    */
   eligibilityDefaults?: EligibilityDefaults | undefined;
+  /**
+   * Told whenever ballot changes start or finish saving, so the page can
+   * keep the election from opening on a ballot that is still being written.
+   */
+  onPendingSavesChange?: ((pending: boolean) => void) | undefined;
 }
 
 /** The template picker's width where the screen allows it. */
@@ -695,6 +700,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   election,
   onUpdate,
   eligibilityDefaults = DEFAULT_ELIGIBILITY,
+  onPendingSavesChange,
 }) => {
   const blankCustomForm = useCallback(
     (): Partial<BallotItem> => ({
@@ -736,6 +742,12 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   const acceptedItemsRef = useRef<BallotItem[]>(election.ballot_items || []);
   const saveQueueRef = useRef<QueuedBallotEdit[]>([]);
   const drainingRef = useRef(false);
+  // A whole-ballot replacement (a saved template) gives every item a new id,
+  // so an edit to an outgoing card would match nothing once it lands. The
+  // cards are locked until it settles.
+  const [replacingBallot, setReplacingBallot] = useState(false);
+  const onPendingSavesChangeRef = useRef(onPendingSavesChange);
+  onPendingSavesChangeRef.current = onPendingSavesChange;
 
   // Template popover
   const [showTemplatePopover, setShowTemplatePopover] = useState(false);
@@ -889,15 +901,16 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     // Generate fresh IDs so applying a snapshot never carries identifiers
     // that may already be referenced by this draft's local UI state.
     const items = template.ballot_items.map((item) => ({ ...item, id: generateId() }));
-    if (
-      await saveEdit(() => items, {
-        optimistic: false,
-        settings: {
-          voting_method: template.voting_method,
-          allow_write_ins: template.allow_write_ins,
-        },
-      })
-    ) {
+    setReplacingBallot(true);
+    const replaced = await saveEdit(() => items, {
+      optimistic: false,
+      settings: {
+        voting_method: template.voting_method,
+        allow_write_ins: template.allow_write_ins,
+      },
+    });
+    setReplacingBallot(false);
+    if (replaced) {
       setShowTemplatePopover(false);
       setPendingSavedTemplateId(null);
       toast.success(`Applied "${template.name}"`);
@@ -927,20 +940,15 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     if (drainingRef.current) return;
     drainingRef.current = true;
     setSaving(true);
+    onPendingSavesChangeRef.current?.(true);
     try {
       while (saveQueueRef.current.length > 0) {
-        // Plain edits go out together; one that also changes election
-        // settings (a saved template) goes out on its own.
+        // One edit per write. Batching typed edits saved requests but tied
+        // them together: one invalid value (a cleared title) took every
+        // valid change sent with it down too.
         const first = saveQueueRef.current[0];
         if (!first) break;
-        const batch = first.settings
-          ? [first]
-          : saveQueueRef.current.slice(
-              0,
-              saveQueueRef.current.findIndex((entry) => entry.settings) === -1
-                ? saveQueueRef.current.length
-                : saveQueueRef.current.findIndex((entry) => entry.settings)
-            );
+        const batch = [first];
         const items = batch.reduce((list, entry) => entry.edit(list), acceptedItemsRef.current);
         let ok = false;
         try {
@@ -962,6 +970,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     } finally {
       drainingRef.current = false;
       setSaving(false);
+      onPendingSavesChangeRef.current?.(false);
     }
   }, [electionId, onUpdate, showQueuedBallot]);
 
@@ -1468,7 +1477,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                       index={index}
                       isExpanded={expandedItemId === item.id}
                       isDeleteConfirm={deleteConfirmId === item.id}
-                      isLocked={isLocked}
+                      isLocked={isLocked || replacingBallot}
                       saving={saving}
                       election={election}
                       fallbackRules={eligibilityDefaults.rules}

@@ -308,3 +308,106 @@ describe('a question turned into a race', () => {
     expect(offered).toEqual(['', 'Secretary']);
   });
 });
+
+describe('ballot writes', () => {
+  beforeEach(() => {
+    getBallotTemplates.mockReset();
+    getSavedBallotTemplates.mockReset();
+    updateElection.mockReset();
+    getBallotTemplates.mockResolvedValue([]);
+    getSavedBallotTemplates.mockResolvedValue([]);
+  });
+
+  it('a refused edit does not take a separate queued edit down with it', async () => {
+    const user = userEvent.setup();
+    let finishFirst: (value: unknown) => void = () => undefined;
+    updateElection
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishFirst = resolve;
+          })
+      )
+      .mockImplementation((_id: string, body: { ballot_items: { title: string }[] }) =>
+        body.ballot_items.some((i) => !i.title)
+          ? Promise.reject(new Error('A title is required'))
+          : Promise.resolve(electionWith('simple_majority', race()))
+      );
+    renderWithRouter(
+      <BallotBuilder
+        electionId="elec-1"
+        election={electionWith('simple_majority', race({ vote_type: 'approval', title: 'Chief' }))}
+        onUpdate={vi.fn()}
+      />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    await user.click(screen.getByLabelText('Require meeting attendance'));
+    await user.type(screen.getByLabelText('Description'), 'D');
+    await user.clear(screen.getByLabelText('Title'));
+    expect(updateElection).toHaveBeenCalledTimes(1);
+
+    finishFirst(electionWith('simple_majority', race()));
+    await waitFor(() => expect(updateElection).toHaveBeenCalledTimes(3));
+    const second = updateElection.mock.calls[1]?.[1] as { ballot_items: Record<string, unknown>[] };
+    expect(second.ballot_items[0]?.description).toBe('D');
+    expect(second.ballot_items[0]?.title).toBe('Chief');
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Chief'));
+    expect(screen.getByLabelText('Description')).toHaveValue('D');
+  });
+
+  it('tells the page while changes are still being written', async () => {
+    const user = userEvent.setup();
+    let finish: (value: unknown) => void = () => undefined;
+    updateElection.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    const onPendingSavesChange = vi.fn();
+    renderWithRouter(
+      <BallotBuilder
+        electionId="elec-1"
+        election={electionWith('simple_majority', race({ vote_type: 'approval' }))}
+        onUpdate={vi.fn()}
+        onPendingSavesChange={onPendingSavesChange}
+      />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    await user.click(screen.getByLabelText('Require meeting attendance'));
+    expect(onPendingSavesChange).toHaveBeenLastCalledWith(true);
+
+    finish(electionWith('simple_majority', race()));
+    await waitFor(() => expect(onPendingSavesChange).toHaveBeenLastCalledWith(false));
+  });
+
+  it('locks the outgoing cards while a saved template replaces the ballot', async () => {
+    const user = userEvent.setup();
+    getSavedBallotTemplates.mockResolvedValue([
+      {
+        id: 'tpl-1',
+        name: 'Annual meeting',
+        voting_method: 'simple_majority',
+        allow_write_ins: false,
+        ballot_items: [race({ id: 'x', title: 'Treasurer', position: 'Treasurer' })],
+      },
+    ]);
+    updateElection.mockImplementation(() => new Promise(() => undefined));
+    renderWithRouter(
+      <BallotBuilder
+        electionId="elec-1"
+        election={electionWith('simple_majority', race({ vote_type: 'approval', title: 'Budget' }))}
+        onUpdate={vi.fn()}
+      />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    expect(screen.getByLabelText('Title')).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: /use template/i }));
+    const [savedTemplate] = await screen.findAllByRole('button', { name: /annual meeting/i });
+    await user.click(savedTemplate as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
+
+    expect(screen.getByLabelText('Title')).toBeDisabled();
+  });
+});
