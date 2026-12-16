@@ -3959,9 +3959,7 @@ Waitlist** on every event: a member on the waitlist never held a seat, so
 leaving it asks for nothing. Business meetings work the same way: see
 [Events & Meetings](./04-events-meetings.md#declining-a-business-meeting-that-counts-2026-11-30).
 
-> **Screenshot needed** (`02-190-rsvp-ask-to-be-excused.png`): a training
-> session's RSVP form at **Not Going**, the **Ask to be excused** section
-> ticked, the waivers-left line and the category and explanation fields.
+![The training RSVP at Not Going with Ask to be excused checked, the waiver limit, category and explanation fields](./images/02-190-rsvp-ask-to-be-excused.png)
 
 **Already on leave** _(2026-11-30)_. When a leave of absence covers the
 session's day, or a training waiver covers every requirement the session
@@ -3978,15 +3976,9 @@ excused** unticked; tick it if you want to ask anyway. The Dashboard's
 works differently: a leave already excuses it, so you cannot ask, and the RSVP
 note starts with the same text.
 
-> **Screenshot needed** (`02-187-waiver-card-already-on-leave.png`): a
-> training session's page for a member on an approved leave covering that
-> day, the waiver card showing _"You are already on an approved leave of
-> absence for this training session. Asking to be excused may count against
-> your limit of 3 waivers in 2026."_
+![The training session warns that the member is already on leave and asking to be excused may count against the waiver limit](./images/02-187-waiver-card-already-on-leave.png)
 
-> **Screenshot needed** (`02-188-rsvp-on-leave-prefilled.png`): the same
-> member's RSVP dialog at **Not Going**, the **Notes** box filled with _"On an
-> approved leave of absence"_ and **Ask to be excused** unticked.
+![The training RSVP at Not Going has a prefilled leave note and Ask to be excused unchecked](./images/02-188-rsvp-on-leave-prefilled.png)
 
 **The On leave badge** _(2026-12-01)_. On the Events list, the Dashboard and
 the session's own page, a session on a day your leave covers shows **On

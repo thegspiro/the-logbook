@@ -6269,6 +6269,74 @@ export const SHOTS = [
         .evaluate((element) => element.scrollIntoView({ block: "center" }));
     },
   },
+  ...[
+    ["02-187-waiver-card-already-on-leave", 3981, true, false,
+      "The training session warns that the member is already on leave and asking to be excused may count against the waiver limit"],
+    ["02-188-rsvp-on-leave-prefilled", 3987, true, true,
+      "The training RSVP at Not Going has a prefilled leave note and Ask to be excused unchecked"],
+    ["02-190-rsvp-ask-to-be-excused", 3962, false, true,
+      "The training RSVP at Not Going with Ask to be excused checked, the waiver limit, category and explanation fields"],
+  ].map(([id, line, onLeave, showRsvp, alt]) => ({
+    id,
+    doc: "02-training.md",
+    line,
+    anchor: id + ".png",
+    route: "/events",
+    auth: "member",
+    alt,
+    expect: showRsvp ? "(2 left). Only approved requests count." : "You are already on an approved leave of absence",
+    selector: showRsvp ? '[data-testid="modal-panel"]' : 'div.card:has([role="note"]:text-matches("You are already on an approved leave"))',
+    viewport: { width: 1440, height: 1300 },
+    allowEmptyState: "No category is an optional field choice.",
+    prepare: async (page) => {
+      const title = "Q3 Ladder Operations Drill";
+      const start = new Date(Date.now() + 3 * 86_400_000).toISOString();
+      const end = new Date(Date.parse(start) + 2 * 3_600_000).toISOString();
+      const deadline = new Date(Date.parse(start) - 86_400_000).toISOString();
+      const leaveNotice = `You are already on an approved leave of absence for this training session. Asking to be excused may count against your limit of 3 waivers in ${start.slice(0, 4)}.`;
+      await page.route(/\/api\/v1\/events\/[^/?]+(?:\?.*)?$/, async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const event = await response.json();
+        if (event.title !== title) return route.fulfill({ response });
+        return route.fulfill({ response, json: {
+          ...event, start_datetime: start, end_datetime: end, rsvp_deadline: deadline,
+          check_in_opens_at: start, check_in_closes_at: end,
+          requires_rsvp: true, is_recurring: false, user_on_leave: onLeave,
+          user_rsvp: null, user_rsvp_status: null,
+        } });
+      });
+      await page.route("**/api/v1/training/waivers/requests/eligibility?*", (route) =>
+        route.fulfill({ json: {
+          event_id: new URL(route.request().url()).searchParams.get("event_id"),
+          allowed: true, refusal: null, refusal_code: null, deadline, deadline_preset: "before_start",
+          session_date: start.slice(0, 10), cap: 3, cap_period: "calendar_year", cap_used: 1, cap_remaining: 2,
+          on_leave: onLeave, leave_notice: onLeave ? leaveNotice : null, categories: ["Work", "Illness", "Family"],
+          category_required: false, reason_text: "required", attachment: "off",
+          existing_request_id: null, existing_request_status: null, beyond_cap: false,
+        } }),
+      );
+      await openFirstFromApi(
+        "/events?event_type=training&limit=100", (id) => `/events/${id}`, "events",
+        (event) => event.title === title,
+      )(page);
+      await page.getByRole("button", { name: "Request to be excused", exact: true }).scrollIntoViewIfNeeded();
+      if (!showRsvp) return;
+      await page.getByRole("button", { name: onLeave ? "Respond" : "RSVP Now", exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("radio", { name: "Not Going", exact: true }).check();
+      const ask = dialog.getByRole("checkbox", { name: "Ask to be excused from this session" });
+      await ask.waitFor();
+      if (onLeave) {
+        if (await ask.isChecked() || await dialog.getByLabel("Notes").inputValue() !== "On an approved leave of absence") {
+          throw new Error("The RSVP form did not prefill the approved-leave defaults");
+        }
+      } else {
+        await ask.check();
+      }
+    },
+  })),
   {
     id: "02-198-rsvp-ask-to-be-excused-series",
     doc: "02-training.md",
