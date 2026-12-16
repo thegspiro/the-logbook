@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import type { Election } from '../types/election';
@@ -84,5 +84,68 @@ describe('a ranked-choice candidate race', () => {
 
     expect(screen.getByLabelText('Override election default')).toBeInTheDocument();
     expect(screen.queryByText(/decided by instant runoff/i)).toBeNull();
+  });
+});
+
+describe('turning a motion with its own rule into a ranked race', () => {
+  const motion = () =>
+    race({ vote_type: 'approval', victory_condition: 'two_thirds', title: 'Bylaw change', position: undefined });
+
+  beforeEach(() => {
+    getBallotTemplates.mockReset();
+    getSavedBallotTemplates.mockReset();
+    updateElection.mockReset();
+    getBallotTemplates.mockResolvedValue([]);
+    getSavedBallotTemplates.mockResolvedValue([]);
+  });
+
+  it('asks first, then saves the new type with the rule removed', async () => {
+    const user = userEvent.setup();
+    updateElection.mockResolvedValue(electionWith('ranked_choice', motion()));
+    renderWithRouter(
+      <BallotBuilder electionId="elec-1" election={electionWith('ranked_choice', motion())} onUpdate={vi.fn()} />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    await user.selectOptions(screen.getByLabelText('Vote Type'), 'candidate_selection');
+
+    expect(updateElection).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Switch and remove it' }));
+
+    expect(updateElection).toHaveBeenCalledTimes(1);
+    const payload = updateElection.mock.calls[0]?.[1] as { ballot_items: Record<string, unknown>[] };
+    const saved = payload.ballot_items[0] ?? {};
+    expect(saved.vote_type).toBe('candidate_selection');
+    expect(saved.victory_condition).toBeUndefined();
+    expect(saved.victory_percentage).toBeUndefined();
+  });
+
+  it('changes nothing when the officer keeps the question', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <BallotBuilder electionId="elec-1" election={electionWith('ranked_choice', motion())} onUpdate={vi.fn()} />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    await user.selectOptions(screen.getByLabelText('Vote Type'), 'candidate_selection');
+    await user.click(await screen.findByRole('button', { name: 'Keep Approve / Deny' }));
+
+    expect(updateElection).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Vote Type')).toHaveValue('approval');
+  });
+
+  it('puts the saved ballot back when the server refuses the save', async () => {
+    const user = userEvent.setup();
+    updateElection.mockRejectedValue(new Error('refused'));
+    renderWithRouter(
+      <BallotBuilder
+        electionId="elec-1"
+        election={electionWith('simple_majority', race({ vote_type: 'approval' }))}
+        onUpdate={vi.fn()}
+      />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    await user.selectOptions(screen.getByLabelText('Vote Type'), 'candidate_selection');
+
+    expect(updateElection).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByLabelText('Vote Type')).toHaveValue('approval'));
   });
 });

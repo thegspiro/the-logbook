@@ -12,6 +12,7 @@
 
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../contexts/ConfirmContext';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
@@ -167,6 +168,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
   onUpdateItem,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+  const { confirm } = useConfirm();
 
   const contentRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | undefined>(0);
@@ -208,6 +210,27 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
   const isRankedRace =
     item.vote_type === VoteType.CANDIDATE_SELECTION &&
     (item.voting_method || election.voting_method) === VotingMethod.RANKED_CHOICE;
+
+  // Turning a question into a ranked candidate race would carry its victory
+  // condition into a race that instant runoff decides, which the server
+  // refuses. The switch says so and clears the override in the same save.
+  const handleVoteTypeChange = async (voteType: string) => {
+    const becomesRankedRace =
+      voteType === VoteType.CANDIDATE_SELECTION &&
+      (item.voting_method || election.voting_method) === VotingMethod.RANKED_CHOICE;
+    if (!becomesRankedRace || !hasOverride) {
+      onUpdateItem(item.id, { vote_type: voteType });
+      return;
+    }
+    const ok = await confirm({
+      title: 'Remove this item’s victory condition?',
+      message: `A ranked candidate race is decided by instant runoff, so the item’s own rule (${victoryLabel ?? 'override'}) will be removed.`,
+      confirmLabel: 'Switch and remove it',
+      cancelLabel: 'Keep Approve / Deny',
+    });
+    if (!ok) return;
+    onUpdateItem(item.id, { vote_type: voteType, victory_condition: undefined, victory_percentage: undefined });
+  };
 
   return (
     <div ref={setNodeRef} style={style} className="group">
@@ -414,7 +437,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                   id={`ballot-item-vote-type-${item.id}`}
                   className={selectClass}
                   value={item.vote_type}
-                  onChange={(e) => onUpdateItem(item.id, { vote_type: e.target.value })}
+                  onChange={(e) => void handleVoteTypeChange(e.target.value)}
                   disabled={isLocked}
                 >
                   <option value={VoteType.APPROVAL}>Approve / Deny</option>
@@ -658,6 +681,10 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   const [savedTemplates, setSavedTemplates] = useState<SavedBallotTemplate[]>([]);
   const [ballotItems, setBallotItems] = useState<BallotItem[]>(election.ballot_items || []);
   const [saving, setSaving] = useState(false);
+  // The ballot as the server last accepted it. Edits are shown before they
+  // are saved, so a refused save puts this back rather than leaving the
+  // screen describing a ballot that was never stored.
+  const savedItemsRef = useRef<BallotItem[]>(election.ballot_items || []);
 
   // Template popover
   const [showTemplatePopover, setShowTemplatePopover] = useState(false);
@@ -829,11 +856,13 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
           ballot_items: items,
           ...settings,
         });
+        savedItemsRef.current = items;
         setBallotItems(items);
         onUpdate(updated);
         toast.success('Ballot items saved');
         return true;
       } catch (err: unknown) {
+        setBallotItems(savedItemsRef.current);
         toast.error(getErrorMessage(err, 'Failed to save ballot items'));
         return false;
       } finally {
