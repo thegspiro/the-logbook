@@ -5,12 +5,14 @@ export const APPROVAL_ENTITY_LABELS: Record<ApprovalEntityType, string> = {
   [ApprovalEntityType.PURCHASE_REQUEST]: 'Purchase request',
   [ApprovalEntityType.EXPENSE_REPORT]: 'Expense report',
   [ApprovalEntityType.CHECK_REQUEST]: 'Check request',
+  [ApprovalEntityType.REIMBURSEMENT_REQUEST]: 'Reimbursement request',
 };
 
 const DETAIL_BASE: Record<ApprovalEntityType, string> = {
   [ApprovalEntityType.PURCHASE_REQUEST]: '/finance/purchase-requests',
   [ApprovalEntityType.EXPENSE_REPORT]: '/finance/expenses',
   [ApprovalEntityType.CHECK_REQUEST]: '/finance/check-requests',
+  [ApprovalEntityType.REIMBURSEMENT_REQUEST]: '/finance/reimbursement-requests',
 };
 
 export const approvalEntityPath = (entityType: ApprovalEntityType, entityId: string): string =>

@@ -1,0 +1,367 @@
+"""
+Reimbursement request schemas.
+
+camelCase on the wire, like the rest of Finance (``schemas/finance.py``), and
+the request schemas accept both spellings for the same reason it gives.
+
+The JSON columns of a request type are validated here into the one shape
+``app/models/reimbursement_request.py`` documents, so nothing else has to
+tell several shapes apart (CLAUDE.md pitfall #20).
+"""
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic.alias_generators import to_camel
+
+from app.schemas.base import UTCResponseBase
+from app.schemas.finance import ApprovalStepRecordResponse
+from app.services.reimbursement_request_gates import GATEABLE_STATUSES
+
+_RESPONSE_CONFIG = ConfigDict(
+    from_attributes=True,
+    alias_generator=to_camel,
+    populate_by_name=True,
+)
+_REQUEST_CONFIG = ConfigDict(
+    alias_generator=to_camel,
+    populate_by_name=True,
+    loc_by_alias=False,
+    extra="forbid",
+)
+
+MAX_COST_LINES = 20
+MAX_VENDORS = 50
+MAX_DOCUMENTS = 20
+MAX_MONEY = Decimal("9999999999.99")
+
+GateMode = Literal["block", "warn"]
+
+
+def _clean_label(value: str) -> str:
+    value = (value or "").strip()
+    if not value:
+        raise ValueError("A label cannot be blank")
+    return value
+
+
+def _unique(labels: list[str], what: str) -> None:
+    seen: set[str] = set()
+    for label in labels:
+        key = label.casefold()
+        if key in seen:
+            raise ValueError(f"{what} '{label}' is listed twice")
+        seen.add(key)
+
+
+# ============================================
+# Request type rules
+# ============================================
+
+
+class CostLineDefinition(BaseModel):
+    """A line a member breaks the total into, such as Tuition or Books."""
+
+    model_config = _REQUEST_CONFIG
+
+    label: str = Field(..., max_length=100)
+    required: bool = False
+
+    _label = field_validator("label")(_clean_label)
+
+
+class DocumentDefinition(BaseModel):
+    """A document asked for when a request is filed."""
+
+    model_config = _REQUEST_CONFIG
+
+    label: str = Field(..., max_length=200)
+    required: bool = True
+    # Asked for only when the member picks a vendor off the preferred list.
+    non_preferred_only: bool = False
+
+    _label = field_validator("label")(_clean_label)
+
+
+class StatusGate(BaseModel):
+    model_config = _REQUEST_CONFIG
+
+    value: list[str] = Field(..., min_length=1)
+    mode: GateMode
+
+    @field_validator("value")
+    @classmethod
+    def _known(cls, value: list[str]) -> list[str]:
+        out: list[str] = []
+        for status in value:
+            normalized = status.strip().lower()
+            if normalized not in GATEABLE_STATUSES:
+                raise ValueError(
+                    f"Unknown membership status '{status}'. Must be one of: "
+                    f"{', '.join(GATEABLE_STATUSES)}"
+                )
+            if normalized not in out:
+                out.append(normalized)
+        return out
+
+
+class MonthsGate(BaseModel):
+    model_config = _REQUEST_CONFIG
+
+    value: int = Field(..., ge=1, le=600)
+    mode: GateMode
+
+
+class CountGate(BaseModel):
+    model_config = _REQUEST_CONFIG
+
+    value: int = Field(..., ge=1, le=100)
+    mode: GateMode
+
+
+class AmountGate(BaseModel):
+    model_config = _REQUEST_CONFIG
+
+    value: Decimal = Field(..., gt=0, le=MAX_MONEY, decimal_places=2)
+    mode: GateMode
+
+
+class TypeGates(BaseModel):
+    """Each gate is off when absent or null."""
+
+    model_config = _REQUEST_CONFIG
+
+    allowed_statuses: Optional[StatusGate] = None
+    min_membership_months: Optional[MonthsGate] = None
+    max_per_request: Optional[AmountGate] = None
+    max_per_member_per_year: Optional[AmountGate] = None
+    max_requests_per_year: Optional[CountGate] = None
+
+    def stored(self) -> dict:
+        """The stored shape: snake_case gate names, amounts as strings, and
+        gates that are off left out."""
+        return self.model_dump(mode="json", exclude_none=True)
+
+
+class _TypeFields(BaseModel):
+    model_config = _REQUEST_CONFIG
+
+    description: Optional[str] = Field(None, max_length=5000)
+    budget_category_id: Optional[str] = None
+    approval_chain_id: Optional[str] = None
+    cost_lines: Optional[list[CostLineDefinition]] = Field(
+        None, max_length=MAX_COST_LINES
+    )
+    preferred_vendors: Optional[list[str]] = Field(None, max_length=MAX_VENDORS)
+    documents: Optional[list[DocumentDefinition]] = Field(
+        None, max_length=MAX_DOCUMENTS
+    )
+    gates: Optional[TypeGates] = None
+
+    @field_validator("preferred_vendors")
+    @classmethod
+    def _vendors(cls, value: Optional[list[str]]) -> Optional[list[str]]:
+        if value is None:
+            return value
+        cleaned = [_clean_label(v)[:300] for v in value]
+        _unique(cleaned, "Vendor")
+        return cleaned
+
+    @field_validator("cost_lines")
+    @classmethod
+    def _cost_lines(cls, value):
+        if value is not None:
+            _unique([line.label for line in value], "Cost line")
+        return value
+
+    @field_validator("documents")
+    @classmethod
+    def _documents(cls, value):
+        if value is not None:
+            _unique([doc.label for doc in value], "Document")
+        return value
+
+    @field_validator("description", "budget_category_id", "approval_chain_id")
+    @classmethod
+    def _blank_to_none(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
+class ReimbursementTypeCreate(_TypeFields):
+    name: str = Field(..., min_length=1, max_length=200)
+    is_active: bool = True
+
+    _name = field_validator("name")(_clean_label)
+
+
+class ReimbursementTypeUpdate(_TypeFields):
+    name: Optional[str] = Field(None, min_length=1, max_length=200)
+    is_active: Optional[bool] = None
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: Optional[str]) -> Optional[str]:
+        return None if value is None else _clean_label(value)
+
+
+class ReimbursementTypeResponse(UTCResponseBase):
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    name: str
+    description: Optional[str] = None
+    is_active: bool
+    budget_category_id: Optional[str] = None
+    budget_category_name: Optional[str] = None
+    approval_chain_id: Optional[str] = None
+    approval_chain_name: Optional[str] = None
+    cost_lines: list[dict] = []
+    preferred_vendors: list[str] = []
+    documents: list[dict] = []
+    gates: dict = {}
+    request_count: int = 0
+    created_at: datetime
+    updated_at: datetime
+
+
+# ============================================
+# Requests
+# ============================================
+
+
+class CostLineAmount(BaseModel):
+    model_config = _REQUEST_CONFIG
+
+    label: str = Field(..., max_length=100)
+    amount: Decimal = Field(..., ge=0, le=MAX_MONEY, decimal_places=2)
+
+    _label = field_validator("label")(_clean_label)
+
+
+class _RequestFields(BaseModel):
+    model_config = _REQUEST_CONFIG
+
+    description: Optional[str] = Field(None, max_length=10000)
+    vendor: Optional[str] = Field(None, max_length=300)
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+
+    @field_validator("description", "vendor")
+    @classmethod
+    def _blank_to_none(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @model_validator(mode="after")
+    def _dates_in_order(self):
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValueError("The end date cannot be before the start date")
+        return self
+
+
+class ReimbursementRequestCreate(_RequestFields):
+    request_type_id: str = Field(..., min_length=1)
+    fiscal_year_id: str = Field(..., min_length=1)
+    title: str = Field(..., min_length=1, max_length=300)
+    cost_lines: list[CostLineAmount] = Field(..., min_length=1, max_length=50)
+
+    _title = field_validator("title")(_clean_label)
+
+
+class ReimbursementRequestUpdate(_RequestFields):
+    """A draft's edit. An omitted key is left alone; a null clears it."""
+
+    fiscal_year_id: Optional[str] = Field(None, min_length=1)
+    title: Optional[str] = Field(None, min_length=1, max_length=300)
+    cost_lines: Optional[list[CostLineAmount]] = Field(
+        None, min_length=1, max_length=50
+    )
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, value: Optional[str]) -> Optional[str]:
+        return None if value is None else _clean_label(value)
+
+
+class GateResultResponse(BaseModel):
+    model_config = _RESPONSE_CONFIG
+
+    gate: str
+    mode: str
+    message: str
+
+
+class ReimbursementAttachmentResponse(UTCResponseBase):
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    label: Optional[str] = None
+    document_id: str
+    file_name: Optional[str] = None
+    file_url: str = ""
+    uploaded_by: Optional[str] = None
+    created_at: datetime
+
+
+class MemberYearRequestResponse(UTCResponseBase):
+    """Another request the same member filed in the same budget year, for
+    the reviewer's panel."""
+
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    request_number: str
+    request_type_name: Optional[str] = None
+    title: str
+    total_amount: Decimal
+    status: str
+    submitted_at: Optional[datetime] = None
+
+
+class ReimbursementRequestResponse(UTCResponseBase):
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    organization_id: str
+    request_number: str
+    request_type_id: str
+    request_type_name: Optional[str] = None
+    fiscal_year_id: str
+    fiscal_year_name: Optional[str] = None
+    requested_by: str
+    requester_name: Optional[str] = None
+    title: str
+    description: Optional[str] = None
+    vendor: Optional[str] = None
+    vendor_is_preferred: bool = False
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    cost_lines: list[dict] = []
+    total_amount: Decimal
+    status: str
+    gate_warnings: list[dict] = []
+    submitted_at: Optional[datetime] = None
+    approved_by: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    first_approved_by: Optional[str] = None
+    first_approved_at: Optional[datetime] = None
+    denial_reason: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+    # Detail responses only.
+    attachments: list[ReimbursementAttachmentResponse] = []
+    missing_documents: list[str] = []
+    gate_results: list[GateResultResponse] = []
+    other_requests_this_year: list[MemberYearRequestResponse] = []
+    approval_steps: list[ApprovalStepRecordResponse] = []
+    awaiting_second_approval: bool = False
+    can_edit: bool = False
+    can_submit: bool = False
+    can_cancel: bool = False

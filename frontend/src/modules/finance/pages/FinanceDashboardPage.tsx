@@ -18,6 +18,8 @@ import {
   Settings,
   Receipt,
   ClipboardList,
+  GraduationCap,
+  ListChecks,
   PiggyBank,
   BarChart3,
   ShieldCheck,
@@ -289,6 +291,12 @@ const FinanceDashboardPage: React.FC = () => {
             description="Request check payments"
           />
           <QuickLinkCard
+            to="/finance/reimbursement-requests"
+            icon={<GraduationCap className="h-5 w-5" />}
+            title="Reimbursement Requests"
+            description="Approval before spending, such as for a course, paid back later"
+          />
+          <QuickLinkCard
             to="/finance/reports"
             icon={<FileBarChart className="h-5 w-5" />}
             title="Reports"
@@ -322,6 +330,14 @@ const FinanceDashboardPage: React.FC = () => {
               icon={<FileSpreadsheet className="h-5 w-5" />}
               title="QuickBooks Export"
               description="Map budget categories to QuickBooks accounts"
+            />
+          )}
+          {canManage && (
+            <QuickLinkCard
+              to="/finance/settings/reimbursement-types"
+              icon={<ListChecks className="h-5 w-5" />}
+              title="Reimbursement Types"
+              description="The kinds of reimbursement members may ask for, and their rules"
             />
           )}
         </div>

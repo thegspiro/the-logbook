@@ -108,6 +108,11 @@ import type {
   QuickBooksPosting,
   QuickBooksPostingStatus,
   QuickBooksSyncResult,
+  ReimbursementRequestCreatePayload,
+  ReimbursementRequestRecord,
+  ReimbursementRequestTypeRecord,
+  ReimbursementRequestUpdatePayload,
+  ReimbursementTypePayload,
 } from '../types';
 import { asArray } from '../../../utils/asArray';
 import { readDeleteOutcome, type DeleteOutcome } from '../../../utils/deleteOutcome';
@@ -1292,5 +1297,100 @@ export const budgetRequestReminderService = {
   async update(data: Omit<BudgetRequestReminderSettings, 'isDefault'>): Promise<BudgetRequestReminderSettings> {
     const response = await api.put<BudgetRequestReminderSettings>('/finance/settings/budget-request-reminders', data);
     return response.data;
+  },
+};
+
+// =============================================================================
+// Reimbursement requests
+// =============================================================================
+
+export const reimbursementTypeService = {
+  /** Active types, for the request form; `includeInactive` is honoured for `finance.manage` only. */
+  async list(params?: { includeInactive?: boolean }): Promise<ReimbursementRequestTypeRecord[]> {
+    const response = await api.get<ReimbursementRequestTypeRecord[]>('/finance/reimbursement-types', {
+      params: { includeInactive: params?.includeInactive || undefined },
+    });
+    return asArray(response.data);
+  },
+
+  async create(data: ReimbursementTypePayload): Promise<ReimbursementRequestTypeRecord> {
+    const response = await api.post<ReimbursementRequestTypeRecord>('/finance/reimbursement-types', data);
+    return response.data;
+  },
+
+  async update(id: string, data: ReimbursementTypePayload): Promise<ReimbursementRequestTypeRecord> {
+    const response = await api.put<ReimbursementRequestTypeRecord>(`/finance/reimbursement-types/${id}`, data);
+    return response.data;
+  },
+
+  /** Refused (409) while requests are filed under it: turn it off instead. */
+  async delete(id: string): Promise<void> {
+    await api.delete(`/finance/reimbursement-types/${id}`);
+  },
+};
+
+export const reimbursementRequestService = {
+  async list(params?: { status?: string; fiscalYearId?: string }): Promise<ReimbursementRequestRecord[]> {
+    const response = await api.get<ReimbursementRequestRecord[]>('/finance/reimbursement-requests', {
+      params: {
+        status: params?.status || undefined,
+        fiscalYearId: params?.fiscalYearId || undefined,
+        limit: LIST_LIMIT,
+      },
+    });
+    return asArray(response.data);
+  },
+
+  async get(id: string): Promise<ReimbursementRequestRecord> {
+    const response = await api.get<ReimbursementRequestRecord>(`/finance/reimbursement-requests/${id}`);
+    return response.data;
+  },
+
+  async create(data: ReimbursementRequestCreatePayload): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>('/finance/reimbursement-requests', data);
+    return response.data;
+  },
+
+  async update(id: string, data: ReimbursementRequestUpdatePayload): Promise<ReimbursementRequestRecord> {
+    const response = await api.put<ReimbursementRequestRecord>(`/finance/reimbursement-requests/${id}`, data);
+    return response.data;
+  },
+
+  /** Who a draft would wait on: the same chain choice submission makes. */
+  async routePreview(id: string): Promise<ApprovalRoutePreview> {
+    const response = await api.get<ApprovalRoutePreview>(`/finance/reimbursement-requests/${id}/route-preview`);
+    return response.data;
+  },
+
+  async submit(id: string): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(`/finance/reimbursement-requests/${id}/submit`);
+    return response.data;
+  },
+
+  async cancel(id: string): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(`/finance/reimbursement-requests/${id}/cancel`);
+    return response.data;
+  },
+
+  /** `label` names which of the type's documents the file is. */
+  async attach(id: string, file: File, label: string | undefined): Promise<ReimbursementRequestRecord> {
+    const form = receiptForm(file);
+    if (label) form.append('label', label);
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/documents`,
+      form,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }
+    );
+    return response.data;
+  },
+
+  async removeAttachment(id: string, attachmentId: string): Promise<void> {
+    await api.delete(`/finance/reimbursement-requests/${id}/documents/${attachmentId}`);
+  },
+
+  downloadAttachment(id: string, attachmentId: string): Promise<DownloadedFile> {
+    return fetchFile(api, `/finance/reimbursement-requests/${id}/documents/${attachmentId}`, 'document');
   },
 };

@@ -82,6 +82,10 @@ from app.models.finance import (
     QuickBooksPosting,
     check_request_needs_receipt,
 )
+from app.models.reimbursement_request import (
+    ReimbursementRequest,
+    ReimbursementRequestStatus,
+)
 from app.models.user import Organization, Position, User
 from app.services.cash_advances import (
     AdvanceNotSettleableError,
@@ -196,7 +200,12 @@ _PRIOR_STEP_SATISFIED = frozenset(
 
 
 # The three payment documents, where a helper picks one by kind.
-_FinanceDocument = type[PurchaseRequest] | type[ExpenseReport] | type[CheckRequest]
+_FinanceDocument = (
+    type[PurchaseRequest]
+    | type[ExpenseReport]
+    | type[CheckRequest]
+    | type[ReimbursementRequest]
+)
 
 
 class BudgetLimitExceededError(Exception):
@@ -3465,6 +3474,12 @@ class FinanceService:
                 CheckRequest.amount,
                 CheckRequest.requested_by,
             ),
+            ApprovalEntityType.REIMBURSEMENT_REQUEST: (
+                ReimbursementRequest,
+                ReimbursementRequest.title,
+                ReimbursementRequest.total_amount,
+                ReimbursementRequest.requested_by,
+            ),
         }
         mapping = mappings.get(entity_type)
         if mapping is None:
@@ -4274,6 +4289,20 @@ class FinanceService:
                 CheckRequest.organization_id == org_id,
                 CheckRequest.status == CheckRequestStatus.PENDING_APPROVAL,
             ),
+            select(
+                ReimbursementRequest.id,
+                literal(ApprovalEntityType.REIMBURSEMENT_REQUEST.value),
+                ReimbursementRequest.title,
+                ReimbursementRequest.total_amount,
+                ReimbursementRequest.requested_by,
+                ReimbursementRequest.created_at,
+                # Charges no restricted fund (see _finalize_approval).
+                literal(False),
+            ).where(
+                ReimbursementRequest.organization_id == org_id,
+                ReimbursementRequest.status
+                == ReimbursementRequestStatus.PENDING_APPROVAL,
+            ),
         ).subquery("pending_entities")
 
         has_earlier_pending_step = self._has_earlier_pending_step()
@@ -4580,6 +4609,11 @@ class FinanceService:
                 CheckRequestStatus.PENDING_APPROVAL,
                 "Check request",
             ),
+            ApprovalEntityType.REIMBURSEMENT_REQUEST: (
+                ReimbursementRequest,
+                ReimbursementRequestStatus.PENDING_APPROVAL,
+                "Reimbursement request",
+            ),
         }.get(entity_type)
         if mapping is None:
             raise ValueError(f"Invalid entity type: {entity_type}")
@@ -4814,6 +4848,25 @@ class FinanceService:
                     ApprovalEntityType.CHECK_REQUEST, CheckRequest.id
                 ),
             ),
+            select(
+                ReimbursementRequest.id,
+                literal(ApprovalEntityType.REIMBURSEMENT_REQUEST.value),
+                ReimbursementRequest.title,
+                ReimbursementRequest.total_amount,
+                ReimbursementRequest.requested_by,
+                ReimbursementRequest.created_at,
+                ReimbursementRequest.first_approved_by,
+                self._has_step_records(
+                    ApprovalEntityType.REIMBURSEMENT_REQUEST, ReimbursementRequest.id
+                ),
+            ).where(
+                ReimbursementRequest.organization_id == org_id,
+                ReimbursementRequest.status
+                == ReimbursementRequestStatus.PENDING_APPROVAL,
+                ~self._has_pending_step_records(
+                    ApprovalEntityType.REIMBURSEMENT_REQUEST, ReimbursementRequest.id
+                ),
+            ),
         ).subquery("unrouted_entities")
 
         result = await self.db.execute(
@@ -4948,6 +5001,19 @@ class FinanceService:
         except ValueError:
             raise ValueError(f"Invalid entity type: {entity_type}")
         chain = await self._request_chain(org_id, et, amount, budget_id)
+        return await self.describe_route(org_id, et, amount, chain)
+
+    async def describe_route(
+        self,
+        org_id: str,
+        entity_type: ApprovalEntityType,
+        amount: Decimal,
+        chain: Optional[ApprovalChain],
+    ) -> dict:
+        """``preview_request_route``'s answer for a chain already chosen, for
+        a kind of request that picks its chain another way (a reimbursement
+        request type can name its own)."""
+        et = entity_type
         threshold = (await load_finance_settings(self.db, org_id)).threshold_for(et)
         route: dict[str, Any] = {
             "chain_name": None,
@@ -5122,6 +5188,10 @@ class FinanceService:
                 CheckRequest,
                 CheckRequest.requested_by,
             ),
+            ApprovalEntityType.REIMBURSEMENT_REQUEST: (
+                ReimbursementRequest,
+                ReimbursementRequest.requested_by,
+            ),
         }
         mapping = mappings.get(entity_type)
         if mapping is None:
@@ -5192,7 +5262,10 @@ class FinanceService:
     def _approval_amount(entity_type: ApprovalEntityType, entity) -> Decimal:
         if entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             return Decimal(entity.estimated_amount or 0)
-        if entity_type == ApprovalEntityType.EXPENSE_REPORT:
+        if entity_type in (
+            ApprovalEntityType.EXPENSE_REPORT,
+            ApprovalEntityType.REIMBURSEMENT_REQUEST,
+        ):
             return Decimal(entity.total_amount or 0)
         return Decimal(entity.amount or 0)
 
@@ -5457,12 +5530,17 @@ class FinanceService:
             )
             return False
 
-        await self._enforce_fund_balance(entity_type.value, entity, org_id)
+        # A reimbursement request charges no restricted fund: approving it
+        # authorizes a payment that has not been made yet.
+        if entity_type != ApprovalEntityType.REIMBURSEMENT_REQUEST:
+            await self._enforce_fund_balance(entity_type.value, entity, org_id)
 
         now = datetime.now(timezone.utc)
         entity.approved_by = approver_id
         entity.approved_at = now
-        if entity_type == ApprovalEntityType.PURCHASE_REQUEST:
+        if entity_type == ApprovalEntityType.REIMBURSEMENT_REQUEST:
+            entity.status = ReimbursementRequestStatus.APPROVED
+        elif entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             entity.status = PurchaseRequestStatus.APPROVED
             # Encumber budget
             if entity.budget_id:
@@ -5531,6 +5609,19 @@ class FinanceService:
                 check.status = CheckRequestStatus.DENIED
                 check.approved_by = denier_id
                 check.denial_reason = reason
+        elif entity_type == ApprovalEntityType.REIMBURSEMENT_REQUEST:
+            reimbursement = (
+                await self.db.execute(
+                    select(ReimbursementRequest).where(
+                        ReimbursementRequest.id == entity_id,
+                        ReimbursementRequest.organization_id == org_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if reimbursement:
+                reimbursement.status = ReimbursementRequestStatus.DENIED
+                reimbursement.approved_by = denier_id
+                reimbursement.denial_reason = reason
 
         await self.db.flush()
 
@@ -5586,6 +5677,22 @@ class FinanceService:
                     "requester_name": "",
                     "submitted_at": check.created_at,
                 }
+        elif entity_type == ApprovalEntityType.REIMBURSEMENT_REQUEST:
+            reimbursement = (
+                await self.db.execute(
+                    select(ReimbursementRequest).where(
+                        ReimbursementRequest.id == entity_id,
+                        ReimbursementRequest.organization_id == org_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if reimbursement:
+                return {
+                    "title": reimbursement.title,
+                    "amount": reimbursement.total_amount,
+                    "requester_name": "",
+                    "submitted_at": reimbursement.created_at,
+                }
         return None
 
     # ========================================
@@ -5617,6 +5724,7 @@ class FinanceService:
             "PR": (PurchaseRequest, PurchaseRequest.request_number),
             "ER": (ExpenseReport, ExpenseReport.report_number),
             "CK": (CheckRequest, CheckRequest.request_number),
+            "RR": (ReimbursementRequest, ReimbursementRequest.request_number),
         }
         entry = table_map.get(prefix)
         if not entry:

@@ -110,6 +110,7 @@ DUAL_APPROVAL_TYPES = (
     ApprovalEntityType.PURCHASE_REQUEST.value,
     ApprovalEntityType.CHECK_REQUEST.value,
     ApprovalEntityType.EXPENSE_REPORT.value,
+    ApprovalEntityType.REIMBURSEMENT_REQUEST.value,
 )
 SUBSTANTIATION_MODE_KEY = "substantiation_mode"
 SUBSTANTIATION_DAYS_KEY = "substantiation_days"

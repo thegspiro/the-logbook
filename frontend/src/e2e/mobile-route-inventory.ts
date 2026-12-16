@@ -495,6 +495,12 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
     detail: 'fast route-level mobile presentation ratchet',
   },
   {
+    path: '/finance/settings/reimbursement-types',
+    source: 'src/modules/finance/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
+  },
+  {
     path: '/finance/settings/approval-chains',
     source: 'src/modules/finance/routes.tsx',
     coverage: 'ratchet',
@@ -568,6 +574,30 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
   },
   {
     path: '/finance/check-requests/:id',
+    source: 'src/modules/finance/routes.tsx',
+    coverage: 'exempt',
+    detail: 'secondary, parameterized, print, setup, or public route; covered by its representative module route',
+  },
+  {
+    path: '/finance/reimbursement-requests',
+    source: 'src/modules/finance/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'fast route-level mobile presentation ratchet',
+  },
+  {
+    path: '/finance/reimbursement-requests/new',
+    source: 'src/modules/finance/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
+  },
+  {
+    path: '/finance/reimbursement-requests/:id',
+    source: 'src/modules/finance/routes.tsx',
+    coverage: 'exempt',
+    detail: 'secondary, parameterized, print, setup, or public route; covered by its representative module route',
+  },
+  {
+    path: '/finance/reimbursement-requests/:id/edit',
     source: 'src/modules/finance/routes.tsx',
     coverage: 'exempt',
     detail: 'secondary, parameterized, print, setup, or public route; covered by its representative module route',

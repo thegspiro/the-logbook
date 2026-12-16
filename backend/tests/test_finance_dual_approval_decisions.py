@@ -306,6 +306,7 @@ class TestPerTypeThresholds:
             "purchase_request",
             "check_request",
             "expense_report",
+            "reimbursement_request",
         ]
         assert Decimal(rows["purchase_request"]["threshold"]) == Decimal(1000)
         assert rows["purchase_request"]["followsDefault"] is True

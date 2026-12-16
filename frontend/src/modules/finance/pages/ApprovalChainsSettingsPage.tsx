@@ -47,6 +47,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   [ApprovalEntityType.PURCHASE_REQUEST]: 'Purchase Requests',
   [ApprovalEntityType.EXPENSE_REPORT]: 'Expense Reports',
   [ApprovalEntityType.CHECK_REQUEST]: 'Check Requests',
+  [ApprovalEntityType.REIMBURSEMENT_REQUEST]: 'Reimbursement Requests',
 };
 
 const STEP_TYPE_LABELS: Record<string, string> = {
@@ -694,6 +695,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
                 <option value={ApprovalEntityType.PURCHASE_REQUEST}>Purchase Requests</option>
                 <option value={ApprovalEntityType.EXPENSE_REPORT}>Expense Reports</option>
                 <option value={ApprovalEntityType.CHECK_REQUEST}>Check Requests</option>
+                <option value={ApprovalEntityType.REIMBURSEMENT_REQUEST}>Reimbursement Requests</option>
               </select>
               <p id="new-chain-applies-to-help" className="text-theme-text-secondary mt-1 text-xs">
                 A chain routes only this type of request. A type with no chain of its own is decided by hand by a

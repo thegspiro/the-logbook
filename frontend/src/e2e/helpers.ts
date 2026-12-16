@@ -2148,6 +2148,71 @@ const CHECK_REQUESTS = (
   approvalSteps: [approvalStep('check_request', id, status === 'pending_approval' ? 'pending' : 'approved')],
 }));
 
+const REIMBURSEMENT_TYPES = [
+  {
+    id: 'e2e-rt-emt',
+    name: 'EMT school',
+    description: 'Tuition and books for an EMT-Basic course',
+    isActive: true,
+    budgetCategoryId: null,
+    budgetCategoryName: 'Training',
+    approvalChainId: null,
+    approvalChainName: null,
+    costLines: [
+      { label: 'Tuition', required: true },
+      { label: 'Books', required: false },
+    ],
+    preferredVendors: ['County Community College'],
+    documents: [
+      { label: 'Course syllabus', required: true, non_preferred_only: false },
+      { label: 'Price comparison', required: true, non_preferred_only: true },
+    ],
+    gates: {
+      min_membership_months: { value: 6, mode: 'block' },
+      max_per_request: { value: '1500.00', mode: 'warn' },
+    },
+    requestCount: 2,
+    ...FINANCE_STAMP,
+  },
+];
+
+const REIMBURSEMENT_REQUESTS = (
+  [
+    ['e2e-rr-1', 'RR-2026-0003', 'EMT-Basic spring course', '1285.00', 'pending_approval'],
+    ['e2e-rr-2', 'RR-2026-0001', 'Fire Officer I textbooks', '140.00', 'approved'],
+  ] as const
+).map(([id, requestNumber, title, totalAmount, status]) => ({
+  id,
+  requestNumber,
+  requestTypeId: 'e2e-rt-emt',
+  requestTypeName: 'EMT school',
+  fiscalYearId: 'e2e-fy-2026',
+  fiscalYearName: 'FY 2026',
+  requestedBy: 'e2e-user-id',
+  requesterName: 'Alex Tester',
+  title,
+  description: null,
+  vendor: 'County Community College',
+  vendorIsPreferred: true,
+  startDate: '2026-03-02',
+  endDate: '2026-06-12',
+  costLines: [{ label: 'Tuition', amount: totalAmount }],
+  totalAmount,
+  status,
+  gateWarnings: [],
+  submittedAt: '2026-02-05T15:00:00Z',
+  ...FINANCE_STAMP,
+  attachments: [],
+  missingDocuments: [],
+  gateResults: [],
+  otherRequestsThisYear: [],
+  approvalSteps: [],
+  awaitingSecondApproval: false,
+  canEdit: false,
+  canSubmit: false,
+  canCancel: status === 'pending_approval',
+}));
+
 const PENDING_APPROVALS = [
   {
     stepRecordId: 'e2e-pr-1-step',
@@ -5414,6 +5479,8 @@ const routes = ({
   ['**/api/v1/finance/purchase-requests**', () => (empty ? [] : PURCHASE_REQUESTS)],
   ['**/api/v1/finance/expense-reports**', () => (empty ? [] : EXPENSE_REPORTS)],
   ['**/api/v1/finance/check-requests**', () => (empty ? [] : CHECK_REQUESTS)],
+  ['**/api/v1/finance/reimbursement-types**', () => (empty ? [] : REIMBURSEMENT_TYPES)],
+  ['**/api/v1/finance/reimbursement-requests**', () => (empty ? [] : REIMBURSEMENT_REQUESTS)],
   [
     '**/api/v1/finance/my-dues**',
     () =>

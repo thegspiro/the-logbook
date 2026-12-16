@@ -1265,6 +1265,30 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         module: 'finance',
       },
       {
+        path: '/finance/reimbursement-requests',
+        label: 'Reimbursement requests',
+        anyPermission: FINANCE_REQUEST_READ_GATE,
+        module: 'finance',
+      },
+      {
+        path: '/finance/reimbursement-requests/new',
+        label: 'New reimbursement request',
+        anyPermission: FINANCE_REQUEST_WRITE_GATE,
+        module: 'finance',
+      },
+      {
+        path: '/finance/reimbursement-requests/:id',
+        label: 'Reimbursement request detail',
+        anyPermission: FINANCE_EXPENSE_READ_GATE,
+        module: 'finance',
+      },
+      {
+        path: '/finance/reimbursement-requests/:id/edit',
+        label: 'Edit reimbursement request',
+        anyPermission: FINANCE_REQUEST_WRITE_GATE,
+        module: 'finance',
+      },
+      {
         path: '/finance/my-dues',
         label: 'My dues',
         note: "The member's own dues: owed, paid, due dates and late fees; empty for a member with none",
@@ -1283,6 +1307,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/finance/settings/quickbooks',
         label: 'QuickBooks export settings',
+        permission: 'finance.manage',
+        module: 'finance',
+      },
+      {
+        path: '/finance/settings/reimbursement-types',
+        label: 'Reimbursement types',
         permission: 'finance.manage',
         module: 'finance',
       },

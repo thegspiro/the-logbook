@@ -145,6 +145,7 @@ export const ApprovalEntityType = {
   PURCHASE_REQUEST: 'purchase_request',
   EXPENSE_REPORT: 'expense_report',
   CHECK_REQUEST: 'check_request',
+  REIMBURSEMENT_REQUEST: 'reimbursement_request',
 } as const;
 export type ApprovalEntityType = (typeof ApprovalEntityType)[keyof typeof ApprovalEntityType];
 
@@ -2099,4 +2100,217 @@ export interface QuickBooksSyncResult {
   failed: number;
   retrying: number;
   skipped?: string | null;
+}
+
+// =============================================================================
+// Reimbursement requests
+// =============================================================================
+// Mirrors backend/app/schemas/reimbursement_request.py, which serializes
+// camelCase. Gate names and modes are stored snake_case values, as the API
+// returns them.
+
+export const ReimbursementRequestStatus = {
+  DRAFT: 'draft',
+  PENDING_APPROVAL: 'pending_approval',
+  APPROVED: 'approved',
+  DENIED: 'denied',
+  CANCELLED: 'cancelled',
+} as const;
+export type ReimbursementRequestStatus = (typeof ReimbursementRequestStatus)[keyof typeof ReimbursementRequestStatus];
+
+export const REIMBURSEMENT_REQUEST_STATUS_COLORS: Record<string, string> = {
+  draft: 'bg-gray-100 text-gray-900 dark:bg-gray-500/20 dark:text-gray-300',
+  pending_approval: 'bg-yellow-100 text-yellow-900 dark:bg-yellow-500/20 dark:text-yellow-300',
+  approved: 'bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-300',
+  denied: 'bg-red-100 text-red-900 dark:bg-red-500/20 dark:text-red-300',
+  cancelled: 'bg-gray-200 text-gray-700 dark:bg-gray-500/20 dark:text-gray-300',
+};
+
+export const REIMBURSEMENT_REQUEST_STATUS_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  pending_approval: 'Pending approval',
+  approved: 'Approved',
+  denied: 'Denied',
+  cancelled: 'Cancelled',
+};
+
+export const ReimbursementGateMode = {
+  BLOCK: 'block',
+  WARN: 'warn',
+} as const;
+export type ReimbursementGateMode = (typeof ReimbursementGateMode)[keyof typeof ReimbursementGateMode];
+
+/** The membership statuses a gate may admit (`GATEABLE_STATUSES`). */
+export const REIMBURSEMENT_GATEABLE_STATUSES: { value: string; label: string }[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'probationary', label: 'Probationary' },
+  { value: 'leave', label: 'On leave' },
+  { value: 'inactive', label: 'Inactive' },
+  { value: 'suspended', label: 'Suspended' },
+];
+
+export interface ReimbursementCostLineDefinition {
+  label: string;
+  required: boolean;
+}
+
+export interface ReimbursementDocumentDefinition {
+  label: string;
+  required: boolean;
+  /** Asked for only when the member picks a vendor off the preferred list. */
+  nonPreferredOnly: boolean;
+}
+
+export interface ReimbursementGate<T> {
+  value: T;
+  mode: ReimbursementGateMode;
+}
+
+/** As a type stores them: snake_case names, absent when off. */
+export interface ReimbursementStoredGates {
+  allowed_statuses?: ReimbursementGate<string[]>;
+  min_membership_months?: ReimbursementGate<number>;
+  max_per_request?: ReimbursementGate<string>;
+  max_per_member_per_year?: ReimbursementGate<string>;
+  max_requests_per_year?: ReimbursementGate<number>;
+}
+
+/** As a type is saved: camelCase names, null turns a gate off. */
+export interface ReimbursementGatesPayload {
+  allowedStatuses?: ReimbursementGate<string[]> | null;
+  minMembershipMonths?: ReimbursementGate<number> | null;
+  maxPerRequest?: ReimbursementGate<string> | null;
+  maxPerMemberPerYear?: ReimbursementGate<string> | null;
+  maxRequestsPerYear?: ReimbursementGate<number> | null;
+}
+
+export interface ReimbursementRequestTypeRecord {
+  id: string;
+  name: string;
+  description?: string | null;
+  isActive: boolean;
+  budgetCategoryId?: string | null;
+  budgetCategoryName?: string | null;
+  approvalChainId?: string | null;
+  approvalChainName?: string | null;
+  /** Stored snake_case: `{label, required}`. */
+  costLines: { label: string; required?: boolean }[];
+  preferredVendors: string[];
+  /** Stored snake_case: `{label, required, non_preferred_only}`. */
+  documents: { label: string; required?: boolean; non_preferred_only?: boolean }[];
+  gates: ReimbursementStoredGates;
+  /** Requests filed under it; reported to `finance.manage` only. */
+  requestCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `POST`/`PUT /finance/reimbursement-types`. A null clears a field. */
+export interface ReimbursementTypePayload {
+  name?: string;
+  description?: string | null;
+  isActive?: boolean;
+  budgetCategoryId?: string | null;
+  approvalChainId?: string | null;
+  costLines?: ReimbursementCostLineDefinition[];
+  preferredVendors?: string[];
+  documents?: ReimbursementDocumentDefinition[];
+  gates?: ReimbursementGatesPayload | null;
+}
+
+export interface ReimbursementCostLine {
+  label: string;
+  amount: MonetaryAmount;
+}
+
+export interface ReimbursementGateResult {
+  gate: string;
+  mode: ReimbursementGateMode;
+  message: string;
+}
+
+export interface ReimbursementAttachment {
+  id: string;
+  label?: string | null;
+  documentId: string;
+  fileName?: string | null;
+  fileUrl: string;
+  uploadedBy?: string | null;
+  createdAt: string;
+}
+
+export interface MemberYearRequest {
+  id: string;
+  requestNumber: string;
+  requestTypeName?: string | null;
+  title: string;
+  totalAmount: MonetaryAmount;
+  status: ReimbursementRequestStatus;
+  submittedAt?: string | null;
+}
+
+export interface ReimbursementRequestRecord {
+  id: string;
+  organizationId: string;
+  requestNumber: string;
+  requestTypeId: string;
+  requestTypeName?: string | null;
+  fiscalYearId: string;
+  fiscalYearName?: string | null;
+  requestedBy: string;
+  requesterName?: string | null;
+  title: string;
+  description?: string | null;
+  vendor?: string | null;
+  vendorIsPreferred: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
+  costLines: ReimbursementCostLine[];
+  totalAmount: MonetaryAmount;
+  status: ReimbursementRequestStatus;
+  /** Warn gates the request failed when it was submitted. */
+  gateWarnings: ReimbursementGateResult[];
+  submittedAt?: string | null;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  firstApprovedBy?: string | null;
+  firstApprovedAt?: string | null;
+  denialReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  // Detail responses only.
+  attachments: ReimbursementAttachment[];
+  /** A draft's required documents not yet attached. */
+  missingDocuments: string[];
+  /** A draft's gates as they stand now. */
+  gateResults: ReimbursementGateResult[];
+  otherRequestsThisYear: MemberYearRequest[];
+  approvalSteps: ApprovalStepRecord[];
+  awaitingSecondApproval: boolean;
+  canEdit: boolean;
+  canSubmit: boolean;
+  canCancel: boolean;
+}
+
+/** `POST /finance/reimbursement-requests`. */
+export interface ReimbursementRequestCreatePayload {
+  requestTypeId: string;
+  fiscalYearId: string;
+  title: string;
+  description?: string | undefined;
+  vendor?: string | undefined;
+  startDate?: string | undefined;
+  endDate?: string | undefined;
+  costLines: { label: string; amount: string }[];
+}
+
+/** `PUT /finance/reimbursement-requests/{id}`: an omitted key is left alone, null clears (pitfall #1). */
+export interface ReimbursementRequestUpdatePayload {
+  fiscalYearId?: string;
+  title?: string;
+  description?: string | null;
+  vendor?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  costLines?: { label: string; amount: string }[];
 }

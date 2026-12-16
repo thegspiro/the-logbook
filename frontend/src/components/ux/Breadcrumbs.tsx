@@ -174,6 +174,8 @@ const PATH_LABELS: Record<string, string> = {
   expenses: 'Expenses',
   'check-requests': 'Check Requests',
   'purchase-requests': 'Purchase Requests',
+  'reimbursement-requests': 'Reimbursement Requests',
+  'reimbursement-types': 'Reimbursement Types',
   dues: 'Dues',
   'approval-chains': 'Approval Chains',
 

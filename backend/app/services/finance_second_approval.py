@@ -74,6 +74,7 @@ _TYPE_LABELS = {
     ApprovalEntityType.PURCHASE_REQUEST: "Purchase request",
     ApprovalEntityType.EXPENSE_REPORT: "Expense report",
     ApprovalEntityType.CHECK_REQUEST: "Check request",
+    ApprovalEntityType.REIMBURSEMENT_REQUEST: "Reimbursement request",
 }
 
 
