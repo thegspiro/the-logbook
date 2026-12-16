@@ -7,7 +7,8 @@
 import { useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { eventService } from '../services/api';
-import type { NotificationType, NotificationTarget } from '../components/event-detail/EventNotificationPanel';
+import type { NotificationTarget } from '../components/event-detail/EventNotificationPanel';
+import { notificationTypeToSend, type NotificationType } from '../components/event-detail/eventNotificationTypes';
 import { getErrorDetail } from '../utils/errorHandling';
 
 interface LastNotification {
@@ -26,31 +27,35 @@ export const useEventNotifications = (eventId: string | undefined) => {
   const [lastNotification, setLastNotification] = useState<LastNotification | null>(null);
   const [sendingReminders, setSendingReminders] = useState(false);
 
-  const handleSendNotification = useCallback(async () => {
-    if (!eventId) return;
+  const handleSendNotification = useCallback(
+    async (attendanceClosed = false) => {
+      if (!eventId) return;
+      const sentAs = notificationTypeToSend(notificationType, attendanceClosed);
 
-    try {
-      setSendingNotification(true);
-      setShowNotifyConfirm(false);
-      const result = await eventService.sendEventNotification(eventId, {
-        notification_type: notificationType,
-        message: notificationMessage.trim() || undefined,
-        target: notificationTarget,
-      });
-      toast.success(result.message);
-      setLastNotification({
-        type: notificationType,
-        target: notificationTarget,
-        recipients: result.recipients_count,
-        sentAt: new Date().toISOString(),
-      });
-      setNotificationMessage('');
-    } catch (err) {
-      toast.error(getErrorDetail(err) || 'Failed to send notification');
-    } finally {
-      setSendingNotification(false);
-    }
-  }, [eventId, notificationType, notificationTarget, notificationMessage]);
+      try {
+        setSendingNotification(true);
+        setShowNotifyConfirm(false);
+        const result = await eventService.sendEventNotification(eventId, {
+          notification_type: sentAs,
+          message: notificationMessage.trim() || undefined,
+          target: notificationTarget,
+        });
+        toast.success(result.message);
+        setLastNotification({
+          type: sentAs,
+          target: notificationTarget,
+          recipients: result.recipients_count,
+          sentAt: new Date().toISOString(),
+        });
+        setNotificationMessage('');
+      } catch (err) {
+        toast.error(getErrorDetail(err) || 'Failed to send notification');
+      } finally {
+        setSendingNotification(false);
+      }
+    },
+    [eventId, notificationType, notificationTarget, notificationMessage]
+  );
 
   const handleSendReminders = useCallback(
     async (reminderType: 'non_respondents' | 'all') => {
