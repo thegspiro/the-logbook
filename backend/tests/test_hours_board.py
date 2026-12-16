@@ -9,6 +9,7 @@ members) and the integration tests prove the figures arrive from those
 sources: finalized shifts only, training, and the total of the shown hours.
 """
 
+import asyncio
 import json
 import uuid
 from datetime import date, datetime, timedelta
@@ -647,11 +648,24 @@ class TestBoardCache:
         assert worked == 0
         assert [(r.user_id, r.place) for r in board.lists[0].rows] == [("u2", 1)]
 
+    @staticmethod
+    def _redis(*, claimed: bool, kept=(None,), claim_held=(True,)) -> MagicMock:
+        """A connected cache whose board reads answer ``kept`` in turn and
+        whose claim is ``claimed`` by this worker or held by another."""
+        cache = MagicMock(is_connected=True)
+        cache.get = AsyncMock(side_effect=list(kept) + [None] * 200)
+        cache.set = AsyncMock(return_value=True)
+        client = MagicMock()
+        client.set = AsyncMock(return_value=True if claimed else None)
+        client.exists = AsyncMock(side_effect=list(claim_held) + [False] * 200)
+        client.get = AsyncMock(return_value=None)
+        client.delete = AsyncMock(return_value=1)
+        cache.redis_client = client
+        return cache
+
     async def test_redis_keeps_it_when_connected(self):
         service = HoursBoardService(MagicMock())
-        cache = MagicMock(is_connected=True)
-        cache.get = AsyncMock(return_value=None)
-        cache.set = AsyncMock(return_value=True)
+        cache = self._redis(claimed=True)
         with patch.object(hours_board_service, "cache_manager", cache):
             await self._view(service, self._org(), [_list("all", calls=3)])
 
@@ -659,6 +673,84 @@ class TestBoardCache:
         assert key.startswith("hours_board:lists:org-1:2025-01-01:")
         assert cache.set.await_args.args[1][0]["rows"][0]["calls"] == 3
         assert cache.set.await_args.kwargs == {"ttl": BOARD_CACHE_SECONDS}
+
+    async def test_views_arriving_together_work_it_out_once(self):
+        service = HoursBoardService(self._db())
+        org = self._org()
+
+        async def slow_work(*_args):
+            await asyncio.sleep(0.05)
+            return [_list("all", calls=3)]
+
+        work = AsyncMock(side_effect=slow_work)
+        with (
+            patch.object(service, "_organization", AsyncMock(return_value=org)),
+            patch.object(service, "_list_results", work),
+        ):
+            boards = await asyncio.gather(
+                *(
+                    service.board(
+                        "org-1",
+                        viewer_permissions=[],
+                        can_manage=False,
+                        start=YEAR_START,
+                    )
+                    for _ in range(4)
+                )
+            )
+
+        assert work.await_count == 1
+        assert {b.lists[0].rows[0].calls for b in boards} == {3}
+        assert hours_board_service._turns == {}
+
+    async def test_a_board_another_worker_is_working_out_is_waited_for(self):
+        service = HoursBoardService(self._db())
+        theirs = [_list("all", calls=7).model_dump(mode="json")]
+        cache = self._redis(claimed=False, kept=(None, None, None, theirs))
+        with (
+            patch.object(hours_board_service, "cache_manager", cache),
+            patch.object(hours_board_service, "_POLL_SECONDS", 0),
+        ):
+            board, worked = await self._view(service, self._org(), [_list("all")])
+
+        assert worked == 0
+        assert board.lists[0].rows[0].calls == 7
+        cache.redis_client.delete.assert_not_awaited()
+
+    async def test_a_worker_that_gives_up_leaves_it_to_this_one(self):
+        service = HoursBoardService(self._db())
+        cache = self._redis(claimed=False, claim_held=(False,))
+        with (
+            patch.object(hours_board_service, "cache_manager", cache),
+            patch.object(hours_board_service, "_POLL_SECONDS", 0),
+        ):
+            board, worked = await self._view(
+                service, self._org(), [_list("all", calls=4)]
+            )
+
+        assert worked == 1
+        assert board.lists[0].rows[0].calls == 4
+
+    async def test_this_workers_claim_is_released_after(self):
+        service = HoursBoardService(self._db())
+        cache = self._redis(claimed=True)
+        token = {}
+
+        async def remember(name, value, **_kwargs):
+            token["value"] = value
+            return True
+
+        cache.redis_client.set = AsyncMock(side_effect=remember)
+        cache.redis_client.get = AsyncMock(side_effect=lambda _k: token["value"])
+        with patch.object(hours_board_service, "cache_manager", cache):
+            await self._view(service, self._org(), [_list("all")])
+
+        (claim_key,) = cache.redis_client.delete.await_args.args
+        assert claim_key.endswith(":claim")
+        assert cache.redis_client.set.await_args.kwargs == {
+            "nx": True,
+            "ex": hours_board_service._CLAIM_SECONDS,
+        }
 
     async def test_the_process_cache_is_capped(self):
         service = HoursBoardService(MagicMock())

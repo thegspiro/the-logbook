@@ -27,7 +27,9 @@ per department, period and settings for ``BOARD_CACHE_SECONDS`` in Redis, or
 in this process when Redis is not connected, so a new credit can take that
 long to show. Saving the settings changes the key, so a changed list shows
 at once, and a member anonymized or deleted is taken off a kept board on the
-next view.
+next view. When several members open a board nobody has kept yet, one
+request works it out and the rest wait for it: in this process by a lock per
+key, and across workers by a short Redis claim when Redis is connected.
 
 **Settings are written here only.** ``OrganizationService`` refuses the
 ``hours_board`` key, so the list filters are always checked against the
@@ -36,13 +38,27 @@ department's own classes, ranks and positions before they are stored.
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import hashlib
+import secrets
 import time
 from collections import OrderedDict
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from typing import (
+    Any,
+    AsyncIterator,
+    Awaitable,
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    Optional,
+    Sequence,
+    Tuple,
+)
 
 from loguru import logger
 from pydantic import ValidationError
@@ -172,6 +188,107 @@ async def _keep_lists(key: str, lists: List[HoursBoardListResult]) -> None:
     _local_cache.move_to_end(key)
     while len(_local_cache) > _LOCAL_CACHE_MAX:
         _local_cache.popitem(last=False)
+
+
+#: A worker's claim on working out a board lapses after this, so a worker
+#: that dies mid-way does not hold the others off for good.
+_CLAIM_SECONDS = 120
+#: How long a request waits for another worker's board before working it
+#: out itself: no worse than having no cache at all.
+_WAIT_SECONDS = 30.0
+_POLL_SECONDS = 0.25
+#: Claimed with no Redis: the lock in this process is the only coordination.
+_LOCAL_CLAIM = "local"
+
+#: One lock per board being worked out in this process, with the number of
+#: requests holding or awaiting it. An entry lives only while it is in use,
+#: so the map is bounded by the requests in flight.
+_turns: Dict[str, Tuple[asyncio.Lock, int]] = {}
+
+
+@asynccontextmanager
+async def _turn(key: str) -> AsyncIterator[None]:
+    lock, users = _turns.get(key, (asyncio.Lock(), 0))
+    _turns[key] = (lock, users + 1)
+    try:
+        async with lock:
+            yield
+    finally:
+        lock, users = _turns[key]
+        if users <= 1:
+            del _turns[key]
+        else:
+            _turns[key] = (lock, users - 1)
+
+
+async def _claim(key: str) -> Optional[str]:
+    """A token when this worker should work the board out; None when another
+    worker already is."""
+    client = cache_manager.redis_client if cache_manager.is_connected else None
+    if client is None:
+        return _LOCAL_CLAIM
+    token = secrets.token_hex(8)
+    try:
+        taken = await client.set(f"{key}:claim", token, nx=True, ex=_CLAIM_SECONDS)
+    except Exception as exc:
+        logger.warning("Hours board claim unavailable: {}", type(exc).__name__)
+        return _LOCAL_CLAIM
+    return token if taken else None
+
+
+async def _release(key: str, token: str) -> None:
+    client = cache_manager.redis_client if cache_manager.is_connected else None
+    if token == _LOCAL_CLAIM or client is None:
+        return
+    try:
+        # Only our own claim: one that lapsed may since be another worker's.
+        if await client.get(f"{key}:claim") == token:
+            await client.delete(f"{key}:claim")
+    except Exception as exc:
+        logger.warning("Hours board claim not released: {}", type(exc).__name__)
+
+
+async def _board_from_other_worker(key: str) -> Optional[List[HoursBoardListResult]]:
+    """The board another worker is working out, once it is kept; None when
+    that worker gives up or takes too long."""
+    client = cache_manager.redis_client
+    deadline = time.monotonic() + _WAIT_SECONDS
+    while time.monotonic() < deadline:
+        await asyncio.sleep(_POLL_SECONDS)
+        found = await _cached_lists(key)
+        if found is not None:
+            return found
+        try:
+            if client is None or not await client.exists(f"{key}:claim"):
+                return None
+        except Exception:
+            return None
+    return None
+
+
+async def _kept_or_worked_out(
+    key: str, work_out: Callable[[], Awaitable[List[HoursBoardListResult]]]
+) -> Tuple[List[HoursBoardListResult], bool]:
+    """The kept board, or one worked out now; True when it was kept."""
+    found = await _cached_lists(key)
+    if found is not None:
+        return found, True
+    async with _turn(key):
+        found = await _cached_lists(key)
+        if found is not None:
+            return found, True
+        token = await _claim(key)
+        if token is None:
+            found = await _board_from_other_worker(key)
+            if found is not None:
+                return found, True
+        try:
+            lists = await work_out()
+            await _keep_lists(key, lists)
+        finally:
+            if token is not None:
+                await _release(key, token)
+        return lists, False
 
 
 # ------------------------------------------------------------------ periods
@@ -524,13 +641,11 @@ class HoursBoardService:
             return result
 
         key = _board_cache_key(organization_id, start, settings, str(tz))
-        computed = await _cached_lists(key)
-        if computed is None:
-            computed = await self._list_results(
-                organization_id, settings, start, end, tz
-            )
-            await _keep_lists(key, computed)
-        else:
+        computed, kept = await _kept_or_worked_out(
+            key,
+            lambda: self._list_results(organization_id, settings, start, end, tz),
+        )
+        if kept:
             computed = await self._without_removed_members(
                 organization_id, settings, computed
             )
