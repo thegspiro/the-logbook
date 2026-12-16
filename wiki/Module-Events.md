@@ -1433,6 +1433,8 @@ large messages.
 - **Admin hours** — `event_hour_mappings` map an event type or custom category
   to an admin hours category with a percentage split (e.g. 70% Training, 30%
   Professional Development). Configured in **Event settings → Hour Tracking**.
+  An event whose custom category has a mapping is credited by that mapping in
+  place of its event type's; otherwise its event type's mapping applies.
   Attendance on an event with no mapping is not credited to admin hours.
 
 ---

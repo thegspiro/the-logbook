@@ -1221,6 +1221,8 @@ class TestEventHourMappingPercentageLocking:
 
         db = MagicMock()
         db.execute = execute
+        # The duplicate source-to-category check: none exists.
+        db.scalar = AsyncMock(return_value=None)
         db.add = MagicMock()
         db.flush = AsyncMock()
         db.refresh = AsyncMock()

@@ -103,6 +103,27 @@ const HourTrackingSection: React.FC<HourTrackingSectionProps> = ({ settings }) =
     });
   }
 
+  // A category removed from Custom Event Categories keeps its mappings, and
+  // the backend still credits them to events already in that category. They
+  // are listed, labelled, so they can be removed here.
+  const listedCategories = new Set(customCategories.map((cc) => cc.value));
+  const unlistedCategories = [
+    ...new Set(
+      mappings.map((m) => m.customCategory).filter((value): value is string => !!value && !listedCategories.has(value))
+    ),
+  ];
+  for (const value of unlistedCategories) {
+    const group = mappings.filter((m) => m.customCategory === value);
+    sourceGroups.push({
+      sourceLabel: `${value} (removed category)`,
+      sourceKey: `cc:${value}`,
+      isEventType: false,
+      mappings: group,
+      totalPercentage: group.reduce((sum, m) => sum + m.percentage, 0),
+      inEffect: anyInEffect(group),
+    });
+  }
+
   // Sources available for the "add" dropdown: the event types that can earn
   // admin hours, plus custom categories
   const allSources = [

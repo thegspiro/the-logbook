@@ -161,6 +161,19 @@ describe('HourTrackingSection', () => {
     ).toBeInTheDocument();
   });
 
+  it('lists a mapping whose custom category was removed, so it can still be removed', async () => {
+    // The backend still credits it to events already in that category.
+    mockListMappings.mockResolvedValue([mapping({ id: 'map-parade', eventType: null, customCategory: 'parade' })]);
+    await renderSection();
+
+    const group = groupFor('parade (removed category)');
+    expect(
+      within(group).getByRole('button', {
+        name: 'Remove parade (removed category) mapping to Professional Development',
+      })
+    ).toBeInTheDocument();
+  });
+
   it('labels a stored mapping the backend reports as not in effect, with its reason', async () => {
     mockListMappings.mockResolvedValue([trainingMapping]);
     await renderSection();
