@@ -47,6 +47,7 @@ Welcome to the training documentation for The Logbook. These guides are designed
 - [Mobile & PWA Usage](./10-mobile-pwa.md) - Installing the app on your phone, QR scanning, mobile tips
 - [Membership Management](./01-membership.md) - Sections 1-2 (directory, profiles)
 - [Training & Certification](./02-training.md#15-minute-member-path) - Start with the member lesson, then use the [workflow finder](./02-training.md#find-the-right-training-workflow) for courses, programs and session absences.
+- [Online Knowledge Tests](./02-knowledge-tests.md#take-a-test) - Take a test, see how the 19 question types work, and check grading and retake status.
 - [Shifts & Scheduling](./03-scheduling.md) - Sections 2-5 (calendar, my shifts, open shifts, assignments)
 - [Events & Meetings](./04-events-meetings.md) - Sections 1-2, 7-8 (events, RSVP, action items, voting)
 - [Inventory Management](./05-inventory.md) - Section 3 (your assignments)
@@ -57,6 +58,7 @@ Welcome to the training documentation for The Logbook. These guides are designed
 All of the above, plus:
 
 - [Training & Certification](./02-training.md#officer-review-path) - Start with reviewing a submission, then use the [workflow finder](./02-training.md#find-the-right-training-workflow) for crew drills, cohorts, requirements, compliance and imports.
+- [Online Knowledge Tests](./02-knowledge-tests.md) - Build tests and reusable banks, draw by topic and type, link requirements, and grade submissions.
 - [Skills Testing](./09-skills-testing.md) - Template creation, test administration, scoring, results
 - [Shifts & Scheduling](./03-scheduling.md) - All sections including templates, platoon rotations, and reports
 - [Events & Meetings](./04-events-meetings.md) - Sections 3-6, 9-10 (QR setup, creating events, templates, minutes, outreach pipeline)

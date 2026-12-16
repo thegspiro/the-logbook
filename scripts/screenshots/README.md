@@ -150,6 +150,14 @@ acting as the member.
 `SCREENSHOT_BASE_URL` overrides the frontend origin (default
 `http://localhost:3000`).
 
+**Online Knowledge Tests shots:** On the disposable stack, run
+`backend/.venv/bin/python scripts/screenshots/seed_knowledge_tests.py` after the
+regular demo seed. Then capture with
+`node scripts/screenshots/capture.mjs --only "$(printf '02-%s-knowledge-,' {156..178})"`.
+This uses the default loopback origins for the API and reference diagram. The
+member view reuses the demo member's open attempt; the grading shot types a
+grade into the dialog but does not save it.
+
 **Public website shots:** After the regular demo seed, run
 `backend/.venv/bin/python scripts/screenshots/seed_public_website.py` against
 the disposable backend on port 3001. Use an HTTP(S) `FRONTEND_URL` on the
