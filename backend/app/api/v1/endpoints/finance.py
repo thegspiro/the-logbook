@@ -3613,6 +3613,15 @@ async def create_purchase_request(
 _UNDECIDED_STATUSES = frozenset({"draft", "submitted", "pending_approval"})
 
 
+def _with_payment_warnings(schema, paid):
+    """The payment's response, carrying the grant overspend warnings the
+    service left on the row it paid (``_grant_warnings``): a transient
+    attribute, so it is copied across rather than read by the schema."""
+    payload = schema.model_validate(paid)
+    payload.grant_warnings = list(getattr(paid, "_grant_warnings", []))
+    return payload
+
+
 async def _with_approval_steps(
     service, payload, entity_type, entity_id, org_id, viewer: User
 ):
@@ -3687,6 +3696,11 @@ async def _with_approval_steps(
             exclude=(kind, str(payload.id)),
         )
         payload.fund_shortfall = sum(over.values(), Decimal("0")) if over else None
+    # Undecided, the approver's question; approved, the treasurer's before
+    # paying it. The service decides which statuses ask (pitfall #29).
+    payload.grant_warnings = await service.grant_warnings(
+        entity_type.value, payload, org_id
+    )
     if entity_type == ApprovalEntityType.EXPENSE_REPORT:
         payload.awaiting_late_acknowledgement = (
             service.is_awaiting_late_acknowledgement(payload, records)
@@ -3919,7 +3933,7 @@ async def mark_pr_paid(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-        return pr
+        return _with_payment_warnings(PurchaseRequestResponse, pr)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -4425,7 +4439,7 @@ async def mark_expense_paid(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-        return er
+        return _with_payment_warnings(ExpenseReportResponse, er)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -4787,7 +4801,7 @@ async def issue_check(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-        return cr
+        return _with_payment_warnings(CheckRequestResponse, cr)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:

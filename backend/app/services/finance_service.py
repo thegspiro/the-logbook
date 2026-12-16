@@ -209,6 +209,21 @@ _PRIOR_STEP_SATISFIED = frozenset(
 )
 
 
+# Grant overspend warnings are shown while a document is being decided, and
+# while it waits on the treasurer to pay it; nothing is decided at any other
+# status. Strings, so a response payload's status compares as the row's does.
+_GRANT_UNDECIDED_STATUSES = frozenset({"draft", "submitted", "pending_approval"})
+_GRANT_PAYABLE_STATUSES: dict[str, frozenset[str]] = {
+    KIND_PURCHASE: frozenset({"approved", "ordered", "received"}),
+    KIND_CHECK: frozenset({"approved"}),
+    KIND_EXPENSE: frozenset({"approved"}),
+}
+
+
+def _status_value(status: Any) -> str:
+    return str(getattr(status, "value", status))
+
+
 # The three payment documents, where a helper picks one by kind.
 _FinanceDocument = type[PurchaseRequest] | type[ExpenseReport] | type[CheckRequest]
 
@@ -4267,6 +4282,10 @@ class FinanceService:
                 # Whether it charges a restricted fund, so only those are
                 # loaded to work out a shortfall.
                 PurchaseRequest.fund_campaign_id.is_not(None).label("charges_fund"),
+                # Likewise a grant line, for its overspend warnings.
+                PurchaseRequest.grant_budget_item_id.is_not(None).label(
+                    "charges_grant"
+                ),
             ).where(
                 PurchaseRequest.organization_id == org_id,
                 PurchaseRequest.status == PurchaseRequestStatus.PENDING_APPROVAL,
@@ -4282,6 +4301,10 @@ class FinanceService:
                     ExpenseLineItem.expense_report_id == ExpenseReport.id,
                     ExpenseLineItem.fund_campaign_id.is_not(None),
                 ),
+                exists().where(
+                    ExpenseLineItem.expense_report_id == ExpenseReport.id,
+                    ExpenseLineItem.grant_budget_item_id.is_not(None),
+                ),
             ).where(
                 ExpenseReport.organization_id == org_id,
                 ExpenseReport.status == ExpenseReportStatus.PENDING_APPROVAL,
@@ -4294,6 +4317,15 @@ class FinanceService:
                 CheckRequest.requested_by,
                 CheckRequest.created_at,
                 CheckRequest.fund_campaign_id.is_not(None),
+                # A reimbursement check answers with its report's grant lines.
+                or_(
+                    CheckRequest.grant_budget_item_id.is_not(None),
+                    exists().where(
+                        ExpenseLineItem.expense_report_id
+                        == CheckRequest.expense_report_id,
+                        ExpenseLineItem.grant_budget_item_id.is_not(None),
+                    ),
+                ),
             ).where(
                 CheckRequest.organization_id == org_id,
                 CheckRequest.status == CheckRequestStatus.PENDING_APPROVAL,
@@ -4311,6 +4343,7 @@ class FinanceService:
                 entities.c.amount,
                 entities.c.submitted_at,
                 entities.c.charges_fund,
+                entities.c.charges_grant,
                 ApprovalChainStep.name.label("step_name"),
                 ApprovalChainStep.step_order,
                 ApprovalChainStep.step_type,
@@ -4416,6 +4449,7 @@ class FinanceService:
                     "can_act": can_act,
                     "requires_override": not can_act,
                     "charges_fund": bool(row.charges_fund),
+                    "charges_grant": bool(row.charges_grant),
                     "email_delivery": email_delivery,
                     "email_status_at": row.email_status_at,
                     "email_link_version": row.email_link_version or 0,
@@ -4441,9 +4475,18 @@ class FinanceService:
                 if a.pop("charges_fund")
             ],
         )
+        grant_over = await self._grant_warnings_for(
+            org_id,
+            [
+                (a["entity_type"], a["entity_id"])
+                for a in approvals
+                if a.pop("charges_grant")
+            ],
+        )
         for a in approvals:
             a["late_line_count"] = late.get(a["entity_id"], (0, None))[0]
             a["fund_shortfall"] = over.get(a["entity_id"])
+            a["grant_warnings"] = grant_over.get(a["entity_id"], [])
         return approvals
 
     async def step_actor_flags(
@@ -4902,8 +4945,12 @@ class FinanceService:
         over = await self._fund_shortfalls(
             org_id, [(r["entity_type"], r["entity_id"]) for r in rows]
         )
+        grant_over = await self._grant_warnings_for(
+            org_id, [(r["entity_type"], r["entity_id"]) for r in rows]
+        )
         for r in rows:
             r["fund_shortfall"] = over.get(r["entity_id"])
+            r["grant_warnings"] = grant_over.get(r["entity_id"], [])
             count, acknowledged_at = late.get(r["entity_id"], (0, None))
             r["late_line_count"] = count
             r["awaiting_late_acknowledgement"] = count > 0 and acknowledged_at is None
@@ -10318,6 +10365,132 @@ class FinanceService:
             short = await self.fund_shortfall(kind, entity)
             if short is not None:
                 out[entity.id] = short
+        return out
+
+    async def unreserved_grant_charges(
+        self, kind: str, entity, org_id: str
+    ) -> dict[str, Decimal]:
+        """Per grant line, what this document will still add to the line
+        beyond the reservation already standing for it, floored at zero.
+
+        What stands: nothing for an undecided document; its own charge once
+        approved (approval reserved it); and, for a report claiming back a
+        purchase, that purchase's estimate on its grant line at every status,
+        because such a report is never reserved itself. A reimbursement check
+        has no grant line of its own -- issuing it settles its report's lines
+        -- so it answers with its report's. ``entity`` is the ORM row or a
+        response payload: only ids, amounts and status are read.
+        """
+        if kind == KIND_CHECK and entity.expense_report_id:
+            report = await self.db.scalar(
+                select(ExpenseReport).where(
+                    ExpenseReport.id == entity.expense_report_id,
+                    ExpenseReport.organization_id == org_id,
+                )
+            )
+            if report is None:
+                return {}
+            return await self.unreserved_grant_charges(KIND_EXPENSE, report, org_id)
+        undecided = _status_value(entity.status) in _GRANT_UNDECIDED_STATUSES
+        standing: dict[str, Decimal] = {}
+        if kind == KIND_EXPENSE:
+            charges = await self._report_grant_charges(str(entity.id))
+            if entity.purchase_request_id:
+                claimed = await self.db.execute(
+                    select(
+                        PurchaseRequest.grant_budget_item_id,
+                        PurchaseRequest.estimated_amount,
+                    ).where(
+                        PurchaseRequest.id == entity.purchase_request_id,
+                        PurchaseRequest.organization_id == org_id,
+                    )
+                )
+                row = claimed.first()
+                if row is not None and row.grant_budget_item_id:
+                    standing[str(row.grant_budget_item_id)] = Decimal(
+                        str(row.estimated_amount)
+                    )
+            elif not undecided:
+                standing = dict(charges)
+        else:
+            if not entity.grant_budget_item_id:
+                return {}
+            amount = entity.estimated_amount if kind == KIND_PURCHASE else entity.amount
+            charges = {str(entity.grant_budget_item_id): Decimal(str(amount))}
+            if not undecided:
+                standing = dict(charges)
+        return {
+            line_id: max(amount - standing.get(line_id, Decimal(0)), Decimal(0))
+            for line_id, amount in charges.items()
+        }
+
+    async def grant_warnings(self, kind: str, entity, org_id: str) -> list[str]:
+        """Grant overspend warnings for a document an approver is deciding or
+        the treasurer is about to pay; empty at any other status. An approved
+        document's zero map reports its lines as they stand, reservation
+        included. Warns, never blocks (GF-7)."""
+        status = _status_value(entity.status)
+        if (
+            status not in _GRANT_UNDECIDED_STATUSES
+            and status not in _GRANT_PAYABLE_STATUSES[kind]
+        ):
+            return []
+        charges = await self.unreserved_grant_charges(kind, entity, org_id)
+        if not charges:
+            return []
+        return await preview_warnings(self.db, org_id, charges)
+
+    async def _grant_warnings_for(
+        self, org_id: str, refs: list[tuple[str, str]]
+    ) -> dict[str, list[str]]:
+        """``grant_warnings`` for each listed document that has any, keyed by
+        its id. Documents charging no grant line are filtered out in the three
+        loading queries; each one that does costs its own preview."""
+        wanted: dict[str, list[str]] = {}
+        for kind, entity_id in refs:
+            wanted.setdefault(kind, []).append(entity_id)
+        if not wanted:
+            return {}
+        reports_charging_a_grant = select(ExpenseLineItem.expense_report_id).where(
+            ExpenseLineItem.grant_budget_item_id.is_not(None)
+        )
+        entities: list[tuple[str, Any]] = []
+        queries = (
+            (
+                KIND_PURCHASE,
+                PurchaseRequest,
+                PurchaseRequest.grant_budget_item_id.is_not(None),
+            ),
+            (
+                KIND_CHECK,
+                CheckRequest,
+                or_(
+                    CheckRequest.grant_budget_item_id.is_not(None),
+                    CheckRequest.expense_report_id.in_(reports_charging_a_grant),
+                ),
+            ),
+            (
+                KIND_EXPENSE,
+                ExpenseReport,
+                ExpenseReport.id.in_(reports_charging_a_grant),
+            ),
+        )
+        for kind, model, charges_a_grant in queries:
+            ids = wanted.get(kind)
+            if ids:
+                found = await self.db.execute(
+                    select(model).where(
+                        model.id.in_(ids),
+                        model.organization_id == org_id,
+                        charges_a_grant,
+                    )
+                )
+                entities += [(kind, e) for e in found.scalars()]
+        out: dict[str, list[str]] = {}
+        for kind, entity in entities:
+            warnings = await self.grant_warnings(kind, entity, org_id)
+            if warnings:
+                out[str(entity.id)] = warnings
         return out
 
     async def _encumber_budget(

@@ -1149,6 +1149,10 @@ class PendingApprovalResponse(UTCResponseBase):
     # How far it would take its restricted funds past what they have left;
     # null when it fits or charges no fund.
     fund_shortfall: Optional[Decimal] = None
+    # Grant overspend warnings while it is undecided or awaiting payment, and
+    # after a payment writes the spend; never a refusal (GF-7,
+    # app/services/grant_charges.py). Empty when it fits or charges no grant.
+    grant_warnings: list[str] = Field(default_factory=list)
     # An "email" approver step's link: "sent" | "failed" | "expired" |
     # "not_sent" | "unknown" (emailed before send status was recorded); null
     # for every other step. The link itself is never returned.
@@ -1225,6 +1229,10 @@ class UnroutedApprovalResponse(UTCResponseBase):
     # How far it would take its restricted funds past what they have left;
     # null when it fits or charges no fund.
     fund_shortfall: Optional[Decimal] = None
+    # Grant overspend warnings while it is undecided or awaiting payment, and
+    # after a payment writes the spend; never a refusal (GF-7,
+    # app/services/grant_charges.py). Empty when it fits or charges no grant.
+    grant_warnings: list[str] = Field(default_factory=list)
 
 
 # ============================================
@@ -1733,6 +1741,10 @@ class PurchaseRequestResponse(UTCResponseBase):
     # have left, while it is not yet approved; null when it fits or charges
     # no fund (detail responses).
     fund_shortfall: Optional[Decimal] = None
+    # Grant overspend warnings while it is undecided or awaiting payment, and
+    # after a payment writes the spend; never a refusal (GF-7,
+    # app/services/grant_charges.py). Empty when it fits or charges no grant.
+    grant_warnings: list[str] = Field(default_factory=list)
     requested_by: str
     title: str
     description: Optional[str] = None
@@ -2080,6 +2092,10 @@ class ExpenseReportResponse(UTCResponseBase):
     # have left, while it is not yet approved; null when it fits or charges
     # no fund (detail responses).
     fund_shortfall: Optional[Decimal] = None
+    # Grant overspend warnings while it is undecided or awaiting payment, and
+    # after a payment writes the spend; never a refusal (GF-7,
+    # app/services/grant_charges.py). Empty when it fits or charges no grant.
+    grant_warnings: list[str] = Field(default_factory=list)
     # The purchase request this report claims back, and the check paying the
     # member, while one does (app/services/finance_reimbursement.py; detail
     # responses). ``amount_owed`` is what a check would pay: the total less
@@ -2188,6 +2204,10 @@ class CheckRequestResponse(UTCResponseBase):
     # have left, while it is not yet approved; null when it fits or charges
     # no fund (detail responses).
     fund_shortfall: Optional[Decimal] = None
+    # Grant overspend warnings while it is undecided or awaiting payment, and
+    # after a payment writes the spend; never a refusal (GF-7,
+    # app/services/grant_charges.py). Empty when it fits or charges no grant.
+    grant_warnings: list[str] = Field(default_factory=list)
     is_advance: bool = False
     # The finance officer who raised this advance on behalf of the member in
     # requested_by; null when the member raised it.

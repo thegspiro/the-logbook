@@ -17,6 +17,8 @@ from app.core.database import database_manager, get_db
 from app.models.document import Document
 from app.models.finance import (
     ApprovalEntityType,
+    ApprovalStepType,
+    ApproverType,
     Budget,
     BudgetCategory,
     CheckRequest,
@@ -1488,3 +1490,213 @@ async def test_concurrent_settlements_in_reversed_line_order_do_not_deadlock():
         assert set(statuses) == {ExpenseReportStatus.PAID}
     finally:
         await _remove_committed_reports(org_id)
+
+
+# ============================================
+# Overspend warnings for approvers and the treasurer
+# ============================================
+
+
+async def _small_grant(db, charging, awarded="100", budgets=("100",)) -> list[str]:
+    _, lines = await _grant(db, charging["org_id"], awarded=awarded, budgets=budgets)
+    return [line.id for line in lines]
+
+
+async def _chain_waiting_on(db, charging, kind, entity_id, amount) -> None:
+    service = FinanceService(db)
+    chain = await service.create_approval_chain(
+        org_id=charging["org_id"],
+        created_by=charging["treasurer"].id,
+        name="Treasurer approves",
+        applies_to=kind,
+        is_default=True,
+        steps=[
+            {
+                "step_order": 1,
+                "name": "Treasurer",
+                "step_type": ApprovalStepType.APPROVAL,
+                "approver_type": ApproverType.PERMISSION,
+                "approver_value": "finance.approve",
+            }
+        ],
+    )
+    await service.create_approval_records(
+        chain, kind, entity_id, amount, charging["member"].id
+    )
+
+
+async def _approved_purchase_on(db, charging, line_id, amount) -> PurchaseRequest:
+    pr = await _pending_pr(
+        db,
+        charging,
+        amount,
+        grant_budget_item_id=line_id,
+        receipt_document_id=await _receipt(db, charging),
+    )
+    assert await _approve(db, charging, ApprovalEntityType.PURCHASE_REQUEST, pr.id)
+    return pr
+
+
+@pytest.mark.integration
+class TestWarnings:
+    async def test_pending_approval_row_carries_grant_warning_when_it_would_go_over(
+        self, db_session, charging
+    ):
+        pr = await _pending_pr(
+            db_session, charging, "650.00", grant_budget_item_id=charging["line"]
+        )
+        await _chain_waiting_on(
+            db_session, charging, ApprovalEntityType.PURCHASE_REQUEST, pr.id, 650.00
+        )
+        pending = await FinanceService(db_session).get_pending_approvals(
+            charging["treasurer"], charging["org_id"]
+        )
+        (row,) = [a for a in pending if a["entity_id"] == pr.id]
+        assert row["grant_warnings"] == [
+            "Budget line “Line 0” would be $50.00 over its $600.00 budget."
+        ]
+
+    async def test_pending_approval_row_has_no_warning_when_it_fits(
+        self, db_session, charging
+    ):
+        pr = await _pending_pr(
+            db_session, charging, grant_budget_item_id=charging["line"]
+        )
+        await _chain_waiting_on(
+            db_session, charging, ApprovalEntityType.PURCHASE_REQUEST, pr.id, 80.00
+        )
+        pending = await FinanceService(db_session).get_pending_approvals(
+            charging["treasurer"], charging["org_id"]
+        )
+        (row,) = [a for a in pending if a["entity_id"] == pr.id]
+        assert row["grant_warnings"] == []
+
+    async def test_multi_line_expense_report_warns_when_its_lines_together_pass_the_award(
+        self, db_session, charging
+    ):
+        first, second = await _small_grant(
+            db_session, charging, awarded="500", budgets=("400", "400")
+        )
+        report = await _pending_report(
+            db_session, charging, [(first, "300.00"), (second, "300.00")]
+        )
+        rows = await FinanceService(db_session).get_unrouted_approvals(
+            charging["org_id"]
+        )
+        (row,) = [r for r in rows if r["entity_id"] == report.id]
+        assert row["grant_warnings"] == [
+            "Spending and reservations on this grant would be $100.00 over the "
+            "$500.00 awarded."
+        ]
+
+    async def test_reimbursement_report_preview_does_not_count_the_purchase_twice(
+        self, db_session, charging
+    ):
+        (line_id,) = await _small_grant(db_session, charging)
+        pr = await _approved_purchase_on(db_session, charging, line_id, "80.00")
+        report = await _pending_report(
+            db_session, charging, [(line_id, "80.00")], purchase_request_id=pr.id
+        )
+        rows = await FinanceService(db_session).get_unrouted_approvals(
+            charging["org_id"]
+        )
+        (row,) = [r for r in rows if r["entity_id"] == report.id]
+        assert row["grant_warnings"] == []
+        async with _client(db_session, charging["treasurer"]) as client:
+            detail = await client.get(f"/finance/expense-reports/{report.id}")
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["grantWarnings"] == []
+
+    async def test_approved_reimbursement_report_warns_for_spend_beyond_the_purchase(
+        self, db_session, charging
+    ):
+        (line_id,) = await _small_grant(db_session, charging)
+        pr = await _approved_purchase_on(db_session, charging, line_id, "80.00")
+        report = await _pending_report(
+            db_session, charging, [(line_id, "120.00")], purchase_request_id=pr.id
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db_session.flush()
+        async with _client(db_session, charging["treasurer"]) as client:
+            detail = await client.get(f"/finance/expense-reports/{report.id}")
+        assert detail.status_code == 200, detail.text
+        assert (
+            "Spending and reservations on this grant would be $20.00 over the "
+            "$100.00 awarded."
+        ) in detail.json()["grantWarnings"]
+
+    async def test_reimbursement_check_warns_with_its_reports_grant_charges(
+        self, db_session, charging
+    ):
+        (line_id,) = await _small_grant(db_session, charging)
+        pr = await _approved_purchase_on(db_session, charging, line_id, "80.00")
+        report = await _pending_report(
+            db_session, charging, [(line_id, "120.00")], purchase_request_id=pr.id
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db_session.flush()
+        cr = await _reimbursement_check(db_session, charging, report)
+        async with _client(db_session, charging["treasurer"]) as client:
+            report_detail = await client.get(f"/finance/expense-reports/{report.id}")
+            check_detail = await client.get(f"/finance/check-requests/{cr.id}")
+        assert check_detail.status_code == 200, check_detail.text
+        warnings = check_detail.json()["grantWarnings"]
+        assert (
+            "Spending and reservations on this grant would be $20.00 over the "
+            "$100.00 awarded."
+        ) in warnings
+        assert warnings == report_detail.json()["grantWarnings"]
+
+    async def test_mark_paid_response_carries_the_overspend_warning(
+        self, db_session, charging
+    ):
+        pr = await _approved_pr(db_session, charging, "650.00")
+        async with _client(db_session, charging["treasurer"]) as client:
+            resp = await client.post(f"/finance/purchase-requests/{pr.id}/mark-paid")
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["grantWarnings"] == [
+            "Budget line “Line 0” would be $50.00 over its $600.00 budget."
+        ]
+
+    async def test_approved_pr_detail_warns_the_treasurer_before_payment(
+        self, db_session, charging
+    ):
+        pr = await _approved_pr(db_session, charging, "650.00")
+        async with _client(db_session, charging["treasurer"]) as client:
+            detail = await client.get(f"/finance/purchase-requests/{pr.id}")
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["grantWarnings"] == [
+            "Budget line “Line 0” would be $50.00 over its $600.00 budget."
+        ]
+
+    async def test_issue_check_and_mark_expense_paid_responses_carry_warnings(
+        self, db_session, charging
+    ):
+        (line_id,) = await _small_grant(db_session, charging)
+        over_award = (
+            "Spending and reservations on this grant would be $20.00 over the "
+            "$100.00 awarded."
+        )
+        check_pr = await _approved_purchase_on(db_session, charging, line_id, "80.00")
+        by_check = await _pending_report(
+            db_session, charging, [(line_id, "120.00")], purchase_request_id=check_pr.id
+        )
+        by_check.status = ExpenseReportStatus.APPROVED
+        await db_session.flush()
+        cr = await _reimbursement_check(db_session, charging, by_check)
+        async with _client(db_session, charging["treasurer"]) as client:
+            issued = await client.post(
+                f"/finance/check-requests/{cr.id}/issue", params={"check_number": "9"}
+            )
+        assert issued.status_code == 200, issued.text
+        assert over_award in issued.json()["grantWarnings"]
+
+        (other_line,) = await _small_grant(db_session, charging)
+        report = await _pending_report(db_session, charging, [(other_line, "120.00")])
+        assert await _approve(
+            db_session, charging, ApprovalEntityType.EXPENSE_REPORT, report.id
+        )
+        async with _client(db_session, charging["treasurer"]) as client:
+            paid = await client.post(f"/finance/expense-reports/{report.id}/mark-paid")
+        assert paid.status_code == 200, paid.text
+        assert over_award in paid.json()["grantWarnings"]
