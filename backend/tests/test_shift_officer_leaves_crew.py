@@ -81,7 +81,8 @@ class TestTheOfficerLeavesTheCrew:
             uuid.UUID(seat.id), uuid.UUID(org_id)
         )
 
-        assert removed and err is None
+        assert removed
+        assert err is None
         assert await _officer_of(db_session, shift.id) is None
 
     async def test_a_seat_cancelled_by_any_other_path_clears_it(
@@ -136,5 +137,6 @@ class TestTheDesignationStaysWhereItShould:
             uuid.UUID(shift.id), uuid.UUID(org_id), cancelled_by_user_id=manager_id
         )
 
-        assert err is None and cancelled.status == ShiftStatus.CANCELLED
+        assert err is None
+        assert cancelled.status == ShiftStatus.CANCELLED
         assert await _officer_of(db_session, shift.id) == officer_id
