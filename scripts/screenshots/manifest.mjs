@@ -5499,6 +5499,24 @@ export const SHOTS = [
     alt: "Public Website settings with the Publish the website switch, Preview website button and explanation",
     beforeNavigate: demoWebsiteSettings({ enabled: false, servable: true }),
   }),
+  adminScreenshot("08-185-email-preview-appearance-dark", 3013, {
+    route: "/communications/email-templates",
+    selector: 'div.space-y-3:has(> div > iframe[title="Email template preview"])',
+    expect: { selector: '[aria-label="Preview appearance"] button[aria-pressed="true"]:text-is("Dark")' },
+    alt: "The Shift Assignment email preview with Dark selected above the subject and the email rendered in dark colors",
+    prepare: async (page) => {
+      await page.getByText("Shift Assignment", { exact: true }).first().click();
+      const preview = page.getByRole("tab", { name: "Preview", exact: true })
+        .or(page.getByRole("button", { name: "Preview", exact: true }));
+      if (await preview.first().isVisible()) await preview.first().click();
+      await page.getByRole("group", { name: "Preview appearance" }).getByRole("button", { name: "Dark" }).click();
+      const frame = await page.locator('iframe[title="Email template preview"]').elementHandle();
+      const email = await frame.contentFrame();
+      await email.waitForFunction(() =>
+        Array.from(document.querySelectorAll("style")).some((style) => style.textContent.includes("@media all")),
+      );
+    },
+  }),
   adminScreenshot("08-186-email-appearance-card", 3069, {
     route: "/communications/email-templates?tab=footers",
     viewport: { width: 1440, height: 1050 },

@@ -3010,10 +3010,7 @@ app in Light. The switch is not shown on the plain-text view, or when your
 department sends mail **Always light**, because then there is no dark
 rendering to look at.
 
-> **Screenshot needed** (`08-185-email-preview-appearance-dark.png`): a
-> template open on the **Templates** tab with **Appearance:** set to **Dark**
-> above the subject line, and the preview showing the dark rendering of the
-> solid-tab email.
+![The Shift Assignment email preview with Dark selected above the subject and the email rendered in dark colors](./images/08-185-email-preview-appearance-dark.png)
 
 Sending needs working email settings. If they are not set up, or wrong, the
 button reports the failure and the reason instead of claiming success.
