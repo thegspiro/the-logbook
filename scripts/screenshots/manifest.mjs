@@ -7932,11 +7932,12 @@ export const SHOTS = [
     beforeNavigate: (page) => page.route(/\/api\/v1\/store\/orders\/[^/]+$/, async (route) => {
       const response = await route.fetch();
       if (!response.ok()) return route.fulfill({ response });
+      const order = await response.json();
       return route.fulfill({ response, json: {
-        ...await response.json(),
+        ...order,
         status: "submitted", paymentStatus: "pending_verification",
         paymentReference: "VENMO-1042", paymentMethod: "venmo",
-        amountPaid: "0.00",
+        amountPaid: "0.00", balanceDue: order.total, overpaidAmount: "0.00",
       } });
     }),
     prepare: async (page) => {
