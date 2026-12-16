@@ -6714,9 +6714,10 @@ class SchedulingService:
                 await self._cancel_swaps_for_vacated_seats(organization_id, [old_seat])
             new_seat = (str(assignment.shift_id), str(assignment.user_id))
             if old_status != assignment.assignment_status or new_seat != old_seat:
-                await self._resync_evaluation_credit(
+                if not await self._resync_evaluation_credit(
                     organization_id, {old_seat, new_seat}
-                )
+                ):
+                    await self.db.refresh(assignment)
 
             # Fire decline notification if status changed to declined
             new_status = assignment.assignment_status
@@ -7296,18 +7297,33 @@ class SchedulingService:
 
     async def _resync_evaluation_credit(
         self, organization_id: UUID | str, seats: set
-    ) -> None:
+    ) -> bool:
         """A member's evaluation on a shift credits only while they hold a seat
         they worked (ShiftEvaluationService._still_on_crew): re-sync it when
-        the seat changes, is marked No-show, or goes."""
+        the seat changes, is marked No-show, or goes.
+
+        Returns False when the re-sync failed and the session was rolled
+        back, which expires every row the caller still holds.
+        """
         # Imported here: the evaluation service imports this module.
         from app.services.shift_evaluation_service import ShiftEvaluationService
 
-        evaluations = ShiftEvaluationService(self.db)
-        for shift_id, user_id in seats:
-            await evaluations.sync_credit_for_shift_member(
-                shift_id, user_id, organization_id
+        # Runs after the seat change has committed, like the other follow-ups
+        # here. A failure must not be returned as that change's error, or skip
+        # the notice and the waiting-list sync that come after it.
+        try:
+            evaluations = ShiftEvaluationService(self.db)
+            for shift_id, user_id in seats:
+                await evaluations.sync_credit_for_shift_member(
+                    shift_id, user_id, organization_id
+                )
+        except Exception as e:
+            await self.db.rollback()
+            logger.warning(
+                "Could not re-sync evaluation credit after a seat change: {}", e
             )
+            return False
+        return True
 
     async def delete_assignment(
         self,
