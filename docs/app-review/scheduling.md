@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 6 fixed, 5 flagged, 2 open (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 8 fixed, 6 flagged, 2 open (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -121,8 +121,55 @@ Noted and not yet confirmed as a finding: `cancel_shift`, `update_shift`,
 inside the same `try`. `apply_standing_claims` guards its own errors; the
 others are to be read.
 
-Not read yet: the rest of `scheduling_service.py` (about 8,600 lines, from
-line 5700), the schemas and models, `shift_eligibility_service.py`,
+### Scope — tranche 5 (in progress)
+
+`backend/app/services/scheduling_service.py`, lines 5700 to 7947, read in
+full: the rest of `_validate_assignment_candidate`, `create_assignment`,
+`update_assignment`, `delete_assignment`, `confirm_assignment`,
+`decline_assignment`, the training-seat helpers, the outreach RSVP sync,
+waiting-list promotion, the decline notice and the waiting list's email
+limit.
+
+The candidate noted in tranches 3 and 4 (follow-up work after a commit) was
+followed through. Each follow-up helper guards its own failure by rolling
+back and logging, with one exception (SCH2-85). The rollback itself was the
+second defect (SCH2-86).
+
+#### SCH2-84 — MEDIUM — flagged for the owner
+
+`shift.shift_officer_id` is set by `create_assignment` for the officer seat
+and by the shift form, and is cleared by nothing: not `decline_assignment`,
+`delete_assignment`, `update_assignment` to another seat, nor the time-off
+vacate. `_is_shift_officer` in the endpoint file reads only that column, so
+a member no longer on the crew passes `_authorize_shift_management`. In
+`docs/KNOWN_LIMITATIONS.md` → Pass 10.
+
+#### SCH2-85 — LOW/MED — A failed evaluation-credit re-sync failed a saved seat change — ✅ FIXED (#5321)
+
+`_resync_evaluation_credit` ran after the commit in `update_assignment` and
+`delete_assignment` with no guard, inside the caller's `try`. An error there
+was returned as the seat change's error although the change was saved. It
+now rolls back, logs and reports failure, and `update_assignment` reloads
+the row. Test: `test_a_failed_credit_resync_does_not_fail_the_seat_change`,
+red first.
+
+#### SCH2-86 — LOW/MED — A follow-up's rollback left a saved decline or new seat unreadable — ✅ FIXED (#5330)
+
+The swap clean-up and the RSVP and waiting-list sync roll back when they
+fail. That expires the assignment `decline_assignment` then reads and
+`create_assignment` returns, and an expired row cannot load under asyncio.
+A saved decline came back as an error; a saved seat failed when the route
+serialized it. Both now reload the row (`_reload_if_expired`), and the
+decline reads its ids once. `confirm_assignment` has no follow-up that
+rolls back. Tests: `test_scheduling.py` →
+`test_a_failed_swap_clean_up_does_not_fail_the_decline` and
+`test_a_new_seat_can_be_read_after_a_follow_up_rolled_back`, red first.
+
+Still to follow through from the earlier note: the same pattern in
+`cancel_shift`, `update_shift` and `delete_shift`.
+
+Not read yet: the rest of `scheduling_service.py` (about 6,400 lines, from
+line 7947), the schemas and models, `shift_eligibility_service.py`,
 `shift_completion_service.py`, the standing, external-shift, pre-shift and
 history-import services, the scheduled tasks, and all of the frontend.
 
@@ -197,20 +244,7 @@ be more than the department meant them to see there.
 
 ### Open — not fixed in this tranche
 
-- **SCH2-75 — NIT — Three texts describe rules the code no longer has.** The
-  `move_assignment_to_training_seat` docstring says
-  `scheduling.assign_outreach` allows it on a signup sheet; the service
-  refuses every signup sheet. The comments at `get_eligible_positions`
-  (line 5110) and `get_eligible_positions_bulk` (line 5177) say the seat is a
-  trainer's "while a trainee rides"; since 2026-12-11 it is from the moment
-  the shift has the training seat. ✅ Fixed in #5297 (see tranche 4).
-- **SCH2-76 — NIT — Finalize audits an override that may have waived
-  nothing.** `finalize_shift` writes `shift_finalized_check_override` and
-  `shift_finalized_report_override` whenever the request carries the flag,
-  not when a check or a report was actually missing. The two seat overrides
-  read `last_assignment_overrode_*` for this reason. The audit log can
-  therefore show an override on a shift that needed none. ✅ Fixed in #5297
-  (see tranche 4).
+SCH2-75 and SCH2-76 were listed here and are fixed in #5297; see tranche 4.
 
 - **SCH2-77 — LOW — A swap request for a specific shift is filed without
   checking the requester could work it.** `create_swap_request` validates a
