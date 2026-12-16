@@ -254,8 +254,9 @@ it into the audit archive volume yourself if you need that history.
 ### Automatic drills
 
 The sidecar decrypts the newest archive with the drill key, loads the dump into
-a throwaway schema, checks the core tables came back, and drops the schema. To
-drill any archive by hand:
+a temporary MySQL instance inside the backup container, and checks that the
+core tables came back. It doesn't import data into the live database, and
+`RUN_ONCE=1` exits nonzero if the drill fails. To drill any archive by hand:
 
 ```bash
 docker compose exec backup bash /scripts/verify_backup.sh \

@@ -21,6 +21,7 @@
 # Environment: DB_HOST (default localhost), DB_PORT (3306),
 #   MYSQL_ROOT_PASSWORD or DB_VERIFY_USER/DB_VERIFY_PASSWORD — the account
 #   needs CREATE/DROP DATABASE rights for the throwaway schema.
+#   BACKUP_VERIFY_LOCAL=1 starts a private MySQL instance instead.
 # ============================================
 
 set -euo pipefail
@@ -51,14 +52,6 @@ VERIFY_USER="${DB_VERIFY_USER:-root}"
 VERIFY_PASSWORD="${DB_VERIFY_PASSWORD:-${MYSQL_ROOT_PASSWORD:-}}"
 # Suffix guards against two drills colliding on the same server.
 VERIFY_DB="restore_verify_$(date +%s)_$$"
-
-# Verified TLS and a client certificate when DB_TLS_DIR holds them; a partial
-# directory aborts instead of falling back to plaintext.
-db_tls_args || exit 1
-MYSQL=(mysql -h"$DB_HOST" -P"$DB_PORT" -u"$VERIFY_USER" ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"})
-if [[ -n "$VERIFY_PASSWORD" ]]; then
-    MYSQL+=("-p$VERIFY_PASSWORD")
-fi
 
 # Extract an archive without letting it escape the destination. Prefers the
 # Python helper, but the backup sidecar runs on the mysql:8.0 image, which has
@@ -116,11 +109,49 @@ safe_extract() {
 
 WORK_DIR="$(mktemp -d)"
 mkdir -p "$WORK_DIR/extracted"
+VERIFY_PID=""
+VERIFY_DB_CREATED=0
 cleanup() {
+    if [[ -n "$VERIFY_PID" ]]; then
+        kill "$VERIFY_PID" 2>/dev/null || true
+        wait "$VERIFY_PID" || true
+    elif [[ "$VERIFY_DB_CREATED" == "1" ]]; then
+        "${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$VERIFY_DB\`;" 2>/dev/null || true
+    fi
     rm -rf "$WORK_DIR"
-    "${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$VERIFY_DB\`;" 2>/dev/null || true
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+start_local_mysql() {
+    local socket="$WORK_DIR/mysql.sock" log="$WORK_DIR/mysql.log" attempt
+    local -a server=(mysqld --no-defaults --user="$(id -un)"
+        --datadir="$WORK_DIR/mysql" --log-error="$log"
+        --performance-schema=OFF --innodb-buffer-pool-size=64M
+        --innodb-redo-log-capacity=32M --skip-log-bin)
+    if ! "${server[@]}" --initialize-insecure; then
+        [[ ! -f "$log" ]] || cat "$log" >&2
+        return 1
+    fi
+    # The passwordless scratch instance can only be reached via a socket
+    # inside the private work directory, never via the Compose network.
+    "${server[@]}" --socket="$socket" --pid-file="$WORK_DIR/mysql.pid" \
+        --skip-networking --mysqlx=OFF --secure-file-priv=NULL \
+        --max-connections=4 --max-allowed-packet=256M &
+    VERIFY_PID=$!
+    MYSQL=(mysql --no-defaults --protocol=SOCKET --socket="$socket" -uroot
+        --connect-timeout=1 --max-allowed-packet=256M --binary-mode)
+    for ((attempt=0; attempt<60; attempt++)); do
+        if "${MYSQL[@]}" -e 'SELECT 1' >/dev/null 2>&1; then
+            return 0
+        fi
+        kill -0 "$VERIFY_PID" 2>/dev/null || break
+        sleep 1
+    done
+    [[ ! -f "$log" ]] || cat "$log" >&2
+    return 1
+}
 
 echo "→ Verifying archive: $ARCHIVE"
 
@@ -151,15 +182,31 @@ if [[ -z "$SQL_FILE" ]]; then
     echo "✗ Archive contains no database.sql(.gz)" >&2
     exit 1
 fi
-if [[ "$SQL_FILE" == *.gz ]]; then
-    gunzip "$SQL_FILE"
-    SQL_FILE="${SQL_FILE%.gz}"
+echo "✓ Archive extracted"
+
+if [[ "${BACKUP_VERIFY_LOCAL:-0}" == "1" ]]; then
+    echo "→ Starting isolated restore MySQL"
+    if ! start_local_mysql; then
+        echo "✗ RESTORE VERIFICATION FAILED: scratch MySQL did not start" >&2
+        exit 1
+    fi
+    DB_HOST="local scratch MySQL"
+else
+    db_tls_args || exit 1
+    MYSQL=(mysql -h"$DB_HOST" -P"$DB_PORT" -u"$VERIFY_USER" ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"})
+    if [[ -n "$VERIFY_PASSWORD" ]]; then
+        MYSQL+=("-p$VERIFY_PASSWORD")
+    fi
 fi
-echo "✓ Archive extracted ($(du -h "$SQL_FILE" | cut -f1) of SQL)"
 
 echo "→ Restoring into throwaway schema $VERIFY_DB on $DB_HOST"
 "${MYSQL[@]}" -e "CREATE DATABASE \`$VERIFY_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-"${MYSQL[@]}" "$VERIFY_DB" < "$SQL_FILE"
+VERIFY_DB_CREATED=1
+if [[ "$SQL_FILE" == *.gz ]]; then
+    gzip -dc "$SQL_FILE" | "${MYSQL[@]}" "$VERIFY_DB"
+else
+    "${MYSQL[@]}" "$VERIFY_DB" < "$SQL_FILE"
+fi
 echo "✓ SQL loaded without errors"
 
 # Core tables that any real deployment must contain after a restore.

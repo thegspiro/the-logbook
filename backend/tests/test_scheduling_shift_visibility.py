@@ -609,3 +609,45 @@ async def test_a_members_own_check_in_does_not_open_a_shift(monkeypatch, is_fina
     assert exc.value.status_code == 403
     # One read, for a seat. The attendance table is not consulted.
     assert service.db.execute.await_count == 1
+
+
+async def test_ending_a_series_releases_dates_as_the_member_not_as_a_manager(
+    monkeypatch,
+):
+    """Giving up a series' remaining dates removes seats through
+    ``delete_assignment``. It was called with no actor, which is the manager
+    default, so a member ending a series dropped seats on rosters the lock
+    refuses them when they withdraw from the same shift directly."""
+    deleted = AsyncMock(return_value=(True, None))
+    seat = SimpleNamespace(id="11111111-1111-1111-1111-111111111111", user_id="member")
+
+    class _Scheduling:
+        def __init__(self, _db):
+            self.get_shift_assignments = AsyncMock(return_value=[seat])
+            self.delete_assignment = deleted
+
+    class _Standing:
+        def __init__(self, _db):
+            pass
+
+        async def get_claim(self, *_args):
+            return SimpleNamespace(id="claim", user_id="member")
+
+        async def end_claim(self, _claim, *, release_future, withdraw):
+            await withdraw("org", "shift", "member")
+            return {"released": 1}
+
+    monkeypatch.setattr(scheduling, "SchedulingService", _Scheduling)
+    monkeypatch.setattr(scheduling, "StandingShiftService", _Standing)
+    monkeypatch.setattr(scheduling, "user_has_permission", lambda *_args: False)
+    monkeypatch.setattr(scheduling, "log_audit_event", AsyncMock())
+    user = SimpleNamespace(id="member", organization_id="org", username="m")
+
+    await scheduling.end_standing_shift(
+        "22222222-2222-2222-2222-222222222222",
+        release_future=True,
+        db=object(),
+        current_user=user,
+    )
+
+    assert deleted.await_args.kwargs.get("actor") is scheduling.SignupActor.MEMBER

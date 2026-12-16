@@ -199,9 +199,10 @@ The files are encrypted before upload, so this copy is as unreadable without
 
 ### Which departments are not in the archive
 
-When the backend container is running, `scripts/backup.sh` asks it which
+When the backend container is running, `scripts/backup.sh` checks which
 departments keep files in which bucket or Shared Drive and prints them under
-a warning, so a backup run says what it left out. To check by hand:
+a warning, so a backup run says what it left out. The inventory runs in a
+separate, memory-limited container and is best-effort. To check by hand:
 
 ```bash
 docker exec -it intranet-backend python scripts/migrate_uploads_to_remote.py --stores
@@ -222,10 +223,12 @@ after `BACKUP_RETENTION_DAYS`.
 
 **It also drills itself:** every `VERIFY_EVERY_N_BACKUPS` runs (default 7),
 `scripts/verify_backup.sh` decrypts the archive with the drill key, loads the
-fresh dump into a throwaway schema on
-the MySQL server, asserts the core tables and full schema came back, and
-drops it. A failed drill screams in the service logs on every subsequent
-nightly run until fixed — watch `docker compose logs backup`. A failed run or
+fresh dump into a private, temporary MySQL server inside the 1 GiB backup
+container, and checks that the core tables and full schema came back. The
+drill doesn't import data into the live MySQL server. An on-demand run
+with `RUN_ONCE=1` exits nonzero if the drill fails. A failed drill is
+retried on every subsequent nightly run until fixed — watch
+`docker compose logs backup`. A failed run or
 drill also records the run as failed, and the application then shows its
 administrators a "The last backup failed" notice until a run succeeds; a
 sidecar that has not finished a run for 48 hours raises "No backup has run for
