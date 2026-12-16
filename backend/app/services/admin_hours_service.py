@@ -2238,6 +2238,8 @@ class AdminHoursService:
         organization_id: str,
         event_ids: Sequence[str],
         user_id: Optional[str],
+        *,
+        lock: bool = False,
     ) -> Dict[str, AdminHoursCategory]:
         """The Admin Hours category an apparatus night credits one member, by
         event id.
@@ -2255,17 +2257,33 @@ class AdminHoursService:
         the event's own mapping, as at an event with no crew. ``user_id`` None
         is nobody's seat, so it returns nothing.
 
+        ``lock`` is for the credit path, whose caller holds the event's row
+        lock. The seats are then read with a locking read: under REPEATABLE
+        READ a plain read answers from the snapshot taken at the
+        transaction's first read, so a seat assigned and committed while the
+        finalizer waited for the event lock would be missed and the member
+        credited to the wrong category (pitfall #27). The list and detail
+        estimates read without it.
+
         A night whose category is unset or no longer active is absent, and so
         falls back to the ordinary mapping exactly as any other event does.
         """
         ids = [str(event_id) for event_id in event_ids if event_id]
         if not ids or not user_id:
             return {}
-        seated = select(EventApparatusSeat.event_id).where(
+        seat_query = select(EventApparatusSeat.event_id).where(
             EventApparatusSeat.organization_id == str(organization_id),
             EventApparatusSeat.event_id.in_(ids),
             EventApparatusSeat.user_id == str(user_id),
         )
+        if lock:
+            seat_query = seat_query.with_for_update()
+        seated = {
+            str(event_id)
+            for event_id in (await self.db.execute(seat_query)).scalars().all()
+        }
+        if not seated:
+            return {}
         result = await self.db.execute(
             select(EventApparatusPlan.event_id, AdminHoursCategory)
             .join(
@@ -2274,8 +2292,7 @@ class AdminHoursService:
             )
             .where(
                 EventApparatusPlan.organization_id == str(organization_id),
-                EventApparatusPlan.event_id.in_(ids),
-                EventApparatusPlan.event_id.in_(seated),
+                EventApparatusPlan.event_id.in_(sorted(seated)),
                 AdminHoursCategory.organization_id == str(organization_id),
                 AdminHoursCategory.is_active.is_(True),
             )
@@ -2321,7 +2338,7 @@ class AdminHoursService:
 
         crew_category = (
             await self.crew_hour_category_overrides(
-                organization_id, [event_id], user_id
+                organization_id, [event_id], user_id, lock=True
             )
         ).get(str(event_id))
         mappings: List[Tuple[str, int, Optional[AdminHoursCategory]]]

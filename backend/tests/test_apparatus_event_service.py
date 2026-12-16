@@ -12,6 +12,7 @@ import json
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from sqlalchemy import func, select, text
@@ -1416,3 +1417,67 @@ class TestEssentialSeats:
             ("Elf", True),
             ("Elf", False),
         ]
+
+
+class TestCrewSeatReadOnTheCreditPath:
+    """Pitfall #27. Finalize holds the event lock, but a plain read of the
+    seats answers from the snapshot its transaction took first, so a seat
+    assigned and committed while it waited would be missed and the member
+    credited to the event's mapping instead of the crew's category."""
+
+    @staticmethod
+    def _recording_session():
+        statements: list[str] = []
+
+        async def execute(statement, *_args, **_kwargs):
+            statements.append(str(statement))
+            result = MagicMock()
+            result.scalars.return_value.all.return_value = []
+            return result
+
+        db = MagicMock()
+        db.execute = execute
+        return db, statements
+
+    async def test_the_credit_path_reads_seats_with_a_locking_read(self):
+        db, statements = self._recording_session()
+        await AdminHoursService(db).crew_hour_category_overrides(
+            "org-1", ["event-1"], "member-1", lock=True
+        )
+        (seat_read,) = [s for s in statements if "event_apparatus_seats" in s]
+        assert "FOR UPDATE" in seat_read
+
+    async def test_the_card_estimate_does_not_lock(self):
+        db, statements = self._recording_session()
+        await AdminHoursService(db).crew_hour_category_overrides(
+            "org-1", ["event-1"], "member-1"
+        )
+        assert statements
+        assert not any("FOR UPDATE" in s for s in statements)
+
+    async def test_credit_event_attendance_asks_for_the_lock(self):
+        service = AdminHoursService(MagicMock())
+        service.crew_hour_category_overrides = AsyncMock(return_value={})
+        service.get_mappings_for_event = AsyncMock(return_value=[])
+        service.db.execute = AsyncMock(
+            return_value=MagicMock(
+                scalars=MagicMock(
+                    return_value=MagicMock(all=MagicMock(return_value=[]))
+                )
+            )
+        )
+        await service.credit_event_attendance(
+            organization_id="org-1",
+            user_id="member-1",
+            event_id="event-1",
+            rsvp_id="rsvp-1",
+            event_title="Santamobile",
+            check_in_at=FUTURE,
+            check_out_at=FUTURE + timedelta(hours=1),
+            duration_minutes=60,
+            event_type=EventType.PUBLIC_EDUCATION.value,
+            custom_category=None,
+        )
+        service.crew_hour_category_overrides.assert_awaited_once_with(
+            "org-1", ["event-1"], "member-1", lock=True
+        )
