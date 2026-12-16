@@ -3492,7 +3492,12 @@ class SchedulingService:
         here. Only the event cancellation that sends that notice passes it.
         """
         try:
-            shift = await self.get_shift_by_id(shift_id, organization_id)
+            # Locked, in the order check-in and close-out take it, so a
+            # check-in arriving with the cancellation is either seen by the
+            # attendance read below or refused by the cancelled status.
+            shift = await self.get_shift_by_id(
+                shift_id, organization_id, for_update=True
+            )
             if not shift:
                 return None, "Shift not found"
 
@@ -3501,6 +3506,29 @@ class SchedulingService:
 
             if shift.status == ShiftStatus.CANCELLED:
                 return None, "Shift is already cancelled."
+
+            # Attendance cannot be recorded on a cancelled shift and a
+            # cancelled shift cannot be closed out, so hours already recorded
+            # would show as pending for good (owner decision 2026-12-16,
+            # SCH2-90).
+            checked_in = (
+                await self.db.execute(
+                    select(User.first_name, User.last_name)
+                    .join(ShiftAttendance, ShiftAttendance.user_id == User.id)
+                    .where(ShiftAttendance.shift_id == str(shift_id))
+                    .order_by(User.last_name, User.first_name)
+                )
+            ).all()
+            if checked_in:
+                names = ", ".join(
+                    " ".join(part for part in (first, last) if part) or "A member"
+                    for first, last in checked_in
+                )
+                return None, (
+                    f"This shift has attendance recorded for {names}. "
+                    "Remove their attendance to cancel it, or close the shift "
+                    "out so their hours count."
+                )
 
             # Collect currently-active assignees so we can notify them and
             # mark their assignments cancelled.
@@ -14005,6 +14033,8 @@ class SchedulingService:
         shift = await self.get_shift_by_id(shift_id, organization_id, for_update=True)
         if not shift:
             return None, "Shift not found"
+        if shift.status == ShiftStatus.CANCELLED:
+            return None, "Cannot close out a cancelled shift."
         if shift.is_finalized:
             return None, "Shift is already finalized — reopen it to make changes"
 
@@ -14125,6 +14155,8 @@ class SchedulingService:
         shift = await self.get_shift_by_id(shift_id, organization_id, for_update=True)
         if not shift:
             return None, "Shift not found"
+        if shift.status == ShiftStatus.CANCELLED:
+            return None, "Cannot close out a cancelled shift."
         if shift.is_finalized:
             return None, "Shift is already finalized — reopen it to make changes"
 
