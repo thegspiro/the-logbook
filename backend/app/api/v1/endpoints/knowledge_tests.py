@@ -33,7 +33,7 @@ from fastapi import (
     status,
 )
 from loguru import logger
-from sqlalchemy import case, delete, func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -53,6 +53,7 @@ from app.models.knowledge_test import (
     KnowledgeTestBankLink,
     KnowledgeTestDrawRule,
     KnowledgeTestEvidence,
+    KnowledgeTestEvidenceReservation,
     KnowledgeTestQuestion,
     KnowledgeTestRequirementLink,
     KnowledgeTestRetakeUnlock,
@@ -128,6 +129,7 @@ from app.services.knowledge_test_questions import (
 )
 from app.services.program_milestones import process_user as process_milestones_for_user
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import KNOWLEDGE_TEST_EVIDENCE, lock_organization_scope
 from app.utils.safe_formula import FormulaError
 
 router = APIRouter()
@@ -154,6 +156,8 @@ EVIDENCE_MAX_BYTES = 50 * 1024 * 1024
 # What one attempt, and one department's attempts together, may store.
 EVIDENCE_ATTEMPT_BUDGET = 250 * 1024 * 1024
 EVIDENCE_ORG_BUDGET = 50 * 1024 * 1024 * 1024
+# A reservation older than this is from an upload that died mid-store.
+EVIDENCE_RESERVATION_TTL = timedelta(hours=1)
 _EVIDENCE_TYPES: dict[str, dict[str, str]] = {
     "image": {
         "image/jpeg": ".jpg",
@@ -189,40 +193,72 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-async def _check_evidence_budget(
-    db: AsyncSession, org_id: str, attempt_id: str, incoming: int
-) -> None:
-    """413 when *incoming* more bytes would pass the attempt's or the
-    department's evidence budget."""
-    used_attempt, used_org = (
+async def _evidence_bytes(db: AsyncSession, org_id: str, *filters: Any) -> int:
+    """Bytes stored and reserved, read locked so the latest commits count."""
+    cutoff = _now() - EVIDENCE_RESERVATION_TTL
+    stored = (
+        await db.execute(
+            select(func.coalesce(func.sum(KnowledgeTestEvidence.file_size), 0))
+            .where(KnowledgeTestEvidence.organization_id == org_id)
+            .where(*[f(KnowledgeTestEvidence) for f in filters])
+            .with_for_update(read=True)
+        )
+    ).scalar_one()
+    held = (
         await db.execute(
             select(
-                func.coalesce(
-                    func.sum(
-                        case(
-                            (
-                                KnowledgeTestEvidence.attempt_id == attempt_id,
-                                KnowledgeTestEvidence.file_size,
-                            ),
-                            else_=0,
-                        )
-                    ),
-                    0,
-                ),
-                func.coalesce(func.sum(KnowledgeTestEvidence.file_size), 0),
-            ).where(KnowledgeTestEvidence.organization_id == org_id)
+                func.coalesce(func.sum(KnowledgeTestEvidenceReservation.file_size), 0)
+            )
+            .where(KnowledgeTestEvidenceReservation.organization_id == org_id)
+            .where(KnowledgeTestEvidenceReservation.created_at > cutoff)
+            .where(*[f(KnowledgeTestEvidenceReservation) for f in filters])
+            .with_for_update(read=True)
         )
-    ).one()
-    if int(used_attempt) + incoming > EVIDENCE_ATTEMPT_BUDGET:
+    ).scalar_one()
+    return int(stored) + int(held)
+
+
+async def reserve_evidence_bytes(
+    db: AsyncSession, org_id: str, attempt_id: str, size: int
+) -> str:
+    """Hold *size* bytes against the attempt's and the department's evidence
+    budgets before the file is stored; 413 when either would be passed.
+
+    Serialized per department, so two uploads to different attempts cannot
+    both take the last of the department's room. Commits.
+    """
+    await lock_organization_scope(db, org_id, KNOWLEDGE_TEST_EVIDENCE)
+    on_attempt = await _evidence_bytes(
+        db, org_id, lambda model: model.attempt_id == attempt_id
+    )
+    if on_attempt + size > EVIDENCE_ATTEMPT_BUDGET:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail="This attempt has no room left for more files",
         )
-    if int(used_org) + incoming > EVIDENCE_ORG_BUDGET:
+    if await _evidence_bytes(db, org_id) + size > EVIDENCE_ORG_BUDGET:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail="The department's storage for test evidence is full",
         )
+    reservation = KnowledgeTestEvidenceReservation(
+        organization_id=org_id, attempt_id=attempt_id, file_size=size, created_at=_now()
+    )
+    db.add(reservation)
+    await db.commit()
+    return reservation.id
+
+
+async def _release_reservation(
+    db: AsyncSession, org_id: str, reservation_id: str
+) -> None:
+    await db.rollback()
+    await db.execute(
+        delete(KnowledgeTestEvidenceReservation)
+        .where(KnowledgeTestEvidenceReservation.id == reservation_id)
+        .where(KnowledgeTestEvidenceReservation.organization_id == org_id)
+    )
+    await db.commit()
 
 
 def _utc(dt: datetime | None) -> datetime | None:
@@ -1135,24 +1171,22 @@ async def _respond(
 # ---------------------------------------------------------------- grading
 
 
-async def _attempt_requirement_ids(
+async def _attempt_requirement_marks(
     db: AsyncSession, attempt: KnowledgeTestAttempt
-) -> list[str]:
-    return list(
-        (
-            await db.execute(
-                select(KnowledgeTestAttemptRequirement.requirement_id)
-                .where(KnowledgeTestAttemptRequirement.attempt_id == attempt.id)
-                .where(
-                    KnowledgeTestAttemptRequirement.organization_id
-                    == attempt.organization_id
-                )
-                .order_by(KnowledgeTestAttemptRequirement.requirement_id)
-            )
+) -> dict[str, Optional[float]]:
+    """The attempt's requirements, each with the mark it froze at the start."""
+    rows = await db.execute(
+        select(
+            KnowledgeTestAttemptRequirement.requirement_id,
+            KnowledgeTestAttemptRequirement.passing_score,
         )
-        .scalars()
-        .all()
+        .where(KnowledgeTestAttemptRequirement.attempt_id == attempt.id)
+        .where(
+            KnowledgeTestAttemptRequirement.organization_id == attempt.organization_id
+        )
+        .order_by(KnowledgeTestAttemptRequirement.requirement_id)
     )
+    return {str(requirement_id): mark for requirement_id, mark in rows.all()}
 
 
 async def _credit(db: AsyncSession, attempt: KnowledgeTestAttempt, org_id: str) -> None:
@@ -1165,7 +1199,8 @@ async def _credit(db: AsyncSession, attempt: KnowledgeTestAttempt, org_id: str) 
     from app.schemas.training_program import RequirementProgressUpdate
     from app.services.training_program_service import TrainingProgramService
 
-    requirement_ids = await _attempt_requirement_ids(db, attempt)
+    marks = await _attempt_requirement_marks(db, attempt)
+    requirement_ids = list(marks)
     if not requirement_ids:
         return
     rows = (
@@ -1202,6 +1237,7 @@ async def _credit(db: AsyncSession, attempt: KnowledgeTestAttempt, org_id: str) 
             organization_id=org_id,
             updates=RequirementProgressUpdate(test_score=attempt.score),
             test_attempt_source={"source": "online_test", "attempt_id": attempt.id},
+            test_passing_score=marks.get(str(progress.requirement_id)),
         )
         if error:
             notes.append(error)
@@ -1428,20 +1464,31 @@ async def upload_evidence(
         return attempt, test, question
 
     attempt, test, question = await _checked()
-    await _check_evidence_budget(db, org_id, attempt.id, int(file.size or 0))
     kinds = (question.get("config") or {}).get("accepted_kinds") or ["image", "video"]
-    # Stored and scanned outside the row lock; re-checked locked below.
+    # Read, converted, stored and scanned outside the row lock; re-checked
+    # locked below.
     await db.commit()
-    stored = await FileStorageService(db).store_upload(
+    storage = FileStorageService(db)
+    prepared = await storage.prepare_upload(
         file,
-        organization_id=org_id,
-        area=StorageArea.TRAINING_RECORDS,
         rules=evidence_rules(kinds),
-        user=current_user,
-        record_id=str(attempt_id),
         upload_kind="knowledge_test_evidence",
-        drop_photo_metadata=True,
+        user=current_user,
     )
+    reservation_id = await reserve_evidence_bytes(
+        db, org_id, str(attempt.id), len(prepared.content)
+    )
+    try:
+        stored = await storage.store_prepared(
+            prepared,
+            organization_id=org_id,
+            area=StorageArea.TRAINING_RECORDS,
+            user=current_user,
+            record_id=str(attempt_id),
+        )
+    except Exception:
+        await _release_reservation(db, org_id, reservation_id)
+        raise
     try:
         # Shares the lock anonymization takes on the member, so the evidence
         # is either recorded before it (and erased by it) or refused after.
@@ -1460,9 +1507,12 @@ async def upload_evidence(
         db.expire(attempt)
         db.expire(test)
         attempt, test, question = await _checked()
-        # Exact now, under the attempt's lock; concurrent uploads to other
-        # attempts can pass the department budget by at most one file each.
-        await _check_evidence_budget(db, org_id, attempt.id, stored.size)
+        # The evidence row takes over the reservation's bytes in one commit.
+        await db.execute(
+            delete(KnowledgeTestEvidenceReservation)
+            .where(KnowledgeTestEvidenceReservation.id == reservation_id)
+            .where(KnowledgeTestEvidenceReservation.organization_id == org_id)
+        )
         evidence = KnowledgeTestEvidence(
             organization_id=org_id,
             attempt_id=attempt.id,
@@ -1480,12 +1530,12 @@ async def upload_evidence(
         attempt.answers = answers
         await db.commit()
     except HTTPException:
-        await db.rollback()
         await file_storage.delete_quietly(stored.path)
+        await _release_reservation(db, org_id, reservation_id)
         raise
     except Exception as e:
-        await db.rollback()
         await file_storage.delete_quietly(stored.path)
+        await _release_reservation(db, org_id, reservation_id)
         raise _bad(safe_error_detail(e)) from None
     await db.refresh(attempt)
     return await _respond(db, attempt, test, current_user, current_user.display_name)
@@ -1532,16 +1582,20 @@ async def delete_evidence(
         question, answers, _locked_scenario_ids(snapshot)
     ):
         raise _conflict("A locked answer cannot be changed")
+    # The row's bytes count against the budgets until its file is gone.
+    if not await file_storage.delete(evidence.file_path):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The file could not be removed. Try again.",
+        )
     remaining = [e for e in answers.get(evidence.question_id) or [] if e != evidence.id]
     if remaining:
         answers[evidence.question_id] = remaining
     else:
         answers.pop(evidence.question_id, None)
     attempt.answers = answers
-    path = evidence.file_path
     await db.delete(evidence)
     await db.commit()
-    await file_storage.delete_quietly(path)
     await db.refresh(attempt)
     return await _respond(db, attempt, test, current_user, current_user.display_name)
 

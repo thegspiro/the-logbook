@@ -11,6 +11,8 @@ Expands the online knowledge-test tables into a general assessment engine:
 - ``knowledge_test_attempt_requirements``, ``knowledge_test_retake_unlocks``
   and ``knowledge_test_evidence`` (new): the requirements an attempt counts
   toward, officers' retake unlocks, and files members upload as answers.
+- ``knowledge_test_evidence_reservations`` (new): bytes an upload holds
+  against the evidence budgets while its file is stored.
 - ``knowledge_test_questions``: ``test_id`` becomes nullable (a bank question
   has ``bank_id`` instead; a check constraint requires exactly one), plus
   topic, scenario, type settings (``config``), image, scoring mode and lock.
@@ -65,6 +67,7 @@ DRAW_RULES = "knowledge_test_draw_rules"
 ATTEMPT_REQUIREMENTS = "knowledge_test_attempt_requirements"
 UNLOCKS = "knowledge_test_retake_unlocks"
 EVIDENCE = "knowledge_test_evidence"
+RESERVATIONS = "knowledge_test_evidence_reservations"
 
 # The models name both checks "one_owner"; the naming convention prefixes it.
 QUESTION_OWNER_CHECK = "ck_knowledge_test_questions_one_owner"
@@ -350,6 +353,20 @@ def _create_tables() -> None:
             sa.Column("file_size", sa.Integer(), nullable=False),
             *_timestamps(updated=False),
         )
+    if not _has_table(RESERVATIONS):
+        op.create_table(
+            RESERVATIONS,
+            *_org(),
+            sa.Column(
+                "attempt_id",
+                sa.String(36),
+                sa.ForeignKey(f"{ATTEMPTS}.id", ondelete="CASCADE"),
+                nullable=False,
+                index=True,
+            ),
+            sa.Column("file_size", sa.Integer(), nullable=False),
+            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        )
 
 
 def _upgrade_tests() -> None:
@@ -613,6 +630,7 @@ def downgrade() -> None:
             op.drop_column(TESTS, name)
 
     for table in (
+        RESERVATIONS,
         EVIDENCE,
         UNLOCKS,
         ATTEMPT_REQUIREMENTS,

@@ -658,3 +658,31 @@ class KnowledgeTestEvidence(Base):
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class KnowledgeTestEvidenceReservation(Base):
+    """Bytes an evidence upload holds against its attempt's and department's
+    budgets while the file is stored. The evidence row replaces it in one
+    commit, and a failed upload removes it. One older than the endpoint's
+    reservation lifetime is from an upload that died and no longer counts.
+    """
+
+    __tablename__ = "knowledge_test_evidence_reservations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    attempt_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("knowledge_test_attempts.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )

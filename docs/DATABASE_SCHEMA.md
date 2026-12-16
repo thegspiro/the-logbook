@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**461 tables · 6968 columns · 1516 foreign keys**
+**462 tables · 6973 columns · 1518 foreign keys**
 
 ---
 
@@ -518,6 +518,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`knowledge_test_bank_links`](#knowledge_test_bank_links) | `KnowledgeTestBankLink` | 6 | A test drawing from a standalone bank. |
 | [`knowledge_test_draw_rules`](#knowledge_test_draw_rules) | `KnowledgeTestDrawRule` | 9 | Draw ``count`` random units matching the filters onto every paper. |
 | [`knowledge_test_evidence`](#knowledge_test_evidence) | `KnowledgeTestEvidence` | 10 | A file a member uploaded as the answer to a ``file_upload`` question. |
+| [`knowledge_test_evidence_reservations`](#knowledge_test_evidence_reservations) | `KnowledgeTestEvidenceReservation` | 5 | Bytes an evidence upload holds against its attempt's and department's |
 | [`knowledge_test_questions`](#knowledge_test_questions) | `KnowledgeTestQuestion` | 21 | One question, owned by a test or by a standalone bank. |
 | [`knowledge_test_requirement_links`](#knowledge_test_requirement_links) | `KnowledgeTestRequirementLink` | 6 | A ``knowledge_test`` requirement a passed attempt at the test credits. |
 | [`knowledge_test_retake_unlocks`](#knowledge_test_retake_unlocks) | `KnowledgeTestRetakeUnlock` | 8 | An officer's permission for one member to sit a test once more. |
@@ -9128,6 +9129,25 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_knowledge_test_evidence_attempt_id` (`attempt_id`)
 - `ix_knowledge_test_evidence_organization_id` (`organization_id`)
 
+### `knowledge_test_evidence_reservations`
+
+**KnowledgeTestEvidenceReservation** · `app/models/knowledge_test.py`
+
+> Bytes an evidence upload holds against its attempt's and department's budgets while the file is stored. The evidence row replaces it in one commit, and a failed upload removes it. One older than the endpoint's reservation lifetime is from an upload that died and no longer counts.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `attempt_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_test_attempts.id` ON DELETE CASCADE |
+| `file_size` | INTEGER | no |  |  |  |
+| `created_at` | DATETIME | no |  |  |  |
+
+**Indexes**
+
+- `ix_knowledge_test_evidence_reservations_attempt_id` (`attempt_id`)
+- `ix_knowledge_test_evidence_reservations_organization_id` (`organization_id`)
+
 ### `knowledge_test_questions`
 
 **KnowledgeTestQuestion** · `app/models/knowledge_test.py`
@@ -15872,7 +15892,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (370 references)
+### → `organizations` (371 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16073,6 +16093,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `knowledge_test_bank_links` | `organization_id` | CASCADE | no |
 | `knowledge_test_draw_rules` | `organization_id` | CASCADE | no |
 | `knowledge_test_evidence` | `organization_id` | CASCADE | no |
+| `knowledge_test_evidence_reservations` | `organization_id` | CASCADE | no |
 | `knowledge_test_questions` | `organization_id` | CASCADE | no |
 | `knowledge_test_requirement_links` | `organization_id` | CASCADE | no |
 | `knowledge_test_retake_unlocks` | `organization_id` | CASCADE | no |
@@ -16911,6 +16932,15 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `knowledge_test_questions` | `bank_id` | CASCADE | yes |
 | `knowledge_test_scenarios` | `bank_id` | CASCADE | yes |
 
+### → `knowledge_test_attempts` (4 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `knowledge_test_attempt_requirements` | `attempt_id` | CASCADE | no |
+| `knowledge_test_evidence` | `attempt_id` | CASCADE | no |
+| `knowledge_test_evidence_reservations` | `attempt_id` | CASCADE | no |
+| `knowledge_test_retake_unlocks` | `used_by_attempt_id` | SET NULL | yes |
+
 ### → `meetings` (4 references)
 
 | From table | Column | On delete | Nullable |
@@ -17003,14 +17033,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_items` | `vendor_id` | SET NULL | yes |
 | `inventory_vendor_contacts` | `vendor_id` | CASCADE | no |
 | `reorder_requests` | `vendor_id` | SET NULL | yes |
-
-### → `knowledge_test_attempts` (3 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `knowledge_test_attempt_requirements` | `attempt_id` | CASCADE | no |
-| `knowledge_test_evidence` | `attempt_id` | CASCADE | no |
-| `knowledge_test_retake_unlocks` | `used_by_attempt_id` | SET NULL | yes |
 
 ### → `knowledge_topic_categories` (3 references)
 

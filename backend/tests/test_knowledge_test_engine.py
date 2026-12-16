@@ -18,6 +18,7 @@ from app.models.knowledge_test import (
     KnowledgeTestAttempt,
     KnowledgeTestAttemptRequirement,
     KnowledgeTestEvidence,
+    KnowledgeTestEvidenceReservation,
     KnowledgeTestRequirementLink,
     KnowledgeTestRetakeUnlock,
 )
@@ -37,7 +38,9 @@ from app.services.file_storage_service import StorageArea
 from app.services.knowledge_test_evidence import remove_member_evidence
 from app.services.training_compliance import load_knowledge_test_attempts
 from app.services.training_requirement_removal import purge_requirement
+from app.utils.photo_metadata import strip_photo_metadata
 from tests.test_knowledge_tests import _make_user, make_dept
+from tests.test_upload_photo_metadata import JPEG as GPS_JPEG
 
 pytestmark = [pytest.mark.integration]
 
@@ -634,6 +637,32 @@ class TestRetakes:
 
 
 class TestConnections:
+    async def test_program_credit_uses_the_mark_frozen_at_the_start(
+        self, db_session, dept
+    ):
+        async with _client(db_session, dept["officer"]) as client:
+            test = await _make_test(
+                client,
+                [_choice("Q1"), _choice("Q2")],
+                requirement_ids=[dept["requirement"].id],
+            )
+            await _publish(client, test["id"])
+        async with _client(db_session, dept["member"]) as client:
+            attempt = await _ok(await client.post(f"/kt/{test['id']}/attempts"), 201)
+            first, second = (q["id"] for q in attempt["questions"])
+            # The requirement's 80 is lowered to 50 mid-sitting.
+            dept["requirement"].passing_score = 50
+            await db_session.flush()
+            await client.put(
+                f"/kt/attempts/{attempt['id']}/answers",
+                json={"answers": {first: ["right"], second: ["wrong"]}},
+            )
+            done = await _ok(await client.post(f"/kt/attempts/{attempt['id']}/submit"))
+        assert done["score"] == 50
+        await db_session.refresh(dept["progress"])
+        assert dept["progress"].status != RequirementProgressStatus.COMPLETED
+        assert dept["progress"].progress_notes["passing_score"] == 80
+
     async def test_one_test_credits_several_requirements(self, db_session, dept):
         org_id = dept["org_id"]
         second = TrainingRequirement(
@@ -953,6 +982,74 @@ class TestEvidence:
             )
         ).all()
         assert len(rows) == 1
+        held = (
+            await db_session.execute(
+                select(KnowledgeTestEvidenceReservation).where(
+                    KnowledgeTestEvidenceReservation.attempt_id == attempt["id"]
+                )
+            )
+        ).all()
+        assert held == []
+
+    async def test_photos_are_budgeted_at_their_stored_size(
+        self, db_session, dept, monkeypatch
+    ):
+        test, attempt, qid = await self._setup(
+            db_session, dept, accepted_kinds=["image"], max_files=1
+        )
+        reserved = []
+        real = endpoint.reserve_evidence_bytes
+
+        async def _recording(db, org_id, attempt_id, size):
+            reserved.append(size)
+            return await real(db, org_id, attempt_id, size)
+
+        monkeypatch.setattr(endpoint, "reserve_evidence_bytes", _recording)
+        async with _client(db_session, dept["member"]) as client:
+            await _ok(
+                await client.post(
+                    f"/kt/attempts/{attempt['id']}/evidence/{qid}",
+                    files={"file": ("gps.jpg", GPS_JPEG, "image/jpeg")},
+                ),
+                201,
+            )
+        stripped = strip_photo_metadata(GPS_JPEG, "image/jpeg")
+        assert reserved == [len(stripped)]
+        assert len(stripped) < len(GPS_JPEG)
+
+    async def test_a_file_that_cannot_be_removed_keeps_its_row(
+        self, db_session, dept, monkeypatch
+    ):
+        test, attempt, qid = await self._setup(
+            db_session, dept, accepted_kinds=["image"], max_files=1
+        )
+        base = f"/kt/attempts/{attempt['id']}/evidence"
+        async with _client(db_session, dept["member"]) as client:
+            uploaded = await _ok(
+                await client.post(
+                    f"{base}/{qid}", files={"file": ("knot.png", PNG, "image/png")}
+                ),
+                201,
+            )
+            evidence_id = uploaded["evidence"][0]["id"]
+
+            async def _cannot(ref):
+                return False
+
+            monkeypatch.setattr(file_storage, "delete", _cannot)
+            refused = await client.delete(f"{base}/{evidence_id}")
+            monkeypatch.undo()
+            kept = await _ok(await client.get(f"/kt/attempts/{attempt['id']}"))
+        assert refused.status_code == 503
+        assert kept["answers"][qid] == [evidence_id]
+        row = (
+            await db_session.execute(
+                select(KnowledgeTestEvidence).where(
+                    KnowledgeTestEvidence.id == evidence_id
+                )
+            )
+        ).scalar_one_or_none()
+        assert row is not None
 
     async def test_only_file_questions_take_files(self, db_session, dept):
         async with _client(db_session, dept["officer"]) as client:

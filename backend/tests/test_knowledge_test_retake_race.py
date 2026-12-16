@@ -67,9 +67,13 @@ async def sitting(_initialize_database):
         cleanup = database_manager.session_factory()
         try:
             for statement in (
+                "DELETE FROM knowledge_test_evidence_reservations "
+                "WHERE organization_id = :org",
+                "DELETE FROM knowledge_test_evidence WHERE organization_id = :org",
                 "DELETE FROM knowledge_test_attempts WHERE organization_id = :org",
                 "DELETE FROM knowledge_tests WHERE organization_id = :org",
                 "DELETE FROM user_positions WHERE user_id = :user",
+                "DELETE FROM organization_locks WHERE organization_id = :org",
                 "DELETE FROM users WHERE organization_id = :org",
                 "DELETE FROM positions WHERE organization_id = :org",
                 "DELETE FROM organizations WHERE id = :org",

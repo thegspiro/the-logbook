@@ -623,7 +623,10 @@ async def _knowledge_test_evidence(monkeypatch, upload):
         AsyncMock(return_value=(attempt, SimpleNamespace())),
     )
     monkeypatch.setattr(knowledge_tests, "_open_for_answers", AsyncMock())
-    monkeypatch.setattr(knowledge_tests, "_check_evidence_budget", AsyncMock())
+    monkeypatch.setattr(
+        knowledge_tests, "reserve_evidence_bytes", AsyncMock(return_value="r-1")
+    )
+    monkeypatch.setattr(knowledge_tests, "_release_reservation", AsyncMock())
     await knowledge_tests.upload_evidence(
         uuid4(),
         "q-1",
@@ -1136,7 +1139,6 @@ def test_the_paths_under_test_are_the_store_upload_callers():
     assert callers == {
         "api/v1/endpoints/email_templates.py",
         "api/v1/endpoints/events.py",
-        "api/v1/endpoints/knowledge_tests.py",
         "api/v1/endpoints/membership_pipeline.py",
         "api/v1/endpoints/training_enhancements.py",
         "api/v1/endpoints/training_submissions.py",
@@ -1157,6 +1159,9 @@ def test_the_paths_under_test_are_the_store_upload_callers():
         ("api/v1/endpoints/facilities.py", "_store_facility_file"),
         ("api/v1/endpoints/apparatus.py", "upload_apparatus_photo"),
         ("api/v1/endpoints/apparatus.py", "upload_apparatus_document"),
+        # Not for a lock: its stored size is reserved against the evidence
+        # budgets before it is written.
+        ("api/v1/endpoints/knowledge_tests.py", "upload_evidence"),
     }
 
 
