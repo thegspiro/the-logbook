@@ -46,7 +46,7 @@ from app.core.database import get_db
 from app.core.security_middleware import check_rate_limit, get_client_ip
 from app.core.utils import ensure_found, handle_service_errors, safe_error_detail
 from app.models.passkey import UserPasskey
-from app.models.user import ACTIVE_ACCOUNT_STATUSES, Role, User
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Role, User, UserStatus
 from app.schemas.organization import (
     AppearanceSettings,
     AuthSettings,
@@ -72,8 +72,10 @@ from app.schemas.organization import (
 from app.services import file_storage_service as file_storage
 from app.services import remote_storage
 from app.services.branding_service import reset_branding_cache
+from app.services.member_shift_release_service import release_future_shift_commitments
 from app.services.org_template_service import OrgTemplateService
 from app.services.organization_service import OrganizationService
+from app.services.suspension_policy import SuspensionPolicy, load_suspension_policy
 from app.services.upload_scanning import scan_and_validate_logo
 from app.utils.email_providers import (
     EMAIL_SECRET_FIELDS,
@@ -1019,10 +1021,14 @@ async def update_suspension_settings(
     org_service = OrganizationService(db)
 
     settings_dict = {"suspension": suspension_settings.model_dump(exclude_unset=False)}
+    before = await load_suspension_policy(db, current_user.organization_id)
 
     async with handle_service_errors("Failed to update suspension settings"):
         await org_service.update_organization_settings(
             current_user.organization_id, settings_dict
+        )
+        await _release_seats_suspension_no_longer_allows(
+            db, current_user, before, SuspensionPolicy.from_settings(settings_dict)
         )
 
         await log_audit_event(
@@ -1039,6 +1045,51 @@ async def update_suspension_settings(
         )
 
         return suspension_settings
+
+
+async def _release_seats_suspension_no_longer_allows(
+    db: AsyncSession,
+    current_user: User,
+    before: SuspensionPolicy,
+    after: SuspensionPolicy,
+) -> None:
+    """Release future seats that suspended members held under the old switches.
+
+    Turning shifts off releases every future seat and standing claim a
+    suspended member holds, as suspending them under that rule would have.
+    Turning events off while shifts stay on releases only outreach seats,
+    which are event RSVPs too. Without this the seat stays filled by someone
+    who can no longer check in, and nobody else can take it.
+    """
+    lose_shifts = before.may_work_shifts and not after.may_work_shifts
+    lose_outreach = (before.may_work_shifts and before.may_attend_events) and not (
+        after.may_work_shifts and after.may_attend_events
+    )
+    if not (lose_shifts or lose_outreach):
+        return
+    suspended_ids = (
+        (
+            await db.execute(
+                select(User.id).where(
+                    User.organization_id == str(current_user.organization_id),
+                    User.status == UserStatus.SUSPENDED,
+                    User.deleted_at.is_(None),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for user_id in suspended_ids:
+        await release_future_shift_commitments(
+            db,
+            organization_id=str(current_user.organization_id),
+            user_id=str(user_id),
+            reason="suspension_settings_changed",
+            performed_by_id=str(current_user.id),
+            performed_by_username=current_user.username,
+            outreach_only=not lose_shifts,
+        )
 
 
 @router.patch("/settings/forms", response_model=FormsSettings)

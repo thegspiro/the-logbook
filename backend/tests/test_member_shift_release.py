@@ -309,3 +309,34 @@ class TestSuspensionSwitches:
         assert await _remaining(db_session, rostered) == set(rostered.seats)
         assert await _claim_active(db_session, rostered)
         audit.assert_not_awaited()
+
+
+class TestTurningShiftsOff:
+    async def test_releases_a_suspended_members_future_seats(
+        self, db_session, rostered, audit, monkeypatch
+    ):
+        from app.api.v1.endpoints import organizations as organizations_endpoint
+        from app.schemas.organization import SuspensionSettings
+
+        monkeypatch.setattr(organizations_endpoint, "log_audit_event", AsyncMock())
+        await TestSuspensionSwitches._set_policy(
+            db_session, rostered, shifts=True, events=False
+        )
+        await db_session.execute(
+            text("UPDATE users SET status = 'suspended' WHERE id = :id"),
+            {"id": rostered.member},
+        )
+        await db_session.flush()
+
+        await organizations_endpoint.update_suspension_settings(
+            SuspensionSettings(may_work_shifts=False),
+            db=db_session,
+            current_user=_admin(rostered),
+        )
+
+        _assert_released(
+            await _remaining(db_session, rostered),
+            audit,
+            "suspension_settings_changed",
+        )
+        assert not await _claim_active(db_session, rostered)

@@ -635,3 +635,45 @@ class TestOutreachWaitlist:
             )
         assert raised.value.status_code == 403
         assert raised.value.detail == SUSPENDED_FROM_EVENTS
+
+
+class TestTurningASwitchOff:
+    """Seats held under a switch that is turned off are released."""
+
+    @staticmethod
+    def _run(monkeypatch, before, after):
+        from app.api.v1.endpoints import organizations
+
+        release = AsyncMock()
+        monkeypatch.setattr(organizations, "release_future_shift_commitments", release)
+        result = MagicMock()
+        result.scalars.return_value.all.return_value = ["u1", "u2"]
+        db = AsyncMock()
+        db.execute.return_value = result
+        admin = SimpleNamespace(id="a1", organization_id="org-1", username="admin")
+        return release, organizations._release_seats_suspension_no_longer_allows(
+            db,
+            admin,
+            SuspensionPolicy.from_settings({"suspension": before}),
+            SuspensionPolicy.from_settings({"suspension": after}),
+        )
+
+    async def test_shifts_off_releases_every_seat(self, monkeypatch):
+        release, run = self._run(
+            monkeypatch, {"may_work_shifts": True}, {"may_work_shifts": False}
+        )
+        await run
+        assert [c.kwargs["user_id"] for c in release.await_args_list] == ["u1", "u2"]
+        assert all(c.kwargs["outreach_only"] is False for c in release.await_args_list)
+
+    async def test_events_off_releases_only_outreach_seats(self, monkeypatch):
+        both = {"may_work_shifts": True, "may_attend_events": True}
+        release, run = self._run(monkeypatch, both, {"may_work_shifts": True})
+        await run
+        assert release.await_count == 2
+        assert all(c.kwargs["outreach_only"] is True for c in release.await_args_list)
+
+    async def test_turning_a_switch_on_releases_nothing(self, monkeypatch):
+        release, run = self._run(monkeypatch, {}, {"may_work_shifts": True})
+        await run
+        release.assert_not_awaited()
