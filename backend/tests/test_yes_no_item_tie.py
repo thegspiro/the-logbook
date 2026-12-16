@@ -207,3 +207,11 @@ def test_certified_pdf_leaves_an_advisory_tie_unresolved():
     flat = " ".join(" ".join(p.extract_text() for p in reader.pages).split())
     assert "the motion fails" not in flat
     assert "quorum was not met" in flat
+
+
+def test_an_advisory_candidate_tie_still_reports_the_runoff_created():
+    line = ElectionService._tie_outcome_line(
+        "runoff", runoff_created=True, quorum_failed=True
+    )
+    assert "quorum was not met" in line
+    assert "runoff round created" in line
