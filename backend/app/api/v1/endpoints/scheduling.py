@@ -18,7 +18,9 @@ from fastapi import (
     Response,
     status,
 )
-from sqlalchemy import func, select
+from sqlalchemy import func
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -3194,6 +3196,19 @@ async def _audit_clearance_override(
     )
 
 
+async def _reload_actor_if_expired(db: AsyncSession, current_user: User) -> None:
+    """Load the signed-in member again when a rollback has expired them.
+
+    The work that follows a saved seat (waiting-list and RSVP sync, swap
+    clean-up) guards its own failure by rolling back. The request shares one
+    session with ``get_current_user``, so that expires the member as well, and
+    an expired row cannot load lazily under asyncio: reading the member for
+    the audit or the advisories turned a saved seat into a 500.
+    """
+    if sa_inspect(current_user).expired_attributes:
+        await db.refresh(current_user)
+
+
 async def _audit_seat_override(
     db: AsyncSession, current_user: User, assignment, reason: str | None
 ) -> None:
@@ -3293,6 +3308,7 @@ async def create_assignment(
         raise HTTPException(
             status_code=400, detail=_safe_detail("Unable to create assignment.", error)
         )
+    await _reload_actor_if_expired(db, current_user)
     if service.last_assignment_overrode_seat:
         await _audit_seat_override(db, current_user, result, assignment.override_reason)
     if service.last_assignment_overrode_clearance:
@@ -4512,6 +4528,7 @@ async def signup_for_shift(
         raise HTTPException(
             status_code=400, detail=_safe_detail("Unable to sign up for shift.", error)
         )
+    await _reload_actor_if_expired(db, current_user)
     enriched = await service.enrich_assignments([result])
     response = enriched[0]
     # Same soft advisories a member would get if an officer assigned them.
