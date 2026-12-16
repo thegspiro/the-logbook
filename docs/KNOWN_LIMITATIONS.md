@@ -15479,6 +15479,23 @@ arbitrary and cannot be explained to members.
 
 Whatever the rule, the tie should be shown in the result.
 
+**Decided 2026-12-14 and 2026-12-15 (owner):** the department chooses, under
+Election Settings → Defaults (`default_rcv_last_place_tie`), and each new
+ranked-choice election starts from that choice in `rcv_last_place_tie`, which
+an officer can change for one election:
+
+- `earlier_rounds` (the default, and the rule #5255 introduced): the tied
+  candidate with fewer votes in the most recent earlier round that separated
+  them is eliminated; a tie no round separates goes to a fixed draw (the
+  lowest candidate id).
+- `eliminate_all`: every candidate tied for last is dropped together.
+- `runoff`: the count stops with no winner, flags the tied candidates
+  (`tied_for_last`, and `is_last_place_tie` on the contest) and sends the
+  remaining field to a runoff.
+
+A round in which every remaining candidate is tied is a tie for the seat and
+goes to `tie_policy` under every rule.
+
 ### ELEC2-19 — What denominator does a paper-only approval or multi-seat race use?
 
 When a paper batch has no attested `ballots_cast`, the number of ballots is
