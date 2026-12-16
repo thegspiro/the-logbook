@@ -63,6 +63,28 @@ repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`, filtered to
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-16, 23:4x UTC):** CI green on the required checks
+(`Migration Chain`, `CI Success`) throughout; `mergeable: true`. The repo's
+`Docs Site` workflow (not part of the branch ruleset's required checks —
+confirmed via `gh api repos/thegspiro/the-logbook/rulesets/27329321`, which
+names only `Migration Chain` and `CI Success`) had a `Build and publish
+image` job failing on an unauthenticated `moby/buildkit:buildx-stable-1`
+pull from Docker Hub — unrelated to this diff, as already noted in-thread.
+Checking `Docs Site`'s recent runs on `main` showed the same job had started
+passing again there, so the registry issue looked transient; re-ran the
+failed job once more (`gh api -X POST .../actions/runs/49905620282/rerun-
+failed-jobs`) and it passed, flipping `mergeable_state` from `unstable` to
+`clean`. Attempted `gh api .../pulls/5390/ccr/auto_merge -X PUT -f
+merge_method=squash` to arm auto-merge per Step 0 bullet 5; GitHub returned
+422 `"Pull request is in clean status"` — the documented edge case where a
+PR with nothing left to wait for has nothing for auto-merge to schedule.
+Per that step's instructions, not retrying the call in a loop: **PR #5390 is
+fully green and needs a maintainer's direct merge** (this session's
+permission classifier denies a direct `pulls/<n>/merge` call unconditionally).
+Reviews: Devin found no issues; Codex completed both its code and security
+review with no findings; Copilot's two review attempts both failed on
+reviewer quota, not a finding. No unresolved review threads.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 28, Security, audit & IP,
 pass 19, PR #5374), preserved for history</summary>
