@@ -1970,6 +1970,31 @@ class AdminHoursService:
                 f"Maximum is 100% (currently {current_total}% allocated)."
             )
 
+        # A second mapping from one source to the same category would be
+        # credited as one: the ledger keeps one entry per attendee and
+        # category, so the later share overwrites the earlier one while the
+        # event card adds them. uq_event_hour_mappings_source_target cannot
+        # catch it, because one of its source columns is always NULL and
+        # MySQL treats NULLs as distinct. Checked here, inactive rows included,
+        # since reactivating one would bring the duplicate back.
+        duplicate_query = select(EventHourMapping.id).where(
+            EventHourMapping.organization_id == organization_id,
+            EventHourMapping.admin_hours_category_id == admin_hours_category_id,
+        )
+        if event_type:
+            duplicate_query = duplicate_query.where(
+                EventHourMapping.event_type == event_type
+            )
+        else:
+            duplicate_query = duplicate_query.where(
+                EventHourMapping.custom_category == custom_category
+            )
+        if await self.db.scalar(duplicate_query.limit(1)) is not None:
+            raise ValueError(
+                "This source already maps to that category. Change the existing "
+                "mapping's percentage instead."
+            )
+
         mapping = EventHourMapping(
             organization_id=organization_id,
             event_type=event_type,

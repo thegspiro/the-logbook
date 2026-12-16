@@ -169,3 +169,29 @@ async def test_an_unmapped_custom_category_falls_back_to_the_type(db_session):
     assert await _credited_categories(db_session, org, event) == ["Ceremonies"]
     _hours, label = await EventService(db_session).resolve_credited_hours(event, org.id)
     assert label == "Ceremonies"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [{"event_type": "ceremony"}, {"custom_category": "parade"}],
+    ids=["event type", "custom category"],
+)
+async def test_a_second_mapping_to_the_same_category_is_refused(db_session, source):
+    # Two shares to one category would be credited as one ledger entry, the
+    # later share overwriting the earlier, while the card added them. The
+    # table's unique key cannot catch it: one source column is always NULL.
+    org = await _org(db_session)
+    outreach = await _category(db_session, org, "Community Outreach")
+    service = AdminHoursService(db_session)
+    create = dict(
+        organization_id=org.id,
+        created_by=None,
+        event_type=None,
+        custom_category=None,
+        admin_hours_category_id=outreach.id,
+        percentage=50,
+    )
+    await service.create_event_hour_mapping(**{**create, **source})
+
+    with pytest.raises(ValueError, match="already maps to that category"):
+        await service.create_event_hour_mapping(**{**create, **source})
