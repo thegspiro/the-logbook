@@ -50,7 +50,7 @@ from app.models.reimbursement_request import (
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
-from app.models.user import Organization
+from app.models.user import Organization, Position
 from app.schemas.reimbursement_request import (
     ReimbursementRequestCreate,
     ReimbursementTypeCreate,
@@ -891,6 +891,59 @@ class TestApproval:
             await _status(db_session, filed["id"])
             == ReimbursementRequestStatus.APPROVED
         )
+
+    async def test_a_named_office_limits_who_reads_a_held_request(
+        self, db_session, dept
+    ):
+        await FinanceService(db_session).create_approval_chain(
+            org_id=dept["org_id"],
+            created_by=dept["chief"].id,
+            name="Chief only",
+            applies_to=RR,
+            min_amount=0,
+            is_default=True,
+            steps=[
+                {
+                    "step_order": 1,
+                    "name": "Chief",
+                    "step_type": ApprovalStepType.APPROVAL,
+                    "approver_type": ApproverType.SPECIFIC_USER,
+                    "approver_value": str(dept["chief"].id),
+                }
+            ],
+        )
+        trustee_pos = await _position(
+            db_session, dept["org_id"], "Trustee", ["finance.approve"]
+        )
+        other_pos = await _position(
+            db_session, dept["org_id"], "Auditor", ["finance.approve"]
+        )
+        trustee = await _user(db_session, dept["org_id"], "trustee", [trustee_pos])
+        auditor = await _user(db_session, dept["org_id"], "auditor", [other_pos])
+        office = (
+            await db_session.execute(
+                select(Position.slug).where(Position.id == trustee_pos)
+            )
+        ).scalar_one()
+        org = await db_session.get(Organization, dept["org_id"])
+        org.settings = {
+            "finance": {
+                "dual_approval_threshold": 1000,
+                "second_approver_position": office,
+            }
+        }
+        await db_session.flush()
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        await _submit(db_session, dept["alice"], filed["id"])
+        record = await _pending_step(db_session, filed["id"])
+        async with _client(db_session, dept["chief"]) as client:
+            resp = await client.post(f"/finance/approvals/{record.id}/approve", json={})
+        assert resp.status_code == 200, resp.text
+
+        assert (await _get(db_session, auditor, filed["id"])).status_code == 404
+        held = await _get(db_session, trustee, filed["id"])
+        assert held.status_code == 200, held.text
 
     async def test_an_approver_reads_it_with_the_members_other_requests(
         self, db_session, dept

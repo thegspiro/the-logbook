@@ -6642,12 +6642,22 @@ class FinanceService:
         ):
             return False
         model, pending_status, _label = self._unrouted_mapping(entity_type)
-        status = await self.db.scalar(
-            select(model.status).where(
-                model.id == entity_id, model.organization_id == org_id
-            )
+        entity = await self.db.scalar(
+            select(model).where(model.id == entity_id, model.organization_id == org_id)
         )
-        return status == pending_status
+        if entity is None or entity.status != pending_status:
+            return False
+        # Only someone whose approval manual_approve would accept: where the
+        # department names an office for the second approval, holding
+        # finance.approve outside it does not open another member's request.
+        people = await self._approvers_so_far(entity_type, entity, org_id)
+        try:
+            await self._refuse_outside_the_office(
+                entity_type, entity, str(user.id), people, org_id
+            )
+        except SeparationOfDutiesError:
+            return False
+        return True
 
     async def submit_expense_report(
         self, er_id: str, org_id: str, requester_id: Optional[str] = None
