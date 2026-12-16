@@ -2284,7 +2284,7 @@ class AdminHoursService:
         }
         if not seated:
             return {}
-        result = await self.db.execute(
+        category_query = (
             select(EventApparatusPlan.event_id, AdminHoursCategory)
             .join(
                 AdminHoursCategory,
@@ -2297,6 +2297,14 @@ class AdminHoursService:
                 AdminHoursCategory.is_active.is_(True),
             )
         )
+        if lock:
+            # The plan's category and whether it is still active are read
+            # current too, for the same reason as the seats: a category
+            # retired while finalize waited must not be credited.
+            category_query = category_query.with_for_update().execution_options(
+                populate_existing=True
+            )
+        result = await self.db.execute(category_query)
         return {str(event_id): category for event_id, category in result.all()}
 
     async def credit_event_attendance(

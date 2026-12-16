@@ -1426,13 +1426,14 @@ class TestCrewSeatReadOnTheCreditPath:
     credited to the event's mapping instead of the crew's category."""
 
     @staticmethod
-    def _recording_session():
+    def _recording_session(seated=()):
         statements: list[str] = []
 
         async def execute(statement, *_args, **_kwargs):
             statements.append(str(statement))
             result = MagicMock()
-            result.scalars.return_value.all.return_value = []
+            result.scalars.return_value.all.return_value = list(seated)
+            result.all.return_value = []
             return result
 
         db = MagicMock()
@@ -1447,8 +1448,17 @@ class TestCrewSeatReadOnTheCreditPath:
         (seat_read,) = [s for s in statements if "event_apparatus_seats" in s]
         assert "FOR UPDATE" in seat_read
 
+    async def test_the_credit_path_reads_the_category_current_too(self):
+        # A category retired while finalize waited must not be credited.
+        db, statements = self._recording_session(seated=["event-1"])
+        await AdminHoursService(db).crew_hour_category_overrides(
+            "org-1", ["event-1"], "member-1", lock=True
+        )
+        (category_read,) = [s for s in statements if "admin_hours_categories" in s]
+        assert "FOR UPDATE" in category_read
+
     async def test_the_card_estimate_does_not_lock(self):
-        db, statements = self._recording_session()
+        db, statements = self._recording_session(seated=["event-1"])
         await AdminHoursService(db).crew_hour_category_overrides(
             "org-1", ["event-1"], "member-1"
         )
