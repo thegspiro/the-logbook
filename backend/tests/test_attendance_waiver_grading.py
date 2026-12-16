@@ -532,6 +532,49 @@ class TestTheMissedList:
         )
         assert {str(r["event"].id) for r in theirs} == {excused, missed}
 
+    async def test_an_excused_business_meeting_is_not_missed(self, db_session):
+        """An approved excusal from a meeting excuses it as one from a drill
+        does (EV2-91): both name the event, and neither can be cleared by
+        responding."""
+        org = await make_org(db_session, tz="UTC")
+        member = await make_member(db_session, org, "Sam")
+        now = datetime.now(timezone.utc)
+        excused = await make_session(db_session, org, now - timedelta(days=3))
+        missed = await make_session(
+            db_session, org, now - timedelta(days=3, hours=4), title="Pump Drill"
+        )
+        await db_session.execute(
+            text(
+                "UPDATE events SET is_mandatory = 1, "
+                "event_type = 'business_meeting' WHERE id IN (:a, :b)"
+            ),
+            {"a": excused, "b": missed},
+        )
+        day = (now - timedelta(days=3)).date()
+        db_session.add(
+            AttendanceWaiverRequest(
+                id=uid(),
+                organization_id=org,
+                workflow=AttendanceWaiverWorkflow.BUSINESS_MEETING,
+                user_id=member,
+                event_id=excused,
+                event_title_snapshot="Monthly Meeting",
+                event_start_snapshot=now - timedelta(days=3),
+                session_date=day,
+                status=AttendanceWaiverStatus.APPROVED,
+                submitted_at=now - timedelta(days=5),
+            )
+        )
+        await db_session.flush()
+
+        rows = await EventService(db_session).list_missed_mandatory_events(
+            organization_id=uuid.UUID(org),
+            user_id=uuid.UUID(member),
+            since=now - timedelta(days=30),
+        )
+
+        assert {str(r["event"].id) for r in rows} == {missed}
+
 
 @pytest.mark.integration
 class TestTheExports:

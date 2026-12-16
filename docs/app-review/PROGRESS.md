@@ -4529,8 +4529,13 @@ secrets redacted for non-admins. See
   module. It is read in tranches; the rotation's next feature is unchanged.
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
   the waiting-list and seat-clearance services, and every hunk of
-  `scheduling_service.py` since pass 9; tranches 2 to 4 have reached line
-  5700 of that file. **6 fixed, 5 flagged, 2 open:**
+  `scheduling_service.py` since pass 9; tranches 2 to 5 have reached line
+  7947 of that file. **6 fixed, 6 flagged, 2 open, 2 with a fix awaiting merge:**
+  - Tranche 5: a fix is open, not yet merged, for SCH2-85 (#5321, a failed
+    evaluation-credit re-sync failed a saved seat change) and SCH2-86 (#5330,
+    a follow-up's rollback
+    left a saved decline or new seat unreadable). Flagged SCH2-84 (MEDIUM):
+    a shift officer who leaves the crew keeps the officer's authority.
   - Fixed since: SCH2-75 and SCH2-76 (#5297, stale texts and the close-out
     override audit), SCH2-82 (#5309, cancelled shifts in the summary's week
     and month counts). SCH2-81 went to the owner, with its assigner part
