@@ -542,7 +542,8 @@ class TestShiftCRUD:
         )
 
         assert cancelled is None
-        assert err is not None and member_name in err
+        assert err is not None
+        assert member_name in err
         fetched = await svc.get_shift_by_id(uuid.UUID(shift.id), uuid.UUID(org_id))
         assert fetched.status != ShiftStatus.CANCELLED
 
@@ -672,7 +673,8 @@ class TestShiftCRUD:
             uuid.UUID(shift.id), uuid.UUID(org_id), cancelled_by_user_id=user_id
         )
 
-        assert err is not None and len(err) <= 300
+        assert err is not None
+        assert len(err) <= 300
         assert "more" in err
         assert err.endswith("close the shift out so their hours count.")
 

@@ -216,7 +216,8 @@ class TestCancelShiftSeesAConcurrentlyCommittedCheckIn:
             cancelled, error = await service_b.cancel_shift(shift_id, uuid.UUID(org_id))
 
             assert cancelled is None
-            assert error is not None and "Jane Doe" in error
+            assert error is not None
+            assert "Jane Doe" in error
         finally:
             await session_b.rollback()
             await _teardown(org_id, shift_id, user_id)
