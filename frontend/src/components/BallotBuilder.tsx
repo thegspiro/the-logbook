@@ -746,6 +746,10 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   // so an edit to an outgoing card would match nothing once it lands. The
   // cards are locked until it settles.
   const [replacingBallot, setReplacingBallot] = useState(false);
+  // Items shown while their add is still saving. Their cards are read-only
+  // until it lands: if the add is refused, an edit queued against the item
+  // would match nothing and be lost behind a success toast.
+  const [pendingAddIds, setPendingAddIds] = useState<ReadonlySet<string>>(new Set());
   const onPendingSavesChangeRef = useRef(onPendingSavesChange);
   onPendingSavesChangeRef.current = onPendingSavesChange;
 
@@ -1074,7 +1078,13 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
 
     // Shown at once, so the position it takes is reserved for any picker
     // while it saves; a refused add disappears again with the error.
+    setPendingAddIds((ids) => new Set(ids).add(newItem.id));
     await saveEdit((items) => [...items, newItem], { optimistic: true });
+    setPendingAddIds((ids) => {
+      const next = new Set(ids);
+      next.delete(newItem.id);
+      return next;
+    });
     setSelectedTemplate(null);
     setTemplateNameInput('');
     setShowTemplatePopover(false);
@@ -1106,7 +1116,13 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
 
     // Shown at once, so the position it takes is reserved for any picker
     // while it saves; a refused add disappears again with the error.
+    setPendingAddIds((ids) => new Set(ids).add(newItem.id));
     await saveEdit((items) => [...items, newItem], { optimistic: true });
+    setPendingAddIds((ids) => {
+      const next = new Set(ids);
+      next.delete(newItem.id);
+      return next;
+    });
     setShowCustomForm(false);
     setCustomForm(blankCustomForm());
   };
@@ -1483,7 +1499,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                       index={index}
                       isExpanded={expandedItemId === item.id}
                       isDeleteConfirm={deleteConfirmId === item.id}
-                      isLocked={isLocked || replacingBallot}
+                      isLocked={isLocked || replacingBallot || pendingAddIds.has(item.id)}
                       saving={saving}
                       election={election}
                       fallbackRules={eligibilityDefaults.rules}
