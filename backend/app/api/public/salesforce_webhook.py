@@ -95,7 +95,14 @@ def _verify_signature(
     a missing or non-integer timestamp, one outside the tolerance, or a
     mismatch.
     """
-    if not timestamp or not timestamp.isascii() or not timestamp.isdigit():
+    # The length cap keeps int()/float arithmetic from raising (500) on a
+    # header of hundreds of digits; 12 digits reaches year 33658.
+    if (
+        not timestamp
+        or len(timestamp) > 12
+        or not timestamp.isascii()
+        or not timestamp.isdigit()
+    ):
         return False
     current = time.time() if now is None else now
     if abs(current - int(timestamp)) > SIGNATURE_TOLERANCE_SECONDS:

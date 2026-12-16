@@ -234,7 +234,7 @@ class TestSignedTimestamp:
         assert exc.value.status_code == 401
         sync_service.sync_inbound_contacts.assert_not_awaited()
 
-    @pytest.mark.parametrize("bad_ts", ["", "abc", "-5", "1.5"])
+    @pytest.mark.parametrize("bad_ts", ["", "abc", "-5", "1.5", "9" * 400, "9" * 5000])
     async def test_missing_or_malformed_timestamp_is_rejected(
         self, monkeypatch, bad_ts
     ):
