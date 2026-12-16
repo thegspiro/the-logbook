@@ -61,6 +61,11 @@ class _ValidationSession:
         self._filled = filled
         self.calls = 0
 
+    async def get(self, _model, _ident):
+        # No organization row in the session: the default suspension policy,
+        # which is what these tests are not about.
+        return None
+
     async def execute(self, _statement):
         self.calls += 1
         if self.calls == 1:  # member is active and in-org

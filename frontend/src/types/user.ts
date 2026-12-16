@@ -278,6 +278,19 @@ export interface AppearanceSettings {
   navigation_layout: 'top' | 'left';
 }
 
+/**
+ * What a suspension stops a member from doing. Every switch defaults to off,
+ * which keeps a suspended member out of the app, events and shifts.
+ */
+export interface SuspensionSettings {
+  /** Suspended members may sign in, to their own records only. */
+  may_sign_in: boolean;
+  /** Suspended members may RSVP to, be added to and check in to training and events. */
+  may_attend_events: boolean;
+  /** Suspended members may sign up for and be assigned to shifts. */
+  may_work_shifts: boolean;
+}
+
 /** Department-wide Forms settings. */
 export interface FormsSettings {
   /** The department's own websites (exact https origins) allowed to embed its forms. */

@@ -292,6 +292,8 @@ export const ALL_ROUTES: RouteCheck[] = [
   // Leave of absence settings, with requests on so the approver picker and the
   // rule choice render.
   { path: '/members/admin/settings/leave', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
+  // Suspension: three switches, read from the organization settings fixture.
+  { path: '/members/admin/settings/suspension', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
   // EVOC needs a grant from another module entirely: the levels are served by
   // the apparatus API, so without `apparatus.manage` the page filters the
   // section out and redirects, and the pass would measure Operational Ranks

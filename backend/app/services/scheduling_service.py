@@ -88,6 +88,7 @@ from app.services.shift_eligibility_service import (
     DEFAULT_SIGNUP_CLOSES_MINUTES_BEFORE,
 )
 from app.services.shift_wording import shift_wording
+from app.services.suspension_policy import load_suspension_policy
 from app.services.training_compliance import (
     ComplianceGrading,
     CreditedHours,
@@ -3119,7 +3120,14 @@ class SchedulingService:
                         select(User.id).where(
                             User.id == str(new_officer),
                             User.organization_id == str(organization_id),
-                            User.is_active,
+                            User.deleted_at.is_(None),
+                            User.status.in_(
+                                (
+                                    await load_suspension_policy(
+                                        self.db, organization_id
+                                    )
+                                ).shift_statuses()
+                            ),
                         )
                     )
                 ).scalar_one_or_none()
@@ -5154,7 +5162,16 @@ class SchedulingService:
                         select(User.id)
                         .where(User.id.in_(member_ids))
                         .where(User.organization_id == str(organization_id))
-                        .where(User.is_active)
+                        .where(User.deleted_at.is_(None))
+                        .where(
+                            User.status.in_(
+                                (
+                                    await load_suspension_policy(
+                                        self.db, organization_id
+                                    )
+                                ).shift_statuses()
+                            )
+                        )
                     )
                     valid_ids = {row[0] for row in valid_result.all()}
                     assigned_members = [
@@ -5216,7 +5233,12 @@ class SchedulingService:
                     select(User.id, User.platoon).where(
                         User.organization_id == str(organization_id),
                         User.platoon.isnot(None),
-                        User.is_active,
+                        User.deleted_at.is_(None),
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).shift_statuses()
+                        ),
                     )
                 )
                 for uid, platoon_name in live_result.all():
@@ -5823,11 +5845,14 @@ class SchedulingService:
                 or _as_utc(getattr(shift, "start_time", None)) is None
             ):
                 return "Cannot sign up for a past shift"
+        # A suspended member is seated only where the department allows it.
+        shift_policy = await load_suspension_policy(self.db, organization_id)
         active_user_result = await self.db.execute(
             select(User.id).where(
                 User.id == str(user_id),
                 User.organization_id == str(organization_id),
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(shift_policy.shift_statuses()),
             )
         )
         if not user_id or active_user_result.scalar_one_or_none() is None:
@@ -10779,7 +10804,10 @@ class SchedulingService:
             ).where(
                 User.organization_id == str(org_id),
                 User.platoon == shift.platoon,
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(
+                    (await load_suspension_policy(self.db, org_id)).shift_statuses()
+                ),
             )
         )
         members = member_result.all()
@@ -11253,7 +11281,12 @@ class SchedulingService:
                     select(User).where(
                         User.organization_id == str(organization_id),
                         User.deleted_at.is_(None),
-                        User.is_active,
+                        User.deleted_at.is_(None),
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).shift_statuses()
+                        ),
                     )
                 )
             )

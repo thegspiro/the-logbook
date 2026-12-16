@@ -30,6 +30,7 @@ import RanksSection from './RanksSection';
 import TiersSection from './TiersSection';
 import EvocSection from './EvocSection';
 import LeaveSection from './LeaveSection';
+import SuspensionSection from './SuspensionSection';
 
 interface MembersSettingsPageProps {
   /** Which section this route mounts. */
@@ -123,6 +124,8 @@ const MembersSettingsPage: React.FC<MembersSettingsPageProps> = ({ section }) =>
         return <TiersSection />;
       case 'leave':
         return <LeaveSection save={saveVoid} saveDebounced={saveDebouncedVoid} />;
+      case 'suspension':
+        return <SuspensionSection save={saveVoid} />;
       case 'evoc':
         return <EvocSection />;
       case 'visibility':
@@ -138,7 +141,7 @@ const MembersSettingsPage: React.FC<MembersSettingsPageProps> = ({ section }) =>
       navLabel="Members settings sections"
       eyebrow="Administration"
       title="Members Settings"
-      subtitle="Contact visibility, membership numbers, ranks, tiers, leave and EVOC levels"
+      subtitle="Contact visibility, membership numbers, ranks, tiers, leave, suspension and EVOC levels"
       saveState={saveState}
       onRetrySave={retry}
       showBreadcrumbs

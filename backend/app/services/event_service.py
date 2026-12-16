@@ -99,6 +99,11 @@ from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
 from app.services.notifications_service import NotificationsService
 from app.services.public_events import PUBLIC_OUTREACH_TITLE, private_outreach_event
+from app.services.suspension_policy import (
+    SUSPENDED_FROM_EVENTS,
+    load_suspension_policy,
+    may_attend_events,
+)
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
@@ -2501,7 +2506,14 @@ class EventService:
                     select(User.id)
                     .where(User.organization_id == str(organization_id))
                     .where(User.id.in_(ordered))
-                    .where(User.is_active)
+                    .where(User.deleted_at.is_(None))
+                    .where(
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).event_statuses()
+                        )
+                    )
                 )
             )
             .scalars()
@@ -2538,7 +2550,14 @@ class EventService:
                     .where(User.id.in_(ids))
                     # Current members only (pitfall #32): leaving never removes
                     # an RSVP, so a retired member's id still arrives here.
-                    .where(User.is_active)
+                    .where(User.deleted_at.is_(None))
+                    .where(
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).event_statuses()
+                        )
+                    )
                 )
             )
             .scalars()
@@ -3612,6 +3631,18 @@ class EventService:
         if event.is_draft:
             return None, "Cannot RSVP to an unpublished event"
 
+        # A suspended member may still say they are not coming; anything that
+        # holds or asks for a place waits on the department's switch.
+        rsvp_status = getattr(rsvp_data.status, "value", rsvp_data.status)
+        if rsvp_status != RSVPStatus.NOT_GOING.value:
+            member = await self.db.get(User, str(user_id))
+            if (
+                member is not None
+                and str(member.organization_id) == str(organization_id)
+                and not await may_attend_events(self.db, member)
+            ):
+                return None, SUSPENDED_FROM_EVENTS
+
         rsvp_data = self._without_unasked_needs(event, rsvp_data)
 
         # No requires_rsvp gate here, deliberately. That flag means "a response
@@ -4619,6 +4650,9 @@ class EventService:
         if not user:
             return None, "User not found in organization"
 
+        if not await may_attend_events(self.db, user):
+            return None, SUSPENDED_FROM_EVENTS
+
         # Check if RSVP already exists
         existing_result = await self.db.execute(
             select(EventRSVP)
@@ -5099,6 +5133,9 @@ class EventService:
 
         if not user:
             return None, "User not found in organization"
+
+        if not await may_attend_events(self.db, user):
+            return None, SUSPENDED_FROM_EVENTS
 
         # Get or create RSVP
         rsvp_result = await self.db.execute(
@@ -6829,6 +6866,9 @@ class EventService:
         if not user:
             return None, "User not found in organization", None
 
+        if not await may_attend_events(self.db, user):
+            return None, SUSPENDED_FROM_EVENTS, None
+
         # Soft pipeline phase gate — warn (overridable) when checking in to a
         # session ahead of the member's current phase. Not applied on checkout.
         if not is_checkout and not override:
@@ -7080,7 +7120,14 @@ class EventService:
         eligible_members_result = await self.db.execute(
             select(func.count(User.id))
             .where(User.organization_id == str(organization_id))
-            .where(User.is_active)
+            .where(User.deleted_at.is_(None))
+            .where(
+                User.status.in_(
+                    (
+                        await load_suspension_policy(self.db, organization_id)
+                    ).event_statuses()
+                )
+            )
         )
         total_eligible_members = eligible_members_result.scalar() or 0
 
@@ -8061,7 +8108,12 @@ class EventService:
         members_result = await self.db.execute(
             select(User.id).where(
                 User.organization_id == str(organization_id),
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(
+                    (
+                        await load_suspension_policy(self.db, organization_id)
+                    ).event_statuses()
+                ),
             )
         )
         all_member_ids = [str(row[0]) for row in members_result.all()]
@@ -8372,7 +8424,12 @@ class EventService:
         members_result = await self.db.execute(
             select(User.id).where(
                 User.organization_id == str(organization_id),
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(
+                    (
+                        await load_suspension_policy(self.db, organization_id)
+                    ).event_statuses()
+                ),
             )
         )
         all_member_ids = {str(row[0]) for row in members_result.all()}

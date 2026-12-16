@@ -61,6 +61,7 @@ def _existing(status, answered_at, guest_count=0):
 
 async def _respond(existing, occupied_by_others, **answer):
     db = MagicMock()
+    db.get = AsyncMock(return_value=None)
     db.execute = AsyncMock(
         side_effect=[_one(_event()), _one(existing), _scalar(occupied_by_others)]
     )

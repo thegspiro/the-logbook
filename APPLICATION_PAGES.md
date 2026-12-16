@@ -214,6 +214,7 @@ Member Management lists every member except the archived and dropped (voluntary 
 | `/members/admin/settings/ranks`      | Members Settings — Operational Ranks  | `members.manage` or `settings.manage`                                                                                                            |
 | `/members/admin/settings/tiers`      | Members Settings — Membership Tiers   | `members.manage`                                                                                                                                 |
 | `/members/admin/settings/leave`      | Members Settings — Leave of Absence   | `members.manage`                                                                                                                                 |
+| `/members/admin/settings/suspension` | Members Settings — Suspension         | `members.manage`, `settings.manage` or `organization.update_settings`                                                                            |
 | `/members/admin/settings/evoc`       | Members Settings — EVOC Levels        | `members.manage` or `apparatus.manage`                                                                                                           |
 | `/members/check-in-station`          | Check-In Station                      | `members.check_in`                                                                                                                               |
 

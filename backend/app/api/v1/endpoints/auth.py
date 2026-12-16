@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
+    collect_user_permissions,
     ensure_stepup,
     evaluate_mfa_requirement,
     get_current_active_user,
@@ -53,10 +54,6 @@ from app.core.error_codes import CodedHTTPException, ErrorCode
 from app.core.issued_secrets import recall as recall_issued_secret
 from app.core.issued_secrets import remember as remember_issued_secret
 from app.core.issued_secrets import validate_idempotency_key
-from app.core.permissions import (
-    expand_legacy_permissions,
-    get_rank_default_permissions,
-)
 from app.core.security import (
     create_mfa_pending_token,
     decode_token,
@@ -116,6 +113,7 @@ from app.services.auth_service import (
 )
 from app.services.branding_service import get_primary_branding
 from app.services.security_monitoring import security_monitor
+from app.services.suspension_policy import may_sign_in
 from app.utils.constant_time import text_equals
 from app.utils.password_expiry import is_password_expired
 from app.utils.security_notifications import notify_security_event
@@ -208,17 +206,12 @@ async def _build_current_user_dict(user: User, db: AsyncSession) -> dict:
 
     position_names = [pos.name for pos in user.positions]
 
-    all_permissions: set[str] = set()
-    for pos in user.positions:
-        all_permissions.update(pos.permissions or [])
-    if user.rank:
-        all_permissions.update(get_rank_default_permissions(user.rank))
-    # Serve canonical names. The frontend's checkPermission compares this list
-    # literally, with no matcher behind it, so a stored pre-rename string would
-    # hide a screen the backend would have allowed (see
-    # LEGACY_PERMISSION_ALIASES). Expanding here is what keeps the alias a
-    # backend concern rather than something the client has to know about too.
-    all_permissions = expand_legacy_permissions(all_permissions)
+    # The same set every request is authorized against, so the screens a
+    # member is shown match what the backend will allow -- including the
+    # reduced set of a suspended member who may sign in. Canonical names are
+    # served (see LEGACY_PERMISSION_ALIASES): the frontend's checkPermission
+    # compares this list literally, with no matcher behind it.
+    all_permissions = collect_user_permissions(user)
 
     # HIPAA password age check
     password_expired = is_password_expired(user)
@@ -1006,8 +999,8 @@ async def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Check if user is active
-    if not user.is_active:
+    # A current member, or a suspended one whose department allows it
+    if not await may_sign_in(db, user):
         await _audit_refused_sign_in(
             db,
             request,
@@ -1219,7 +1212,7 @@ async def _pending_mfa_user(db: AsyncSession, temp_token: str) -> User | None:
         return None
     result = await db.execute(select(User).where(User.id == str(payload["sub"])))
     user = result.scalar_one_or_none()
-    if not user or not user.is_active:
+    if not await may_sign_in(db, user):
         return None
     if not await passkey_service.has_second_factor(db, user):
         return None

@@ -37,6 +37,11 @@ from app.models.user import Organization, User
 from app.services.auth_service import AuthService
 from app.services.mfa_policy import grace_ends_at, grace_expired, is_privileged
 from app.services.passkey_service import has_passkey
+from app.services.suspension_policy import (
+    SUSPENDED_MEMBER_PERMISSIONS,
+    is_suspended,
+    may_sign_in,
+)
 from app.utils.db_retry import is_transient_db_error
 from app.utils.password_expiry import is_password_expired, is_past_grace
 
@@ -76,6 +81,13 @@ def _collect_user_permissions(user: User) -> set:
     2. Default permissions from the user's operational **rank**.
     3. The current name of any retired permission string found in either.
     """
+    # Only a department that lets suspended members sign in ever gets here
+    # with one (see app/services/suspension_policy.py). Their positions and
+    # rank stay on the record for when the suspension ends, but grant nothing
+    # meanwhile: the switch reopens their own records, not an officer's powers.
+    if is_suspended(user):
+        return set(SUSPENDED_MEMBER_PERMISSIONS)
+
     perms: set = set()
 
     # Positions (the relationship is named `positions` but the
@@ -752,9 +764,15 @@ def require_all_permissions(*permissions: str):
 
 async def get_current_active_user(
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> User:
-    """Get current active user (not deleted, not suspended)"""
-    if not current_user.is_active:
+    """Get the current user if their account may hold a session.
+
+    A suspended member passes only where the department lets suspended
+    members sign in; their permissions are reduced in
+    ``_collect_user_permissions``.
+    """
+    if not await may_sign_in(db, current_user):
         raise CodedHTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User account is inactive",
