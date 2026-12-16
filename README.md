@@ -328,6 +328,7 @@ ARMv7 (32-bit) hosts cannot run the stack: the ClamAV image every profile requir
 
 ### Deployment
 
+- [One Install per Department](docs/DEPARTMENT_INSTALLS.md) — Standing up and running each department's own install
 - [General Deployment Guide](docs/DEPLOYMENT.md) — Overview of all deployment methods
 - [AWS Deployment](docs/deployment/aws.md) — EC2, RDS, and ElastiCache
 - [Azure Deployment](docs/deployment/azure.md) — Azure VM, Azure Database for MySQL, and Azure Managed Redis
