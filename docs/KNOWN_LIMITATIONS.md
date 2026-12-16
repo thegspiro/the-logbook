@@ -15490,10 +15490,32 @@ choice.
 - send the CC a separate summary of the shift and its roster;
 - leave it as it is.
 
+### SCH2-100, the part not fixed (LOW) — A shift entered after it ended, and closed out late, sends no summary
+
+The end-of-shift summary waits for the officer to finalize the shift. Since
+#5376 a shift finalized after the four-hour lookback still sends it, but
+only when the shift was on the schedule before it ended
+(`created_at <= end_time`). That test is what keeps a history import, which
+writes finalized shifts for past dates with `finalized_at` set to the time
+of the import, from sending every imported shift's crew a summary.
+
+It also leaves out a shift an administrator enters by hand after the fact:
+Monday's shift created on Tuesday morning, given its hours and closed out,
+sends its crew nothing. That was already so before #5376.
+
+Telling the two apart needs the shift to record where it came from, which
+is a new column and a change to the importer.
+
+**The decision:** one of
+
+- add a source marker to shifts written by the history import and have the
+  summary task skip only those;
+- leave it: a shift entered after the fact sends no summary.
+
 Fixed and merged, and not repeated here: SCH2-85 (#5321), SCH2-86 (#5330),
 SCH2-88 (#5359), SCH2-89 (#5350), SCH2-91 (#5354), SCH2-92 and SCH2-93
-(#5355), SCH2-94 (#5361), SCH2-96 (#5362), SCH2-97 (#5363) and SCH2-98
-(#5369).
+(#5355), SCH2-94 (#5361), SCH2-96 (#5362), SCH2-97 (#5363), SCH2-98
+(#5369) and SCH2-100 (#5376, except the part above).
 
 Not changed, and for the owner if wanted: the free-text fields on a swap,
 a time-off request, an assignment and a shift (`reason`, `notes`,

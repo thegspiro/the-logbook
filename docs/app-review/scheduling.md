@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 17 fixed, 10 flagged, 2 open (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 18 fixed, 10 flagged, 2 open (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -372,6 +372,49 @@ outstanding ones. The prompt's query now leaves drafts out. Test: one in
 `run_shift_reminders` passes `cc_emails` on every recipient's email. In
 `docs/KNOWN_LIMITATIONS.md` → Pass 10.
 
+### Scope — tranche 11 (in progress)
+
+Read in full:
+
+- `run_end_of_shift_summary` in `backend/app/services/scheduled_tasks.py`.
+- The shift models in `backend/app/models/training.py`: `Shift`,
+  `ShiftAttendance`, `ShiftPreWorkSession`, `ShiftCall`, `ShiftAssignment`.
+  For `ShiftTemplate`, `ShiftTemplateEquipmentCheck`, `ShiftPattern`,
+  `ShiftPatternOccurrence`, `ShiftWaitlistEntry`, `ShiftSwapRequest`,
+  `ShiftTimeOff`, `StandingShiftClaim` and `BasicApparatus`, the columns,
+  foreign keys, indexes and unique constraints were read; their comments
+  and relationships were not. Nothing found: every `SET NULL` key is
+  nullable, and the one-row-per-member rules the services rely on
+  (attendance, assignment, waiting list) each have their unique constraint.
+
+#### SCH2-100 — MEDIUM — A shift finalized late never sent its crew the summary — ✅ FIXED (#5376), one part flagged
+
+`run_end_of_shift_summary` waits for finalization by default
+(`require_finalized`) but selected only shifts that **ended** inside the
+lookback (four hours by default). A shift its officer finalized later, the
+next morning for example, matched on no run, and nothing else sends the
+summary. The task now also admits a shift **finalized** inside the lookback,
+if it was created before it ended.
+
+That last condition came from review of the first version of the fix: the
+history import writes finalized shifts for past dates with `finalized_at`
+set to the time of the import, and without it every imported shift would
+have sent its crew a summary. Tests: two in `test_shift_scheduled_tasks.py`,
+each red first; the import case is modelled by a shift created after its
+end, not by running the importer.
+
+Flagged: a shift entered by hand after it ended and closed out late still
+sends no summary. In `docs/KNOWN_LIMITATIONS.md` → Pass 10.
+
+Noted, not a finding: `Shift.apparatus_id`, `Shift.station_id` and
+`StandingShiftClaim.apparatus_id` carry no foreign key (the model says
+"future"), so nothing at the database stops one pointing at a deleted
+apparatus.
+
+The owner answered five of the flagged findings on 2026-12-16 (SCH2-84, 87,
+90, 95 and 99); each answer is recorded in its entry in
+`docs/KNOWN_LIMITATIONS.md` as "not yet built".
+
 Noted, not findings: `ShiftTemplate.duration_hours` and
 `ShiftPattern.rotation_days` are stored and no backend code reads them.
 `run_shift_auto_checkout` looks back two hours, so a longer scheduler
@@ -380,8 +423,7 @@ settles it. Its check-out reminder is a bell notice only.
 
 Not read yet: `shift_completion_service.py`, the shift evaluation services,
 the history-import services, the widget and module-config services, the
-response classes in `schemas/scheduling.py`, the shift models,
-`run_end_of_shift_summary` and the sending half of
+response classes in `schemas/scheduling.py`, the sending half of
 `run_post_shift_validation`, lines 1 to 150 of the endpoint file (imports
 and constants), and all of the frontend.
 
