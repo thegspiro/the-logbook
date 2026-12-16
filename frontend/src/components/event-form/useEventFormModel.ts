@@ -45,6 +45,9 @@ import type { EventFormModelOptions, MandatoryScope } from './eventFormTypes';
 
 const CUSTOM_DAYS_REQUIRED = 'Select at least one day for custom recurrence.';
 
+/** A datetime-local value as a count of milliseconds on the wall clock, for arithmetic no clock change bends. */
+const wallClockMs = (local: string): number => new Date(localToUTC(local, 'UTC')).getTime();
+
 export const useEventFormModel = ({
   initialData,
   onSubmit,
@@ -400,6 +403,16 @@ export const useEventFormModel = ({
         new Date(localToUTC(startDate, tz)).getTime() - new Date(localToUTC(formData.start_datetime, tz)).getTime();
       const end = new Date(new Date(localToUTC(formData.end_datetime, tz)).getTime() + shiftMs);
       changes.end_datetime = formatForDateTimeInput(end, tz);
+    }
+    if (formData.start_datetime && formData.rsvp_deadline && startDate) {
+      // The deadline keeps its place ahead of the start, as it does when an
+      // event is postponed or a series is moved (rsvp_deadline_after_move in
+      // event_service). Left behind, RSVPs for an event moved a month out
+      // closed a month early, on a field further down the form than the one
+      // changed. Measured on the wall clock, which the server's rule uses: "two
+      // days before at 5 PM" stays at 5 PM across a clock change.
+      const moved = wallClockMs(formData.rsvp_deadline) + wallClockMs(startDate) - wallClockMs(formData.start_datetime);
+      if (!Number.isNaN(moved)) changes.rsvp_deadline = formatForDateTimeInput(new Date(moved), 'UTC');
     }
     update(changes);
   };
