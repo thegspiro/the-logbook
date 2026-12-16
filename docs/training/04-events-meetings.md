@@ -351,10 +351,7 @@ Before, the card's **Going** only said "Could not save your RSVP". If you
 agree while offline, your answer is queued with that agreement and is not
 refused again when it is sent.
 
-> **Screenshot needed** (`04-176-quick-going-phase-gate.png`): the events list
-> as a member enrolled in a training program, after tapping **Going** on a
-> program session in a later phase: the **RSVP anyway?** dialog with the
-> server's reason, **RSVP** and **Not now**. Demo data only.
+![Quick Going opens the RSVP anyway confirmation for a drill ahead of the member's training phase](./images/04-176-quick-going-phase-gate.png)
 
 **Series RSVP.** On a recurring event you can answer for **every event in the
 series** at once. Each occurrence is checked on its own: its capacity, guests
@@ -541,11 +538,7 @@ this change no screen showed it.
 > **Hint:** for a meal head count, read the **Requests** line, or select
 > **Has a request** and open the **⋮** on each line.
 
-> **Screenshot needed** (`04-153-attendance-requests-summary.png`): the
-> **Attendance** tab of an event that asks about food, with one member
-> checked in, **Requests:** 2 dietary, 1 accessibility above the list and the filter row reading **All**,
-> **Checked in**, **Not checked in** and **Has a request (3)**, with **Has a
-> request** selected.
+![The attendance roster is filtered to three members with requests, with two dietary and one accessibility request and one check-in](./images/04-153-attendance-requests-summary.png)
 
 #### Who asked to be excused _(2026-12-05)_
 
@@ -2312,9 +2305,7 @@ messaged" line first.
 
 ![Message crew, with a note to the night's three crew members typed in, explains it goes to this night's crew by email and in the app](./images/04-170-apparatus-message-crew.png)
 
-> **Screenshot needed** (`04-175-apparatus-night-message-crew.png`): an
-> apparatus night's crew card showing the "Crew last messaged" line after a
-> message has been sent (#5198)
+![The apparatus crew card shows when Morgan Bell last messaged the three crew members and what the message said](./images/04-175-apparatus-night-message-crew.png)
 
 ### Emailing members about open seats
 
@@ -2392,11 +2383,7 @@ down. Manage the crew on that event's page.
 > someone who has it adds a crew from the request's **Apparatus Crew**
 > section.
 
-> **Screenshot needed** (`04-165-request-crew-carried-over.png`): a public
-> request re-scheduled after a postponement to a date TBD, its **Apparatus
-> Crew** section showing the crew back on the new calendar event,
-> and **Comments & Activity** showing "Brought the apparatus crew over from the
-> postponed date, with every seat open".
+![The rescheduled outreach request links to the apparatus crew with every seat open, and the activity log records the carryover](./images/04-165-request-crew-carried-over.png)
 
 > **Moving a request that has a crew.** When you schedule or postpone it to a
 > new date, the apparatus is checked on that date. If it is already on another
@@ -4255,11 +4242,7 @@ Events created as a repeating series open no sheets; open each from its own
 page. If a sheet cannot be opened, the event is still saved and its roles
 wait on the **Volunteer staffing** card for you to open.
 
-> **Screenshot needed** (`04-168-create-event-volunteer-signup.png`): **Create
-> Event** for a **Public Education** event started from the Station Tour
-> template, its **Volunteer Sign-Up** section filled with two Tour Guides
-> (essential) and one Greeter (optional), and the line "Members can sign up
-> for these roles as soon as the event is created."
+![Create Event from the Station Tour template shows two essential Tour Guide roles and one optional Greeter](./images/04-168-create-event-volunteer-signup.png)
 
 The card then lists every seat on the sheet, one row each, the way the shift
 crew board does _(2026-11-23)_: the member holding it, or **Open position**
@@ -4470,10 +4453,7 @@ at a resident's home, a home safety survey:
 
 ![The CRR activity list shows a repeat visit to a fictional address and an earlier visit without that badge](./images/04-127-crr-repeat-visit-card.png)
 
-> **Screenshot needed** (`04-164-crr-edit-repeat-visit.png`): **Edit** on a
-> CRR activity whose street address has just been changed to a fictional
-> address visited before, with the notice "This address has 2 other visits on
-> record, most recently on …" under the resident details.
+![Edit CRR activity shows two other visits to the newly entered fictional street address and the date of the latest visit](./images/04-164-crr-edit-repeat-visit.png)
 
 **At an event,** an outreach event's page has a **CRR activities** card on
 its **Staffing & outreach** tab:
@@ -4645,11 +4625,7 @@ example "You are number 2 in line for Tour Guide."
   schedule, an open seat held for the line is not offered for signup; the
   signup box says to join the waiting list from the event page.
 
-> **Screenshot needed** (`04-171-volunteer-waiting-list.png`): the
-> **Volunteer staffing** card on an outreach event whose Tour Guide seats are
-> all taken, with the **Waiting list** box under the seats listing two
-> members in order, "You are number 2 in line for Tour Guide." and **Leave
-> the waiting list**. (#5173)
+![The volunteer staffing card shows two filled Tour Guide seats and a waiting list with the signed-in member second](./images/04-171-volunteer-waiting-list.png)
 
 **Offering your spot to a colleague** _(2026-12-12)_. If you can no longer
 come but know who could take your place, your own seat
@@ -4673,11 +4649,9 @@ to ask a duty officer to reassign your seat. To drop the seat without naming any
 **Give up my spot**. The offer needs the swap permission every member holds
 by default; a member without it does not see the button.
 
-> **Screenshot needed** (`04-172-offer-spot-from-event.png`): an outreach
-> event's **Volunteer staffing** card with the member's own seat showing
-> **Offer to someone…** beside **Give up my spot**, and the **Give up this
-> event** window open on its list of available members with one chosen and
-> **Send offer to Lee Park**. (#5195)
+![The member's Tour Guide seat offers Give up my spot and Offer to someone](./images/04-172-offer-spot-from-event.png)
+
+![The Give up this event dialog shows available members with Lee Park selected for the handoff](./images/04-172-offer-spot-from-event-dialog.png)
 
 Officers who can manage events see the organizer's **Volunteer staffing** card
 on the event instead, with the same seat rows. An officer seating someone else from the shift's **Assign someone to this shift**
@@ -5047,11 +5021,7 @@ fails, the page says the note could not be saved and the box stays open
 with what you typed, so you can try again. A rating above the low range has
 no follow-up panel.
 
-> **Screenshot needed** (`04-166-feedback-follow-up-edit-note.png`): a
-> low-rated response marked followed up, with **Edit note** selected: the
-> member's name and time still shown above, the **What was done** box filled
-> with the current note and the hint "Who followed up and when stay as they
-> are.", and **Save note** and **Cancel** below it.
+![The requester feedback card shows who followed up and when, the existing note being edited, and Save note and Cancel](./images/04-166-feedback-follow-up-edit-note.png)
 
 In the **Feedback** list, low ratings not yet followed up come first, then the
 ones already followed up, marked **Low rating · followed up**. Only members

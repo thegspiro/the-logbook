@@ -5358,32 +5358,40 @@ function demoOutreachGoals() {
   };
 }
 
-function demoApparatusCrew(withRequests) {
+function demoApparatusCrew(withRequests, { messaged = false, openSeats = false } = {}) {
   return (page) => page.route(/\/api\/v1\/apparatus-events\/events\/([^/?]+)$/, (route) => {
     const eventId = new URL(route.request().url()).pathname.split("/").at(-1);
     const date = (n) => new Date(Date.now() + n * 86400000).toISOString();
     const seats = [
       ["Driver", "Jordan Avery", true], ["Spotter", "Dana Ruiz", true],
       ["Spotter", null, true], ["Elf", "Riley Chen", false], ["Elf", null, false], ["Elf", null, false],
-    ].map(([name, user, essential], index) => ({
-      id: `demo-seat-${index}`, name, seat_type: index === 0 ? "driver" : "general",
-      is_essential: essential, user_id: user ? `demo-member-${index}` : null,
-      user_name: user, is_me: index === 1, checked_in: false,
-      assignment_method: user ? "self_signup" : null,
-      requests: withRequests && index === 2 ? ["Morgan Lee", "Taylor Reed"].map((name, i) =>
-        ({ id: `demo-request-${i}`, user_id: `demo-requester-${i}`, user_name: name, requested_at: date(i - 3) })) : [],
-    }));
+    ].map(([name, seededUser, essential], index) => {
+      const user = openSeats ? null : seededUser;
+      return {
+        id: `demo-seat-${index}`, name, seat_type: index === 0 ? "driver" : "general",
+        is_essential: essential, user_id: user ? `demo-member-${index}` : null,
+        user_name: user, is_me: !openSeats && index === 1, checked_in: false,
+        assignment_method: user ? "self_signup" : null,
+        requests: withRequests && index === 2 ? ["Morgan Lee", "Taylor Reed"].map((name, i) =>
+          ({ id: `demo-request-${i}`, user_id: `demo-requester-${i}`, user_name: name, requested_at: date(i - 3) })) : [],
+      };
+    });
     return route.fulfill({ json: {
       event_id: eventId, title: "Santamobile", start_datetime: date(3), end_datetime: date(3.15),
       template_id: "demo-santamobile", template_name: "Santamobile — Full", evoc_mode: "enforce",
       allow_self_signup: true, require_signup_approval: withRequests, show_on_schedule: true,
-      night_number: 2, night_count: 4, my_seat_id: "demo-seat-1", my_request: null,
+      night_number: 2, night_count: 4, my_seat_id: openSeats ? null : "demo-seat-1", my_request: null,
       can_manage: true, can_sign_up: true, warnings: [], last_seat_call: null,
       // Jordan, Dana and Riley hold seats, so Message crew reaches three.
-      last_crew_message: null, crew_recipients: 3,
+      last_crew_message: messaged ? {
+        sent_at: date(0), recipients: 3, sent_by_name: "Morgan Bell",
+        message: "Meet at Station 1 at 5:30. The suit is in the closet by the bay door.",
+      } : null,
+      crew_recipients: openSeats ? 0 : 3,
       series: [[5, 3], [3, 2], [0, 0], [4, 3]].map(([filled, essential], i) => ({
         event_id: i === 1 ? eventId : `demo-night-${i}`, start_datetime: date(i + 2),
-        filled, total: 6, essential_filled: essential, essential_total: 3,
+        filled: openSeats && i === 1 ? 0 : filled,
+        total: 6, essential_filled: openSeats && i === 1 ? 0 : essential, essential_total: 3,
       })),
       units: [{ id: "demo-unit", apparatus_id: "demo-engine", unit_number: "Engine 1",
         apparatus_name: "Engine 1", required_evoc_level_name: "EVOC", seats }],
@@ -5586,6 +5594,225 @@ function trainingSeatShot(id, line, alt, expect, options = {}) {
 }
 
 export const SHOTS = [
+  eventScreenshot("04-165-request-crew-carried-over", 2395, {
+    route: "/events",
+    viewport: { width: 1440, height: 1250 },
+    selector: 'div:has(> section[aria-labelledby^="crew-"]):has(> section > h3:text-is("Comments & Activity"))',
+    expect: "Brought the apparatus crew over from the postponed date, with every seat open",
+    alt: "The rescheduled outreach request links to the apparatus crew with every seat open, and the activity log records the carryover",
+    beforeNavigate: async (page) => {
+      await demoApparatusCrew(false, { openSeats: true })(page);
+      await page.route(/\/api\/v1\/event-requests\/[^/?]+$/, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const request = await response.json();
+        return route.fulfill({ response, json: {
+          ...request, status: "scheduled",
+          activity_log: [{
+            id: "demo-crew-carryover", action: "apparatus_crew_carried_over",
+            notes: "Brought the apparatus crew over from the postponed date, with every seat open",
+            performer_name: "Morgan Bell", created_at: new Date().toISOString(),
+          }],
+        } });
+      });
+    },
+    prepare: async (page) => {
+      await openDemoFeedback(page);
+      await page.getByText("0 of 6 seats filled", { exact: true }).waitFor();
+    },
+    allowEmptyState: "All crew seats are intentionally open after the carryover.",
+  }),
+  ...[
+    ["04-171-volunteer-waiting-list", false, false],
+    ["04-172-offer-spot-from-event", true, false],
+    ["04-172-offer-spot-from-event-dialog", true, true],
+  ].map(([id, ownSeat, offerDialog]) => eventScreenshot(
+    id,
+    ownSeat ? 4676 : 4648,
+    {
+      route: "/events",
+      auth: "member",
+      ...(offerDialog ? { anchor: "__placed-by-hand-04-172-dialog__" } : {}),
+      selector: offerDialog ? '[role="dialog"] .modal-panel' : '[aria-labelledby="event-volunteer-heading"]',
+      expect: offerDialog ? "Send offer to Lee Park"
+        : ownSeat ? "Offer to someone…" : "You are number 2 in line for Tour Guide.",
+      alt: offerDialog
+        ? "The Give up this event dialog shows available members with Lee Park selected for the handoff"
+        : ownSeat ? "The member's Tour Guide seat offers Give up my spot and Offer to someone"
+          : "The volunteer staffing card shows two filled Tour Guide seats and a waiting list with the signed-in member second",
+      beforeNavigate: async (page) => {
+        const start = new Date(Date.now() + 3 * 86_400_000);
+        start.setUTCHours(16, 0, 0, 0);
+        const end = new Date(Date.parse(start) + 3_600_000).toISOString();
+        const shiftId = "demo-station-tour-shift";
+        await page.route(/\/api\/v1\/events\/[^/?]+(?:\?.*)?$/, async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const response = await route.fetch();
+          if (!response.ok()) return route.fulfill({ response });
+          const event = await response.json();
+          return event.title === "Pre-K station tour"
+            ? route.fulfill({ response, json: { ...event, start_datetime: start, end_datetime: end,
+              is_draft: false, is_cancelled: false, can_staff_event: false, volunteer_signup: true } })
+            : route.fulfill({ response });
+        });
+        await page.route("**/api/v1/events/*/staffing/seats", (route) => route.fulfill({ json: {
+          shift_id: shiftId,
+          seats: ["Riley Chen", ownSeat ? "Jordan Avery" : "Morgan Bell"].map((member_name, index) => ({
+            role: "tour_guide", label: "Tour Guide", member_name, is_me: ownSeat && index === 1,
+          })),
+          signed_up: ownSeat,
+          my_role_label: ownSeat ? "Tour Guide" : null,
+          waitlist: ownSeat ? [] : ["Dana Ruiz", "Jordan Avery"].map((member_name, index) => ({
+            role: "tour_guide", label: "Tour Guide", member_name, is_me: index === 1,
+          })),
+        } }));
+        if (!offerDialog) return;
+        const path = "**/api/v1/scheduling/shifts/" + shiftId;
+        await page.route(path, (route) => route.fulfill({ json: {
+          id: shiftId, shift_date: start.toISOString().slice(0, 10), start_time: start.toISOString(), end_time: end,
+          is_outreach: true, outreach_title: "Pre-K station tour", positions: [], roster: [],
+          call_count: 0, attendee_count: 2, is_finalized: false,
+        } }));
+        await page.route(path + "/trade-candidates", (route) => route.fulfill({ json:
+          ["Lee Park", "Sam Ortiz"].map((user_name, index) => ({
+            user_id: `demo-candidate-${index}`, user_name, position: "volunteer", shifts_this_month: 1,
+          })),
+        }));
+        await page.route(path + "/standing-claim", (route) => route.fulfill({ json: null }));
+      },
+      prepare: async (page) => {
+        await openFirstFromApi("/events?limit=500", (id) => `/events/${id}?tab=staffing`, "events",
+          (event) => event.title === "Pre-K station tour")(page);
+        if (!offerDialog) return;
+        await page.getByRole("button", { name: "Offer my spot as Tour Guide to someone" }).click();
+        const dialog = page.getByRole("dialog", { name: "Give up this event" });
+        await dialog.getByRole("button", { name: /continue/i }).click();
+        await dialog.getByText("Lee Park", { exact: true }).click();
+      },
+    },
+  )),
+  eventScreenshot("04-176-quick-going-phase-gate", 354, {
+    route: "/events",
+    auth: "member",
+    selector: '[role="dialog"] .modal-panel',
+    expect: "RSVP anyway?",
+    alt: "Quick Going opens the RSVP anyway confirmation for a drill ahead of the member's training phase",
+    beforeNavigate: (page) => page.route("**/api/v1/events/demo-phase-session/rsvp", (route) => route.fulfill({
+      status: 409,
+      json: { detail: { warning_type: "phase_gate", message: "This session is ahead of your current training phase." } },
+    })),
+    prepare: async (page) => {
+      await page.route(/\/api\/v1\/events\?/, (route) => route.fulfill({ json: [{
+        id: "demo-phase-session", title: "Advanced Ladder Operations Drill", event_type: "training",
+        start_datetime: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+        end_datetime: new Date(Date.now() + 3 * 86_400_000 + 3_600_000).toISOString(),
+        requires_rsvp: true, is_draft: false, is_cancelled: false, going_count: 3,
+      }] }));
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator('.card:has-text("Advanced Ladder Operations Drill")')
+        .getByRole("button", { name: "Going", exact: true }).filter({ visible: true }).click();
+    },
+  }),
+  eventScreenshot("04-175-apparatus-night-message-crew", 2315, {
+    route: "/events",
+    selector: '[aria-labelledby="crew-heading"]',
+    expect: "Crew last messaged",
+    alt: "The apparatus crew card shows when Morgan Bell last messaged the three crew members and what the message said",
+    beforeNavigate: demoApparatusCrew(false, { messaged: true }),
+    prepare: openMonthlyMeeting("?tab=staffing"),
+  }),
+  eventScreenshot("04-166-feedback-follow-up-edit-note", 5050, {
+    route: "/events",
+    selector: feedbackSection,
+    expect: "Who followed up and when stay as they are.",
+    alt: "The requester feedback card shows who followed up and when, the existing note being edited, and Save note and Cancel",
+    beforeNavigate: captureDemoFeedback(true),
+    prepare: async (page) => {
+      await openDemoFeedback(page);
+      await page.getByRole("button", { name: "Edit note", exact: true }).click();
+      await page.getByRole("button", { name: "Save note", exact: true }).scrollIntoViewIfNeeded();
+    },
+  }),
+  eventScreenshot("04-153-attendance-requests-summary", 544, {
+    route: "/events",
+    selector: attendanceRoster,
+    expect: "2 dietary, 1 accessibility",
+    alt: "The attendance roster is filtered to three members with requests, with two dietary and one accessibility request and one check-in",
+    beforeNavigate: async (page) => {
+      await page.route(/\/api\/v1\/events\/[^/?]+$/, async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const event = await response.json();
+        return event.title === "Q3 Ladder Operations Drill"
+          ? route.fulfill({ response, json: { ...event, ask_dietary_restrictions: true } })
+          : route.fulfill({ response });
+      });
+      await page.route(/\/api\/v1\/events\/([^/?]+)\/rsvps(?:\?.*)?$/, (route) => {
+        const eventId = new URL(route.request().url()).pathname.split("/").at(-2);
+        return route.fulfill({
+          json: ["Jordan Avery", "Riley Chen", "Morgan Patel", "Dana Ruiz"].map((name, index) => ({
+            id: `demo-rsvp-${index}`, event_id: eventId, user_id: `demo-attendee-${index}`,
+            user_name: name, status: "going", guest_count: 0, checked_in: index === 0,
+            responded_at: new Date().toISOString(),
+            ...(index === 0 ? { dietary_restrictions: "Gluten-free meal, please." } : {}),
+            ...(index === 1 ? { dietary_restrictions: "Vegetarian meal, please." } : {}),
+            ...(index === 2 ? { accessibility_needs: "Step-free access, please." } : {}),
+          })),
+        });
+      });
+    },
+    prepare: async (page) => {
+      await openTrainingAttendance(page);
+      await page.getByRole("button", { name: "Has a request (3)", exact: true }).click();
+    },
+  }),
+  eventScreenshot("04-164-crr-edit-repeat-visit", 4473, {
+    route: "/events/crr-activities",
+    selector: '[role="dialog"] .modal-panel',
+    expect: "This address has 2 other visits on record",
+    alt: "Edit CRR activity shows two other visits to the newly entered fictional street address and the date of the latest visit",
+    beforeNavigate: async (page) => {
+      await demoCrrActivities(false)(page);
+      await page.route("**/api/v1/crr/form-options", async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        return route.fulfill({ response, json: { ...await response.json(), can_view_contact: true } });
+      });
+      await page.route("**/api/v1/crr/repeat-visits", (route) => route.fulfill({
+        json: { earlier_visits: 2, last_occurred_at: new Date(Date.now() - 7 * 86_400_000).toISOString() },
+      }));
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Edit this Smoke alarm install activity" }).click();
+      const address = page.getByRole("dialog").getByLabel("Street address", { exact: true });
+      await address.fill("12 Demo Lane");
+      await address.blur();
+      await page.getByText("This address has 2 other visits on record", { exact: false }).scrollIntoViewIfNeeded();
+    },
+  }),
+  eventScreenshot("04-168-create-event-volunteer-signup", 4258, {
+    route: "/events/admin?tab=create",
+    selector: '[aria-labelledby="event-form-staffing-heading"]',
+    expect: "Members can sign up for these roles as soon as the event is created.",
+    alt: "Create Event from the Station Tour template shows two essential Tour Guide roles and one optional Greeter",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/events/templates", (route) => route.fulfill({ json: [{
+        id: "demo-station-tour", name: "Station Tour", event_type: "public_education",
+        default_title: "Station Tour", default_duration_minutes: 60, is_active: true,
+        staffing_roles: [{ role: "tour_guide", count: 2, essential: true },
+          { role: "greeter", count: 1, essential: false }],
+      }] }));
+      await page.route("**/api/v1/event-requests/outreach-roles", (route) => route.fulfill({ json: {
+        roles: [{ value: "tour_guide", label: "Tour Guide" }, { value: "greeter", label: "Greeter" }],
+        staffable_event_types: ["public_education"],
+      } }));
+    },
+    prepare: async (page) => {
+      await page.getByRole("combobox", { name: "Start from a template" }).selectOption({ label: "Station Tour" });
+      await page.getByRole("heading", { name: "Volunteer Sign-Up" }).scrollIntoViewIfNeeded();
+    },
+  }),
   outreachDetailShot("03-156-outreach-sheet-details", 182,
     "Station Tour for Lincoln Elementary shows a filled Tour Guide role, an open Greeter role and event signup",
     "Sign yourself up for this event", {
