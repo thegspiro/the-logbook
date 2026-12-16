@@ -85,8 +85,9 @@ async def _make_user(
     ).scalar_one()
 
 
-@pytest.fixture
-async def dept(db_session: AsyncSession):
+async def make_dept(db_session: AsyncSession) -> dict:
+    """A department with an officer, a member enrolled on a knowledge-test
+    requirement, an hours requirement, and an officer in another department."""
     org_id = await _make_org(db_session)
     officer = await _make_user(db_session, org_id, "Olive", officer=True)
     member = await _make_user(db_session, org_id, "Mary")
@@ -136,6 +137,11 @@ async def dept(db_session: AsyncSession):
         "progress": progress,
         "outsider": outsider,
     }
+
+
+@pytest.fixture
+async def dept(db_session: AsyncSession):
+    return await make_dept(db_session)
 
 
 def _client(db_session, viewer):
@@ -295,7 +301,20 @@ class TestSitting:
         assert attempt.status_code == 201
         assert body["review"] is None
         for q in body["questions"]:
-            assert set(q) == {"id", "prompt", "question_type", "options", "points"}
+            assert set(q) == {
+                "id",
+                "prompt",
+                "question_type",
+                "options",
+                "points",
+                "config",
+                "image_url",
+                "scenario",
+                "locked",
+            }
+            # A choice question's config carries nothing; the key is the
+            # options' ``correct`` flags, which never leave the server.
+            assert q["config"] == {}
             for option in q["options"]:
                 assert set(option) == {"id", "text"}
 
