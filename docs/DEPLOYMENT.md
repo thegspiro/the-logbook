@@ -617,12 +617,12 @@ git pull
 # Rebuild images
 docker compose build
 
-# Start services
+# Start services (the backend runs migrations during startup)
 docker compose up -d
-
-# Run migrations if needed
-docker compose exec backend alembic upgrade head
 ```
+
+Check `docker compose logs backend` if the backend does not become ready.
+There is no need to run Alembic separately during a normal Docker upgrade.
 
 ### Traditional Deployment
 

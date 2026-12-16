@@ -56,6 +56,11 @@ from app.core.database import database_manager
 from app.core.error_codes import ErrorCode, resolve_error_code
 from app.core.error_reporting import build_error_type, persist_error_log
 from app.core.logging import request_id_ctx, setup_logging, setup_sentry
+from app.core.migration_lock import (
+    MIGRATION_LOCK_ATTRIBUTE,
+    MIGRATION_LOCK_NAME,
+    acquire_migration_lock,
+)
 from app.core.migration_recovery import upgrade_skipping_duplicates
 from app.core.startup_diagnostics import env_presence_report
 from app.core.utils import sanitize_error_message
@@ -1132,22 +1137,11 @@ def run_migrations():
     # DDL; the others wait then re-check and skip.
     import time as _time
 
-    MIGRATION_LOCK_NAME = "the_logbook_migrations"
-    MIGRATION_LOCK_TIMEOUT = 300  # seconds to wait for the lock
-
     lock_conn = engine.connect()
     try:
         startup_status.set_phase("migrations", "Acquiring migration lock...")
-        result = lock_conn.execute(
-            text("SELECT GET_LOCK(:name, :timeout)"),
-            {"name": MIGRATION_LOCK_NAME, "timeout": MIGRATION_LOCK_TIMEOUT},
-        )
-        got_lock = result.scalar()
-        if not got_lock:
-            raise RuntimeError(
-                f"Could not acquire migration lock within {MIGRATION_LOCK_TIMEOUT}s. "
-                "Another process may be stuck. Check for long-running DDL queries."
-            )
+        acquire_migration_lock(lock_conn)
+        alembic_cfg.attributes[MIGRATION_LOCK_ATTRIBUTE] = True
         logger.info(
             f"Acquired migration lock (worker PID {os.getpid()}) - "
             "checking if migrations are needed"

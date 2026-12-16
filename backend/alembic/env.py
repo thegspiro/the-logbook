@@ -18,80 +18,17 @@ import sys
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, pool, text
 
 # Add the app directory to the Python path
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from app.core.config import settings
 from app.core.database import Base
-from app.models.audit import AuditLog, AuditLogCheckpoint
-
-# Call tracking (PII-free call volume)
-from app.models.call_tracking import OrgCall, OrgCallResponse  # noqa: F401
-
-# Documents
-from app.models.document import Document, DocumentFolder
-
-# Elections
-from app.models.election import Candidate, Election, Vote, VotingToken
-
-# Events
-from app.models.event import Event, EventRSVP
-
-# Inventory
-from app.models.inventory import (
-    CheckOutRecord,
-    InventoryCategory,
-    InventoryItem,
-    ItemAssignment,
-    MaintenanceRecord,
+from app.core.migration_lock import (
+    MIGRATION_LOCK_ATTRIBUTE,
+    acquire_migration_lock,
 )
-
-# IP Security
-from app.models.ip_security import (
-    BlockedAccessAttempt,
-    CountryBlockRule,
-    IPException,
-    IPExceptionAuditLog,
-)
-
-# Location
-from app.models.location import Location
-
-# Minutes
-from app.models.minute import ActionItem, MeetingMinutes, MinutesTemplate, Motion
-from app.models.onboarding import OnboardingSessionModel, OnboardingStatus
-
-# Operational Ranks
-from app.models.operational_rank import OperationalRank  # noqa: F401
-
-# Security Alerts
-from app.models.security_alert import SecurityAlertRecord  # noqa: F401
-
-# Training
-from app.models.training import (
-    ProgramEnrollment,
-    ProgramMilestone,
-    ProgramPhase,
-    ProgramRequirement,
-    RequirementProgress,
-    Shift,
-    ShiftAttendance,
-    ShiftCall,
-    SkillCheckoff,
-    SkillEvaluation,
-    TrainingApproval,
-    TrainingCourse,
-    TrainingProgram,
-    TrainingRecord,
-    TrainingRequirement,
-    TrainingSession,
-)
-
-# Import all models to ensure they're registered with Base.metadata
-# User & Auth
-from app.models.user import Organization, Role, Session, User, user_roles
 
 # This is the Alembic Config object
 config = context.config
@@ -114,11 +51,19 @@ if config.config_file_name is not None:
 # Get logger for this module
 logger = logging.getLogger("alembic.env")
 
-# Add your model's MetaData object here for 'autogenerate' support
-target_metadata = Base.metadata
-
 # Tables to exclude from autogenerate (e.g., external tables, views)
 EXCLUDE_TABLES = set()
+
+
+def load_autogenerate_models() -> None:
+    options = context.get_context().opts
+    revision_context = options.get("revision_context")
+    if revision_context is None or not revision_context.command_args["autogenerate"]:
+        return
+
+    # Upgrades and status checks share the backend's memory budget but do not
+    # need to import the application's entire model registry.
+    import app.models
 
 
 def include_object(object, name, type_, reflected, compare_to):
@@ -150,7 +95,7 @@ def run_migrations_offline() -> None:
 
     context.configure(
         url=url,
-        target_metadata=target_metadata,
+        target_metadata=Base.metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
@@ -194,24 +139,32 @@ def run_migrations_online() -> None:
         with connectable.connect() as connection:
             logger.info("Database connection established")
 
+            # Startup already owns this lock on a separate connection while it
+            # upgrades or stamps. All other callers hold it until NullPool
+            # closes their connection, including when migration fails.
+            if not config.attributes.get(MIGRATION_LOCK_ATTRIBUTE):
+                logger.info("Acquiring migration lock...")
+                acquire_migration_lock(connection)
+
             # Disable FK and uniqueness checks during migrations for faster DDL.
             # These are re-enabled after migrations complete. This is safe because
             # migration DDL is applied in dependency order by Alembic.
-            from sqlalchemy import text
-
             connection.execute(text("SET SESSION foreign_key_checks = 0"))
             connection.execute(text("SET SESSION unique_checks = 0"))
             connection.commit()
 
             context.configure(
                 connection=connection,
-                target_metadata=target_metadata,
+                # Migration operations also use the constraint naming
+                # convention, even without the model registry loaded.
+                target_metadata=Base.metadata,
                 compare_type=True,
                 compare_server_default=True,
                 include_object=include_object,
                 # Render items for MySQL compatibility
                 render_as_batch=False,
             )
+            load_autogenerate_models()
 
             with context.begin_transaction():
                 logger.info("Running migrations...")
