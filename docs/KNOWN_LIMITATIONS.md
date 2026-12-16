@@ -13634,11 +13634,12 @@ every-two-weeks and same-date patterns are unaffected either way.
 
 ### EV2-83 (MED) — A member who checks in without a Going answer is counted three different ways
 
-**Open: the owner's decision.** A member who answered Maybe or Not going, or
-who is on the waitlist, and then comes to the event is checked in with that
-answer left in place (`check_in_attendee`, `self_check_in`,
+**Open: the owner's decision.** What follows describes the application before
+#5302 merged on 2026-12-15; see the decision below for what it does now. A
+member who answered Maybe or Not going, or who is on the waitlist, and then
+came to the event was checked in with that answer left in place (`check_in_attendee`, `self_check_in`,
 `manager_add_attendee` and `override_rsvp_attendance` in
-`services/event_service.py`). Three numbers then disagree about the same
+`services/event_service.py`). Three numbers then disagreed about the same
 person:
 
 - Finalize credits their hours: it credits every checked-in row.
@@ -13655,14 +13656,27 @@ they are checked in, which produces the same rows.
 
 **The decision:** which rule a check-in follows.
 
-- (a) A check-in makes the member Going. #5302 does this and is held as a
-  draft, because review of it found what the rule would also do: a waitlisted
-  member who checks in would take a seat, with any guests on their waitlisted
-  response, on a full event; and a postponed event, which clears check-ins and
-  keeps answers, would carry the changed answer to the new date. Each of those
-  needs its own answer before (a) can merge.
+- (a) A check-in makes the member Going. #5302 does this. It was held as a
+  draft because review found what the rule would also do, then marked ready
+  and **merged on 2026-12-15**, so this is what the application does now.
 - (b) Answers are left alone and the counts are made to agree: the rate counts
   a check-in only for a Going member, and the event page shows every check-in.
+  Choosing (b) now means reverting #5302.
+
+**Live since #5302 merged, and not yet fixed.** Each needs a rule from the
+owner before it can be:
+
+1. The capacity of a full event is not held for a member on its waitlist in
+   one check-in case. A security review raised this and it stays open until
+   the owner decides between refusing, recording attendance without a seat,
+   and accepting. The case itself is written up in
+   `docs/app-review/events.md` (Pass 10, Open), which is not part of the
+   published documentation site.
+2. Guests on that member's waitlisted response then count as occupied seats.
+   Keep them, or drop them when a check-in is what confirmed the member.
+3. A postponement clears check-ins and keeps answers, so a member who answered
+   Not going, came on the first date and was checked in is Going for the new
+   date. Put the earlier answer back, or leave it.
 
 Either way, one more question from the same review: a member with **no** RSVP
 who checks themselves in at a full event is recorded as Going today, with no
@@ -13707,16 +13721,91 @@ time. An officer's check-in after the start is stored as the scheduled start,
 so every such row counts as zero minutes and pulls the average toward the
 start.
 
-### EV2-90 (LOW) — Add a member can free or queue a seat without the waitlist following
+### EV2-90 (LOW) — Add a member could free or queue a seat without the waitlist following
 
-**Open: to be fixed in this pass.** `manager_add_attendee` writes the answer
-it is given onto an existing response. Changing a Going member to another
-answer frees their seats and promotes nobody; putting a member on the waitlist
-keeps their old `responded_at`, so they join ahead of members already waiting
-(the fault EV2-76 fixed for a member's own response). The route's
-`checked_in: true`, which the app does not send, records the check-in at the
-moment of the call and not at the scheduled start as an officer's check-in
-does, so after the event has ended it credits nothing.
+**Fix in review, #5317 (not merged when this was written).**
+`manager_add_attendee` wrote the answer it was given onto an existing
+response. Changing a Going member to another answer freed their seats and
+promoted nobody; putting a member on the waitlist kept their old
+`responded_at`, so they joined ahead of members already waiting. With the fix
+the member joins the back of the queue and the freed seats are filled, once
+per request, without promoting a member the same request has just moved to
+the waitlist.
+
+**Still open:** the route's `checked_in: true`, which the app does not send,
+records the check-in at the moment of the call and not at the scheduled start
+as an officer's check-in does, so after the event has ended it credits
+nothing.
+
+### EV2-91 (LOW/MED) — An excused business meeting stayed on the member's missed list
+
+**Fix in review, #5318.** The "missed mandatory events" list left out an event
+an approved attendance waiver excuses only when the event was a training
+session. A member excused from a mandatory business meeting still saw it
+listed as missed, under a heading that says the list clears as they respond.
+
+### EV2-92 (MED) — An organizer's notice could tell a member something untrue
+
+**Fix in review, #5319.** The Notifications panel on an event sends any kind
+of notice to any audience at any time, to the bell and by email. A "Missed
+Event Notice" to all members told the members who had checked in that they
+missed the event, and one sent before the event told everybody so. A
+"Check-In Confirmation" to all members told members who never checked in that
+their check-in was confirmed. With the fix a missed notice waits for the event
+to end and skips anyone who checked in, a confirmation goes only to members
+who did, and a notice nobody would receive is refused instead of being
+reported as sent.
+
+### EV2-93 (MED) — Editing an event's time or place did not tell the waitlist, and a picked location told nobody
+
+**Fix in review, #5320.** Saving a new time, title or typed location told the
+Going and Maybe members. Waitlisted members were left out, though a freed
+seat confirms them into the event as it now stands. The location picker on
+the edit form stores a location id, which was not among the watched fields, so
+moving an event from one station to another sent nothing to anyone.
+
+### EV2-94 (MED) — A "this and future events" edit tells nobody
+
+**Open: the owner's decision.** Editing one event's time or place tells the
+members who answered. The same edit applied to this and every later
+occurrence of a series (`update_future_events`) writes the changes and sends
+nothing: no bell entry, no email. Moving a weekly drill from 7pm to 6pm for
+the rest of the year reaches only members who open the event.
+
+**The decision:** what a series edit sends. One notice per occurrence could be
+dozens for each member. The alternatives are one notice per member for the
+series ("Tuesday drills now start at 6pm, from 12 January"), or a notice for
+the next occurrence only.
+
+### EV2-95 (MED) — "Remind everyone" reminded members on leave
+
+**Fix in review, #5322.** Send reminders works out who is due one and leaves
+out a member on leave for the event who has not answered Going or Maybe
+(owner decision, 2026-12-01). The route then sent to every active member
+instead of to that list. With the fix the reminder goes to the members worked
+out, and with nobody to remind the page is told so instead of "Reminders sent
+successfully".
+
+### EV2-96 (LOW) — Nothing limits how long an event can be
+
+**Open: the owner's decision.** Creating, editing, repeating, postponing and
+importing an event each check that the end is after the start and nothing
+more. An end typed with the wrong year is accepted; check-in then stays open
+for the whole span, and attendance does not finalize itself until the end
+passes. The default event length in settings is already limited to 30 days.
+**The decision:** whether an event's own length should have the same limit,
+or another.
+
+### EV2-97 (LOW) — Small things seen in this pass and not changed
+
+- Events settings stores and serves `cancellation.require_reason`,
+  `cancellation.notify_attendees` and a `qr_code` block. Nothing reads them
+  and no screen offers them.
+- `POST /events/{id}/promote-waitlist`, which the app does not call, answers
+  "No waitlisted users found" when members are waiting and the event is full.
+- The missed-mandatory list returns at most 500 events, oldest first.
+- The CSV import reads a time in the hour the clocks skip in spring as the
+  hour after it.
 
 ### EV2-80 (LOW) — A waitlisted party with guests is promoted after the event stops allowing guests
 
@@ -14751,10 +14840,38 @@ and month figures; that is fixed in #5309, SCH2-82.)
 **The decision:** whether the three counts are duty shifts only, to match
 the hours figure, or stay as every shift and sheet on record.
 
+### SCH2-84 (MEDIUM) — A shift officer who leaves the crew is still the shift's officer
+
+Seating a member in the officer seat, or naming them on the shift form, sets
+them as the shift's officer. Being the officer lets a member manage that
+shift's crew, close it out and read its records without holding
+`scheduling.assign`. Nothing clears the designation. An officer who declines
+the shift, is removed from the roster, or loses the seat to approved time
+off is no longer on the crew and still holds the officer's authority over
+that shift until somebody edits the shift and names another. The shift also
+goes on showing them as its officer.
+
+**The decision:** one of
+
+- clear the designation when the officer declines their own seat, and leave
+  it when an assigner removes them (the assigner can see the shift and
+  rename the officer);
+- clear it whenever the officer's seat stops being active, whatever the
+  cause;
+- leave it, and mark the shift "officer not on the crew" for schedulers.
+
+The second is the tightest. It also means an assigner who moves the officer
+to another seat by removing and re-adding them must name the officer again.
+
 Fixed in #5275 and not repeated here: the notice that tells schedulers which
 seats the scheduled generation run left empty went only to members who hold
 `scheduling.manage` through a position, and missed those who hold it through
 their rank (SCH2-80).
+
+A fix is open in #5321 and #5330, neither merged when this was written: a
+seat change that was saved can be answered with an error, because work that runs after the save
+failed (the evaluation-credit re-sync, SCH2-85) or rolled back and left the
+saved row unreadable (SCH2-86).
 
 ### Outside the shifts module — two inventory notices choose recipients by position only
 
