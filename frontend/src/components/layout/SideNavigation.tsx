@@ -34,6 +34,7 @@ import {
   MapPin,
   Rocket,
   ShieldCheck,
+  Network,
   ShieldAlert,
   ClipboardCheck,
   Activity,
@@ -517,6 +518,12 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 label: 'Waivers',
                 path: '/members/admin/waivers',
                 icon: ShieldCheck,
+                permission: 'members.manage',
+              },
+              {
+                label: 'Reporting Lines',
+                path: '/members/admin/reporting-lines',
+                icon: Network,
                 permission: 'members.manage',
               },
               ...(isModuleOn('medical_screening')
