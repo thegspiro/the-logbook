@@ -1157,6 +1157,39 @@ _(2026-12-02)_ An hours cell reading `inf` or `nan` is a row error,
 errors. Before, an `inf` cell failed the whole upload and a `nan` row was
 dropped without a word.
 
+**Business meetings** _(2026-12-15)_. Voting eligibility can require members
+to have attended a share of business meetings, and it reads only the meetings
+on record. With none on record it passes every member, so until now it waved
+everyone through for the first year. Step **8. Business meetings** turns the
+old export's meeting attendance into past meetings:
+
+- **Finding them.** Choose **A column marks meetings** and pick the yes/no
+  column (a header ending in "meeting", such as `FCVFDCoMeeting`, is chosen for
+  you), or **Meetings follow a schedule** and set the week of the month, the
+  day and the time window. The schedule starts at the second Monday, 8 to
+  9 PM. On a schedule, a row counts when its times overlap the window; a row
+  with no times counts only if it is administrative hours.
+- **Which dates.** Only the last 24 months, and only dates at least three
+  members logged (1 to 50). Dates with too few are listed so you can see what
+  was left out.
+- **What it makes.** For each date, a past Business Meeting event on the
+  calendar and its draft meeting record. Members on that date's rows are
+  present; every other current member who had joined by then is listed
+  absent, so the secretary can mark someone present or grant a waiver on the
+  meeting without adding them first. The hours still import as
+  administrative hours.
+- **Voting.** The meetings count toward
+  [meeting attendance](./14-elections.md#meeting-attendance-integration) as soon
+  as they are created; the secretary's corrections count as they are made.
+- **A date with a meeting already on record** (one held in The Logbook, for
+  example) is left alone and listed, so no member is counted twice.
+- **Running it again** creates nothing twice, and a meeting you deleted is not
+  made again. **Undo this step** removes only meetings nobody has touched: a
+  changed attendance, a waiver, an edit, minutes or action items keep a
+  meeting, and the undo lists it.
+
+<!-- Screenshot needed (16-36-import-business-meetings.png): Historical Data Import detail page, the "8. Business meetings" section opened in column mode, showing the meeting count and date range, the dates with too few members, and the Create meetings button. -->
+
 Running the same file twice is safe. Full detail is in the wiki page
 [Historical Data Import](../../wiki/Integration-Historical-Data-Import.md).
 
