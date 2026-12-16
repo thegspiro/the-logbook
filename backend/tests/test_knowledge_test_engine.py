@@ -6,6 +6,7 @@ The legacy single-requirement flows stay covered by test_knowledge_tests.py.
 """
 
 import base64
+import os
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -30,7 +31,10 @@ from app.models.training import (
     TrainingProgram,
     TrainingRequirement,
 )
+from app.services import file_storage_service as file_storage
 from app.services import upload_relocation
+from app.services.file_storage_service import StorageArea
+from app.services.knowledge_test_evidence import remove_member_evidence
 from app.services.training_compliance import load_knowledge_test_attempts
 from app.services.training_requirement_removal import purge_requirement
 from tests.test_knowledge_tests import _make_user, make_dept
@@ -437,6 +441,7 @@ class TestOfficerReview:
             mine = await _ok(await client.get(f"/kt/attempts/{attempt['id']}"))
         feedback = {r["question_type"]: r for r in mine["review"]}["open_ended"]
         assert feedback["feedback"] == "Missed occupancy"
+        assert "rubric" not in (feedback["answer_key"] or {})
         assert feedback["grading_status"] == "officer"
 
     async def test_officer_overrides_an_auto_grade_before_credit(
@@ -465,6 +470,38 @@ class TestOfficerReview:
             )
         assert regraded["score"] == 100.0
         assert regraded["passed"] is True
+        async with _client(db_session, dept["officer"]) as client:
+            undo = await client.post(
+                f"/kt/attempts/{attempt['id']}/review",
+                json={"grades": {qid: {"points_awarded": 0}}},
+            )
+        assert undo.status_code == 409
+
+    async def test_attempts_graded_before_the_upgrade_show_their_results(
+        self, db_session, dept
+    ):
+        async with _client(db_session, dept["officer"]) as client:
+            test = await _make_test(client, [_choice("Q")], show_correct_answers=True)
+            await _publish(client, test["id"])
+        async with _client(db_session, dept["member"]) as client:
+            attempt = await _ok(await client.post(f"/kt/{test['id']}/attempts"), 201)
+            qid = attempt["questions"][0]["id"]
+            await client.put(
+                f"/kt/attempts/{attempt['id']}/answers",
+                json={"answers": {qid: ["right"]}},
+            )
+            await _ok(await client.post(f"/kt/attempts/{attempt['id']}/submit"))
+        # What an attempt graded by the old endpoint looks like: no
+        # per-question results were stored.
+        await db_session.execute(
+            update(KnowledgeTestAttempt)
+            .where(KnowledgeTestAttempt.id == attempt["id"])
+            .values(question_results=None)
+        )
+        await db_session.flush()
+        async with _client(db_session, dept["member"]) as client:
+            seen = await _ok(await client.get(f"/kt/attempts/{attempt['id']}"))
+        assert seen["review"][0]["correct"] is True
 
 
 class TestRetakes:
@@ -621,6 +658,13 @@ class TestConnections:
             status=RequirementProgressStatus.NOT_STARTED,
         )
         db_session.add(progress2)
+        third = TrainingRequirement(
+            organization_id=org_id,
+            name="Driver exam",
+            requirement_type=RequirementType.KNOWLEDGE_TEST,
+            frequency=RequirementFrequency.ONE_TIME,
+        )
+        db_session.add(third)
         recruit = TrainingProgram(organization_id=org_id, name="Recruit academy")
         db_session.add(recruit)
         await db_session.flush()
@@ -664,6 +708,47 @@ class TestConnections:
             db_session, org_id, [dept["member"].id], [dept["requirement"], second]
         )
         assert set(loaded[dept["member"].id]) == {dept["requirement"].id, second.id}
+
+        # A 70 fails the first requirement's 80 and passes the second's 60.
+        await db_session.execute(
+            update(KnowledgeTestAttempt)
+            .where(KnowledgeTestAttempt.id == attempt["id"])
+            .values(score=70, passed=False)
+        )
+        await db_session.flush()
+        loaded = await load_knowledge_test_attempts(
+            db_session, org_id, [dept["member"].id], [dept["requirement"], second]
+        )
+        by_req = loaded[dept["member"].id]
+        assert by_req[dept["requirement"].id][0][2] is False
+        assert by_req[second.id][0][2] is True
+
+        # The single-requirement editor sends the first link back on every
+        # save; that must not drop the second.
+        async with _client(db_session, dept["officer"]) as client:
+            renamed = await _ok(
+                await client.patch(
+                    f"/kt/{test['id']}",
+                    json={"name": "Renamed", "requirement_id": dept["requirement"].id},
+                )
+            )
+            swapped = await _ok(
+                await client.patch(
+                    f"/kt/{test['id']}", json={"requirement_id": third.id}
+                )
+            )
+        assert [r["id"] for r in renamed["requirements"]] == [
+            dept["requirement"].id,
+            second.id,
+        ]
+        assert [r["id"] for r in swapped["requirements"]] == [third.id, second.id]
+        async with _client(db_session, dept["officer"]) as client:
+            await _ok(
+                await client.patch(
+                    f"/kt/{test['id']}",
+                    json={"requirement_ids": [dept["requirement"].id, second.id]},
+                )
+            )
 
         # Removing one requirement drops only its links: the test, its
         # attempt and the other link stay.
@@ -804,6 +889,24 @@ class TestEvidence:
         assert officer_view.status_code == 206
         assert officer_view.content == PNG[:4]
         assert graded["passed"] is True
+
+        stored = file_storage.resolve(
+            rows[0].file_path, dept["org_id"], StorageArea.TRAINING_RECORDS
+        )
+        assert stored
+        assert os.path.exists(stored)
+        removed = await remove_member_evidence(db_session, dept["member"])
+        await db_session.flush()
+        assert removed == 1
+        assert not os.path.exists(stored)
+        left = (
+            await db_session.execute(
+                select(KnowledgeTestEvidence.id).where(
+                    KnowledgeTestEvidence.attempt_id == attempt["id"]
+                )
+            )
+        ).all()
+        assert left == []
 
     async def test_only_file_questions_take_files(self, db_session, dept):
         async with _client(db_session, dept["officer"]) as client:

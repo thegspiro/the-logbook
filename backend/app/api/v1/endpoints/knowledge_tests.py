@@ -112,6 +112,7 @@ from app.services.knowledge_test_draw import (
 from app.services.knowledge_test_grading import (
     apply_officer_grade,
     grade_attempt,
+    grade_question,
     pending_count,
     score_percent,
     totals,
@@ -484,9 +485,30 @@ async def assert_publishable(db: AsyncSession, test: KnowledgeTest) -> None:
             build_units(questions, scenarios),
             _rules(await _draw_rules(db, test)),
             test.question_count,
+            max_questions=MAX_QUESTIONS_PER_TEST,
         )
     except DrawError as e:
         raise _conflict(str(e)) from None
+
+
+async def lock_published_tests(db: AsyncSession, org_id: str, bank_id: str) -> None:
+    """Lock the published tests drawing from a bank, in a fresh transaction.
+
+    Two officers retiring two banks of one test would each check the test
+    without the other's change. The commit ends the request's earlier reads,
+    so once the lock is granted the recheck sees whatever the other committed.
+    """
+    await db.commit()
+    await db.execute(
+        select(KnowledgeTest.id)
+        .join(KnowledgeTestBankLink, KnowledgeTestBankLink.test_id == KnowledgeTest.id)
+        .where(KnowledgeTestBankLink.bank_id == bank_id)
+        .where(KnowledgeTestBankLink.organization_id == org_id)
+        .where(KnowledgeTest.organization_id == org_id)
+        .where(KnowledgeTest.status == KnowledgeTestStatus.PUBLISHED.value)
+        .order_by(KnowledgeTest.id)
+        .with_for_update()
+    )
 
 
 async def recheck_published_tests(
@@ -967,7 +989,16 @@ def _attempt_response(
     if (finalized and attempt.show_correct_answers) or (officer and not in_progress):
         review = []
         for d, q in zip(delivered_questions, snapshot):
-            result = results.get(q["id"]) or {}
+            result = results.get(q["id"])
+            if result is None and not results and finalized:
+                # Graded before per-question results were stored: grade the
+                # frozen paper again, as the old endpoint did on every read.
+                result = grade_question(q, answers.get(q["id"]))
+            result = result or {}
+            key = answer_key(q)
+            if not officer:
+                # The rubric guides the grading officer; it is not an answer.
+                key.pop("rubric", None)
             review.append(
                 QuestionReviewed(
                     **d.model_dump(),
@@ -976,7 +1007,7 @@ def _attempt_response(
                     grading_status=result.get("status"),
                     feedback=result.get("feedback"),
                     correct_option_ids=list(q.get("correct_option_ids") or []),
-                    answer_key=answer_key(q),
+                    answer_key=key,
                     explanation=q.get("explanation"),
                 )
             )
@@ -1334,6 +1365,10 @@ async def upload_evidence(
         drop_photo_metadata=True,
     )
     try:
+        # The rows read before the upload are stale: a submit may have
+        # committed meanwhile, so reload them under the lock.
+        db.expire(attempt)
+        db.expire(test)
         attempt, test, question = await _checked()
         evidence = KnowledgeTestEvidence(
             organization_id=org_id,
@@ -1511,8 +1546,8 @@ async def review_attempt(
     Grades an answer awaiting review, or overrides an automatic grade, each
     bounded by the question's points. ``finalize`` closes a pending review:
     the score, pass/fail and requirement credit follow from the grades. An
-    already final attempt can be re-graded only while its score has not been
-    recorded on a requirement. An officer cannot grade their own attempt.
+    already final attempt can be re-graded only while it has not passed and
+    its score has not been recorded on a requirement. An officer cannot grade their own attempt.
 
     **Requires permission: training.manage**
     """
@@ -1530,6 +1565,10 @@ async def review_attempt(
         raise _conflict(
             "This score is already recorded on the requirement; correct it there"
         )
+    if final and data.grades and attempt.passed:
+        # A pass may already have awarded a milestone, which a re-grade
+        # cannot take back.
+        raise _conflict("A passed attempt cannot be re-graded")
     results = dict(attempt.question_results or {})
     for qid, grade in data.grades.items():
         if qid not in results:
@@ -1652,14 +1691,26 @@ async def list_knowledge_tests(
     return await _test_responses(db, tests, current_user, officer)
 
 
-def _requirement_input(data: KnowledgeTestCreate | KnowledgeTestUpdate) -> list | None:
+def _requirement_input(
+    data: KnowledgeTestCreate | KnowledgeTestUpdate, current: Sequence[str] = ()
+) -> list | None:
     """The requirement set a write names, from either field; None when the
-    write does not touch it."""
+    write does not touch it.
+
+    The single ``requirement_id`` is the first link, as the response reports
+    it: an editor that only knows that field sends it back on every save, so
+    naming a requirement already linked changes nothing, and naming another
+    replaces the first link and keeps the rest.
+    """
     fields = data.model_fields_set
     if "requirement_ids" in fields:
         return list(data.requirement_ids or [])
     if "requirement_id" in fields:
-        return [data.requirement_id] if data.requirement_id else []
+        if not data.requirement_id:
+            return []
+        if data.requirement_id in current:
+            return None
+        return [data.requirement_id, *current[1:]]
     return None
 
 
@@ -1816,7 +1867,15 @@ async def update_knowledge_test(
     org_id = str(current_user.organization_id)
     test = await _get_test(db, test_id, current_user, for_update=True)
     updates = data.model_dump(exclude_unset=True)
-    requirement_input = _requirement_input(data)
+    requirement_input = _requirement_input(
+        data,
+        [
+            r.id
+            for r in (await _requirements_by_test(db, [test.id], org_id)).get(
+                test.id, []
+            )
+        ],
+    )
     requirement_ids = (
         await validate_requirements(db, requirement_input, org_id)
         if requirement_input is not None

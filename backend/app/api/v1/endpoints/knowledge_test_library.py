@@ -20,6 +20,7 @@ from app.api.dependencies import require_permission
 from app.api.v1.endpoints.knowledge_tests import (
     LIST_MAX,
     check_question_refs,
+    lock_published_tests,
     next_sort_order,
     owned_content,
     recheck_published_tests,
@@ -256,6 +257,8 @@ async def _get_bank(
         .where(KnowledgeQuestionBank.organization_id == str(user.organization_id))
     )
     if for_update:
+        # Tests first, then the bank: the order every bank change takes.
+        await lock_published_tests(db, str(user.organization_id), str(bank_id))
         query = query.with_for_update()
     bank = (await db.execute(query)).scalar_one_or_none()
     if bank is None:
