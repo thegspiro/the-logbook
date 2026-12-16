@@ -9,7 +9,7 @@ image still matches the application is tracked by hand in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md) — this file is
 regenerated wholesale, so that audit cannot live here.
 
-**1193 of 1256 placeholders filled** (63 remaining).
+**1194 of 1256 placeholders filled** (62 remaining).
 
 | Guide | Captured | Remaining |
 |-------|---------:|----------:|
@@ -22,7 +22,7 @@ regenerated wholesale, so that audit cannot live here.
 | [06-apparatus-facilities.md](./06-apparatus-facilities.md) | 41 | 0 |
 | [07-documents-forms.md](./07-documents-forms.md) | 58 | 0 |
 | [08-admin-reports.md](./08-admin-reports.md) | 146 | 7 |
-| [09-skills-testing.md](./09-skills-testing.md) | 40 | 1 |
+| [09-skills-testing.md](./09-skills-testing.md) | 41 | 0 |
 | [10-mobile-pwa.md](./10-mobile-pwa.md) | 28 | 0 |
 | [11-finance.md](./11-finance.md) | 29 | 0 |
 | [12-grants-fundraising.md](./12-grants-fundraising.md) | 16 | 8 |
@@ -32,5 +32,5 @@ regenerated wholesale, so that audit cannot live here.
 | [16-integrations.md](./16-integrations.md) | 37 | 0 |
 | [17-privacy-data-rights.md](./17-privacy-data-rights.md) | 7 | 0 |
 | [18-storefront.md](./18-storefront.md) | 19 | 0 |
-| **Total** | **1193** | **63** |
+| **Total** | **1194** | **62** |
 

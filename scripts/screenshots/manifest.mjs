@@ -23548,6 +23548,39 @@ export const SHOTS = [
     },
   },
   {
+    id: "09-42-own-result-officer-actions",
+    doc: "09-skills-testing.md",
+    line: 424,
+    anchor: "09-42-own-result-officer-actions.png",
+    route: "/training/skills-testing",
+    auth: "trainingofficer",
+    viewport: { width: 1440, height: 1100 },
+    alt: "A training officer’s own result awaits another officer’s decision, with no accept, send-back or void actions",
+    expect: "This is your own result.",
+    prepare: async (page) => {
+      const { body: officer } = await apiFromPage(page, "GET", "/auth/me");
+      const { body: tests } = await apiFromPage(page, "GET", "/training/skills-testing/tests?pending_validation=true&limit=200");
+      const test = tests?.items?.find((item) => item.examiner_id && item.examiner_id !== officer?.id);
+      if (!officer?.id || !test) throw new Error("Expected a training officer and a seeded peer-examined result awaiting validation");
+      await page.route(`**/api/v1/training/skills-testing/tests/${test.id}`, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const result = await response.json();
+        return route.fulfill({ response, json: {
+          ...result, candidate_id: officer.id,
+          candidate_name: `${officer.first_name} ${officer.last_name}`,
+        } });
+      });
+      await page.goto(new URL(`/training/skills-testing/test/${test.id}/active`, page.url()).href);
+      const actions = page.locator(".card").filter({ has: page.getByText("Officer actions", { exact: true }) });
+      await actions.getByText("This is your own result.", { exact: false }).waitFor();
+      if (await actions.getByRole("button", { name: /^(Accept|Send back|Void result)/i }).count()) {
+        throw new Error("Decision buttons must not appear on an officer’s own result");
+      }
+      await actions.evaluate((card) => card.scrollIntoView({ block: "center" }));
+    },
+  },
+  {
     id: "09-04-template-builder",
     doc: "09-skills-testing.md",
     line: 111,

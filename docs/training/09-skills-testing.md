@@ -421,12 +421,7 @@ decides this one**, with no validate or void icon and no checkbox for bulk
 **Accept**. **Release** is still offered: releasing your own accepted result is
 allowed.
 
-> **Screenshot needed** (`09-42-own-result-officer-actions.png`): a training
-> officer's own official result, examined by a peer and awaiting validation,
-> opened by that officer: **Officer actions** with the line "This is your own
-> result. Another training officer has to accept, send back or void it: nobody
-> decides their own evaluation." and no Accept, Send back or Void result
-> buttons. Demo data only.
+![A training officer’s own result awaits another officer’s decision, with no accept, send-back or void actions](./images/09-42-own-result-officer-actions.png)
 
 ![Start skill test form with its template and candidate fields](./images/09-06-new-test-form.png)
 
