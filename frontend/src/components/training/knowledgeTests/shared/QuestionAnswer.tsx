@@ -3,6 +3,7 @@ import type { KnowledgeAnswer, KnowledgeItem, KnowledgeQuestionDelivered } from 
 import { isSafeExternalUrl } from '@/utils/safeUrl';
 import { idsOf, mapOf, pointsOf } from './answerValues';
 import { MapSelect, Template } from './answerFields';
+import { fitAnswerText } from './answerTextLimit';
 import { HighlightAnswer, HotspotAnswer, ZoneImage } from './VisualAnswers';
 
 export function QuestionAnswer({
@@ -87,13 +88,13 @@ export function QuestionAnswer({
       const props = {
         className: 'form-input',
         'aria-label': 'Your answer',
-        maxLength: q.config.max_length,
+        maxLength: Math.min(q.config.max_length, 19_998),
         value: typeof answer === 'string' ? answer : '',
       };
       return q.question_type === 'open_ended' ? (
-        <textarea {...props} rows={5} onChange={(event) => change(event.target.value)} />
+        <textarea {...props} rows={5} onChange={(event) => change(fitAnswerText(event.target.value))} />
       ) : (
-        <input {...props} onChange={(event) => change(event.target.value)} />
+        <input {...props} onChange={(event) => change(fitAnswerText(event.target.value))} />
       );
     }
     case 'numeric':
@@ -189,7 +190,7 @@ export function QuestionAnswer({
                 aria-label={`Blank ${index + 1}`}
                 maxLength={200}
                 value={map[id] ?? ''}
-                onChange={(event) => set(id, event.target.value)}
+                onChange={(event) => set(id, fitAnswerText(event.target.value, map, id))}
               />
             );
           }}
