@@ -15402,7 +15402,18 @@ seats the scheduled generation run left empty went only to members who hold
 `scheduling.manage` through a position, and missed those who hold it through
 their rank (SCH2-80).
 
-✅ **Owner decision 2026-12-16: the officer designation clears whenever the officer's seat stops being active, whatever the cause.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the officer designation clears whenever the officer's seat stops being active, whatever the cause.** Built in #5388.
+
+As built, and for the owner if any of it should be otherwise:
+
+- A cancelled shift keeps the record of who its officer was. Cancelling a
+  shift cancels every seat on it, and the designation is left as history.
+- Nobody is promoted. A shift whose officer left has no officer until
+  somebody names one.
+- The clearing runs when a seat is saved through the application's models.
+  A bulk database statement does not pass through it. The two that exist,
+  both in the history-import undo, clear the officer themselves first, and
+  a test fails any new undo path that deletes seats without doing so.
 
 ### SCH2-87 (MEDIUM) — A two-way exchange never asks the colleague it names
 
@@ -15439,7 +15450,21 @@ screen and in their shift history with no way to become credit or to clear.
 - allow it, and let an officer close out a cancelled shift that has
   attendance.
 
-✅ **Owner decision 2026-12-16: cancelling a shift that has attendance is refused, naming the members checked in.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: cancelling a shift that has attendance is refused, naming the members checked in.** Built in #5386.
+
+As built, and for the owner if any of it should be otherwise:
+
+- A member's own check-in counts. One member who checks in to a shift
+  stops an officer cancelling it until that attendance is removed or the
+  shift is closed out.
+- A shift stood down because its event was cancelled or its staffing
+  request withdrawn is still cancelled, attendance or not. Refusing there
+  would leave a live signup sheet for an event that is not happening. The
+  hours on such a shift stay pending, as before.
+- The refusal names the members, and that text is written to the server
+  log with the request, as every refused request's reason is.
+- A row with no check-in, no check-out and no minutes does not count as
+  attendance.
 
 ### SCH2-95 (LOW/MEDIUM) — Evaluation credit left wrong by a failed re-sync is never retried
 
@@ -15490,6 +15515,16 @@ choice.
 - send the CC a separate summary of the shift and its roster;
 - leave it as it is.
 
+✅ **Owner decision 2026-12-16: the CC gets one separate summary of the shift and its roster per shift; members' reminders carry no CC.** Built in #5387.
+
+As built, and for the owner if any of it should be otherwise:
+
+- The summary's wording is fixed in code. The department's own edits to
+  the shift reminder template shape the members' email and not the summary.
+- A CC set on the reminder email template itself, as opposed to the
+  scheduling setting, still copies each member's reminder. That is how
+  every template's CC works.
+
 ### SCH2-100, the part not fixed (LOW) — A shift entered after it ended, and closed out late, sends no summary
 
 The end-of-shift summary waits for the officer to finalize the shift. Since
@@ -15515,7 +15550,8 @@ is a new column and a change to the importer.
 Fixed and merged, and not repeated here: SCH2-85 (#5321), SCH2-86 (#5330),
 SCH2-88 (#5359), SCH2-89 (#5350), SCH2-91 (#5354), SCH2-92 and SCH2-93
 (#5355), SCH2-94 (#5361), SCH2-96 (#5362), SCH2-97 (#5363), SCH2-98
-(#5369) and SCH2-100 (#5376, except the part above).
+(#5369) and SCH2-100 (#5376, except the part above). Built to the owner's
+decisions: SCH2-84 (#5388), SCH2-90 (#5386) and SCH2-99 (#5387).
 
 Not changed, and for the owner if wanted: the free-text fields on a swap,
 a time-off request, an assignment and a shift (`reason`, `notes`,
@@ -15523,12 +15559,10 @@ a time-off request, an assignment and a shift (`reason`, `notes`,
 schema. The database column limits them, and an over-long value is refused
 with a general error, not one that names the field.
 
-Seen alongside SCH2-90 and part of the same decision: the close-out
-attendance and call saves accept a cancelled shift where the roster's
-own attendance form refuses one, and pre-shift work can be approved
+Seen alongside SCH2-90: the close-out attendance and call saves accepted a
+cancelled shift where the roster's own attendance form refuses one. They
+refuse it since #5386. Not changed: pre-shift work can still be approved
 against a cancelled shift.
-
-✅ **Owner decision 2026-12-16: the CC gets one separate summary of the shift and its roster per shift; members' reminders carry no CC.** Recorded, not yet built.
 
 ### Outside the shifts module — two inventory notices choose recipients by position only
 
