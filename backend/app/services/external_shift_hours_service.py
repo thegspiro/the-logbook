@@ -24,10 +24,13 @@ from datetime import date, datetime, timezone
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from loguru import logger
-from sqlalchemy import func, select
+from sqlalchemy import func
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
+from app.core.audit import log_audit_event
 from app.models.external_shift_hours import (
     ExternalShiftHours,
     ExternalShiftHoursStatus,
@@ -185,7 +188,68 @@ class ExternalShiftHoursService:
         await self.db.refresh(entry)
         if needs_approval:
             await self.notify_officers_awaiting_approval(entry)
+            await self._reload_if_expired(entry)
         return entry
+
+    async def _reload_if_expired(self, entry: ExternalShiftHours) -> None:
+        """Load the entry again when a rollback has expired it.
+
+        The officers' notice and the credit re-sync both run after the entry
+        is committed and guard their own failure by rolling back, which
+        expires every row the session holds. An expired row cannot load
+        lazily under asyncio, so serializing it turned a saved entry into an
+        error.
+        """
+        state = sa_inspect(entry, raiseerr=False)
+        if state is not None and state.expired_attributes:
+            await self.db.refresh(entry)
+
+    async def _sync_credit_after_save(
+        self, entry_id: str, organization_id: str
+    ) -> None:
+        """Re-sync evaluation credit for an entry whose standing just changed.
+
+        Runs after the change is committed, because the credit ledger's own
+        conflict handling rolls the session back (see
+        ``ShiftEvaluationService.sync_credit``). An error here used to
+        propagate out of a decision that had been saved: the officer was told
+        the approval or rejection failed, and a second try was refused
+        because the entry was no longer in the state it started from.
+
+        The decision stands, and the failure is not hidden: it is logged at
+        error level and written to the audit log with the entry's id, so the
+        credit that is now out of step can be found and put right. Nothing
+        retries it automatically (SCH2-95 in docs/KNOWN_LIMITATIONS.md).
+        """
+        try:
+            await self._evaluations().sync_credit_for_entry(entry_id, organization_id)
+            return
+        except Exception as e:
+            await self.db.rollback()
+            logger.error(
+                "Evaluation credit was not re-synced for outside shift {}: {}",
+                entry_id,
+                e,
+            )
+        try:
+            await log_audit_event(
+                db=self.db,
+                event_type="evaluation_credit_resync_failed",
+                event_category="scheduling",
+                severity="warning",
+                event_data={"external_shift_id": str(entry_id)},
+                organization_id=str(organization_id),
+            )
+            # The audit row joins the caller's transaction, and the request
+            # commits nothing further after this, so it is committed here.
+            await self.db.commit()
+        except Exception as e:
+            await self.db.rollback()
+            logger.error(
+                "Could not record the failed credit re-sync for outside shift {}: {}",
+                entry_id,
+                e,
+            )
 
     async def _org(self, organization_id: str) -> Optional[Organization]:
         result = await self.db.execute(
@@ -430,9 +494,10 @@ class ExternalShiftHoursService:
         await self.db.refresh(entry)
         if sent_back:
             # It stopped counting, so an evaluation of it stops crediting.
-            await self._evaluations().sync_credit_for_entry(entry.id, organization_id)
+            await self._sync_credit_after_save(entry.id, organization_id)
             await self.db.refresh(entry)
             await self.notify_officers_awaiting_approval(entry)
+            await self._reload_if_expired(entry)
         return entry
 
     async def delete_own(
@@ -596,14 +661,17 @@ class ExternalShiftHoursService:
         await self.db.commit()
         # A rejected shift no longer counts, so its evaluation stops crediting
         # the member's program; restoring it gives the credit back.
-        await self._evaluations().sync_credit_for_entry(entry.id, organization_id)
+        rejected_id = entry.id
+        await self._sync_credit_after_save(rejected_id, organization_id)
         # Its preceptor links close too: restoring the shift must not bring a
         # forwarded link back to life.
         from app.services.shift_evaluation_link_service import (
             ShiftEvaluationLinkService,
         )
 
-        await ShiftEvaluationLinkService(self.db).revoke_open(entry.id, organization_id)
+        await ShiftEvaluationLinkService(self.db).revoke_open(
+            rejected_id, organization_id
+        )
         await self.db.refresh(entry)
         return entry
 
@@ -628,7 +696,7 @@ class ExternalShiftHoursService:
         await self.db.commit()
         # It counts now, so an evaluation already submitted for it credits
         # the member's program from here on.
-        await self._evaluations().sync_credit_for_entry(entry.id, organization_id)
+        await self._sync_credit_after_save(entry.id, organization_id)
         await self.db.refresh(entry)
         return entry
 
@@ -651,7 +719,7 @@ class ExternalShiftHoursService:
         entry.reviewed_at = datetime.now(timezone.utc)
         entry.rejection_reason = None
         await self.db.commit()
-        await self._evaluations().sync_credit_for_entry(entry.id, organization_id)
+        await self._sync_credit_after_save(entry.id, organization_id)
         await self.db.refresh(entry)
         return entry
 
