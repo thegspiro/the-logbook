@@ -8808,14 +8808,21 @@ class SchedulingService:
         )
 
     async def get_swap_request_by_id(
-        self, request_id: UUID, organization_id: UUID | str
+        self,
+        request_id: UUID,
+        organization_id: UUID | str,
+        *,
+        for_update: bool = False,
     ) -> Optional[ShiftSwapRequest]:
         """Get a swap request by ID"""
-        result = await self.db.execute(
+        query = (
             select(ShiftSwapRequest)
             .where(ShiftSwapRequest.id == str(request_id))
             .where(ShiftSwapRequest.organization_id == str(organization_id))
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         shift_swap_request: Optional[ShiftSwapRequest] = result.scalar_one_or_none()
         return shift_swap_request
 
@@ -10123,8 +10130,13 @@ class SchedulingService:
     ) -> Tuple[Optional[ShiftSwapRequest], Optional[str]]:
         """Cancel a swap request (only by the requesting user)"""
         try:
+            # Locked, and read again from the database: a review, an answer
+            # to the offer or a pick-up may be deciding the same request, and
+            # each of those locks this row first. An unlocked read let the
+            # cancel write CANCELLED over an approval whose seat had already
+            # moved (pitfall #27).
             swap_request = await self.get_swap_request_by_id(
-                request_id, organization_id
+                request_id, organization_id, for_update=True
             )
             if not swap_request:
                 return None, "Swap request not found"
@@ -10659,7 +10671,13 @@ class SchedulingService:
     ) -> Tuple[Optional[ShiftTimeOff], Optional[str]]:
         """Cancel a time-off request (only by the requesting user)"""
         try:
-            time_off = await self.get_time_off_by_id(time_off_id, organization_id)
+            # Locked as review_time_off locks it: an approval cancels the
+            # member's seats, and a cancel that read the request before that
+            # committed wrote CANCELLED over it, leaving the seats gone for
+            # time off nobody has.
+            time_off = await self.get_time_off_by_id(
+                time_off_id, organization_id, for_update=True
+            )
             if not time_off:
                 return None, "Time-off request not found"
 
