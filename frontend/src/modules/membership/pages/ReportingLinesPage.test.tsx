@@ -101,6 +101,16 @@ describe('ReportingLinesPage', () => {
     expect(within(loop).getByRole('link', { name: 'Blake Bravo' })).toBeInTheDocument();
   });
 
+  it('keeps the former-supervisor warning when no line is left', async () => {
+    mocks.getReportingLines.mockResolvedValue(
+      lines([m('orphan', 'Orla Orphan', null, { supervisor_not_current: true }), m('solo', 'Sam Solo')])
+    );
+    renderPage();
+    const former = await screen.findByRole('region', { name: /no longer a current member/ });
+    expect(within(former).getByRole('link', { name: 'Orla Orphan' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'No reporting lines yet' })).not.toBeInTheDocument();
+  });
+
   it('says so when nobody reports to anyone', async () => {
     mocks.getReportingLines.mockResolvedValue(lines([m('solo', 'Sam Solo')]));
     renderPage();

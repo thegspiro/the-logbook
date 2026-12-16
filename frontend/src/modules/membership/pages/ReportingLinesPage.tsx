@@ -153,7 +153,9 @@ const ReportingLinesPage: React.FC = () => {
         </div>
       );
     }
-    if (tree.lines.length === 0 && tree.loops.length === 0) {
+    // A department whose last supervisor has left has no line, but the members
+    // they supervised still need the reassignment warning below.
+    if (tree.lines.length === 0 && tree.loops.length === 0 && tree.formerSupervisor.length === 0) {
       return (
         <div className="card p-4 sm:p-6">
           <EmptyState
@@ -166,10 +168,12 @@ const ReportingLinesPage: React.FC = () => {
     }
     return (
       <>
-        <p className="text-theme-text-secondary text-sm">
-          As of {formatCalendarDate(asOf)}: {plural(reportingCount, 'member reports', 'members report')} to someone, in{' '}
-          {plural(tree.lines.length, 'line', 'lines')}.
-        </p>
+        {reportingCount > 0 && (
+          <p className="text-theme-text-secondary text-sm">
+            As of {formatCalendarDate(asOf)}: {plural(reportingCount, 'member reports', 'members report')} to someone,
+            in {plural(tree.lines.length, 'line', 'lines')}.
+          </p>
+        )}
 
         {tree.formerSupervisor.length > 0 && (
           <section className="alert-warning" aria-labelledby="former-supervisor-heading">
