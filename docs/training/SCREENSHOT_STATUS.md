@@ -9,28 +9,28 @@ image still matches the application is tracked by hand in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md) — this file is
 regenerated wholesale, so that audit cannot live here.
 
-**1103 of 1209 placeholders filled** (106 remaining).
+**1277 of 1277 placeholders filled** (0 remaining).
 
 | Guide | Captured | Remaining |
 |-------|---------:|----------:|
 | [00-getting-started.md](./00-getting-started.md) | 30 | 0 |
-| [01-membership.md](./01-membership.md) | 65 | 5 |
-| [02-training.md](./02-training.md) | 132 | 22 |
-| [03-scheduling.md](./03-scheduling.md) | 142 | 11 |
-| [04-events-meetings.md](./04-events-meetings.md) | 137 | 8 |
-| [05-inventory.md](./05-inventory.md) | 133 | 5 |
-| [06-apparatus-facilities.md](./06-apparatus-facilities.md) | 36 | 4 |
-| [07-documents-forms.md](./07-documents-forms.md) | 52 | 6 |
-| [08-admin-reports.md](./08-admin-reports.md) | 131 | 12 |
-| [09-skills-testing.md](./09-skills-testing.md) | 37 | 3 |
-| [10-mobile-pwa.md](./10-mobile-pwa.md) | 26 | 1 |
-| [11-finance.md](./11-finance.md) | 26 | 3 |
-| [12-grants-fundraising.md](./12-grants-fundraising.md) | 16 | 6 |
-| [13-medical-screening.md](./13-medical-screening.md) | 9 | 11 |
-| [14-elections.md](./14-elections.md) | 30 | 2 |
-| [15-prospective-members.md](./15-prospective-members.md) | 47 | 4 |
-| [16-integrations.md](./16-integrations.md) | 33 | 1 |
+| [01-membership.md](./01-membership.md) | 71 | 0 |
+| [02-training.md](./02-training.md) | 178 | 0 |
+| [03-scheduling.md](./03-scheduling.md) | 156 | 0 |
+| [04-events-meetings.md](./04-events-meetings.md) | 155 | 0 |
+| [05-inventory.md](./05-inventory.md) | 139 | 0 |
+| [06-apparatus-facilities.md](./06-apparatus-facilities.md) | 41 | 0 |
+| [07-documents-forms.md](./07-documents-forms.md) | 58 | 0 |
+| [08-admin-reports.md](./08-admin-reports.md) | 155 | 0 |
+| [09-skills-testing.md](./09-skills-testing.md) | 41 | 0 |
+| [10-mobile-pwa.md](./10-mobile-pwa.md) | 28 | 0 |
+| [11-finance.md](./11-finance.md) | 29 | 0 |
+| [12-grants-fundraising.md](./12-grants-fundraising.md) | 24 | 0 |
+| [13-medical-screening.md](./13-medical-screening.md) | 24 | 0 |
+| [14-elections.md](./14-elections.md) | 34 | 0 |
+| [15-prospective-members.md](./15-prospective-members.md) | 51 | 0 |
+| [16-integrations.md](./16-integrations.md) | 37 | 0 |
 | [17-privacy-data-rights.md](./17-privacy-data-rights.md) | 7 | 0 |
-| [18-storefront.md](./18-storefront.md) | 14 | 2 |
-| **Total** | **1103** | **106** |
+| [18-storefront.md](./18-storefront.md) | 19 | 0 |
+| **Total** | **1277** | **0** |
 

@@ -29,6 +29,7 @@ import {
   DEMO_FORWARDEE_CREDENTIALS,
   DEMO_GEARLESS_CREDENTIALS,
   DEMO_TRAINING_OFFICER_CREDENTIALS,
+  DEMO_EVALUATION_MEMBER_CREDENTIALS,
   DEMO_MEMBER_CREDENTIALS,
   DEMO_MFA_GRACE_CREDENTIALS,
   DEMO_ON_LEAVE_CREDENTIALS,
@@ -666,6 +667,8 @@ function makeSessions(browser, baseOptions) {
         // Holds the Training Officer position, which is what a new training
         // submission prompts in the inbox.
         await login(page, DEMO_TRAINING_OFFICER_CREDENTIALS);
+      } else if (auth === "evaluation-member") {
+        await login(page, DEMO_EVALUATION_MEMBER_CREDENTIALS);
       } else if (auth === "mfagrace") {
         // Privileged and deliberately not enrolled in two-step sign-in, for
         // the grace-period banner and the password step-up box.
@@ -779,6 +782,17 @@ async function main() {
   const shots = SHOTS.filter(
     (shot) => !only || only.some((prefix) => shot.id.startsWith(prefix)),
   );
+  const nativeRequested = headed && shots.some((shot) => shot.nativePopup);
+  const hasX11 = Boolean(process.env.DISPLAY);
+  let desktop = false;
+  if (nativeRequested && hasX11) {
+    try {
+      await run("import", ["-version"]);
+      desktop = true;
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
   await mkdir(OUTPUT_DIR, { recursive: true });
   if (shots.some((shot) => shot.wiki)) {
     await mkdir(WIKI_OUTPUT_DIR, { recursive: true });
@@ -793,6 +807,7 @@ async function main() {
   const executablePath = resolveChromium();
   const browser = await chromium.launch({
     headless: !headed,
+    ...(desktop ? { args: ["--kiosk"] } : {}),
     ...(executablePath ? { executablePath } : {}),
   });
   const contextOptions = {
@@ -828,7 +843,8 @@ async function main() {
     // would otherwise capture the *populated* page under the same filename and
     // overwrite a correct picture with a wrong one on every run, silently,
     // because the capture itself succeeds.
-    if (shot.capturedElsewhere) {
+    if (shot.capturedElsewhere || (shot.nativePopup && !desktop)) {
+      const capturedElsewhere = shot.capturedElsewhere || "a headed X11 session with ImageMagick import (see screenshot README)";
       results.push({
         id: shot.id,
         status: "skipped",
@@ -837,10 +853,10 @@ async function main() {
         line: shot.line,
         anchor: shot.anchor,
         alt: shot.alt,
-        capturedElsewhere: shot.capturedElsewhere,
+        capturedElsewhere,
       });
       console.log(
-        `  = ${shot.id} (captured elsewhere: ${shot.capturedElsewhere})`,
+        `  = ${shot.id} (captured elsewhere: ${capturedElsewhere})`,
       );
       continue;
     }
@@ -925,8 +941,8 @@ async function main() {
       // Not a focus problem — `boundingBox()` reports it off-screen the whole
       // time — so blurring does not help. Hiding the one element that is
       // already invisible to a user makes the image more faithful, not less.
-      await page.addStyleTag({
-        content: ".skip-to-main { display: none !important; }",
+      await page.locator(".skip-to-main").evaluateAll((links) => {
+        for (const link of links) link.style.setProperty("display", "none", "important");
       });
 
       // Same stitching problem, same fix, for the phone's bottom navigation.
@@ -951,7 +967,16 @@ async function main() {
       const clip = shot.selector
         ? await page.locator(shot.selector).first()
         : null;
-      if (clip) {
+      if (shot.nativePopup) {
+        await page.bringToFront();
+        const select = page.locator(shot.nativePopup);
+        await select.focus();
+        await page.keyboard.press("Alt+ArrowDown");
+        for (const key of shot.nativePopupKeys ?? []) await page.keyboard.press(key);
+        await page.waitForTimeout(500);
+        await run("import", ["-window", "root", "png:" + pending]);
+        await page.keyboard.press("Escape");
+      } else if (clip) {
         await clip.screenshot({ path: pending });
       } else {
         if (shot.fullPage) {

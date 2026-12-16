@@ -55,6 +55,13 @@ backend/.venv/bin/python scripts/screenshots/render_sample_waiver_reminder.py > 
 node scripts/screenshots/email-shots.mjs waiver-reminder.html 04-139-meeting-decline-reminder-email
 ```
 
+For the training session reminder, use the same renderer with `--training`:
+
+```bash
+backend/.venv/bin/python scripts/screenshots/render_sample_waiver_reminder.py --training > training-waiver-reminder.html
+node scripts/screenshots/email-shots.mjs training-waiver-reminder.html 02-186-decline-reminder-email
+```
+
 To regenerate the sample report PDF with signature lines:
 
 ```bash
@@ -143,7 +150,7 @@ acting as the member.
 `SCREENSHOT_BASE_URL` overrides the frontend origin (default
 `http://localhost:3000`).
 
-**Admin & Reports public website shots:** After the regular demo seed, run
+**Public website shots:** After the regular demo seed, run
 `backend/.venv/bin/python scripts/screenshots/seed_public_website.py` against
 the disposable backend on port 3001. Use an HTTP(S) `FRONTEND_URL` on the
 backend so the public website can link to the member site's forms. Capture
@@ -151,7 +158,39 @@ the public pages from the backend's local public-site route, not from Vite:
 
 ```bash
 SCREENSHOT_BASE_URL=http://127.0.0.1:3001 node scripts/screenshots/capture.mjs \
-  --only 08-132,08-134,08-135,08-138,08-143,08-144,08-145,08-164
+  --only 08-132,08-134,08-135,08-138,08-143,08-144,08-145,08-153,08-164,12-25
+```
+
+**Member Roster workbook (08-177):** Set `SCREENSHOT_ROSTER_WORKBOOK_PATH`
+to an absolute path outside the repo (ending in `.xlsx`) when capturing
+`08-177-report-excel-workbook` to save the actual Excel download as well.
+Open that file in a desktop spreadsheet app and capture the bold header row,
+filter arrows, and Joined dates. Keep the workbook itself out of the repo.
+
+**Screening confirmation email (13-14):** Use a disposable demo backend and a
+local Mailpit inbox with no external relay. Bind Mailpit's SMTP and UI ports
+to loopback (host ports 11025 and 18025), and start the demo backend with
+`EMAIL_ENABLED=true SMTP_HOST=127.0.0.1 SMTP_PORT=11025 SMTP_ENCRYPTION=none`
+and no SMTP credentials. After the regular demo seed, run:
+
+```bash
+backend/.venv/bin/python scripts/screenshots/seed_screening_email.py
+node scripts/screenshots/capture_screening_email.mjs
+```
+
+Use `--port` on the seeder if the demo backend uses a different port. It sets
+the demo clinic details and saves an annual physical for the demo member,
+two weeks out at 9:30 AM. The capture opens the received message in Mailpit
+and reveals the `appointment.ics` filename.
+
+**Native dropdowns:** These menus are painted outside
+the page, so capture them in isolated X11 displays using Xvfb and
+ImageMagick's `import`:
+
+```bash
+xvfb-run -a -s '-screen 0 1440x1000x24' node scripts/screenshots/capture.mjs --headed --only 03-630
+xvfb-run -a -s '-screen 0 1440x1700x24' node scripts/screenshots/capture.mjs --headed --only 01-94
+xvfb-run -a -s '-screen 0 1440x1000x24' node scripts/screenshots/capture.mjs --headed --only 02-162,02-180,02-208
 ```
 
 **The Claude (MCP) shots need two backend settings.** `16-09` to `16-15`

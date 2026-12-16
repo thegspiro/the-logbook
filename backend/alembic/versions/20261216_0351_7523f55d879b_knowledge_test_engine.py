@@ -39,7 +39,7 @@ stay on disk for the orphan sweep). Questions of the new types and
 attempts awaiting review stay, but the previous release cannot grade them.
 
 Revision ID: 7523f55d879b
-Revises: e12586dea043
+Revises: 952e0f6eb47e
 Create Date: 2026-12-16 03:51:00
 
 """
@@ -51,7 +51,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "7523f55d879b"
-down_revision: Union[str, None] = "e12586dea043"
+down_revision: Union[str, None] = "952e0f6eb47e"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

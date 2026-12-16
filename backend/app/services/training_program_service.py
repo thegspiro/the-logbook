@@ -79,7 +79,7 @@ from app.services.shift_evaluation_template_service import INACTIVE_FORM_MESSAGE
 from app.services.training_compliance import (
     RequirementEvaluation,
     evaluate_member_requirement_detail,
-    get_org_include_current_month,
+    get_org_month_rules,
     load_credited_shift_dates,
     load_evaluation_credits,
     load_graded_records,
@@ -3588,7 +3588,7 @@ class TrainingProgramService:
                 .all()
             }
             today = await resolve_org_today(self.db, org_id)
-            include_current = await get_org_include_current_month(self.db, org_id)
+            include_current, count_excluded = await get_org_month_rules(self.db, org_id)
             records_by_user: Dict[str, list] = {}
             for record in await load_graded_records(
                 self.db,
@@ -3638,6 +3638,7 @@ class TrainingProgramService:
                     today,
                     waivers=waivers_by_user.get(str(member.id), []),
                     org_include_current_month=include_current,
+                    count_excluded_month=count_excluded,
                     join_date=member_join_date(member),
                     shift_dates=shifts_by_user.get(str(member.id), []),
                     evaluation_credits=evaluations_by_user.get(str(member.id), {}),

@@ -100,11 +100,7 @@ The dates are counted against your department's own calendar day. The fleet's
 "expiring soon" counts use the same 60 days (they used 30 before
 2026-12-13). The dates themselves are entered on the unit's **Edit** form.
 
-> **Screenshot needed** (`06-47-apparatus-list-expirations.png`): the
-> apparatus list on a laptop with the **Expirations** column showing one unit
-> with an **Expired _n_ days ago** inspection in red, one with an **Expires in
-> _n_ days** registration in amber, one showing just its next date, and one
-> reading **None recorded**. (#5231)
+![The Expirations column lists an overdue inspection, a registration due soon, a current date and a unit with no expirations recorded](./images/06-47-apparatus-list-expirations.png)
 
 The statuses your department starts with are **In Service**, **Out of
 Service**, **In Maintenance**, **Reserve**, **On Order**, **Sold** and
@@ -267,10 +263,7 @@ loaded, the tab says "These records could not be loaded." with **Try again**.
 Before, it showed the tab's empty message ("no records"), which invited you to
 enter the same record twice.
 
-> **Screenshot needed** (`06-45-apparatus-tab-load-failed.png`): a vehicle's
-> **Maintenance** tab after a failed load, showing the red "These records could
-> not be loaded." notice with **Try again**, and no empty-list message or
-> record rows beneath it.
+![A vehicle’s Maintenance tab shows These records could not be loaded and Try again, with no separate empty-list message](./images/06-45-apparatus-tab-load-failed.png)
 
 **The edit page always edits the vehicle you opened** _(2026-11-20)_. If a
 vehicle cannot be loaded, its edit page waits or shows the error rather than
@@ -650,9 +643,7 @@ still under **Other Locations**. Before, these rooms were left off the page,
 and a department whose rooms all came from facilities could see "No locations
 yet".
 
-> **Screenshot needed** (`06-44-locations-building-card.png`): the Locations
-> page with a card headed by a building that has no station on the page (for
-> example **Station 17**), listing its rooms, below the station cards.
+![Below the station cards, Station 17 has its own card listing the Training Room and Equipment Room](./images/06-44-locations-building-card.png)
 
 ### Printing Facility Labels
 
@@ -883,9 +874,7 @@ be loaded, the page says "This facility could not be loaded." with **Try
 again** and **Back to Facilities**; **Facility not found** now appears only
 when the facility really is gone.
 
-> **Screenshot needed** (`06-43-facility-section-load-failed.png`): a
-> facility's **Building Systems** section after a failed load, with the error
-> and **Try again** in place of the list and no count on the heading.
+![Building Systems shows a load failure and Try again, with no count on the heading](./images/06-43-facility-section-load-failed.png)
 
 _(2026-12-09)_ The **Maintenance** and **Inspections** sections now use the
 same notice ("Failed to load maintenance records." / "Failed to load
@@ -1190,10 +1179,7 @@ priority **1**. A blank priority, or one below 1, is refused under the field:
 "Enter a priority of 1 or more." Before, a blank box was skipped, so clearing
 it on an edit silently kept the old priority.
 
-> **Screenshot needed** (`06-46-facility-contact-priority-error.png`): the
-> **Emergency Contacts** add form with a contact name filled in and the
-> **Priority (1 = highest)** box emptied, flagged "Enter a priority of 1 or more." under
-> the field, above **Cancel** and **Save Contact**.
+![The Add Contact form has a name but no priority, showing Enter a priority of 1 or more above Save Contact and Cancel](./images/06-46-facility-contact-priority-error.png)
 
 ![Facility inspections table with type, date, inspector, and result](./images/06-14-facility-inspections.png)
 

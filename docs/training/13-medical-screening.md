@@ -379,12 +379,7 @@ deactivate or delete like any other. It starts:
   Requirement** and put the state code section in each one's **Standard**
   field.
 
-> **Screenshot needed** (`13-44-start-from-standard-dialog.png`): the **Start
-> from a standard** window over the Requirements tab, showing **NFPA 1582
-> annual medical evaluation** with its note, **Choose all** and **Clear**,
-> **Medical history** and **Physical examination** greyed out as "already
-> added", three other components ticked with **Required for duty** ticked on
-> one of them, and **Add 3 requirements** at the foot.
+![NFPA 1582 standard with two requirements already added and three more selected, including one required for duty](./images/13-44-start-from-standard-dialog.png)
 
 ---
 
@@ -503,11 +498,7 @@ Things to know about the form:
   an appointment the person booked and already knows about; that save sends
   nothing.
 
-> **Screenshot needed** (`13-17-record-form-time-and-confirm.png`): the **Add
-> Screening Record** dialog for a member, with **Status** set to Scheduled, a
-> **Scheduled Date** two weeks out, **Appointment time** set to 9:30 AM with
-> **Clear time** beside it, and the ticked **Email the member a confirmation**
-> box below.
+![A new member screening record scheduled for 9:30 AM, with the confirmation email checked](./images/13-17-record-form-time-and-confirm.png)
 
 ![The Add Screening Record dialog with Record is for set to Member and a member chosen, above Linked Requirement and Screening Type](./images/13-07-add-record-linkage-notice.png)
 
@@ -706,13 +697,7 @@ confirmation. Until 2026-12-05 only members were emailed.
 - **The day before, they are reminded** _(2026-12-07)_, with the same private
   link. See [The reminder the day before](#the-reminder-the-day-before-2026-12-05).
 
-> **Screenshot needed** (`13-14-screening-scheduled-email.png`): the
-> **Medical Screening Scheduled** email as a member receives it, with an
-> annual physical scheduled two weeks out at 9:30 AM ("… at 9:30 AM" in the
-> subject and body), the Where, Phone and Hours rows filled from the Physicals
-> page, the **Open the Information Page** button, and the `appointment.ics`
-> attachment showing in the mail app. Capture it by saving a real record with
-> an appointment time, since a template test send may not carry the invite.
+![The scheduled annual physical confirmation shows 9:30 AM, the clinic details, the Information Page button, and appointment.ics](./images/13-14-screening-scheduled-email.png)
 
 ### Editing and Deleting Records
 
@@ -780,11 +765,7 @@ phone, the phone and email icons sit level with their links.
 > appointment or result on it. The **Your physicals** box is different: each
 > member sees only their own, and applicants' copies never have it.
 
-> **Screenshot needed** (`13-12-physicals-page-member.png`): the
-> **Physicals** page as a regular member, with the **Your physicals** box at
-> the top (see `13-22` below), then an office, phone and hours, the
-> **How to schedule** and **What to bring and how to prepare** sections, two
-> forms under **Forms**, and one FAQ question opened.
+![The signed-in Physicals page shows Your physicals, clinic information, forms and an expanded FAQ](./images/13-12-physicals-page-member.png)
 
 ### Booking and marking done your own physical _(2026-12-07)_
 
@@ -826,12 +807,7 @@ replaced by an error (usually "The physicals information could not be
 loaded.") and **Try again**, but you can still book and mark done. Before, a failed load hid the
 box too.
 
-> **Screenshot needed** (`13-43-physicals-page-load-failed.png`): the
-> **Physicals** page as a regular member after the page itself failed to
-> load: **Your physicals** with one requirement and its **Set date** / **Mark
-> done** buttons at the top, and below it the red "The physicals information
-> could not be loaded." notice with **Try again** in place of the office
-> details and forms.
+![Your physicals still offers Set date and Mark done when the department's physicals information fails to load](./images/13-43-physicals-page-load-failed.png)
 
 **To mark it done:**
 
@@ -860,17 +836,9 @@ What happens:
   "This is already marked done for that date."
 - Each booking and each **Mark done** is written to the audit log.
 
-> **Screenshot needed** (`13-22-your-physicals-panel.png`): the top of the
-> **Physicals** page as a regular member, showing **Your physicals** with two
-> requirements: an annual physical reading **Due by** a date with **Booked
-> for** a date at 9:30 AM and **Change date** / **Mark done**, and a drug
-> screening reading **Up to date until** a date with **Set date** / **Mark
-> done**.
+![Your physicals shows a booked annual exam at 9:30 AM and an up-to-date drug screening, with scheduling and completion actions](./images/13-22-your-physicals-panel.png)
 
-> **Screenshot needed** (`13-42-mark-done-dialog-hours.png`): the **Mark it
-> done** dialog for an annual physical, with **Date it was done** filled in,
-> **Claim the time as admin hours** ticked, and **Started** and **Finished**
-> filled in, above **Cancel** and **Mark done**.
+![Mark it done for an annual physical with a completion date and admin hours from 9:30 AM to 10:15 AM](./images/13-42-mark-done-dialog-hours.png)
 
 ### What Members See of Their Own Screenings _(2026-12-14)_
 
@@ -904,22 +872,11 @@ what members see** confirms it.
   refresh your records." with **Try again**.
 - Each change to the setting is written to the audit log.
 
-> **Screenshot needed** (`13-45-member-view-setting.png`): the top of the
-> **Info Page** tab as an officer who can manage medical screenings, showing
-> the **What members see about their own screenings** card with its three
-> choices, **Determination only** selected, and **Save** enabled.
+![The officer's three choices for what members see about their screenings, with Determination only selected and Save enabled](./images/13-45-member-view-setting.png)
 
-> **Screenshot needed** (`13-46-your-physicals-determination-only.png`): the
-> **Physicals** page as a regular member under **Determination only**, with
-> **Your physicals** holding only the red line "You are not cleared for duty.
-> Contact your medical officer to arrange what is due." and no **Set date** or
-> **Mark done** buttons.
+![Your physicals shows only the not-cleared-for-duty message in Determination only mode](./images/13-46-your-physicals-determination-only.png)
 
-> **Screenshot needed** (`13-47-your-physicals-full-record.png`): **Your
-> physicals** as a regular member under **Full record**: the green "You are
-> cleared for duty." line, one requirement with **Set date** / **Mark done**,
-> and below it **Your records** listing an annual physical, Passed, with its
-> completed and expiry dates, provider and result summary.
+![Your physicals shows a cleared-for-duty determination and a passed annual exam with dates, provider and result](./images/13-47-your-physicals-full-record.png)
 
 ### Editing the page
 
@@ -968,13 +925,7 @@ editor does not count as a change. 5. Select **Save page**. The message **Inform
   "The page was saved by someone else at the same moment. Reload it and save
   again."
 
-> **Screenshot needed** (`13-13-info-page-tab-editor.png`): the **Info Page**
-> tab as an officer who can manage medical screenings, showing **Where
-> physicals take place** filled in, the **Instructions** section with its
-> formatting toolbar and a bulleted list in **What to bring and how to
-> prepare**, two FAQ questions, the **Forms** box with its **Open Documents** button, the
-> **Admin hours** section with a category chosen under **Credit physicals to**
-> _(2026-12-07)_, and **View as a member** at the top.
+![The Info Page editor shows clinic details, formatted instructions, FAQ, forms, and an Admin hours category](./images/13-13-info-page-tab-editor.png)
 
 ### Adding the forms
 
@@ -1024,10 +975,7 @@ with no **Edit this page** button. Its forms download straight from the page.
 - **Before anything is posted**, the applicant reads "The department has not
   posted physicals information yet. Contact them for directions."
 
-> **Screenshot needed** (`13-15-applicant-physicals-page.png`): the public
-> **Physicals** page opened from an applicant's scheduled-screening email, on a
-> phone, with the office, **How to schedule** and two forms under **Forms**,
-> and no **Edit this page** button.
+![The applicant’s Physicals page on a phone shows the clinic, scheduling instructions, and two forms](./images/13-15-applicant-physicals-page.png)
 
 ---
 
@@ -1110,10 +1058,7 @@ or, when one runs out within 60 days:
 - If The Logbook cannot read your screenings, the line leaves them out. It
   never suggests they were checked and passed.
 
-> **Screenshot needed** (`13-16-dashboard-physicals-link.png`): a member's
-> dashboard on a phone with the readiness card reading **Clear, with
-> conditions** for a screening expiring soon, and the **Physicals: where to go
-> and what to bring** link beneath it.
+![The phone dashboard shows Clear, with conditions and a separate link to the Physicals page](./images/13-16-dashboard-physicals-link.png)
 
 ### How Compliance Is Calculated
 
@@ -1186,13 +1131,9 @@ requirement applies to this person."_ rather than reporting them compliant.
 The department may still have active requirements that apply only to other
 positions. Each opening is recorded in the audit log.
 
-> **Screenshot needed** (`13-10-compliance-not-applicable-row.png`): the
-> Compliance tab's department list with one member whose row reads **No
-> requirement applies** and **Not applicable**, beside members reading "_n_
-> of _m_ met" for only the requirements that apply to them.
+![The Compliance tab lists Jordan Avery as Not applicable, with No requirement applies](./images/13-10-compliance-not-applicable-row.png)
 
-> **Screenshot needed** (`13-11-panel-waiver-expired.png`): a member's panel
-> with one requirement reading **Waiver expired**. Demo data only.
+![Riley Chen’s compliance panel shows Waiver expired for the annual physical](./images/13-11-panel-waiver-expired.png)
 
 ![The Compliance tab with one member's panel open: the annual physical with no expiration date of its own reading due on a date (by frequency), the fitness assessment marked Waived and expiring soon, and the two requirements with no qualifying record](./images/13-09-compliance-by-frequency-waiver.png)
 

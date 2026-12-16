@@ -3316,6 +3316,12 @@ export interface ComplianceConfigData {
   atRiskThreshold: number;
   gracePeriodDays: number;
   includeCurrentMonth: boolean;
+  /**
+   * With the current month excluded, whether training dated in it still
+   * counts (true) or waits until the month closes (false). Absent from a
+   * server that predates the setting; read as true.
+   */
+  countExcludedMonth?: boolean;
   /** Absent from a server that predates the setting; read as `full_month`. */
   leaveMonthRule?: LeaveMonthRule;
   autoReportFrequency: string;
@@ -3342,6 +3348,7 @@ export interface ComplianceConfigUpdate {
   at_risk_threshold?: number | undefined;
   grace_period_days?: number | undefined;
   include_current_month?: boolean | undefined;
+  count_excluded_month?: boolean | undefined;
   leave_month_rule?: LeaveMonthRule | undefined;
   auto_report_frequency?: string | undefined;
   // `| null`: this payload also serves `PUT /config` (a partial update, per
