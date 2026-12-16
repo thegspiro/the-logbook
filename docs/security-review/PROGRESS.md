@@ -67,10 +67,11 @@ write-up: [`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md)'s
 
 **Next feature:** 29 (Reports & analytics) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19):** not yet opened — see Step 8. The race guard
-(`gh api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`,
-filtered to `claude/security-review-` heads) will be re-run immediately
-before pushing.
+**PR (this pass, pass 19):** [#5374](https://github.com/thegspiro/the-logbook/pull/5374)
+(`claude/security-review-security-audit-ip-p19`). The race guard (`gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+found no other open `claude/security-review-*` PR.
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 27, Integrations, pass
