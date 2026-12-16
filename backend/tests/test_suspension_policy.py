@@ -871,6 +871,75 @@ class TestEndingSeveralClaimsUnderOneAnswer:
         db.commit.assert_awaited_once()
 
 
+class TestAttendancePetitionsWhileSuspended:
+    """An organizer, a fallback holder or a past reviewer who is suspended
+    and may sign in reads no attendance requests (PR #5328 review)."""
+
+    @staticmethod
+    def _parties(status):
+        reviewer = SimpleNamespace(
+            id="00000000-0000-0000-0000-0000000000c1",
+            organization_id="org-1",
+            status=status,
+            deleted_at=None,
+            positions=[],
+            roles=[],
+        )
+        event = SimpleNamespace(
+            id="ev-1",
+            organization_id="org-1",
+            organizer_id=reviewer.id,
+            created_by=reviewer.id,
+            alternate_organizer_id=None,
+        )
+        return reviewer, event
+
+    async def test_a_past_reviewer_may_not_read_them(self):
+        from app.services.event_attendance_petition_service import (
+            EventAttendancePetitionService,
+        )
+
+        reviewer, event = self._parties(UserStatus.SUSPENDED)
+        rows = MagicMock()
+        rows.all.return_value = [("u2", "approved", reviewer.id)]
+        db = AsyncMock()
+        db.execute.return_value = rows
+        assert (
+            await EventAttendancePetitionService(db).may_review(event, reviewer)
+            is False
+        )
+
+    async def test_an_organizer_is_routed_nothing(self):
+        from app.services.event_attendance_petition_service import (
+            EventAttendancePetitionService,
+        )
+
+        reviewer, event = self._parties(UserStatus.SUSPENDED)
+        result = MagicMock()
+        result.all.return_value = [(SimpleNamespace(user_id="u2", id="p1"), event)]
+        db = AsyncMock()
+        db.execute.return_value = result
+        assert (
+            await EventAttendancePetitionService(db).list_pending_for_reviewer(reviewer)
+            == []
+        )
+
+    async def test_an_active_organizer_still_sees_their_requests(self):
+        from app.services.event_attendance_petition_service import (
+            EventAttendancePetitionService,
+        )
+
+        reviewer, event = self._parties(UserStatus.ACTIVE)
+        petition = SimpleNamespace(user_id="u2", id="p1")
+        result = MagicMock()
+        result.all.return_value = [(petition, event)]
+        db = AsyncMock()
+        db.execute.return_value = result
+        assert await EventAttendancePetitionService(db).list_pending_for_reviewer(
+            reviewer
+        ) == [(petition, event)]
+
+
 class TestTheSuspensionReleaseCheck:
     """The check asked before each release of a suspended member's seat:
     the saved policy and the member's status as they stand now (PR #5328
