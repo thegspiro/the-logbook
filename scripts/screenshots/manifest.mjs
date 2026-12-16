@@ -5642,6 +5642,32 @@ export const SHOTS = [
       },
     },
   )),
+  adminScreenshot("08-188-report-google-sheets-button", 1283, {
+    route: "/reports",
+    selector: '[aria-labelledby="report-results-title"]',
+    expect: "Open the sheet",
+    alt: "Member Roster report with CSV, Excel, PDF and Google Sheets export controls, and an Open the sheet link after sending",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/reports/google-sheets/status", (route) =>
+        route.fulfill({ json: { available: true } }),
+      );
+      await page.route("**/api/v1/reports/export/google-sheets", (route) =>
+        route.fulfill({ json: {
+          file_id: "demo-member-roster", row_count: 40,
+          url: "https://docs.google.com/spreadsheets/d/demo-member-roster/edit",
+        } }),
+      );
+    },
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Member Roster", exact: true }).locator("..")
+        .getByRole("button", { name: "Generate Report" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Google Sheets", exact: true }).click();
+      await dialog.getByRole("link", { name: /Open the sheet/ }).waitFor();
+      await page.getByText("Report saved to the department's Google Drive", { exact: true })
+        .waitFor({ state: "hidden", timeout: 10_000 });
+    },
+  }),
   adminScreenshot("08-130-report-signature-lines", 1069, {
     route: "/reports", beforeNavigate: demoPositionHours, selector: '[role="dialog"]',
     expect: 'Add signature lines to PDF',
@@ -5661,6 +5687,36 @@ export const SHOTS = [
       await page.getByLabel("Reporting period end date").fill("");
       await generateHoursReport(page);
       await page.locator('button[aria-describedby="report-compare-unavailable"]:disabled').waitFor();
+    },
+  }),
+  adminScreenshot("08-189-role-wildcard-boxes", 733, {
+    route: "/settings/roles",
+    selector: '[aria-labelledby="role-modal-title"] .modal-panel',
+    expect: "locations.manage_nfc_tags",
+    alt: "The Event Venue Coordinator position has every Locations permission checked, but only View forms and submissions under Forms",
+    beforeNavigate: (page) => page.route("**/api/v1/roles", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const roles = await response.json();
+      return route.fulfill({ response, json: [{
+        id: "demo-venue-coordinator", name: "Event Venue Coordinator",
+        slug: "event_venue_coordinator", kind: "office", priority: 5,
+        is_system: false, permissions: ["locations.*", "forms.view"],
+      }, ...roles] });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Edit Event Venue Coordinator", exact: true }).click();
+      const scrollArea = page.getByTestId("role-modal-scroll-area");
+      const locations = scrollArea.locator('div.rounded-lg:has(> label > span:text-is("locations"))');
+      const forms = scrollArea.locator('div.rounded-lg:has(> label > span:text-is("forms"))');
+      await locations.locator('label:has-text("locations.manage_nfc_tags") input:checked').waitFor();
+      await forms.locator('label:has-text("forms.view") input:checked').waitFor();
+      await forms.locator('label:has-text("forms.manage") input:not(:checked)').waitFor();
+      await locations.evaluate((element) => {
+        const scrollArea = element.closest('[data-testid="role-modal-scroll-area"]');
+        scrollArea.scrollTop += element.getBoundingClientRect().top - scrollArea.getBoundingClientRect().top - 12;
+      });
     },
   }),
   adminScreenshot("08-190-role-full-access-locked", 738, {

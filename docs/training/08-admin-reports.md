@@ -730,10 +730,7 @@ and permissions, is on the **Role Management** screen.
 > from their **Rank** field, which uses the built-in list for that rank.
 > Editing the position here does not change what the rank grants.
 
-> **Screenshot needed** (`08-189-role-wildcard-boxes.png`): Role Management's
-> permission editor on a position that holds all of one module (for example
-> `events.*` from the setup wizard's **Manage** box): every box in that
-> module ticked, beside a module with only some boxes ticked (#5151).
+![The Event Venue Coordinator position has every Locations permission checked, but only View forms and submissions under Forms](./images/08-189-role-wildcard-boxes.png)
 
 ![The IT Manager position's permissions are all checked and locked, with a note explaining why](./images/08-190-role-full-access-locked.png)
 
@@ -1280,10 +1277,7 @@ Things to know:
   refused the report. Ask an administrator to run Test on the Google
   Workspace integration."
 
-> **Screenshot needed** (`08-188-report-google-sheets-button.png`): an open
-> report (for example **Member Roster**) with **CSV**, **Excel**, **PDF** and
-> **Google Sheets**, and the **Open the sheet** link beside them after a
-> send.
+![Member Roster report with CSV, Excel, PDF and Google Sheets export controls, and an Open the sheet link after sending](./images/08-188-report-google-sheets-button.png)
 
 > **Screenshot needed** (`08-177-report-excel-workbook.png`): an open report
 > (for example **Member Roster**) with the **CSV**, **Excel** and **PDF**
