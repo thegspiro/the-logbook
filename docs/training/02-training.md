@@ -4224,7 +4224,7 @@ second list, the Chief gets one of the requests still undecided that close
 that day, so somebody who can decide any request knows. The Chief is left
 off for a request already sent to them, and for their own. _(2026-12-16)_ A
 request made on its last day is included too: the people who decide it were
-only just sent it and get no list, but the Chief is still told.
+only just sent it and get no list, but the Chief is still told, as soon as the request is filed and at any hour, so a request made in its last hour is not missed.
 
 _(2026-12-15)_ **The member is reminded when the request waits on them.** If
 an officer asked you a question, or your session moved and you have not yet

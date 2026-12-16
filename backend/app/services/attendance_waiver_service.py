@@ -1413,6 +1413,7 @@ class AttendanceWaiverService:
         await self.db.refresh(request)
         await self._prompt_deciders(org_id, request, member, policy)
         await self._email(org_id, request, submitted_id)
+        await self._escalate_if_closing(org_id, [request])
         return request
 
     async def check_series(
@@ -1585,16 +1586,50 @@ class AttendanceWaiverService:
         if batch_id is None:
             await self._prompt_deciders(org_id, requests[0], member, policy)
             await self._email(org_id, requests[0], action_ids[0])
+            await self._escalate_if_closing(org_id, requests)
             return requests
         await self._prompt_deciders_for_series(org_id, requests, member, policy)
         sent = await AttendanceWaiverEmails(self.db).send_for_series(org_id, action_ids)
         logger.info("Waiver series {}: {} email(s) sent", batch_id, sent)
+        await self._escalate_if_closing(org_id, requests)
         for request in requests:
             try:
                 await self.db.refresh(request)
             except Exception:
                 logger.exception("Failed to reload waiver request {}", request.id)
         return requests
+
+    async def _escalate_if_closing(
+        self, org_id: str, requests: Sequence[AttendanceWaiverRequest]
+    ) -> None:
+        """Tell the Chief (and President) now about any request just filed on
+        its last day (owner decision 2026-12-16); see
+        ``AttendanceWaiverClosingReminders.escalate_new``.
+
+        After the request is committed and its deciders are told, and never
+        allowed to fail the filing: on an error the request stands and the
+        sweep still escalates it if it runs before the request closes.
+        """
+        # Imported here: the sweep module imports this one.
+        from app.services.attendance_waiver_closing_reminders import (
+            AttendanceWaiverClosingReminders,
+        )
+
+        ids = [str(r.id) for r in requests]
+        try:
+            await AttendanceWaiverClosingReminders(self.db).escalate_new(
+                org_id, self.workflow, ids
+            )
+        except Exception:
+            logger.exception("Failed to escalate waiver requests {} at filing", ids)
+            # As ``_recover``: the rollback expires the requests the endpoint
+            # still has to serialize.
+            try:
+                await self.db.rollback()
+                for request in requests:
+                    await self.db.refresh(request)
+            except Exception:
+                logger.exception("Failed to reload waiver requests {}", ids)
 
     def _new_request(
         self,
