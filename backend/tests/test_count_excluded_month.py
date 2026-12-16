@@ -214,6 +214,30 @@ class TestSessionAttendance:
     def test_including_the_month_counts_it_whatever_the_setting(self):
         assert self._grade(True, False) == (2, 2)
 
+    def test_a_session_missed_this_month_waits_for_month_end(self):
+        # Counting the month lets attendance count now; an absence is not
+        # credit, so it is charged when the month closes, as under "wait"
+        # (Devin review on #5335). Met at month-end stays met.
+        sessions = {
+            "req-sessions": [
+                HeldSession(event_id="ev-nov", held_on=date(2026, 11, 10)),
+                HeldSession(event_id="ev-dec", held_on=THIS_MONTH),
+            ]
+        }
+        records = [
+            _make_record(source_event_id="ev-nov", completion_date=date(2026, 11, 10))
+        ]
+        grade = _grade_member_requirement(
+            self._req(),
+            records,
+            TODAY,
+            org_include_current_month=False,
+            count_excluded_month=True,
+            held_sessions=sessions,
+        )
+        assert (grade.progress_current, grade.progress_required) == (1, 1)
+        assert grade.status == "completed"
+
 
 class TestRollingWindows:
     """A rolling window ends on the cut-off date, so without its own rule

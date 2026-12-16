@@ -1091,7 +1091,8 @@ def tally_session_attendance(
 
     ``counts_through`` (:func:`counted_through`) is the last day a session
     counts; ``as_of`` when omitted. With the current month excluded, a
-    department may count this month's sessions through today.
+    department may count this month's sessions through today: those the
+    member attended, since a missed one is charged when the month closes.
     """
     if window is None:
         start, end = completion_window(req, as_of, counts_through)
@@ -1111,6 +1112,11 @@ def tally_session_attendance(
         if (start is None or s.held_on >= start)
         and s.held_on <= last
         and (join_date is None or s.held_on >= join_date)
+        # A session after the cut-off is in the tally only once attended:
+        # counting the excluded month counts what a member did in it, and an
+        # absence is charged when the month closes, so attending can only
+        # help and a member met at month-end stays met.
+        and (s.held_on <= as_of or s.event_id in attended_events)
     ]
     charged = [
         s
