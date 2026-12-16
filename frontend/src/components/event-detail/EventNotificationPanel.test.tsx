@@ -44,6 +44,12 @@ describe('EventNotificationPanel', () => {
 
     expect(screen.getByLabelText<HTMLSelectElement>('Notification Type').value).toBe('missed_event');
   });
+  it('confirms the kind that will be sent, not the one picked before attendance closed', () => {
+    render(<EventNotificationPanel {...props({ attendanceClosed: true, showNotifyConfirm: true })} />);
+
+    expect(screen.getByText('follow up')).toBeInTheDocument();
+    expect(screen.queryByText('announcement')).not.toBeInTheDocument();
+  });
 });
 
 describe('notificationTypeToSend', () => {
