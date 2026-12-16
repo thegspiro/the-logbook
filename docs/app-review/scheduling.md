@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 6 fixed, 6 flagged, 2 open, 2 with a fix awaiting merge (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 7 fixed, 8 flagged, 4 open, 2 with a fix awaiting merge (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -144,7 +144,7 @@ vacate. `_is_shift_officer` in the endpoint file reads only that column, so
 a member no longer on the crew passes `_authorize_shift_management`. In
 `docs/KNOWN_LIMITATIONS.md` → Pass 10.
 
-#### SCH2-85 — LOW/MED — A failed evaluation-credit re-sync failed a saved seat change — fix open in #5321, not yet merged
+#### SCH2-85 — LOW/MED — A failed evaluation-credit re-sync failed a saved seat change — ✅ FIXED (#5321)
 
 `_resync_evaluation_credit` ran after the commit in `update_assignment` and
 `delete_assignment` with no guard, inside the caller's `try`. An error there
@@ -169,10 +169,70 @@ member, whom the same rollback expires (found by the automated review of
 Still to follow through from the earlier note: the same pattern in
 `cancel_shift`, `update_shift` and `delete_shift`.
 
-Not read yet: the rest of `scheduling_service.py` (about 6,400 lines, from
-line 7947), the schemas and models, `shift_eligibility_service.py`,
+### Scope — tranche 6 (in progress)
+
+`backend/app/services/scheduling_service.py`, lines 7947 to 13230, read in
+full: the assignment, swap, confirmation and time-off notices,
+`create_swap_request`, the exchange and handover helpers,
+`review_swap_request`, `respond_to_swap_offer`, the open-swap list and
+`pick_up_open_swap`, the vacated-seat swap clean-up, `cancel_swap_request`,
+the offer expiry sweep, time off (create, review, cancel, the seats an
+approval cancels), the leave-driven cancellation, availability and trade
+candidates, the hours, position, history, coverage and call-volume reports,
+`get_my_shifts` and shift compliance.
+
+#### SCH2-87 — MEDIUM — flagged for the owner
+
+A two-way exchange (`target_user_id` and `requesting_shift_id` both set) is
+decided by `review_swap_request` alone. `respond_to_swap_offer` refuses it,
+`cancel_swap_request` is the requester's, and a participant cannot review.
+`_notify_swap_request` still tells the colleague "Please review and
+respond". In `docs/KNOWN_LIMITATIONS.md` → Pass 10.
+
+#### SCH2-88 — LOW/MED — The SCH2-86 defect on the swap, time-off and leave paths — open
+
+`review_swap_request`, `respond_to_swap_offer`, `pick_up_open_swap` and
+`review_time_off` run `_cancel_swaps_for_vacated_seats` after their commit
+and return the request; `create_time_off` runs the supervisor notice. Each
+of those follow-ups rolls back when it fails, which expires the row
+returned and the signed-in member the route reads next. To be fixed with
+the two reload helpers once #5330, which adds the route one, has merged.
+
+#### SCH2-89 — LOW/MED — A member's cancel can overwrite a decision made at the same moment — fix open in #5350, not yet merged
+
+`cancel_swap_request` and `cancel_time_off` read the request without a
+lock; the deciding paths lock it. A cancel that read first wrote CANCELLED
+over an approval whose seat had moved, or over time off whose approval had
+cancelled the member's seats. In the fix both take the row lock and read
+the row again. Tests: `test_cancel_reads_the_swap_as_it_now_stands` and
+`test_cancel_reads_the_time_off_as_it_now_stands`, red first.
+
+#### SCH2-90 — LOW — flagged for the owner
+
+`cancel_shift` does not look at attendance. `add_attendance` refuses a
+cancelled shift and `finalize_shift` refuses one too, so attendance already
+on the shift stays in the pending side of `get_member_month_totals` and
+`get_member_shift_history` for good. In `docs/KNOWN_LIMITATIONS.md` →
+Pass 10.
+
+#### SCH2-91 — LOW/MED — Approving time off cancels seats on shifts already worked — open
+
+`_cancel_conflicting_assignments` cancels every active seat on an
+unfinalized shift inside the request's dates. Nothing stops a request for
+past dates, so approving one drops the member from shifts they worked that
+await close-out. `cancel_member_assignments_in_range`, the leave path,
+starts no earlier than today for this reason. Fix to follow.
+
+Noted, not findings: `get_availability` has no caller. The coverage report
+counts community outreach signup sheets as shifts owed coverage, where the
+hours figures leave them out; whether that is wanted was not established.
+
+Not read yet: the rest of `scheduling_service.py` (about 1,100 lines, from
+line 13230: close-out helpers already read in tranche 4 excepted), the
+schemas and models, `shift_eligibility_service.py`,
 `shift_completion_service.py`, the standing, external-shift, pre-shift and
-history-import services, the scheduled tasks, and all of the frontend.
+history-import services, the scheduled tasks, lines 1 to 860 of the
+endpoint file in full, and all of the frontend.
 
 ### Fixed — backend
 
