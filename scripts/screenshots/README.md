@@ -176,6 +176,14 @@ the demo clinic details and saves an annual physical for the demo member,
 two weeks out at 9:30 AM. The capture opens the received message in Mailpit
 and reveals the `appointment.ics` filename.
 
+**Driver exception apparatus list (03-630):** This native dropdown is
+painted outside the page, so capture it in an isolated X11 display using
+Xvfb and ImageMagick's `import`:
+
+```bash
+xvfb-run -a -s '-screen 0 1440x1000x24' node scripts/screenshots/capture.mjs --headed --only 03-630
+```
+
 **The Claude (MCP) shots need two backend settings.** `16-09` to `16-15`
 picture the OAuth sign-in a claude.ai connector takes, which the backend offers
 only when started with:

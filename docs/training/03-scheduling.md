@@ -5223,11 +5223,7 @@ without the Apparatus module asks for **Any apparatus**. If the vehicles cannot
 be loaded, the form says only **Any apparatus** is offered; close and reopen
 the form to try again.
 
-> **Screenshot needed** (`03-630-driver-exception-request-apparatus.png`):
-> **Who Can Fill What → Driver exceptions** with **New exception request**
-> open and its **Apparatus** list dropped down, showing **Any apparatus
-> (broader — prefer a specific unit)** above Apparatus-module unit numbers
-> such as Engine 1 and Ladder 2.
+![The open Apparatus list in New exception request shows Any apparatus above the department’s vehicles, including Engine 1 and Ladder 4](./images/03-630-driver-exception-request-apparatus.png)
 
 If the exceptions themselves cannot be loaded _(2026-12-09)_, the tab says
 _"Driver exceptions could not be loaded."_ with **Try again**. Before, it

@@ -209,7 +209,7 @@ every guide and this file, and none collide. The HEIC, WebP and GIF changes
 | 13 | The Physicals page after a failed load, **Your physicals** above the error (#5093) | Create `13-43-physicals-page-load-failed` |
 | 06 | A vehicle's **Maintenance** tab after a failed load: "These records could not be loaded." with **Try again** (#5096) | Create `06-45-apparatus-tab-load-failed` |
 | 06 | **Emergency Contacts** form with "Enter a priority of 1 or more." (#5107) | Create `06-46-facility-contact-priority-error` |
-| 03 | The driver exception request form with the **Apparatus** list open (#5096) | Create `03-630-driver-exception-request-apparatus` |
+| 03 | The driver exception request form with the **Apparatus** list open (#5096) | Captured in `03-630-driver-exception-request-apparatus` |
 | 05 | **My Issued Gear** after a failed load: alert with **Try again**, no tiles (#5102) | Create `05-162-my-equipment-load-failed` |
 | 14 | Nominations after a failed load: "We couldn't load the nominations." (#5108) | Create `14-37-nominations-load-failed` |
 | 08 | `08-164-public-website-fundraising-goals`: campaign names are now links, **More about …** added, no names list (#5083) | Replace |

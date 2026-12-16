@@ -779,6 +779,7 @@ async function main() {
   const shots = SHOTS.filter(
     (shot) => !only || only.some((prefix) => shot.id.startsWith(prefix)),
   );
+  const desktop = headed && shots.some((shot) => shot.nativePopup);
   await mkdir(OUTPUT_DIR, { recursive: true });
   if (shots.some((shot) => shot.wiki)) {
     await mkdir(WIKI_OUTPUT_DIR, { recursive: true });
@@ -793,6 +794,7 @@ async function main() {
   const executablePath = resolveChromium();
   const browser = await chromium.launch({
     headless: !headed,
+    ...(desktop ? { args: ["--kiosk"] } : {}),
     ...(executablePath ? { executablePath } : {}),
   });
   const contextOptions = {
@@ -828,7 +830,8 @@ async function main() {
     // would otherwise capture the *populated* page under the same filename and
     // overwrite a correct picture with a wrong one on every run, silently,
     // because the capture itself succeeds.
-    if (shot.capturedElsewhere) {
+    if (shot.capturedElsewhere || (shot.nativePopup && !desktop)) {
+      const capturedElsewhere = shot.capturedElsewhere || "a headed X11 session (see screenshot README)";
       results.push({
         id: shot.id,
         status: "skipped",
@@ -837,10 +840,10 @@ async function main() {
         line: shot.line,
         anchor: shot.anchor,
         alt: shot.alt,
-        capturedElsewhere: shot.capturedElsewhere,
+        capturedElsewhere,
       });
       console.log(
-        `  = ${shot.id} (captured elsewhere: ${shot.capturedElsewhere})`,
+        `  = ${shot.id} (captured elsewhere: ${capturedElsewhere})`,
       );
       continue;
     }
@@ -951,7 +954,14 @@ async function main() {
       const clip = shot.selector
         ? await page.locator(shot.selector).first()
         : null;
-      if (clip) {
+      if (shot.nativePopup) {
+        const select = page.locator(shot.nativePopup);
+        await select.focus();
+        await page.keyboard.press("Alt+ArrowDown");
+        await page.waitForTimeout(500);
+        await run("import", ["-window", "root", "png:" + pending]);
+        await page.keyboard.press("Escape");
+      } else if (clip) {
         await clip.screenshot({ path: pending });
       } else {
         if (shot.fullPage) {

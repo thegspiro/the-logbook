@@ -31,6 +31,7 @@
  *            shot that would have tidied up never runs
  *   selector optional CSS/locator to clip to instead of the full viewport
  *   fullPage capture the whole scroll height rather than the viewport
+ *   nativePopup selector for a native select to capture from the X11 desktop
  *   viewport 'mobile' to shoot at phone width instead of desktop
  *   allowPageError one exact phrase on the screen that capture.mjs's in-page
  *            error pattern mistakes for an error (a label, not a failed load);
@@ -6026,6 +6027,22 @@ export const SHOTS = [
         await dialog.getByLabel("Select a member").selectOption(candidate.id);
       },
     }),
+  {
+    id: "03-630-driver-exception-request-apparatus",
+    doc: "03-scheduling.md",
+    line: 5226,
+    anchor: "03-630-driver-exception-request-apparatus.png",
+    alt: "The open Apparatus list starts with Any apparatus, followed by the department’s apparatus",
+    route: "/scheduling/admin/positions",
+    expect: "New exception request",
+    nativePopup: "#exc-apparatus",
+    allowEmptyState: true,
+    prepare: async (page) => {
+      await page.getByRole("tab", { name: "Driver exceptions" }).click();
+      await page.getByRole("button", { name: "Request exception" }).click();
+      await page.locator("#exc-apparatus").getByRole("option", { name: /Engine 1/ }).waitFor({ state: "attached" });
+    },
+  },
   trainingSeatShot("03-631-training-seats-section", 2075,
     "The Driver/Operator training seat is enabled and open, with Assign and a crew move form",
     "Move a crew member into a training seat"),
