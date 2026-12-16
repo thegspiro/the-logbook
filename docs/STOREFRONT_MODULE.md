@@ -265,6 +265,13 @@ offers **Refund** and nothing the server would refuse.
   such as 6.00 × 0.0875 no longer lands under 0.525. Prices and line totals
   are whole cents already, so in practice only tax moves. See
   `docs/CALCULATIONS.md` → Store order totals.
+- **The tax rate keeps five places** _(2026-12-16, #5266)_.
+  `store_settings.tax_rate` is `NUMERIC(7, 5)` (migration `dc537c0b4489`;
+  was `NUMERIC(6, 4)`, which stored 8.875% as 0.0888).
+  `StoreSettingsUpdate.tax_rate` quantizes to five places, half up; the
+  settings form shows the percentage to three decimals, sends it rounded to
+  five, and refuses a fourth decimal. See `docs/CALCULATIONS.md` → Store
+  sales-tax rate.
 
 `pending_verification` exists because a member can _report_ having sent
 payment. That is a claim, not a receipt — it moves the order into a queue for

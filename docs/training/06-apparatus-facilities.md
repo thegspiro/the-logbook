@@ -368,7 +368,10 @@ back: last month's receipt at 48,000 miles on a truck now at 52,000 leaves the
 truck at 52,000. Before, it set the truck back to 48,000. To correct a reading
 that really is wrong, such as after an odometer is replaced, edit the vehicle
 and enter its **Current Mileage** or **Current Hours**; the edit page, and a
-status change that asks for a reading, set the figure as you enter it.
+status change that asks for a reading, set the figure as you enter it. The
+owner decided on 2026-12-15 that a status change will also only raise the
+reading, and lowering it will take an officer on the vehicle edit, with a
+reason that is audited. That is not built yet.
 
 The tab's table shows **Date**, **Fuel Type**, **Gallons**, **Price/Gal**,
 **Cost**, **Mileage** and **Full Tank**. The Logbook does not work out miles
@@ -1044,8 +1047,11 @@ folders**; without it, the upload is refused.
 > section; open it from **Documents → Facility Files**. Removing a photo or
 > document there (the confirmation reads "Remove … from this facility?")
 > takes it off the facility only: the file stays listed and downloadable in
-> Documents. To get rid of it, delete it in Documents as well. Both are
-> awaiting a decision (`docs/KNOWN_LIMITATIONS.md`, FAC2-24 and FAC2-25).
+> Documents. To get rid of it, delete it in Documents as well. The owner
+> decided both on 2026-12-16 (`docs/KNOWN_LIMITATIONS.md`, FAC2-24 and
+> FAC2-25): a file will open from the facility page, and removing a file the
+> facility uploaded, that nothing else links to, will delete it. Neither is
+> built yet.
 
 ---
 

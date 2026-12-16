@@ -1,5 +1,41 @@
 # Script currency
 
+## 2026-12-16 pass
+
+**Edited:**
+
+- **03 IT manager.** Backup Strategy beat: the restore drill now runs on a
+  scratch MySQL server inside the backup container, never the live database,
+  and a failed drill fails the run. Production note: the on-screen `backup`
+  service shows `BACKUP_VERIFY_LOCAL` and `mem_limit`, not
+  `MYSQL_ROOT_PASSWORD`; Unraid templates unchanged (#5341).
+- **05 Training officer.** Import History editor note: the new filters,
+  **Already Recorded** and **Needs Review**, and the accepted hour formats
+  (#5290).
+- **12 Elections.** Voting Methods and Victory Conditions gain **Two-thirds**
+  (#5276); per-item override names its label; token voting starts with
+  nothing selected; the nomination-deadline claim is cut (no screen sets one);
+  decline after accept; paper counts are votes, not ballots; ranked-choice
+  last-place tie rule; shorts 12j and the nominations short updated (#5223,
+  #5299).
+- **16 Training officer part 2.** Evaluation Period production note: the
+  excluded-month choice, **Waits until the month closes** / **Counts now**;
+  re-shoot with `02-250` (#5335).
+- **Video guide `16-compliance-02-configure`** (`shots.json`): narration
+  mentions the excluded-month choice; shot ids unchanged.
+
+**Not edited, needs re-capture:** video guides `12-elections-02-ballot` (shot
+"override" tells a bylaw item to use a 67% supermajority) and
+`12-elections-01-setup` (shot "other-rules" shows the old menu) should use
+**Two-thirds**; narration and capture spec change together. Script 08's 8AN
+production note is out of date (#5223). `16-compliance-02-configure` says "a
+month leave covers entirely is always excused", which the one-month floor the
+owner decided (TR2-5) will contradict once it is built.
+
+**Checked, nothing needed:** 01 (rc.2 already), 04 (close-out override still
+logged with a reason; RSVP settings), 06 (waitlist and standing-shift beats),
+07, 08 (8AU), 13 (no tax-rate beat), 15.
+
 ## 2026-12-15 pass
 
 **Edited:**

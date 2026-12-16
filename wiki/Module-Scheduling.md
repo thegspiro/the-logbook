@@ -396,6 +396,10 @@ Rules:
   saved.** That is the case standing shifts exist for.
 - Standing claims go through the **same self-service validation as any other
   sign-up** — eligibility, shift state, past dates and seat counts.
+- **Ending a series** (the give-up dialog's **Also remove me from the rest of
+  this standing series**) is saved before any date is released, and each
+  later date is released as the member withdrawing it themselves, roster lock
+  included _(2026-12-16)_. Before, a refused date undid the end of the series.
 - A claim's `apparatus_id` is verified in-org before it is stored.
 - The standing service and shift generation resolve the organization's timezone
   through one shared helper.
@@ -939,11 +943,11 @@ configures the report workflow. It reads and writes `training_module_configs`
 `post_shift_validation` half of `org.settings["shift_reports"]`; the endpoint
 deep-merges, so `checklist_timing` (edited in Inventory) is left untouched.
 
-| Setting (`org.settings["shift_reports"]`)       | Default | Description                                                                                                           |
-| ----------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
-| `post_shift_validation.enabled`                 | `true`  | Post-shift validation reminders active                                                                                |
-| `post_shift_validation.require_officer_report`  | `false` | Tells officers, in the post-shift reminder, that a report is required. **Not in effect yet** — close-out never checks |
-| `post_shift_validation.validation_window_hours` | `2`     | Hours after shift end for validation reminders                                                                        |
+| Setting (`org.settings["shift_reports"]`)       | Default | Description                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `post_shift_validation.enabled`                 | `true`  | Post-shift validation reminders active                                                                                                                                                                                                                                                         |
+| `post_shift_validation.require_officer_report`  | `false` | Close-out is refused while a member in a training seat has no shift completion report (`trainee_reports_required`, `missing_trainee_reports`); a scheduling admin may override with an audited reason. Read only while `enabled` is on. The post-shift reminder also says a report is required |
+| `post_shift_validation.validation_window_hours` | `2`     | Hours after shift end for validation reminders                                                                                                                                                                                                                                                 |
 
 **Form section toggles** (on `training_module_configs`, all default `true`)
 decide which optional sections appear on the report form:
@@ -1056,7 +1060,9 @@ checklists are resolved by `resolve_check_templates`, which since 2026-11-30
 (EC2-35) reads a BasicApparatus's type too and names no type-level checklist
 when the unit has no type, matching what the crew is offered. Recipients are
 every assignment not declined or cancelled, so pending and no-show members
-are reminded and listed on the roster (EC2-40, open owner decision).
+are reminded and listed on the roster (EC2-40; owner decision 2026-12-15, not
+yet built: pending members stay reminded, no-shows are neither reminded nor
+listed).
 _(2026-12-05, #4942)_ The apparatus line is resolved through
 `resolve_apparatus_display_map`, org-scoped, in the reminder and the
 end-of-shift summary alike, so departments on the full Apparatus module get
@@ -1429,8 +1435,10 @@ assignment." A repeat decline returns the declined seat. Decline on My Shifts
 and Cancel on Requests are each sent once on a double tap.
 
 **Time off.** Approving time off skips finalized shifts: the seat and its
-credited hours stay. A past shift that is not yet finalized still loses the
-seat (open decision SCH2-6).
+credited hours stay. _(2026-12-16, #5354)_ It also skips every shift dated
+before the department's today, finalized or not. A shift today, even one
+already started, still loses the seat (SCH2-6; the owner decided only shifts
+not yet started are touched).
 
 **Check-out.** Member check-out locks the shift and the attendance row, so two
 check-outs at once, or a check-out racing finalize, write one result.
@@ -1497,6 +1505,39 @@ shift history import file the CSV reader refuses (a cell over 128 KiB, a NUL
 byte) answers "The file could not be read as CSV…" instead of a 500. Editing
 an overnight shift keeps its end at the typed wall-clock time across a clock
 change. The reviewer comment box is labelled.
+
+## What the 2026-12-15 line-by-line review changed
+
+_(Merged 2026-12-15 – 16, app-review B19 pass 10.)_ Open items and the
+owner's 2026-12-15 decisions are in
+[`docs/KNOWN_LIMITATIONS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md)
+under "Scheduling — Found by the Line-by-Line Review, Pass 10".
+
+**Who can open a shift** (#5257). `scheduling.manage` and `scheduling.assign`
+see every shift on the calendar and lists; the outreach manager's
+`scheduling.assign_outreach` sees every signup sheet. Anyone else sees a
+shift they hold a seat on, are the officer of, or could sign up for. A
+shift's crew, attendance and calls answer only for a shift the caller can
+open (403 otherwise). An attendance record alone opens nothing, so a walk-on
+who checked in to a shift they could not sign up for gets "The crew could not
+be loaded" from My Shifts → Details (SCH2-78, open). Developer detail in
+[Module-Scheduling-Developer](Module-Scheduling-Developer).
+
+**Counts and audit.** The summary's **Shifts this week** and **Shifts this
+month** leave out cancelled shifts (#5309); **Shifts on record** keeps them. A
+close-out override is audited only when it waived an outstanding check,
+report or evaluation (#5297). The post-shift reminder's "N shift completion
+reports still needed" counts members in a training seat with no report from
+anyone, the close-out rule (#5363).
+
+**Saved changes stay saved.** A seat edit, removal, decline or new seat, and
+logging, editing or deciding an outside shift, no longer answer with an error
+when a follow-up (credit re-sync, notice, RSVP sync) fails after the save
+(#5321, #5330, #5361). A member's cancel of a swap or time-off request locks
+it, so a decision made at the same moment stands and the cancel answers "…
+is no longer pending" (#5350). Approving time off leaves shifts dated before
+today alone (#5354). Ending a standing series sticks (#5355). Naming a shift
+officer records the editor as the seat's assigner (#5311).
 
 ## Related Documentation
 

@@ -166,6 +166,19 @@ upgrade until a department marks one.
   **Determination only**, their dashboard ([4b](#4b-what-members-see-of-their-own-2026-12-14));
   and Scheduling's seats that need medical clearance, graded on the shift's
   date ([Module-Scheduling](Module-Scheduling)).
+- **Daily clearance digest** _(2026-12-15)_. At 06:20 each holder of
+  `medical_screening.view` (current members only) is emailed the members in
+  gated seats over the next 14 days, today included, who will not be cleared
+  on their shift's date: member, date and seat, never the requirement or a
+  result; the subject ("Scheduled members who need medical clearance (_n_)")
+  names nobody. Nothing is sent on an empty day, or unless the module is on,
+  the seat gate is warn or block with a seat marked, the **Medical Clearance
+  Digest** template is on and the **Medical Clearance Digest** notification
+  rule is not disabled (no rule means on). Email only: no bell, no text, no
+  Message History copy. A recipient mutes it with **Scheduling officer
+  duties**. Editing any medical template (`RECIPIENT_ONLY_TYPES`), switching
+  it off or changing its attachments needs `medical_screening.view`, and its
+  links may only be own-host, a lone placeholder, `mailto:` or `tel:`.
 
 **Start from a standard.** **Requirements → Start from a standard**
 (`.manage`) lists the 13 components of the built-in **NFPA 1582 annual
@@ -481,11 +494,17 @@ this page**, and its forms downloadable by the same token.
   expiration date of 9999-12-31, or a frequency or grace period in the
   millions): it reads as never falling due. Nothing bounds those fields yet,
   so a typo is stored and means "never due" (MS2-20 in
-  `docs/KNOWN_LIMITATIONS.md`).
+  `docs/KNOWN_LIMITATIONS.md`). Owner decision 2026-12-15, not yet built:
+  bound a frequency at 1,200 months, a grace period at 3,650 days and dates
+  before 2200.
 - **The Records tab shows the newest 100 records**, with no pager (MS2-19).
+  Owner decision 2026-12-15, not yet built: paging with a count, and a person
+  and screening-type filter.
 - **The expiring list leaves out a position-scoped requirement the member no
   longer holds**, as the roster does, but still names people who have left or
-  prospects who were rejected or withdrew (MS2-18).
+  prospects who were rejected or withdrew (MS2-18). Owner decision
+  2026-12-15, not yet built: limit the list, and its MCP tool, to the
+  roster's population.
 - **Add, edit and delete are offered only with `medical_screening.manage`.** A
   `medical_screening.view` holder reads the tabs and the roster; the server
   refuses every write without `.manage` either way. The one exception is a
@@ -557,6 +576,12 @@ as_of)` grades the `required_for_duty` requirements with it, skipping
   `screening_requirements.required_for_duty` (NOT NULL, server default 0, so
   existing rows are unmarked), `standard_reference` and
   `standard_component_key` (unique per organization; existing rows NULL).
+  _(2026-12-15)_ `ff74d198ae14` creates `medical_clearance_digest_sends`
+  (unique on organization, recipient, digest date) and adds
+  `medical_clearance_digest` to `notification_rules.trigger`,
+  `email_templates.template_type` and `scheduled_emails.template_type`; no
+  existing row changes. Service: `medical_clearance_digest_service.py`, task
+  `medical_clearance_digest`.
 
 ## Related
 

@@ -225,7 +225,10 @@ after `BACKUP_RETENTION_DAYS`.
 `scripts/verify_backup.sh` decrypts the archive with the drill key, loads the
 fresh dump into a private, temporary MySQL server inside the 1 GiB backup
 container, and checks that the core tables and full schema came back. The
-drill doesn't import data into the live MySQL server. An on-demand run
+drill doesn't import data into the live MySQL server. (The Unraid templates'
+sidecar does not set `BACKUP_VERIFY_LOCAL` and still carries
+`MYSQL_ROOT_PASSWORD`, so its drill still uses a throwaway schema on the live
+`db` container.) An on-demand run
 with `RUN_ONCE=1` exits nonzero if the drill fails. A failed drill is
 retried on every subsequent nightly run until fixed — watch
 `docker compose logs backup`. A failed run or

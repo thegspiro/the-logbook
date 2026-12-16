@@ -451,14 +451,16 @@ Here you:
 
 ### The rest of Members Administration → Settings
 
-Contact Visibility and Membership IDs are two of **five** sections on one
-screen at **Members → Administration → Settings**. The other three:
+Contact Visibility and Membership IDs are two of **seven** sections on one
+screen at **Members → Administration → Settings**. The other five:
 
-| Section               | What it sets                                              | Who can save it                                         |
-| --------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
-| **Operational Ranks** | The rank ladder, and which shift seats each rank may fill | Officers with **settings.manage** or who manage members |
-| **Membership Tiers**  | The membership ladder, and what each tier gives           | Officers who manage members                             |
-| **EVOC Levels**       | The driver certification ladder                           | Officers with **apparatus.manage** (apparatus managers) |
+| Section               | What it sets                                                                                                                  | Who can save it                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Operational Ranks** | The rank ladder, and which shift seats each rank may fill                                                                     | Officers with **settings.manage** or who manage members                                      |
+| **Membership Tiers**  | The membership ladder, and what each tier gives                                                                               | Officers who manage members                                                                  |
+| **Leave of Absence**  | Leave-ending reminders and leave requests                                                                                     | Officers who manage members                                                                  |
+| **Suspension**        | What a suspended member may still do _(2026-12-16)_. See [Membership](./01-membership.md#what-a-suspension-blocks-2026-12-16) | Officers with **settings.manage** or **organization.update_settings**, or who manage members |
+| **EVOC Levels**       | The driver certification ladder                                                                                               | Officers with **apparatus.manage** (apparatus managers)                                      |
 
 Each section has its own page address, so you can send an officer straight to
 the one they need.
@@ -469,8 +471,8 @@ the one they need.
 > that does not save every section. Contact Visibility and Membership IDs need
 > a settings permission. **EVOC Levels** needs permission to manage apparatus,
 > because those levels belong to the Apparatus module. An officer who can only
-> manage members can open all five sections and save **two**: Operational Ranks
-> and Membership Tiers.
+> manage members can open all seven sections and save **four**: Operational
+> Ranks, Membership Tiers, Leave of Absence and Suspension.
 
 **Operational Ranks** is the ladder itself. Rename a rank to your own words,
 reorder it, remove ranks you do not have, add your own, and set which shift
@@ -708,6 +710,33 @@ and permissions, is on the **Role Management** screen.
 > Renaming it or changing its description does not ask.
 
 ![Changing the Member position's permissions: the confirmation naming the permission being removed and how many members hold the position, with Apply to members and Keep editing](./images/08-110-member-position-confirm.png)
+
+> **Review position permissions** _(2026-12-16)_. A department set up before
+> some defaults were added may be missing them. Role Management then shows a
+> **Review position permissions** notice above the list, naming the missing
+> permissions for each position:
+>
+> - **Member** without **storefront.view** or **storefront.order** (the
+>   department store);
+> - **Membership Coordinator** without those two or **training.configure**.
+>
+> The notice says the omission may be intentional. **Review permissions**
+> beside a position opens its editor; nothing changes until you save, and a
+> change to the **Member** position still asks first. A position that holds
+> the permission through "all of a module" or full access is not listed, and
+> nor is any position your department made.
+>
+> If the department had both a **Membership Committee Chair** and a
+> **Membership Coordinator** position, a second notice, **Review two
+> membership positions**, names both with how many members hold each. The old
+> chair position could not be renamed to the coordinator because the
+> coordinator already existed. Decide who should hold which, and move members
+> and permissions by hand.
+
+> **Screenshot needed** — Role Management with the **Review position
+> permissions** notice: **Member: storefront.view, storefront.order** with
+> **Review permissions** beside it. Save as
+> `images/08-205-review-position-permissions.png`.
 
 > **Positions with "all of a module" access.** A position can hold access to
 > everything (the IT Manager), or everything in one module — the kind of grant
@@ -2124,7 +2153,8 @@ has no **Preview** button; see it on the website, or in **Preview website**.
   now be given a time to appear; see above.)_
 - **Website News lists only the 50 most recently written posts.** Past that,
   the older ones cannot be opened from the screen
-  (see [Known limitations](../KNOWN_LIMITATIONS.md)).
+  (see [Known limitations](../KNOWN_LIMITATIONS.md)). The owner decided on
+  2026-12-16 to add a **Load more** control; it is not built yet.
 
 #### The website's address _(2026-11-30)_
 
@@ -2748,7 +2778,7 @@ finance approval link, skills test results, certification escalations,
 attendance requests and waivers, event organizer transfers, outreach request
 assignments and messages, apparatus seat requests and shift generation
 notices. Each now has a row, and its **Type** column names what it was. A
-send that failed is recorded as failed. Two things to know:
+send that failed is recorded as failed. Three things to know:
 
 - **The medical screening notices are still left out on purpose.** A History
   row keeps the subject unencrypted, and their subjects can name a member's
@@ -2756,6 +2786,11 @@ send that failed is recorded as failed. Two things to know:
 - **A link in a subject is stored as `[link]`**, and a very long subject is
   cut to 500 characters. A ballot subject can carry the voter's own link, and
   History is readable by everyone who manages settings.
+- **A ballot the mail server refused is recorded as failed** _(2026-12-15)_,
+  even when the proxy holder's copy of it was accepted; the row names the
+  proxy holder. If the server refuses the sign-in itself (a wrong mail
+  password, say), every ballot in that send is recorded as failed, where
+  before none was recorded at all.
 
 ![Email Templates History lists a daily inventory low-stock alert and an election ballot, each with its message type](./images/08-202-email-history-inventory-rows.png)
 
@@ -3729,8 +3764,9 @@ once that passes. A lapsed approval reads **Expired** straight away, and
 **Revoke** is no longer offered on it. Before, it read **Approved** until the
 next daily check, with **Revoke** still showing. The page works this out
 itself because the daily check that should mark lapsed approvals expired has
-a fault and marks none (SEC7-6, open). The address is still refused once the
-end date passes; only the stored record lags.
+a fault and marks none (SEC7-6). The address is still refused once the
+end date passes; only the stored record lags. The project owner approved the
+fix on 2026-12-15; it is not built yet.
 
 **My IP Exceptions** _(2026-12-01)_. If a member's list cannot be loaded, the
 page says _"Your IP exceptions could not be loaded."_ with the reason and a
@@ -3757,11 +3793,13 @@ officers block countries, a change now applies to addresses that have already
 visited. Before, an address seen earlier kept its old answer until the server
 restarted.
 
-> **Check it yourself (SEC7-7, open).** An approved exception is not tied to
+> **Check it yourself (SEC7-7).** An approved exception is not tied to
 > the member. It keeps letting that address past the country block after the
 > member leaves, until it expires (at most 90 days) or is revoked. They still
 > have to sign in. When a member with an exception leaves, revoke it on **All
-> Exceptions**.
+> Exceptions**. The project owner decided on 2026-12-15 that approval will be
+> refused for a member who is not current and that a member's exceptions will
+> be revoked when they leave; until that is built, revoke them by hand.
 
 The blocked-countries list says: "Countries blocked in the server's
 BLOCKED_COUNTRIES setting are not listed." Those are set by whoever runs the
@@ -3961,6 +3999,12 @@ an **outline** or as a **diagram** — the same chart, two ways.
 **Every member can read it**, because its purpose is to let any member find who
 is in charge of an area without asking around. Without editing permission, the
 page simply has no edit controls.
+
+> **Not the same as Reporting Lines** _(2026-12-16)_. This chart is drawn by
+> hand from seats and titles. **Administration > Members > Reporting Lines**
+> is drawn automatically from each member's **Reports To**, and only officers
+> who manage members can see it. See
+> [Membership → Member Profiles](./01-membership.md#member-profiles).
 
 ### A seat holds more than one person
 

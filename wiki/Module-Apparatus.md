@@ -155,7 +155,9 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   for first lists who is waiting (**Decline the requests for the removed
   seats?**), going ahead only on **Remove and decline**; **Go back** returns
   to the dialog. Claiming or releasing a seat still writes no audit row (AP2-30
-  in `docs/KNOWN_LIMITATIONS.md`, awaiting the owner).
+  in `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-15 that every
+  seat change, self sign-ups and releases included, is audited, not yet
+  built).
 - **Field errors and the single-save rule** _(2026-11-20, forms batch 23)_.
   The add / edit form and the Documents tab's upload form use `FormField`, with
   an `ErrorSummary` on the form. Adding refuses until every flagged box is
@@ -223,6 +225,9 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   keeps its own reading. A late receipt at 48,000 no longer rolls a truck at
   50,000 back. The apparatus edit and a status change that states a reading
   still set the figure as entered, which is how a wrong reading is corrected.
+  The owner decided on 2026-12-15 that a status change will also only raise
+  the reading, and lowering it will need an officer on the apparatus edit with
+  an audited reason (not yet built).
 - Custom fields (AP2-15) were retired on 2026-12-12. See
   `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Three Decisions From App Review
   B2 Pass 6".
@@ -276,8 +281,9 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
   added as operators". The Add Operator picker lists only
   `isActiveAccount()` members. Existing operator rows for members who have
   since left are untouched and stay editable. Editing one back to active or
-  certified skips the current-member check (**AP2-14**, an open decision in
-  `docs/KNOWN_LIMITATIONS.md`).
+  certified skips the current-member check (**AP2-14** in
+  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-15 that it will
+  refuse a member who is not current, as adding does, not yet built).
 - `GET /apparatus/evoc-check/{apparatus_id}/{user_id}` answers whether a member
   meets a vehicle's requirement (`apparatus.view` or `scheduling.view`).
 - **Deleting a level members hold is refused** _(2026-12-09, AP2-33)_.

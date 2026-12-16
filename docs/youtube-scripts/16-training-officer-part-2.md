@@ -331,6 +331,15 @@ counted anyway). Since #5270 (owner decision D2) a certificate that lapsed
 this month reads expired straight away instead of at month end. No footage
 change.]**
 
+**[PRODUCTION NOTE — 2026-12-16. Since #5335 a choice sits under the
+checkbox, **Training done in an excluded month**: **Waits until the month
+closes (default)** or **Counts now**. Footage of the Thresholds tab without it
+is dated (re-shoot with `02-250`). The optional add above now needs a clause:
+_"Training logged this month waits until the month closes — unless you pick
+**Counts now**, which counts it straight away and only moves the deadline
+back."_ Under the default, shifts, sessions and tests dated this month now
+wait too, as training records already did.]**
+
 ![Compliance thresholds with the Evaluation Period checkbox and its explanation](../training/images/02-66-compliance-thresholds.png)
 
 > "You'll find all of this in two places: **Compliance Reporting, Configure**, or

@@ -439,17 +439,19 @@ Training off saw an empty Training card on each one.
 
 **Right column:**
 
-| Section                 | What it shows                                                                                                       | Who sees it                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Contact Information** | Email, personal email, phone, mobile                                                                                | Depends on the department setting and the member's own choices (see below)                |
-| **Address**             | Home address                                                                                                        | Where visible                                                                             |
-| **Emergency Contacts**  | The member's emergency contacts                                                                                     | **Only the member and officers who can manage members.** No setting can show it to others |
-| **Membership**          | Rank, member class and membership status, station, platoon and "Member since"                                       | Everyone; officers also see the status here                                               |
-| **Service History**     | Credited and earlier length of service, stint by stint                                                              | The member, and officers who can manage members                                           |
-| **Reports To**          | Who the member reports to now, and who they reported to before                                                      | The member, and officers who can manage members                                           |
-| **Qualifications**      | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                            | Officers who can manage members or training                                               |
-| **Quick Stats**         | Training, hours and equipment counts                                                                                | Only the counts you are allowed to see                                                    |
-| **Leave of Absence**    | Any active leave periods. On your own profile, **Ask for leave** when your department takes requests _(2026-11-14)_ | The member, and officers who can manage members                                           |
+| Section                  | What it shows                                                                                                                                                                      | Who sees it                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Contact Information**  | Email, personal email, phone, mobile                                                                                                                                               | Depends on the department setting and the member's own choices (see below)                |
+| **Address**              | Home address                                                                                                                                                                       | Where visible                                                                             |
+| **Emergency Contacts**   | The member's emergency contacts                                                                                                                                                    | **Only the member and officers who can manage members.** No setting can show it to others |
+| **Membership**           | Rank, member class and membership status, station, platoon and "Member since"                                                                                                      | Everyone; officers also see the status here                                               |
+| **Service History**      | Credited and earlier length of service, stint by stint                                                                                                                             | The member, and officers who can manage members                                           |
+| **Reports To**           | Who the member reports to now, and who they reported to before                                                                                                                     | The member, and officers who can manage members                                           |
+| **Qualifications**       | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                                                                                           | Officers who can manage members or training                                               |
+| **Election eligibility** | Whether you can usually vote at each kind of meeting, and on which positions _(2026-12-15)_. See [Elections](./14-elections.md#what-a-member-sees-on-their-own-profile-2026-12-15) | Only the member, on their own profile, while Elections is on                              |
+| **Voting eligibility**   | The member's voting waiting period, and the secretary's override of it                                                                                                             | Officers who can manage elections                                                         |
+| **Quick Stats**          | Training, hours and equipment counts                                                                                                                                               | Only the counts you are allowed to see                                                    |
+| **Leave of Absence**     | Any active leave periods. On your own profile, **Ask for leave** when your department takes requests _(2026-11-14)_                                                                | The member, and officers who can manage members                                           |
 
 Date of birth is restricted the same way as emergency contacts.
 
@@ -514,6 +516,39 @@ does not see the link; opening the page anyway reads **Nobody reports to you**.
 A supervisor is also emailed when a member of their crew asks for time off, and
 can approve or deny the request from Scheduling's requests list alongside the
 scheduling officers. See [Scheduling](./03-scheduling.md).
+
+**Reporting Lines** _(2026-12-16)_. Officers who can manage members can see
+the whole picture at **Administration > Members > Reporting Lines**
+(`/members/admin/reporting-lines`), also reached from **Reporting lines** on
+the Members admin page. It is drawn from each member's **Reports To** as of
+today, counting only current (Active or Probationary) members:
+
+- A line opening sentence: "As of (date): _N_ members report to someone, in
+  _M_ lines."
+- **Reporting lines** — each line starts at a member with nobody above them
+  and at least one report, with their direct reports beneath them ("_n_
+  direct reports · _m_ in all"). The arrow beside a name folds its branch away.
+  Each member shows their rank, station and the date they started reporting
+  to that supervisor.
+- **Reporting to someone who is no longer a current member** — members whose
+  **Reports To** still names someone who left, retired, is on leave or is
+  suspended. They have no supervisor today, so they also appear below as the
+  top of a line or outside every line. Choose a new supervisor on each profile.
+- **Supervision loop** — members who report to each other, recorded before
+  loops were refused. Change or end one of their assignments.
+- **Not in a reporting line** — current members with no supervisor and nobody
+  reporting to them.
+
+Every name links to the member's profile. The page changes nothing: a line is
+changed under **Reports To** on the profile. With no assignments at all it
+reads **No reporting lines yet**. This is not the same as **Governance →
+Organizational Chart**, which leadership draws by hand and every member can
+see.
+
+> **Screenshot needed** — Reporting Lines: the opening sentence, a line
+> starting at the Chief with two captains beneath, one branch folded, and the
+> **Not in a reporting line** list. Save as
+> `images/01-101-reporting-lines.png`.
 
 **Shift & Call History** _(2026-11-04)_. The profile shows the member's hours,
 calls and outside-agency hours by month, year and all time (the same figures My
@@ -1735,8 +1770,9 @@ settings shown below it.
 > works), or untick **Required** and **Skip** it. Track the references
 > themselves in notes or an uploaded document, or use a **Checklist** or
 > **Manual Approval** stage instead. The stage's **Auto-advance when all
-> references are verified** box does nothing. It is recorded for the owner in
-> Known Limitations (MP2-18).
+> references are verified** box does nothing. The owner decided on 2026-12-16
+> that reference recording (who, when contacted, outcome) will be built; until
+> then the workaround above stands (MP2-18 in Known Limitations).
 
 > **What if the vote did not pass?** An applicant who is on a ballot cannot
 > advance until the vote is decided. An applicant who was not elected cannot
@@ -2368,9 +2404,60 @@ tools without help from whoever runs the department's server.
 | Active, Probationary                                                 | Yes          | Can sign in, be put on shifts, get messages and complete checklists               |
 | Inactive, Suspended, Leave, Retired, Dropped (either kind), Archived | No           | Sign-in is refused with _"Account is inactive. Please contact an administrator."_ |
 
+A **Suspended** member can sign in only where the department allows it under
+**Members Admin → Settings → Suspension**; see
+[What a Suspension Blocks](#what-a-suspension-blocks-2026-12-16).
+
 An officer can still check in a retired or on-leave member at a check-in
 station. See
 [Member ID Cards](#member-id-cards-and-the-check-in-station).
+
+### What a Suspension Blocks _(2026-12-16)_
+
+**Who can do this:** officers who can manage members or the department's
+settings.
+
+By default a suspension stops everything: the member cannot sign in, attend
+training and events, or be put on shifts. A department can relax each of those
+on its own. Open **Members Admin → Settings → Suspension**
+(`/members/admin/settings/suspension`). It has three switches, all off until
+you turn one on:
+
+| Switch                                               | When it is on                                                                                                                                                                      |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Suspended members may sign in**                    | They can sign in and see their own profile, training, schedule, events and documents. Their positions and rank give them nothing until the suspension ends                         |
+| **Suspended members may attend training and events** | They can RSVP, be added by an officer and check in. When it is off they can still answer **Not Going**, and an officer cannot add or check them in                                 |
+| **Suspended members may be scheduled for shifts**    | They can sign up for, be assigned to and trade shifts, check in to a shift and ask for time off, and pattern generation includes them. When it is off they can still leave a shift |
+
+Each switch saves when you change it.
+
+**Signing in is read-only.** A suspended member who may sign in can look at
+their own records but cannot change anything, whatever their positions say.
+The only things they can do are the ones the other two switches allow (an
+RSVP, a check-in, a shift sign-up, a trade or a time-off request), checking
+out, leaving a shift, reading their notifications and managing their own
+password and sign-in methods. Anything else is refused with _"Your membership
+is suspended. You can view your own records, but not make changes."_ They
+cannot act as an officer either: a suspended shift officer, event organizer,
+evaluator or approver loses that authority until reinstated.
+
+**Shift seats follow the switches.** Suspending a member hands their future
+shift seats back to the roster, as before, unless the department lets
+suspended members work shifts. A community outreach sign-up needs both the
+shifts switch and the events switch, so with only shifts allowed, only their
+outreach seats are released. Turning a switch off later does the same for
+every member suspended at that moment: with shifts off, all their future
+seats and standing shifts are released; with only events off, their outreach
+seats.
+
+Only **Suspended** is affected. Inactive, On Leave, Retired, Dropped and
+Archived members keep every restriction. A suspended member's ID cards stay
+suspended even when the events switch is on.
+
+> **Screenshot needed** — Members Admin → Settings, **Suspension** section: the three
+> switches **Suspended members may sign in**, **Suspended members may attend
+> training and events** and **Suspended members may be scheduled for shifts**,
+> one turned on. Save as `images/01-100-suspension-settings.png`.
 
 > **What if you don't want probationary members signing themselves up for
 > shifts?** In Scheduling settings, add Probationary under **Excluded from
@@ -2911,10 +2998,10 @@ _"These tiers have not been saved yet — nothing reads them until you do."_
 
 **What each tier gives its members (Show rights):**
 
-| Setting                               | What it does                                                                                                                                                                                                                                               |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                                     |
-| **Exempt from training requirements** | Meant to leave members at this tier ungraded for training. Today only the member's own training report follows it; the Compliance Matrix, the dashboard, the profile card and My Training still grade them _(found 2026-11-27; an owner decision is open)_ |
+| Setting                               | What it does                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                                                                                                                   |
+| **Exempt from training requirements** | Meant to leave members at this tier ungraded for training. Today only the member's own training report follows it; the Compliance Matrix, the dashboard, the profile card and My Training still grade them _(found 2026-11-27, TR2-6; the project owner decided on 2026-12-15 to apply it everywhere members are graded, not yet built)_ |
 
 _(2026-11-13)_ **Can vote in elections** and **Must meet a meeting-attendance
 threshold to vote** are no longer on this screen. **Show rights** opens with

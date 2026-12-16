@@ -618,6 +618,16 @@ The department's historical data import also turns training rows into completed
 records and company drills into held, finalized sessions, so session attendance
 grades past drills. That belongs to the IT Manager's script (03), not here.]**
 
+**[EDITOR — 2026-12-16. Since #5290 the preview's filters are **All**,
+**Ready**, **Needs Review**, **Already Recorded**, **No Match** and **Errors**;
+footage showing only four filters is dated. A row the member already has on
+file for the same course and date is held back as **Already Recorded**, and
+one with different hours waits under **Needs Review** until **Import anyway**
+is ticked. Hours read `1:30` and `90 min` as well as plain numbers, and a
+start and end time win over an hours figure. Optional add, about 8 seconds:
+_"Upload the same file twice and nothing comes in twice — anything already on
+file is held back, and you decide on rows whose hours differ."_]**
+
 ### MEMBER SELF-SUBMISSION (11:00 – 11:30)
 
 **[SCREEN: Navigate to Submit Training page (SubmitTrainingPage) — show from

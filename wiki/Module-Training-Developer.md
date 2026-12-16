@@ -568,6 +568,26 @@ link; the prompt is archived once nothing in the batch is pending. A second
 submission of the same series is refused by the per-session assessment or the
 unique `live_key`.
 
+Added 2026-12-15 (each for both workflows; the meeting routes are under
+`/api/v1/meetings/waiver-requests`):
+
+```
+POST   /api/v1/training/waivers/requests/series/{batch_id}/withdraw   # The member's own: withdraws the listed pending requests of a series; one email per decider for the batch (#5279)
+GET    /api/v1/training/waivers/requests?series={batch_id}             # The decider queue narrowed to one series, for "Show all sessions" (#5277)
+GET    /api/v1/training/waivers/requests/report                        # Every request, filtered by date_from, date_to, status; paged (training.manage; meetings.manage for meetings) (#5289)
+GET    /api/v1/training/waivers/requests/report/export                 # The same rows as CSV, department clock; no reason or category (#5289)
+```
+
+Each report page and export writes an audit event. Closing warnings
+(#5283, #5296): `services/attendance_waiver_closing_reminders.py`, driven
+hourly by `scheduled_tasks.run_attendance_waiver_closing_reminders`, sends
+from 08:00 on the department's clock (`SEND_FROM_HOUR`) a list to each
+decider two days before a pending request's last open day and on that day,
+escalates the last day to the Chief (and the President for meetings), and
+reminds a member whose request waits on their answer or confirmation. Each
+send is claimed in `attendance_waiver_closing_reminders`, unique on
+`(request_id, stage, closes_on)` (migration `28d4027b4355`).
+
 ### Department Qualifications _(2026-12-11, #5150)_
 
 ```

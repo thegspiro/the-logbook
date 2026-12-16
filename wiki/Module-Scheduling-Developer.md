@@ -81,7 +81,7 @@ POST   /shifts/{id}/late-signup         # Reopen signup on one shift
 DELETE /shifts/{id}/late-signup         # Close it again
 GET    /calendar/week                   # Week view (scheduling.view)
 GET    /calendar/month                  # Month view (scheduling.view)
-GET    /summary                         # Counts, incl. active_templates / active_patterns / shifts_scheduled
+GET    /summary                         # Counts, incl. active_templates / active_patterns / shifts_scheduled (week and month counts skip cancelled shifts, 2026-12-15)
 GET    /apparatus/{apparatus_id}/active-shift  # Shift currently on an apparatus
 ```
 
@@ -144,7 +144,7 @@ GET    /members/{id}/shift-history      # The same for a member's profile (self,
 GET    /standing-shifts/preview         # Preview a standing series
 GET    /standing-shifts                 # Caller's standing claims
 POST   /standing-shifts                 # Create a standing claim
-DELETE /standing-shifts/{claim_id}      # End a standing claim
+DELETE /standing-shifts/{claim_id}      # End a standing claim (?release_future=true also gives up its later dates)
 GET    /shifts/{id}/standing-claim      # Caller's claim covering this shift
 PUT    /shifts/{id}/training-seats      # Set the shift's training seats; removing an occupied one is refused (scheduling.assign or the shift's officer)
 POST   /assignments/{id}/move-to-training # Move a seated member into a training seat, adding one if none is free (scheduling.assign or the shift's officer)
@@ -219,6 +219,47 @@ an expired attribute, the error was swallowed, and `create_shift` answered 500
 for a saved shift. `apply_to_shift` now copies each claim's plain values out
 before the first seat, and `apply_standing_claims` reloads an expired shift
 before seating and before returning it.
+
+**Ending a standing claim** _(2026-12-16, #5355, SCH2-92, SCH2-93)_.
+`StandingShiftService.end_claim` commits `is_active = False` before the
+release loop and copies everything the loop needs out of the claim first, as
+`create` does for its seating loop: `delete_assignment` rolls back when it
+refuses a date, which used to undo the unflushed end of the series (the
+member was told it had ended, and new shifts kept seating them).
+`_withdraw_member` now takes the caller's roster actor and passes it to
+`delete_assignment`, so `release_future` drops each date as
+`withdraw_from_shift` would for that member, roster lock included, instead
+of with the manager default. `scheduling.manage` stays exempt.
+
+**Saved, then a follow-up fails** _(2026-12-15 – 16, #5321, #5330, SCH2-85,
+SCH2-86)_. Swap clean-up, notices and the outreach RSVP / waiting-list sync
+each roll back on their own failure, which expires every row the session
+holds. `decline_assignment` reads `shift_id` / `user_id` once after its
+commit and reloads the row before returning; `create_assignment` and
+`update_assignment` reload through `_reload_if_expired`.
+`_resync_evaluation_credit` catches a failure, rolls back, logs a warning and
+returns `False`; the credit is not retried and is put right by the next
+change to that seat or report. The same defect on the swap, time-off, leave
+and reopen paths is SCH2-88.
+
+**Officer seat's assigner** _(2026-12-15, #5311)_. `_sync_officer_assignment`
+records `assigned_by` as whoever named the officer: `create_shift` passes the
+creator, and `update_shift` takes an optional `updated_by`, which
+`PATCH /shifts/{id}` sets. Before, the seat recorded the officer as having
+assigned themselves.
+
+**A member's cancel locks the request** _(2026-12-16, #5350, SCH2-89)_.
+`get_swap_request_by_id` takes `for_update` (locks and re-reads with
+`populate_existing`), as `get_time_off_by_id` does; `cancel_swap_request` and
+`cancel_time_off` use it, so a cancel racing a review, an accepted offer or a
+pick-up sees the decision and answers "… is no longer pending".
+
+**Time off never cancels a shift before today** _(2026-12-16, #5354,
+SCH2-91)_. `_cancel_conflicting_assignments` starts at
+`max(start_date, resolve_org_today(...))`, as
+`cancel_member_assignments_in_range` does for leave. A shift dated today is
+still cancelled even once started; the owner's SCH2-6 rule (only shifts not
+yet started) is not built.
 
 **Leave and self-signup** _(2026-12-02, #4861)_. `create_assignment` and
 `_validate_assignment_candidate` take `allow_on_leave`. Only the signup
@@ -353,7 +394,14 @@ attaches calls does not wipe a count it never mentioned.
 tally larger than the total is refused, and a shorter tally records the
 remainder as unclassified. `override_incomplete_checks` on finalize is
 audited as `shift_finalized_check_override` (with `override_reason`), and
-finalizing creates draft shift completion reports for trainees on the
+`override_missing_reports` as `shift_finalized_report_override`, each only
+when the override let the close-out past something _(2026-12-15, #5297,
+SCH2-76)_: `finalize_shift` works out every gate even under its override and
+sets `last_finalize_waived_checks` / `last_finalize_waived_reports`, which the
+route reads instead of the request body. One side effect: under
+`override_missing_reports` the required-evaluation read now runs, setting the
+shift's end-of-shift evaluation snapshot a later read would have set anyway.
+Finalizing creates draft shift completion reports for trainees on the
 shift.
 
 The detailed call routes (`/shifts/{id}/calls`, `/calls/{id}`) are refused
@@ -540,8 +588,19 @@ review paths do _(2026-12-01, SCH2-31)_. Unlocked, an approval landing between
 the read and the write left `update_own` deciding from "pending": it neither
 sent the entry back for review nor stopped its new hours replacing the
 approved ones (Pitfall #27). There is still no idempotency key on `POST /`
-(SCH2-41, open), and approve/restore do not compare the reviewer with the
-entry's member (SCH2-40, open).
+(SCH2-41; owner decision 2026-12-15, not yet built: a client request id), and
+approve/restore do not compare the reviewer with the entry's member (SCH2-40;
+decided 2026-12-15, not yet built: refused while approval is required).
+
+**A saved entry survives a failed follow-up** _(2026-12-16, #5361, SCH2-94)_.
+`create` and `update_own` notify the scheduling officers after the commit, and
+that notice rolls back on failure, which expired the returned entry and the
+signed-in member. Both reload the entry after the notice, and the log, edit,
+reject, approve and restore routes reload the caller when it was expired.
+The evaluation-credit re-sync after `update_own`, `reject`, `approve` and
+`restore` goes through the guarded `_sync_credit_after_save`, so a failed
+re-sync no longer answers a saved decision with an error. `delete_own`'s
+re-sync is still unguarded.
 
 ### Shift history import — `/api/v1/scheduling/history-import`
 
@@ -603,7 +662,8 @@ A report on a member with no `ShiftAttendance` row creates one from their
 assignment only when that assignment is in `WORKING_ASSIGNMENT_STATUSES`
 _(2026-12-01, SCH2-29)_, matching what `GET /shift-crew/{shift_id}` offers; a
 declined, cancelled or no-show seat is refused. It still does so on a finalized
-shift (SCH2-39, open).
+shift (SCH2-39; owner decision 2026-12-15, not yet built: refused, with missed
+hours going through the close-out correction).
 
 **Frontend fail-closed loads** _(2026-12-01)_. `loadShiftSettings({ failClosed:
 true })` rethrows instead of falling back to the localStorage mirror or
@@ -755,16 +815,16 @@ Defined in `SCHEDULE` and `TASK_RUNNERS` in
 `backend/app/services/scheduled_tasks.py` and run by the backend's in-process
 task loop.
 
-| Task                               | Cadence      | What it does                                                                                                |
-| ---------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
-| `shift_auto_checkout`              | every 15 min | Checkout reminders at shift end; auto-checks-out anyone still in 30 minutes later                           |
-| `shift_reminders`                  | every 30 min | Start-of-shift reminders, with the shift's equipment checklists, to assigned members                        |
-| `post_shift_validation`            | every 30 min | Asks shift officers to validate attendance and timing after the shift ends                                  |
-| `end_of_shift_checklist_reminders` | every 30 min | Reminds assigned members to complete end-of-shift equipment checklists before the shift ends                |
-| `end_of_shift_summary`             | every 30 min | Email and in-app summary (hours, calls, report link) to each member who attended                            |
-| `shift_pattern_generation`         | daily 04:00  | Generates upcoming shifts from active patterns where auto-generation is on                                  |
-| `swap_offer_expiry`                | daily 05:30  | Expires swap offers nobody accepted by the day before the shift and tells both members and the duty officer |
-| `trainee_report_escalation`        | daily 08:00  | Escalates shift completion reports awaiting trainee acknowledgment past the window (default 7 days)         |
+| Task                               | Cadence      | What it does                                                                                                                                                                                                                                                                   |
+| ---------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `shift_auto_checkout`              | every 15 min | Checkout reminders at shift end; auto-checks-out anyone still in 30 minutes later                                                                                                                                                                                              |
+| `shift_reminders`                  | every 30 min | Start-of-shift reminders, with the shift's equipment checklists, to assigned members                                                                                                                                                                                           |
+| `post_shift_validation`            | every 30 min | Asks shift officers to validate attendance and timing after the shift ends. Its "N shift completion reports still needed" counts members in a training seat with a working status and no report from anyone, the `missing_trainee_reports` rule _(2026-12-16, #5363, SCH2-97)_ |
+| `end_of_shift_checklist_reminders` | every 30 min | Reminds assigned members to complete end-of-shift equipment checklists before the shift ends                                                                                                                                                                                   |
+| `end_of_shift_summary`             | every 30 min | Email and in-app summary (hours, calls, report link) to each member who attended                                                                                                                                                                                               |
+| `shift_pattern_generation`         | daily 04:00  | Generates upcoming shifts from active patterns where auto-generation is on                                                                                                                                                                                                     |
+| `swap_offer_expiry`                | daily 05:30  | Expires swap offers nobody accepted by the day before the shift and tells both members and the duty officer                                                                                                                                                                    |
+| `trainee_report_escalation`        | daily 08:00  | Escalates shift completion reports awaiting trainee acknowledgment past the window (default 7 days)                                                                                                                                                                            |
 
 ---
 

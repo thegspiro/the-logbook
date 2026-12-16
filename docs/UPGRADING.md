@@ -148,6 +148,124 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### MySQL is healthy only once the application user can query over TCP (2026-12-16)
+
+No migration. **This can stop the stack from starting:** every service that
+waits on `db` being healthy waits until the new check passes.
+
+- **What changed.** `database/healthcheck.sh` no longer runs
+  `mysqladmin ping` as root over the socket. It runs `SELECT 1` over TCP
+  (`127.0.0.1`) as `MYSQL_USER` with `MYSQL_PASSWORD` in `MYSQL_DATABASE`.
+  Both Unraid templates now mount the script and use it, as
+  `docker-compose.yml` and `docker-compose.arm.yml` already did. Before, the
+  probe passed while MySQL's first-run bootstrap server was still up, and a
+  dependent could start early and fail with `ERROR 1045` or `ERROR 2003`.
+- **If `db` stays `unhealthy` after the upgrade**, the `DB_PASSWORD` in `.env`
+  does not match the password the existing MySQL volume holds for `DB_USER`
+  (the backend could not have connected either), or a compose file of your own
+  does not pass `MYSQL_USER`, `MYSQL_PASSWORD` and `MYSQL_DATABASE` to the
+  `db` container — the script exits at once without them. Run
+  `docker exec <db container> sh /healthcheck.sh` to see the error.
+- **Your own compose file:** copy both the
+  `./database/healthcheck.sh:/healthcheck.sh:ro` mount and the
+  `test: ["CMD", "sh", "/healthcheck.sh"]` line.
+- **Rolling back.** The previous image's compose files restore the old probe.
+
+### Backups: the restore drill runs inside the backup container (2026-12-16)
+
+Nothing blocks a restart, and there is no migration.
+
+- **Production compose.** The `backup` service sets `BACKUP_VERIFY_LOCAL=1`,
+  no longer receives `MYSQL_ROOT_PASSWORD`, and is held to `mem_limit: 1024M`.
+  The drill starts a private MySQL server inside that container and loads the
+  dump there, instead of creating a `restore_verify_*` schema on the live
+  database as root; the drill once ran the live MySQL out of memory and still
+  reported success. A failed drill stays due on every run until one passes,
+  whatever `VERIFY_EVERY_N_BACKUPS` a one-off run used.
+- **`RUN_ONCE=1`** now exits with the run's result. Before this change it
+  exited 0 whatever happened, despite the 2026-12-13 entry below.
+- **`scripts/backup.sh`** on the host no longer runs the uploads inventory
+  inside the backend container (it once got the backend OOM-killed). It starts
+  a separate container from the backend's image, limited to 384 MiB, and
+  archives uploads with `docker cp` and host-side `gzip`. Its dumps add
+  `--no-tablespaces`.
+- **Unraid is unchanged:** its sidecar still drills on the live `db`
+  container with `MYSQL_ROOT_PASSWORD`.
+- **Rolling back.** The previous compose file restores the old drill.
+
+### Compliance: whether an excluded month's training counts (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `952e0f6eb47e` (on merge revision `e12586dea043`)
+  adds `compliance_configs.count_excluded_month`, NOT NULL with server default
+  0, so every existing row takes **Waits until the month closes**. Guarded on
+  the table and column, so a re-run does nothing. The downgrade drops it.
+- **Behaviour.** A department that leaves the current month out of compliance
+  now has shifts, evaluations, session attendance and knowledge tests dated
+  this month wait for the month to close, as training records already did.
+  Before, those counted at once, so a member may read a little lower
+  mid-month until the month closes or the department picks **Counts now**.
+  A department that counts the current month sees no change.
+- **Rolling back.** The previous image ignores the column.
+
+### Ranked choice: the rule for a tie for last place (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `d24c57dfaceb` adds `elections.rcv_last_place_tie`,
+  `String(20)`, NOT NULL with server default `earlier_rounds`, the rule the
+  count already used, so existing elections keep their results. Guarded on
+  the table and column; the downgrade drops it. Merge revision
+  `e12586dea043` (no operations) rejoins it with `b0562b9f2e1c`.
+- **Rolling back.** The previous image ignores the column and counts every
+  election by `earlier_rounds`, so an election set to another rule recounts
+  differently on the previous image.
+
+### Medical clearance digest (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `ff74d198ae14` (on `28d4027b4355`) creates
+  `medical_clearance_digest_sends`, unique on `(organization_id,
+recipient_id, digest_date)`, and adds `medical_clearance_digest` to the
+  enums of `notification_rules.trigger`, `email_templates.template_type` and
+  `scheduled_emails.template_type`. No existing row changes; each step is
+  skipped when its table is missing or the value or table is already there.
+- **Behaviour.** Nothing is sent until a department sets the seat gate under
+  **Scheduling Settings → General → Medical clearance** to warn or block and
+  marks a seat. The daily task `medical_clearance_digest` runs at 06:20.
+- **Rolling back.** The downgrade deletes rows carrying the new value before
+  narrowing each enum (a disabled digest rule, an edited digest template),
+  then drops the table.
+
+### Historical import: business meetings (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `b0562b9f2e1c` (on `2a8162d2a25c`) adds the nullable
+  JSON column `historical_imports.meeting_settings`. No row is backfilled; an
+  import without settings detects them from its headers.
+- **Rolling back.** The downgrade drops the column, losing only those
+  settings. Meetings an import already created stay, and the previous image
+  has no step to undo them, so delete them by hand if needed.
+
+### Store sales-tax rate keeps a thousandth of a percent (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `dc537c0b4489` widens `store_settings.tax_rate` from
+  `NUMERIC(6, 4)` to `NUMERIC(7, 5)`. Widening keeps every stored value, so
+  nothing is backfilled; the step is skipped when the table does not exist.
+  Merge revision `2a8162d2a25c` (no operations) rejoins it with
+  `ff74d198ae14`.
+- **Behaviour.** A rate such as 8.875% is now stored and charged as entered;
+  before, it was saved as 0.0888 and orders were taxed at 8.88%. A rate saved
+  before the upgrade is not corrected: a store whose rate has three decimal
+  places should re-enter it under **Pricing and delivery** and save.
+- **Rolling back.** The downgrade narrows the column back to four places, and
+  MySQL rounds a five-place rate as it converts (8.875% becomes 8.88% again).
+
 ### Medical screening: duty clearance, and seats that need it (2026-12-14)
 
 Nothing blocks a restart.
@@ -171,6 +289,27 @@ Nothing blocks a restart.
   `audit.export` still carries it.
 - **Rolling back.** The previous image ignores the new columns and the
   `medical_screening.member_view` settings key.
+
+### Waiver requests: warnings before a request closes undecided (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `28d4027b4355` (on `5d393e8331be`) creates
+  `attendance_waiver_closing_reminders`, one row per request listed in a
+  warning, unique on `(request_id, stage, closes_on)`. A new, empty table, so
+  no existing row is settled. The step is skipped when the table already
+  exists or the tables it points at do not, so a re-run does nothing.
+- **Behaviour.** An hourly task, from 8:00 on the department's clock, sends
+  the deciders of a pending training or business-meeting waiver request a
+  list two days before its last open day and on that day; on the last day
+  the Chief (and, for a meeting, the President) are told too, and a member
+  whose request waits on their answer or confirmation is reminded. Requests
+  already inside their last two days when the new image starts are listed
+  at the next sweep.
+- **Rolling back.** The previous image does not read the table, and the
+  downgrade drops it. The only loss is the record of which warnings went
+  out, so a re-upgrade can warn about a request still inside its window a
+  second time.
 
 ### Meeting minutes record the quorum bar with the result (2026-12-15)
 

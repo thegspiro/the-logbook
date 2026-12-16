@@ -182,7 +182,11 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 - **Multi-Agency Training** — Joint training coordination across departments
   with shared records and mutual aid tracking
 - **xAPI (Tin Can) Integration** — Learning Record Store integration; statements
-  are queued and sent by `POST /training/xapi/process`
+  are queued and sent by `POST /training/xapi/process`. _(2026-12-15)_ A
+  completion is credited at most `XAPI_MAX_CREDITED_HOURS` (48); a longer
+  reported duration is capped and the record's notes say so. ISO-8601
+  durations read weeks and days as well as the time part; a year or month
+  reads as the cap.
 - **Compliance Officer Tools** — ISO readiness, compliance attestations, annual
   compliance reports, compliance forecasting, and record completeness checks
 - **Recurring Training Sessions** — Sessions recur using the events
@@ -240,7 +244,11 @@ Targeting is `applies_to_all`, membership types, ranks (`required_roles`
 holds rank slugs) and positions (`required_positions` holds position slugs).
 `include_current_month` on the requirement overrides the organization's
 default (`compliance_configs.include_current_month`) for whether the
-in-progress month counts; `NULL` inherits.
+in-progress month counts; `NULL` inherits. With the month excluded,
+`compliance_configs.count_excluded_month` _(2026-12-15)_ decides whether
+credit dated in it counts through today or waits for month-end
+(`training_compliance.counted_through`); see
+[Compliance Configuration](Compliance-Configuration).
 
 _(2026-11-14)_ The editor's membership-type list appends the department's
 own tiers (from `GET /events/visible-event-types`) to the built-in types, so a
@@ -1596,8 +1604,9 @@ full-screen, with an `sr-only` heading on each screen.
 - **Editing a pending self-report** re-checks **Max hours per submission** and
   the allowed types (TR2-30). Drafts are still unchecked until submitted.
 - **The per-member training report** grades as the profile card does: no
-  catch-up or no-session-held requirement listed as pending, nothing graded
-  for former or compliance-exempt members (TR2-31).
+  catch-up or no-session-held requirement listed as pending (TR2-31).
+  _(2026-12-15, #5290)_ An exempt member is graded there and a former member
+  is graded through their last day of service, as on the card (below).
 - **A period day the month lacks** (June 31) is refused on requirement create
   and update, on **Period start** / **Period end** (TR2-32).
 - **Review queue:** **Edit Training Record** fills from the stored record; an
@@ -1727,12 +1736,33 @@ Admin hub's figure) (#4606).
 **Screens report what the shared grader decided** (#4606, pitfall 29; defaults
 in `docs/KNOWN_LIMITATIONS.md`, "Compliance Consistency — Defaults Taken"):
 
-- **Former members are not graded.** `training_compliance.is_current_member`
-  (`ACTIVE_ACCOUNT_STATUSES`, not deleted) runs before the exemption. The
+- **Former members are graded through their last day of service**
+  _(2026-12-15, #5290; before, not graded at all)_.
+  `training_compliance.is_current_member` (`ACTIVE_ACCOUNT_STATUSES`, not
+  deleted) runs before the exemption. For a member who is not current,
+  `MemberServiceHistoryService.last_day_of_service_for` (the last service
+  period's end, else the status change) is the grading date, and
+  `credit_through` drops records, shifts, evaluations and tests after it. The
   profile card returns `compliance_status: "not_current_member"`, label "Not a
-  Current Member"; the officer member view adds `standing` / `standing_label`
-  (null for a current member) and empty requirement lists. `leave` and
-  `suspended` count as not current, as on the matrix.
+  Current Member", with real met/total and `ComplianceSummary.graded_as_of`;
+  the officer member view adds `standing` / `standing_label` (null for a
+  current member) and lists the requirements as of that date (`as_of`).
+  `leave` and `suspended` count as not current, as on the matrix, which with
+  the dashboard still lists current members only. Period reports list a
+  member who left during the period, "(former member)", counted through that
+  day (`period_roster.members_during`); department figures count the members
+  serving at the period's end, or today for a running period.
+- **Exempt members are graded and labelled** _(2026-12-15, #5290)_.
+  `compliance_exempt` no longer blanks the card: it returns real met/total
+  with `compliance_status: "exempt"`, label "Exempt", `is_exempt: true`. The
+  matrix reports standing `exempt` and lists them in an **Exempt** group;
+  they are left out of the tracked count, the requirement rollups, the
+  behind-only filter, the print summary's **Total Members**, and every
+  department figure (averages, percentages, at-risk counts).
+- **A matrix cell counts as met only on `completed`** _(2026-12-15)_:
+  `MET_STATUSES` in `complianceMatrixModel.ts` dropped `verified`, a
+  training-program status the grader never sends, so a cell is met only when
+  its value reaches the target.
 - **Shift Compliance HOURS rows** go through the shared grader with a new
   optional `credited_hours` (`CreditedHours`) input in place of training
   records: finalized attendance, counted external shifts
@@ -1992,12 +2022,16 @@ template may have left since.
   edit (Update, Cancel, or deleting that submission) empties the form, so the
   next Submit does not file a second copy.
 - **Member Visibility Settings.** A refused save now says why.
-- **Open decisions** (TR2-5 to TR2-9) are in `docs/KNOWN_LIMITATIONS.md` →
-  "Training — Decisions From App Review B18 Pass 6": the one-month floor on
-  leave proration, the tier's "Exempt from training requirements" being read
-  by one report only, auto-approved self-reports crediting requirements, an
-  officer recording their own training, and My Training's Certifications
-  section listing superseded and voided certificates.
+- **Decided, not yet built** (TR2-5 to TR2-9, owner decisions 2026-12-15, in
+  `docs/KNOWN_LIMITATIONS.md` → "Training — Decisions From App Review B18
+  Pass 6"): remove the one-month floor on leave proration so a fully excused
+  period counts as met; apply the tier's "Exempt from training requirements"
+  everywhere members are graded; send a self-report any active requirement
+  would credit to review even under auto-approve; require a second officer
+  for an officer's own created, imported or edited record (qualifications
+  included); show the newest certificate per course on My Training and leave
+  voided records out on the server. Until built, the behaviour described
+  above stands.
 
 ## Certification expiry on the matrix, its CSV and printout _(2026-11-23)_
 

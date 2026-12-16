@@ -219,7 +219,7 @@ The **Pricing and delivery** section holds:
 
 | Field                                 | Notes                                                        |
 | ------------------------------------- | ------------------------------------------------------------ |
-| **Sales tax (%)**                     | A percentage                                                 |
+| **Sales tax (%)**                     | A percentage, to at most three decimal places, such as 8.875 |
 | **Flat shipping rate**                | Added to orders that are shipped                             |
 | **Allow pickup** / **Allow shipping** | Leave at least one on. With both off, every order is refused |
 | **Pickup location**                   | Where members collect, shown at checkout                     |
@@ -230,6 +230,15 @@ same tax the order is charged _(2026-12-14)_. Before, an order whose tax came
 to exactly half a cent could be charged a cent less than the cart had shown:
 7% of $1.50 is $0.105, which the cart showed as $0.11 and the order charged
 as $0.10. Orders placed before keep the amounts they were charged.
+
+A rate stated to a thousandth of a percent is kept as entered _(2026-12-16)_.
+Before, the store kept only four decimal places of the fraction, so New York
+City's 8.875% was saved as 8.88% and every order was taxed at that. A rate
+saved as 7.25% also reads back as 7.25, not 7.249999999999999. A percentage
+with four or more decimal places is refused on its field: _"Enter the
+percentage with at most three decimal places, such as 8.875."_ If your rate
+has three decimals and was saved before, open **Pricing and delivery**, enter
+it again and save.
 
 The **Order text** section holds **Terms shown at checkout** and **Receipt
 footer**.

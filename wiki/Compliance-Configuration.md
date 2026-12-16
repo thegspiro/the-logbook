@@ -113,9 +113,9 @@ dated in that month (owner decision 2026-12-14):
 | Waits until the month closes (default) | Do not count until the month is over; everything stops at last month-end |
 | Counts now                             | Count as soon as they are recorded. Only the deadline moves back         |
 
-Every kind of credit follows the same choice. Before 2026-12-14 they did not
-agree: a training record dated this month counted while a session attended
-this month did not. Anything dated after today never counts, whichever option
+Every kind of credit follows the same choice. Before 2026-12-15 they did not
+agree: a training record dated this month waited for the month to close while
+a shift, an evaluation or a session attended this month counted at once. Anything dated after today never counts, whichever option
 is chosen, so a record entered with a future date cannot meet a requirement
 early.
 

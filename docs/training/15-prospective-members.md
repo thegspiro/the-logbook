@@ -843,6 +843,15 @@ containing:
 Coming back onto the vote stage reuses the package that exists. It never adds a
 second one.
 
+**The stage's vote settings.** When you add or edit the stage, choose the
+**Voting Method**, the **Victory Condition** and whether it is **Anonymous
+voting**. **Victory Condition** offers **Most Votes**, **Majority (>50%)**,
+**Supermajority** (with a **Required Percentage**, 67 unless you change it)
+and, since 2026-12-15, **Two-thirds (exactly 2/3)**. Choose two-thirds when
+your bylaws say "two-thirds": no whole percentage is exactly two-thirds, so a
+67% bar refuses a 2-to-1 vote. See
+[Elections → How is the Winner Determined?](./14-elections.md#how-is-the-winner-determined).
+
 **No package, no advance.** An applicant on a vote stage with no election
 package cannot be advanced or converted past it: "This applicant has no
 election package for this vote. Create one from the applicant's Election Package

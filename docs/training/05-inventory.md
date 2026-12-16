@@ -637,11 +637,14 @@ were issued.
 > restocking handed them out a second time. If your kit records from before
 > then show a member holding two of a kit part, that is the likely cause.
 >
-> **Check it yourself (INV2-61, open):** a kit line that names only a category
+> **Check it yourself (INV2-61):** a kit line that names only a category
 > (no specific item), or whose item has since been deleted, is skipped without
 > a word, even when it is marked required, and the kit still reports "Kit
 > issued successfully". Open the kit before issuing it and give every required
-> line an item, or hand that part out separately.
+> line an item, or hand that part out separately. The owner decided on
+> 2026-12-16 that you will be asked to pick an item for such a line when you
+> issue the kit, and that the kit will not finish until every required line
+> has one. That is not built yet.
 
 > **Tip.** Each part is returned on its own. There is no "return the whole kit"
 > action, because parts often come back at different times and in different
@@ -983,7 +986,11 @@ item and would end every other member's issuance.
 ### Charges
 
 **Inventory Administration → Charges** recovers the cost of lost or damaged
-gear. **Apply Charge** needs an amount greater than $0. A charge is final.
+gear. **Apply Charge** needs an amount greater than $0. The screen calls a
+charge final, but today an applied charge can still be set back by the API
+(INV2-63). The owner decided on 2026-12-16 that someone with **Manage gear,
+uniforms and equipment** may reverse an applied charge with a reason, recorded
+in the audit log, and that the screen will say so. That is not built yet.
 
 For a pool item, the cost is based on the item's replacement cost (or its
 purchase price if no replacement cost is set) on the day it was issued. Later
@@ -1288,11 +1295,13 @@ allowance for that category. Only pool items in the category count.
 | The allowance is 0                 | The member cannot receive that category without an override |
 | You tick **Override allowance**    | The limit is skipped; the issuance is recorded normally     |
 
-> **Check it yourself (INV2-62, open):** two issues to the same member at the
+> **Check it yourself (INV2-62):** two issues to the same member at the
 > same moment, from different items in one category (two sizes of the same
 > polo, say), can both pass the allowance, so the member ends up over the
 > limit. It needs two quartermasters working on one member at once. If an
 > allowance matters, check the member's issued total after a busy issue day.
+> The owner accepted this on 2026-12-16: the allowance stays a soft limit,
+> which a quartermaster can already override, and it will not be changed.
 
 ---
 
@@ -1394,6 +1403,14 @@ says the items are **at or below** the reorder point. Each row shows the item
 with its category under it, the current quantity and the reorder point. For an
 item kept in dated lots, the quantity counts in-date lots only, and says so.
 
+- _(2026-12-15)_ The alerts go to the **Quartermaster** and the **EMS Supply
+  Officer**, whichever of them can manage that kind of stock. Before, everyone
+  who could manage inventory got them, including the Chief, Deputy and
+  Assistant Chiefs, the President, the Apparatus Officer, the Facilities
+  Manager and the IT Manager. If neither position can manage that kind of
+  stock, the alert goes to the members who can, so it always reaches someone.
+  The same goes for the shelf-audit, expiring-lot and automatic reorder
+  notices.
 - Each person gets only the rows they may see. Gear rows go to officers who
   manage gear; medical rows to those who manage medical supplies. Someone with
   both gets one complete email.
@@ -2030,8 +2047,9 @@ then keep tapping.
 - **Shelf audit:** select **Finish audit** as usual. Without signal it is kept
   on the phone and saved later. If the signal drops just as you finish, the
   audit can be filed twice, with its missing and unexpected items repeated.
-  Check **Recent audits** and ignore the copy (open item INV2-32 in
-  `docs/KNOWN_LIMITATIONS.md`). Finish an audit before closing the screen; an
+  Check **Recent audits** and ignore the copy (INV2-32 in
+  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that a repeat
+  will be recognised and filed once, which is not built yet). Finish an audit before closing the screen; an
   unfinished one is not kept.
 
 ![Put Away by NFC with the browser offline: the amber "No signal: keep tapping" banner saying taps are saved on this phone and applied when signal returns](./images/05-116-put-away-offline.png)
@@ -2774,8 +2792,10 @@ What approval does to the item:
   totals and active lists, as **Retire** does; before, a "damaged beyond
   repair" item still counted.
 
-Things to check yourself, because nothing stops them yet (open items INV2-31 in
-`docs/KNOWN_LIMITATIONS.md`):
+Things to check yourself, because nothing stops them yet (INV2-31 in
+`docs/KNOWN_LIMITATIONS.md`). The owner decided on 2026-12-16 that a second
+pending request and approving your own will be refused, and that Lost and
+Stolen items will leave the totals; none of that is built yet:
 
 - Two pending write-off requests can exist for the same item. Deny the
   duplicate.
@@ -3297,15 +3317,16 @@ the three can no longer offer different sections.
 
 The checklist console links to **Fleet readiness** and **Check log** too.
 
-> **Check it yourself (EC2-36, open).** **Fleet Readiness**, **One apparatus**
+> **Check it yourself (EC2-36, decided, not yet built).** **Fleet Readiness**, **One apparatus**
 > and the **Fleet readiness** card on the dashboard open for anyone who manages
 > schedules, but the readiness data behind them needs **View equipment check
 > templates and results**. A position with only the scheduling permission (the
 > standard President, for example) sees the card, opens the board and gets
 > "Fleet readiness could not be loaded, so no apparatus is shown." Give that
 > position **View equipment check templates and results** if it should see the
-> board. Whether the scheduling permission should be dropped from these screens
-> or accepted by the data is an open owner decision.
+> board. The owner decided on 2026-12-15 to drop the scheduling permission
+> from these screens and the card, so **View equipment check templates and
+> results** alone will open them.
 
 Checklists need the Inventory module. If an administrator switches Inventory
 off, the checklist entries disappear rather than showing errors.
@@ -3393,10 +3414,12 @@ Build checklists in the **Template builder**, from the checklist console.
   **Leave this checklist unpublished?**, with **Stay here** and **Leave
   unpublished**.
 
-  > **Check it yourself (EC2-41, open).** While a checklist is unpublished,
-  > that truck's stock also drops out of **Expiring on Apparatus**, the supply
-  > overview and the weekly supply email, so an expiring or short item on it is
-  > not reported. Publish again as soon as the edit is done.
+  > **Check it yourself (EC2-41, decided, not yet built).** While a checklist
+  > is unpublished, that truck's stock also drops out of **Expiring on
+  > Apparatus**, the supply overview and the weekly supply email, so an
+  > expiring or short item on it is not reported. Publish again as soon as the
+  > edit is done. The owner decided on 2026-12-15 that these views will read
+  > the last published version instead.
 
 - **It says which vehicles a checklist reaches**: "Used on …". When it reaches
   none, it warns: "Not tied to a vehicle — crews will only see it on shifts
@@ -3434,13 +3457,15 @@ Build checklists in the **Template builder**, from the checklist console.
   units are offered. The copy is named "_apparatus_ - _template_" and starts
   switched off, which the window says.
 
-  > **Check it yourself (EC2-37, open).** A clone also copies each item's
+  > **Check it yourself (EC2-37, decided, not yet built).** A clone also copies each item's
   > serial number, lot number and expiry date from the source truck. Until
   > lots are recorded on the new truck, its positions show the old truck's
   > expiry dates in the supply views and the weekly email, its checks record
   > the old truck's serial numbers, and an item can fail on the old truck's
   > date. Before publishing a clone, clear or correct those fields on every
-  > item that has them.
+  > item that has them. The owner decided on 2026-12-15 that a clone, a
+  > compartment clone included, will clear the serial, lot and expiry and keep
+  > only the configuration.
 
 ![Linked Inventory Item in the checklist builder, searched for tourniquet: Tourniquet, CAT with its Medical badge, then Create in Medical Supplies and Create as equipment or gear](./images/05-123-builder-medical-picker.png)
 
@@ -3706,12 +3731,13 @@ total. Gear is unchanged: it is still judged on the shelf alone.
   compartment and links to that apparatus's inventory, where the swap and
   restock are done.
 
-> **Check it yourself (EC2-38, open).** Using a lot up, or correcting a
+> **Check it yourself (EC2-38, decided, not yet built).** Using a lot up, or correcting a
 > mistyped lot date, does not change the item's own expiry date on the
 > checklist, and the supply views fall back to it. A position with nothing
 > left can then still show as expiring, and the weekly email can count a
 > corrected lot as one to restock. Correct the item's own expiry date on the
-> checklist as well.
+> checklist as well. The owner decided on 2026-12-15 that once an item has had
+> any lot, its own date will no longer be used.
 
 ![The Expiring tab of Medical Supplies with Look ahead set to 90 days: the recalled Nasal Cannula lot listed first and marked Recalled, then shelf lots and the stock on trucks, each truck row naming its apparatus and compartment with a Swap or restock link](./images/05-154-medical-expiring-lookahead.png)
 
@@ -3845,11 +3871,13 @@ at once.
 
 A lot with no lot number cannot be recalled.
 
-> **Check it yourself (EC2-39, open).** A recall follows the checklist item's
+> **Check it yourself (EC2-39, decided, not yet built).** A recall follows the checklist item's
 > catalog link. Re-linking a truck position to a different catalog item while
 > lots are aboard drops a recall on the old item's lot from the recalled list,
 > and unlinking it drops the position from the medical expiring and recall
 > views altogether. Pull recalled units before changing a position's link.
+> The owner decided on 2026-12-15 that a recall will follow the lot's own
+> catalog item instead.
 
 ![The Recalled lots panel on the Medical Supplies Expiring tab: Nasal Cannula lot NC-2519, the date it was recalled, how many are still to pull and Lift recall](./images/05-144-recalled-lots-panel.png)
 
