@@ -2,6 +2,13 @@
 
 This guide provides step-by-step instructions for deploying The Logbook platform. Whether you're a beginner or experienced developer, we've got you covered!
 
+> **Hosting departments yourself?** The Logbook is run as **one install per
+> department**, each with its own directory, secrets, database, backups and
+> hostname, several of them on one host if you like. Follow
+> [DEPARTMENT_INSTALLS.md](DEPARTMENT_INSTALLS.md) for each new department; it
+> is the procedure, start to finish. This guide covers a single install and the
+> settings both share.
+
 ## Table of Contents
 
 1. [Quick Start (Recommended)](#quick-start-docker)
@@ -53,10 +60,11 @@ This guide provides step-by-step instructions for deploying The Logbook platform
 4. **Set Up HTTPS and Open the Application**
    - Put an [HTTPS reverse proxy](../wiki/Deployment-Production.md#https-and-reverse-proxy)
      in front of port 3000.
-   - Set `ALLOWED_ORIGINS` in the root `.env` to the same public HTTPS origin
-     as `FRONTEND_URL` (just the scheme, hostname and optional port), and run
-     `docker compose up -d` to apply it. The installer leaves the example's
-     localhost origins in place.
+   - The installer adds the public URL's origin (scheme, hostname and
+     optional port) to `ALLOWED_ORIGINS` in the root `.env`; the backend
+     refuses requests under any other hostname. If members reach the site at
+     more than one address, add each origin there and run
+     `docker compose up -d` to apply it.
    - Open the public HTTPS URL to complete onboarding. The API is at
      `/api/v1` on the same origin; the production override does not publish
      the backend port.
