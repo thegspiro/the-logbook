@@ -546,6 +546,95 @@ class TestShiftCRUD:
         fetched = await svc.get_shift_by_id(uuid.UUID(shift.id), uuid.UUID(org_id))
         assert fetched.status != ShiftStatus.CANCELLED
 
+    async def test_a_blank_close_out_row_does_not_stop_a_cancellation(
+        self, db_session, setup_org_and_users
+    ):
+        """The close-out wizard saves a row for every member on the roster,
+        blank for one who never checked in. Nobody attended, so the shift can
+        still be cancelled."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        await db_session.execute(
+            text(
+                "INSERT INTO shift_attendance (id, shift_id, user_id) "
+                "VALUES (:id, :shift, :user)"
+            ),
+            {"id": _uid(), "shift": shift.id, "user": user2_id},
+        )
+        await db_session.flush()
+
+        cancelled, err = await svc.cancel_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), cancelled_by_user_id=user_id
+        )
+
+        assert err is None
+        assert cancelled.status == ShiftStatus.CANCELLED
+
+    async def test_a_long_crew_still_gets_the_reason_and_what_to_do(
+        self, db_session, setup_org_and_users
+    ):
+        """Past 300 characters the route's sanitizer replaces a refusal with
+        a general error, so a big crew learned nothing. The names are cut to
+        fit and the rest counted."""
+        org_id, user_id, _ = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        for index in range(14):
+            member = _uid()
+            await db_session.execute(
+                text(
+                    "INSERT INTO users (id, organization_id, username, "
+                    "first_name, last_name, email, password_hash, status) "
+                    "VALUES (:id, :org, :un, 'Alexandra', :last, :em, 'x', 'active')"
+                ),
+                {
+                    "id": member,
+                    "org": org_id,
+                    "un": f"crew-{member[:8]}",
+                    "last": f"Montgomery{index:02d}",
+                    "em": f"{member[:8]}@example.test",
+                },
+            )
+            await db_session.execute(
+                text(
+                    "INSERT INTO shift_attendance "
+                    "(id, shift_id, user_id, checked_in_at) "
+                    "VALUES (:id, :shift, :user, :at)"
+                ),
+                {
+                    "id": _uid(),
+                    "shift": shift.id,
+                    "user": member,
+                    "at": datetime.now(timezone.utc),
+                },
+            )
+        await db_session.flush()
+
+        _, err = await svc.cancel_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), cancelled_by_user_id=user_id
+        )
+
+        assert err is not None and len(err) <= 300
+        assert "more" in err
+        assert err.endswith("close the shift out so their hours count.")
+
     async def test_close_out_does_not_record_on_a_cancelled_shift(
         self, db_session, setup_org_and_users
     ):

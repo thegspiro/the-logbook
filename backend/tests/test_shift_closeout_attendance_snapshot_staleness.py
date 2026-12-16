@@ -184,3 +184,39 @@ class TestSaveCloseoutAttendanceSeesAConcurrentlyCommittedAttendanceRow:
             await session_a.rollback()
             await session_b.rollback()
             await _teardown(org_id, shift_id, user_id)
+
+
+class TestCancelShiftSeesAConcurrentlyCommittedCheckIn:
+    """SCH2-90. ``cancel_shift`` refuses a shift that has attendance. The
+    route's authorization read fixes the transaction's snapshot first, so a
+    check-in committed after it is invisible to a plain read even once the
+    shift lock is held, and the cancellation went through with a member
+    checked in. The attendance read is a locking one."""
+
+    async def test_cancel_is_refused_for_a_check_in_committed_after_its_snapshot(
+        self, two_sessions
+    ):
+        session_a, session_b = two_sessions
+        slug = f"sch2-90-cancel-snapshot-{uuid.uuid4().hex[:12]}"
+        org_id, user_id, shift_id = await _make_org_user_shift(session_b, slug)
+        try:
+            service_b = SchedulingService(session_b)
+            preloaded = await service_b.get_shift_by_id(shift_id, uuid.UUID(org_id))
+            assert preloaded is not None
+
+            session_a.add(
+                ShiftAttendance(
+                    shift_id=shift_id,
+                    user_id=user_id,
+                    checked_in_at=datetime.now(timezone.utc) - timedelta(hours=1),
+                )
+            )
+            await session_a.commit()
+
+            cancelled, error = await service_b.cancel_shift(shift_id, uuid.UUID(org_id))
+
+            assert cancelled is None
+            assert error is not None and "Jane Doe" in error
+        finally:
+            await session_b.rollback()
+            await _teardown(org_id, shift_id, user_id)
