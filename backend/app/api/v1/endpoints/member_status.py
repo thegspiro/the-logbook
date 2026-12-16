@@ -47,6 +47,7 @@ from app.services.member_service_history_service import (
 )
 from app.services.member_shift_release_service import (
     release_future_shift_commitments,
+    suspension_release_check,
 )
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
 from app.services.suspension_policy import load_suspension_policy
@@ -558,6 +559,16 @@ async def change_member_status(
             performed_by_id=str(current_user.id),
             performed_by_username=current_user.username,
             outreach_only=may_work,
+            # A suspension's release follows the saved policy, which a
+            # settings save can change between two releases; recheck it, and
+            # that the member is still suspended, before each one.
+            still_forbidden=(
+                suspension_release_check(
+                    db, str(current_user.organization_id), str(user_id)
+                )
+                if new_status == UserStatus.SUSPENDED
+                else None
+            ),
         )
 
     response = MemberStatusChangeResponse(

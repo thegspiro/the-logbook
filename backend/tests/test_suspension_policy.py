@@ -757,6 +757,48 @@ class TestReleasingOneMemberUnderAChangingPolicy:
         assert summary.assignments_released == 1
 
 
+class TestTheSuspensionReleaseCheck:
+    """The check asked before each release of a suspended member's seat:
+    the saved policy and the member's status as they stand now (PR #5328
+    review: the status change called the release with no recheck)."""
+
+    @staticmethod
+    def _check(saved, suspended=True):
+        from app.services import member_shift_release_service as service
+
+        member = "00000000-0000-0000-0000-0000000000b1"
+        sections = list(saved)
+        db = AsyncMock()
+
+        async def scalar(statement):
+            if "organizations" in str(statement):
+                section = sections.pop(0) if len(sections) > 1 else sections[0]
+                return {"suspension": section}
+            return member if suspended else None
+
+        db.scalar.side_effect = scalar
+        return service.suspension_release_check(db, "org-1", member)
+
+    async def test_shifts_off_forbids_every_seat(self):
+        check = self._check([{}])
+        assert await check(False) is True
+        assert await check(True) is True
+
+    async def test_a_save_turning_shifts_on_keeps_the_duty_seat(self):
+        check = self._check([{}, {"may_work_shifts": True}])
+        assert await check(False) is True
+        assert await check(False) is False
+        assert await check(True) is True
+
+    async def test_both_on_forbids_nothing(self):
+        check = self._check([{"may_work_shifts": True, "may_attend_events": True}])
+        assert await check(True) is False
+
+    async def test_a_reinstated_member_keeps_their_seats(self):
+        check = self._check([{}], suspended=False)
+        assert await check(False) is False
+
+
 class TestEvaluationsWhileSuspended:
     """A suspended viewer reads only the evaluation they are the subject of."""
 

@@ -185,6 +185,49 @@ async def _saved_policy(
     return SuspensionPolicy.from_settings(await db.scalar(statement))
 
 
+async def _still_suspended(
+    db: AsyncSession, organization_id: str, user_id: str
+) -> bool:
+    return (
+        await db.scalar(
+            select(User.id)
+            .where(
+                User.id == user_id,
+                User.organization_id == organization_id,
+                User.status == UserStatus.SUSPENDED,
+                User.deleted_at.is_(None),
+            )
+            .with_for_update()
+        )
+        is not None
+    )
+
+
+def suspension_release_check(
+    db: AsyncSession, organization_id: str, user_id: str
+) -> Callable[[bool], Awaitable[bool]]:
+    """The ``still_forbidden`` check for releasing a suspended member's seats.
+
+    Each release commits and so ends any lock held, and a settings save or a
+    reinstatement can land between two releases. Before each one this takes
+    the organization row's share lock and then the member's row lock, in the
+    order the settings sweep takes them, and answers from what is saved now:
+    the member is still suspended and the saved policy still forbids the
+    seat.
+    """
+    organization_id = str(organization_id)
+    user_id = str(user_id)
+
+    async def still_forbidden(outreach: bool) -> bool:
+        current = await _saved_policy(db, organization_id, lock=True)
+        allowed = current.may_work_shifts and (
+            current.may_attend_events or not outreach
+        )
+        return not allowed and await _still_suspended(db, organization_id, user_id)
+
+    return still_forbidden
+
+
 async def release_seats_the_suspension_policy_forbids(
     db: AsyncSession,
     *,
@@ -237,38 +280,14 @@ async def release_seats_the_suspension_policy_forbids(
         .all()
     )
 
-    async def still_suspended(user_id: str) -> bool:
-        return (
-            await db.scalar(
-                select(User.id)
-                .where(
-                    User.id == user_id,
-                    User.organization_id == organization_id,
-                    User.status == UserStatus.SUSPENDED,
-                    User.deleted_at.is_(None),
-                )
-                .with_for_update()
-            )
-            is not None
-        )
-
     for user_id in suspended_ids:
         policy = await _saved_policy(db, organization_id, lock=True)
         if policy.may_work_shifts and policy.may_attend_events:
             await db.commit()
             return
-        if not await still_suspended(str(user_id)):
+        if not await _still_suspended(db, organization_id, str(user_id)):
             await db.commit()
             continue
-
-        async def still_forbidden(outreach: bool, user_id: str = str(user_id)) -> bool:
-            # Each release commits and so ends both locks: take them again,
-            # in the same order, and decide from what is saved now.
-            current = await _saved_policy(db, organization_id, lock=True)
-            allowed = current.may_work_shifts and (
-                current.may_attend_events or not outreach
-            )
-            return not allowed and await still_suspended(user_id)
 
         await release_future_shift_commitments(
             db,
@@ -278,7 +297,7 @@ async def release_seats_the_suspension_policy_forbids(
             performed_by_id=performed_by_id,
             performed_by_username=performed_by_username,
             outreach_only=policy.may_work_shifts,
-            still_forbidden=still_forbidden,
+            still_forbidden=suspension_release_check(db, organization_id, str(user_id)),
         )
         # Ends the row lock for a member who had nothing to release, which
         # the release itself would not have committed.
