@@ -203,6 +203,8 @@ async def test_the_head_of_the_queue_is_read_without_the_rows_passed_over():
     nobody.scalar_one_or_none.return_value = None
     db = MagicMock()
     db.execute = AsyncMock(side_effect=[_one(event), nobody])
+    # The suspension switches: an organization with none saved.
+    db.get = AsyncMock(return_value=None)
     service = EventService(db)
 
     promoted = await service.promote_from_waitlist(
