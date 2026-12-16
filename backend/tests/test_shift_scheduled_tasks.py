@@ -568,10 +568,15 @@ class TestEndOfShiftSummaryFinalizationGate:
             start_offset_minutes=-36 * 60,
             is_finalized=True,
         )
+        # On the schedule before it was worked, as a real shift is.
         await db_session.execute(
-            text("UPDATE shifts SET finalized_at = :at WHERE id = :id"),
+            text(
+                "UPDATE shifts SET finalized_at = :at, created_at = :made "
+                "WHERE id = :id"
+            ),
             {
                 "at": datetime.now(timezone.utc) - timedelta(minutes=30),
+                "made": datetime.now(timezone.utc) - timedelta(days=7),
                 "id": shift_id,
             },
         )
@@ -601,6 +606,50 @@ class TestEndOfShiftSummaryFinalizationGate:
         )
         assert len(notifs) == 1
         assert (notifs[0].notification_metadata or {}).get("hours_recorded") == 12.0
+
+    async def test_a_shift_entered_after_the_fact_sends_no_summary(
+        self,
+        db_session: AsyncSession,
+    ):
+        """A history import writes finalized shifts for dates long past, with
+        ``finalized_at`` set to the moment of the import. They were never on
+        the schedule, and their crews must not each get a summary for every
+        imported shift. Such a shift is created after it ended."""
+        org_id = await _insert_org(db_session)
+        user_id = await _insert_user(db_session, org_id=org_id)
+        shift_id, _, _ = await _insert_shift(
+            db_session,
+            org_id=org_id,
+            start_offset_minutes=-400 * 24 * 60,
+            is_finalized=True,
+        )
+        await db_session.execute(
+            text("UPDATE shifts SET finalized_at = :at WHERE id = :id"),
+            {"at": datetime.now(timezone.utc), "id": shift_id},
+        )
+        await _insert_attendance(
+            db_session,
+            shift_id=shift_id,
+            user_id=user_id,
+            duration_minutes=720,
+        )
+        await db_session.flush()
+
+        await run_end_of_shift_summary(db_session)
+
+        notifs = (
+            (
+                await db_session.execute(
+                    select(NotificationLog).where(
+                        NotificationLog.organization_id == org_id,
+                        NotificationLog.category == "shift_summary",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert notifs == []
 
     async def test_preliminary_opt_in_sends_with_banner(
         self,
