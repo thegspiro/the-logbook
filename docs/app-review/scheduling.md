@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 12 fixed, 9 flagged, 2 open, 4 with a fix awaiting merge (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 17 fixed, 10 flagged, 2 open (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -189,7 +189,7 @@ decided by `review_swap_request` alone. `respond_to_swap_offer` refuses it,
 `_notify_swap_request` still tells the colleague "Please review and
 respond". In `docs/KNOWN_LIMITATIONS.md` → Pass 10.
 
-#### SCH2-88 — LOW/MED — The SCH2-86 defect on the swap, time-off and leave paths — fix open in #5359, not yet merged
+#### SCH2-88 — LOW/MED — The SCH2-86 defect on the swap, time-off and leave paths — ✅ FIXED (#5359)
 
 `review_swap_request`, `respond_to_swap_offer`, `pick_up_open_swap` and
 `review_time_off` run `_cancel_swaps_for_vacated_seats` after their commit
@@ -283,7 +283,7 @@ wanted was not established.
 Read in full, with nothing found: `member_shift_release_service.py` and
 `sheet_waitlist_service.py`.
 
-#### SCH2-88 — fix open in #5359, not yet merged
+#### SCH2-88 — ✅ FIXED (#5359)
 
 In the fix, `review_swap_request`, `respond_to_swap_offer`,
 `pick_up_open_swap`, `create_time_off`, `review_time_off`, `cancel_shift`
@@ -313,7 +313,7 @@ Read in full:
   `run_end_of_shift_checklist_reminders` and `run_end_of_shift_summary`
   were not read.
 
-#### SCH2-94 — LOW/MED — The SCH2-86 defect on logged outside shifts — fix open in #5361, not yet merged
+#### SCH2-94 — LOW/MED — The SCH2-86 defect on logged outside shifts — ✅ FIXED (#5361)
 
 `ExternalShiftHoursService.create`, `update_own`, `approve`, `reject` and
 `restore` commit and then notify officers or re-sync evaluation credit. A
@@ -333,7 +333,7 @@ no scheduled task re-runs the credit sync after a failure; it runs only
 from a member's or officer's own action. A retry is a new background task and was not built. In
 `docs/KNOWN_LIMITATIONS.md` → Pass 10.
 
-#### SCH2-96 — LOW — Template, pattern and shift fields were wider than their columns — fix open in #5362, not yet merged
+#### SCH2-96 — LOW — Template, pattern and shift fields were wider than their columns — ✅ FIXED (#5362)
 
 `ShiftTemplateCreate/Update`, `ShiftPatternCreate/Update` and
 `ShiftCreate/Update` took a `name`, `color`, `category` and
@@ -344,7 +344,7 @@ column, was stored, and stopped generation from that template. The fix is
 schema only. Tests: `test_scheduling_schema_bounds.py`, red first (16 of
 18). The Text columns' free-text fields were left without a cap.
 
-#### SCH2-97 — LOW/MED — The post-shift prompt counted the whole crew as needing reports — fix open in #5363, not yet merged
+#### SCH2-97 — LOW/MED — The post-shift prompt counted the whole crew as needing reports — ✅ FIXED (#5363)
 
 `run_post_shift_validation` counted every crew member the shift's officer
 had not written a report about. `missing_trainee_reports` (owner decision,
@@ -352,6 +352,25 @@ had not written a report about. `missing_trainee_reports` (owner decision,
 An officer with four firefighters and no trainee was told four reports
 were still needed. In the fix the task's batch queries follow that rule.
 Tests: two in `test_shift_scheduled_tasks.py`, red first.
+
+### Scope — tranche 10 (in progress)
+
+Read in full, in `backend/app/services/scheduled_tasks.py`:
+`run_shift_reminders` and `run_end_of_shift_checklist_reminders`.
+
+#### SCH2-98 — LOW/MED — A draft end-of-shift check read as done in the officer's prompt — ✅ FIXED (#5369)
+
+`run_post_shift_validation` counted any `ShiftEquipmentCheck` row against a
+checklist. `EquipmentCheckService.is_check_completed` says a saved draft is
+still outstanding, and the crew's own end-of-shift reminder follows it. A
+checklist opened and saved unfinished was left off the officer's list of
+outstanding ones. The prompt's query now leaves drafts out. Test: one in
+`test_shift_scheduled_tasks.py`, red first.
+
+#### SCH2-99 — LOW — A CC'd address gets one copy of the shift reminder per crew member — FLAGGED
+
+`run_shift_reminders` passes `cc_emails` on every recipient's email. In
+`docs/KNOWN_LIMITATIONS.md` → Pass 10.
 
 Noted, not findings: `ShiftTemplate.duration_hours` and
 `ShiftPattern.rotation_days` are stored and no backend code reads them.
@@ -361,9 +380,10 @@ settles it. Its check-out reminder is a bell notice only.
 
 Not read yet: `shift_completion_service.py`, the shift evaluation services,
 the history-import services, the widget and module-config services, the
-response classes in `schemas/scheduling.py`, the shift models, the
-scheduled tasks named above as unread, lines 1 to 150 of the endpoint file
-(imports and constants), and all of the frontend.
+response classes in `schemas/scheduling.py`, the shift models,
+`run_end_of_shift_summary` and the sending half of
+`run_post_shift_validation`, lines 1 to 150 of the endpoint file (imports
+and constants), and all of the frontend.
 
 ### Fixed — backend
 
