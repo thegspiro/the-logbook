@@ -1348,6 +1348,29 @@ class TestClaimingASeriesWhileSuspended:
         assert statement._for_update_arg.read is True
 
 
+class TestClearanceWhileSuspended:
+    """Clearance authority comes from positions, read straight from the
+    table: the read must leave a suspended holder out (PR #5328 review;
+    the rows themselves are proven in test_history_module.py)."""
+
+    async def test_held_positions_leave_out_a_suspended_holder(self):
+        from sqlalchemy.dialects import mysql
+
+        from app.services.history_clearance_service import HistoryClearanceService
+
+        result = MagicMock()
+        result.all.return_value = []
+        db = AsyncMock()
+        db.execute.return_value = result
+        await HistoryClearanceService(db).held_position_ids("org-1", "u1")
+        sql = str(
+            db.execute.await_args.args[0].compile(
+                dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
+            )
+        )
+        assert "users.status != 'suspended'" in sql
+
+
 class TestFurtherAllowedActions:
     def test_a_running_timer_can_be_stopped_but_not_started(self):
         prefix = "app.api.v1.endpoints.scheduling."
