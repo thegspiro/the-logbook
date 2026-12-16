@@ -15,7 +15,7 @@ DB mocked; no MySQL.
 import uuid
 from io import BytesIO
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pypdf import PdfReader
@@ -194,3 +194,76 @@ def test_certified_pdf_says_the_count_is_missing():
     reader = PdfReader(BytesIO(pdf.getvalue()))
     flat = " ".join(" ".join(p.extract_text() for p in reader.pages).split())
     assert "paper ballots cast" in flat
+
+
+# ── Recording: a batch such a contest grades must carry its count ──────
+#
+# A paper batch can only be recorded while voting is open, and an anonymous
+# election cannot be reopened once votes exist, so a batch confirmed without
+# its count would leave the contest waiting forever after close (and the
+# close would read the wait as "no winner": a runoff, a not-elected
+# applicant). The count is therefore required when the batch is recorded,
+# for a contest whose bar reads a share of ballots.
+
+
+def _db_for_recording(election, candidates):
+    def _result(value=None, values=None):
+        result = MagicMock()
+        result.scalar_one_or_none.return_value = value
+        result.scalars.return_value.all.return_value = values or []
+        return result
+
+    db = MagicMock()
+    db.execute = AsyncMock(
+        side_effect=[_result(value=election), _result(values=candidates)]
+    )
+    return db
+
+
+async def _record(election, ballots_cast):
+    from app.models.election import ElectionStatus
+
+    election.status = ElectionStatus.OPEN
+    election.positions = ["Board"]
+    candidates = [
+        SimpleNamespace(
+            id=_id(n), name=n, position="Board", accepted=True, is_write_in=False
+        )
+        for n in ("Alex", "Blair")
+    ]
+    service = ElectionService(db=_db_for_recording(election, candidates))
+    service.get_feature_flags = AsyncMock(return_value={"paper_ballots_enabled": True})
+    service._count_eligible_voters = AsyncMock(side_effect=_Stop)
+    try:
+        return await service.record_manual_ballots(
+            uuid.uuid4(),
+            uuid.uuid4(),
+            recorded_by=str(uuid.uuid4()),
+            entries=[
+                {"candidate_id": _id("Alex"), "count": 6},
+                {"candidate_id": _id("Blair"), "count": 5},
+            ],
+            ballots_cast=ballots_cast,
+        )
+    except _Stop:
+        return None
+
+
+class _Stop(Exception):
+    """Raised past the check under test: the batch was not refused there."""
+
+
+async def test_a_share_bar_batch_is_refused_without_its_count():
+    outcome = await _record(_election(), ballots_cast=None)
+    assert outcome is not None
+    recorded, batch_id, error = outcome
+    assert (recorded, batch_id) == (0, None)
+    assert "number of physical ballots" in error
+
+
+async def test_a_share_bar_batch_with_its_count_goes_on():
+    assert await _record(_election(), ballots_cast=10) is None
+
+
+async def test_a_most_votes_batch_needs_no_count():
+    assert await _record(_election(victory_condition="most_votes"), None) is None

@@ -3876,6 +3876,29 @@ class ElectionService:
         return len(identified) + paper_ballots
 
     @staticmethod
+    def _contest_grades_share_of_ballots(
+        election: Election, item: Optional[Dict]
+    ) -> bool:
+        """Whether a contest's bar is a share of ballots, which a paper batch
+        can only supply with the officer's count of sheets: a majority,
+        two-thirds, supermajority or percentage bar in an approval or
+        multi-seat contest. Read by the tally (_contest_awaits_ballot_count)
+        and by paper-ballot entry, which requires the count for such a
+        contest, so the two agree on which contests need it."""
+        condition, percentage = _contest_victory_rule(election, item)
+        if condition not in ("majority", "supermajority", "two_thirds", "threshold"):
+            return False
+        if condition == "threshold" and (
+            getattr(election, "victory_threshold", None) or not percentage
+        ):
+            return False
+        is_approval_item = item is not None and item.get("vote_type") == "approval"
+        seats = (
+            1 if is_approval_item else (getattr(election, "seats_per_position", 1) or 1)
+        )
+        return _effective_voting_method(election, item) == "approval" or seats > 1
+
+    @staticmethod
     def _contest_awaits_ballot_count(
         election: Election,
         item: Optional[Dict],
@@ -3897,18 +3920,7 @@ class ElectionService:
         One definition for the tally and the results it reports
         (CLAUDE.md Pitfall #29).
         """
-        condition, percentage = _contest_victory_rule(election, item)
-        if condition not in ("majority", "supermajority", "two_thirds", "threshold"):
-            return False
-        if condition == "threshold" and (
-            getattr(election, "victory_threshold", None) or not percentage
-        ):
-            return False
-        is_approval_item = item is not None and item.get("vote_type") == "approval"
-        seats = (
-            1 if is_approval_item else (getattr(election, "seats_per_position", 1) or 1)
-        )
-        if _effective_voting_method(election, item) != "approval" and seats <= 1:
+        if not ElectionService._contest_grades_share_of_ballots(election, item):
             return False
         counted = recorded_ballots or {}
         return any(
@@ -6158,6 +6170,24 @@ class ElectionService:
                     f"{position or 'This race'} is not a ranked-choice race: "
                     "enter its paper votes as totals per candidate",
                 )
+
+        # A contest graded on a share of ballots cannot be decided from marks
+        # alone, and a batch can only be recorded while voting is open: an
+        # anonymous election is never reopened once it holds votes, so a
+        # batch accepted without its count would leave the contest unable to
+        # finish after close. Require the count now (owner decision
+        # 2026-12-14: require the ballot count).
+        if ballots_cast is None:
+            for position in sorted({c.position or "" for c in candidates.values()}):
+                item = ballot_item_for_position(election.ballot_items, position)
+                if self._contest_grades_share_of_ballots(election, item):
+                    return (
+                        0,
+                        None,
+                        f"{position or 'This race'} is decided by a share of "
+                        "ballots cast: enter the number of physical ballots "
+                        "in this stack",
+                    )
 
         # ── Sanity guard: per-position plausibility ──────────────────
         # cap = eligible voters × votes each voter may legitimately cast
