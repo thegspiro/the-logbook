@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { renderWithRouter } from '../../test/utils';
@@ -269,6 +269,25 @@ describe('KnowledgeTestAttemptPage', () => {
     await user.type(input, 'findings');
     expect(input).toHaveValue('Report findings');
     await waitFor(() => expect(saveAnswers).toHaveBeenLastCalledWith('a1', { locked: 'Report findings' }));
+  });
+
+  it('requires confirmation before saving an individually locked answer outside a scenario', async () => {
+    const question = { ...first, scenario: null, locked_progression: true };
+    getAttempt.mockResolvedValue(open({ questions: [question] }));
+    saveAnswers.mockResolvedValue(
+      open({
+        questions: [{ ...question, locked: true }],
+        answers: { locked: 'Inspect the coupling' },
+      })
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(await screen.findByLabelText('Your answer'), 'Inspect the coupling');
+    await act(() => new Promise((resolve) => window.setTimeout(resolve, 1000)));
+    expect(saveAnswers).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Lock answer and continue' }));
+    expect(saveAnswers).toHaveBeenCalledWith('a1', { locked: 'Inspect the coupling' });
+    await waitFor(() => expect(screen.getByLabelText('Your answer')).toBeDisabled());
   });
 
   it('locks the evidence after the first upload when the server advances the scenario', async () => {

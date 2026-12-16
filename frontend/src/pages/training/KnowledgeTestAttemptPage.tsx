@@ -127,9 +127,10 @@ function AttemptSession({ attemptId }: { attemptId: string }) {
                         )}
                       {q.question_type === 'file_upload' ? (
                         <>
-                          {scenario?.locked && !q.locked && (
+                          {(q.locked_progression || scenario?.locked) && !q.locked && (
                             <p className="text-sm">
-                              Uploading the first file locks this answer and continues the scenario.
+                              Uploading the first file locks this answer
+                              {scenario?.locked ? ' and continues the scenario' : ''}.
                             </p>
                           )}
                           <EvidenceAnswer

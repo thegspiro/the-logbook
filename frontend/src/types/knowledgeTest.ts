@@ -331,6 +331,7 @@ interface QuestionDeliveredFields {
   points: number;
   image_url: Nullable<string>;
   scenario: Nullable<KnowledgeScenarioDelivered>;
+  locked_progression?: boolean;
   locked: boolean;
 }
 

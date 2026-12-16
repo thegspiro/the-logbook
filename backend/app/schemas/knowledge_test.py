@@ -914,6 +914,7 @@ class QuestionDelivered(BaseModel):
     config: Dict[str, Any] = Field(default_factory=dict)
     image_url: Optional[str] = None
     scenario: Optional[ScenarioDelivered] = None
+    locked_progression: bool = False
     # Once answered, the answer cannot be changed.
     locked: bool = False
 

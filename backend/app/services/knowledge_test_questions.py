@@ -353,6 +353,7 @@ def delivered(entry: dict, *, locked: bool = False) -> dict[str, Any]:
         "points": entry.get("points", 1.0),
         "config": public_config(entry),
         "image_url": entry.get("image_url"),
+        "locked_progression": bool(entry.get("locked_progression")),
         "locked": locked,
     }
     if entry.get("scenario"):

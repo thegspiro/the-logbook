@@ -403,6 +403,16 @@ def test_nothing_secret_is_delivered(qtype):
         assert secret not in body, f"{qtype} leaks {secret}: {body}"
 
 
+def test_delivers_individual_lock_policy_before_first_answer():
+    from app.schemas.knowledge_test import QuestionDelivered
+
+    entry = {**_entry("open_ended"), "locked_progression": True}
+    question = QuestionDelivered(**delivered(entry))
+    assert question.locked_progression is True
+    assert question.locked is False
+    assert question.scenario is None
+
+
 @pytest.mark.parametrize(
     "qtype", sorted(t for t in CASES if t not in ("open_ended", "file_upload"))
 )
