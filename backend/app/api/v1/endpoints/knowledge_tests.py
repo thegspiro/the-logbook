@@ -1490,6 +1490,10 @@ async def upload_evidence(
         await _release_reservation(db, org_id, reservation_id)
         raise
     try:
+        # Reservations lock the department's evidence rows and then wait on
+        # reservation rows, so swapping one for evidence must queue behind
+        # them rather than hold a reservation row while inserting.
+        await lock_organization_scope(db, org_id, KNOWLEDGE_TEST_EVIDENCE)
         # Shares the lock anonymization takes on the member, so the evidence
         # is either recorded before it (and erased by it) or refused after.
         anonymized = (
