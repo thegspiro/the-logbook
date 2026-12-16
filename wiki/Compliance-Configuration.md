@@ -125,6 +125,10 @@ its end moves from last month-end to today. A calendar period does not
 stretch. A monthly requirement graded for November does not take December's
 training, because that training belongs to December.
 
+A session missed this month is charged only when the month closes, under
+either option. With **Counts now**, a session the member attended this month
+counts at once, so attending can only help.
+
 The **"expiring soon"** warning for certifications ignores this setting and
 always looks ahead from the department's actual date, so turning the current
 month off never hides a card that is about to lapse.
