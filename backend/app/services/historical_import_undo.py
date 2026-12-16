@@ -998,6 +998,14 @@ class HistoricalImportUndoService:
                 .execution_options(synchronize_session=False)
             )
             removed += int(getattr(result, "rowcount", 0) or 0)
+        # As in _delete_staffing: the bulk delete bypasses the hook that
+        # clears a shift's officer when their seat goes (SCH2-84), and a shift
+        # edited since the import stays while its imported seats leave.
+        await clear_officers_of_seats_about_to_go(
+            self.db,
+            org_id,
+            by_kind.get(ImportedRecordKind.SHIFT_ASSIGNMENT.value, []),
+        )
         removed += await self._delete_ids(
             ShiftAssignment,
             org_id,

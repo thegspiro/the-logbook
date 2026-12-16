@@ -142,7 +142,9 @@ class TestTheOfficerLeavesTheCrew:
 
         assert await _officer_of(db_session, shift.id) is None
 
-    def test_the_history_import_undo_calls_the_helper_before_its_delete(self):
+    def test_every_history_import_undo_path_calls_the_helper_before_its_delete(
+        self,
+    ):
         import ast
         from pathlib import Path
 
@@ -152,18 +154,37 @@ class TestTheOfficerLeavesTheCrew:
             / "services"
             / "historical_import_undo.py"
         ).read_text()
-        function = next(
-            node
-            for node in ast.walk(ast.parse(source))
-            if isinstance(node, ast.AsyncFunctionDef)
-            and node.name == "_delete_staffing"
-        )
-        called = [
-            getattr(node.func, "id", getattr(node.func, "attr", ""))
-            for node in ast.walk(function)
-            if isinstance(node, ast.Call)
-        ]
-        assert "clear_officers_of_seats_about_to_go" in called
+
+        def _names(function, wanted):
+            lines = []
+            for node in ast.walk(function):
+                if not isinstance(node, ast.Call):
+                    continue
+                name = getattr(node.func, "id", getattr(node.func, "attr", ""))
+                if name != wanted:
+                    continue
+                if wanted == "_delete_ids" and not (
+                    node.args and getattr(node.args[0], "id", "") == "ShiftAssignment"
+                ):
+                    continue
+                lines.append(node.lineno)
+            return lines
+
+        deleting = {}
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.AsyncFunctionDef):
+                deletes = _names(node, "_delete_ids")
+                if deletes:
+                    deleting[node.name] = (
+                        deletes,
+                        _names(node, "clear_officers_of_seats_about_to_go"),
+                    )
+
+        # The staffing step and the shift-history step both remove seats.
+        assert set(deleting) >= {"_delete_staffing", "_delete_shifts"}
+        for name, (deletes, clears) in deleting.items():
+            assert clears, f"{name} deletes seats without clearing their officers"
+            assert min(clears) < min(deletes), name
 
 
 class TestTheDesignationStaysWhereItShould:
