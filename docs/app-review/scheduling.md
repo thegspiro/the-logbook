@@ -15,7 +15,7 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 7 fixed, 8 flagged, 3 open, 5 with a fix awaiting merge (in progress)
+## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 12 fixed, 8 flagged, 2 open, 1 with a fix awaiting merge (in progress)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
@@ -153,7 +153,7 @@ the fix it rolls back, logs and reports failure, and `update_assignment`
 reloads the row. Test: `test_a_failed_credit_resync_does_not_fail_the_seat_change`,
 red first.
 
-#### SCH2-86 — LOW/MED — A follow-up's rollback left a saved decline or new seat unreadable — fix open in #5330, not yet merged
+#### SCH2-86 — LOW/MED — A follow-up's rollback left a saved decline or new seat unreadable — ✅ FIXED (#5330)
 
 The swap clean-up and the RSVP and waiting-list sync roll back when they
 fail. That expires the assignment `decline_assignment` then reads and
@@ -189,7 +189,7 @@ decided by `review_swap_request` alone. `respond_to_swap_offer` refuses it,
 `_notify_swap_request` still tells the colleague "Please review and
 respond". In `docs/KNOWN_LIMITATIONS.md` → Pass 10.
 
-#### SCH2-88 — LOW/MED — The SCH2-86 defect on the swap, time-off and leave paths — open
+#### SCH2-88 — LOW/MED — The SCH2-86 defect on the swap, time-off and leave paths — fix open in #5359, not yet merged
 
 `review_swap_request`, `respond_to_swap_offer`, `pick_up_open_swap` and
 `review_time_off` run `_cancel_swaps_for_vacated_seats` after their commit
@@ -198,7 +198,7 @@ of those follow-ups rolls back when it fails, which expires the row
 returned and the signed-in member the route reads next. To be fixed with
 the two reload helpers once #5330, which adds the route one, has merged.
 
-#### SCH2-89 — LOW/MED — A member's cancel can overwrite a decision made at the same moment — fix open in #5350, not yet merged
+#### SCH2-89 — LOW/MED — A member's cancel can overwrite a decision made at the same moment — ✅ FIXED (#5350)
 
 `cancel_swap_request` and `cancel_time_off` read the request without a
 lock; the deciding paths lock it. A cancel that read first wrote CANCELLED
@@ -235,13 +235,13 @@ log, the trainee draft reports and the finalization notice), which
 completes that file; `standing_shift_service.py`;
 `shift_eligibility_service.py`; `pre_shift_work_service.py`.
 
-#### SCH2-91 — LOW/MED — fix open in #5354, not yet merged
+#### SCH2-91 — LOW/MED — ✅ FIXED (#5354)
 
 Recorded in tranche 6. In the fix `_cancel_conflicting_assignments` starts
 no earlier than the department's today. Test:
 `test_approved_time_off_leaves_a_shift_already_worked`, red first.
 
-#### SCH2-92 — MEDIUM — Ending a standing series released dates without the roster lock — fix open in #5355, not yet merged
+#### SCH2-92 — MEDIUM — Ending a standing series released dates without the roster lock — ✅ FIXED (#5355)
 
 `_withdraw_member` called `delete_assignment` with no actor, which is the
 manager default. `withdraw_from_shift` passes `_roster_actor(current_user)`.
@@ -249,7 +249,7 @@ In the fix the release passes the same actor. Test:
 `test_ending_a_series_releases_dates_as_the_member_not_as_a_manager`, red
 first.
 
-#### SCH2-93 — LOW/MED — A refused date left an ended standing series running — fix open in #5355, not yet merged
+#### SCH2-93 — LOW/MED — A refused date left an ended standing series running — ✅ FIXED (#5355)
 
 `StandingShiftService.end_claim` set `is_active = False`, released the
 dates, and committed at the end. `delete_assignment` rolls back on a
@@ -278,12 +278,28 @@ Noted, not findings: `shift_eligibility_service.py` and
 pre-shift minutes than the session ran (up to 24 hours); whether that is
 wanted was not established.
 
+### Scope — tranche 8 (in progress)
+
+Read in full, with nothing found: `member_shift_release_service.py` and
+`sheet_waitlist_service.py`.
+
+#### SCH2-88 — fix open in #5359, not yet merged
+
+In the fix, `review_swap_request`, `respond_to_swap_offer`,
+`pick_up_open_swap`, `create_time_off`, `review_time_off`, `cancel_shift`
+and `update_assignment` reload the row they return, the eight routes over
+them reload the caller, and `finalize_shift` and `reopen_shift` re-sync
+evaluation credit through a guarded helper. The leave-driven cancellation
+returns counts, not rows, and needed no change. Tests: three in
+`test_scheduling.py`, red first; the swap answer, pick-up, cancel-shift
+and update-assignment reloads share the tested helper and have no test of
+their own.
+
 Not read yet: `shift_completion_service.py`, the shift evaluation services,
-`external_shift_hours_service.py`, `member_shift_release_service.py`,
-`sheet_waitlist_service.py`, the history-import services, the scheduled
-tasks, the widget and module-config services, `schemas/scheduling.py`, the
-models, lines 1 to 860 of the endpoint file in full, and all of the
-frontend.
+`external_shift_hours_service.py`, the history-import services, the
+scheduled tasks, the widget and module-config services,
+`schemas/scheduling.py`, the models, lines 1 to 860 of the endpoint file
+in full, and all of the frontend.
 
 ### Fixed — backend
 
