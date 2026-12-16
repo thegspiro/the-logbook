@@ -11427,6 +11427,8 @@ log but does not move the vehicle), or refuse a lower one outright. Either
 needs a way through for a replaced or corrected odometer, such as an officer
 override on the apparatus edit.
 
+✅ **Owner decision 2026-12-15: a status change also only ever raises the reading; lowering it takes an officer on the apparatus edit, with a reason, audited.** Recorded, not yet built.
+
 ### AP2-14 — Re-activating a former member's operator record skips the current-member check
 
 Adding an operator refuses anyone who is not a current member. Editing an
@@ -11438,6 +11440,8 @@ notes and dates on them can still be corrected.
 **The decision:** whether setting `is_active` (or `is_certified`) back to true
 counts as a new certification, and so refuses a former member the way adding
 one does.
+
+✅ **Owner decision 2026-12-15: setting an operator record back to active or certified refuses a member who is not current, as adding one does.** Notes and dates stay editable. Recorded, not yet built.
 
 ### AP2-15 — Apparatus custom-field definitions are stored and never read
 
@@ -11614,6 +11618,8 @@ question is about the draft itself.
 **The decision:** whether a failed or out-of-service line alerts officers and
 flags the apparatus whatever the check's overall result.
 
+✅ **Owner decision 2026-12-15: any failed or out-of-service line alerts officers and flags the apparatus, whatever the check's overall result.** Recorded, not yet built.
+
 ### EC2-20 — What clears an apparatus's deficiency flag?
 
 Any passing check clears it. That includes a different checklist on the same
@@ -11626,6 +11632,8 @@ service.
 **The decision:** one rule for both, most likely the board's (the flag clears
 only when every checklist's latest check is free of open findings).
 
+✅ **Owner decision 2026-12-15: the fleet board's rule for both: the flag clears only when every checklist's latest check is free of open findings.** Recorded, not yet built.
+
 ### EC2-21 — Completing a check twice at once
 
 Finishing an incomplete check takes no lock on the check, and nothing stops
@@ -11636,6 +11644,8 @@ updates twice. Closing it needs a unique key on (check, template item): a
 migration that must first settle any duplicates already stored.
 
 **The decision:** approve the migration, or accept the race as rare.
+
+✅ **Owner decision 2026-12-15: approved: the unique-key migration on (check, template item), settling stored duplicates first.** Recorded, not yet built.
 
 ### EC2-22 — Which checklists does history judge against?
 
@@ -11650,6 +11660,8 @@ nobody was offered.
 **The decision:** whether history is judged against the checklist that applied
 at the time (which means recording it) or against today's set.
 
+✅ **Owner decision 2026-12-15: record the checklist revision on each occasion and judge history against it.** Recorded, not yet built.
+
 ### EC2-23 — Does "required" block filing a check?
 
 The server never reads an item's required flag. The accordion form will not
@@ -11659,6 +11671,8 @@ to crews) will. A required item answered "not applicable" passes.
 **The decision:** whether a required item must be answered, by the server,
 before a check can be filed, and whether "not applicable" counts as an answer.
 
+✅ **Owner decision 2026-12-15: the server refuses a check with a required item unanswered, and "not applicable" is not accepted on a required item.** Recorded, not yet built.
+
 ### EC2-24 — Editing a checklist while a crew is using it
 
 Editing a checklist unpublishes it, so a crew part-way through gets "Template
@@ -11667,6 +11681,8 @@ after its retry limit. The revision the crew worked from is never compared.
 
 **The decision:** whether a check already started may be filed against the
 revision it began on.
+
+✅ **Owner decision 2026-12-15: a check already started, or queued offline, files against the revision it began on.** Recorded, not yet built.
 
 ## Integrations — Decisions and Open Defects From App Review B12 Pass 6 (2026-11-26)
 
@@ -12131,6 +12147,8 @@ hours at finalize, but an unfinalized shift reports the inflated figure.
 **The decision:** cap a self check-out at the shift's end plus a grace period
 (and say so to the member), or keep the raw figure for the officer to correct.
 
+✅ **Owner decision 2026-12-15: a late self check-out credits at most one hour past the shift's end, and the member is told.** An officer can correct it. Recorded, not yet built.
+
 ### SCH2-6 — Time off cancels seats on past, unfinalized shifts
 
 Approving time off now leaves finalized shifts alone, but a past shift that is
@@ -12138,6 +12156,8 @@ not yet finalized still loses the member's seat, though they may have worked it.
 
 **The decision:** whether approval should touch only shifts that have not
 started, or leave this to the officer.
+
+✅ **Owner decision 2026-12-15: approving time off cancels seats only on shifts that have not started.** Recorded, not yet built.
 
 ### SCH2-7 — Two claims at once can double-book a member
 
@@ -12148,6 +12168,8 @@ same moment each pass the overlap check. Closing it means locking the member
 **The decision:** whether the rare double booking is worth a member lock on
 every signup.
 
+✅ **Owner decision 2026-12-15: every signup takes a lock on the member, so two claims at once cannot double-book them.** Recorded, not yet built.
+
 ### SCH2-8 — A failed template load offers the built-in templates
 
 When the template list fails to load, Create Shift marks it loaded and offers
@@ -12156,6 +12178,8 @@ checklists. A failure reads as "no templates configured".
 
 **The decision:** show the failure and block Create Shift until templates
 load, or keep the fallback and label it.
+
+✅ **Owner decision 2026-12-15: show the failure with a retry, and block Create Shift until templates load.** Recorded, not yet built.
 
 ### SCH2-9 — A supervisor's time-off list disagrees with its count
 
@@ -12167,12 +12191,16 @@ appear (pitfall 29).
 **The decision:** show supervisors their crew's history (drop the client
 filter), or have the server return and count only the reviewable ones.
 
+✅ **Owner decision 2026-12-15: the server returns and counts only the requests the supervisor may review.** Recorded, not yet built.
+
 ### SCH2-10 — The coverage report counts outreach shifts
 
 The coverage report includes outreach shifts that the other duty figures
 exclude with `duty_shifts_only`.
 
 **The decision:** whether coverage means duty shifts only.
+
+✅ **Owner decision 2026-12-15: coverage means duty shifts only.** Recorded, not yet built.
 
 ### SCH2-11 — Call Volume's average response is unweighted
 
@@ -12183,6 +12211,8 @@ per-period counts.
 **The decision:** have the backend return an overall per-call average, or
 relabel the figure.
 
+✅ **Owner decision 2026-12-15: the backend returns an overall per-call average.** Recorded, not yet built.
+
 ### SCH2-12 — The reports page and its endpoints ask for different grants
 
 `/scheduling/admin/reports` requires `scheduling.manage`; the report endpoints
@@ -12192,6 +12222,8 @@ page to a 403.
 
 **The decision:** which permission the reports belong to.
 
+✅ **Owner decision 2026-12-15: `scheduling.report` owns the reports page;** Availability keeps `scheduling.assign`. Recorded, not yet built.
+
 ### SCH2-13 — A moved seat keeps `confirmed_at`
 
 A swap rewrites the seat's member but keeps the previous holder's confirmation
@@ -12199,6 +12231,8 @@ time, so the new holder reads as having confirmed.
 
 **The decision:** whether a moved seat should be unconfirmed until its new
 holder confirms.
+
+✅ **Owner decision 2026-12-15: a moved seat is unconfirmed until its new holder confirms.** Recorded, not yet built.
 
 ## Training — Decisions From App Review B18 Pass 6 (2026-11-26)
 
@@ -13270,6 +13304,8 @@ the event's waitlist.
 **The decision:** whether a crew seat should count as a volunteer RSVP, and
 whether a released seat should be offered to the waitlist.
 
+✅ **Owner decision 2026-12-15: a seated crew member's RSVP counts as a volunteer RSVP, and a released seat is offered to the event's waitlist.** Recorded, not yet built.
+
 ### AP2-23 — A member can hold seats on two overlapping nights
 
 Seat claims check only the night being claimed, so one person can be on two
@@ -13277,6 +13313,8 @@ units at the same time on different events.
 
 **The decision:** whether overlapping crew seats should be refused, and whether
 an officer can override that.
+
+✅ **Owner decision 2026-12-15: overlapping crew seats are refused, with an officer override.** Recorded, not yet built.
 
 ### AP2-24 — The RSVP screen does not know about crew seats
 
@@ -13286,6 +13324,8 @@ can end up counted twice.
 **The decision:** whether the RSVP screen should show the seat in place of
 asking.
 
+✅ **Owner decision 2026-12-15: the RSVP screen shows the member's seat in place of asking.** Recorded, not yet built.
+
 ### AP2-25 — A member can leave their seat after the night has ended
 
 Leaving is allowed until attendance is finalized, so a member can remove
@@ -13293,6 +13333,8 @@ themselves from the record of who rode after the night is over.
 
 **The decision:** whether leaving should end at the night's start or end, the
 same as claiming.
+
+✅ **Owner decision 2026-12-15: leaving a seat closes at the night's start, the same as claiming.** Recorded, not yet built.
 
 ## Apparatus — Decisions From App Review B2 Pass 8 (2026-12-04)
 
@@ -13309,6 +13351,8 @@ control was used.
 **The decision:** whether self sign-ups and releases are audit-worthy. If only
 a coordinator's changes to someone else's seat are, the release path should
 write the same row the assignment path does.
+
+✅ **Owner decision 2026-12-15: every seat change is audited, self sign-ups and releases included.** Recorded, not yet built.
 
 ## Apparatus — Decisions From App Review B2 Pass 9 (2026-12-09)
 
@@ -14899,6 +14943,8 @@ the attendance lock that refuses other changes to a finalized shift.
 (the proposed rule: it may not, and the officer adds missed hours through the
 close-out correction instead).
 
+✅ **Owner decision 2026-12-15: a report on a finalized shift may not record attendance;** missed hours go through the close-out correction. Recorded, not yet built.
+
 ### SCH2-40 (LOW/MED) — An officer can approve their own outside shift
 
 `approve` and `restore` never compare the reviewer with the member who logged
@@ -14908,6 +14954,8 @@ may be intended, but under "approval required" it is self-vouching.
 **The decision:** whether an officer may approve or restore their own outside
 shift.
 
+✅ **Owner decision 2026-12-15: under "approval required", an officer may not approve or restore their own outside shift.** With approval off nothing changes. Recorded, not yet built.
+
 ### SCH2-41 (LOW/MED) — Logging an outside shift has no idempotency key
 
 A double submit, or a retried request, creates two entries. With approval off
@@ -14916,6 +14964,8 @@ a unique rule on member, date, unit and start time, or a client request id.
 
 **The decision:** which key, given that two genuine shifts on one unit on one
 day are possible.
+
+✅ **Owner decision 2026-12-15: a client request id is the idempotency key,** so a retry returns the first entry and two genuine shifts on one unit and day still log. Recorded, not yet built.
 
 ### SCH2-42 (LOW/MED) — A submitted shift evaluation can be rewritten without history
 
@@ -14927,6 +14977,8 @@ can be replaced and attributed to the officer with no trace.
 **The decision:** whether a submitted evaluation is final, editable with a
 history, or editable only by its author.
 
+✅ **Owner decision 2026-12-15: a submitted evaluation stays editable, and every change is kept with its author and shown.** Recorded, not yet built.
+
 ### SCH2-43 (LOW) — A report's hours and calls follow different rules
 
 `create_report` replaces the officer's typed hours with the attendance hours
@@ -14936,12 +14988,16 @@ figure to the whole crew.
 **The decision:** whether an officer's hours correction is kept, as the call
 count's is.
 
+✅ **Owner decision 2026-12-15: an officer's hours correction on a report is kept, as the call count's is.** Recorded, not yet built.
+
 ### SCH2-44 (LOW) — Flagging an approved report keeps its credit
 
 Moving an approved report to flagged hides it from the trainee but leaves the
 requirement credit it released.
 
 **The decision:** whether flagging an approved report withdraws its credit.
+
+✅ **Owner decision 2026-12-15: flagging an approved report withdraws its credit,** which returns if it is approved again. Recorded, not yet built.
 
 ## Training — Decisions From App Review B18 Pass 9 (2026-12-11)
 
@@ -15005,6 +15061,8 @@ for needs. The options are to leave it (today's behaviour: the trainee is
 supervised and is not counted as crew), to gate a training seat whenever its
 own seat is marked, or to let a department mark training seats separately.
 
+✅ **Owner decision 2026-12-15: a training seat is held to medical clearance whenever the seat it trains for is.** Recorded, not yet built.
+
 ### SCH2-74 (LOW) — The signup picker offers a seat the clearance gate will refuse
 
 The calendar, Open Shifts and the seat picker work out which seats a member
@@ -15022,6 +15080,8 @@ department wants them to learn it.
 Fixed in #5297 and not repeated here: three texts that described rules the
 code no longer has (SCH2-75), and close-out writing an override to the audit
 log when nothing was waived (SCH2-76).
+
+✅ **Owner decision 2026-12-15: the member's own signup picker leaves out seats the clearance gate would refuse;** officers still see every seat. Recorded, not yet built.
 
 ### SCH2-77 (LOW) — A swap request for a specific shift is filed before anyone checks the member could work it
 
@@ -15073,6 +15133,8 @@ attendance and no calls.
 staff the shift (today's behaviour), or are held to the crew, the shift
 officer and `scheduling.manage`.
 
+✅ **Owner decision 2026-12-15: attendance and calls are held to the shift's crew, its officer and `scheduling.manage`.** Recorded, not yet built.
+
 ### SCH2-81 (MEDIUM) — Naming a shift officer seats them without the checks every other seat gets
 
 Editing a shift to name its shift officer puts that member in the officer
@@ -15097,6 +15159,8 @@ would lose that.
 as seating a member from the roster (overlap, leave, time off, eligibility
 for the officer seat), to some of them, or stays as it is.
 
+✅ **Owner decision 2026-12-15: naming a shift officer checks leave, approved time off and eligibility for the officer seat, but not overlap,** so one duty officer can still be named on two units' shifts. The displaced officer's move gets the same checks. Recorded, not yet built.
+
 ### SCH2-83 (LOW) — The scheduling summary counts signup sheets as shifts
 
 The scheduling page shows "Shifts on record", "Shifts this week" and "Shifts
@@ -15108,6 +15172,8 @@ and month figures; that is fixed in #5309, SCH2-82.)
 
 **The decision:** whether the three counts are duty shifts only, to match
 the hours figure, or stay as every shift and sheet on record.
+
+✅ **Owner decision 2026-12-15: the three shift counts are duty shifts only, matching the hours figure.** Recorded, not yet built.
 
 ### SCH2-84 (MEDIUM) — A shift officer who leaves the crew is still the shift's officer
 
@@ -15809,6 +15875,8 @@ empty fleet (EC2-31, EC2-34), but the role still cannot see the board.
 **The decision:** drop `scheduling.manage` from the routes and the card, or
 have the endpoints accept it.
 
+✅ **Owner decision 2026-12-15: drop `scheduling.manage` from the routes and the card;** `inventory.check_view` owns the board. Recorded, not yet built.
+
 ### EC2-37 — Cloning a checklist copies one truck's identity onto another
 
 The clone carries `serial_number`, `lot_number`, `has_expiration` and
@@ -15820,6 +15888,8 @@ date.
 **The decision:** whether a clone clears the per-unit fields and keeps only the
 configuration, and whether cloning a compartment inside one checklist does the
 same.
+
+✅ **Owner decision 2026-12-15: a clone clears the per-unit fields (serial, lot, expiry) and keeps only the configuration, compartment clones included.** Recorded, not yet built.
 
 ### EC2-38 — A used-up or corrected lot leaves a phantom expiry date
 
@@ -15833,6 +15903,8 @@ item's own `expiration_date`, which `_soonest_expiration` falls back to.
 **The decision:** keep the item's date in step with its lots, or stop using it
 as a fallback once any lot has existed.
 
+✅ **Owner decision 2026-12-15: stop using the item's own date as a fallback once any lot has existed.** Recorded, not yet built.
+
 ### EC2-39 — Re-linking or unlinking a catalog item hides lots from recall
 
 Recall is keyed on the item's catalog link and the lot. Re-linking a position
@@ -15844,6 +15916,8 @@ ordering.
 **The decision:** refuse to re-link or unlink while lots are aboard, or key
 recall on the lot's own catalog item.
 
+✅ **Owner decision 2026-12-15: key recall on the lot's own catalog item.** Recorded, not yet built.
+
 ### EC2-40 — Pending and no-show assignees are reminded
 
 The reminder excludes only declined and cancelled assignments, so pending and
@@ -15851,6 +15925,8 @@ no-show members are reminded and listed on the crew roster sent to others.
 Submitting a check refuses anyone not assigned or confirmed.
 
 **The decision:** whether pending members should be reminded.
+
+✅ **Owner decision 2026-12-15: pending assignees are reminded; no-shows are not reminded or listed.** Recorded, not yet built.
 
 ### EC2-41 — An edit hides the truck's stock from the supply officer
 
@@ -15861,6 +15937,8 @@ truck disappears until someone republishes.
 
 **The decision:** whether the supply views should read the last published
 version, or count a draft's stock.
+
+✅ **Owner decision 2026-12-15: the supply views read the last published version.** Recorded, not yet built.
 
 ## Reports & Analytics — Decisions From App Review B16 Pass 7 (2026-12-01)
 
