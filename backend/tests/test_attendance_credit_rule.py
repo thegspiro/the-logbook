@@ -252,3 +252,147 @@ class TestAdminHoursWindow:
             await svc.finalize_event_attendance("event-1", "org-1")
 
         credit.assert_not_awaited()
+
+
+class TestLateCheckOut:
+    """A member's own check-out after the event's end counts only to that end
+    (owner decision 2026-12-15), and the admin-hours window agrees."""
+
+    def test_the_window_stops_at_the_end(self):
+        rsvp = _rsvp(checked_out_at=END + timedelta(hours=1))
+        assert EventService._credited_check_out_time(rsvp, START, END) == END
+
+    def test_a_tap_before_the_end_is_kept(self):
+        tap = END - timedelta(hours=1)
+        rsvp = _rsvp(checked_out_at=tap)
+        assert EventService._credited_check_out_time(rsvp, START, END) == tap
+
+    async def _finalize(self, event, rsvp):
+        def _one(value):
+            result = MagicMock()
+            result.scalar_one_or_none.return_value = value
+            return result
+
+        def _all(items):
+            result = MagicMock()
+            result.scalars.return_value.all.return_value = items
+            return result
+
+        db = MagicMock()
+        db.execute = AsyncMock(side_effect=[_one(event), _all([rsvp])])
+        db.commit = AsyncMock()
+        svc = EventService(db)
+        with patch("app.services.event_service.AdminHoursService") as ahs_cls, patch(
+            "app.services.event_service.NotificationsService"
+        ) as notif_cls:
+            credit = AsyncMock(return_value=1)
+            ahs_cls.return_value.credit_event_attendance = credit
+            notif_cls.return_value.archive_related_notifications = AsyncMock()
+            svc._advance_prospects_after_finalize = AsyncMock()
+            await svc.finalize_event_attendance("event-1", "org-1")
+        return credit.await_args.kwargs
+
+    async def test_finalize_stops_a_late_tap_at_the_end(self):
+        """A duration measured past the end before this rule is cut back."""
+        event = _event(
+            event_type=EventType.BUSINESS_MEETING,
+            actual_end_time=END,
+            is_cancelled=False,
+        )
+        rsvp = _rsvp(
+            checked_out_at=END + timedelta(hours=1),
+            attendance_duration_minutes=300,
+        )
+        kwargs = await self._finalize(event, rsvp)
+        assert rsvp.attendance_duration_minutes == 240
+        assert kwargs["duration_minutes"] == 240
+        assert kwargs["check_out_at"] == END
+
+    async def test_an_event_that_ran_late_credits_to_its_actual_end(self):
+        """Capped at the scheduled end when tapped, then the event's recorded
+        actual end came later: the member is credited to that actual end."""
+        actual_end = END + timedelta(minutes=30)
+        event = _event(
+            event_type=EventType.BUSINESS_MEETING,
+            actual_end_time=actual_end,
+            is_cancelled=False,
+        )
+        rsvp = _rsvp(
+            checked_out_at=END + timedelta(hours=1),
+            attendance_duration_minutes=240,
+        )
+        kwargs = await self._finalize(event, rsvp)
+        assert rsvp.attendance_duration_minutes == 270
+        assert kwargs["duration_minutes"] == 270
+        assert kwargs["check_out_at"] == actual_end
+
+    async def test_a_late_tap_is_settled_again_when_the_end_moves_later(self):
+        """Tapped out at 15 minutes past the scheduled end and capped there;
+        the officer then moved the scheduled end an hour later. The tap now
+        falls before the end, so it counts as tapped: 255 minutes, not the
+        240 the old end left behind."""
+        event = _event(
+            event_type=EventType.BUSINESS_MEETING,
+            end_datetime=END + timedelta(hours=1),
+            is_cancelled=False,
+        )
+        tap = END + timedelta(minutes=15)
+        rsvp = _rsvp(checked_out_at=tap, attendance_duration_minutes=240)
+        kwargs = await self._finalize(event, rsvp)
+        assert rsvp.attendance_duration_minutes == 255
+        assert kwargs["duration_minutes"] == 255
+        assert kwargs["check_out_at"] == tap
+
+    async def test_a_tap_before_the_end_is_left_alone(self):
+        event = _event(
+            event_type=EventType.BUSINESS_MEETING,
+            actual_end_time=END,
+            is_cancelled=False,
+        )
+        rsvp = _rsvp(
+            checked_out_at=START + timedelta(hours=1),
+            attendance_duration_minutes=60,
+        )
+        kwargs = await self._finalize(event, rsvp)
+        assert rsvp.attendance_duration_minutes == 60
+        assert kwargs["duration_minutes"] == 60
+
+
+class TestRosterReadsTheCurrentEnd:
+    """A tap-out is stored capped at the end known when it landed. Finalize
+    measures it again against the event's end at finalize, so the roster's
+    credited figure must too, or it understates a member after the end is
+    extended (review finding)."""
+
+    def test_an_extended_end_lifts_a_capped_tap_out(self):
+        rsvp = _rsvp(
+            checked_out_at=END + timedelta(minutes=15),
+            attendance_duration_minutes=240,
+        )
+        extended = _event(end_datetime=END + timedelta(minutes=30))
+        assert (
+            EventService.measured_minutes(
+                extended, rsvp, EventService.effective_end(extended)
+            )
+            == 255
+        )
+
+    def test_a_shortened_end_trims_it(self):
+        rsvp = _rsvp(
+            checked_out_at=END - timedelta(minutes=10),
+            attendance_duration_minutes=230,
+        )
+        shortened = _event(actual_end_time=END - timedelta(minutes=60))
+        assert (
+            EventService.measured_minutes(
+                shortened, rsvp, EventService.effective_end(shortened)
+            )
+            == 180
+        )
+
+    def test_a_duration_with_no_tap_out_is_read_as_stored(self):
+        rsvp = _rsvp(attendance_duration_minutes=95)
+        assert EventService.measured_minutes(_event(), rsvp, END) == 95
+
+    def test_nothing_measured_yet_reports_nothing(self):
+        assert EventService.measured_minutes(_event(), _rsvp(), END) is None

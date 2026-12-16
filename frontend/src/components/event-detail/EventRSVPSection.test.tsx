@@ -228,6 +228,24 @@ describe('EventRSVPSection attendee rows', () => {
     expect(screen.getByText(/^Out:/)).toBeInTheDocument();
     expect(screen.queryByText('Checked In')).not.toBeInTheDocument();
   });
+
+  // A correction to one time stores no minutes; the backend reports what
+  // finalize will credit, and the row shows that rather than the tapped 90.
+  it('shows the credited duration the backend reports', () => {
+    setupRoster([
+      attendee(1, {
+        checked_in: true,
+        checked_in_at: '2026-03-15T18:00:00Z',
+        checked_out_at: '2026-03-15T19:30:00Z',
+        attendance_duration_minutes: 90,
+        override_check_out_at: '2026-03-15T19:00:00Z',
+        credited_duration_minutes: 60,
+      }),
+    ]);
+
+    expect(screen.getByText('Duration: 60 min')).toBeInTheDocument();
+    expect(screen.queryByText('Duration: 90 min')).not.toBeInTheDocument();
+  });
 });
 
 describe('EventRSVPSection search and filters', () => {

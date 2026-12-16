@@ -130,12 +130,12 @@ class TestNewCourses:
 
     @staticmethod
     def _row(member_id, number, **fields):
+        fields.setdefault("completion_date", date(2026, 1, 1))
         return HistoricalImportParsedRow(
             row_number=number,
             user_id=member_id,
             course_name="Rope Rescue",
             course_matched=False,
-            completion_date=date(2026, 1, 1),
             **fields,
         )
 
@@ -168,7 +168,11 @@ class TestNewCourses:
         request = self._request(
             [
                 self._row(member_id, 1, hours_completed=2),
-                self._row(member_id, 2, hours_completed=3),
+                # Another day: the same member, course and date with other
+                # hours is held for review (owner decision 2026-12-15).
+                self._row(
+                    member_id, 2, hours_completed=3, completion_date=date(2026, 1, 2)
+                ),
             ]
         )
 

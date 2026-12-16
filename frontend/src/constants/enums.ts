@@ -1205,6 +1205,12 @@ export const Standing = {
    * every compliance percentage and shown muted, with no percentage of their own.
    */
   NOT_APPLICABLE: 'not_applicable',
+  /**
+   * The department exempts this member. They are graded and shown with their
+   * real progress, so the figures are there when the exemption ends, and
+   * counted in no department figure (owner decision 2026-12-15).
+   */
+  EXEMPT: 'exempt',
 } as const;
 export type Standing = (typeof Standing)[keyof typeof Standing];
 
@@ -1219,6 +1225,7 @@ export const STANDING_TEXT_COLORS: Record<Standing, string> = {
   [Standing.AT_RISK]: 'text-orange-700 dark:text-orange-300',
   [Standing.COMPLIANT]: 'text-green-700 dark:text-green-300',
   [Standing.NOT_APPLICABLE]: 'text-theme-text-muted',
+  [Standing.EXEMPT]: 'text-theme-text-muted',
 };
 
 // ============================================

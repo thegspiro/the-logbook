@@ -67,6 +67,7 @@ import type {
   ExternalUserMapping,
   ExternalUserMappingUpdate,
   HistoricalImportConfirmRequest,
+  HistoricalImportRecheckResponse,
   HistoricalImportParseResponse,
   HistoricalImportResult,
   MemberPeriodStatusResponse,
@@ -545,6 +546,12 @@ export const trainingService = {
       params: { match_by: matchBy },
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+    return response.data;
+  },
+
+  /** Nothing is saved: each row is judged against the course it was mapped to. */
+  async recheckHistoricalImport(request: HistoricalImportConfirmRequest): Promise<HistoricalImportRecheckResponse> {
+    const response = await api.post<HistoricalImportRecheckResponse>('/training/import/recheck', request);
     return response.data;
   },
 

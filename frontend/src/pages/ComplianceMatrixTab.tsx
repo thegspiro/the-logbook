@@ -165,6 +165,12 @@ const STANDING_CLASSES: Record<Standing, { pill: string; dot: string; head: stri
     dot: 'bg-slate-400 dark:bg-slate-500',
     head: 'bg-theme-surface-secondary text-theme-text-muted',
   },
+  // Muted too: graded, but held against no one and counted in nothing.
+  [Standing.EXEMPT]: {
+    pill: 'border-theme-surface-border bg-theme-surface-secondary text-theme-text-muted',
+    dot: 'bg-slate-400 dark:bg-slate-500',
+    head: 'bg-theme-surface-secondary text-theme-text-muted',
+  },
 };
 
 const STANDING_LABELS: Record<Standing, string> = {
@@ -172,6 +178,7 @@ const STANDING_LABELS: Record<Standing, string> = {
   [Standing.AT_RISK]: 'At risk',
   [Standing.COMPLIANT]: 'Compliant',
   [Standing.NOT_APPLICABLE]: 'Not applicable',
+  [Standing.EXEMPT]: 'Exempt',
 };
 
 const Pips: React.FC<{ tones: CellTone[] }> = ({ tones }) => (
@@ -296,7 +303,8 @@ const ComplianceMatrixTab: React.FC = () => {
       // requirements and still be labelled compliant, so filtering by standing
       // hid the very member the coordinator was sent to look at, and could
       // report that nobody is behind.
-      let people = onlyBehind ? evaluated.filter((m) => m.open > 0) : evaluated;
+      // An exempt member is on no attention list (owner decision 2026-12-15).
+      let people = onlyBehind ? evaluated.filter((m) => m.open > 0 && m.standing !== Standing.EXEMPT) : evaluated;
       if (q) people = people.filter((m) => m.member.member_name.toLowerCase().includes(q));
       const ordered =
         sort === 'az'
@@ -306,7 +314,14 @@ const ComplianceMatrixTab: React.FC = () => {
         id: m.member.user_id,
         title: m.member.member_name,
         sub: [m.member.membership_type, `${m.met} of ${m.total} met`].filter(Boolean).join(' · '),
-        badge: m.open > 0 ? `${m.open} open` : m.pct === null ? 'n/a' : `${m.pct}%`,
+        badge:
+          m.standing === Standing.EXEMPT
+            ? STANDING_LABELS[Standing.EXEMPT]
+            : m.open > 0
+              ? `${m.open} open`
+              : m.pct === null
+                ? 'n/a'
+                : `${m.pct}%`,
         pips: m.cells.map((c) => c.tone),
         standing: m.standing,
       });
@@ -316,6 +331,7 @@ const ComplianceMatrixTab: React.FC = () => {
           { key: 'ar', label: 'At risk', standing: Standing.AT_RISK },
           { key: 'ok', label: 'Compliant', standing: Standing.COMPLIANT },
           { key: 'na', label: 'Not applicable', standing: Standing.NOT_APPLICABLE },
+          { key: 'ex', label: 'Exempt', standing: Standing.EXEMPT },
         ] as const
       )
         .map((g) => ({
@@ -448,6 +464,7 @@ const ComplianceMatrixTab: React.FC = () => {
   const nonCompliant = evaluated.filter((m) => m.standing === Standing.NON_COMPLIANT).length;
   const atRisk = evaluated.filter((m) => m.standing === Standing.AT_RISK).length;
   const notApplicable = evaluated.filter((m) => m.standing === Standing.NOT_APPLICABLE).length;
+  const exempt = evaluated.filter((m) => m.standing === Standing.EXEMPT).length;
 
   const activeMember = axis === 'members' ? evaluated.find((m) => m.member.user_id === activeId) : undefined;
   const activeRollup = axis === 'requirements' ? rollups.find((r) => r.requirement.id === activeId) : undefined;
@@ -504,11 +521,12 @@ const ComplianceMatrixTab: React.FC = () => {
           <div className="split-row-main flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h2 className="text-theme-text-primary text-lg font-bold">Compliance</h2>
             <p className="text-theme-text-muted text-sm">
-              {evaluated.length} tracked{' '}
+              {evaluated.length - exempt} tracked{' '}
               {classFilter === 'all' ? '' : `${MEMBER_CLASS_LABELS[classFilter].toLowerCase()} `}
-              member{evaluated.length === 1 ? '' : 's'} · {requirements.length} requirement
+              member{evaluated.length - exempt === 1 ? '' : 's'} · {requirements.length} requirement
               {requirements.length === 1 ? '' : 's'} · {nonCompliant} non-compliant, {atRisk} at risk
               {notApplicable > 0 ? `, ${notApplicable} not applicable` : ''}
+              {exempt > 0 ? `, ${exempt} exempt` : ''}
             </p>
           </div>
           <div className="split-row-aside flex flex-wrap items-center gap-2">

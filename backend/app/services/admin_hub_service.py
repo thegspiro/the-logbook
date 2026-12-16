@@ -643,17 +643,24 @@ async def _training_active_programs(ctx: MetricContext) -> tuple[str, str]:
 
 
 async def _training_avg_hours(ctx: MetricContext) -> tuple[str, str]:
-    active = await _scalar(
-        ctx.db,
-        select(func.count(User.id)).where(
-            User.organization_id == ctx.organization_id, *_current_member_criteria()
-        ),
+    # The members the compliance percentage grades -- current and not exempt
+    # -- on both sides of the division (owner decision 2026-12-15). Summing
+    # every record in the department over current members counted former and
+    # exempt members' hours toward a roster they are not on.
+    graded = (
+        User.organization_id == ctx.organization_id,
+        *_current_member_criteria(),
+        User.compliance_exempt.is_(False),
     )
+    active = await _scalar(ctx.db, select(func.count(User.id)).where(*graded))
     if active == 0:
         return UNKNOWN_VALUE, "no active members"
     total = (
         await ctx.db.execute(
-            select(func.coalesce(func.sum(TrainingRecord.hours_completed), 0)).where(
+            select(func.coalesce(func.sum(TrainingRecord.hours_completed), 0))
+            .join(User, User.id == TrainingRecord.user_id)
+            .where(
+                *graded,
                 TrainingRecord.organization_id == ctx.organization_id,
                 TrainingRecord.status == TrainingStatus.COMPLETED,
                 TrainingRecord.completion_date >= ctx.today - timedelta(days=365),

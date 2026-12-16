@@ -321,7 +321,9 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
               {visibleRsvps.map((rsvp) => {
                 const effectiveCheckIn = rsvp.override_check_in_at || rsvp.checked_in_at;
                 const effectiveCheckOut = rsvp.override_check_out_at || rsvp.checked_out_at;
-                const effectiveDuration = rsvp.override_duration_minutes ?? rsvp.attendance_duration_minutes;
+                // The backend's figure: a correction to one time is measured
+                // from it and the other tap, which no stored field holds.
+                const effectiveDuration = rsvp.credited_duration_minutes;
                 const isRemoving = removeConfirmUserId === rsvp.user_id;
                 const canWriteRow = !attendanceFinalized && rsvp.user_id !== readOnlyUserId;
                 const isMenuOpen = openMenuUserId === rsvp.user_id;

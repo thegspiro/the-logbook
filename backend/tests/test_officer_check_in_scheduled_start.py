@@ -52,6 +52,7 @@ def _rsvp():
     return SimpleNamespace(
         checked_in=False,
         checked_in_at=None,
+        checked_out_at=None,
         override_check_in_at=None,
         override_check_out_at=None,
         override_duration_minutes=None,

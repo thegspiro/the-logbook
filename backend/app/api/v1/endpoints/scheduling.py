@@ -1238,7 +1238,10 @@ async def update_shift(
     service = SchedulingService(db)
     update_data = shift.model_dump(exclude_unset=True)
     result, error = await service.update_shift(
-        shift_id, current_user.organization_id, update_data
+        shift_id,
+        current_user.organization_id,
+        update_data,
+        updated_by=current_user.id,
     )
     if error or result is None:
         raise HTTPException(

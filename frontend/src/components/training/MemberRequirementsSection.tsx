@@ -15,6 +15,7 @@ import { RequirementDetailCard } from './RequirementDetailCard';
 import { OptionalRequirementsGroup } from './OptionalRequirementsGroup';
 import { LeaveOfAbsenceSummary } from './LeaveOfAbsenceSummary';
 import { getErrorMessage } from '../../utils/errorHandling';
+import { formatCalendarDate } from '../../utils/dateFormatting';
 import type { MemberRequirementsResponse } from '../../types/training';
 
 interface MemberRequirementsSectionProps {
@@ -80,12 +81,13 @@ export const MemberRequirementsSection: React.FC<MemberRequirementsSectionProps>
         <>
           <LeaveOfAbsenceSummary leaves={data.leaves_of_absence} rule={data.leave_month_rule} />
 
-          {data.standing === 'not_current_member' ? (
-            <p className="text-theme-text-muted text-sm">
-              {data.standing_label || 'Not a Current Member'}: this person has left the department, so their training is
-              not graded against its requirements.
+          {data.standing === 'not_current_member' && (
+            <p className="text-theme-text-muted mb-3 text-sm">
+              {data.standing_label || 'Not a Current Member'}: this person has left the department. Their requirements
+              are shown as of {formatCalendarDate(data.as_of)}, their last day of service.
             </p>
-          ) : data.requirements_detail.length === 0 && optional.length === 0 ? (
+          )}
+          {data.requirements_detail.length === 0 && optional.length === 0 ? (
             <p className="text-theme-text-muted text-sm">No training requirements apply to this member.</p>
           ) : (
             <div className="space-y-3">

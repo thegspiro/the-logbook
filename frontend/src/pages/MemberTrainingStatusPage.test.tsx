@@ -76,6 +76,30 @@ describe('MemberTrainingStatusPage', () => {
     expect(headers.every((h) => h.getAttribute('aria-sort') !== null)).toBe(true);
   });
 
+  // Owner decision 2026-12-15: an exempt member is graded and labelled, so
+  // their figures show beside the Exempt badge.
+  it('shows an exempt member graded beside the Exempt label', async () => {
+    getMemberPeriodStatus.mockResolvedValue({
+      members: [
+        {
+          user_id: 'u1',
+          member_name: 'Boss, Chief',
+          trainings_completed: 1,
+          hours_completed: 2,
+          last_activity: null,
+          compliance_status: 'exempt',
+          requirements_met: 1,
+          requirements_total: 2,
+        },
+      ],
+    });
+    renderWithRouter(<MemberTrainingStatusPage />);
+
+    const row = await screen.findByRole('row', { name: /Boss, Chief/ });
+    expect(within(row).getByText('Exempt')).toBeInTheDocument();
+    expect(within(row).getByText('1/2 met')).toBeInTheDocument();
+  });
+
   // Stepping through months fires a load per step, and the answers can come
   // back in any order. The rows on screen were whichever answered last, while
   // the export named its file after the month selected — so a file called
