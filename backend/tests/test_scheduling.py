@@ -546,6 +546,47 @@ class TestShiftCRUD:
         fetched = await svc.get_shift_by_id(uuid.UUID(shift.id), uuid.UUID(org_id))
         assert fetched.status != ShiftStatus.CANCELLED
 
+    async def test_an_events_stand_down_cancels_its_sheet_whatever_attendance(
+        self, db_session, setup_org_and_users
+    ):
+        """A cancelled event's signup sheet must not stay open for signups.
+        Its time is credited through the event, not the sheet, so the event's
+        own stand-down still cancels a sheet somebody checked in on."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        await db_session.execute(
+            text(
+                "INSERT INTO shift_attendance (id, shift_id, user_id, checked_in_at) "
+                "VALUES (:id, :shift, :user, :at)"
+            ),
+            {
+                "id": _uid(),
+                "shift": shift.id,
+                "user": user2_id,
+                "at": datetime.now(timezone.utc),
+            },
+        )
+        await db_session.flush()
+
+        cancelled, err = await svc.cancel_shift(
+            uuid.UUID(shift.id),
+            uuid.UUID(org_id),
+            cancelled_by_user_id=user_id,
+            standing_down_for_event=True,
+        )
+
+        assert err is None
+        assert cancelled.status == ShiftStatus.CANCELLED
+
     async def test_a_blank_close_out_row_does_not_stop_a_cancellation(
         self, db_session, setup_org_and_users
     ):
@@ -4278,3 +4319,26 @@ class TestCompliancePeriodBounds:
         start, end = svc._compute_period_bounds(req, ref)
         assert start == date(2026, 4, 1)
         assert end == date(2026, 6, 30)
+
+
+def test_every_event_stand_down_says_so():
+    """The three places an event or its request cancels a signup sheet pass
+    ``standing_down_for_event``; without it a check-in on the sheet would
+    leave the sheet open for a cancelled event."""
+    import ast
+    from pathlib import Path
+
+    services = Path(__file__).resolve().parent.parent / "app" / "services"
+    found = 0
+    for name in ("event_request_service.py", "event_staffing_service.py"):
+        tree = ast.parse((services / name).read_text())
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "cancel_shift"
+            ):
+                found += 1
+                keywords = {kw.arg for kw in node.keywords}
+                assert "standing_down_for_event" in keywords, (name, node.lineno)
+    assert found == 3
