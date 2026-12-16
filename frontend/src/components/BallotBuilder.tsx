@@ -685,6 +685,10 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   // are saved, so a refused save puts this back rather than leaving the
   // screen describing a ballot that was never stored.
   const savedItemsRef = useRef<BallotItem[]>(election.ballot_items || []);
+  // Typing saves on every keystroke, so saves overlap. Only the newest one
+  // may roll the screen back: an older failure must not wipe text a later
+  // request already carries.
+  const latestSaveRef = useRef(0);
 
   // Template popover
   const [showTemplatePopover, setShowTemplatePopover] = useState(false);
@@ -850,6 +854,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
 
   const saveItems = useCallback(
     async (items: BallotItem[], settings?: Pick<Election, 'voting_method' | 'allow_write_ins'>) => {
+      const saveId = ++latestSaveRef.current;
       try {
         setSaving(true);
         const updated = await electionService.updateElection(electionId, {
@@ -857,12 +862,12 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
           ...settings,
         });
         savedItemsRef.current = items;
-        setBallotItems(items);
+        if (saveId === latestSaveRef.current) setBallotItems(items);
         onUpdate(updated);
         toast.success('Ballot items saved');
         return true;
       } catch (err: unknown) {
-        setBallotItems(savedItemsRef.current);
+        if (saveId === latestSaveRef.current) setBallotItems(savedItemsRef.current);
         toast.error(getErrorMessage(err, 'Failed to save ballot items'));
         return false;
       } finally {

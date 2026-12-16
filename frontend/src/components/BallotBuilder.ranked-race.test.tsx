@@ -148,4 +148,34 @@ describe('turning a motion with its own rule into a ranked race', () => {
     expect(updateElection).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByLabelText('Vote Type')).toHaveValue('approval'));
   });
+
+  it('keeps newer typing when an older save is refused', async () => {
+    const user = userEvent.setup();
+    let rejectFirst: (err: Error) => void = () => undefined;
+    updateElection
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectFirst = reject;
+          })
+      )
+      .mockImplementation(() => new Promise(() => undefined));
+    renderWithRouter(
+      <BallotBuilder
+        electionId="elec-1"
+        election={electionWith('simple_majority', race({ vote_type: 'approval', title: 'Chief' }))}
+        onUpdate={vi.fn()}
+      />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    const title = screen.getByLabelText('Title');
+    await user.type(title, 'XY');
+    expect(updateElection).toHaveBeenCalledTimes(2);
+
+    const toast = (await import('react-hot-toast')).default;
+    vi.mocked(toast.error).mockClear();
+    rejectFirst(new Error('refused'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(title).toHaveValue('ChiefXY');
+  });
 });
