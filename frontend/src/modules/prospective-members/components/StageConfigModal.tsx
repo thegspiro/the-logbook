@@ -616,6 +616,10 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
       const pct = c.victory_percentage ?? 67;
       if (pct < 1 || pct > 100 || !Number.isFinite(pct)) {
         newErrors.victory_percentage = 'Victory percentage must be between 1 and 100';
+      } else if (!Number.isInteger(pct)) {
+        // A ballot item holds a whole percentage, and the stage API refuses
+        // a fraction rather than rounding the bar the coordinator chose.
+        newErrors.victory_percentage = 'Victory percentage must be a whole number';
       }
     }
 

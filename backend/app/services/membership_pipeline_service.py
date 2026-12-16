@@ -714,6 +714,36 @@ def _with_target_role_setter(
     return result
 
 
+def _vote_stage_percentage(value: Any) -> Optional[int]:
+    """A vote stage's supermajority percentage as the whole number a ballot
+    item holds (``BallotItem.victory_percentage`` is an int), or None when
+    none was set.
+
+    JSON has one number type, so ``75.0`` is the 75 the editor typed and is
+    accepted. Anything else — a fraction, a string, a boolean, a value
+    outside 1-100 — raises ``ValueError``.
+    """
+    if value is None:
+        return None
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 100:
+        raise ValueError(
+            "A vote stage's required percentage must be a whole number " "from 1 to 100"
+        )
+    return value
+
+
+def _assert_vote_stage_config(step_type: Any, config: Any) -> None:
+    """Refuse a vote stage config whose pass rule no ballot item can carry."""
+    if str(getattr(step_type, "value", step_type)) != (
+        PipelineStepType.ELECTION_VOTE.value
+    ):
+        return
+    if isinstance(config, dict):
+        _vote_stage_percentage(config.get("victory_percentage"))
+
+
 class MembershipPipelineService:
     """Service for membership pipeline management"""
 
@@ -1106,6 +1136,7 @@ class MembershipPipelineService:
             data.get("email_template_id"), organization_id
         )
         await self._assert_form_in_org(data.get("config"), organization_id)
+        _assert_vote_stage_config(data.get("step_type"), data.get("config"))
 
         # Determine sort_order if not provided — or if the one provided would
         # collide. sort_order is not just display order: "the next stage" is
@@ -1214,6 +1245,9 @@ class MembershipPipelineService:
             )
         if "config" in data:
             await self._assert_form_in_org(data.get("config"), organization_id)
+            _assert_vote_stage_config(
+                data.get("step_type") or step.step_type, data.get("config")
+            )
 
         # Capture the old form_id before applying updates so we can clean up
         # the integration if the step is being reassigned to a different form.
@@ -8663,16 +8697,12 @@ class MembershipPipelineService:
             return None, None
         if condition != "supermajority":
             return condition, None
-        percentage = stage.get("victory_percentage")
         # The stage editor shows 67 when no percentage was typed, so that is
-        # the bar the coordinator saw and saved.
-        if (
-            isinstance(percentage, bool)
-            or not isinstance(percentage, int)
-            or not 1 <= percentage <= 100
-        ):
-            percentage = 67
-        return condition, percentage
+        # the bar the coordinator saw and saved. A stored value that is not a
+        # whole percentage is refused rather than replaced: swapping a saved
+        # 75.5 for 67 would carry an applicant the stage meant to stop.
+        percentage = _vote_stage_percentage(stage.get("victory_percentage"))
+        return condition, 67 if percentage is None else percentage
 
     async def assign_package_to_election(
         self,

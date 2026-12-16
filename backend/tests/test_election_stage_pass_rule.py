@@ -60,6 +60,7 @@ async def _assigned_item(
     admin_id: str,
     stage_config: dict,
     package_config: dict | None = None,
+    stored_config: dict | None = None,
 ) -> dict:
     """Stage a package on a vote stage with ``stage_config``, assign it to a
     draft election, and return the ballot item it produced."""
@@ -70,6 +71,10 @@ async def _assigned_item(
         org_id,
         {"name": "Vote", "step_type": "election_vote", "config": stage_config},
     )
+    if stored_config is not None:
+        # A config saved before the stage-write check existed.
+        step.config = stored_config
+        await db_session.flush()
     prospect = await svc.create_prospect(
         organization_id=org_id,
         data={
@@ -212,3 +217,74 @@ class TestStagePassRuleReachesBallot:
             {"voting_method": "approval", "victory_condition": "majority"},
         )
         assert item["voting_method"] is None
+
+
+class TestStagePercentageMustBeWhole:
+    """The ballot's percentage is a whole number (``BallotItem``), so a stage
+    may not save a fraction, and one stored before this rule is refused at
+    assignment rather than silently replaced with 67."""
+
+    async def _vote_stage(self, svc, org_id, config):
+        pipeline = await svc.create_pipeline(organization_id=org_id, name="P")
+        return pipeline, await svc.add_step(
+            pipeline.id,
+            org_id,
+            {"name": "Vote", "step_type": "election_vote", "config": config},
+        )
+
+    @pytest.mark.parametrize("bad", [75.5, 0, 101, "75", True])
+    async def test_add_step_refuses_it(self, db_session, org_and_admin, bad):
+        org_id, _ = org_and_admin
+        svc = MembershipPipelineService(db_session)
+        with pytest.raises(ValueError, match="whole number"):
+            await self._vote_stage(
+                svc,
+                org_id,
+                {"victory_condition": "supermajority", "victory_percentage": bad},
+            )
+
+    async def test_update_step_refuses_it(self, db_session, org_and_admin):
+        org_id, _ = org_and_admin
+        svc = MembershipPipelineService(db_session)
+        pipeline, step = await self._vote_stage(
+            svc, org_id, {"victory_condition": "supermajority"}
+        )
+        with pytest.raises(ValueError, match="whole number"):
+            await svc.update_step(
+                step.id,
+                pipeline.id,
+                org_id,
+                {
+                    "config": {
+                        "victory_condition": "supermajority",
+                        "victory_percentage": 75.5,
+                    }
+                },
+            )
+
+    async def test_a_whole_float_is_accepted(self, db_session, org_and_admin):
+        """JSON has one number type; 75.0 is the 75 the editor typed."""
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session,
+            org_id,
+            admin_id,
+            {"victory_condition": "supermajority", "victory_percentage": 75.0},
+        )
+        assert item["victory_percentage"] == 75
+
+    async def test_a_stored_fraction_is_refused_at_assignment(
+        self, db_session, org_and_admin
+    ):
+        org_id, admin_id = org_and_admin
+        with pytest.raises(ValueError, match="whole number"):
+            await _assigned_item(
+                db_session,
+                org_id,
+                admin_id,
+                {"victory_condition": "supermajority", "victory_percentage": 70},
+                stored_config={
+                    "victory_condition": "supermajority",
+                    "victory_percentage": 75.5,
+                },
+            )

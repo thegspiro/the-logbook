@@ -4455,7 +4455,10 @@ class ElectionService:
                     # policy governs resolution.
                     for result in tied_top:
                         result.is_tied = True
-                    if policy == "co_winners":
+                    # Co-winners fill seats; a Yes/No item has none to fill.
+                    # Approve and Deny tied is a question that failed, and
+                    # seating both read as an elected applicant on close.
+                    if policy == "co_winners" and not is_approval_item:
                         for result in tied_top:
                             result.is_winner = True
                 else:

@@ -1187,6 +1187,23 @@ describe('StageConfigModal', () => {
     expect(defaultProps.onSave).not.toHaveBeenCalled();
   });
 
+  it('refuses a fractional supermajority percentage', async () => {
+    // The ballot item holds a whole percentage, and the backend refuses a
+    // fraction at save; saying so here keeps the coordinator on the field.
+    const user = userEvent.setup();
+    render(<StageConfigModal {...defaultProps} />);
+
+    await user.click(screen.getByText('Election / Vote'));
+    await user.type(screen.getByLabelText(/stage name/i), 'Membership Vote');
+    await user.selectOptions(screen.getByLabelText(/victory condition/i), 'supermajority');
+    await user.clear(screen.getByLabelText(/required percentage/i));
+    await user.type(screen.getByLabelText(/required percentage/i), '75.5');
+    await user.click(screen.getByText('Add Stage'));
+
+    expect(screen.getByText('Victory percentage must be a whole number')).toBeInTheDocument();
+    expect(defaultProps.onSave).not.toHaveBeenCalled();
+  });
+
   // =========================================================================
   // Meeting auto-advance needs an event to point at
   //
