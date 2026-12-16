@@ -329,6 +329,70 @@ class TestShiftReminderCopy:
             assert last_name in to_copy[0]["text_body"]
         assert "Your position" not in to_copy[0]["html_body"]
 
+    async def test_one_mailbox_spelled_two_ways_gets_one_roster(
+        self, db_session: AsyncSession
+    ):
+        """The settings screen refuses an exact repeat only, so the same
+        address in a different case is saved twice. As a CC that was one
+        message; sent separately it would be two."""
+        org_id = await _insert_org(db_session)
+        await db_session.execute(
+            text("UPDATE organizations SET settings = :settings WHERE id = :id"),
+            {
+                "id": org_id,
+                "settings": json.dumps(
+                    {
+                        "shift_reminders": {
+                            "cc_emails": ["chief@example.org", "Chief@EXAMPLE.org"]
+                        }
+                    }
+                ),
+            },
+        )
+        engine = await _full_engine(db_session, org_id)
+        await _crewed_shift(db_session, org_id, engine.id)
+
+        send = AsyncMock(return_value=(1, 0))
+        with patch.object(EmailService, "send_email", send):
+            await run_shift_reminders(db_session)
+
+        to_copy = [
+            c.kwargs["to_emails"]
+            for c in send.await_args_list
+            if c.kwargs["to_emails"][0].lower() == "chief@example.org"
+        ]
+        assert to_copy == [["chief@example.org"]]
+
+    async def test_the_roster_does_not_say_who_was_emailed(
+        self, db_session: AsyncSession
+    ):
+        """A member who turned shift emails off is on the roster and was not
+        emailed, so the roster makes no claim about the crew's reminders."""
+        org_id = await _insert_org(db_session)
+        await db_session.execute(
+            text("UPDATE organizations SET settings = :settings WHERE id = :id"),
+            {
+                "id": org_id,
+                "settings": json.dumps(
+                    {"shift_reminders": {"cc_emails": ["chief@example.org"]}}
+                ),
+            },
+        )
+        engine = await _full_engine(db_session, org_id)
+        await _crewed_shift(db_session, org_id, engine.id)
+
+        send = AsyncMock(return_value=(1, 0))
+        with patch.object(EmailService, "send_email", send):
+            await run_shift_reminders(db_session)
+
+        (roster,) = [
+            c.kwargs
+            for c in send.await_args_list
+            if c.kwargs["to_emails"] == ["chief@example.org"]
+        ]
+        assert "has been sent" not in roster["html_body"]
+        assert "has been sent" not in roster["text_body"]
+
     async def test_no_copy_address_sends_no_roster(self, db_session: AsyncSession):
         org_id = await _insert_org(db_session)
         engine = await _full_engine(db_session, org_id)
