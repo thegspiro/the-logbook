@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import and_, case, func, or_, select, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -5773,6 +5774,11 @@ class EventService:
         for rsvp in admin_credited:
             try:
                 await self.credit_admin_hours_for_rsvp(event, rsvp, effective_end)
+            except DBAPIError:
+                # A deadlock rolls back the whole transaction, taking the
+                # credits already written and the close stamp with it.
+                # Finalize must fail rather than go on and report success.
+                raise
             except Exception:
                 logger.exception("Failed to credit admin hours for RSVP {}", rsvp.id)
 

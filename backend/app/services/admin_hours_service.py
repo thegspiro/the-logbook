@@ -2277,7 +2277,9 @@ class AdminHoursService:
             EventApparatusSeat.user_id == str(user_id),
         )
         if lock:
-            seat_query = seat_query.with_for_update()
+            # A shared locking read (pitfall #27): it reads current and holds
+            # the seats until commit. Not FOR UPDATE: see the category read.
+            seat_query = seat_query.with_for_update(read=True)
         seated = {
             str(event_id)
             for event_id in (await self.db.execute(seat_query)).scalars().all()
@@ -2301,9 +2303,15 @@ class AdminHoursService:
             # The plan's category and whether it is still active are read
             # current too, for the same reason as the seats: a category
             # retired while finalize waited must not be credited.
-            category_query = category_query.with_for_update().execution_options(
-                populate_existing=True
-            )
+            #
+            # Shared, never exclusive. Inserting an admin hours entry takes a
+            # shared lock on its category through the foreign key, so two
+            # finalizes that each credited a volunteer to this category would
+            # deadlock upgrading to FOR UPDATE. A shared read still blocks the
+            # category being edited until commit.
+            category_query = category_query.with_for_update(
+                read=True
+            ).execution_options(populate_existing=True)
         result = await self.db.execute(category_query)
         return {str(event_id): category for event_id, category in result.all()}
 

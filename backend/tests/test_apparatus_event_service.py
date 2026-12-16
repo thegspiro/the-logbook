@@ -16,6 +16,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from sqlalchemy import func, select, text
+from sqlalchemy.dialects import mysql
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -1430,7 +1431,7 @@ class TestCrewSeatReadOnTheCreditPath:
         statements: list[str] = []
 
         async def execute(statement, *_args, **_kwargs):
-            statements.append(str(statement))
+            statements.append(str(statement.compile(dialect=mysql.dialect())))
             result = MagicMock()
             result.scalars.return_value.all.return_value = list(seated)
             result.all.return_value = []
@@ -1446,7 +1447,7 @@ class TestCrewSeatReadOnTheCreditPath:
             "org-1", ["event-1"], "member-1", lock=True
         )
         (seat_read,) = [s for s in statements if "event_apparatus_seats" in s]
-        assert "FOR UPDATE" in seat_read
+        assert "LOCK IN SHARE MODE" in seat_read
 
     async def test_the_credit_path_reads_the_category_current_too(self):
         # A category retired while finalize waited must not be credited.
@@ -1455,7 +1456,11 @@ class TestCrewSeatReadOnTheCreditPath:
             "org-1", ["event-1"], "member-1", lock=True
         )
         (category_read,) = [s for s in statements if "admin_hours_categories" in s]
-        assert "FOR UPDATE" in category_read
+        # Shared, not FOR UPDATE: two finalizes whose entry inserts already
+        # share-locked this category through the foreign key would deadlock
+        # upgrading to an exclusive lock.
+        assert "LOCK IN SHARE MODE" in category_read
+        assert "FOR UPDATE" not in category_read
 
     async def test_the_card_estimate_does_not_lock(self):
         db, statements = self._recording_session(seated=["event-1"])
@@ -1463,7 +1468,7 @@ class TestCrewSeatReadOnTheCreditPath:
             "org-1", ["event-1"], "member-1"
         )
         assert statements
-        assert not any("FOR UPDATE" in s for s in statements)
+        assert not any("FOR UPDATE" in s or "SHARE MODE" in s for s in statements)
 
     async def test_credit_event_attendance_asks_for_the_lock(self):
         service = AdminHoursService(MagicMock())
