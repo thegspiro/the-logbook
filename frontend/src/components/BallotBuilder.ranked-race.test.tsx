@@ -409,5 +409,8 @@ describe('ballot writes', () => {
     await user.click(screen.getByRole('button', { name: 'Replace' }));
 
     expect(screen.getByLabelText('Title')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
+    expect(updateElection).toHaveBeenCalledTimes(1);
   });
 });

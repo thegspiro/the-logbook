@@ -900,6 +900,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   const handleApplySavedTemplate = async (template: SavedBallotTemplate) => {
     // Generate fresh IDs so applying a snapshot never carries identifiers
     // that may already be referenced by this draft's local UI state.
+    if (replacingBallot) return;
     const items = template.ballot_items.map((item) => ({ ...item, id: generateId() }));
     setReplacingBallot(true);
     const replaced = await saveEdit(() => items, {
@@ -1192,6 +1193,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => void handleApplySavedTemplate(template)}
+                                      disabled={replacingBallot}
                                       className="btn-primary rounded px-2 py-1 text-xs"
                                     >
                                       Replace
