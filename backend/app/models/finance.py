@@ -1058,6 +1058,16 @@ class PurchaseRequest(Base):
         nullable=True,
         index=True,
     )
+    # The grant budget line this payment is charged to
+    # (app/services/grant_charges.py). Exclusive with budget_id and
+    # fund_campaign_id. RESTRICT: a line that Finance documents charge cannot
+    # be deleted out from under them.
+    grant_budget_item_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("grant_budget_items.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
     requested_by: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
@@ -1398,6 +1408,16 @@ class ExpenseLineItem(Base):
         nullable=True,
         index=True,
     )
+    # The grant budget line this payment is charged to
+    # (app/services/grant_charges.py). Exclusive with budget_id and
+    # fund_campaign_id. RESTRICT: a line that Finance documents charge cannot
+    # be deleted out from under them.
+    grant_budget_item_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("grant_budget_items.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
     description: Mapped[str] = mapped_column(String(500), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     date_incurred: Mapped[datetime] = mapped_column(
@@ -1501,6 +1521,16 @@ class CheckRequest(Base):
     fund_campaign_id: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("fundraising_campaigns.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    # The grant budget line this payment is charged to
+    # (app/services/grant_charges.py). Exclusive with budget_id and
+    # fund_campaign_id. RESTRICT: a line that Finance documents charge cannot
+    # be deleted out from under them.
+    grant_budget_item_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("grant_budget_items.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
     )
