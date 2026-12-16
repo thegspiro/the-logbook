@@ -11480,6 +11480,8 @@ in the meantime, making stock that does not exist issuable.
 stale edit with a conflict the editor shows, and say how the officer resolves
 it; or send the quantity only when the officer changed it.
 
+✅ **Owner decision 2026-12-16: the edit sends the quantity it loaded, and a stale edit is refused with a conflict and the form reloads current figures.** Recorded, not yet built.
+
 ### INV2-12 — Stock changes leave no movement record
 
 There is no ledger of stock movements (what changed, by how much, from what to
@@ -11489,6 +11491,8 @@ trail; only reorder receipts and recalls do.
 
 **The decision:** whether to add a movement ledger, which is a new table and a
 write on every stock-changing path.
+
+✅ **Owner decision 2026-12-16: add the movement ledger (what, how much, from, to, who), written on every stock-changing path.** Recorded, not yet built.
 
 ### INV2-13 — Retried stock requests apply twice
 
@@ -11500,6 +11504,8 @@ database holds unique.
 **The decision:** give these requests the same key, which changes the API on
 both sides.
 
+✅ **Owner decision 2026-12-16: deliveries, pool issues and partial returns carry the same unique idempotency key receiving uses.** Recorded, not yet built.
+
 ### INV2-14 — An item's quantity and its lots can drift apart
 
 An item that has lots is counted from its lots, but its own quantity can still
@@ -11510,6 +11516,8 @@ was left in the item's quantity becomes on-hand stock.
 **The decision:** refuse a quantity edit on a lot-stocked item, and refuse (or
 warn before) deleting a lot that still holds units.
 
+✅ **Owner decision 2026-12-16: a quantity edit on a lot-stocked item is refused, and a lot still holding units cannot be deleted.** Recorded, not yet built.
+
 ### INV2-15 — The dashboard's expiring count and the expiring list disagree
 
 The dashboard tile counts lots that have not yet expired and includes recalled
@@ -11517,6 +11525,8 @@ ones; the list it opens includes lots already expired and applies the
 shelf rule. A lot that expired yesterday is in the list but not in the count.
 
 **The decision:** which rule both should use.
+
+✅ **Owner decision 2026-12-16: both use the list's rule (expired and expiring, under the shelf rule), with recalled lots shown separately.** Recorded, not yet built.
 
 ## Meetings & Minutes — Decisions From App Review B6 Pass 6 (2026-11-26)
 
@@ -13159,6 +13169,8 @@ write-off on a pool item today, so this is reachable only through the API.
 **The decision:** refuse pool items, or give a write-off a quantity and close
 only the issuances it covers.
 
+✅ **Owner decision 2026-12-16: refuse write-offs on pool items.** Recorded, not yet built.
+
 ### INV2-27 — A transfer skips what every other return does
 
 A transfer writes the return condition onto the old record only. It does not:
@@ -13171,6 +13183,8 @@ A transfer writes the return condition onto the old record only. It does not:
 **The decision:** whether a damaged return should refuse the transfer, or
 transfer the item and quarantine it.
 
+✅ **Owner decision 2026-12-16: the transfer runs the full return (notices, notifications, auto-archive) and quarantines a damaged item instead of handing it on.** Recorded, not yet built.
+
 ### INV2-28 — The impact planner repeats its effect when run twice
 
 - **Bulk issue** targets members without a related item, and that is computed
@@ -13182,6 +13196,8 @@ transfer the item and quarantine it.
 **The decision:** what counts as "already has one" for bulk issue, and whether
 open reorders reduce the shortfall.
 
+✅ **Owner decision 2026-12-16: "already has one" means any open issuance in the target category, and pending or ordered reorders reduce the shortfall.** Recorded, not yet built.
+
 ### INV2-29 — The inventory summary disagrees with its screens
 
 - `maintenance_due_count` adds items due within 7 days to items in
@@ -13192,12 +13208,16 @@ open reorders reduce the shortfall.
 
 **The decision:** which windows and populations the summary should report.
 
+✅ **Owner decision 2026-12-16: match the screens: the Maintenance page's 90-day window with no double count, and value from lots or quantity as each item is stocked, medical stock by permission.** Recorded, not yet built.
+
 ### INV2-30 — The maintenance lists show medical items to `inventory.view`
 
 `/maintenance/due` and `/maintenance/never-inspected` return medical items,
 which `/items` keeps behind `inventory.view_medical`.
 
 **The decision:** whether to carve medical items out of these lists.
+
+✅ **Owner decision 2026-12-16: carve medical items out of both lists without `inventory.view_medical`, as `/items` does.** Recorded, not yet built.
 
 ### INV2-31 — Write-off integrity
 
@@ -13211,6 +13231,8 @@ which `/items` keeps behind `inventory.view_medical`.
 **The decision:** whether to refuse duplicates and self-approval, and whether
 Lost or Stolen items leave the active set.
 
+✅ **Owner decision 2026-12-16: refuse a second pending write-off and self-approval; Lost and Stolen items leave the active set.** Recorded, not yet built.
+
 ### INV2-32 — An online shelf audit can be filed twice
 
 `createNfcAudit` carries no idempotency key. On a network error after the
@@ -13219,6 +13241,8 @@ with a new key, which duplicates its missing and unexpected lines.
 
 **The decision:** add a `client_submission_id` to the online create, which is
 an API change.
+
+✅ **Owner decision 2026-12-16: add a `client_submission_id` to the online create, reused by the offline replay.** Recorded, not yet built.
 
 ## Apparatus — Decisions From App Review B2 Pass 7 (2026-11-30)
 
@@ -13359,6 +13383,8 @@ role fails (FAC-30).
 **The decision:** delete the backing file through a facility-authorized path,
 or accept the 403 for those roles.
 
+✅ **Owner decision 2026-12-16: removing a file the facility uploaded, and that nothing else links, deletes the backing document through a path authorized by `facilities.delete`.** Recorded, not yet built.
+
 ### FAC2-25 — A facility file cannot be opened from the facility page
 
 The photo and document responses omit `file_path` deliberately (FAC-8), but
@@ -13367,6 +13393,8 @@ uploaded blueprint can be reached only through the Documents module.
 
 **The decision:** expose `document_id` and link through the documents
 download, or add a facilities file route.
+
+✅ **Owner decision 2026-12-16: responses include `document_id`, and the facility page links through the documents download.** Recorded, not yet built.
 
 ### FAC2-26 — No date pair is validated
 
@@ -13378,6 +13406,8 @@ dates are already inverted, unless the check covers only the fields sent.
 
 **The decision:** whether to validate them, and how to treat existing rows.
 
+✅ **Owner decision 2026-12-16: validate all thirteen pairs on create, and on update only for the fields sent.** Recorded, not yet built.
+
 ### FAC2-27 — Inactive types and statuses are accepted on create
 
 `get_facility_type`, `get_facility_status` and `get_maintenance_type` do not
@@ -13385,6 +13415,8 @@ filter `is_active`, so a create can use a retired value.
 
 **The decision:** refuse an inactive id on create, and on update only when the
 id changes, so records that keep a retired type stay editable.
+
+✅ **Owner decision 2026-12-16: refuse an inactive id on create, and on update only when the id changes.** Recorded, not yet built.
 
 ### FAC2-28 — A record created already complete stamps no completer
 
@@ -13394,6 +13426,8 @@ entering the record is not the person who did the work.
 
 **The decision:** what `completed_by` means for an entry recorded after the
 fact.
+
+✅ **Owner decision 2026-12-16: completed-by is the person the entrant names, defaulting to the entrant; the completed date defaults to today.** Recorded, not yet built.
 
 ## Documents — Decisions From App Review B8 Pass 7 (2026-11-30)
 
@@ -15929,6 +15963,8 @@ appears only on create. If records should be movable (a work order filed under
 the wrong station), the update schemas need `facility_id`, validated in-org and
 with the record's system re-checked against the new facility.
 
+✅ **Owner decision 2026-12-16: records are movable;** the update schemas take `facility_id`, checked in-org, with the record's system re-checked against the new facility. Recorded, not yet built.
+
 ### FAC2-11 — Which inspection is current, and what does a missed one look like?
 
 Each inspection keeps its own next-inspection date, and recording the next
@@ -15942,6 +15978,8 @@ out the same way.
 ones, whether missed dates should show as overdue, and whether compliance
 checklists get a completion flow.
 
+✅ **Owner decision 2026-12-16: the newest inspection of a type supersedes earlier ones, a missed date shows as overdue, and compliance checklists get a completion flow.** Recorded, not yet built.
+
 ### FAC2-12 — Maintenance intervals and system test frequencies are stored, never read
 
 Maintenance types carry seeded intervals and systems carry a test frequency,
@@ -15950,6 +15988,8 @@ a system's maintenance does not update the system's last-serviced date.
 
 **The decision:** build recurrence (and the due-test report), or label the
 fields as reference only.
+
+✅ **Owner decision 2026-12-16: label the fields "reference only" for 1.0;** recurrence and the due-test report come after. Recorded, not yet built.
 
 ### FAC2-13 — Renaming or archiving a facility leaves its rooms' locations stale
 
@@ -15960,6 +16000,8 @@ Storage pickers.
 
 **The decision:** whether facility changes should carry through to room
 Locations, and whether archiving should deactivate them.
+
+✅ **Owner decision 2026-12-16: a facility's rename or address change carries through to its rooms' Locations, and archiving deactivates them.** Recorded, not yet built.
 
 ## Inventory — Decisions From App Review B3 Pass 9 (2026-12-10)
 
@@ -15978,6 +16020,8 @@ cases already disagree.
 until the quartermaster picks an item for it, or be offered for a pick at
 issue time. Refusing it outright would make every kit built with such lines
 impossible to issue.
+
+✅ **Owner decision 2026-12-16: the quartermaster is asked to pick an item for such a line at issue time, and the kit cannot finish until every required line is picked.** Recorded, not yet built.
 
 ### INV2-62 — The per-category allowance can be exceeded by two issues at once
 
@@ -15999,6 +16043,8 @@ existing issuances.
 **The decision:** whether the counter table is worth a migration. The cap is a
 soft one that a quartermaster can already override.
 
+✅ **Owner decision 2026-12-16: accept the soft cap; no counter table.** A quartermaster can already override it. Recorded, not yet built.
+
 ### INV2-63 — The charges screen says a charge is final, and the backend does not enforce it
 
 `ChargeManagementPanel` says "A charge is final once applied".
@@ -16008,6 +16054,8 @@ amount on an item that has no recorded cost, which leaves the amount NULL.
 
 **The decision:** whether an applied charge may be reversed, and by whom; then
 make the screen or the backend say the same thing.
+
+✅ **Owner decision 2026-12-16: `inventory.manage` may reverse an applied charge with a reason, audited, and the screen says so;** "charged" requires an amount. Recorded, not yet built.
 
 ### INV2-64 — Lint suppressions already in the tree
 
@@ -16036,6 +16084,8 @@ out.
 
 **The decision:** whether to schedule a sweep, rule by rule, or to accept the
 documented `exhaustive-deps` cases as an exception in CLAUDE.md.
+
+✅ **Owner decision 2026-12-16: CLAUDE.md accepts `exhaustive-deps` disables that state a reason; the other suppressions are swept rule by rule after 1.0.** Recorded, not yet built.
 
 ## Forms — Decisions From App Review B13 Pass 9 (2026-12-10)
 
