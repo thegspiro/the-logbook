@@ -11069,7 +11069,14 @@ class ElectionService:
             )
         if quorum_failed:
             # The tally cleared every winner; there is no outcome for the
-            # tie policy to settle (as the results screen says).
+            # tie policy to settle (as the results screen says). Closing may
+            # still have drafted a runoff of the race, and the officers need
+            # to know it is there.
+            if runoff_created and not motion:
+                return (
+                    "Tie \u2014 quorum was not met, so no winner is declared; "
+                    "runoff round created"
+                )
             return (
                 "Tie \u2014 quorum was not met, so no winner is declared and "
                 "the tie is not resolved"
