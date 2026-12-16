@@ -150,6 +150,8 @@ interface SortableBallotCardProps {
   onConfirmDelete: (id: string) => void;
   onCancelDelete: () => void;
   onUpdateItem: (id: string, updates: Partial<BallotItem>) => void;
+  /** Election positions no other ballot item is linked to yet. */
+  availablePositions: string[];
 }
 
 const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
@@ -166,6 +168,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
   onConfirmDelete,
   onCancelDelete,
   onUpdateItem,
+  availablePositions,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   const { confirm } = useConfirm();
@@ -445,6 +448,37 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                 </select>
               </div>
 
+              {/* A race takes its nominees from a configured position, so a
+                  question turned into a race needs one picked here. */}
+              {item.vote_type === VoteType.CANDIDATE_SELECTION && (election.positions?.length ?? 0) > 0 && (
+                <div>
+                  <label htmlFor={`ballot-item-position-${item.id}`} className={labelClass}>
+                    Position
+                  </label>
+                  <select
+                    id={`ballot-item-position-${item.id}`}
+                    className={selectClass}
+                    value={item.position ?? ''}
+                    onChange={(e) => onUpdateItem(item.id, { position: e.target.value || undefined })}
+                    disabled={isLocked}
+                    aria-describedby={item.position ? undefined : `ballot-item-position-hint-${item.id}`}
+                  >
+                    <option value="">Select position...</option>
+                    {item.position && <option value={item.position}>{item.position}</option>}
+                    {availablePositions.map((pos) => (
+                      <option key={pos} value={pos}>
+                        {pos}
+                      </option>
+                    ))}
+                  </select>
+                  {!item.position && (
+                    <p id={`ballot-item-position-hint-${item.id}`} className="text-theme-text-muted mt-1 text-xs">
+                      Candidates are nominated for a position. Pick the one this race fills.
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Who Can Vote */}
               <div>
                 <label htmlFor={`ballot-item-who-can-vote-${item.id}`} className={labelClass}>
@@ -689,6 +723,12 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   // may roll the screen back: an older failure must not wipe text a later
   // request already carries.
   const latestSaveRef = useRef(0);
+  // The list as last rendered. A card's switch waits on a confirmation, and
+  // the handler it calls afterwards must edit the list as it is then, not as
+  // it was when the dialog opened: a save that landed meanwhile (an added
+  // item) would otherwise be overwritten.
+  const ballotItemsRef = useRef<BallotItem[]>(ballotItems);
+  ballotItemsRef.current = ballotItems;
 
   // Template popover
   const [showTemplatePopover, setShowTemplatePopover] = useState(false);
@@ -917,7 +957,8 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   };
 
   const handleUpdateItem = (id: string, updates: Partial<BallotItem>) => {
-    const updated = ballotItems.map((item) => (item.id === id ? { ...item, ...updates } : item));
+    const updated = ballotItemsRef.current.map((item) => (item.id === id ? { ...item, ...updates } : item));
+    ballotItemsRef.current = updated;
     setBallotItems(updated);
     void saveItems(updated);
   };
@@ -1367,6 +1408,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                       onConfirmDelete={handleConfirmDelete}
                       onCancelDelete={handleCancelDelete}
                       onUpdateItem={handleUpdateItem}
+                      availablePositions={availablePositions}
                     />
                   ))}
                 </div>

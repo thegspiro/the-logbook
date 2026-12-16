@@ -178,4 +178,71 @@ describe('turning a motion with its own rule into a ranked race', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(title).toHaveValue('ChiefXY');
   });
+
+  it('keeps an item added while the switch was being confirmed', async () => {
+    const user = userEvent.setup();
+    let finishAdd: (value: unknown) => void = () => undefined;
+    updateElection
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishAdd = resolve;
+          })
+      )
+      .mockResolvedValue(electionWith('ranked_choice', motion()));
+    renderWithRouter(
+      <BallotBuilder electionId="elec-1" election={electionWith('ranked_choice', motion())} onUpdate={vi.fn()} />
+    );
+    await user.click(await screen.findByRole('button', { name: /custom item/i }));
+    await user.type(screen.getByLabelText(/^title/i, { selector: '#ballot-custom-title' }), 'Budget');
+    await user.click(screen.getByRole('button', { name: 'Add to Ballot' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    await user.selectOptions(
+      screen.getByLabelText('Vote Type', { selector: '#ballot-item-vote-type-chief' }),
+      'candidate_selection'
+    );
+    const confirmButton = await screen.findByRole('button', { name: 'Switch and remove it' });
+
+    finishAdd(electionWith('ranked_choice', motion()));
+    expect(await screen.findByText('Budget')).toBeInTheDocument();
+    await user.click(confirmButton);
+
+    expect(updateElection).toHaveBeenCalledTimes(2);
+    const payload = updateElection.mock.calls[1]?.[1] as { ballot_items: Record<string, unknown>[] };
+    expect(payload.ballot_items.map((i) => i.title)).toEqual(['Bylaw change', 'Budget']);
+    expect(payload.ballot_items[0]?.vote_type).toBe('candidate_selection');
+  });
+});
+
+describe('a question turned into a race', () => {
+  beforeEach(() => {
+    getBallotTemplates.mockReset();
+    getSavedBallotTemplates.mockReset();
+    updateElection.mockReset();
+    getBallotTemplates.mockResolvedValue([]);
+    getSavedBallotTemplates.mockResolvedValue([]);
+    updateElection.mockImplementation(() => new Promise(() => undefined));
+  });
+
+  it('offers the configured positions so the race can take nominees', async () => {
+    const user = userEvent.setup();
+    const question = race({ vote_type: 'approval', title: 'Bylaw change', position: undefined });
+    renderWithRouter(
+      <BallotBuilder electionId="elec-1" election={electionWith('simple_majority', question)} onUpdate={vi.fn()} />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    expect(screen.queryByLabelText('Position')).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText('Vote Type'), 'candidate_selection');
+    const picker = screen.getByLabelText('Position');
+    expect(screen.getByText(/pick the one this race fills/i)).toBeInTheDocument();
+    await user.selectOptions(picker, 'Chief');
+
+    const payload = updateElection.mock.calls[updateElection.mock.calls.length - 1]?.[1] as {
+      ballot_items: Record<string, unknown>[];
+    };
+    expect(payload.ballot_items[0]?.position).toBe('Chief');
+    expect(payload.ballot_items[0]?.vote_type).toBe('candidate_selection');
+  });
 });
