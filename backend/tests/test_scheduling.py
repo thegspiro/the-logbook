@@ -2349,6 +2349,54 @@ class TestAssignmentManagement:
         assert assignment.user_id == user2_id
         assert assignment.position == "firefighter"
 
+    async def test_a_failed_credit_resync_does_not_fail_the_seat_change(
+        self, db_session, setup_org_and_users
+    ):
+        """The evaluation credit is re-synced after a seat change has been
+        committed. A failure there reported the committed change as failed
+        and skipped what follows it: the notice to the officers and the
+        waiting-list and RSVP sync."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        assignment, _ = await svc.create_assignment(
+            uuid.UUID(org_id),
+            uuid.UUID(shift.id),
+            {"user_id": user2_id, "position": "firefighter"},
+            uuid.UUID(user_id),
+        )
+        broken = AsyncMock(side_effect=RuntimeError("credit sync is down"))
+
+        with patch(
+            "app.services.shift_evaluation_service."
+            "ShiftEvaluationService.sync_credit_for_shift_member",
+            broken,
+        ), patch.object(svc, "_sync_outreach_rsvps", AsyncMock()) as follow_up:
+            updated, error = await svc.update_assignment(
+                uuid.UUID(assignment.id),
+                uuid.UUID(org_id),
+                {"assignment_status": AssignmentStatus.NO_SHOW},
+            )
+            assert error is None
+            assert updated.assignment_status == AssignmentStatus.NO_SHOW
+
+            removed, error = await svc.delete_assignment(
+                uuid.UUID(assignment.id), uuid.UUID(org_id)
+            )
+            assert error is None
+            assert removed is True
+
+        assert broken.await_count == 2
+        assert follow_up.await_count == 2
+
     async def test_the_roster_records_who_named_the_shift_officer(
         self, db_session, setup_org_and_users
     ):

@@ -1581,16 +1581,23 @@ elects nobody; before, it named a winner.
 > 5–5, with both candidates marked tied and the tie line naming the tie rule
 > (for example "Tie — runoff round"), instead of one 10–0 winner.
 
-**A tie for last place is broken by the earlier rounds** _(2026-12-15)_.
-When two or more candidates tie for fewest votes in a round of a ranked race,
-the count looks back: of the tied candidates, the one with fewer votes in the
-most recent earlier round that separated them is dropped. Only a tie that no
-earlier round separates is settled by a fixed draw, which comes out the same
-every time the race is counted. And whenever every candidate still standing
-is level — three at 4–4–4 in the first round, say, not only the last two —
-the race is a tie and the tie rule decides it. Before, a tie for last place
-was settled by the order of internal record numbers, so which candidate was
-dropped, and sometimes who won, had nothing to do with the votes.
+**A tie for last place in an earlier round** _(2026-12-15)_. The department
+chooses what happens when two or more candidates tie for the fewest votes in
+a round that is not the last, under **Election Settings → Defaults → Ranked
+choice: if candidates tie for last in a round**. Each new ranked-choice
+election starts from that choice under **If Candidates Tie for Last in a
+Round** (shown only for **Ranked Choice Voting**), and an officer can change it
+for one election:
+
+| Option                                | On a tie for last place                                                                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Look back at earlier rounds**       | The tied candidate with fewer votes in the most recent round that separated them drops out; if no round did, a fixed draw decides. This is the default |
+| **Remove all of the tied candidates** | Every tied candidate drops out in that round together                                                                                                  |
+| **Stop the count and hold a runoff**  | The count stops with no winner; the results read "Tie for last place", and the candidates still in the count run off                                   |
+
+If every candidate still in the count is tied, that is a tie for the seat and
+the tie rule above decides it. Before, the count dropped one of the tied
+candidates by an internal id, so who won could turn on a random id.
 
 _(2026-12-05)_ When the election's quorum was not met, no winner is declared
 whatever the tie rule, and the results say so for a tied race: _"Tie for

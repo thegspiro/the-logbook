@@ -973,6 +973,12 @@ export const memberStatusService = {
     return asArray(response.data?.members ?? []);
   },
 
+  /** Every current member and who they report to today (owner decision 2026-12-15, org chart). */
+  async getReportingLines(): Promise<import('../types/user').ReportingLines> {
+    const response = await api.get<Partial<import('../types/user').ReportingLines>>('/users/reporting-lines');
+    return { as_of: response.data?.as_of ?? '', members: asArray(response.data?.members ?? []) };
+  },
+
   /** Current members who may be named as this member's supervisor. */
   async getSupervisorCandidates(userId: string): Promise<import('../types/user').SupervisorCandidate[]> {
     const response = await api.get<{ candidates: import('../types/user').SupervisorCandidate[] }>(

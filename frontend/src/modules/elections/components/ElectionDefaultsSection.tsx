@@ -9,7 +9,7 @@
 import React, { useState } from 'react';
 import { QuorumType, VictoryCondition } from '../../../constants/enums';
 import type { ElectionSettings } from '../../../types/election';
-import { WINNER_RULES } from '../../../utils/electionDefaults';
+import { RCV_LAST_PLACE_TIE_RULES, WINNER_RULES } from '../../../utils/electionDefaults';
 import { SettingsToggle as Toggle } from '../../../components/settings/SettingsToggle';
 
 interface ElectionDefaultsSectionProps {
@@ -38,6 +38,8 @@ export const ElectionDefaultsSection: React.FC<ElectionDefaultsSectionProps> = (
   const usesPercentage = condition === VictoryCondition.SUPERMAJORITY || condition === VictoryCondition.THRESHOLD;
   const quorumType = settings.default_quorum_type ?? QuorumType.NONE;
   const quorumMax = quorumType === QuorumType.PERCENTAGE ? 100 : QUORUM_VALUE_MAX;
+  const tieRule = RCV_LAST_PLACE_TIE_RULES.find((r) => r.value === settings.default_rcv_last_place_tie) ??
+    RCV_LAST_PLACE_TIE_RULES[0] ?? { value: 'earlier_rounds', label: '', hint: '' };
 
   return (
     <div className="space-y-5">
@@ -113,6 +115,31 @@ export const ElectionDefaultsSection: React.FC<ElectionDefaultsSectionProps> = (
           )}
         </div>
       )}
+
+      <div>
+        <label htmlFor="election-default-rcv-last-place-tie" className="form-label">
+          Ranked choice: if candidates tie for last in a round
+        </label>
+        <select
+          id="election-default-rcv-last-place-tie"
+          className="form-input"
+          aria-describedby="election-default-rcv-last-place-tie-hint"
+          value={tieRule.value}
+          onChange={(e) => {
+            const picked = RCV_LAST_PLACE_TIE_RULES.find((r) => r.value === e.target.value);
+            if (picked) onChange({ default_rcv_last_place_tie: picked.value });
+          }}
+        >
+          {RCV_LAST_PLACE_TIE_RULES.map((r) => (
+            <option key={r.value} value={r.value}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+        <p id="election-default-rcv-last-place-tie-hint" className="text-theme-text-muted mt-1 text-xs">
+          {tieRule.hint} Applies to every new ranked-choice election; an officer can change it for one election.
+        </p>
+      </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-4">
