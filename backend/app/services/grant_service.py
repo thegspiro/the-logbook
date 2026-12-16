@@ -31,6 +31,7 @@ from app.models.grant import (
     assert_status_transition,
 )
 from app.models.user import User
+from app.services.grant_charges import recompute_line_totals
 from app.utils.grant_spending import spending_warnings
 from app.utils.model_updates import apply_updates, reload_updated_at
 from app.utils.org_scoping import assert_current_members, assert_in_org
@@ -739,8 +740,10 @@ class GrantService:
         if not item:
             return None
         apply_updates(item, data, skip={"application_id", "id"})
-        item.amount_remaining = Decimal(item.amount_budgeted) - Decimal(
-            item.amount_spent or 0
+        item.amount_remaining = (
+            Decimal(item.amount_budgeted)
+            - Decimal(item.amount_spent or 0)
+            - Decimal(item.amount_committed or 0)
         )
         await self.db.flush()
         await reload_updated_at(self.db, item)
@@ -983,45 +986,12 @@ class GrantService:
     async def _update_budget_item_spent(
         self, budget_item_id: str, organization_id: str
     ) -> None:
-        """Recalculate total spent for a budget item from its expenditures.
+        """Recalculate spent and remaining for a budget item.
 
-        Read-then-write aggregate recompute (Pitfall #27): two expenditures
-        against the same budget item, created/updated/deleted concurrently,
-        would each read a stale SUM and one could overwrite the other's
-        contribution. Lock the budget item row — the parent both writers
-        actually contend on — and make the SUM itself a locking read too:
-        under REPEATABLE READ a plain SELECT answers from the transaction's
-        first-read snapshot even after a lock is acquired elsewhere, so the
-        row lock alone would not make the SUM current.
-
-        Also org-scoped via the parent application, matching every current
-        caller's already-validated `budget_item_id` — defense in depth, not
-        currently exploitable since callers only ever pass an id they
-        resolved through `_budget_item_in_application`.
+        The locking read-then-write (Pitfall #27) now lives in
+        `grant_charges.recompute_line_totals`, shared with Finance's writes.
         """
-        item_result = await self.db.execute(
-            select(GrantBudgetItem)
-            .join(
-                GrantApplication,
-                GrantBudgetItem.application_id == GrantApplication.id,
-            )
-            .where(
-                GrantBudgetItem.id == budget_item_id,
-                GrantApplication.organization_id == organization_id,
-            )
-            .with_for_update()
-        )
-        item = item_result.scalar_one_or_none()
-        if not item:
-            return
-        result = await self.db.execute(
-            select(func.coalesce(func.sum(GrantExpenditure.amount), 0))
-            .where(GrantExpenditure.budget_item_id == budget_item_id)
-            .with_for_update()
-        )
-        total_spent = result.scalar() or Decimal(0)
-        item.amount_spent = total_spent
-        item.amount_remaining = item.amount_budgeted - total_spent
+        await recompute_line_totals(self.db, organization_id, budget_item_id)
 
     # ------------------------------------------------------------------
     # Compliance Tasks

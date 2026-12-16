@@ -329,3 +329,32 @@ class TestAgainstTheDatabase:
             await service.update_application(
                 application.id, org.id, {"application_status": "awarded"}, "user-1"
             )
+
+
+@pytest.mark.unit
+def test_charge_warnings_names_grant_and_line_overs():
+    from app.utils.grant_spending import charge_warnings
+
+    assert charge_warnings(
+        grant_title="Gear",
+        amount_awarded=Decimal("1000"),
+        grant_total=Decimal("1250.50"),
+        line_description="Gloves",
+        line_budgeted=Decimal("600"),
+        line_total=Decimal("700"),
+    ) == [
+        "Spending and reservations on this grant would be $250.50 over the "
+        "$1,000.00 awarded.",
+        "Budget line “Gloves” would be $100.00 over its $600.00 budget.",
+    ]
+    assert (
+        charge_warnings(
+            grant_title="Gear",
+            amount_awarded=None,
+            grant_total=Decimal("9999"),
+            line_description="Gloves",
+            line_budgeted=Decimal("600"),
+            line_total=Decimal("600"),
+        )
+        == []
+    )
