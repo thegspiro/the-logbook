@@ -5490,7 +5490,225 @@ const memberPhysicalsScreenshot = (id, line, options) => ({
   selector: '[aria-labelledby="my-physicals-heading"]', ...options,
 });
 
+function schedulingDetailShot(id, line, alt, expect, options) {
+  const shiftId = "f0000000-0000-4000-8000-000000000003";
+  const crew = options.crew ?? [];
+  const route = "/scheduling?shift=" + shiftId;
+  return {
+    id, doc: "03-scheduling.md", line, anchor: id + ".png",
+    route, selector: options.selector ?? '[role="dialog"] .modal-panel', alt, expect,
+    viewport: { width: 1440, height: 1200 },
+    beforeNavigate: async (page) => {
+      const now = Date.now();
+      const day = options.endedToday
+        ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now)
+        : new Date(now + 3 * 86_400_000).toISOString().slice(0, 10);
+      const start = options.endedToday ? new Date(now - 3_600_000).toISOString() : day + "T14:00:00Z";
+      const end = options.endedToday ? new Date(now - 60_000).toISOString() : day + "T16:00:00Z";
+      const path = "**/api/v1/scheduling/shifts/" + shiftId;
+      await page.route(path, (request) => request.fulfill({
+        json: {
+          id: shiftId, shift_date: day, start_time: start, end_time: end,
+          status: "scheduled", is_finalized: false, signup_open: true,
+          call_count: 0, attendee_count: 0,
+          apparatus_positions: [{ position: "driver", required: true }, { position: "firefighter", required: true }],
+          ...options.shift,
+        },
+      }));
+      await page.route(path + "/assignments", (request) => {
+        if (request.request().method() === "POST") {
+          if (!options.assignmentRefusal) throw new Error("Unexpected screenshot assignment");
+          return request.fulfill({ status: 400, json: options.assignmentRefusal });
+        }
+        return request.fulfill({
+          json: crew.map(({ position, ...member }, index) => ({
+            id: "demo-assignment-" + index, user_id: "demo-member-" + index,
+            shift_id: shiftId, status: "confirmed", position, ...member,
+          })),
+        });
+      });
+      await page.route(path + "/my-attendance", (request) => request.fulfill({ json: null }));
+      await page.route(path + "/attendance", (request) => request.fulfill({ json: [] }));
+      await page.route(path + "/handoff", (request) => request.fulfill({ json: null }));
+      await page.route(path + "/calls", (request) => request.fulfill({ json: [] }));
+      await page.route(path + "/pre-shift-work", (request) => request.fulfill({ json: [] }));
+      await page.route("**/api/v1/equipment-checks/shifts/" + shiftId + "/checklists", (request) =>
+        request.fulfill({ json: [] }));
+      await page.route("**/api/v1/scheduling/eligibility/positions?shift_id=" + shiftId, (request) =>
+        request.fulfill({ json: { positions: [], open_positions: [], is_excluded: false } }));
+      await page.route(path + "/unavailable-members", (request) =>
+        request.fulfill({ json: { unavailable_user_ids: [], leave_requested_user_ids: options.leaveRequested ?? [] } }));
+      await page.route("**/api/v1/medical-screening/shifts/" + shiftId + "/clearance", (request) =>
+        request.fulfill({ json: { seats: (options.clearance ?? []).map((state, index) => ({
+          assignment_id: "demo-assignment-" + index, state,
+        })) } }));
+    },
+    prepare: async (page) => {
+      const dialog = page.getByRole("dialog");
+      if (options.prepare) await options.prepare(dialog, page);
+    },
+    ...(options.auth ? { auth: options.auth } : {}),
+    allowEmptyState: "The example shift has no logged calls.",
+  };
+}
+
+function outreachDetailShot(id, line, alt, expect, options) {
+  return schedulingDetailShot(id, line, alt, expect, {
+    ...options,
+    shift: {
+      is_outreach: true, outreach_title: "Station Tour for Lincoln Elementary",
+      shift_officer_name: "Morgan Bell",
+      apparatus_positions: Array.from({ length: 2 }, () => ({ position: "volunteer", required: true })),
+      outreach_roles: [
+        { role: "tour_guide", label: "Tour Guide", total: 1, filled: 1, remaining: 0 },
+        { role: "greeter", label: "Greeter", total: 1, filled: 0, remaining: 1 },
+      ],
+    },
+    crew: [{ position: "volunteer", user_name: "Dana Ruiz", outreach_role: "tour_guide", outreach_role_label: "Tour Guide" }],
+  });
+}
+
+function trainingSeatShot(id, line, alt, expect, options = {}) {
+  const position = options.position ?? "driver";
+  const seat = "training:" + position;
+  const crew = [{ position, user_name: "Dana Ruiz", user_id: "demo-trainer" }];
+  if (options.trainee) {
+    crew.push({ position: seat, user_name: "Jordan Alvarez", is_training: true, training_evaluator_id: "demo-evaluator" });
+  }
+  return schedulingDetailShot(id, line, alt, expect, {
+    selector: 'section:has(> div > h3:text-is("Training seats"))',
+    shift: {
+      apparatus_positions: [{ position, required: true }],
+      training_positions: [{ position, seat, ...options.trainer }],
+    },
+    crew,
+  });
+}
+
 export const SHOTS = [
+  outreachDetailShot("03-156-outreach-sheet-details", 182,
+    "Station Tour for Lincoln Elementary shows a filled Tour Guide role, an open Greeter role and event signup",
+    "Sign yourself up for this event", {
+      auth: "member",
+      prepare: (dialog) => dialog.getByText("Open role", { exact: true }).waitFor(),
+    }),
+  outreachDetailShot("03-165-outreach-sheet-event-wording", 718,
+    "The station tour names its event lead and offers Cancel event and Close out event",
+    "Close out event", {
+      endedToday: true,
+      prepare: async (dialog) => {
+        await dialog.getByRole("button", { name: "Cancel event", exact: true }).waitFor();
+        await dialog.getByText("Event lead", { exact: true }).waitFor();
+        await dialog.getByRole("button", { name: "Close out event", exact: true }).waitFor();
+      },
+    }),
+  schedulingDetailShot("03-160-crew-on-leave-badge", 779,
+    "The crew board shows an amber On leave badge beside the member who signed up",
+    "On leave", {
+      crew: [{ position: "firefighter", user_name: "Jordan Alvarez", on_leave: true }],
+    }),
+  {
+    id: "03-159-signup-on-leave",
+    doc: "03-scheduling.md",
+    line: 775,
+    anchor: "03-159-signup-on-leave.png",
+    route: "/scheduling?tab=schedule&view=month",
+    auth: "member",
+    viewport: { width: 1440, height: 1100 },
+    selector: 'section:has(button:text-is("Take a seat on this shift")):visible',
+    alt: "The schedule board day panel explains that the member is on leave and can still take a seat",
+    expect: { selector: 'p[role="note"]:text-is("You are on a leave of absence on this day. You can still sign up."):visible' },
+    prepare: async (page) => {
+      const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+      const id = "demo-open-shift";
+      await page.route("**/api/v1/users/leaves-of-absence/me", (route) => route.fulfill({
+        json: [{ id: "demo-leave", leave_type: "leave_of_absence", start_date: day, end_date: day, active: true }],
+      }));
+      await page.route("**/api/v1/scheduling/eligibility/positions/bulk?*", (route) => route.fulfill({
+        json: { [id]: ["firefighter"] },
+      }));
+      await page.route("**/api/v1/scheduling/calendar/month?*", (route) => route.fulfill({
+        json: [{
+          id, shift_date: day, start_time: day + "T14:00:00Z", end_time: day + "T22:00:00Z",
+          positions: [{ position: "firefighter", required: true }],
+          attendee_count: 0, call_count: 0, is_finalized: false, roster: [],
+        }],
+      }));
+      const url = new URL(page.url());
+      url.searchParams.set("date", day);
+      await page.goto(url.href, { waitUntil: "domcontentloaded" });
+      const label = new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
+        timeZone: "UTC", weekday: "long", month: "long", day: "numeric",
+      });
+      await page.getByRole("gridcell", { name: new RegExp(label + ", 1 open seat") }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Take a seat on this shift", exact: true }).filter({ visible: true }).waitFor();
+    },
+  },
+  schedulingDetailShot("03-157-assign-leave-requested", 1044,
+    "The selected member is marked leave requested, and the form explains what happens if leave is approved",
+    "Leave requested: this member has asked for leave", {
+      leaveRequested: ["demo-leave-requester"],
+      shift: { apparatus_positions: [] },
+      prepare: async (dialog, page) => {
+        const { body: members } = await apiFromPage(page, "GET", "/users");
+        const candidate = members.find((member) => member.status === "active");
+        if (!candidate) throw new Error("Expected an active demo member");
+        await page.route("**/api/v1/scheduling/shifts/*/unavailable-members", (request) =>
+          request.fulfill({ json: { unavailable_user_ids: [], leave_requested_user_ids: [candidate.id] } }));
+        await dialog.getByRole("button", { name: "Assign someone", exact: true }).click();
+        await dialog.getByLabel("Select a member").selectOption(candidate.id);
+      },
+    }),
+  trainingSeatShot("03-631-training-seats-section", 2075,
+    "The Driver/Operator training seat is enabled and open, with Assign and a crew move form",
+    "Move a crew member into a training seat"),
+  trainingSeatShot("03-632-training-seat-trainer-needed", 2145,
+    "A Driver/Operator trainee has no designated trainer in the seat beside them",
+    "Driver/Operator trainer needed.", { trainee: true, trainer: { trainer_needed: true } }),
+  trainingSeatShot("03-633-training-seat-trainer-evaluator", 2150,
+    "The trainee's designated trainer is named and can be made their report evaluator",
+    "Make Dana Ruiz the evaluator", {
+      trainee: true,
+      trainer: { trainer_user_id: "demo-trainer", trainer_name: "Dana Ruiz", trainer_can_evaluate: true },
+    }),
+  trainingSeatShot("03-635-custom-seat-trainer-needed", 2188,
+    "The department's Rescue Swimmer training seat shows that a designated trainer is needed",
+    "Rescue Swimmer trainer needed.", {
+      position: "Rescue Swimmer", trainer: { trainer_needed: true },
+    }),
+  schedulingDetailShot("03-638-crew-clearance-badges", 5080,
+    "Medical clearance is shown for two firefighters but not the driver seat",
+    "Not medically cleared", {
+      shift: { apparatus_positions: ["driver", "firefighter", "firefighter"].map((position) => ({ position, required: true })) },
+      crew: [
+        { position: "driver", user_name: "Dana Ruiz" },
+        { position: "firefighter", user_name: "Morgan Bell" },
+        { position: "firefighter", user_name: "Jordan Alvarez" },
+      ],
+      clearance: ["not_applicable", "cleared", "not_cleared"],
+      prepare: (dialog) => dialog.getByText("Medically cleared", { exact: true }).waitFor(),
+    }),
+  schedulingDetailShot("03-637-clearance-override-prompt", 5073,
+    "The officer override confirmation shows the Firefighter requirement, a reason, and the audit-log notice",
+    "Saved in the audit log only, not on the assignment.", {
+      selector: '[role="dialog"]:has-text("Seat by officer override?"):has-text("Keep the seat open") .modal-panel',
+      shift: { apparatus_positions: [{ position: "firefighter", required: true }] },
+      assignmentRefusal: {
+        code: "LB-SCHED-005",
+        detail: "This member does not currently meet a requirement the department set for the Firefighter seat. A scheduling manager can seat them anyway with an override and a reason, which is recorded in the audit log.",
+      },
+      prepare: async (dialog, page) => {
+        await dialog.getByRole("button", { name: "Assign someone", exact: true }).click();
+        const member = dialog.getByLabel("Select a member");
+        const candidate = member.locator('option[value]:not([value=""])').first();
+        await candidate.waitFor({ state: "attached" });
+        await member.selectOption(await candidate.getAttribute("value"));
+        await dialog.getByRole("combobox", { name: "Position", exact: true }).selectOption("firefighter");
+        await dialog.getByRole("button", { name: "Assign", exact: true }).click();
+        await page.getByRole("dialog", { name: "Seat by officer override?" })
+          .getByRole("textbox", { name: "Reason" }).fill("Chief approved temporary coverage for tonight’s shift.");
+      },
+    }),
   ...[
     ["08-132-public-website-home", 1817, "/", "Cooling center open at Station 1",
       "The Classic public home page shows the emergency notice, tagline and welcome text"],
