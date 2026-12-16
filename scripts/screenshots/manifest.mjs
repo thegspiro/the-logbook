@@ -5452,11 +5452,12 @@ function demoWebsiteSettings(changes) {
 
 async function showPublicCards(page, selector, titles) {
   for (const title of titles) {
-    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    await page.locator(selector).getByRole("heading", { name: title, exact: true }).first().waitFor();
   }
   await page.locator(selector).evaluateAll((cards, selected) => {
+    const remaining = new Set(selected);
     for (const card of cards) {
-      if (!selected.includes(card.querySelector("h2")?.textContent.trim())) card.hidden = true;
+      if (!remaining.delete(card.querySelector("h2")?.textContent.trim())) card.hidden = true;
     }
   }, titles);
 }
