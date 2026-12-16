@@ -1425,7 +1425,7 @@ export async function selectStorageRoom(page) {
  * reads of campaigns, events and dues schedules go to the real API, so a
  * campaign chosen in that dialog is one the department actually has.
  */
-async function mockZeffyConnected(page) {
+async function mockZeffyConnected(page, { confirmDues = false } = {}) {
   const year = new Date().getFullYear();
   const now = Date.now();
   const ago = (hours) => new Date(now - hours * 3_600_000).toISOString();
@@ -1566,6 +1566,11 @@ async function mockZeffyConnected(page) {
       amount: "120.00",
       state: "unmatched",
       stateDetail: "No member has the email address the payer used.",
+      ...(confirmDues ? {
+        payerName: "Jordan Alvarez",
+        awaitingDuesConfirmation: true,
+        stateDetail: "Waiting for a treasurer to confirm which member’s dues it pays.",
+      } : {}),
     }),
     payment(5, {
       paidAt: ago(49),
@@ -1645,6 +1650,16 @@ async function mockZeffyConnected(page) {
     const items = state ? payments.filter((p) => p.state === state) : payments;
     return json(route, { items, total: items.length });
   });
+  if (confirmDues) {
+    await page.route("**/api/v1/grants/zeffy/payments/zp-4/dues-match", (route) => json(route, {
+      zeffyPaymentId: "zp-4", netAmount: "120.00", currency: "USD", payerName: "Jordan Alvarez",
+      suggestedUserId: "demo-jordan",
+      candidates: [
+        { userId: "demo-jordan", name: "Jordan Alvarez", memberDuesId: "demo-dues-jordan", balance: "120.00" },
+        { userId: "demo-eli", name: "Eli Alvarez", memberDuesId: "demo-dues-eli", balance: "120.00" },
+      ],
+    }));
+  }
   // Saving a link or running a sync would reach for Zeffy or write a link to
   // a campaign the demo does not have; neither shot submits, and this keeps
   // a stray click from doing either.
@@ -16510,6 +16525,149 @@ export const SHOTS = [
       });
     },
     selector: '[aria-labelledby="zeffy-link-title"] .modal-panel',
+  },
+
+  {
+    id: "12-21-zeffy-confirm-dues",
+    doc: "12-grants-fundraising.md",
+    line: 1240,
+    anchor: "12-21-zeffy-confirm-dues.png",
+    alt: "Confirm member dues with the suggested member already selected and Credit dues available",
+    route: "/grants/zeffy",
+    beforeNavigate: (page) => mockZeffyConnected(page, { confirmDues: true }),
+    expect: "Credit dues",
+    allowEmptyState: "No member match is one of the payments list filters.",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Confirm member dues for Jordan Alvarez" }).click();
+      await page.getByRole("combobox", { name: /Member/ }).locator("option:checked").filter({ hasText: "Jordan Alvarez" }).waitFor({ state: "attached" });
+    },
+  },
+  {
+    id: "12-22-campaign-public-website",
+    doc: "12-grants-fundraising.md",
+    line: 708,
+    anchor: "12-22-campaign-public-website.png",
+    alt: "Campaign website settings show the amount and progress bar without identifying donors",
+    route: "/grants/campaigns",
+    viewport: { width: 1440, height: 1200 },
+    expect: "Figures the public may see",
+    allowEmptyState: "No count and no names describes the selected donor privacy choice.",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /Public website for .*Equipment Fund/ }).first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("checkbox", { name: "Show this campaign on the public website" }).check();
+      await dialog.getByRole("checkbox", { name: "Show the amount raised" }).check();
+      await dialog.getByRole("checkbox", { name: "Show a progress bar" }).check();
+      await dialog.getByRole("radio", { name: "Say nothing about donors" }).check();
+    },
+  },
+  {
+    id: "12-23-campaign-donor-names",
+    doc: "12-grants-fundraising.md",
+    line: 790,
+    anchor: "12-23-campaign-donor-names.png",
+    alt: "Campaign donor-name review shows one approved name and two selected names waiting for review",
+    route: "/grants/campaigns",
+    viewport: { width: 1440, height: 1450 },
+    expect: "2 selected",
+    allowEmptyState: "No count and no names is an alternate donor privacy choice in this dialog.",
+    beforeNavigate: (page) => {
+      const date = new Date().toISOString().slice(0, 10);
+      return page.route(/\/api\/v1\/grants\/campaigns\/[^/]+\/public-names$/, (route) =>
+        route.fulfill({ json: [
+          { donationId: "demo-donation-1", name: "Oakville Hardware", donationDate: date, status: "approved" },
+          { donationId: "demo-donation-2", name: "The Smith Family", donationDate: date, status: "pending" },
+          { donationId: "demo-donation-3", name: "Station 1 Auxiliary", donationDate: date, status: "pending" },
+        ] }),
+      );
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /Public website for .*Equipment Fund/ }).first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("checkbox", { name: "Show this campaign on the public website" }).check();
+      await dialog.getByRole("radio", { name: "Show the names you have approved" }).check();
+      await dialog.getByRole("checkbox", { name: "Select all waiting" }).check();
+      await dialog.getByRole("button", { name: "Decline selected" }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    id: "12-24-campaign-names-waiting",
+    doc: "12-grants-fundraising.md",
+    line: 785,
+    anchor: "12-24-campaign-names-waiting.png",
+    alt: "Campaigns shows a donor-name review summary and a badge for two names beside Public website",
+    route: "/grants/campaigns",
+    viewport: { width: 1440, height: 1100 },
+    expect: "2 names to review",
+    prepare: async (page) => {
+      const { body: campaigns } = await apiFromPage(page, "GET", "/grants/campaigns");
+      const campaign = campaigns?.find((item) => /Equipment Fund/i.test(item.name));
+      if (!campaign?.id) throw new Error("Expected a seeded equipment fund campaign");
+      await page.route("**/api/v1/grants/public-names/waiting", (route) =>
+        route.fulfill({ json: [{ campaignId: campaign.id, waiting: 2 }] }),
+      );
+      await page.reload();
+      await page.getByText("2 donor names are waiting for review in 1 campaign.", { exact: false }).waitFor();
+    },
+  },
+  {
+    id: "12-25-campaign-public-page",
+    doc: "12-grants-fundraising.md",
+    line: 669,
+    anchor: "12-25-campaign-public-page.png",
+    alt: "The public Rescue equipment fund page shows the amount raised, progress, giving links and approved donor names",
+    auth: "anonymous",
+    route: "/public-site/support/rescue-equipment-fund",
+    expect: "With thanks to",
+    fullPage: true,
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Rescue equipment fund", exact: true }).waitFor();
+      await page.getByRole("progressbar").waitFor();
+      await page.getByRole("link", { name: "All the ways to support us" }).waitFor();
+    },
+  },
+  {
+    id: "12-26-donation-public-name",
+    doc: "12-grants-fundraising.md",
+    line: 915,
+    anchor: "12-26-donation-public-name.png",
+    alt: "Record Donation shows The Smith Family as the requested public name and explains that names are reviewed",
+    route: "/grants/donations/new",
+    viewport: { width: 1440, height: 1100 },
+    expect: "Name to show publicly",
+    allowEmptyState: "No campaign is an optional campaign picker value on a new donation.",
+    prepare: async (page) => {
+      const name = page.getByRole("textbox", { name: /^Name to show publicly/ });
+      await name.fill("The Smith Family");
+      await name.evaluate((input) => input.closest("section").scrollIntoView({ block: "center" }));
+    },
+  },
+  {
+    id: "12-27-compliance-task-delete",
+    doc: "12-grants-fundraising.md",
+    line: 491,
+    anchor: "12-27-compliance-task-delete.png",
+    alt: "Compliance task deletion confirmation with Keep it and Delete task",
+    route: "/grants/applications",
+    expect: "Delete this compliance task?",
+    prepare: async (page) => {
+      await openFirstFromApi("/grants/applications", (id) => `/grants/applications/${id}`, "applications")(page);
+      await clickByName(/compliance/i)(page);
+      await page.getByRole("button", { name: "Mark Complete", exact: true }).first()
+        .locator("..").getByRole("button", { name: /^Delete compliance task/ }).click();
+    },
+  },
+  {
+    id: "12-28-campaign-remove",
+    doc: "12-grants-fundraising.md",
+    line: 610,
+    anchor: "12-28-campaign-remove.png",
+    alt: "Campaign card with edit and remove controls behind the Remove this campaign confirmation",
+    route: "/grants/campaigns",
+    expect: "Remove this campaign?",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /^Remove .*Equipment Fund/ }).first().click();
+    },
   },
 
   // ── 13 Medical Screening ────────────────────────────────────────────

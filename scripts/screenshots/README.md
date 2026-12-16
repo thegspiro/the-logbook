@@ -143,7 +143,7 @@ acting as the member.
 `SCREENSHOT_BASE_URL` overrides the frontend origin (default
 `http://localhost:3000`).
 
-**Admin & Reports public website shots:** After the regular demo seed, run
+**Public website shots:** After the regular demo seed, run
 `backend/.venv/bin/python scripts/screenshots/seed_public_website.py` against
 the disposable backend on port 3001. Use an HTTP(S) `FRONTEND_URL` on the
 backend so the public website can link to the member site's forms. Capture
@@ -151,7 +151,7 @@ the public pages from the backend's local public-site route, not from Vite:
 
 ```bash
 SCREENSHOT_BASE_URL=http://127.0.0.1:3001 node scripts/screenshots/capture.mjs \
-  --only 08-132,08-134,08-135,08-138,08-143,08-144,08-145,08-164
+  --only 08-132,08-134,08-135,08-138,08-143,08-144,08-145,08-164,12-25
 ```
 
 **The Claude (MCP) shots need two backend settings.** `16-09` to `16-15`
