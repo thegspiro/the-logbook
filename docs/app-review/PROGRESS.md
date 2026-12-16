@@ -4754,7 +4754,8 @@ secrets redacted for non-admins. See
 
 - **B17 events 🔄 (pass 10, in progress, 2026-12-15).** A line-by-line read
   of the whole module asked for by the owner, with how events are calculated
-  first; it runs over two days. Five sittings so far: series date generation,
+  first; it runs over two days. Six sittings so far (the sixth read parts of the
+  request, attendance-request, leave and signup-sheet services): series date generation,
   credited attendance time, the check-in window, End Event and Record Times,
   RSVP seats and the waitlist, `update_event`, `update_future_events`,
   postponing, cancelling, duplicating and deleting, the attendance writers,
@@ -4762,7 +4763,7 @@ secrets redacted for non-admins. See
   and listing events, the missed-mandatory list, templates, the CSV import,
   reminders and organizer notices, the events endpoint file, and the
   recurrence and check-in controls of the event form.
-  **14 fixed, 5 fixes in review, 7 flagged, 3 open:** EV2-70 (an annual by-weekday series ended at
+  **18 fixed, 1 fix in review, 8 flagged, 4 open:** EV2-70 (an annual by-weekday series ended at
   the first year without its ordinal, #5254), EV2-71 (impossible ordinals and
   skipped dates were accepted and ignored, #5254), EV2-72 ("Minutes after end"
   could not be 0, #5256), EV2-73 (End Event worked before the start, #5261),
@@ -4777,12 +4778,12 @@ secrets redacted for non-admins. See
   arrival when it was exactly the start, #5304), EV2-88 (waitlisted members
   were not told of a cancellation or postponement, #5305), EV2-89 (a series
   cancel or delete left admin hours on the ledger, #5306).
-  Fixes in review, not merged when this was written: EV2-90 (Add a member
-  could free or queue a seat without the waitlist following, #5317), EV2-91
-  (an excused business meeting stayed on the missed list, #5318), EV2-92 (an
-  organizer's notice could tell a member something untrue, #5319), EV2-93 (an
-  edit did not tell the waitlist, or tell of a picked location, #5320) and
-  EV2-95 ("Remind everyone" reminded members on leave, #5322).
+  Fixed in the fifth sitting: EV2-91 (an excused business meeting stayed on
+  the missed list, #5318), EV2-92 (an organizer's notice could tell a member
+  something untrue, #5319), EV2-93 (an edit did not tell the waitlist, or tell
+  of a picked location, #5320) and EV2-95 ("Remind everyone" reminded members
+  on leave, #5322). In review: EV2-90 (Add a member could free or queue a seat
+  without the waitlist following, #5317).
   Flagged for the owner: EV2-74 (a series' first event is the start date even
   when the pattern does not fall on it); EV2-80 (a waiting party with guests
   is promoted after guests are turned off, and Promote works on a draft);
@@ -4791,10 +4792,12 @@ secrets redacted for non-admins. See
   chosen); EV2-84 (a recorded actual start does not change credit, though the
   dialog says it does); EV2-86 (the dashboard's Check-in Rate divides by
   answers that cannot be check-ins); EV2-94 (a "this and future" edit tells
-  nobody); and EV2-96 (nothing limits an event's length).
+  nobody); EV2-96 (nothing limits an event's length); and EV2-98 (an attendance
+  correction is not held to the event it is for).
   Open: EV2-81 (two first RSVPs to different capped events can deadlock; not
-  reproduced), the rolling extender's part of EV2-82, and EV2-97 (small things
-  seen and not changed). See events.md → Pass 10 for what is still unread.
+  reproduced), the rolling extender's part of EV2-82, EV2-97 (small things seen
+  and not changed) and EV2-99 (moving one event's start can leave its RSVP
+  deadline behind; being checked). See events.md → Pass 10 for what is still unread.
 - **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
   follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync
   to upcoming RSVPs, 30-day retention, the recorded export), the apparatus

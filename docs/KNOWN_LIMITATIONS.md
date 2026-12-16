@@ -13791,14 +13791,14 @@ nothing.
 
 ### EV2-91 (LOW/MED) — An excused business meeting stayed on the member's missed list
 
-**Fix in review, #5318.** The "missed mandatory events" list left out an event
+**Fixed 2026-12-16, #5318.** The "missed mandatory events" list left out an event
 an approved attendance waiver excuses only when the event was a training
 session. A member excused from a mandatory business meeting still saw it
 listed as missed, under a heading that says the list clears as they respond.
 
 ### EV2-92 (MED) — An organizer's notice could tell a member something untrue
 
-**Fix in review, #5319.** The Notifications panel on an event sends any kind
+**Fixed 2026-12-16, #5319.** The Notifications panel on an event sends any kind
 of notice to any audience at any time, to the bell and by email. A "Missed
 Event Notice" to all members told the members who had checked in that they
 missed the event, and one sent before the event told everybody so. A
@@ -13810,7 +13810,7 @@ reported as sent.
 
 ### EV2-93 (MED) — Editing an event's time or place did not tell the waitlist, and a picked location told nobody
 
-**Fix in review, #5320.** Saving a new time, title or typed location told the
+**Fixed 2026-12-16, #5320.** Saving a new time, title or typed location told the
 Going and Maybe members. Waitlisted members were left out, though a freed
 seat confirms them into the event as it now stands. The location picker on
 the edit form stores a location id, which was not among the watched fields, so
@@ -13831,7 +13831,7 @@ the next occurrence only.
 
 ### EV2-95 (MED) — "Remind everyone" reminded members on leave
 
-**Fix in review, #5322.** Send reminders works out who is due one and leaves
+**Fixed 2026-12-16, #5322.** Send reminders works out who is due one and leaves
 out a member on leave for the event who has not answered Going or Maybe
 (owner decision, 2026-12-01). The route then sent to every active member
 instead of to that list. With the fix the reminder goes to the members worked
@@ -13847,6 +13847,27 @@ for the whole span, and attendance does not finalize itself until the end
 passes. The default event length in settings is already limited to 30 days.
 **The decision:** whether an event's own length should have the same limit,
 or another.
+
+### EV2-98 (LOW) — An attendance correction is not held to the event it is for
+
+**Open: the owner's decision.** An officer's Edit Times and an approved
+attendance request both record a check-in and a check-out and credit the time
+between them. The only checks are that the check-out follows the check-in and
+is not in the future. A date typed one day early credits a member with a day
+of hours for a two-hour drill, and nothing on the page questions it.
+
+**The decision:** refuse times outside the event's own day, cap the credit at
+the event's length, warn and let the officer confirm, or leave corrections
+free as they are.
+
+### EV2-99 (LOW/MED) — Moving one event's start can leave its RSVP deadline behind
+
+**Open: being checked in this pass.** Postponing an event and editing a series
+both keep the RSVP deadline the same distance before the start. Editing one
+event's start does not move the deadline by itself, and neither does
+rescheduling an outreach request whose event is already on the calendar. The
+next sitting reads the edit form to see whether it sends the moved deadline;
+this entry is then either fixed or narrowed to the request path.
 
 ### EV2-97 (LOW) — Small things seen in this pass and not changed
 
