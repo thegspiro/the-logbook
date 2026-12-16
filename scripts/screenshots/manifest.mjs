@@ -28687,6 +28687,39 @@ export const SHOTS = [
     fullPage: false,
   },
   {
+    id: "07-53-move-folder-load-failed",
+    doc: "07-documents-forms.md",
+    line: 204,
+    anchor: "07-53-move-folder-load-failed.png",
+    alt: "Manage folder shows the Move list's load failure and a Try again button",
+    route: "/documents",
+    selector: '[data-testid="modal-panel"]',
+    viewport: { width: 1440, height: 1300 },
+    expect: "The folders here could not be loaded.",
+    allowPageError: "could not be loaded",
+    beforeNavigate: (page) => page.route(
+      (url) => url.pathname === "/api/v1/documents/folders" && url.searchParams.get("limit") === "100",
+      (route) => route.request().method() === "GET"
+        ? route.fulfill({ status: 500, json: { detail: "Folder list unavailable" } })
+        : route.fallback(),
+    ),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Manage folder", description: "Forms & Templates" }).first().click();
+      await page.getByRole("alert").filter({ hasText: "The folders here could not be loaded." }).waitFor();
+    },
+  },
+  failedLoadShot({
+    id: "07-54-my-notifications-load-failed",
+    doc: "07-documents-forms.md",
+    line: 948,
+    route: "/notifications?tab=inbox",
+    apiPath: "/notifications/my",
+    status: 500,
+    alt: "My Notifications shows that the inbox could not be loaded and offers Try again",
+    expect: "Your notifications could not be loaded.",
+    allowPageError: "could not be loaded",
+  }),
+  {
     id: "07-28-notification-stack",
     doc: "07-documents-forms.md",
     line: 551,
