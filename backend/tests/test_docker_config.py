@@ -658,6 +658,59 @@ def _dependency_names(service: dict) -> set[str]:
     return set(depends)
 
 
+class TestMysqlReadiness:
+    @pytest.mark.parametrize(
+        ("compose_file", "db_service"),
+        [
+            ("docker-compose.yml", "mysql"),
+            ("unraid/docker-compose-unraid.yml", "db"),
+            ("unraid/docker-compose-build-from-source.yml", "db"),
+        ],
+    )
+    def test_bundled_mysql_probes_tcp_before_starting_backend(
+        self, compose_file, db_service
+    ):
+        services = _load_compose(compose_file)["services"]
+        db = services[db_service]
+        assert db["healthcheck"]["test"] == ["CMD", "sh", "/healthcheck.sh"]
+        assert "./database/healthcheck.sh:/healthcheck.sh:ro" in db["volumes"]
+        assert services["backend"]["depends_on"][db_service]["condition"] == (
+            "service_healthy"
+        )
+
+    @pytest.mark.parametrize("query_status", [0, 1])
+    def test_probe_returns_app_query_status(self, tmp_path, monkeypatch, query_status):
+        mysql = tmp_path / "mysql"
+        mysql.write_text(
+            '#!/bin/sh\nprintf "%s\\n" "$MYSQL_PWD" "$@"\nexit "$QUERY_STATUS"\n',
+            encoding="utf-8",
+        )
+        mysql.chmod(0o755)
+        monkeypatch.setenv("PATH", str(tmp_path))
+        monkeypatch.setenv("MYSQL_USER", "app_user")
+        monkeypatch.setenv("MYSQL_PASSWORD", "app password")
+        monkeypatch.setenv("MYSQL_DATABASE", "app_db")
+        monkeypatch.setenv("QUERY_STATUS", str(query_status))
+
+        result = subprocess.run(
+            ["/bin/sh", str(ROOT_DIR / "database" / "healthcheck.sh")],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert result.returncode == query_status
+        password, *args = result.stdout.splitlines()
+        assert password == "app password"
+        assert set(args) == {
+            "--protocol=TCP",
+            "--host=127.0.0.1",
+            "--user=app_user",
+            "--database=app_db",
+            "--execute=SELECT 1",
+        }
+
+
 class TestExternalServicesOverride:
     """docker-compose.external-services.yml runs against RDS/ElastiCache.
 
