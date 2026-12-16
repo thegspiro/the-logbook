@@ -5,7 +5,6 @@ The decisions still waiting on the owner, one line per entry in [KNOWN_LIMITATIO
 When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove its line here.
 
 - [Public Website — Owner Decisions and What the First Version Leaves Out](KNOWN_LIMITATIONS.md#public-website--owner-decisions-and-what-the-first-version-leaves-out-2026-11-26)
-- [Found by the November 29 – 30 Documentation Pass](KNOWN_LIMITATIONS.md#found-by-the-november-29--30-documentation-pass-2026-11-30)
 - [Apparatus — Three Decisions From App Review B2 Pass 6](KNOWN_LIMITATIONS.md#apparatus--three-decisions-from-app-review-b2-pass-6-2026-11-20) (AP2-13, AP2-14)
 - [Inventory — Five Decisions From App Review B3 Pass 6](KNOWN_LIMITATIONS.md#inventory--five-decisions-from-app-review-b3-pass-6-2026-11-21) (INV2-11, INV2-12, INV2-13, INV2-14, INV2-15)
 - [Meetings & Minutes — Decisions From App Review B6 Pass 6](KNOWN_LIMITATIONS.md#meetings--minutes--decisions-from-app-review-b6-pass-6-2026-11-26) (MM6-18, MM6-19, MM6-20, MM6-21, MM6-22)
