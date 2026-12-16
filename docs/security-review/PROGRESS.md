@@ -65,9 +65,8 @@ Full write-up: [`INT-27-integrations.md`](./INT-27-integrations.md)'s
 
 **Next feature:** 28 (Security, audit & IP) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19):** opened as part of this same push; see the branch
-`claude/security-review-integrations` and this file's own commit history for
-the number once GitHub assigns it. The race guard (`gh api
+**PR (this pass, pass 19):** [#5346](https://github.com/thegspiro/the-logbook/pull/5346)
+(`claude/security-review-integrations`). The race guard (`gh api
 repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`, filtered to
 `claude/security-review-` heads) was re-run immediately before pushing and
 found no other open `claude/security-review-*` PR.
