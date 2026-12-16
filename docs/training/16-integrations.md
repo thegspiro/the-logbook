@@ -87,10 +87,7 @@ search", as if none existed.
 
 ![Integrations catalog grid with connection status on each card](./images/16-01-integrations-catalog.png)
 
-> **Screenshot needed** (`16-36-integration-card-failing.png`): the
-> Integrations catalog with one connected card (for example Slack) showing
-> the red **Failing** badge beside other cards reading **Connected**, as an
-> administrator.
+![The Integrations catalog shows Slack as Failing beside connected integrations](./images/16-36-integration-card-failing.png)
 
 ---
 
@@ -730,9 +727,9 @@ What the folder field and **Test** tell you _(2026-12-13)_:
 - **Test** fails when the folder does not work, and says account creation is still connected. The reason names the fix: the folder was not found, is in a personal My Drive rather than a Shared Drive, or the service account "can see the reports folder but cannot add to it" (give it **Contributor**).
 - How officers use the button is in [Admin & Reports → Sending a report to Google Sheets](./08-admin-reports.md#sending-a-report-to-google-sheets-2026-12-13).
 
-> **Screenshot needed** (`16-37-google-workspace-reports-folder.png`): the Google Workspace **Settings** form on a connected card, with **Reports folder for Google Sheets** filled in with a folder address and its hint about the Shared Drive and the Contributor role.
+![Google Workspace settings show the Reports folder for Google Sheets and the Shared Drive access hint](./images/16-37-google-workspace-reports-folder.png)
 
-> **Screenshot needed** (`16-38-google-workspace-test-folder-failed.png`): the Google Workspace card after **Test** with a reports folder in a personal My Drive, showing the failed test message that names the My Drive folder and says account creation is still connected.
+![Google Workspace remains connected for account creation, but Test reports that the Sheets reports folder is in a personal My Drive](./images/16-38-google-workspace-test-folder-failed.png)
 
 **To change these later**, an organization administrator selects **Settings** on the connected Google Workspace card. The form opens with the saved admin, domain, organizational unit, groups and retirement setting. The key is never shown: choose a key file only to replace it, and the saved key is kept otherwise. A save applies to the next member converted. Accounts already created are not moved or changed. The domain must still match **Organization Settings → Department Email**, or the save is refused.
 
@@ -1188,7 +1185,7 @@ old export's meeting attendance into past meetings:
   changed attendance, a waiver, an edit, minutes or action items keep a
   meeting, and the undo lists it.
 
-<!-- Screenshot needed (16-36-import-business-meetings.png): Historical Data Import detail page, the "8. Business meetings" section opened in column mode, showing the meeting count and date range, the dates with too few members, and the Create meetings button. -->
+![Historical Data Import business meetings preview, with qualifying dates, dates left out, and Create meetings](./images/16-36-import-business-meetings.png)
 
 Running the same file twice is safe. Full detail is in the wiki page
 [Historical Data Import](../../wiki/Integration-Historical-Data-Import.md).

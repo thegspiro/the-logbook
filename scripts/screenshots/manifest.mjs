@@ -15541,6 +15541,39 @@ export const SHOTS = [
     fullPage: true,
   },
   {
+    id: "16-36-integration-card-failing",
+    doc: "16-integrations.md",
+    line: 89,
+    anchor: "16-36-integration-card-failing.png",
+    alt: "The Integrations catalog shows Slack as Failing beside connected integrations",
+    route: "/integrations",
+    expect: { selector: '[data-testid="integration-card-slack"] :text-is("Failing")' },
+    viewport: { width: 1440, height: 1140 },
+    allowEmptyState:
+      '"No personal information" is a feature chip on the Claude (MCP) card, ' +
+      "not an empty catalog.",
+    beforeNavigate: (page) => page.route("**/api/v1/integrations", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const catalog = await response.json();
+      const focus = ["slack", "discord", "microsoft-teams"];
+      const cards = focus.map((type) => {
+        const card = catalog.find((entry) => entry.integration_type === type);
+        if (!card) throw new Error(`Missing ${type} in the demo integrations catalog`);
+        return { ...card, status: "connected", health: type === "slack" ? "failing" : "healthy" };
+      });
+      return route.fulfill({ response, json: [
+        ...cards, ...catalog.filter((entry) => !focus.includes(entry.integration_type)),
+      ] });
+    }),
+    prepare: async (page) => {
+      for (const type of ["discord", "microsoft-teams"]) {
+        await page.getByTestId(`integration-card-${type}`).getByText("Connected", { exact: true }).waitFor();
+      }
+    },
+  },
+  {
     id: "16-07-calendar-subscribe",
     doc: "16-integrations.md",
     line: 339,
@@ -17794,6 +17827,46 @@ export const SHOTS = [
       if (await keep.count()) await keep.click();
     },
     fullPage: false,
+  },
+  {
+    id: "16-36-import-business-meetings",
+    doc: "16-integrations.md",
+    line: 1191,
+    anchor: "16-36-import-business-meetings.png",
+    alt: "Historical Data Import business meetings preview, with qualifying dates, dates left out, and Create meetings",
+    route: "/integrations/historical-import",
+    selector: 'section[aria-labelledby="historical-meetings-heading"]',
+    viewport: { width: 1440, height: 1300 },
+    allowEmptyState: '"No batches yet" is the unrelated shifts section.',
+    expect: { selector: "text=dates with too few members, left out" },
+    prepare: async (page) => {
+      const id = await historicalImportId(page);
+      const dateAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+      await page.route((url) => url.pathname === `/api/v1/integrations/historical-imports/${id}/meetings`, (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        return route.fulfill({ json: {
+          settings: { mode: "column", column: "Business Meeting", week: 2, weekday: 0, start: "19:00", end: "20:00", min_members: 3 },
+          headers: ["Business Meeting"],
+          meeting_rows: 26,
+          meeting_dates: 4,
+          qualifying_dates: 3,
+          first_date: dateAgo(120),
+          last_date: dateAgo(60),
+          skipped_rows: 0,
+          meetings_created: 0,
+          already_held_dates: [],
+          short_dates: [{ date: dateAgo(30), members: 2 }],
+          dates: [60, 90, 120].map((days) => ({ date: dateAgo(days), members: 8, meeting_created: false })),
+          members: [],
+          can_commit: true,
+          result: null,
+        } });
+      });
+      await page.goto(new URL(`/integrations/historical-import/${id}`, page.url()).toString());
+      await page.getByRole("button", { name: "Set up meetings" }).click();
+      await page.getByText("dates with too few members, left out").click();
+      await page.getByRole("button", { name: "Create meetings" }).waitFor();
+    },
   },
   {
     id: "16-32-import-training-undo-blocked",
@@ -22402,6 +22475,52 @@ export const SHOTS = [
     allowEmptyState: true,
     viewport: { width: 1440, height: 1800 },
     selector: '[aria-labelledby="integration-connect-title"]',
+  },
+  {
+    id: "16-37-google-workspace-reports-folder",
+    doc: "16-integrations.md",
+    line: 733,
+    anchor: "16-37-google-workspace-reports-folder.png",
+    alt: "Google Workspace settings show the Reports folder for Google Sheets and the Shared Drive access hint",
+    route: "/integrations",
+    beforeNavigate: showIntegrationConnected("google-workspace", {
+      admin_email: "it-admin@oakvillefd.example.org",
+      domain: "oakvillefd.example.org",
+      org_unit_path: "/Members",
+    }),
+    prepare: async (page) => {
+      await openIntegrationSettings("Google Workspace", "google-workspace")(page);
+      await page.getByRole("textbox", { name: "Reports folder for Google Sheets" })
+        .fill("https://drive.google.com/drive/folders/1OakvilleReportsDemoFolder");
+    },
+    expect: "Reports folder for Google Sheets",
+    allowEmptyState: true,
+    viewport: { width: 1440, height: 1800 },
+    selector: '[aria-labelledby="integration-connect-title"]',
+  },
+  {
+    id: "16-38-google-workspace-test-folder-failed",
+    doc: "16-integrations.md",
+    line: 735,
+    anchor: "16-38-google-workspace-test-folder-failed.png",
+    alt: "Google Workspace remains connected for account creation, but Test reports that the Sheets reports folder is in a personal My Drive",
+    route: "/integrations",
+    beforeNavigate: async (page) => {
+      await showIntegrationConnected("google-workspace", { sheets_folder_id: "1OakvilleReportsDemoFolder" })(page);
+      await page.route(/\/api\/v1\/integrations\/[^/]+\/test-connection$/, (route) =>
+        route.request().method() === "POST"
+          ? route.fulfill({ json: { success: false, message:
+              "Account creation is connected, but the Google Sheets reports folder is not: The reports folder is in a personal My Drive. Use a folder in a Shared Drive, and add the service account as a Contributor."
+            } })
+          : route.fallback(),
+      );
+    },
+    prepare: async (page) => {
+      await page.getByRole("textbox", { name: "Search integrations" }).fill("Google Workspace");
+      await page.getByRole("button", { name: "Test Google Workspace" }).click();
+      await page.getByText("The reports folder is in a personal My Drive", { exact: false }).waitFor();
+    },
+    expect: { selector: "text=The reports folder is in a personal My Drive" },
   },
   {
     // As 16-30; the IDs are made up, and the secret is never sent back.
