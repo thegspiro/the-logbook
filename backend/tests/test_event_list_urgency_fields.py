@@ -79,17 +79,23 @@ class TestResolveCreditedHours:
         assert hours == 2.0
         assert label is None
 
-    def test_event_type_wins_over_custom_category(self):
-        # Mirrors AdminHoursService.get_mappings_for_event: while an event has
-        # a type, its custom_category mapping is not consulted. Displaying the
-        # custom-category credit here would promise hours nothing awards.
+    def test_a_mapped_custom_category_wins_over_event_type(self):
+        # Mirrors AdminHoursService.get_mappings_for_event: a custom
+        # category's mapping replaces its type's. Every event has a type, so
+        # the old order (type first) never reached a custom mapping at all.
         mappings = {
             ("event_type", "business_meeting"): [(100, "Drill")],
             ("custom_category", "hazmat"): [(100, "Hazmat")],
         }
         event = make_event(custom_category="hazmat")
         hours, label = EventService._resolve_credited_hours(event, mappings)
-        assert label == "Drill"
+        assert (hours, label) == (2.0, "Hazmat")
+
+    def test_an_unmapped_custom_category_falls_back_to_the_type(self):
+        mappings = {("event_type", "business_meeting"): [(100, "Drill")]}
+        event = make_event(custom_category="hazmat")
+        hours, label = EventService._resolve_credited_hours(event, mappings)
+        assert (hours, label) == (2.0, "Drill")
 
     def test_a_training_event_promises_no_admin_hours_even_when_mapped(self):
         """Training events credit training records instead; a mapping left

@@ -1320,8 +1320,8 @@ class EventService:
         """Hours this event's scheduled duration would credit, and to what.
 
         Resolution order mirrors ``AdminHoursService.get_mappings_for_event``
-        exactly — event_type wins, custom_category applies only when the event
-        has no type — so the number on the card is the number
+        exactly — a mapped custom_category wins, then event_type — so the
+        number on the card is the number
         ``credit_event_attendance`` will award. It is an estimate in one
         respect the card must not overstate: the real credit is the *attended*
         duration settled at check-out, not the scheduled one.
@@ -1340,12 +1340,12 @@ class EventService:
             # An apparatus night credits its own category in place of the
             # event-type mapping — AdminHoursService.crew_hour_category_overrides.
             matched = [(100, crew_category.name)]
-        elif event_type:
-            matched = mappings.get(("event_type", event_type))
-        elif event.custom_category:
-            matched = mappings.get(("custom_category", event.custom_category))
         else:
-            matched = None
+            matched = (
+                mappings.get(("custom_category", event.custom_category))
+                if event.custom_category
+                else None
+            ) or (mappings.get(("event_type", event_type)) if event_type else None)
 
         if not matched:
             return None, None

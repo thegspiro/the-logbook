@@ -2139,23 +2139,38 @@ class AdminHoursService:
     ) -> List[Tuple[str, int, Optional["AdminHoursCategory"]]]:
         """Get active mappings for a given event type or custom category.
 
+        A custom category's mappings, when it has any, replace its event
+        type's; otherwise the type's apply. Every event has a type (the column
+        is NOT NULL, default ``other``), so the earlier rule, type first and
+        the custom category only for an event with no type, never reached a
+        custom category's mapping, though the settings screen offers them. The
+        custom category is the narrower description of the event, and
+        replacing rather than adding keeps one hour from being credited twice,
+        as an apparatus night's own category does.
+
+        :meth:`EventService._resolve_credited_hours` resolves the estimate the
+        event card shows by the same order (pitfall #29).
+
         Returns list of (category_id, percentage, category) tuples.
         """
-        query = self._active_mappings(
-            organization_id, EventHourMapping, AdminHoursCategory
-        )
+        sources = []
+        if custom_category:
+            sources.append(EventHourMapping.custom_category == custom_category)
         if event_type:
-            query = query.where(EventHourMapping.event_type == event_type)
-        elif custom_category:
-            query = query.where(EventHourMapping.custom_category == custom_category)
-        else:
-            return []
-
-        result = await self.db.execute(query)
-        return [
-            (mapping.admin_hours_category_id, mapping.percentage, cat)
-            for mapping, cat in result.all()
-        ]
+            sources.append(EventHourMapping.event_type == event_type)
+        for source in sources:
+            result = await self.db.execute(
+                self._active_mappings(
+                    organization_id, EventHourMapping, AdminHoursCategory
+                ).where(source)
+            )
+            found = [
+                (mapping.admin_hours_category_id, mapping.percentage, cat)
+                for mapping, cat in result.all()
+            ]
+            if found:
+                return found
+        return []
 
     async def get_active_mappings_by_source(
         self, organization_id: str
@@ -2166,8 +2181,8 @@ class AdminHoursService:
         which the events list cannot afford. Keys are ``("event_type", value)``
         or ``("custom_category", value)``; values are ``(percentage, category
         name)`` pairs. Callers must resolve with the same precedence
-        :meth:`get_mappings_for_event` uses — event_type first, custom_category
-        only when the event has no type — so a displayed credit matches what
+        :meth:`get_mappings_for_event` uses — a mapped custom_category first,
+        then event_type — so a displayed credit matches what
         :meth:`credit_event_attendance` will actually award.
         """
         result = await self.db.execute(
