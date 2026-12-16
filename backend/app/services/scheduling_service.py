@@ -3511,23 +3511,50 @@ class SchedulingService:
             # cancelled shift cannot be closed out, so hours already recorded
             # would show as pending for good (owner decision 2026-12-16,
             # SCH2-90).
-            checked_in = (
-                await self.db.execute(
-                    select(User.first_name, User.last_name)
-                    .join(ShiftAttendance, ShiftAttendance.user_id == User.id)
-                    .where(ShiftAttendance.shift_id == str(shift_id))
-                    .order_by(User.last_name, User.first_name)
+            # A locking read: the route's authorization read has already
+            # fixed this transaction's snapshot, so a plain read here would
+            # miss a check-in committed since, even with the shift locked.
+            #
+            # A row with no times and no minutes is the close-out wizard's
+            # placeholder for a member who never checked in. It is not
+            # attendance, and a shift nobody turned up for can be cancelled.
+            attended_ids = (
+                (
+                    await self.db.execute(
+                        select(ShiftAttendance.user_id)
+                        .where(
+                            ShiftAttendance.shift_id == str(shift_id),
+                            or_(
+                                ShiftAttendance.checked_in_at.isnot(None),
+                                ShiftAttendance.checked_out_at.isnot(None),
+                                func.coalesce(ShiftAttendance.duration_minutes, 0) > 0,
+                            ),
+                        )
+                        .with_for_update()
+                    )
                 )
-            ).all()
-            if checked_in:
-                names = ", ".join(
+                .scalars()
+                .all()
+            )
+            if attended_ids:
+                members = (
+                    await self.db.execute(
+                        select(User.first_name, User.last_name)
+                        .where(User.id.in_([str(uid) for uid in attended_ids]))
+                        .order_by(User.last_name, User.first_name)
+                    )
+                ).all()
+                names = [
                     " ".join(part for part in (first, last) if part) or "A member"
-                    for first, last in checked_in
-                )
-                return None, (
-                    f"This shift has attendance recorded for {names}. "
-                    "Remove their attendance to cancel it, or close the shift "
-                    "out so their hours count."
+                    for first, last in members
+                ] or ["a member"]
+                # Cut to the length the route's sanitizer passes; past it the
+                # whole refusal is replaced with a general error.
+                return None, list_within_detail_limit(
+                    "This shift has attendance recorded for ",
+                    names,
+                    ". Remove their attendance to cancel it, or close the "
+                    "shift out so their hours count.",
                 )
 
             # Collect currently-active assignees so we can notify them and
