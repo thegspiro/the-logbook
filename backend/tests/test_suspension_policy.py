@@ -711,6 +711,137 @@ class TestEvaluationsWhileSuspended:
         assert roles.is_evaluator is False
 
 
+class TestNamedRecordsWhileSuspended:
+    """Being the filing officer, evaluator, examiner or a named viewer of
+    somebody else's record lapses with a suspension, as positions do: a
+    suspended reader sees only records about themselves (PR #5328 review)."""
+
+    @staticmethod
+    def _skill_test(**overrides):
+        fields = {
+            "id": "t1",
+            "candidate_id": "u2",
+            "examiner_id": "u1",
+            "is_practice": False,
+            "status": "completed",
+            "validated_at": None,
+            "released_at": None,
+            "result_viewer_positions": None,
+            "result_disclosure": None,
+            "result_release": None,
+        }
+        fields.update(overrides)
+        return SimpleNamespace(**fields)
+
+    def test_subject_only_withdraws_the_examiner_and_named_viewer(self):
+        from app.services.skills_testing_service import resolve_result_view
+
+        test = self._skill_test()
+        assert (
+            resolve_result_view(test, None, None, is_officer=False, user_id="u1")
+            == "full"
+        )
+        assert (
+            resolve_result_view(
+                test,
+                None,
+                None,
+                is_officer=False,
+                user_id="u1",
+                named_viewer_ids={"u1"},
+                subject_only=True,
+            )
+            == "none"
+        )
+
+    def test_subject_only_leaves_the_candidate_their_own_view(self):
+        from app.services.skills_testing_service import resolve_result_view
+
+        test = self._skill_test(validated_at="2026-12-01")
+        assert resolve_result_view(
+            test, None, None, is_officer=False, user_id="u2", subject_only=True
+        ) == resolve_result_view(test, None, None, is_officer=False, user_id="u2")
+
+    async def test_a_suspended_examiner_cannot_open_the_test(self, monkeypatch):
+        from app.api.v1.endpoints import skills_testing
+
+        monkeypatch.setattr(
+            skills_testing, "_org_training_config", AsyncMock(return_value=None)
+        )
+        test = self._skill_test()
+        db = AsyncMock()
+        assert (
+            await skills_testing._result_view_for(db, test, None, _member("active"))
+            == "full"
+        )
+        assert (
+            await skills_testing._result_view_for(db, test, None, _member("suspended"))
+            == "none"
+        )
+
+    async def test_a_suspended_filing_officer_cannot_read_the_report(self, monkeypatch):
+        from fastapi import HTTPException
+
+        from app.api.v1.endpoints import shift_completion
+
+        report = SimpleNamespace(
+            trainee_id="u2", officer_id="u1", review_status="approved"
+        )
+        monkeypatch.setattr(
+            shift_completion.ShiftCompletionService,
+            "get_report",
+            AsyncMock(return_value=report),
+        )
+        db = AsyncMock()
+        assert (
+            await shift_completion.get_shift_report("r1", db, _member("active"))
+            is report
+        )
+        with pytest.raises(HTTPException) as exc:
+            await shift_completion.get_shift_report("r1", db, _member("suspended"))
+        assert exc.value.status_code == 404
+
+    async def test_a_suspended_officer_lists_no_drafts(self, monkeypatch):
+        from app.api.v1.endpoints import shift_completion
+
+        draft = SimpleNamespace(officer_id="u1", trainee_id="u2")
+        monkeypatch.setattr(
+            shift_completion,
+            "_get_reports_by_review_status",
+            AsyncMock(return_value=[draft]),
+        )
+        db = AsyncMock()
+        assert await shift_completion.get_draft_reports(db, _member("active")) == [
+            draft
+        ]
+        assert await shift_completion.get_draft_reports(db, _member("suspended")) == []
+
+    async def test_a_suspended_evaluator_cannot_read_the_evaluation(self, monkeypatch):
+        from fastapi import HTTPException
+
+        from app.api.v1.endpoints import shift_evaluations
+
+        evaluation = SimpleNamespace(evaluator_id="u1", member_id="u2")
+        monkeypatch.setattr(
+            shift_evaluations.ShiftEvaluationService,
+            "get",
+            AsyncMock(return_value=evaluation),
+        )
+        monkeypatch.setattr(
+            shift_evaluations.ShiftEvaluationService,
+            "detail",
+            AsyncMock(return_value="detail"),
+        )
+        db = AsyncMock()
+        assert (
+            await shift_evaluations.get_shift_evaluation("e1", db, _member("active"))
+            == "detail"
+        )
+        with pytest.raises(HTTPException) as exc:
+            await shift_evaluations.get_shift_evaluation("e1", db, _member("suspended"))
+        assert exc.value.status_code == 404
+
+
 class TestFurtherAllowedActions:
     def test_a_running_timer_can_be_stopped_but_not_started(self):
         prefix = "app.api.v1.endpoints.scheduling."

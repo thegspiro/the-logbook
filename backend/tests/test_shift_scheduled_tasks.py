@@ -854,6 +854,48 @@ class TestEndOfShiftChecklistReminderDedupFlag:
         ).scalar_one()
         assert (shift.activities or {}).get("eos_checklist_reminder_sent") is True
 
+    async def test_a_suspended_crew_member_is_not_asked_for_a_checklist(
+        self,
+        db_session: AsyncSession,
+    ):
+        """A department may let a suspended member work a shift, but their
+        sign-in is read-only and cannot submit a checklist, so only the
+        current member of a mixed crew is reminded (PR #5328 review)."""
+        from app.services.scheduled_tasks import run_end_of_shift_checklist_reminders
+
+        settings = {"suspension": {"may_sign_in": True, "may_work_shifts": True}}
+        org_id = await _insert_org(db_session, settings_json=json.dumps(settings))
+        active_user = await _insert_user(db_session, org_id=org_id)
+        suspended = await _insert_user(
+            db_session, org_id=org_id, status="suspended", first_name="Sam"
+        )
+        shift_id, _, _ = await _insert_shift(
+            db_session,
+            org_id=org_id,
+            start_offset_minutes=-650,
+            duration_minutes=680,
+            apparatus_id="apparatus-fixture-mixed",
+        )
+        for uid in (active_user, suspended):
+            await _insert_assignment(
+                db_session, org_id=org_id, shift_id=shift_id, user_id=uid
+            )
+        await self._make_eos_template(db_session, org_id, "apparatus-fixture-mixed")
+        await db_session.flush()
+
+        await run_end_of_shift_checklist_reminders(db_session)
+
+        recipients = set(
+            (
+                await db_session.execute(
+                    select(NotificationLog.recipient_id).where(
+                        NotificationLog.organization_id == org_id,
+                    )
+                )
+            ).scalars()
+        )
+        assert recipients == {active_user}
+
     async def test_a_saved_draft_still_gets_its_reminder(
         self,
         db_session: AsyncSession,

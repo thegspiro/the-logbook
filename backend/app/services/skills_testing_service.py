@@ -1135,8 +1135,14 @@ def resolve_result_view(
     user_id: str,
     named_viewer_ids: set[str] | None = None,
     user_position_slugs: set[str] | None = None,
+    subject_only: bool = False,
 ) -> str:
     """How much of ``test`` this user may see: "none", "pending", "scores" or "full".
+
+    ``subject_only`` reads as the candidate and nothing else: being the
+    examiner, a named viewer or a position holder grants nothing. A suspended
+    reader is resolved this way, so a suspension lapses every grant that
+    names them on somebody else's record, as it lapses positions.
 
     Officers and the examiner who ran the test always get the full scorecard —
     the policy exists to govern what the person *being evaluated* sees, not to
@@ -1166,12 +1172,12 @@ def resolve_result_view(
 
     # The examiner sees what they themselves recorded, including a practice
     # test they ran as a peer with no officer involved.
-    if str(test.examiner_id) == uid:
+    if not subject_only and str(test.examiner_id) == uid:
         return ResultDisclosure.FULL.value
 
     is_candidate = str(test.candidate_id) == uid
-    is_named = uid in (named_viewer_ids or set())
-    is_position_viewer = bool(
+    is_named = not subject_only and uid in (named_viewer_ids or set())
+    is_position_viewer = not subject_only and bool(
         viewer_positions_for(test, template) & (user_position_slugs or set())
     )
 

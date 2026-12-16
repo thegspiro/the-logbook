@@ -3753,9 +3753,10 @@ async def run_end_of_shift_checklist_reminders(
                 # Exclude inactive users — matches run_shift_reminders (a
                 # member assigned before being deactivated should not
                 # receive reminders); previously missing here (CRON2-31-5).
-                # A suspended member the department lets work shifts is crew.
-                .where(User.deleted_at.is_(None))
-                .where(User.status.in_(SuspensionPolicy.for_org(org).shift_statuses()))
+                # Current members only, even where the department lets a
+                # suspended member work shifts: a suspended sign-in is
+                # read-only and cannot submit the checklist this asks for.
+                .where(User.is_active)
             )
             for sid, uid in asres.all():
                 assigned_map.setdefault(str(sid), []).append(str(uid))

@@ -637,6 +637,8 @@ async def get_draft_reports(
     drafts = await _get_reports_by_review_status("draft", db, current_user)
     if _manages_training(current_user):
         return drafts
+    if is_suspended(current_user):
+        return []
     return [d for d in drafts if str(d.officer_id) == str(current_user.id)]
 
 
@@ -725,7 +727,9 @@ async def get_shift_report(
 
     user_id = str(current_user.id)
     is_trainee = report.trainee_id == user_id
-    is_filing_officer = report.officer_id == user_id
+    # Filing a report about somebody else lapses with a suspension, as a
+    # position does: a suspended officer reads only reports about themselves.
+    is_filing_officer = report.officer_id == user_id and not is_suspended(current_user)
     user_perms = _collect_user_permissions(current_user)
     has_manage = _has_permission("training.manage", user_perms)
     # A role reviewer reads what the review queue shows them: a report awaiting

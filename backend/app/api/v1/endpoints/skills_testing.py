@@ -405,6 +405,17 @@ async def _result_view_for(
         return ResultDisclosure.FULL.value
 
     uid = str(user.id)
+    if is_suspended(user):
+        # Only their own result: examining a test or being named on one
+        # lapses with the suspension.
+        return resolve_result_view(
+            test,
+            template,
+            await _org_training_config(db, user.organization_id),
+            is_officer=False,
+            user_id=uid,
+            subject_only=True,
+        )
     if str(test.examiner_id) == uid:
         return ResultDisclosure.FULL.value
 
@@ -1386,15 +1397,24 @@ async def list_tests(
     # that are not join-able portably — position grants live in a JSON column,
     # and JSON_OVERLAPS is MySQL-only while MariaDB is a supported target.
     is_officer = _user_has_officer_role(current_user)
+    suspended = is_suspended(current_user)
     if not is_officer:
         uid = str(current_user.id)
-        grant_clauses = [
-            SkillTest.candidate_id == uid,
-            SkillTest.examiner_id == uid,
-            SkillTest.id.in_(
-                select(SkillTestViewer.test_id).where(SkillTestViewer.user_id == uid)
-            ),
-        ]
+        # A suspended reader lists only the tests they took: examining one or
+        # being named on one lapses with the suspension.
+        grant_clauses = (
+            [SkillTest.candidate_id == uid]
+            if suspended
+            else [
+                SkillTest.candidate_id == uid,
+                SkillTest.examiner_id == uid,
+                SkillTest.id.in_(
+                    select(SkillTestViewer.test_id).where(
+                        SkillTestViewer.user_id == uid
+                    )
+                ),
+            ]
+        )
 
         position_slugs = await _user_position_slugs(db, current_user)
         if position_slugs:
@@ -1526,6 +1546,7 @@ async def list_tests(
                 user_id=uid,
                 named_viewer_ids={uid} if str(t.id) in named else set(),
                 user_position_slugs=positions,
+                subject_only=suspended,
             )
             if view != ResultDisclosure.NONE.value:
                 visible.append((t, view))
