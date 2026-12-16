@@ -940,6 +940,70 @@ class TestAttendancePetitionsWhileSuspended:
         ) == [(petition, event)]
 
 
+class TestProtectionsThatOutlastASuspension:
+    """A suspension withholds a member's grants from what they do, not from
+    the protections on their account: reinstating them restores those grants
+    (PR #5328 review)."""
+
+    @staticmethod
+    def _officer(status=UserStatus.SUSPENDED, started=None):
+        return SimpleNamespace(
+            id="00000000-0000-0000-0000-0000000000d1",
+            status=status,
+            deleted_at=None,
+            rank=None,
+            positions=[
+                SimpleNamespace(permissions=["members.manage", "settings.manage"])
+            ],
+            mfa_grace_started_at=started,
+        )
+
+    async def test_a_weaker_manager_may_not_reset_a_suspended_officer(
+        self, monkeypatch
+    ):
+        from fastapi import HTTPException
+
+        from app.api.v1.endpoints import users as users_endpoint
+
+        monkeypatch.setattr(
+            users_endpoint, "report_privilege_escalation_attempt", AsyncMock()
+        )
+        manager = SimpleNamespace(
+            id="00000000-0000-0000-0000-0000000000d2",
+            status=UserStatus.ACTIVE,
+            deleted_at=None,
+            rank=None,
+            # Every grant a suspension leaves, so only the officer's retained
+            # settings.manage can put them out of reach.
+            positions=[
+                SimpleNamespace(
+                    permissions=[*SUSPENDED_MEMBER_PERMISSIONS, "members.manage"]
+                )
+            ],
+        )
+        with pytest.raises(HTTPException) as refused:
+            await users_endpoint._enforce_account_reset_ceiling(
+                manager, self._officer(), AsyncMock()
+            )
+        assert refused.value.status_code == 403
+
+    async def test_a_suspended_officer_still_needs_mfa(self):
+        from datetime import datetime, timezone
+
+        from app.api.dependencies import evaluate_mfa_requirement
+
+        long_ago = datetime(2000, 1, 1, tzinfo=timezone.utc)
+        officer = self._officer(started=long_ago)
+        result = await evaluate_mfa_requirement(AsyncMock(), officer, False)
+        assert result.required is True
+        assert officer.mfa_grace_started_at == long_ago
+
+    def test_what_they_may_do_is_still_withheld(self):
+        from app.api.dependencies import collect_user_permissions
+
+        assert "settings.manage" not in collect_user_permissions(self._officer())
+
+
 class TestTheSuspensionReleaseCheck:
     """The check asked before each release of a suspended member's seat:
     the saved policy and the member's status as they stand now (PR #5328

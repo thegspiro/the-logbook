@@ -38,6 +38,7 @@ from app.api.dependencies import (
     request_access_token,
     require_permission,
     require_stepup,
+    retained_user_permissions,
 )
 from app.core.audit import log_audit_event
 from app.core.config import settings
@@ -1413,7 +1414,10 @@ async def _enforce_account_reset_ceiling(
     resetting its password.
     """
     caller_perms = _collect_user_permissions(current_user)
-    target_perms = _collect_user_permissions(target_user)
+    # The target's retained grants, not the reduced set a suspension leaves:
+    # reinstatement restores them, so suspending a stronger member must not
+    # put their credentials within a weaker manager's reach.
+    target_perms = retained_user_permissions(target_user)
     if any(not _has_permission(perm, caller_perms) for perm in target_perms):
         await report_privilege_escalation_attempt(
             db, str(current_user.id), f"{action}:{target_user.id}", None

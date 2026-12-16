@@ -89,7 +89,19 @@ def _collect_user_permissions(user: User) -> set:
     # meanwhile: the switch reopens their own records, not an officer's powers.
     if is_suspended(user):
         return set(SUSPENDED_MEMBER_PERMISSIONS)
+    return retained_user_permissions(user)
 
+
+def retained_user_permissions(user: User) -> set:
+    """The permissions ``user``'s positions and rank carry, suspended or not.
+
+    Never use this to authorize what a member does: that is
+    ``_collect_user_permissions``, which withholds them while suspended. It is
+    for protections that must outlast a suspension because reinstating the
+    member restores these grants: the ceiling that stops a member manager
+    resetting the credentials of someone stronger than themselves, and the
+    MFA requirement on a privileged account.
+    """
     perms: set = set()
 
     # Positions (the relationship is named `positions` but the
@@ -183,7 +195,9 @@ async def evaluate_mfa_requirement(
         return MfaRequirement(required=True)
 
     now = datetime.now(timezone.utc)
-    privileged = is_privileged(_collect_user_permissions(user))
+    # Retained, not current, grants: a suspended officer's session outlives
+    # the suspension and holds their grants again the moment it ends.
+    privileged = is_privileged(retained_user_permissions(user))
     started = getattr(user, "mfa_grace_started_at", None)
 
     if not privileged:
