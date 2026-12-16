@@ -11645,11 +11645,15 @@ the provider coming back, nor reconnecting, nor Retry republishes them. The
 fix is to stop counting an outage against an event, or to retry failed events
 once a pass succeeds again.
 
+✅ **Owner decision 2026-12-16: fix as described: a capped backoff that never ends (at most 6 hours apart), and Retry and reconnect reset spent rows.** Recorded, not yet built.
+
 ### INT2-14 — Calendar health says healthy while events are missing (defect, open)
 
 The connection's health is reset to healthy by any pass in which nothing new
 failed, including the pass after an event's last attempt. So a calendar can
 read healthy, with no errors, while events are missing from it.
+
+✅ **Owner decision 2026-12-16: fix as described: health stays failed while any event is spent.** Recorded, not yet built.
 
 ### INT2-15 — Should training records be announced to chat?
 
@@ -11658,6 +11662,8 @@ to the department's Slack, Discord or Teams channel and generic webhooks. That
 names a member and their training to a third-party service.
 
 **The decision:** keep announcing completions, or stop announcing training.
+
+✅ **Owner decision 2026-12-16: stop announcing training to chat and webhooks.** Recorded, not yet built.
 
 ### INT2-16 — Is a Microsoft 365 client ID secret?
 
@@ -11668,6 +11674,8 @@ client ID is not a credential on its own.
 **The decision:** store it in plain settings so the screen can show it, or
 keep it encrypted and let the screen treat a blank as "keep".
 
+✅ **Owner decision 2026-12-16: keep the client ID encrypted, as today; a blank field on save means "keep the stored value", so it need not be retyped.** The owner asked for the more secure storage. Recorded, not yet built.
+
 ### INT2-17 — Chat settings that do nothing
 
 Slack and Discord store a list of event types, and Slack and Teams a channel
@@ -11675,6 +11683,8 @@ name, that nothing reads. No screen offers them.
 
 **The decision:** remove them, or make them choose what is announced and
 where.
+
+✅ **Owner decision 2026-12-16: remove them.** Recorded, not yet built.
 
 ## Forms — Decisions and Open Defects From App Review B13 Pass 6 (2026-11-26)
 
@@ -12348,6 +12358,8 @@ each item's unit value once, where the module multiplies by quantity.
 **The decision:** take low stock and value from the inventory service, so both
 screens give one answer.
 
+✅ **Owner decision 2026-12-16: take low stock and value from the inventory service.** Recorded, not yet built.
+
 ### RPT2-32 — Calls on unapproved shift reports in Call Volume
 
 This pass limited the Annual Training report to approved shift reports, as
@@ -12355,6 +12367,8 @@ training credit is. Call Volume still counts calls from draft, pending and
 flagged reports.
 
 **The decision:** whether calls count before the report is approved.
+
+✅ **Owner decision 2026-12-16: count calls from approved reports only.** Recorded, not yet built.
 
 ### RPT2-33 — Any member can post check-in metrics
 
@@ -12365,12 +12379,16 @@ dashboard.
 **The decision:** refuse the server-owned types on `/track`, or retire the
 route.
 
+✅ **Owner decision 2026-12-16: refuse the server-owned event types on `/track`.** Recorded, not yet built.
+
 ### RPT2-34 — A certificate on its expiry day
 
 The certification report treats a certificate as valid through its expiration
 day ("expiring soon"); training member stats count it as expired on that day.
 
 **The decision:** which one, for both.
+
+✅ **Owner decision 2026-12-16: valid through its expiry day, everywhere.** Recorded, not yet built.
 
 ### RPT2-35 — The QR analytics tab is shown to officers who cannot open it
 
@@ -12382,6 +12400,8 @@ offered.
 **The decision:** hide the tab without `analytics.view`, or grant it with
 `events.manage`.
 
+✅ **Owner decision 2026-12-16: hide the tab without `analytics.view`.** Recorded, not yet built.
+
 ### RPT2-36 — Comparing a saved report with its previous period
 
 Compare built the previous period from the Reports page's date picker, which
@@ -12390,6 +12410,8 @@ This pass hides Compare on a saved report's run.
 
 **The decision:** whether to offer it there, computed from the period the
 server reports for the run.
+
+✅ **Owner decision 2026-12-16: offer Compare on a saved run, computed from the period the server reports.** Recorded, not yet built.
 
 ## Documents — Decisions From App Review B8 Pass 6 (2026-11-26)
 
@@ -14419,6 +14441,8 @@ treat a blank URL as "keep the saved one", as it does for the chat webhooks.
 **The decision:** encrypt the generic webhook URL (a migration and a settings
 change), or keep showing it to the administrators who can already change it.
 
+✅ **Owner decision 2026-12-16: encrypt the generic webhook URL (with a migration of stored rows); a blank URL on save keeps the saved one.** Recorded, not yet built.
+
 ## Integrations — Decisions From App Review B12 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/integrations.md` → Pass 8.
@@ -14435,6 +14459,8 @@ pass at itself.
 stranded but never wedges the pass), and whether Retry or a reconnect resets
 rows that are already spent.
 
+✅ **Owner decision 2026-12-16: fix as described: a capped backoff that never ends (at most 6 hours apart), and Retry and reconnect reset spent rows.** Recorded, not yet built.
+
 ### INT2-41 — Whether a spent delete keeps the card failing
 
 Pass 8 made spent pushes mark a pass as failed. A spent delete — a cancelled
@@ -14442,6 +14468,8 @@ event's copy left in the external calendar — is not counted, because only a
 reconnect clears it, so counting it would keep the card failing until then.
 
 **The decision:** count it (accurate, but sticky), or leave it out as now.
+
+✅ **Owner decision 2026-12-16: leave it out, and show "N removals pending" on the card.** Recorded, not yet built.
 
 ### INT2-42 — Salesforce authorize returns JSON to a signed-out browser
 
@@ -14451,6 +14479,8 @@ own refusals redirect back to the screen, but the permission dependency's
 
 **The decision:** move it to a POST-start route like the calendar flows, which
 changes the API shape, or leave it.
+
+✅ **Owner decision 2026-12-16: move it to a POST-start route like the calendar flows.** Recorded, not yet built.
 
 ## Integrations — Decisions From App Review B12 Pass 7 (2026-12-01)
 
@@ -14486,6 +14516,8 @@ returns the existing row on a repeat (pitfall #36).
 
 It is flagged rather than changed because it is a payments path.
 
+✅ **Owner decision 2026-12-16: drop the Redis replay check (the unique key on the provider id already guards), and a redelivery applies a row that was recorded but not applied.** Recorded, not yet built.
+
 ### INT2-26 (LOW, auth) — The Salesforce OAuth flow is weaker than the calendar flows
 
 In `salesforce_sync.py`:
@@ -14499,6 +14531,8 @@ In `salesforce_sync.py`:
   nothing records who connected the CRM.
 
 **The decision:** bring it into line with the calendar flows (pitfall #29).
+
+✅ **Owner decision 2026-12-16: bring it into line with the calendar flows.** Recorded, not yet built.
 
 ### INT2-28 (MED, security) — Webhook URLs reach the logs through httpx's request line
 
@@ -14516,6 +14550,8 @@ webhook's own warnings from repeating the URL; this line is outside it.
 - redact the path of known webhook hosts at the filter;
 - or log through the integration client with the URL masked.
 
+✅ **Owner decision 2026-12-16: redact the path of known webhook hosts at the log filter.** Recorded, not yet built.
+
 ### INT2-27 (LOW) — A rotated Salesforce refresh token is thrown away
 
 `salesforce_service.py` never reads `refresh_token` from a refresh response.
@@ -14524,6 +14560,8 @@ working after its first use.
 
 **The decision:** whether to support rotation now, or to document that it
 must stay off.
+
+✅ **Owner decision 2026-12-16: support rotation; a new refresh token in a refresh response is stored.** Recorded, not yet built.
 
 ## Scheduling — Decisions From App Review B19 Pass 7 (2026-12-01)
 
@@ -15414,6 +15452,8 @@ figures people already read.
 **The decision:** show the latest record per member and course (and count
 only certificates), or keep the full history and label it so.
 
+✅ **Owner decision 2026-12-16: the latest record per member and course, certificates only, in the report and member stats.** Recorded, not yet built.
+
 ### RPT2-60 (LOW) — The overview's average training hours mixes populations
 
 The department overview sums every completed record's hours in the period,
@@ -15439,6 +15479,8 @@ not before the **Templates & periods** back link or the sidebar does. The app us
 **The decision:** move to a data router so `useBlocker` can be used, or guard
 the builder's own links with `useConfirm`.
 
+✅ **Owner decision 2026-12-16: guard the builder's own links with `useConfirm`.** Recorded, not yet built.
+
 ### RPT2-62 (LOW) — A scheduled report's partial send failure is not retried
 
 `saved_report_schedule._send_one` moves a schedule on, and writes the audit
@@ -15449,6 +15491,8 @@ where platform analytics now counts 30.
 
 **The decision:** retry the failed recipients (and when), and whether the
 period should be 30 whole days.
+
+✅ **Owner decision 2026-12-16: retry failed recipients hourly, up to three times, and "last 30 days" covers 30 whole days.** Recorded, not yet built.
 
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
