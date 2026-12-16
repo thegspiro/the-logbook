@@ -52,6 +52,96 @@ SUSPENDED_MEMBER_PERMISSIONS = frozenset(
 )
 
 
+#: The only changes a suspended member who may sign in can make, named by the
+#: endpoint function that handles them. Every other POST, PUT, PATCH or DELETE
+#: under ``/api/v1`` is refused in ``get_current_user`` (owner decision
+#: 2026-12-16, "own records only"). Reducing permissions alone does not achieve
+#: that: many routes act on a bare sign-in, a position, a rank or a name on a
+#: record, and a review of this change kept finding more of them. Refusing by
+#: default means a route added later stays closed to a suspended member until
+#: someone decides otherwise.
+#:
+#: Named by function, not by URL template: the request's own route reports
+#: only the template local to its router (``/{event_id}/rsvp``), and a function
+#: cannot be reached through a crafted path. Each entry decides the suspended
+#: case itself, through the events or shifts switch, or concerns only the
+#: member's own account. Everything in the auth endpoints (signing out, the
+#: password, a second factor) is allowed by module.
+_EVENTS = "app.api.v1.endpoints.events"
+_SCHEDULING = "app.api.v1.endpoints.scheduling"
+_NOTIFICATIONS = "app.api.v1.endpoints.notifications"
+SUSPENDED_WRITE_ENDPOINTS = frozenset(
+    {
+        # Events switch: create_or_update_rsvp and self_check_in decide.
+        f"{_EVENTS}.create_or_update_rsvp",
+        f"{_EVENTS}.rsvp_to_series",
+        f"{_EVENTS}.self_check_in",
+        # Shifts switch: seat validation, eligibility and the check-in,
+        # waitlist and time-off gates decide. Leaving is always allowed.
+        f"{_SCHEDULING}.signup_for_shift",
+        f"{_SCHEDULING}.withdraw_from_shift",
+        f"{_SCHEDULING}.join_shift_waitlist",
+        f"{_SCHEDULING}.leave_shift_waitlist",
+        f"{_SCHEDULING}.member_check_in",
+        f"{_SCHEDULING}.member_check_out",
+        f"{_SCHEDULING}.create_swap_request",
+        f"{_SCHEDULING}.pick_up_open_swap",
+        f"{_SCHEDULING}.respond_to_swap_offer",
+        f"{_SCHEDULING}.cancel_swap_request",
+        f"{_SCHEDULING}.create_time_off_request",
+        f"{_SCHEDULING}.cancel_time_off_request",
+        f"{_SCHEDULING}.confirm_assignment",
+        f"{_SCHEDULING}.decline_assignment",
+        # The member's own inbox and devices.
+        f"{_NOTIFICATIONS}.mark_my_category_read",
+        f"{_NOTIFICATIONS}.mark_all_my_notifications_read",
+        f"{_NOTIFICATIONS}.mark_my_notification_read",
+        f"{_NOTIFICATIONS}.toggle_my_notification_pin",
+        f"{_NOTIFICATIONS}.subscribe_to_push",
+        f"{_NOTIFICATIONS}.unsubscribe_from_push",
+        # The browser's own error reports.
+        "app.api.v1.endpoints.error_logs.log_error",
+    }
+)
+_AUTH_MODULE = "app.api.v1.endpoints.auth"
+_API_V1_PACKAGE = "app.api.v1."
+_READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+SUSPENDED_READ_ONLY = (
+    "Your membership is suspended. You can view your own records, but not "
+    "make changes."
+)
+
+
+def endpoint_name(endpoint: Any) -> str:
+    """``module.qualname`` of a route's endpoint function, or ``""``."""
+    module = getattr(endpoint, "__module__", None)
+    qualname = getattr(endpoint, "__qualname__", None)
+    if not module or not qualname:
+        return ""
+    return f"{module}.{qualname}"
+
+
+def suspended_write_allowed(method: str, endpoint: Any) -> bool:
+    """Whether a suspended member's request may go ahead.
+
+    ``endpoint`` is the matched route's handler (``scope["endpoint"]``).
+    """
+    if method.upper() in _READ_METHODS:
+        return True
+    name = endpoint_name(endpoint)
+    # Public routes (``app.api.public``, token-addressed links) are open to
+    # anyone, signed in or not, so being suspended takes nothing from them.
+    # An unidentifiable handler is not given that benefit of the doubt.
+    if not name:
+        return False
+    if not name.startswith(_API_V1_PACKAGE):
+        return True
+    if name.startswith(_AUTH_MODULE + "."):
+        return True
+    return name in SUSPENDED_WRITE_ENDPOINTS
+
+
 @dataclass(frozen=True)
 class SuspensionPolicy:
     """The three department switches. All ``False`` is today's behaviour."""
@@ -97,6 +187,17 @@ def _with_suspended(allowed: bool) -> Tuple[UserStatus, ...]:
     if allowed:
         return (*ACTIVE_ACCOUNT_STATUSES, UserStatus.SUSPENDED)
     return tuple(ACTIVE_ACCOUNT_STATUSES)
+
+
+def authority_positions(user: Any) -> list:
+    """The positions that give ``user`` authority over anyone else's records.
+
+    None while suspended: a check that reads positions directly, rather than
+    through permissions, must use this so a suspension reaches it as well.
+    """
+    if is_suspended(user):
+        return []
+    return list(getattr(user, "positions", None) or [])
 
 
 def status_value(user: Any) -> Optional[str]:

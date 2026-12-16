@@ -545,8 +545,11 @@ async def change_member_status(
     # idempotent, and it also sweeps up anything rostered while the member
     # was already inactive. A suspension keeps them where the department lets
     # suspended members work shifts (app/services/suspension_policy.py).
+    # An outreach seat is an event RSVP as well, so where the member may work
+    # shifts but not attend events, only those seats are released.
     shift_policy = await load_suspension_policy(db, current_user.organization_id)
-    if new_status not in shift_policy.shift_statuses():
+    may_work = new_status in shift_policy.shift_statuses()
+    if not may_work or new_status not in shift_policy.event_statuses():
         await release_future_shift_commitments(
             db,
             organization_id=str(current_user.organization_id),
@@ -554,6 +557,7 @@ async def change_member_status(
             reason=f"status_changed:{new_status.value}",
             performed_by_id=str(current_user.id),
             performed_by_username=current_user.username,
+            outreach_only=may_work,
         )
 
     response = MemberStatusChangeResponse(

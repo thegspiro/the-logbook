@@ -79,8 +79,8 @@ describe('schedulingStore', () => {
       expect(state.membersLoaded).toBe(true);
       expect(state.membersLoading).toBe(false);
       expect(state.members).toHaveLength(2);
-      expect(state.members[0]).toEqual({ id: '1', label: 'Jane Doe' });
-      expect(state.members[1]).toEqual({ id: '2', label: 'John Smith' });
+      expect(state.members[0]).toEqual({ id: '1', label: 'Jane Doe', outreachEligible: true });
+      expect(state.members[1]).toEqual({ id: '2', label: 'John Smith', outreachEligible: true });
     });
 
     it('should not re-fetch if already loaded', async () => {
@@ -125,6 +125,29 @@ describe('schedulingStore', () => {
 
       await useSchedulingStore.getState().loadMembers();
       expect(useSchedulingStore.getState().members.map((m) => m.id)).toEqual(['1', '2']);
+    });
+
+    it('keeps a suspended member off outreach sheets unless events are allowed too', async () => {
+      mockGetUsers.mockResolvedValue([
+        { id: '1', first_name: 'Jane', last_name: 'Doe', email: 'jane@test.com', status: 'active' },
+        { id: '2', first_name: 'Sam', last_name: 'Suspended', email: 'sam@test.com', status: 'suspended' },
+      ]);
+      mockGetOrgSettings.mockResolvedValue({ suspension: { may_work_shifts: true } });
+
+      await useSchedulingStore.getState().loadMembers();
+      expect(useSchedulingStore.getState().members.map((m) => [m.id, m.outreachEligible])).toEqual([
+        ['1', true],
+        ['2', false],
+      ]);
+
+      useSchedulingStore.setState({ members: [], membersLoaded: false });
+      mockGetOrgSettings.mockResolvedValue({ suspension: { may_work_shifts: true, may_attend_events: true } });
+
+      await useSchedulingStore.getState().loadMembers();
+      expect(useSchedulingStore.getState().members.map((m) => [m.id, m.outreachEligible])).toEqual([
+        ['1', true],
+        ['2', true],
+      ]);
     });
 
     it('reads a failed settings load as suspended members off the roster', async () => {

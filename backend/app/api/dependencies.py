@@ -39,8 +39,10 @@ from app.services.mfa_policy import grace_ends_at, grace_expired, is_privileged
 from app.services.passkey_service import has_passkey
 from app.services.suspension_policy import (
     SUSPENDED_MEMBER_PERMISSIONS,
+    SUSPENDED_READ_ONLY,
     is_suspended,
     may_sign_in,
+    suspended_write_allowed,
 )
 from app.utils.db_retry import is_transient_db_error
 from app.utils.password_expiry import is_password_expired, is_past_grace
@@ -536,6 +538,19 @@ async def get_current_user(
                     error_code=ErrorCode.AUTH_MFA_ENROLLMENT_REQUIRED,
                     headers={"X-MFA-Enrollment-Required": "true"},
                 )
+
+    # A suspended member reaches this point only where their department lets
+    # them sign in, and then only to see their own records: every change but
+    # the few the suspension switches govern is refused here, whatever the
+    # route itself would allow (see SUSPENDED_WRITE_ENDPOINTS).
+    if is_suspended(user):
+        endpoint = request.scope.get("endpoint")
+        if not suspended_write_allowed(request.method, endpoint):
+            raise CodedHTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=SUSPENDED_READ_ONLY,
+                error_code=ErrorCode.PERM_INSUFFICIENT,
+            )
 
     # Cached only here, past every rejection above, so a refusal is never
     # short-circuited into an approval on the second resolution.

@@ -181,8 +181,10 @@ from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.standing_shift_service import MAX_SERIES_DAYS, StandingShiftService
 from app.services.suspension_policy import (
+    SUSPENDED_FROM_EVENTS,
     SUSPENDED_FROM_SHIFTS,
     is_suspended,
+    may_attend_events,
     may_work_shifts,
 )
 from app.utils.delete_outcome import set_delete_outcome
@@ -4603,6 +4605,10 @@ async def join_shift_waitlist(
     if not shift:
         raise HTTPException(status_code=404, detail="Shift not found")
     if shift.is_outreach:
+        # A sheet's seats are event RSVPs too, so a suspended member also
+        # needs the events switch, as signing up for a seat does.
+        if not await may_attend_events(db, current_user):
+            raise HTTPException(status_code=403, detail=SUSPENDED_FROM_EVENTS)
         eligible = await ShiftEligibilityService(db).get_eligible_positions(
             user=current_user,
             organization_id=current_user.organization_id,

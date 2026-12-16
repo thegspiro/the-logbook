@@ -56,6 +56,7 @@ async def release_future_shift_commitments(
     performed_by_id: Optional[str] = None,
     performed_by_username: Optional[str] = None,
     now: Optional[datetime] = None,
+    outreach_only: bool = False,
 ) -> ShiftReleaseSummary:
     """
     End *user_id*'s standing claims and release their seats on shifts that
@@ -64,6 +65,11 @@ async def release_future_shift_commitments(
     Call it after the status change has committed: the scheduling paths it
     delegates to commit as they go. *reason* names the trigger in the audit
     event (``"soft_deleted"``, ``"archived"``, ``"status_changed:retired"``).
+
+    ``outreach_only`` releases only seats on community outreach signup sheets
+    and leaves standing claims alone: a suspended member whose department
+    lets them work shifts but not attend events keeps their duty shifts, and
+    an outreach seat is an event RSVP too (``sync_volunteer_rsvps``).
     """
     organization_id = str(organization_id)
     user_id = str(user_id)
@@ -73,20 +79,24 @@ async def release_future_shift_commitments(
     # Locking read: the claim rows are read and then ended, and the shift
     # creation reader seats members from the active ones (Pitfall #27).
     claims = (
-        (
-            await db.execute(
-                select(StandingShiftClaim)
-                .where(
-                    StandingShiftClaim.organization_id == organization_id,
-                    StandingShiftClaim.user_id == user_id,
-                    StandingShiftClaim.is_active.is_(True),
+        []
+        if outreach_only
+        else (
+            (
+                await db.execute(
+                    select(StandingShiftClaim)
+                    .where(
+                        StandingShiftClaim.organization_id == organization_id,
+                        StandingShiftClaim.user_id == user_id,
+                        StandingShiftClaim.is_active.is_(True),
+                    )
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
-                .with_for_update()
-                .execution_options(populate_existing=True)
             )
+            .scalars()
+            .all()
         )
-        .scalars()
-        .all()
     )
     standing = StandingShiftService(db)
     for claim in claims:
@@ -106,6 +116,7 @@ async def release_future_shift_commitments(
                     ShiftAssignment.organization_id == organization_id,
                     Shift.organization_id == organization_id,
                     Shift.start_time > cutoff,
+                    *((Shift.is_outreach.is_(True),) if outreach_only else ()),
                     ShiftAssignment.assignment_status.notin_(
                         SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
                     ),
@@ -137,6 +148,7 @@ async def release_future_shift_commitments(
             event_data={
                 "target_user_id": user_id,
                 "reason": reason,
+                "outreach_only": outreach_only,
                 "assignments_released": summary.assignments_released,
                 "standing_claims_ended": summary.standing_claims_ended,
                 "shifts_starting_after": cutoff.isoformat(),

@@ -25,6 +25,12 @@ interface MemberOption {
   id: string;
   label: string;
   platoon?: string | undefined;
+  /**
+   * Whether the member may take a seat on a community outreach signup sheet,
+   * whose seats are event RSVPs too. False only for a suspended member whose
+   * department lets them work shifts but not attend events.
+   */
+  outreachEligible: boolean;
 }
 
 interface SchedulingState {
@@ -173,17 +179,20 @@ let accountGeneration = 0;
 let templatesGeneration = 0;
 
 /**
- * Whether the department lets suspended members be scheduled (Members
- * Settings → Suspension). The server decides every seat either way; this only
- * keeps the pickers offering the members it will accept. A settings read that
- * fails reads as off, which is the department default.
+ * What the department lets suspended members do (Members Settings →
+ * Suspension). The server decides every seat either way; this only keeps the
+ * pickers offering the members it will accept. A settings read that fails
+ * reads as off, which is the department default.
  */
-const suspendedMembersMayWorkShifts = async (): Promise<boolean> => {
+const suspendedMemberSwitches = async (): Promise<{ mayWork: boolean; mayAttend: boolean }> => {
   try {
     const settings = await organizationService.getSettings();
-    return settings.suspension?.may_work_shifts === true;
+    return {
+      mayWork: settings.suspension?.may_work_shifts === true,
+      mayAttend: settings.suspension?.may_attend_events === true,
+    };
   } catch {
-    return false;
+    return { mayWork: false, mayAttend: false };
   }
 };
 
@@ -321,15 +330,17 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
     const generation = accountGeneration;
     set({ membersLoading: true });
     try {
-      const [users, suspendedMayWork] = await Promise.all([userService.getUsers(), suspendedMembersMayWorkShifts()]);
+      const [users, suspended] = await Promise.all([userService.getUsers(), suspendedMemberSwitches()]);
       // Started under a different account: this roster is not theirs.
       if (generation !== accountGeneration) return;
       const members = users
-        .filter((m) => isActiveAccount(m.status) || (suspendedMayWork && m.status === UserStatus.SUSPENDED))
+        .filter((m) => isActiveAccount(m.status) || (suspended.mayWork && m.status === UserStatus.SUSPENDED))
         .map((m) => ({
           id: String(m.id),
           label: displayNameOf(m) || String(m.email || m.id),
           platoon: m.platoon || undefined,
+          // An outreach seat needs both switches, as the server's seat check does.
+          outreachEligible: m.status !== UserStatus.SUSPENDED || suspended.mayAttend,
         }));
       set({ members, membersLoaded: true });
     } catch {

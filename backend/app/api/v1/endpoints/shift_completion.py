@@ -39,6 +39,7 @@ from app.services.shift_completion_service import (
     reject_future_shift_date,
 )
 from app.services.shift_evaluation_service import ShiftEvaluationService
+from app.services.suspension_policy import is_suspended
 from app.services.training_module_config_service import TrainingModuleConfigService
 
 router = APIRouter()
@@ -90,6 +91,9 @@ async def _reviews_by_role(db: AsyncSession, user: User) -> bool:
     holders, who keep the access they had. Only while review is required: the
     role is chosen alongside that switch and means nothing without it.
     """
+    # A position or rank grants nothing while suspended.
+    if is_suspended(user):
+        return False
     config = await TrainingModuleConfigService(db).get_config(user.organization_id)
     if not config.report_review_required:
         return False
@@ -149,9 +153,10 @@ def _role_review_refusal(report, user: User) -> HTTPException | None:
 async def _is_officer_of_shift(db: AsyncSession, user: User, shift_id) -> bool:
     """Whether ``user`` is the assigned Shift Officer of ``shift_id``.
 
-    Org-scoped: a shift id from another department never matches.
+    Org-scoped: a shift id from another department never matches. A suspended
+    officer is officer of nothing, as ``scheduling._is_shift_officer`` holds.
     """
-    if not shift_id:
+    if not shift_id or is_suspended(user):
         return False
     officer = (
         await db.execute(

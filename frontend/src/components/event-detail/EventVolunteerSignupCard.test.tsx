@@ -40,8 +40,11 @@ vi.mock('../../stores/authStore', () => {
 vi.mock('../../modules/scheduling/store/schedulingStore', () => {
   const state = {
     members: [
-      { id: 'm-9', label: 'Pat Doe' },
-      { id: 'm-3', label: 'Lee Park' },
+      { id: 'm-9', label: 'Pat Doe', outreachEligible: true },
+      { id: 'm-3', label: 'Lee Park', outreachEligible: true },
+      // Suspended, in a department that lets suspended members work shifts
+      // but not attend events: a duty shift may seat them, a sheet may not.
+      { id: 'm-5', label: 'Sam Suspended', outreachEligible: false },
     ],
     membersLoaded: true,
     loadMembers: () => Promise.resolve(),
@@ -325,6 +328,17 @@ describe('EventVolunteerSignupCard', () => {
       })
     );
     expect(getVolunteerSeats).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not offer a member the sheet cannot seat', async () => {
+    granted.current = ['scheduling.assign'];
+    const user = userEvent.setup();
+    renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Assign someone as Educator' }));
+    const picker = screen.getByRole('combobox', { name: 'Assign someone as Educator' });
+    expect(within(picker).getByRole('option', { name: 'Lee Park' })).toBeInTheDocument();
+    expect(within(picker).queryByRole('option', { name: 'Sam Suspended' })).not.toBeInTheDocument();
   });
 
   it('offers "Assign someone" to the sheet-only grant the outreach manager holds', async () => {

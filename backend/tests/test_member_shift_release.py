@@ -10,6 +10,7 @@ a real database and check that only shifts which have not started lose the
 member — finished and in-progress shifts are history and stay as they were.
 """
 
+import json
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -65,12 +66,15 @@ async def _add_member(db, org_id: str, status: str = "active") -> str:
     return user_id
 
 
-async def _seat(db, org_id: str, user_id: str, start: datetime) -> str:
+async def _seat(
+    db, org_id: str, user_id: str, start: datetime, *, is_outreach: bool = False
+) -> str:
     shift = Shift(
         organization_id=org_id,
         shift_date=start.date(),
         start_time=start,
         end_time=start + timedelta(hours=12),
+        is_outreach=is_outreach,
     )
     db.add(shift)
     await db.flush()
@@ -244,3 +248,64 @@ class TestStatusChange:
             "colleague",
         }
         assert not await _claim_active(db_session, rostered)
+
+
+class TestSuspensionSwitches:
+    """A suspension keeps what the department's switches let the member do."""
+
+    @staticmethod
+    async def _set_policy(db, r, *, shifts: bool, events: bool) -> None:
+        await db.execute(
+            text("UPDATE organizations SET settings = :s WHERE id = :id"),
+            {
+                "id": r.org,
+                "s": json.dumps(
+                    {
+                        "suspension": {
+                            "may_work_shifts": shifts,
+                            "may_attend_events": events,
+                        }
+                    }
+                ),
+            },
+        )
+        await db.flush()
+
+    @staticmethod
+    async def _add_outreach_seat(db, r) -> None:
+        r.seats["outreach"] = await _seat(
+            db,
+            r.org,
+            r.member,
+            datetime.now(timezone.utc) + timedelta(days=2),
+            is_outreach=True,
+        )
+
+    async def _suspend(self, db, r):
+        await TestStatusChange()._change(db, r, "suspended")
+
+    async def test_shifts_without_events_releases_only_outreach_seats(
+        self, db_session, rostered, audit
+    ):
+        await self._set_policy(db_session, rostered, shifts=True, events=False)
+        await self._add_outreach_seat(db_session, rostered)
+
+        await self._suspend(db_session, rostered)
+
+        assert await _remaining(db_session, rostered) == set(rostered.seats) - {
+            "outreach"
+        }
+        assert await _claim_active(db_session, rostered)
+        data = audit.await_args.kwargs["event_data"]
+        assert data["outreach_only"] is True
+        assert data["assignments_released"] == 1
+
+    async def test_both_switches_on_releases_nothing(self, db_session, rostered, audit):
+        await self._set_policy(db_session, rostered, shifts=True, events=True)
+        await self._add_outreach_seat(db_session, rostered)
+
+        await self._suspend(db_session, rostered)
+
+        assert await _remaining(db_session, rostered) == set(rostered.seats)
+        assert await _claim_active(db_session, rostered)
+        audit.assert_not_awaited()

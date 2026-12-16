@@ -18,10 +18,15 @@ from app.services.suspension_policy import (
     SUSPENDED_FROM_EVENTS,
     SUSPENDED_FROM_SHIFTS,
     SUSPENDED_MEMBER_PERMISSIONS,
+    SUSPENDED_READ_ONLY,
+    SUSPENDED_WRITE_ENDPOINTS,
     SuspensionPolicy,
+    authority_positions,
+    endpoint_name,
     is_suspended,
     may_attend_events,
     may_sign_in,
+    suspended_write_allowed,
 )
 
 pytestmark = pytest.mark.unit
@@ -421,3 +426,212 @@ class TestTimeOffRequests:
                 await create_time_off_request(
                     self._request(), db=db, current_user=_member("suspended")
                 )
+
+
+def _endpoint(name: str):
+    """A stand-in handler that reports itself as ``name``."""
+    module, _, qualname = name.rpartition(".")
+
+    async def handler():
+        return {"ok": True}
+
+    handler.__module__ = module
+    handler.__qualname__ = qualname
+    return handler
+
+
+INVENTORY_REQUEST = "app.api.v1.endpoints.inventory.create_equipment_request"
+EVENT_RSVP = "app.api.v1.endpoints.events.create_or_update_rsvp"
+
+
+class TestReadOnlyByDefault:
+    """A suspended sign-in may change only what SUSPENDED_WRITE_ENDPOINTS names."""
+
+    def test_reads_are_allowed(self):
+        assert suspended_write_allowed("GET", _endpoint(INVENTORY_REQUEST))
+
+    def test_other_changes_are_refused(self):
+        assert not suspended_write_allowed("POST", _endpoint(INVENTORY_REQUEST))
+        assert not suspended_write_allowed(
+            "PATCH",
+            _endpoint("app.api.v1.endpoints.shift_completion.review_report"),
+        )
+
+    def test_the_members_own_account_stays_reachable(self):
+        assert suspended_write_allowed(
+            "POST", _endpoint("app.api.v1.endpoints.auth.logout")
+        )
+
+    def test_the_switch_governed_actions_are_allowed(self):
+        assert suspended_write_allowed("POST", _endpoint(EVENT_RSVP))
+
+    def test_public_routes_are_not_affected(self):
+        assert suspended_write_allowed(
+            "POST", _endpoint("app.api.public.forms.submit_form")
+        )
+
+    def test_an_unidentifiable_handler_is_refused(self):
+        assert not suspended_write_allowed("POST", None)
+
+    def test_every_allowed_endpoint_handles_a_change(self):
+        """Each name is a real handler of a POST or DELETE, so a rename cannot
+        quietly turn an allowed action into a refused one."""
+        from app.api.v1.api import api_router
+
+        changing = set()
+        for included in api_router.routes:
+            contexts = getattr(included, "effective_route_contexts", None)
+            if contexts is None:
+                contexts = [included]
+            elif callable(contexts):
+                contexts = contexts()
+            for route in contexts:
+                if set(route.methods or ()) & {"POST", "PUT", "PATCH", "DELETE"}:
+                    changing.add(endpoint_name(route.endpoint))
+        assert SUSPENDED_WRITE_ENDPOINTS - changing == set()
+
+
+class TestGetCurrentUserGate:
+    """The gate in ``get_current_user``, through a real request."""
+
+    @staticmethod
+    def _client(monkeypatch, user):
+        from fastapi import Depends, FastAPI
+        from fastapi.testclient import TestClient
+
+        from app.api import dependencies
+        from app.core.database import get_db
+
+        class _Auth:
+            def __init__(self, _db):
+                pass
+
+            async def get_user_from_token(self, _token, touch_activity=True):
+                return user
+
+        monkeypatch.setattr(dependencies, "AuthService", _Auth)
+        monkeypatch.setattr(dependencies, "is_password_expired", lambda _u: False)
+
+        app = FastAPI()
+
+        async def _db():
+            yield AsyncMock()
+
+        app.dependency_overrides[get_db] = _db
+        signed_in = [Depends(dependencies.get_current_user)]
+        app.add_api_route(
+            "/api/v1/inventory/requests",
+            _endpoint(INVENTORY_REQUEST),
+            methods=["POST", "GET"],
+            dependencies=signed_in,
+        )
+        app.add_api_route(
+            "/api/v1/events/{event_id}/rsvp",
+            _endpoint(EVENT_RSVP),
+            methods=["POST"],
+            dependencies=signed_in,
+        )
+        return TestClient(app, cookies={"access_token": "t"})
+
+    @staticmethod
+    def _user(status):
+        member = _member(status)
+        member.must_change_password = False
+        member.mfa_enabled = True
+        return member
+
+    def test_a_suspended_member_cannot_make_a_change(self, monkeypatch):
+        client = self._client(monkeypatch, self._user("suspended"))
+        response = client.post("/api/v1/inventory/requests")
+        assert response.status_code == 403
+        assert response.json()["detail"] == SUSPENDED_READ_ONLY
+
+    def test_a_suspended_member_can_still_read(self, monkeypatch):
+        client = self._client(monkeypatch, self._user("suspended"))
+        assert client.get("/api/v1/inventory/requests").status_code == 200
+
+    def test_a_switch_governed_action_reaches_its_route(self, monkeypatch):
+        client = self._client(monkeypatch, self._user("suspended"))
+        assert client.post("/api/v1/events/e1/rsvp").status_code == 200
+
+    def test_a_current_member_is_not_affected(self, monkeypatch):
+        client = self._client(monkeypatch, self._user("active"))
+        assert client.post("/api/v1/inventory/requests").status_code == 200
+
+
+class TestAuthorityByPosition:
+    """Checks that read positions, rank or a name on a record, not permissions."""
+
+    def test_authority_positions_are_empty_while_suspended(self):
+        chief = SimpleNamespace(id="p1", slug="chief")
+        assert authority_positions(_member("active", positions=[chief])) == [chief]
+        assert authority_positions(_member("suspended", positions=[chief])) == []
+
+    def test_a_suspended_chief_cannot_override(self):
+        from app.services.requirement_override_service import holds_chief_position
+
+        chief = SimpleNamespace(slug="chief")
+        assert holds_chief_position(_member("active", positions=[chief])) is True
+        assert holds_chief_position(_member("suspended", positions=[chief])) is False
+
+    async def test_a_suspended_reviewer_does_not_review_reports(self, monkeypatch):
+        from app.api.v1.endpoints import shift_completion
+
+        config = SimpleNamespace(
+            report_review_required=True, report_review_role="captain"
+        )
+        monkeypatch.setattr(
+            shift_completion.TrainingModuleConfigService,
+            "get_config",
+            AsyncMock(return_value=config),
+        )
+        captain = SimpleNamespace(slug="captain")
+        db = AsyncMock()
+        active = _member("active", positions=[captain])
+        suspended = _member("suspended", positions=[captain])
+        assert await shift_completion._reviews_by_role(db, active) is True
+        assert await shift_completion._reviews_by_role(db, suspended) is False
+
+    async def test_a_suspended_shift_officer_files_no_report(self):
+        from app.api.v1.endpoints.shift_completion import _is_officer_of_shift
+
+        result = MagicMock()
+        result.scalar_one_or_none.return_value = "u1"
+        db = AsyncMock()
+        db.execute.return_value = result
+        assert await _is_officer_of_shift(db, _member("active"), "s1") is True
+        assert await _is_officer_of_shift(db, _member("suspended"), "s1") is False
+
+    async def test_a_suspended_examiner_holds_no_position(self):
+        from app.api.v1.endpoints.skills_testing import _user_position_slugs
+
+        db = AsyncMock()
+        assert await _user_position_slugs(db, _member("suspended")) == set()
+        db.execute.assert_not_awaited()
+
+
+class TestOutreachWaitlist:
+    """An outreach sheet's line is an event RSVP too."""
+
+    async def test_refused_without_the_events_switch(self, monkeypatch):
+        from fastapi import HTTPException
+
+        from app.api.v1.endpoints import scheduling
+        from app.schemas.scheduling import ShiftWaitlistRequest
+
+        shift = SimpleNamespace(id="s1", is_outreach=True)
+        monkeypatch.setattr(
+            scheduling.SchedulingService,
+            "get_shift_by_id",
+            AsyncMock(return_value=shift),
+        )
+        db = _db_with_settings({"suspension": {"may_work_shifts": True}})
+        with pytest.raises(HTTPException) as raised:
+            await scheduling.join_shift_waitlist(
+                "s1",
+                ShiftWaitlistRequest(outreach_role="general"),
+                db=db,
+                current_user=_member("suspended"),
+            )
+        assert raised.value.status_code == 403
+        assert raised.value.detail == SUSPENDED_FROM_EVENTS

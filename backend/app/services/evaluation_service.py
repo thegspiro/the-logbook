@@ -85,6 +85,7 @@ from app.services.evaluation_grading import (
 )
 from app.services.evaluation_notice_service import EvaluationNoticeService
 from app.services.member_supervisor_service import MemberSupervisorService
+from app.services.suspension_policy import authority_positions
 from app.utils.csv_export import SafeCsvWriter
 from app.utils.membership import canonical_member_status, effective_member_class
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
@@ -640,7 +641,7 @@ class EvaluationService:
         leave it False, so supervising a member never lets anyone change, sign
         or calibrate their evaluation."""
         workflow = self._workflow(evaluation)
-        position_ids = {p.id for p in viewer.positions}
+        position_ids = {p.id for p in authority_positions(viewer)}
         live = {
             s.step_key: s
             for s in steps
@@ -747,7 +748,7 @@ class EvaluationService:
             people,
             today_in(await resolve_scheduling_timezone(self.db, organization_id)),
             viewer_id=viewer.id,
-            viewer_positions={p.id for p in viewer.positions},
+            viewer_positions={p.id for p in authority_positions(viewer)},
             signatures=signatures,
             # A finalized evaluation always has its PDF: it is made on
             # finalization, or on first download if that failed.
@@ -2638,7 +2639,11 @@ class EvaluationService:
         if not roles.any:
             return None
         signable = self._signable(
-            evaluation, steps, actor.id, {p.id for p in actor.positions}, roles
+            evaluation,
+            steps,
+            actor.id,
+            {p.id for p in authority_positions(actor)},
+            roles,
         )
         if signable is None:
             raise PermissionError(

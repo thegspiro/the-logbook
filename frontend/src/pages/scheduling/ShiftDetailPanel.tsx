@@ -209,8 +209,15 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // The named on-duty officer of this shift may manage its crew, attendance,
   // calls, and closeout even without a department-wide scheduling grant
   // (mirrors the backend's per-shift authority). Editing/deleting the shift
-  // record itself still requires scheduling.manage.
-  const isShiftOfficer = !!(shift.shift_officer_id && user?.id && String(shift.shift_officer_id) === String(user.id));
+  // record itself still requires scheduling.manage. A suspended officer who may
+  // sign in (the only signed-in account that is not active) is officer of
+  // nothing until the suspension ends, as the server holds.
+  const isShiftOfficer = !!(
+    shift.shift_officer_id &&
+    user?.id &&
+    user.is_active !== false &&
+    String(shift.shift_officer_id) === String(user.id)
+  );
   // Not `|| canManage`: creating, editing and removing an assignment require
   // scheduling.assign or being the shift officer, and scheduling.manage implies
   // neither, so a manage-only officer was offered a form the server refused.

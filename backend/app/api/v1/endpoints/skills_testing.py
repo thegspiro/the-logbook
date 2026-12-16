@@ -96,6 +96,7 @@ from app.services.skills_testing_service import (
     viewer_positions_for,
     waived_critical_criteria,
 )
+from app.services.suspension_policy import is_suspended
 from app.services.training_module_config_service import get_practical_skills_method
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import (
@@ -374,9 +375,12 @@ async def _user_position_slugs(db: AsyncSession, user: User) -> set[str]:
 
     Queried rather than read off ``user.positions``: the relationship is lazily
     loaded, and touching it inside an async request raises rather than emitting
-    the implicit IO.
+    the implicit IO. Empty while suspended: a position grants nothing then.
     """
     from app.models.user import Position, user_positions
+
+    if is_suspended(user):
+        return set()
 
     rows = await db.execute(
         select(Position.slug)
