@@ -1039,6 +1039,8 @@ class TestEvidence:
             monkeypatch.setattr(file_storage, "delete", _cannot)
             refused = await client.delete(f"{base}/{evidence_id}")
             monkeypatch.undo()
+            # The refusal rolled the session back.
+            await db_session.refresh(dept["member"])
             kept = await _ok(await client.get(f"/kt/attempts/{attempt['id']}"))
         assert refused.status_code == 503
         assert kept["answers"][qid] == [evidence_id]

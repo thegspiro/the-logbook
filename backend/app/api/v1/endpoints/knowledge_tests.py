@@ -1586,12 +1586,7 @@ async def delete_evidence(
         question, answers, _locked_scenario_ids(snapshot)
     ):
         raise _conflict("A locked answer cannot be changed")
-    # The row's bytes count against the budgets until its file is gone.
-    if not await file_storage.delete(evidence.file_path):
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="The file could not be removed. Try again.",
-        )
+    path = evidence.file_path
     remaining = [e for e in answers.get(evidence.question_id) or [] if e != evidence.id]
     if remaining:
         answers[evidence.question_id] = remaining
@@ -1599,6 +1594,16 @@ async def delete_evidence(
         answers.pop(evidence.question_id, None)
     attempt.answers = answers
     await db.delete(evidence)
+    # Written but not committed until the file is gone: the row's bytes count
+    # against the budgets while the file exists, and a write that fails must
+    # not leave the answer pointing at a removed file.
+    await db.flush()
+    if not await file_storage.delete(path):
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The file could not be removed. Try again.",
+        )
     await db.commit()
     await db.refresh(attempt)
     return await _respond(db, attempt, test, current_user, current_user.display_name)
