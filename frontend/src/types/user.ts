@@ -629,6 +629,29 @@ export interface CrewMember {
   supervised_since: string;
 }
 
+/** One current member on the reporting-lines chart (`GET /users/reporting-lines`). */
+export interface ReportingLineMember {
+  id: string;
+  name: string;
+  rank: string | null;
+  station: string | null;
+  membership_number: string | null;
+  /** Who they report to today; null at the top of a line or outside every line. */
+  supervisor_id: string | null;
+  /** When the assignment in effect today began, when it names a current member. */
+  supervised_since: string | null;
+  /** Today's assignment names someone who is no longer a current member. */
+  supervisor_not_current: boolean;
+  /** On a loop in today's lines (rows written before loops were refused). */
+  in_loop: boolean;
+}
+
+export interface ReportingLines {
+  /** The department's today, which every line is read on. */
+  as_of: string;
+  members: ReportingLineMember[];
+}
+
 /** A current member who may be named as a supervisor. */
 export interface SupervisorCandidate {
   id: string;

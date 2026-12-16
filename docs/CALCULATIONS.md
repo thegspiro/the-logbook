@@ -252,7 +252,11 @@ repeat until a winner, a tie, or one candidate remains
 - Ranked choice ignores the victory condition: it always elects by the
   runoff above. A supermajority cannot be required of a ranked race.
 - Ranked choice is refused for multi-seat races.
-- **A tie for last place goes to the earlier rounds** _(2026-12-15)_: of the
+- **A tie for last place follows the department's rule** _(2026-12-15)_,
+  set under Election Settings and copied to each election as
+  `rcv_last_place_tie`. `eliminate_all` drops every tied candidate together;
+  `runoff` stops the count for a runoff of the remaining field. The default,
+  `earlier_rounds`, goes to the earlier rounds: of the
   candidates level at the bottom, the one with fewer votes in the most recent
   earlier round that separated them is eliminated. A tie no earlier round
   separates, below other candidates, is settled by a fixed draw (the lowest

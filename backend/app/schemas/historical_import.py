@@ -7,7 +7,7 @@ creates (``schemas/shift_history_import.py`` carries no alias generator).
 
 from datetime import date
 from datetime import date as CalendarDate
-from datetime import datetime
+from datetime import datetime, time
 from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -71,8 +71,8 @@ class HistoricalImportListResponse(BaseModel):
 class RoutingTypeTotals(BaseModel):
     records: int
     hours: float
-    first_date: Optional[date] = None
-    last_date: Optional[date] = None
+    first_date: Optional[CalendarDate] = None
+    last_date: Optional[CalendarDate] = None
 
 
 class RoutingError(BaseModel):
@@ -367,6 +367,86 @@ class DrillPreview(BaseModel):
     result: Optional[Dict[str, Any]] = None
 
 
+# ---------------------------------------------------------------------------
+# Business meetings
+# ---------------------------------------------------------------------------
+
+MeetingMode = Literal["column", "schedule"]
+
+
+class MeetingSettingsView(BaseModel):
+    mode: MeetingMode
+    column: str
+    # 1 to 4, or -1 for the last such weekday of the month.
+    week: int
+    # 0 is Monday.
+    weekday: int
+    start: str
+    end: str
+    min_members: int
+
+
+class MeetingSettingsUpdate(BaseModel):
+    """Omitted fields are left alone."""
+
+    mode: Optional[MeetingMode] = None
+    column: Optional[str] = Field(None, max_length=255)
+    week: Optional[Literal[1, 2, 3, 4, -1]] = None
+    weekday: Optional[int] = Field(None, ge=0, le=6)
+    start: Optional[time] = None
+    end: Optional[time] = None
+    min_members: Optional[int] = Field(None, ge=1, le=50)
+
+    @model_validator(mode="after")
+    def _window_is_forward(self) -> "MeetingSettingsUpdate":
+        if self.start is not None and self.end is not None and self.end <= self.start:
+            raise ValueError("The meeting must end after it starts.")
+        return self
+
+
+class MeetingDateView(BaseModel):
+    date: CalendarDate
+    members: int
+    meeting_created: bool
+
+
+class MeetingShortDate(BaseModel):
+    date: CalendarDate
+    members: int
+
+
+class MeetingMemberView(BaseModel):
+    user_id: str
+    name: str
+    attended: int
+
+
+class MeetingPreview(BaseModel):
+    """Business meeting rows, by date: which dates become past meetings."""
+
+    settings: MeetingSettingsView
+    headers: List[str]
+    meeting_rows: int
+    meeting_dates: int
+    # Dates with at least ``min_members`` members: these become meetings.
+    qualifying_dates: int
+    first_date: Optional[CalendarDate] = None
+    last_date: Optional[CalendarDate] = None
+    # Meeting rows naming a member the department does not have yet.
+    skipped_rows: int
+    meetings_created: int
+    # Qualifying dates that already have a business meeting the import did not
+    # make; left alone so no member is charged twice for one meeting.
+    already_held_dates: List[CalendarDate]
+    # Dates too few members logged, newest first.
+    short_dates: List[MeetingShortDate]
+    # One page of qualifying dates, newest first.
+    dates: List[MeetingDateView]
+    members: List[MeetingMemberView]
+    can_commit: bool
+    result: Optional[Dict[str, Any]] = None
+
+
 class SuggestionsAccepted(BaseModel):
     mapped: int
 
@@ -443,8 +523,8 @@ class StaffingEventSummary(BaseModel):
     upcoming: int
     overnight: int
     duplicate_keys: int
-    first_date: Optional[date] = None
-    last_date: Optional[date] = None
+    first_date: Optional[CalendarDate] = None
+    last_date: Optional[CalendarDate] = None
 
 
 class StaffingSummary(BaseModel):

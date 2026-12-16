@@ -18,6 +18,7 @@
  *   /members/admin/edit/:userId - Admin member edit page
  *   /members/admin/history/:userId - Member audit history
  *   /members/admin/id-cards - Every NFC ID card, coverage, tap log (members.manage_id_cards)
+ *   /members/admin/reporting-lines - Org chart drawn from each member's Reports To
  *
  * Legacy redirects:
  *   /admin/members → /members/admin
@@ -107,6 +108,7 @@ const WaiverManagementPage = lazyWithRetry(() => import('../../pages/WaiverManag
 const MemberLabelPrintPage = lazyWithRetry(() => import('../../pages/MemberLabelPrintPage'));
 const MemberIdCardPrintPage = lazyWithRetry(() => import('../../pages/MemberIdCardPrintPage'));
 const MyCrewPage = lazyWithRetry(() => import('../../pages/MyCrewPage'));
+const ReportingLinesPage = lazyWithRetry(() => import('./pages/ReportingLinesPage'));
 
 export const getMembershipRoutes = () => {
   return (
@@ -363,6 +365,19 @@ export const getMembershipRoutes = () => {
           <ProtectedRoute requiredPermission="members.manage">
             <Suspense fallback={null}>
               <WaiverManagementPage />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* The org chart drawn from the supervisor assignments. members.manage,
+          the grant that reads anyone else's Reports To. */}
+      <Route
+        path="/members/admin/reporting-lines"
+        element={
+          <ProtectedRoute requiredPermission="members.manage">
+            <Suspense fallback={null}>
+              <ReportingLinesPage />
             </Suspense>
           </ProtectedRoute>
         }

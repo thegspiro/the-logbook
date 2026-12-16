@@ -312,3 +312,153 @@ class TestCertifiedPdfPerContest:
         )
         assert "Results — " not in out
         assert "Casey Cole" in out
+
+
+@pytest.mark.unit
+class TestCertifiedPdfLastPlaceTie:
+    """A ranked-choice count stopped on a tie for last place (rule "runoff").
+
+    The PDF must call it a tie for last place wherever the contest came from,
+    and must not promise a runoff the election cannot hold.
+    """
+
+    def _text(self, results: dict) -> str:
+        buf = render_certified_results_pdf(
+            {
+                "election": {"title": "Annual Meeting", "tie_policy": "co_winners"},
+                "results": results,
+                "stats": {},
+                "batches": [],
+                "integrity": {},
+            },
+            {"org_name": "W50-7 FD", "generated_at": ""},
+        )
+        return " ".join(p.extract_text() for p in PdfReader(buf).pages).replace(
+            "\n", " "
+        )
+
+    @staticmethod
+    def _field() -> list:
+        return [
+            {"candidate_name": "Avery Ames", "vote_count": 4, "percentage": 40.0},
+            {
+                "candidate_name": "Blair Baker",
+                "vote_count": 3,
+                "percentage": 30.0,
+                "is_tied": True,
+                "tied_for_last": True,
+            },
+            {
+                "candidate_name": "Casey Cole",
+                "vote_count": 3,
+                "percentage": 30.0,
+                "is_tied": True,
+                "tied_for_last": True,
+            },
+        ]
+
+    def test_candidates_outside_any_contest_keep_the_last_place_notice(self):
+        out = self._text(
+            {
+                "results_by_position": [],
+                "overall_results": self._field(),
+                "runoff_allowed": True,
+                "overall_runoff_allowed": True,
+            }
+        )
+        assert "TIE FOR LAST PLACE" in out
+        assert "go to a runoff" in out
+        assert "co-winners" not in out
+
+    def test_candidates_a_runoff_will_not_cover_are_not_promised_one(self):
+        out = self._text(
+            {
+                "results_by_position": [],
+                "overall_results": self._field(),
+                "runoff_allowed": True,
+                "overall_runoff_allowed": False,
+            }
+        )
+        assert "TIE FOR LAST PLACE" in out
+        assert "go to a runoff" not in out
+        assert "none was created" in out
+
+    def test_no_runoff_promised_when_the_election_cannot_hold_one(self):
+        out = self._text(
+            {
+                "results_by_position": [
+                    {
+                        "position": "chief",
+                        "label": "Election for Chief",
+                        "is_tie": True,
+                        "is_last_place_tie": True,
+                        "candidates": self._field(),
+                    }
+                ],
+                "overall_results": [],
+                "runoff_allowed": False,
+            }
+        )
+        assert "TIE FOR LAST PLACE in Election for Chief" in out
+        assert "go to a runoff" not in out
+        assert "none was created" in out
+
+
+@pytest.mark.unit
+class TestWhichCandidatesARunoffCovers:
+    """The runoff builder reads overall_results only on a ballot with no
+    contests; with positions configured, candidates outside them get none."""
+
+    @staticmethod
+    def _election(positions):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(
+            positions=positions,
+            enable_runoffs=True,
+            runoff_round=0,
+            max_runoff_rounds=3,
+        )
+
+    def test_no_contests_runs_off_the_overall_list(self):
+        assert ElectionService.overall_runoff_allowed(self._election([]), [])
+
+    def test_configured_positions_leave_the_overall_list_out(self):
+        assert not ElectionService.overall_runoff_allowed(self._election(["Chief"]), [])
+
+
+@pytest.mark.unit
+class TestRunoffDescriptionKnowsALastPlaceStop:
+    """The runoff's description says a count stopped on a tie for last
+    place, whether the tally came by contest or from the overall list."""
+
+    @staticmethod
+    def _cand(tied_for_last):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(is_tied=tied_for_last, tied_for_last=tied_for_last)
+
+    def test_overall_list(self):
+        from types import SimpleNamespace
+
+        results = SimpleNamespace(
+            overall_results=[self._cand(False), self._cand(True), self._cand(True)]
+        )
+        assert ElectionService._stopped_on_last_place(results, [], by_contests=False)
+
+    def test_contests(self):
+        from types import SimpleNamespace
+
+        unresolved = [SimpleNamespace(is_last_place_tie=True)]
+        results = SimpleNamespace(overall_results=[])
+        assert ElectionService._stopped_on_last_place(
+            results, unresolved, by_contests=True
+        )
+
+    def test_an_ordinary_tie_is_not_one(self):
+        from types import SimpleNamespace
+
+        results = SimpleNamespace(overall_results=[self._cand(False)])
+        assert not ElectionService._stopped_on_last_place(
+            results, [SimpleNamespace(is_last_place_tie=False)], by_contests=True
+        )

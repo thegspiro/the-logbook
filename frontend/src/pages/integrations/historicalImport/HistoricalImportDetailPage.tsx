@@ -32,6 +32,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { timezoneOptions, zoneLabel } from '../../scheduling/admin/historyImport/historyImportTimezones';
 import AdminHoursSection from './AdminHoursSection';
 import DrillsSection from './DrillsSection';
+import MeetingsSection from './MeetingsSection';
 import StaffingSection from './StaffingSection';
 import StepUndo from './StepUndo';
 import { HistoricalUndoStep } from '../../../modules/integrations/types/historicalImport';
@@ -608,6 +609,8 @@ const HistoricalImportDetailPage: React.FC = () => {
           <DrillsSection detail={detail} />
 
           <StaffingSection detail={detail} />
+
+          <MeetingsSection detail={detail} />
         </div>
       )}
     </div>
