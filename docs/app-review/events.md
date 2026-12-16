@@ -16,7 +16,7 @@ TypeError) left open.
 
 ---
 
-## Pass 10 (2026-12-15, in progress) — how events are calculated: 14 fixed, 5 fixes in review, 7 flagged, 3 open so far
+## Pass 10 (2026-12-15, in progress) — how events are calculated: 14 fixed, 5 fixes in review, 7 flagged, 3 open so far (and EV2-83's live defects)
 
 A line-by-line read of the whole module, backend and frontend, asked for by
 the owner with the arithmetic first. It runs over two days in several
@@ -225,10 +225,10 @@ the batch). **Test:** `test_event_series_removal_takes_back_hours.py` (new).
   off; and Promote works on a draft, sending a notice about an event the
   member cannot open.
 
-- **EV2-83 (MED) —** a check-in leaves a Maybe, Not going or waitlisted answer
-  in place. Finalize credits the row, `get_event_stats` leaves it out of the
-  checked-in count, and `event_attendance_rate` counts it above the line only,
-  so a rate can pass 100%. #5302 (a check-in makes the member Going) was held
+- **EV2-83 (MED) —** until #5302, a check-in left a Maybe, Not going or
+  waitlisted answer in place. Finalize credited the row, `get_event_stats`
+  left it out of the checked-in count, and `event_attendance_rate` counted it
+  above the line only, so a rate could pass 100%. #5302 (a check-in makes the member Going) was held
   as a draft after review found it would seat a waitlisted party on a full
   event and carry the changed answer through a postponement. It was then
   marked ready under the owner's login and **merged on 2026-12-15**, so rule
@@ -319,6 +319,9 @@ to the list worked out; with nobody due the route says so.
   (`create_or_update_rsvp`), which on an event with no going RSVPs yet takes a
   gap lock; two first RSVPs to different capped events can then deadlock. Not
   reproduced; it needs two database sessions.
+- **EV2-82, the rolling extender's part (LOW) —** occurrences added after a
+  clamped one inherit a lead of zero; the cure stores the lead on the series
+  (see the EV2-82 entry above).
 - **EV2-97 (LOW) — small things seen and not changed.** Events settings
   serves and stores `cancellation.require_reason`,
   `cancellation.notify_attendees` and the `qr_code` block, and nothing reads

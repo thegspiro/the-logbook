@@ -13577,11 +13577,12 @@ every-two-weeks and same-date patterns are unaffected either way.
 
 ### EV2-83 (MED) — A member who checks in without a Going answer is counted three different ways
 
-**Open: the owner's decision.** A member who answered Maybe or Not going, or
-who is on the waitlist, and then comes to the event is checked in with that
-answer left in place (`check_in_attendee`, `self_check_in`,
+**Open: the owner's decision.** What follows describes the application before
+#5302 merged on 2026-12-15; see the decision below for what it does now. A
+member who answered Maybe or Not going, or who is on the waitlist, and then
+came to the event was checked in with that answer left in place (`check_in_attendee`, `self_check_in`,
 `manager_add_attendee` and `override_rsvp_attendance` in
-`services/event_service.py`). Three numbers then disagree about the same
+`services/event_service.py`). Three numbers then disagreed about the same
 person:
 
 - Finalize credits their hours: it credits every checked-in row.
