@@ -1072,7 +1072,9 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
       require_attendance: selectedTemplate.require_attendance,
     };
 
-    await saveEdit((items) => [...items, newItem], { optimistic: false });
+    // Shown at once, so the position it takes is reserved for any picker
+    // while it saves; a refused add disappears again with the error.
+    await saveEdit((items) => [...items, newItem], { optimistic: true });
     setSelectedTemplate(null);
     setTemplateNameInput('');
     setShowTemplatePopover(false);
@@ -1102,7 +1104,9 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
       require_attendance: customForm.require_attendance ?? eligibilityDefaults.default_require_attendance,
     };
 
-    await saveEdit((items) => [...items, newItem], { optimistic: false });
+    // Shown at once, so the position it takes is reserved for any picker
+    // while it saves; a refused add disappears again with the error.
+    await saveEdit((items) => [...items, newItem], { optimistic: true });
     setShowCustomForm(false);
     setCustomForm(blankCustomForm());
   };

@@ -201,7 +201,8 @@ describe('turning a motion with its own rule into a ranked race', () => {
     await user.click(await screen.findByRole('button', { name: /custom item/i }));
     await user.type(screen.getByLabelText(/^title/i, { selector: '#ballot-custom-title' }), 'Budget');
     await user.click(screen.getByRole('button', { name: 'Add to Ballot' }));
-    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    const [firstExpander] = await screen.findAllByRole('button', { name: 'Expand' });
+    await user.click(firstExpander as HTMLElement);
     const title = screen.getByLabelText('Title', { selector: '#ballot-item-title-chief' });
     await user.clear(title);
     expect(updateElection).toHaveBeenCalledTimes(1);
@@ -234,7 +235,8 @@ describe('turning a motion with its own rule into a ranked race', () => {
     await user.type(screen.getByLabelText(/^title/i, { selector: '#ballot-custom-title' }), 'Budget');
     await user.click(screen.getByRole('button', { name: 'Add to Ballot' }));
 
-    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    const [firstExpander] = await screen.findAllByRole('button', { name: 'Expand' });
+    await user.click(firstExpander as HTMLElement);
     await user.selectOptions(
       screen.getByLabelText('Vote Type', { selector: '#ballot-item-vote-type-chief' }),
       'candidate_selection'
@@ -412,5 +414,37 @@ describe('ballot writes', () => {
     expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Replace' }));
     expect(updateElection).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer a position an add still saving has taken', async () => {
+    const user = userEvent.setup();
+    updateElection.mockImplementation(() => new Promise(() => undefined));
+    const question = race({ id: 'bylaw', vote_type: 'approval', title: 'Bylaw change', position: undefined });
+    const election = {
+      ...electionWith('simple_majority', question),
+      positions: ['Chief', 'Secretary'],
+    } as unknown as Election;
+    renderWithRouter(<BallotBuilder electionId="elec-1" election={election} onUpdate={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: /custom item/i }));
+    await user.type(screen.getByLabelText(/^title/i, { selector: '#ballot-custom-title' }), 'Chief race');
+    await user.selectOptions(
+      screen.getByLabelText(/vote type/i, { selector: '#ballot-custom-vote-type' }),
+      'candidate_selection'
+    );
+    await user.selectOptions(screen.getByLabelText(/position/i, { selector: '#ballot-custom-position' }), 'Chief');
+    await user.click(screen.getByRole('button', { name: 'Add to Ballot' }));
+
+    const [bylawExpander] = await screen.findAllByRole('button', { name: 'Expand' });
+    await user.click(bylawExpander as HTMLElement);
+    await user.selectOptions(
+      screen.getByLabelText('Vote Type', { selector: '#ballot-item-vote-type-bylaw' }),
+      'candidate_selection'
+    );
+
+    const picker = screen.getByLabelText('Position', { selector: '#ballot-item-position-bylaw' });
+    const offered = within(picker)
+      .getAllByRole('option')
+      .map((o) => (o as HTMLOptionElement).value);
+    expect(offered).toEqual(['', 'Secretary']);
   });
 });
