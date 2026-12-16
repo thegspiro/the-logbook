@@ -34,6 +34,25 @@ describe('useHoursBoardNav', () => {
     expect(result.current).toBe(false);
   });
 
+  it('takes a forced refresh made while an earlier request is still out', async () => {
+    let answerFirst: (value: { enabled: boolean }) => void = () => undefined;
+    getStatus.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answerFirst = resolve;
+      })
+    );
+    getStatus.mockResolvedValueOnce({ enabled: true });
+    const store = useHoursBoardNavStore.getState();
+
+    const first = store.load('user-1');
+    await store.load('user-1', true);
+    answerFirst({ enabled: false });
+    await first;
+
+    expect(getStatus).toHaveBeenCalledTimes(2);
+    expect(useHoursBoardNavStore.getState()).toMatchObject({ userId: 'user-1', enabled: true, loading: false });
+  });
+
   it('asks nothing before anyone is signed in', () => {
     const { result } = renderHook(() => useHoursBoardNav(null));
     expect(result.current).toBe(false);

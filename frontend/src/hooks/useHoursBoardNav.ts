@@ -20,20 +20,27 @@ interface HoursBoardNavState {
   load: (userId: string, force?: boolean) => Promise<void>;
 }
 
+// Numbers each status request. A forced load (after a settings save) must not
+// be dropped because an earlier request is still out, and that earlier
+// request, answering from before the save, must not overwrite it; so a forced
+// load always asks, and only the latest request may write.
+let latestRequest = 0;
+
 export const useHoursBoardNavStore = create<HoursBoardNavState>((set, get) => ({
   userId: null,
   enabled: false,
   loading: false,
   load: async (userId, force = false) => {
-    if (get().loading || (!force && get().userId === userId)) return;
+    if (!force && (get().loading || get().userId === userId)) return;
+    const request = ++latestRequest;
     set({ loading: true });
     try {
       const status = await hoursBoardService.getStatus();
-      set({ userId, enabled: status.enabled === true, loading: false });
+      if (request === latestRequest) set({ userId, enabled: status.enabled === true, loading: false });
     } catch {
       // A navigation hint, not a gate: on failure the entry is not offered,
       // and the page still answers for anyone who opens it.
-      set({ userId, enabled: false, loading: false });
+      if (request === latestRequest) set({ userId, enabled: false, loading: false });
     }
   },
 }));
