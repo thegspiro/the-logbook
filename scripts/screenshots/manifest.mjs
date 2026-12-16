@@ -6990,6 +6990,24 @@ export const SHOTS = [
     },
   },
   {
+    id: "06-45-apparatus-tab-load-failed",
+    doc: "06-apparatus-facilities.md",
+    line: 270,
+    anchor: "06-45-apparatus-tab-load-failed.png",
+    route: "/apparatus",
+    alt: "A vehicle’s Maintenance tab shows These records could not be loaded and Try again, with no separate empty-list message",
+    expect: "These records could not be loaded.",
+    allowPageError: "could not be loaded",
+    beforeNavigate: (page) => page.route((url) => url.pathname === "/api/v1/apparatus/maintenance", (route) =>
+      route.fulfill({ status: 503, json: { detail: "Maintenance records unavailable." } })),
+    prepare: async (page) => {
+      await openFirstFromApi("/apparatus", (id) => `/apparatus/${id}`, "apparatus")(page);
+      await page.getByRole("button", { name: "Maintenance", exact: true }).click();
+      await page.getByRole("alert").getByRole("button", { name: "Try again" }).waitFor();
+      await page.getByRole("heading", { name: "Maintenance Records" }).waitFor({ state: "hidden" });
+    },
+  },
+  {
     id: "02-185-decline-reminder-notification",
     doc: "02-training.md",
     line: 4110,

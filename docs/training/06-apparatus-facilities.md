@@ -267,10 +267,7 @@ loaded, the tab says "These records could not be loaded." with **Try again**.
 Before, it showed the tab's empty message ("no records"), which invited you to
 enter the same record twice.
 
-> **Screenshot needed** (`06-45-apparatus-tab-load-failed.png`): a vehicle's
-> **Maintenance** tab after a failed load, showing the red "These records could
-> not be loaded." notice with **Try again**, and no empty-list message or
-> record rows beneath it.
+![A vehicle’s Maintenance tab shows These records could not be loaded and Try again, with no separate empty-list message](./images/06-45-apparatus-tab-load-failed.png)
 
 **The edit page always edits the vehicle you opened** _(2026-11-20)_. If a
 vehicle cannot be loaded, its edit page waits or shows the error rather than
