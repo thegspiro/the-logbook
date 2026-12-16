@@ -508,10 +508,7 @@ themselves, the label goes away.
   closing nominations now waits for the close and is then refused. Before, it
   could land just after the close and change a slate that was already frozen.
 
-> **Screenshot needed** (`14-37-nominations-load-failed.png`): the election's
-> **Nominations** section after the nominations failed to load: the red alert
-> "We couldn't load the nominations." with the reason and **Try again**, and no
-> nomination form or "No nominations yet." below it.
+![Nominations could not load, with the reason and a Try again button instead of the nomination form](./images/14-37-nominations-load-failed.png)
 
 ![Nominations tab with the nominate form and current nominations](./images/14-05-nominations-tab.png)
 
@@ -1349,11 +1346,7 @@ Both lists show the department's active members by name. The member you pick
 in one list is left out of the other. Two members who share a name show their
 email beside it, so you can tell them apart.
 
-> **Screenshot needed** (`14-39-proxy-authorization-form.png`): the **New
-> Proxy Authorization** form open on an election's **Proxy Voting** section,
-> with **Delegating Member (Absent)** and **Proxy Member (Voting on behalf)**
-> as name lists, one member chosen in each, then **Type** and **Reason**
-> (#5151).
+![New Proxy Authorization form with an absent member and proxy member chosen by name, then Type and Reason](./images/14-39-proxy-authorization-form.png)
 
 Nothing is sent to the proxy holder at this point. When ballots go out, the
 proxy holder is copied on the absent member's ballot email (their own ballot
@@ -1576,10 +1569,7 @@ is declared. Before, the count quietly dropped one of the two, the other won,
 and the results read 10–0 for a 5–5 race. A ranked race nobody voted in now
 elects nobody; before, it named a winner.
 
-> **Screenshot needed** (`14-38-ranked-choice-final-round-tie.png`): a closed
-> test election's **Results** for a ranked-choice race whose final round ended
-> 5–5, with both candidates marked tied and the tie line naming the tie rule
-> (for example "Tie — runoff round"), instead of one 10–0 winner.
+![Ranked-choice results tied at five votes each, with a runoff required](./images/14-38-ranked-choice-final-round-tie.png)
 
 **A tie for last place in an earlier round** _(2026-12-15)_. The department
 chooses what happens when two or more candidates tie for the fewest votes in
@@ -1605,10 +1595,7 @@ whatever the tie rule, and the results say so for a tied race: _"Tie for
 resolved."_ Before, the banner still announced co-winners or the tie rule
 beside the notice that the results were not valid.
 
-> **Screenshot needed** (`14-36-tie-quorum-not-met.png`): a closed test
-> election's **Results** with quorum not met and a tied race, showing the
-> _"Tie for … — quorum was not met, so no winner is declared and the tie is
-> not resolved."_ banner under the quorum notice.
+![Election results show that quorum was not met, so the tie is not resolved and no winner is declared](./images/14-36-tie-quorum-not-met.png)
 
 > **Check it yourself (ELEC2-40, open): a tied motion carries under the
 > default rule.** With **Declare all tied candidates winners**, a single-seat

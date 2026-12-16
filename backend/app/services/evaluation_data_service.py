@@ -693,6 +693,7 @@ class EvaluationDataService:
                 as_of,
                 waivers=waivers,
                 org_include_current_month=grading.include_current_month,
+                count_excluded_month=grading.count_excluded_month,
                 join_date=member_join_date(loaded),
                 shift_dates=shift_dates.get(str(loaded.id), []),
                 held_sessions=held_sessions,

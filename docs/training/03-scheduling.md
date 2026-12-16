@@ -179,12 +179,7 @@ the **Community outreach** tag rather than **Shift Details**. A seat on an
 outreach sheet shows its role, and its position cannot be changed, since
 every seat there has the same one.
 
-> **Screenshot needed** (`03-156-outreach-sheet-details.png`): the shift
-> details window for a community outreach signup sheet, titled **Station Tour
-> for Lincoln Elementary** with the **Community outreach** tag, its seat list
-> headed **Volunteers** with the people icon, a filled **Tour Guide** seat, an
-> open seat reading **Greeter** above **Open role**, and **Sign yourself up
-> for this event** below (the wording since 2026-12-12).
+![Station Tour for Lincoln Elementary shows a filled Tour Guide role, an open Greeter role and event signup](./images/03-156-outreach-sheet-details.png)
 
 **Seat names.** Every screen calls a seat by the same name. The EMT seat reads
 **EMT** on the board, the phone day sheet, **My Shifts**, shift reports, the
@@ -715,10 +710,7 @@ finalizing, a day's count in the calendar header ("2 shifts"), and the
 **Open Shifts** tab name. _(Before 2026-12-07 the reminder, check-out and
 cancellation emails and notifications said "shift" too.)_
 
-> **Screenshot needed** (`03-165-outreach-sheet-event-wording.png`): the
-> details window of a community outreach sheet opened by a scheduling
-> officer, showing **Event lead** with the lead's name and the **Cancel
-> event** and **Close out event** buttons.
+![The station tour names its event lead and offers Cancel event and Close out event](./images/03-165-outreach-sheet-event-wording.png)
 
 **Time on an outreach sheet is outreach hours, not shift hours**
 _(2026-11-24)_. Checking in and out on the sheet credits the event it staffs,
@@ -772,13 +764,9 @@ Approved time off still stops your signup, and a leave that is created, or
 whose dates are changed, still takes you off the shifts it covers, including
 ones you signed up for yourself.
 
-> **Screenshot needed** (`03-159-signup-on-leave.png`): the board's day panel
-> for a day the member is on leave, with the note and the **Take a seat on
-> this shift** button under it.
+![The schedule board day panel explains that the member is on leave and can still take a seat](./images/03-159-signup-on-leave.png)
 
-> **Screenshot needed** (`03-160-crew-on-leave-badge.png`): a shift's details
-> with a member who signed up during their leave, the amber **On leave** badge
-> beside their name on the crew board.
+![The crew board shows an amber On leave badge beside the member who signed up](./images/03-160-crew-on-leave-badge.png)
 
 _(2026-10-18)_ A shift that has already ended no longer appears on the board, for
 anyone, including scheduling officers (before, a shift dated today stayed listed
@@ -1041,9 +1029,7 @@ assignment is dropped."_ The request may still be denied, so you are not
 stopped. You are told now so the seat does not empty without warning later. See
 [Membership > Leave of Absence](./01-membership.md#leave-of-absence).
 
-> **Screenshot needed** (`03-157-assign-leave-requested.png`): the **Assign
-> someone** form with a member marked **— leave requested** chosen and the
-> amber note under the member picker.
+![The selected member is marked leave requested, and the form explains what happens if leave is approved](./images/03-157-assign-leave-requested.png)
 
 **Drivers and EVOC.** An apparatus can require a level of Emergency Vehicle
 Operations Course ([EVOC](./GLOSSARY.md)) training for its driver. If you put
@@ -2072,12 +2058,7 @@ cancelled or roster-locked. Untick a seat to remove it. A seat with a trainee
 in it shows **(in use)** and cannot be removed until the trainee is moved or
 removed. An open training seat reads **Open to members in the program**.
 
-> **Screenshot needed** (`03-631-training-seats-section.png`): the shift
-> details panel's **Training seats** section as a scheduling officer, with
-> **Make this a training shift** and **Driver/Operator training seat** ticked,
-> an open **Driver/Operator (training)** seat reading **Open to members in the
-> program** with **Assign**, and the **Move a crew member into a training
-> seat** form below.
+![The Driver/Operator training seat is enabled and open, with Assign and a crew move form](./images/03-631-training-seats-section.png)
 
 **Who can take a training seat.** Only a member with an active enrollment in
 a training program for that seat, such as a driver candidate for the driver's
@@ -2142,14 +2123,9 @@ trainer.
   your department has not reserved reports for the shift's officer. Otherwise
   the shift says the report stays with its current evaluator.
 
-> **Screenshot needed** (`03-632-training-seat-trainer-needed.png`): a
-> **Driver/Operator (training)** trainee row on the shift details panel with
-> the amber note **Driver/Operator trainer needed.** No designated trainer is
-> in the seat beside the trainee.
+![A Driver/Operator trainee has no designated trainer in the seat beside them](./images/03-632-training-seat-trainer-needed.png)
 
-> **Screenshot needed** (`03-633-training-seat-trainer-evaluator.png`): a
-> trainee row with **Driver/Operator trainer:** and the trainer's name below
-> it, and the **Make … the evaluator for …'s report** button.
+![The trainee's designated trainer is named and can be made their report evaluator](./images/03-633-training-seat-trainer-evaluator.png)
 
 **A trainee keeps the seat if their enrollment ends.** The training seat is
 checked when the member signs up or is assigned, and not again. A trainee who
@@ -2183,16 +2159,9 @@ card**. Save.
 - **Removing one of your department's own seats** removes its trainer card
   setting with it.
 
-> **Screenshot needed** (`03-634-seat-trainers-card.png`): **Scheduling
-> Settings → General**, the **Seat trainers** card below **Position Names**,
-> with **Driver/Operator trainer card** on **Driver Trainer**, **Officer
-> trainer card** on **Officer Trainer**, one of the department's own seats
-> set to a department qualification, and another seat on **No trainer card**.
+![Seat trainers settings showing Driver Trainer, Officer Trainer, a department's Rescue Swimmer Trainer qualification, and seats without a trainer card](./images/03-634-seat-trainers-card.png)
 
-> **Screenshot needed** (`03-635-custom-seat-trainer-needed.png`): a shift's
-> **Training seats** section with a training seat for one of the department's
-> own seats, such as Rescue Swimmer, and the amber **Rescue Swimmer trainer
-> needed.** note.
+![The department's Rescue Swimmer training seat shows that a designated trainer is needed](./images/03-635-custom-seat-trainer-needed.png)
 
 | What if …                                                          | What happens                                                                                   |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -5072,22 +5041,11 @@ cleared." A member who needs no clearance gets no badge.
 | A member who is not cleared is put in the matching training seat            | Allowed: training seats are never checked, and the trainee gets no badge                                                                                                     |
 | **Warn** is chosen                                                          | Nobody is told at the moment of assignment. The badges on the shift are the only warning                                                                                     |
 
-> **Screenshot needed** (`03-636-medical-clearance-card.png`): **Scheduling
-> Settings → General**, the **Medical clearance** card below **Seat
-> trainers**, with **Block** chosen under **Enforcement** and **Firefighter**
-> and **Officer** ticked under **Seats that need clearance**.
+![Medical clearance settings with Block selected and clearance required for the Firefighter and Officer seats](./images/03-636-medical-clearance-card.png)
 
-> **Screenshot needed** (`03-637-clearance-override-prompt.png`): the **Seat
-> by officer override?** window as a scheduling manager, with "This member
-> does not currently meet a requirement the department set for the
-> Firefighter seat.", a **Reason** filled in, the hint "Saved in the audit log
-> only, not on the assignment.", and **Keep the seat open** / **Assign
-> anyway**.
+![The officer override confirmation shows the Firefighter requirement, a reason, and the audit-log notice](./images/03-637-clearance-override-prompt.png)
 
-> **Screenshot needed** (`03-638-crew-clearance-badges.png`): a shift's crew
-> board as someone who can view medical screening, with **Medically cleared**
-> under one firefighter and **Not medically cleared** under another, and no
-> badge on the driver seat, which is not marked.
+![Medical clearance is shown for two firefighters but not the driver seat](./images/03-638-crew-clearance-badges.png)
 
 ### Eligibility settings
 
@@ -5265,11 +5223,7 @@ without the Apparatus module asks for **Any apparatus**. If the vehicles cannot
 be loaded, the form says only **Any apparatus** is offered; close and reopen
 the form to try again.
 
-> **Screenshot needed** (`03-630-driver-exception-request-apparatus.png`):
-> **Who Can Fill What → Driver exceptions** with **New exception request**
-> open and its **Apparatus** list dropped down, showing **Any apparatus
-> (broader — prefer a specific unit)** above Apparatus-module unit numbers
-> such as Engine 1 and Ladder 2.
+![The open Apparatus list in New exception request shows Any apparatus above the department’s vehicles, including Engine 1 and Ladder 4](./images/03-630-driver-exception-request-apparatus.png)
 
 If the exceptions themselves cannot be loaded _(2026-12-09)_, the tab says
 _"Driver exceptions could not be loaded."_ with **Try again**. Before, it

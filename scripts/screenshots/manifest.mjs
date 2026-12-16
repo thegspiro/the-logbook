@@ -31,6 +31,8 @@
  *            shot that would have tidied up never runs
  *   selector optional CSS/locator to clip to instead of the full viewport
  *   fullPage capture the whole scroll height rather than the viewport
+ *   nativePopup selector for a native select to capture from the X11 desktop
+ *   nativePopupKeys optional keys to move within the open native list
  *   viewport 'mobile' to shoot at phone width instead of desktop
  *   allowPageError one exact phrase on the screen that capture.mjs's in-page
  *            error pattern mistakes for an error (a label, not a failed load);
@@ -202,6 +204,11 @@ export const DEMO_COMPLIANCE_CREDENTIALS = {
 export const DEMO_GEARLESS_CREDENTIALS = {
   username: "dokonkwo",
   password: "DemoMember!2026",
+};
+
+export const DEMO_EVALUATION_MEMBER_CREDENTIALS = {
+  username: "isolberg",
+  password: DEMO_MEMBER_CREDENTIALS.password,
 };
 
 /**
@@ -1425,7 +1432,7 @@ export async function selectStorageRoom(page) {
  * reads of campaigns, events and dues schedules go to the real API, so a
  * campaign chosen in that dialog is one the department actually has.
  */
-async function mockZeffyConnected(page) {
+async function mockZeffyConnected(page, { confirmDues = false } = {}) {
   const year = new Date().getFullYear();
   const now = Date.now();
   const ago = (hours) => new Date(now - hours * 3_600_000).toISOString();
@@ -1566,6 +1573,11 @@ async function mockZeffyConnected(page) {
       amount: "120.00",
       state: "unmatched",
       stateDetail: "No member has the email address the payer used.",
+      ...(confirmDues ? {
+        payerName: "Jordan Alvarez",
+        awaitingDuesConfirmation: true,
+        stateDetail: "Waiting for a treasurer to confirm which member’s dues it pays.",
+      } : {}),
     }),
     payment(5, {
       paidAt: ago(49),
@@ -1645,6 +1657,16 @@ async function mockZeffyConnected(page) {
     const items = state ? payments.filter((p) => p.state === state) : payments;
     return json(route, { items, total: items.length });
   });
+  if (confirmDues) {
+    await page.route("**/api/v1/grants/zeffy/payments/zp-4/dues-match", (route) => json(route, {
+      zeffyPaymentId: "zp-4", netAmount: "120.00", currency: "USD", payerName: "Jordan Alvarez",
+      suggestedUserId: "demo-jordan",
+      candidates: [
+        { userId: "demo-jordan", name: "Jordan Alvarez", memberDuesId: "demo-dues-jordan", balance: "120.00" },
+        { userId: "demo-eli", name: "Eli Alvarez", memberDuesId: "demo-dues-eli", balance: "120.00" },
+      ],
+    }));
+  }
   // Saving a link or running a sync would reach for Zeffy or write a link to
   // a campaign the demo does not have; neither shot submits, and this keeps
   // a stray click from doing either.
@@ -2766,6 +2788,46 @@ export function openElectionTab(tabId, match) {
     "elections",
     match,
   );
+}
+
+function prepareTiedElection({ rankedChoice = false, quorumMet }) {
+  return async (page) => {
+    await page.route(/\/api\/v1\/elections\/[^/]+(?:\/results)?$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const data = await response.json();
+      if (!new URL(route.request().url()).pathname.endsWith("/results")) {
+        return route.fulfill({ response, json: {
+          ...data, total_votes: 10, voting_method: rankedChoice ? "ranked_choice" : "simple_majority",
+          ballot_items: data.ballot_items?.map((item) => ({
+            ...item, voting_method: rankedChoice ? "ranked_choice" : "simple_majority",
+          })),
+          quorum_type: "count", quorum_value: quorumMet ? 8 : 12,
+          tie_policy: rankedChoice ? "runoff" : "co_winners",
+          enable_runoffs: rankedChoice,
+        } });
+      }
+      const contest = data.results_by_position.find((item) => item.candidates.length === 2);
+      if (!contest) throw new Error("Expected a two-candidate contest in the seeded special election");
+      return route.fulfill({ response, json: {
+        ...data, total_votes: 10, total_eligible_voters: 20, voter_turnout_percentage: 50,
+        quorum_met: quorumMet,
+        quorum_detail: `Quorum requires ${quorumMet ? 8 : 12} voters. Actual: 10.`,
+        tie_policy: rankedChoice ? "runoff" : "co_winners",
+        runoff_allowed: rankedChoice, overall_results: [],
+        results_by_position: [{
+          ...contest, total_votes: 10, is_tie: true, is_last_place_tie: false,
+          candidates: contest.candidates.map((candidate) => ({
+            ...candidate, vote_count: 5, percentage: 50, is_winner: false, is_tied: true, tied_for_last: false,
+          })),
+        }],
+      } });
+    });
+    await openElectionTab("results", isClosedElection)(page);
+    await page.getByRole("heading", { name: "Election Summary" }).evaluate(
+      (heading) => heading.scrollIntoView({ block: "start" }),
+    );
+  };
 }
 
 /**
@@ -5003,6 +5065,7 @@ function failedLoadShot({
   line,
   route,
   apiPath,
+  status = 503,
   alt,
   expect,
   allowPageError,
@@ -5028,10 +5091,10 @@ function failedLoadShot({
     },
     beforeNavigate: (page) =>
       page.route(
-        (url) => url.pathname === "/api/v1" + apiPath,
+        (url) => typeof apiPath === "string" ? url.pathname === "/api/v1" + apiPath : apiPath.test(url.pathname),
         (request) =>
           request.request().method() === "GET"
-            ? request.fulfill({ status: 503, json: { detail } })
+            ? request.fulfill({ status, json: { detail } })
             : request.fallback(),
       ),
     ...options,
@@ -5135,6 +5198,73 @@ const historyTimelineEntry = {
   record_type: "event",
   publication_level: "members",
 };
+
+function qualificationShot(id, line, withdrawn) {
+  const section = 'div.card:has(> div > h2:text-is("Qualifications"))';
+  const date = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return {
+    id, line, doc: "01-membership.md", anchor: id + ".png",
+    route: "/members",
+    viewport: { width: 390, height: 844 },
+    selector: section,
+    expect: withdrawn ? "Licence suspended" : "Also supported by completed training until",
+    alt: withdrawn
+      ? "A withdrawn Driver / Operator qualification shows the officer, reason and Restore action"
+      : "The phone-width Qualifications card shows an entered qualification backed by training and a qualification from a training record",
+    beforeNavigate: (page) => page.route("**/api/v1/users/*/qualifications", (route) => {
+      const user_id = new URL(route.request().url()).pathname.split("/").at(-2);
+      const entry = { user_id, granted_on: date(-180), expires_on: date(180), in_force: true };
+      const driver = {
+        ...entry, id: "demo-driver", label: "Driver / Operator", qualification_code: "driver_operator",
+        positions: ["driver"], source: "training_record",
+      };
+      return route.fulfill({ json: withdrawn ? [{
+        ...driver, in_force: false, withdrawn: true, withdrawn_at: date(-10),
+        withdrawn_by_name: "Dana Ruiz", withdrawn_reason: "Licence suspended",
+      }] : [{
+        ...entry, id: "demo-emt", label: "EMT", qualification_code: "emt", positions: ["ems"],
+        source: "manual", notes: "State EMT card verified", training_supported: true, training_expires_on: date(360),
+      }, driver] });
+    }),
+    prepare: async (page) => {
+      await openMemberProfile(page);
+      await page.locator(section).getByRole("button", { name: withdrawn ? "Restore Driver / Operator" : "Edit Driver / Operator" }).waitFor();
+    },
+  };
+}
+
+async function demoHistoryStation(page) {
+  const id = "demo-station-1";
+  const station = {
+    id, name: "Old Central Station", number: "1", address: "12 Station Road",
+    opened_date: "1928-06-01", opened_precision: "day", opened_circa: false,
+    closed_date: "1998-01-01", closed_precision: "year", closed_circa: false,
+    fate: "museum", current_use: "Oakville Fire Museum", description: "Oakville’s original brick fire station.",
+    names: [{ id: "demo-hose-house", name: "Central Hose House", number: "1", start_date: "1928-01-01",
+      start_precision: "year", end_date: "1948-01-01", end_precision: "year" }],
+    span: "1928–1998", is_retired: true, view: "full", publication_level: "members",
+    can_edit: true, can_publish: true, published_at: "2026-11-10T12:00:00Z",
+    revision_number: 1, created_at: "2026-11-10T12:00:00Z", updated_at: "2026-11-10T12:00:00Z",
+  };
+  const opened = { ...historyTimelineEntry, key: "station-opened", kind: "station_opened",
+    date: station.opened_date, label: station.name, record_type: "station", record_id: id };
+  await Promise.all([
+    page.route(`**/api/v1/history/stations/${id}`, (route) => route.fulfill({ json: station })),
+    page.route(`**/api/v1/history/stations/${id}/timeline`, (route) => route.fulfill({ json: [opened, historyTimelineEntry] })),
+    page.route(`**/api/v1/history/stations/${id}/revisions`, (route) => route.fulfill({ json: [{
+      id: "demo-station-published", kind: "published", revision_number: 1,
+      actor_name: "Dana Ruiz", created_at: station.published_at, note: null,
+    }] })),
+    page.route("**/api/v1/history/apparatus?*station_id=demo-station-1*", (route) => route.fulfill({ json: {
+      total: 1, items: [{ id: "demo-history-engine", name: "1948 American LaFrance pumper",
+        designations: ["Engine 1"], service_span: "1948–1976", publication_level: "members" }],
+    } })),
+    page.route("**/api/v1/history/media?*station_id=demo-station-1*", (route) => route.fulfill({ json: {
+      total: 1, items: [{ id: "demo-station-photo", title: "Firehouse on dedication day",
+        kind: "photo", taken_date: "1964-06-15", taken_date_precision: "day", has_thumbnail: false }],
+    } })),
+  ]);
+}
 
 const openMonthlyMeeting = (query = "") =>
   openFirstFromApi("/events?event_type=business_meeting&limit=100", (id) => `/events/${id}${query}`, "events",
@@ -5302,32 +5432,40 @@ function demoOutreachGoals() {
   };
 }
 
-function demoApparatusCrew(withRequests) {
+function demoApparatusCrew(withRequests, { messaged = false, openSeats = false } = {}) {
   return (page) => page.route(/\/api\/v1\/apparatus-events\/events\/([^/?]+)$/, (route) => {
     const eventId = new URL(route.request().url()).pathname.split("/").at(-1);
     const date = (n) => new Date(Date.now() + n * 86400000).toISOString();
     const seats = [
       ["Driver", "Jordan Avery", true], ["Spotter", "Dana Ruiz", true],
       ["Spotter", null, true], ["Elf", "Riley Chen", false], ["Elf", null, false], ["Elf", null, false],
-    ].map(([name, user, essential], index) => ({
-      id: `demo-seat-${index}`, name, seat_type: index === 0 ? "driver" : "general",
-      is_essential: essential, user_id: user ? `demo-member-${index}` : null,
-      user_name: user, is_me: index === 1, checked_in: false,
-      assignment_method: user ? "self_signup" : null,
-      requests: withRequests && index === 2 ? ["Morgan Lee", "Taylor Reed"].map((name, i) =>
-        ({ id: `demo-request-${i}`, user_id: `demo-requester-${i}`, user_name: name, requested_at: date(i - 3) })) : [],
-    }));
+    ].map(([name, seededUser, essential], index) => {
+      const user = openSeats ? null : seededUser;
+      return {
+        id: `demo-seat-${index}`, name, seat_type: index === 0 ? "driver" : "general",
+        is_essential: essential, user_id: user ? `demo-member-${index}` : null,
+        user_name: user, is_me: !openSeats && index === 1, checked_in: false,
+        assignment_method: user ? "self_signup" : null,
+        requests: withRequests && index === 2 ? ["Morgan Lee", "Taylor Reed"].map((name, i) =>
+          ({ id: `demo-request-${i}`, user_id: `demo-requester-${i}`, user_name: name, requested_at: date(i - 3) })) : [],
+      };
+    });
     return route.fulfill({ json: {
       event_id: eventId, title: "Santamobile", start_datetime: date(3), end_datetime: date(3.15),
       template_id: "demo-santamobile", template_name: "Santamobile — Full", evoc_mode: "enforce",
       allow_self_signup: true, require_signup_approval: withRequests, show_on_schedule: true,
-      night_number: 2, night_count: 4, my_seat_id: "demo-seat-1", my_request: null,
+      night_number: 2, night_count: 4, my_seat_id: openSeats ? null : "demo-seat-1", my_request: null,
       can_manage: true, can_sign_up: true, warnings: [], last_seat_call: null,
       // Jordan, Dana and Riley hold seats, so Message crew reaches three.
-      last_crew_message: null, crew_recipients: 3,
+      last_crew_message: messaged ? {
+        sent_at: date(0), recipients: 3, sent_by_name: "Morgan Bell",
+        message: "Meet at Station 1 at 5:30. The suit is in the closet by the bay door.",
+      } : null,
+      crew_recipients: openSeats ? 0 : 3,
       series: [[5, 3], [3, 2], [0, 0], [4, 3]].map(([filled, essential], i) => ({
         event_id: i === 1 ? eventId : `demo-night-${i}`, start_datetime: date(i + 2),
-        filled, total: 6, essential_filled: essential, essential_total: 3,
+        filled: openSeats && i === 1 ? 0 : filled,
+        total: 6, essential_filled: openSeats && i === 1 ? 0 : essential, essential_total: 3,
       })),
       units: [{ id: "demo-unit", apparatus_id: "demo-engine", unit_number: "Engine 1",
         apparatus_name: "Engine 1", required_evoc_level_name: "EVOC", seats }],
@@ -5388,26 +5526,661 @@ function demoWebsiteSettings(changes) {
 
 async function showPublicCards(page, selector, titles) {
   for (const title of titles) {
-    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    await page.locator(selector).getByRole("heading", { name: title, exact: true }).first().waitFor();
   }
   await page.locator(selector).evaluateAll((cards, selected) => {
+    const remaining = new Set(selected);
     for (const card of cards) {
-      if (!selected.includes(card.querySelector("h2")?.textContent.trim())) card.hidden = true;
+      if (!remaining.delete(card.querySelector("h2")?.textContent.trim())) card.hidden = true;
     }
   }, titles);
 }
 
+function demoMemberPhysicals(view = "standing") {
+  return async (page) => {
+    const date = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    const annual = {
+      requirement_id: "demo-annual-physical", requirement_name: "Annual Physical Exam",
+      is_compliant: true, expiring_soon: false, due_date: date(330), in_grace_period: false,
+      last_done: date(-35), self_recorded: false, appointment: null,
+    };
+    const items = view === "determination" ? [] : view === "full" ? [annual] : [
+      { ...annual, expiring_soon: true, due_date: date(21), last_done: date(-344),
+        appointment: { record_id: "demo-booked-physical", scheduled_date: date(14), scheduled_time: "09:30:00" } },
+      { ...annual, requirement_id: "demo-drug-screening", requirement_name: "Drug Screening" },
+    ];
+    await page.route("**/api/v1/medical-screening/my/screenings", (route) =>
+      route.fulfill({ json: {
+        member_view: view, duty_clearance: view === "determination" ? "not_cleared" : "cleared",
+        claims_admin_hours: view !== "determination", items,
+      } }),
+    );
+    if (view === "full") {
+      await page.route("**/api/v1/medical-screening/my/records", (route) =>
+        route.fulfill({ json: [{
+          id: "demo-completed-physical", requirement_name: annual.requirement_name,
+          status: "passed", completed_date: annual.last_done, expiration_date: annual.due_date,
+          provider_name: "Oakville Occupational Health", result_summary: "Fit for full duty",
+        }] }),
+      );
+    }
+  };
+}
+
+const memberPhysicalsScreenshot = (id, line, options) => ({
+  id, doc: "13-medical-screening.md", line, anchor: id + ".png",
+  auth: "member", route: "/medical-screening/info",
+  selector: '[aria-labelledby="my-physicals-heading"]', ...options,
+});
+
+function demoPhysicalsInfo(page, { applicant = false, editor = false } = {}) {
+  const categories = editor ? page.route("**/api/v1/admin-hours/categories?*", (route) =>
+    route.fulfill({ json: [{ id: "demo-screening-hours", name: "Medical Appointments", is_active: true }] }),
+  ) : Promise.resolve();
+  return Promise.all([categories, page.route(
+    applicant ? "**/api/public/v1/physicals/demo-screening-appointment" : "**/api/v1/medical-screening/info",
+    (route) => route.fulfill({ json: {
+      is_configured: true, office_name: "Oakville Occupational Health",
+      address_line1: "250 Station Road", address_line2: null, city: "Oakville", state: "NY", zip_code: "10990",
+      phone: "(555) 010-2020", email: null, hours: "Monday–Friday, 7:30 a.m.–3:30 p.m.",
+      scheduling_instructions: "<p>Call the clinic to book your fire department physical.</p>",
+      preparation_instructions: "<ul><li>Bring a photo ID and the completed forms below.</li><li>Bring your glasses if you wear them.</li></ul>",
+      general_information: null, content_format: "html", updated_at: new Date().toISOString(),
+      faq_entries: [
+        { question: "Can I reschedule?", answer: "<p>Yes. Call the clinic at least one business day before your appointment.</p>" },
+        { question: "Do I need to fast?", answer: "<p>Ask the clinic when you schedule your visit.</p>" },
+      ],
+      documents: ["Medical History Questionnaire", "Physical Examination Form"].map((name, index) => ({
+        id: `demo-physical-form-${index}`, name, description: null,
+        file_name: `${name.toLowerCase().replaceAll(" ", "-")}.pdf`, file_size: 42000, file_type: "application/pdf",
+      })),
+      documents_folder_id: "demo-physical-forms",
+      admin_hours_category_id: "demo-screening-hours",
+    } }),
+  )]);
+}
+
+function demoMedicalCompliance(page) {
+  const names = ["Dana Ruiz", "Riley Chen", "Jordan Avery"];
+  const summary = (subject, status) => ({
+    subject_id: `demo-compliance-${subject}`, subject_name: names[subject], subject_type: "user",
+    compliant_count: status === "not_applicable" ? 0 : subject === 0 ? 2 : 1,
+    non_compliant_count: status === "not_compliant" ? 1 : 0,
+    expiring_soon_count: 0, standing: status,
+  });
+  const rows = [summary(0, "compliant"), summary(1, "not_compliant"), summary(2, "not_applicable")];
+  return Promise.all([
+    page.route(/\/api\/v1\/medical-screening\/compliance(?:\?.*)?$/, (route) =>
+      route.fulfill({ json: { total_requirements: 3, total_subjects: 3, compliant: 1, expiring_soon: 0, not_compliant: 1, rows } }),
+    ),
+    page.route("**/api/v1/medical-screening/compliance/demo-compliance-1", (route) =>
+      route.fulfill({ json: {
+        ...rows[1], total_requirements: 2, is_fully_compliant: false, self_recorded_count: 0,
+        items: [
+          { requirement_id: "demo-annual", requirement_name: "Annual Physical Exam", screening_type: "physical_exam",
+            is_compliant: false, expiration_date: new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10),
+            status: "waived", self_recorded: false },
+          { requirement_id: "demo-fit", requirement_name: "Respirator Fit Test", screening_type: "fitness_assessment",
+            is_compliant: true, expiration_date: new Date(Date.now() + 120 * 86_400_000).toISOString().slice(0, 10),
+            status: "passed", self_recorded: false },
+        ],
+      } }),
+    ),
+  ]);
+}
+
+function schedulingDetailShot(id, line, alt, expect, options) {
+  const shiftId = "f0000000-0000-4000-8000-000000000003";
+  const crew = options.crew ?? [];
+  const route = "/scheduling?shift=" + shiftId;
+  return {
+    id, doc: "03-scheduling.md", line, anchor: id + ".png",
+    route, selector: options.selector ?? '[role="dialog"] .modal-panel', alt, expect,
+    viewport: { width: 1440, height: 1200 },
+    beforeNavigate: async (page) => {
+      const now = Date.now();
+      const day = options.endedToday
+        ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now)
+        : new Date(now + 3 * 86_400_000).toISOString().slice(0, 10);
+      const start = options.endedToday ? new Date(now - 3_600_000).toISOString() : day + "T14:00:00Z";
+      const end = options.endedToday ? new Date(now - 60_000).toISOString() : day + "T16:00:00Z";
+      const path = "**/api/v1/scheduling/shifts/" + shiftId;
+      await page.route(path, (request) => request.fulfill({
+        json: {
+          id: shiftId, shift_date: day, start_time: start, end_time: end,
+          status: "scheduled", is_finalized: false, signup_open: true,
+          call_count: 0, attendee_count: 0,
+          apparatus_positions: [{ position: "driver", required: true }, { position: "firefighter", required: true }],
+          ...options.shift,
+        },
+      }));
+      await page.route(path + "/assignments", (request) => {
+        if (request.request().method() === "POST") {
+          if (!options.assignmentRefusal) throw new Error("Unexpected screenshot assignment");
+          return request.fulfill({ status: 400, json: options.assignmentRefusal });
+        }
+        return request.fulfill({
+          json: crew.map(({ position, ...member }, index) => ({
+            id: "demo-assignment-" + index, user_id: "demo-member-" + index,
+            shift_id: shiftId, status: "confirmed", position, ...member,
+          })),
+        });
+      });
+      await page.route(path + "/my-attendance", (request) => request.fulfill({ json: null }));
+      await page.route(path + "/attendance", (request) => request.fulfill({ json: [] }));
+      await page.route(path + "/handoff", (request) => request.fulfill({ json: null }));
+      await page.route(path + "/calls", (request) => request.fulfill({ json: [] }));
+      await page.route(path + "/pre-shift-work", (request) => request.fulfill({ json: [] }));
+      await page.route("**/api/v1/equipment-checks/shifts/" + shiftId + "/checklists", (request) =>
+        request.fulfill({ json: [] }));
+      await page.route("**/api/v1/scheduling/eligibility/positions?shift_id=" + shiftId, (request) =>
+        request.fulfill({ json: { positions: [], open_positions: [], is_excluded: false } }));
+      await page.route(path + "/unavailable-members", (request) =>
+        request.fulfill({ json: { unavailable_user_ids: [], leave_requested_user_ids: options.leaveRequested ?? [] } }));
+      await page.route("**/api/v1/medical-screening/shifts/" + shiftId + "/clearance", (request) =>
+        request.fulfill({ json: { seats: (options.clearance ?? []).map((state, index) => ({
+          assignment_id: "demo-assignment-" + index, state,
+        })) } }));
+    },
+    prepare: async (page) => {
+      const dialog = page.getByRole("dialog");
+      if (options.prepare) await options.prepare(dialog, page);
+    },
+    ...(options.auth ? { auth: options.auth } : {}),
+    allowEmptyState: "The example shift has no logged calls.",
+  };
+}
+
+function outreachDetailShot(id, line, alt, expect, options) {
+  return schedulingDetailShot(id, line, alt, expect, {
+    ...options,
+    shift: {
+      is_outreach: true, outreach_title: "Station Tour for Lincoln Elementary",
+      shift_officer_name: "Morgan Bell",
+      apparatus_positions: Array.from({ length: 2 }, () => ({ position: "volunteer", required: true })),
+      outreach_roles: [
+        { role: "tour_guide", label: "Tour Guide", total: 1, filled: 1, remaining: 0 },
+        { role: "greeter", label: "Greeter", total: 1, filled: 0, remaining: 1 },
+      ],
+    },
+    crew: [{ position: "volunteer", user_name: "Dana Ruiz", outreach_role: "tour_guide", outreach_role_label: "Tour Guide" }],
+  });
+}
+
+function trainingSeatShot(id, line, alt, expect, options = {}) {
+  const position = options.position ?? "driver";
+  const seat = "training:" + position;
+  const crew = [{ position, user_name: "Dana Ruiz", user_id: "demo-trainer" }];
+  if (options.trainee) {
+    crew.push({ position: seat, user_name: "Jordan Alvarez", is_training: true, training_evaluator_id: "demo-evaluator" });
+  }
+  return schedulingDetailShot(id, line, alt, expect, {
+    selector: 'section:has(> div > h3:text-is("Training seats"))',
+    shift: {
+      apparatus_positions: [{ position, required: true }],
+      training_positions: [{ position, seat, ...options.trainer }],
+    },
+    crew,
+  });
+}
+
 export const SHOTS = [
+  {
+    id: "15-48-pause-recruitment-card",
+    doc: "15-prospective-members.md",
+    line: 211,
+    anchor: "15-48-pause-recruitment-card.png",
+    route: "/prospective-members/settings",
+    selector: '.card:has(h3:text-is("Pause Recruitment"))',
+    expect: "Recruitment is paused",
+    alt: "The Pause Recruitment card shows a paused pipeline, Keep new applications on file selected, a reopening date and a message",
+    beforeNavigate: (page) => page.route("**/api/v1/prospective-members/pipelines/*/recruitment-status", (route) =>
+      route.fulfill({ json: {
+        paused: true, mode: "hold", freeze_applicants: false, retention_days: 90,
+        paused_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+        reopens_at: new Date(Date.now() + 21 * 86_400_000).toISOString(),
+        message: "We will keep new applications on file until the next intake.",
+        held_new_count: 2, held_in_progress_count: 0, active_count: 5,
+      } })),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /Volunteer Membership Pipeline/i }).first().click();
+      await page.getByRole("button", { name: "Save Pause Settings", exact: true }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    id: "15-49-public-form-recruitment-closed",
+    doc: "15-prospective-members.md",
+    line: 217,
+    anchor: "15-49-public-form-recruitment-closed.png",
+    route: "/f/demo-membership-application",
+    auth: "anonymous",
+    viewport: "mobile",
+    expect: "Applications are closed for now",
+    alt: "The public membership application on a phone shows the department's closure message and expected reopening date",
+    beforeNavigate: (page) => page.route("**/api/public/v1/forms/demo-membership-application", (route) =>
+      route.fulfill({ json: {
+        id: "demo-application", name: "Volunteer Membership Application", organization_name: "Oakville Fire Department",
+        category: "membership", require_authentication: false, allow_multiple_submissions: true, fields: [],
+        recruitment_pause: {
+          mode: "closed", message: "We are preparing for our next intake. Please check back when applications reopen.",
+          reopens_at: new Date(Date.now() + 21 * 86_400_000).toISOString(),
+        },
+      } })),
+  },
+  {
+    id: "15-47-stage-save-refused",
+    doc: "15-prospective-members.md",
+    line: 370,
+    anchor: "15-47-stage-save-refused.png",
+    route: "/prospective-members/settings",
+    viewport: { width: 1440, height: 1500 },
+    expect: "Could not update the stage. Please try again.",
+    alt: "The automated email stage editor stays open after a refused update, with its typed subject and welcome message intact",
+    beforeNavigate: (page) => page.route("**/api/v1/prospective-members/pipelines/*/steps/*", (route) =>
+      route.request().method() === "PUT"
+        ? route.fulfill({ status: 409, json: { detail: "Could not update the stage. Please try again." } })
+        : route.fallback()),
+    prepare: async (page) => {
+      await openStageEditor("Junior Firefighter Pipeline", "Welcome Packet Email")(page);
+      const dialog = page.locator('[aria-labelledby="stage-config-modal-title"]');
+      await dialog.getByLabel("Email Subject", { exact: true }).fill("Welcome to the Junior Firefighter Program");
+      await dialog.getByRole("textbox", { name: "Welcome message content" })
+        .fill("Welcome aboard! Bring a notebook and a water bottle to orientation.");
+      await dialog.getByRole("button", { name: "Update Stage", exact: true }).click();
+      await page.getByText("Could not update the stage. Please try again.", { exact: true }).waitFor();
+      await dialog.getByLabel("Email Subject", { exact: true }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    id: "15-50-drawer-stages-not-loaded",
+    doc: "15-prospective-members.md",
+    line: 736,
+    anchor: "15-50-drawer-stages-not-loaded.png",
+    route: "/prospective-members/my-applicants",
+    auth: "forwardee",
+    selector: 'div:has(> p[role="status"]:has-text("This applicant’s stages have not loaded yet")):has(button)',
+    expect: "This applicant’s stages have not loaded yet.",
+    alt: "The applicant drawer explains that stages are not loaded, and does not offer Advance, Back or Skip",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/prospective-members\/pipelines\/[^/?]+$/, (route) =>
+      new Promise((resolve) => page.once("close", resolve))),
+    prepare: async (page) => {
+      await page.locator("li.card").filter({ hasText: "Mateo Alvarez" }).getByRole("button", { name: "Open", exact: true }).click();
+      await page.getByText("This applicant’s stages have not loaded yet.", { exact: false }).scrollIntoViewIfNeeded();
+    },
+  },
+  eventScreenshot("04-165-request-crew-carried-over", 2395, {
+    route: "/events",
+    viewport: { width: 1440, height: 1250 },
+    selector: 'div:has(> section[aria-labelledby^="crew-"]):has(> section > h3:text-is("Comments & Activity"))',
+    expect: "Brought the apparatus crew over from the postponed date, with every seat open",
+    alt: "The rescheduled outreach request links to the apparatus crew with every seat open, and the activity log records the carryover",
+    beforeNavigate: async (page) => {
+      await demoApparatusCrew(false, { openSeats: true })(page);
+      await page.route(/\/api\/v1\/event-requests\/[^/?]+$/, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const request = await response.json();
+        return route.fulfill({ response, json: {
+          ...request, status: "scheduled",
+          activity_log: [{
+            id: "demo-crew-carryover", action: "apparatus_crew_carried_over",
+            notes: "Brought the apparatus crew over from the postponed date, with every seat open",
+            performer_name: "Morgan Bell", created_at: new Date().toISOString(),
+          }],
+        } });
+      });
+    },
+    prepare: async (page) => {
+      await openDemoFeedback(page);
+      await page.getByText("0 of 6 seats filled", { exact: true }).waitFor();
+    },
+    allowEmptyState: "All crew seats are intentionally open after the carryover.",
+  }),
+  ...[
+    ["04-171-volunteer-waiting-list", false, false],
+    ["04-172-offer-spot-from-event", true, false],
+    ["04-172-offer-spot-from-event-dialog", true, true],
+  ].map(([id, ownSeat, offerDialog]) => eventScreenshot(
+    id,
+    ownSeat ? 4676 : 4648,
+    {
+      route: "/events",
+      auth: "member",
+      ...(offerDialog ? { anchor: "__placed-by-hand-04-172-dialog__" } : {}),
+      selector: offerDialog ? '[role="dialog"] .modal-panel' : '[aria-labelledby="event-volunteer-heading"]',
+      expect: offerDialog ? "Send offer to Lee Park"
+        : ownSeat ? "Offer to someone…" : "You are number 2 in line for Tour Guide.",
+      alt: offerDialog
+        ? "The Give up this event dialog shows available members with Lee Park selected for the handoff"
+        : ownSeat ? "The member's Tour Guide seat offers Give up my spot and Offer to someone"
+          : "The volunteer staffing card shows two filled Tour Guide seats and a waiting list with the signed-in member second",
+      beforeNavigate: async (page) => {
+        const start = new Date(Date.now() + 3 * 86_400_000);
+        start.setUTCHours(16, 0, 0, 0);
+        const end = new Date(Date.parse(start) + 3_600_000).toISOString();
+        const shiftId = "demo-station-tour-shift";
+        await page.route(/\/api\/v1\/events\/[^/?]+(?:\?.*)?$/, async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const response = await route.fetch();
+          if (!response.ok()) return route.fulfill({ response });
+          const event = await response.json();
+          return event.title === "Pre-K station tour"
+            ? route.fulfill({ response, json: { ...event, start_datetime: start, end_datetime: end,
+              is_draft: false, is_cancelled: false, can_staff_event: false, volunteer_signup: true } })
+            : route.fulfill({ response });
+        });
+        await page.route("**/api/v1/events/*/staffing/seats", (route) => route.fulfill({ json: {
+          shift_id: shiftId,
+          seats: ["Riley Chen", ownSeat ? "Jordan Avery" : "Morgan Bell"].map((member_name, index) => ({
+            role: "tour_guide", label: "Tour Guide", member_name, is_me: ownSeat && index === 1,
+          })),
+          signed_up: ownSeat,
+          my_role_label: ownSeat ? "Tour Guide" : null,
+          waitlist: ownSeat ? [] : ["Dana Ruiz", "Jordan Avery"].map((member_name, index) => ({
+            role: "tour_guide", label: "Tour Guide", member_name, is_me: index === 1,
+          })),
+        } }));
+        if (!offerDialog) return;
+        const path = "**/api/v1/scheduling/shifts/" + shiftId;
+        await page.route(path, (route) => route.fulfill({ json: {
+          id: shiftId, shift_date: start.toISOString().slice(0, 10), start_time: start.toISOString(), end_time: end,
+          is_outreach: true, outreach_title: "Pre-K station tour", positions: [], roster: [],
+          call_count: 0, attendee_count: 2, is_finalized: false,
+        } }));
+        await page.route(path + "/trade-candidates", (route) => route.fulfill({ json:
+          ["Lee Park", "Sam Ortiz"].map((user_name, index) => ({
+            user_id: `demo-candidate-${index}`, user_name, position: "volunteer", shifts_this_month: 1,
+          })),
+        }));
+        await page.route(path + "/standing-claim", (route) => route.fulfill({ json: null }));
+      },
+      prepare: async (page) => {
+        await openFirstFromApi("/events?limit=500", (id) => `/events/${id}?tab=staffing`, "events",
+          (event) => event.title === "Pre-K station tour")(page);
+        if (!offerDialog) return;
+        await page.getByRole("button", { name: "Offer my spot as Tour Guide to someone" }).click();
+        const dialog = page.getByRole("dialog", { name: "Give up this event" });
+        await dialog.getByRole("button", { name: /continue/i }).click();
+        await dialog.getByText("Lee Park", { exact: true }).click();
+      },
+    },
+  )),
+  eventScreenshot("04-176-quick-going-phase-gate", 354, {
+    route: "/events",
+    auth: "member",
+    selector: '[role="dialog"] .modal-panel',
+    expect: "RSVP anyway?",
+    alt: "Quick Going opens the RSVP anyway confirmation for a drill ahead of the member's training phase",
+    beforeNavigate: (page) => page.route("**/api/v1/events/demo-phase-session/rsvp", (route) => route.fulfill({
+      status: 409,
+      json: { detail: { warning_type: "phase_gate", message: "This session is ahead of your current training phase." } },
+    })),
+    prepare: async (page) => {
+      await page.route(/\/api\/v1\/events\?/, (route) => route.fulfill({ json: [{
+        id: "demo-phase-session", title: "Advanced Ladder Operations Drill", event_type: "training",
+        start_datetime: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+        end_datetime: new Date(Date.now() + 3 * 86_400_000 + 3_600_000).toISOString(),
+        requires_rsvp: true, is_draft: false, is_cancelled: false, going_count: 3,
+      }] }));
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator('.card:has-text("Advanced Ladder Operations Drill")')
+        .getByRole("button", { name: "Going", exact: true }).filter({ visible: true }).click();
+    },
+  }),
+  eventScreenshot("04-175-apparatus-night-message-crew", 2315, {
+    route: "/events",
+    selector: '[aria-labelledby="crew-heading"]',
+    expect: "Crew last messaged",
+    alt: "The apparatus crew card shows when Morgan Bell last messaged the three crew members and what the message said",
+    beforeNavigate: demoApparatusCrew(false, { messaged: true }),
+    prepare: openMonthlyMeeting("?tab=staffing"),
+  }),
+  eventScreenshot("04-166-feedback-follow-up-edit-note", 5050, {
+    route: "/events",
+    selector: feedbackSection,
+    expect: "Who followed up and when stay as they are.",
+    alt: "The requester feedback card shows who followed up and when, the existing note being edited, and Save note and Cancel",
+    beforeNavigate: captureDemoFeedback(true),
+    prepare: async (page) => {
+      await openDemoFeedback(page);
+      await page.getByRole("button", { name: "Edit note", exact: true }).click();
+      await page.getByRole("button", { name: "Save note", exact: true }).scrollIntoViewIfNeeded();
+    },
+  }),
+  eventScreenshot("04-153-attendance-requests-summary", 544, {
+    route: "/events",
+    selector: attendanceRoster,
+    expect: "2 dietary, 1 accessibility",
+    alt: "The attendance roster is filtered to three members with requests, with two dietary and one accessibility request and one check-in",
+    beforeNavigate: async (page) => {
+      await page.route(/\/api\/v1\/events\/[^/?]+$/, async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const event = await response.json();
+        return event.title === "Q3 Ladder Operations Drill"
+          ? route.fulfill({ response, json: { ...event, ask_dietary_restrictions: true } })
+          : route.fulfill({ response });
+      });
+      await page.route(/\/api\/v1\/events\/([^/?]+)\/rsvps(?:\?.*)?$/, (route) => {
+        const eventId = new URL(route.request().url()).pathname.split("/").at(-2);
+        return route.fulfill({
+          json: ["Jordan Avery", "Riley Chen", "Morgan Patel", "Dana Ruiz"].map((name, index) => ({
+            id: `demo-rsvp-${index}`, event_id: eventId, user_id: `demo-attendee-${index}`,
+            user_name: name, status: "going", guest_count: 0, checked_in: index === 0,
+            responded_at: new Date().toISOString(),
+            ...(index === 0 ? { dietary_restrictions: "Gluten-free meal, please." } : {}),
+            ...(index === 1 ? { dietary_restrictions: "Vegetarian meal, please." } : {}),
+            ...(index === 2 ? { accessibility_needs: "Step-free access, please." } : {}),
+          })),
+        });
+      });
+    },
+    prepare: async (page) => {
+      await openTrainingAttendance(page);
+      await page.getByRole("button", { name: "Has a request (3)", exact: true }).click();
+    },
+  }),
+  eventScreenshot("04-164-crr-edit-repeat-visit", 4473, {
+    route: "/events/crr-activities",
+    selector: '[role="dialog"] .modal-panel',
+    expect: "This address has 2 other visits on record",
+    alt: "Edit CRR activity shows two other visits to the newly entered fictional street address and the date of the latest visit",
+    beforeNavigate: async (page) => {
+      await demoCrrActivities(false)(page);
+      await page.route("**/api/v1/crr/form-options", async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        return route.fulfill({ response, json: { ...await response.json(), can_view_contact: true } });
+      });
+      await page.route("**/api/v1/crr/repeat-visits", (route) => route.fulfill({
+        json: { earlier_visits: 2, last_occurred_at: new Date(Date.now() - 7 * 86_400_000).toISOString() },
+      }));
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Edit this Smoke alarm install activity" }).click();
+      const address = page.getByRole("dialog").getByLabel("Street address", { exact: true });
+      await address.fill("12 Demo Lane");
+      await address.blur();
+      await page.getByText("This address has 2 other visits on record", { exact: false }).scrollIntoViewIfNeeded();
+    },
+  }),
+  eventScreenshot("04-168-create-event-volunteer-signup", 4258, {
+    route: "/events/admin?tab=create",
+    selector: '[aria-labelledby="event-form-staffing-heading"]',
+    expect: "Members can sign up for these roles as soon as the event is created.",
+    alt: "Create Event from the Station Tour template shows two essential Tour Guide roles and one optional Greeter",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/events/templates", (route) => route.fulfill({ json: [{
+        id: "demo-station-tour", name: "Station Tour", event_type: "public_education",
+        default_title: "Station Tour", default_duration_minutes: 60, is_active: true,
+        staffing_roles: [{ role: "tour_guide", count: 2, essential: true },
+          { role: "greeter", count: 1, essential: false }],
+      }] }));
+      await page.route("**/api/v1/event-requests/outreach-roles", (route) => route.fulfill({ json: {
+        roles: [{ value: "tour_guide", label: "Tour Guide" }, { value: "greeter", label: "Greeter" }],
+        staffable_event_types: ["public_education"],
+      } }));
+    },
+    prepare: async (page) => {
+      await page.getByRole("combobox", { name: "Start from a template" }).selectOption({ label: "Station Tour" });
+      await page.getByRole("heading", { name: "Volunteer Sign-Up" }).scrollIntoViewIfNeeded();
+    },
+  }),
+  outreachDetailShot("03-156-outreach-sheet-details", 182,
+    "Station Tour for Lincoln Elementary shows a filled Tour Guide role, an open Greeter role and event signup",
+    "Sign yourself up for this event", {
+      auth: "member",
+      prepare: (dialog) => dialog.getByText("Open role", { exact: true }).waitFor(),
+    }),
+  outreachDetailShot("03-165-outreach-sheet-event-wording", 718,
+    "The station tour names its event lead and offers Cancel event and Close out event",
+    "Close out event", {
+      endedToday: true,
+      prepare: async (dialog) => {
+        await dialog.getByRole("button", { name: "Cancel event", exact: true }).waitFor();
+        await dialog.getByText("Event lead", { exact: true }).waitFor();
+        await dialog.getByRole("button", { name: "Close out event", exact: true }).waitFor();
+      },
+    }),
+  schedulingDetailShot("03-160-crew-on-leave-badge", 779,
+    "The crew board shows an amber On leave badge beside the member who signed up",
+    "On leave", {
+      crew: [{ position: "firefighter", user_name: "Jordan Alvarez", on_leave: true }],
+    }),
+  {
+    id: "03-159-signup-on-leave",
+    doc: "03-scheduling.md",
+    line: 775,
+    anchor: "03-159-signup-on-leave.png",
+    route: "/scheduling?tab=schedule&view=month",
+    auth: "member",
+    viewport: { width: 1440, height: 1100 },
+    selector: 'section:has(button:text-is("Take a seat on this shift")):visible',
+    alt: "The schedule board day panel explains that the member is on leave and can still take a seat",
+    expect: { selector: 'p[role="note"]:text-is("You are on a leave of absence on this day. You can still sign up."):visible' },
+    prepare: async (page) => {
+      const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+      const id = "demo-open-shift";
+      await page.route("**/api/v1/users/leaves-of-absence/me", (route) => route.fulfill({
+        json: [{ id: "demo-leave", leave_type: "leave_of_absence", start_date: day, end_date: day, active: true }],
+      }));
+      await page.route("**/api/v1/scheduling/eligibility/positions/bulk?*", (route) => route.fulfill({
+        json: { [id]: ["firefighter"] },
+      }));
+      await page.route("**/api/v1/scheduling/calendar/month?*", (route) => route.fulfill({
+        json: [{
+          id, shift_date: day, start_time: day + "T14:00:00Z", end_time: day + "T22:00:00Z",
+          positions: [{ position: "firefighter", required: true }],
+          attendee_count: 0, call_count: 0, is_finalized: false, roster: [],
+        }],
+      }));
+      const url = new URL(page.url());
+      url.searchParams.set("date", day);
+      await page.goto(url.href, { waitUntil: "domcontentloaded" });
+      const label = new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
+        timeZone: "UTC", weekday: "long", month: "long", day: "numeric",
+      });
+      await page.getByRole("gridcell", { name: new RegExp(label + ", 1 open seat") }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Take a seat on this shift", exact: true }).filter({ visible: true }).waitFor();
+    },
+  },
+  schedulingDetailShot("03-157-assign-leave-requested", 1044,
+    "The selected member is marked leave requested, and the form explains what happens if leave is approved",
+    "Leave requested: this member has asked for leave", {
+      leaveRequested: ["demo-leave-requester"],
+      shift: { apparatus_positions: [] },
+      prepare: async (dialog, page) => {
+        const { body: members } = await apiFromPage(page, "GET", "/users");
+        const candidate = members.find((member) => member.status === "active");
+        if (!candidate) throw new Error("Expected an active demo member");
+        await page.route("**/api/v1/scheduling/shifts/*/unavailable-members", (request) =>
+          request.fulfill({ json: { unavailable_user_ids: [], leave_requested_user_ids: [candidate.id] } }));
+        await dialog.getByRole("button", { name: "Assign someone", exact: true }).click();
+        await dialog.getByLabel("Select a member").selectOption(candidate.id);
+      },
+    }),
+  {
+    id: "03-630-driver-exception-request-apparatus",
+    doc: "03-scheduling.md",
+    line: 5226,
+    anchor: "03-630-driver-exception-request-apparatus.png",
+    alt: "The open Apparatus list starts with Any apparatus, followed by the department’s apparatus",
+    route: "/scheduling/admin/positions",
+    expect: "New exception request",
+    nativePopup: "#exc-apparatus",
+    allowEmptyState: true,
+    prepare: async (page) => {
+      await page.getByRole("tab", { name: "Driver exceptions" }).click();
+      await page.getByRole("button", { name: "Request exception" }).click();
+      await page.locator("#exc-apparatus").getByRole("option", { name: /Engine 1/ }).waitFor({ state: "attached" });
+    },
+  },
+  trainingSeatShot("03-631-training-seats-section", 2075,
+    "The Driver/Operator training seat is enabled and open, with Assign and a crew move form",
+    "Move a crew member into a training seat"),
+  trainingSeatShot("03-632-training-seat-trainer-needed", 2145,
+    "A Driver/Operator trainee has no designated trainer in the seat beside them",
+    "Driver/Operator trainer needed.", { trainee: true, trainer: { trainer_needed: true } }),
+  trainingSeatShot("03-633-training-seat-trainer-evaluator", 2150,
+    "The trainee's designated trainer is named and can be made their report evaluator",
+    "Make Dana Ruiz the evaluator", {
+      trainee: true,
+      trainer: { trainer_user_id: "demo-trainer", trainer_name: "Dana Ruiz", trainer_can_evaluate: true },
+    }),
+  trainingSeatShot("03-635-custom-seat-trainer-needed", 2188,
+    "The department's Rescue Swimmer training seat shows that a designated trainer is needed",
+    "Rescue Swimmer trainer needed.", {
+      position: "Rescue Swimmer", trainer: { trainer_needed: true },
+    }),
+  schedulingDetailShot("03-638-crew-clearance-badges", 5080,
+    "Medical clearance is shown for two firefighters but not the driver seat",
+    "Not medically cleared", {
+      shift: { apparatus_positions: ["driver", "firefighter", "firefighter"].map((position) => ({ position, required: true })) },
+      crew: [
+        { position: "driver", user_name: "Dana Ruiz" },
+        { position: "firefighter", user_name: "Morgan Bell" },
+        { position: "firefighter", user_name: "Jordan Alvarez" },
+      ],
+      clearance: ["not_applicable", "cleared", "not_cleared"],
+      prepare: (dialog) => dialog.getByText("Medically cleared", { exact: true }).waitFor(),
+    }),
+  schedulingDetailShot("03-637-clearance-override-prompt", 5073,
+    "The officer override confirmation shows the Firefighter requirement, a reason, and the audit-log notice",
+    "Saved in the audit log only, not on the assignment.", {
+      selector: '[role="dialog"]:has-text("Seat by officer override?"):has-text("Keep the seat open") .modal-panel',
+      shift: { apparatus_positions: [{ position: "firefighter", required: true }] },
+      assignmentRefusal: {
+        code: "LB-SCHED-005",
+        detail: "This member does not currently meet a requirement the department set for the Firefighter seat. A scheduling manager can seat them anyway with an override and a reason, which is recorded in the audit log.",
+      },
+      prepare: async (dialog, page) => {
+        await dialog.getByRole("button", { name: "Assign someone", exact: true }).click();
+        const member = dialog.getByLabel("Select a member");
+        const candidate = member.locator('option[value]:not([value=""])').first();
+        await candidate.waitFor({ state: "attached" });
+        await member.selectOption(await candidate.getAttribute("value"));
+        await dialog.getByRole("combobox", { name: "Position", exact: true }).selectOption("firefighter");
+        await dialog.getByRole("button", { name: "Assign", exact: true }).click();
+        await page.getByRole("dialog", { name: "Seat by officer override?" })
+          .getByRole("textbox", { name: "Reason" }).fill("Chief approved temporary coverage for tonight’s shift.");
+      },
+    }),
   ...[
     ["08-132-public-website-home", 1817, "/", "Cooling center open at Station 1",
       "The Classic public home page shows the emergency notice, tagline and welcome text"],
     ["08-134-public-website-events", 1827, "/events", "Request a visit or program",
       "The public Events page lists a fire safety class and a fundraiser and offers a link to request a program",
       (page) => showPublicCards(page, ".events .event", ["Home fire safety class", "Station fundraiser"])],
+    ["08-153-public-events-outreach-generic", 1928, "/events", "Community outreach event",
+      "The public Events page shows the outreach event without its name, location or description, next to a fundraiser with details",
+      (page) => showPublicCards(page, ".events .event", ["Community outreach event", "Station fundraiser"])],
     ["08-135-public-website-join", 1832, "/join", "Tell us you are interested",
       "The public Join page shows the department's invitation and membership interest button"],
     ["08-138-public-website-news-page", 1843, "/news", "Station open house",
       "The public News page shows two dated posts, newest first, with their opening lines"],
+    ["08-182-public-website-news-feed-link", 2171, "/news", "Follow the news in a feed reader (RSS)",
+      "The public News page shows its RSS feed link below the list of posts"],
     ["08-143-public-website-minutes-list", 1668, "/minutes", "These minutes are being corrected.",
       "The public Meeting minutes page lists three posted meetings and marks one as being corrected",
       (page) => showPublicCards(page, ".posts .post-brief", ["November business meeting", "October business meeting", "Minutes: July Business Meeting"])],
@@ -5421,6 +6194,51 @@ export const SHOTS = [
   ].map(([id, line, route, expect, alt, prepare]) => adminScreenshot(id, line, {
     auth: "anonymous", route: "/public-site" + route, expect, alt, prepare, fullPage: true,
   })),
+  adminScreenshot("08-180-public-website-preview-band", 1903, {
+    route: "/admin/public-website",
+    alt: "The public website home preview with a banner explaining that the switched-off website is not visible to the public",
+    expect: "The website is switched off, so the public cannot see any of it.",
+    prepare: async (page) => {
+      const settingsPage = await page.context().newPage();
+      try {
+        await settingsPage.goto(page.url(), { waitUntil: "domcontentloaded" });
+        const { enabled } = await guide08Api(settingsPage, "GET", "/public-site/settings");
+        if (enabled) await guide08Api(settingsPage, "PUT", "/public-site/settings", { enabled: false });
+        try {
+          await page.goto(new URL("/api/v1/public-site/preview/", page.url()).href);
+          await page.locator(".preview-band").waitFor();
+        } finally {
+          if (enabled) await guide08Api(settingsPage, "PUT", "/public-site/settings", { enabled });
+        }
+      } finally {
+        await settingsPage.close();
+      }
+    },
+  }),
+  adminScreenshot("08-181-public-website-news-post-preview", 2124, {
+    route: "/admin/public-website",
+    alt: "A draft Station 1 news post preview with a banner explaining that the post is not on the website",
+    expect: "Preview of a draft. This post is not on the website.",
+    prepare: async (page) => {
+      const settingsPage = await page.context().newPage();
+      try {
+        await settingsPage.goto(page.url(), { waitUntil: "domcontentloaded" });
+        const post = await guide08Api(settingsPage, "POST", "/public-site/posts", {
+          title: "Station 1 open house preview",
+          body: "Save the date for an afternoon at Station 1. Meet the crew, tour the station and see the equipment we use to serve Oakville.",
+          status: "draft",
+        });
+        try {
+          await page.goto(new URL(`/api/v1/public-site/post-preview/${encodeURIComponent(post.id)}`, page.url()).href);
+          await page.getByRole("heading", { name: post.title, exact: true }).waitFor();
+        } finally {
+          await guide08Api(settingsPage, "DELETE", `/public-site/posts/${post.id}`);
+        }
+      } finally {
+        await settingsPage.close();
+      }
+    },
+  }),
   adminScreenshot("08-131-public-website-settings", 1812, {
     route: "/admin/public-website", fullPage: true,
     expect: { selector: '#public-site-look' },
@@ -5443,6 +6261,68 @@ export const SHOTS = [
       form_options: [{ id: "demo-membership-interest", name: "Membership interest" }],
     }),
     prepare: (page) => page.locator("#public-site-events").evaluate((section) => section.scrollIntoView()),
+  }),
+  adminScreenshot("08-179-public-website-preview-button", 1909, {
+    route: "/admin/public-website",
+    selector: 'section[aria-labelledby="public-site-status"]',
+    expect: "See the website as a visitor would, whether or not it is published.",
+    alt: "Public Website settings with the Publish the website switch, Preview website button and explanation",
+    beforeNavigate: demoWebsiteSettings({ enabled: false, servable: true }),
+  }),
+  adminScreenshot("08-185-email-preview-appearance-dark", 3013, {
+    route: "/communications/email-templates",
+    selector: 'div.space-y-3:has(> div > iframe[title="Email template preview"])',
+    expect: { selector: '[aria-label="Preview appearance"] button[aria-pressed="true"]:text-is("Dark")' },
+    alt: "The Shift Assignment email preview with Dark selected above the subject and the email rendered in dark colors",
+    prepare: async (page) => {
+      await page.getByText("Shift Assignment", { exact: true }).first().click();
+      const preview = page.getByRole("tab", { name: "Preview", exact: true })
+        .or(page.getByRole("button", { name: "Preview", exact: true }));
+      if (await preview.first().isVisible()) await preview.first().click();
+      await page.getByRole("group", { name: "Preview appearance" }).getByRole("button", { name: "Dark" }).click();
+      const frame = await page.locator('iframe[title="Email template preview"]').elementHandle();
+      const email = await frame.contentFrame();
+      await email.waitForFunction(() =>
+        Array.from(document.querySelectorAll("style")).some((style) => style.textContent.includes("@media all")),
+      );
+    },
+  }),
+  adminScreenshot("08-186-email-appearance-card", 3069, {
+    route: "/communications/email-templates?tab=footers",
+    viewport: { width: 1440, height: 1050 },
+    expect: "Light and dark mode",
+    alt: "Email Templates Footers tab with Follow the reader's device selected above Always light and the footer library",
+    beforeNavigate: async (page) => {
+      await mockLinkDomain({
+        effective_url: "https://logbook.oakvillefd.example.org",
+        source: "frontend_url", is_https: true, is_private_network: false,
+        allowed_hosts: ["logbook.oakvillefd.example.org"],
+      })(page);
+      await page.route("**/api/v1/email-templates/appearance", (route) =>
+        route.fulfill({ json: { appearance: "auto" } }),
+      );
+    },
+    prepare: (page) => page.locator('input[name="email-appearance"][value="auto"]:checked').waitFor(),
+  }),
+  adminScreenshot("08-200-admin-page-header", 990, {
+    route: "/members",
+    viewport: { width: 1280, height: 900 },
+    selector: '[data-page-main] > div:has(h1:text-matches("^Edit Member:"))',
+    expect: "Edit Member:",
+    alt: "Edit Member at laptop width, with the Administration breadcrumb trail, section label and the member's name",
+    prepare: openFirstFromApi("/users?limit=1", (id) => `/members/admin/edit/${id}`, "users"),
+  }),
+  adminScreenshot("08-187-audit-log-export-button", 3485, {
+    route: "/admin/audit-log",
+    expect: "Audit log exported.",
+    alt: "Audit Log with Export next to Refresh and the Audit log exported confirmation",
+    beforeNavigate: (page) => page.route("**/api/v1/security/audit-log/export/file", (route) =>
+      route.fulfill({ json: [] }),
+    ),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Export", exact: true }).click();
+      await page.getByText("Audit log exported.", { exact: true }).waitFor();
+    },
   }),
   adminScreenshot("08-142-public-website-minutes-history-support", 1662, {
     route: "/admin/public-website", viewport: { width: 1440, height: 1400 },
@@ -5502,6 +6382,214 @@ export const SHOTS = [
     },
     prepare: (page) => page.getByText("Station open house", { exact: true }).waitFor(),
   }),
+  adminScreenshot("08-202-email-history-inventory-rows", 2771, {
+    route: "/communications/email-templates?tab=history",
+    expect: "Inventory Low Stock",
+    alt: "Email Templates History lists a daily inventory low-stock alert and an election ballot, each with its message type",
+    beforeNavigate: async (page) => {
+      await mockLinkDomain({
+        effective_url: "https://logbook.oakvillefd.example.org", source: "frontend_url",
+        is_https: true, is_private_network: false,
+        allowed_hosts: ["logbook.oakvillefd.example.org"],
+      })(page);
+      await page.route(/\/api\/v1\/message-history\?/, (route) =>
+        route.fulfill({ json: {
+          items: [
+            { id: "demo-stock-alert", to_email: "quartermaster@oakvillefd.example.org",
+              subject: "Low Stock Alert — 4 item(s) at or below reorder point", template_type: "inventory_low_stock",
+              status: "sent", recipient_count: 1, sent_at: new Date(Date.now() - 3_600_000).toISOString() },
+            { id: "demo-ballot-notification", to_email: "druiz@oakvillefd.example.org",
+              subject: "Your ballot for the Annual Officer Election", template_type: "ballot_notification",
+              status: "sent", recipient_count: 1, sent_at: new Date(Date.now() - 86_400_000).toISOString() },
+          ],
+          total: 2, skip: 0, limit: 25,
+        } }),
+      );
+    },
+    prepare: (page) => page.getByText("Ballot Notification", { exact: true }).waitFor(),
+  }),
+  ...[false, true].map((byPosition) => adminScreenshot(
+    byPosition ? "08-184-email-recipients-by-position" : "08-183-email-recipients-by-message",
+    byPosition ? 3293 : 3287, {
+      route: "/communications/email-templates?tab=recipients" + (byPosition ? "&view=position" : ""),
+      viewport: { width: 1440, height: 1050 },
+      expect: byPosition ? "Held by Dana Ruiz" : "Positions that received it:",
+      alt: byPosition
+        ? "Email recipients by position, with the Fire Chief row open to show messages received by its holder"
+        : "Email recipients by message, showing two members, positions, settings links and a sensitive message without recipients",
+      beforeNavigate: async (page) => {
+        await mockLinkDomain({
+          effective_url: "https://logbook.oakvillefd.example.org", source: "frontend_url",
+          is_https: true, is_private_network: false,
+          allowed_hosts: ["logbook.oakvillefd.example.org"],
+        })(page);
+        await page.route("**/api/v1/message-history/recipients?*", (route) => {
+          const date = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
+          const chief = { user_id: "demo-chief", name: "Dana Ruiz" };
+          const shift = { key: "shift_decline", label: "Shift Decline Notice", last_sent_at: date(-1) };
+          const position = { position_id: "demo-fire-chief", name: "Fire Chief" };
+          return route.fulfill({ json: {
+            channel: "email", days: 30, max_days: 90, since: date(-30), until: date(0),
+            total: 10, member_count: 2, non_member_count: 0, hidden_count: 2,
+            messages: [
+              { ...shift, sensitive: false, total: 8, member_count: 2, non_member_count: 0, subjects: [],
+                recipients: [
+                  { ...chief, positions: [position.name], count: 5, last_sent_at: date(-1) },
+                  { user_id: "demo-officer", name: "Riley Chen", positions: ["Duty Officer"], count: 3, last_sent_at: date(-2) },
+                ],
+                positions: [{ ...position, count: 5 }, { position_id: "demo-duty-officer", name: "Duty Officer", count: 3 }] },
+              { key: "evaluation_overdue", label: "Evaluation Overdue", last_sent_at: date(-3),
+                sensitive: true, total: 2, member_count: 0, non_member_count: 0, recipients: [], positions: [], subjects: [] },
+            ],
+            positions: [
+              { ...position, holders: [chief], total: 5, messages: [{ ...shift, count: 5 }],
+                members: [{ ...chief, count: 5, current: true }] },
+              { position_id: "demo-duty-officer", name: "Duty Officer", holders: [{ user_id: "demo-officer", name: "Riley Chen" }],
+                total: 3, messages: [{ ...shift, count: 3 }], members: [{ user_id: "demo-officer", name: "Riley Chen", count: 3, current: true }] },
+            ],
+          } });
+        });
+      },
+      prepare: async (page) => {
+        await page.getByRole("button", { name: byPosition ? /Fire Chief/ : /Shift Decline Notice/ }).click();
+        if (byPosition) {
+          await page.getByRole("list", { name: "Messages received as Fire Chief" }).waitFor();
+        } else {
+          await page.getByText("Recipients are not shown for evaluation, medical screening and leave messages.").waitFor();
+        }
+      },
+    },
+  )),
+  adminScreenshot("08-201-event-attendance-report-going", 1044, {
+    route: "/reports",
+    selector: '[role="dialog"].modal-panel',
+    expect: "Attendance Rate",
+    alt: "Event Attendance shows the Going count and attendance rate for a past drill, and no rate yet for an upcoming class",
+    beforeNavigate: (page) => page.route("**/api/v1/reports/generate", (route) => {
+      const request = route.request().postDataJSON();
+      if (request.report_type !== "event_attendance") return route.fallback();
+      const date = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+      return route.fulfill({ json: {
+        report_type: "event_attendance", generated_at: new Date().toISOString(),
+        total_events: 2, average_attendance_rate: 75,
+        events: [
+          { event_id: "demo-drill", event_title: "Hose Deployment Drill", event_date: date(-3),
+            total_rsvps: 18, going: 16, attended: 12, attendance_rate: 75 },
+          { event_id: "demo-class", event_title: "Home Fire Safety Class", event_date: date(3),
+            total_rsvps: 10, going: 8, attended: 0, attendance_rate: null },
+        ],
+      } });
+    }),
+    prepare: async (page) => {
+      await page.getByLabel("Start date", { exact: false }).fill(new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10));
+      await page.getByLabel("End date", { exact: false }).fill(new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10));
+      await page.getByRole("heading", { name: "Event Attendance", exact: true }).locator("..")
+        .getByRole("button", { name: "Generate Report" }).click();
+    },
+  }),
+  adminScreenshot("08-177-report-excel-workbook", 1281, {
+    route: "/reports",
+    selector: '[role="dialog"].modal-panel',
+    expect: { selector: '[role="dialog"] button:text-is("Excel")' },
+    alt: "The open Member Roster report offers CSV, Excel and PDF downloads",
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Member Roster", exact: true }).locator("..")
+        .getByRole("button", { name: "Generate Report" }).click();
+      const workbookPath = process.env.SCREENSHOT_ROSTER_WORKBOOK_PATH;
+      if (workbookPath) {
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          page.getByRole("dialog").getByRole("button", { name: "Excel", exact: true }).click(),
+        ]);
+        await download.saveAs(workbookPath);
+      }
+    },
+  }),
+  adminScreenshot("08-178-compliance-threshold-profile-refusal", 4115, {
+    route: "/training/compliance-config?tab=thresholds",
+    expect: "the Interior Firefighter profile would grade at-risk from 90% but compliant from 85%.",
+    alt: "Changing the department’s Compliant threshold to 85% is refused because the Interior Firefighter profile has a 90% At-Risk override",
+    beforeNavigate: (page) => page.route("**/api/v1/compliance/config", async (route) => {
+      if (route.request().method() === "PUT") {
+        const { compliant_threshold: compliant } = route.request().postDataJSON();
+        return route.fulfill({ status: 400, json: {
+          detail: `at_risk_threshold must be less than or equal to compliant_threshold: the Interior Firefighter profile would grade at-risk from 90% but compliant from ${compliant}%. Change that profile's override first.`,
+        } });
+      }
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      return route.fulfill({ response, json: {
+        ...(await response.json()), thresholdType: "percentage", compliantThreshold: 95, atRiskThreshold: 75,
+        profiles: [{ id: "demo-interior", name: "Interior Firefighter", atRiskThresholdOverride: 90, compliantThresholdOverride: null }],
+      } });
+    }),
+    prepare: async (page) => {
+      const compliant = page.getByLabel("Compliant Threshold (%)", { exact: true });
+      await page.locator('#compliance-compliant-threshold[value="95"]').waitFor();
+      await compliant.fill("85");
+      await page.getByRole("button", { name: "Save Configuration" }).click();
+      await compliant.scrollIntoViewIfNeeded();
+    },
+  }),
+  ...[false, true].map((editing) => adminScreenshot(
+    editing ? "08-176-public-website-news-scheduled-editor" : "08-176-public-website-news-scheduled",
+    2116, {
+      route: "/admin/public-website/news",
+      expect: editing ? "Appears on the website" : "Not on the website until then.",
+      alt: editing
+        ? "The Edit post dialog shows the scheduled publication date and the department time zone"
+        : "A scheduled Website News post with Edit, Take back to draft, Publish now and Delete actions",
+      selector: editing ? '[role="dialog"] .modal-panel' : undefined,
+      beforeNavigate: async (page) => {
+        await demoWebsiteSettings({ enabled: true, show_news: true })(page);
+        await page.route(/\/api\/v1\/public-site\/posts\?/, (route) => {
+          const now = new Date();
+          const published = new Date(now.getTime() + 7 * 86_400_000);
+          published.setUTCHours(16, 0, 0, 0);
+          return route.fulfill({ json: { posts: [{
+            id: "demo-scheduled-post", title: "Station open house", slug: "station-open-house",
+            status: "published", scheduled: true, body: "Visit Station 1 and meet the crew.",
+            published_at: published.toISOString(), created_at: now.toISOString(), updated_at: now.toISOString(),
+          }], total: 1, skip: 0, limit: 50 } });
+        });
+      },
+      prepare: async (page) => {
+        await page.getByRole("button", { name: /^Publish now/ }).waitFor();
+        if (editing) await page.getByRole("button", { name: /^Edit.*Station open house/ }).click();
+      },
+    },
+  )),
+  adminScreenshot("08-191-security-alert-member", 3404, {
+    route: "/admin/security-alerts",
+    selector: 'ul[aria-label="Security alerts"] > li',
+    expect: "Brute force attack targeting one member's account",
+    alt: "A brute-force sign-in alert showing the targeted demo member's username on its Member line",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/security\/alerts\?/, (route) =>
+      route.fulfill({ json: {
+        alerts: [{
+          id: "demo-account-alert", alert_type: "brute_force", threat_level: "high",
+          timestamp: new Date().toISOString(), description: "Brute force attack targeting one member's account",
+          source_ip: "203.0.113.42", user_id: "demo-member", username: "druiz",
+          details: {}, acknowledged: false, resolved: false,
+        }],
+        total: 1, counts: { open: 1, unacknowledged: 1, acknowledged: 0, resolved: 0 },
+      } }),
+    ),
+  }),
+  adminScreenshot("08-175-ip-pending-50-plus", 3797, {
+    route: "/ip-security",
+    expect: "Showing the 50 oldest requests.",
+    alt: "IP Security shows a 50+ badge on Pending Requests and explains that only the 50 oldest requests are shown",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/ip-security\/exceptions\/pending\?/, (route) =>
+      route.fulfill({ json: Array.from({ length: 51 }, (_, i) => ({
+        id: `demo-request-${i + 1}`, ipAddress: `203.0.113.${i + 1}`,
+        exceptionType: "country_block", reason: "Travelling",
+        requestedDurationDays: 7, approvalStatus: "pending",
+        requestedAt: new Date(Date.now() - (51 - i) * 3_600_000).toISOString(),
+      })) }),
+    ),
+    prepare: (page) => page.getByRole("button", { name: /Pending Requests.*50\+/ }).waitFor(),
+  }),
   ...[false, true].map((paging) => adminScreenshot(
     paging ? "08-139-ip-security-paging" : "08-141-ip-exception-expiry-line", paging ? 3097 : 3123, {
       route: "/ip-security", expect: {
@@ -5532,6 +6620,32 @@ export const SHOTS = [
       },
     },
   )),
+  adminScreenshot("08-188-report-google-sheets-button", 1283, {
+    route: "/reports",
+    selector: '[aria-labelledby="report-results-title"]',
+    expect: "Open the sheet",
+    alt: "Member Roster report with CSV, Excel, PDF and Google Sheets export controls, and an Open the sheet link after sending",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/reports/google-sheets/status", (route) =>
+        route.fulfill({ json: { available: true } }),
+      );
+      await page.route("**/api/v1/reports/export/google-sheets", (route) =>
+        route.fulfill({ json: {
+          file_id: "demo-member-roster", row_count: 40,
+          url: "https://docs.google.com/spreadsheets/d/demo-member-roster/edit",
+        } }),
+      );
+    },
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Member Roster", exact: true }).locator("..")
+        .getByRole("button", { name: "Generate Report" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Google Sheets", exact: true }).click();
+      await dialog.getByRole("link", { name: /Open the sheet/ }).waitFor();
+      await page.getByText("Report saved to the department's Google Drive", { exact: true })
+        .waitFor({ state: "hidden", timeout: 10_000 });
+    },
+  }),
   adminScreenshot("08-130-report-signature-lines", 1069, {
     route: "/reports", beforeNavigate: demoPositionHours, selector: '[role="dialog"]',
     expect: 'Add signature lines to PDF',
@@ -5539,6 +6653,59 @@ export const SHOTS = [
     prepare: async (page) => {
       await generateHoursReport(page);
       await page.getByRole("checkbox", { name: "Add signature lines to PDF" }).check();
+    },
+  }),
+  adminScreenshot("08-165-report-compare-unavailable", 1213, {
+    route: "/reports",
+    beforeNavigate: demoPositionHours,
+    selector: '[role="dialog"]',
+    expect: "Compare needs a report run with both a start and an end date.",
+    alt: "A report run without an end date with Compare disabled and an explanation that both dates are needed",
+    prepare: async (page) => {
+      await page.getByLabel("Reporting period end date").fill("");
+      await generateHoursReport(page);
+      await page.locator('button[aria-describedby="report-compare-unavailable"]:disabled').waitFor();
+    },
+  }),
+  adminScreenshot("08-189-role-wildcard-boxes", 733, {
+    route: "/settings/roles",
+    selector: '[aria-labelledby="role-modal-title"] .modal-panel',
+    expect: "locations.manage_nfc_tags",
+    alt: "The Event Venue Coordinator position has every Locations permission checked, but only View forms and submissions under Forms",
+    beforeNavigate: (page) => page.route("**/api/v1/roles", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const roles = await response.json();
+      return route.fulfill({ response, json: [{
+        id: "demo-venue-coordinator", name: "Event Venue Coordinator",
+        slug: "event_venue_coordinator", kind: "office", priority: 5,
+        is_system: false, permissions: ["locations.*", "forms.view"],
+      }, ...roles] });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Edit Event Venue Coordinator", exact: true }).click();
+      const scrollArea = page.getByTestId("role-modal-scroll-area");
+      const locations = scrollArea.locator('div.rounded-lg:has(> label > span:text-is("locations"))');
+      const forms = scrollArea.locator('div.rounded-lg:has(> label > span:text-is("forms"))');
+      await locations.locator('label:has-text("locations.manage_nfc_tags") input:checked').waitFor();
+      await forms.locator('label:has-text("forms.view") input:checked').waitFor();
+      await forms.locator('label:has-text("forms.manage") input:not(:checked)').waitFor();
+      await locations.evaluate((element) => {
+        const scrollArea = element.closest('[data-testid="role-modal-scroll-area"]');
+        scrollArea.scrollTop += element.getBoundingClientRect().top - scrollArea.getBoundingClientRect().top - 12;
+      });
+    },
+  }),
+  adminScreenshot("08-190-role-full-access-locked", 738, {
+    route: "/settings/roles",
+    viewport: { width: 1440, height: 1200 },
+    expect: "This position holds every permission",
+    alt: "The IT Manager position's permissions are all checked and locked, with a note explaining why",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Edit IT Manager", exact: true }).click();
+      await page.locator('#role-permissions-label').scrollIntoViewIfNeeded();
+      await page.locator('[aria-labelledby="role-permissions-label"] input:checked:disabled').first().waitFor();
     },
   }),
   adminScreenshot("08-128-report-hours-by-position", 926, {
@@ -6021,6 +7188,17 @@ export const SHOTS = [
     alt: "A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status",
     prepare: clickByName(/^Maple Street HOA/),
   }),
+  eventScreenshot("04-186-email-status-link-dialog", 4173, {
+    route: "/events/admin?tab=requests",
+    expect: "Email the status link?",
+    alt: "An outreach request's Email the status link dialog shows the recipient, optional note, and Send link and Not now buttons",
+    prepare: async (page, helpers) => {
+      await openDemoFeedback(page, helpers);
+      await page.getByRole("button", { name: "Copy status link", exact: true }).waitFor();
+      await page.getByRole("button", { name: "Email status link", exact: true }).click();
+      await page.getByRole("button", { name: "Send link", exact: true }).waitFor();
+    },
+  }),
   eventScreenshot("04-111-crr-catalogue", 3993, {
     route: "/events/admin?tab=settings&section=crr", fullPage: true,
     expect: "Smoke alarm install",
@@ -6268,6 +7446,74 @@ export const SHOTS = [
         .evaluate((element) => element.scrollIntoView({ block: "center" }));
     },
   },
+  ...[
+    ["02-187-waiver-card-already-on-leave", 3981, true, false,
+      "The training session warns that the member is already on leave and asking to be excused may count against the waiver limit"],
+    ["02-188-rsvp-on-leave-prefilled", 3987, true, true,
+      "The training RSVP at Not Going has a prefilled leave note and Ask to be excused unchecked"],
+    ["02-190-rsvp-ask-to-be-excused", 3962, false, true,
+      "The training RSVP at Not Going with Ask to be excused checked, the waiver limit, category and explanation fields"],
+  ].map(([id, line, onLeave, showRsvp, alt]) => ({
+    id,
+    doc: "02-training.md",
+    line,
+    anchor: id + ".png",
+    route: "/events",
+    auth: "member",
+    alt,
+    expect: showRsvp ? "(2 left). Only approved requests count." : "You are already on an approved leave of absence",
+    selector: showRsvp ? '[data-testid="modal-panel"]' : 'div.card:has([role="note"]:text-matches("You are already on an approved leave"))',
+    viewport: { width: 1440, height: 1300 },
+    allowEmptyState: "No category is an optional field choice.",
+    prepare: async (page) => {
+      const title = "Q3 Ladder Operations Drill";
+      const start = new Date(Date.now() + 3 * 86_400_000).toISOString();
+      const end = new Date(Date.parse(start) + 2 * 3_600_000).toISOString();
+      const deadline = new Date(Date.parse(start) - 86_400_000).toISOString();
+      const leaveNotice = `You are already on an approved leave of absence for this training session. Asking to be excused may count against your limit of 3 waivers in ${start.slice(0, 4)}.`;
+      await page.route(/\/api\/v1\/events\/[^/?]+(?:\?.*)?$/, async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const event = await response.json();
+        if (event.title !== title) return route.fulfill({ response });
+        return route.fulfill({ response, json: {
+          ...event, start_datetime: start, end_datetime: end, rsvp_deadline: deadline,
+          check_in_opens_at: start, check_in_closes_at: end,
+          requires_rsvp: true, is_recurring: false, user_on_leave: onLeave,
+          user_rsvp: null, user_rsvp_status: null,
+        } });
+      });
+      await page.route("**/api/v1/training/waivers/requests/eligibility?*", (route) =>
+        route.fulfill({ json: {
+          event_id: new URL(route.request().url()).searchParams.get("event_id"),
+          allowed: true, refusal: null, refusal_code: null, deadline, deadline_preset: "before_start",
+          session_date: start.slice(0, 10), cap: 3, cap_period: "calendar_year", cap_used: 1, cap_remaining: 2,
+          on_leave: onLeave, leave_notice: onLeave ? leaveNotice : null, categories: ["Work", "Illness", "Family"],
+          category_required: false, reason_text: "required", attachment: "off",
+          existing_request_id: null, existing_request_status: null, beyond_cap: false,
+        } }),
+      );
+      await openFirstFromApi(
+        "/events?event_type=training&limit=100", (id) => `/events/${id}`, "events",
+        (event) => event.title === title,
+      )(page);
+      await page.getByRole("button", { name: "Request to be excused", exact: true }).scrollIntoViewIfNeeded();
+      if (!showRsvp) return;
+      await page.getByRole("button", { name: onLeave ? "Respond" : "RSVP Now", exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("radio", { name: "Not Going", exact: true }).check();
+      const ask = dialog.getByRole("checkbox", { name: "Ask to be excused from this session" });
+      await ask.waitFor();
+      if (onLeave) {
+        if (await ask.isChecked() || await dialog.getByLabel("Notes").inputValue() !== "On an approved leave of absence") {
+          throw new Error("The RSVP form did not prefill the approved-leave defaults");
+        }
+      } else {
+        await ask.check();
+      }
+    },
+  })),
   {
     id: "02-198-rsvp-ask-to-be-excused-series",
     doc: "02-training.md",
@@ -6544,6 +7790,415 @@ export const SHOTS = [
     prepare: (page) =>
       page.getByText(/2 documents removed under retention on/).waitFor(),
   },
+  ...[false, true].map((afterApproval) => {
+    const id = afterApproval ? "02-213-waiver-series-left-waiting" : "02-212-waiver-series-approve-all";
+    return {
+      id, doc: "02-training.md", line: afterApproval ? 4240 : 4235, anchor: id + ".png",
+      route: "/attendance-waivers", selector: '[aria-labelledby="waiver-queue-pending"]',
+      expect: afterApproval ? "1 request is still waiting, to be decided on its own:" : "Sam Member · Company Drill series · 3 sessions",
+      alt: afterApproval
+        ? "After approving a series, one Company Drill request remains pending because the member reached the waiver cap"
+        : "The waiver queue groups Sam Member’s three Company Drill requests with an Approve all button",
+      beforeNavigate: async (page) => {
+        const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString();
+        const requests = [2, 4, 6].map((offset, i) => ({
+          id: `demo-drill-waiver-${i + 1}`, series_batch_id: "demo-drill-series",
+          member_name: "Sam Member", event_title: "Company Drill",
+          session_date: day(offset).slice(0, 10), event_start: day(offset),
+          submitted_at: day(-1), status: "pending", category: "Work conflict",
+        }));
+        let approved = [];
+        await page.route(
+          (url) => url.pathname === "/api/v1/training/waivers/requests" && url.searchParams.has("state"),
+          (route) => {
+            const items = new URL(route.request().url()).searchParams.get("state") === "decided"
+              ? approved : requests.slice(approved.length);
+            return route.fulfill({ json: { items, total: items.length, skip: 0, limit: 50 } });
+          },
+        );
+        if (afterApproval) {
+          await page.route("**/api/v1/training/waivers/requests/series/demo-drill-series/approve", (route) => {
+            approved = requests.slice(0, 2).map((request) => ({ ...request, status: "approved" }));
+            return route.fulfill({ json: { approved, left_pending: [{
+              request: requests[2],
+              reason: "Approving this would exceed the department's cap: the member has already had 3 of 3 waivers approved this year.",
+            }] } });
+          });
+        }
+      },
+      prepare: async (page) => {
+        const queue = page.getByRole("region", { name: /Waiting for a decision/ });
+        const approve = queue.getByRole("button", { name: "Approve all", exact: true });
+        await approve.waitFor();
+        if (!afterApproval) return;
+        await approve.click();
+        await page.getByRole("button", { name: "Approve all", exact: true }).last().click();
+        await page.getByRole("heading", { name: "Waiting for a decision (1)", exact: true }).waitFor();
+      },
+    };
+  }),
+  {
+    id: "01-82-scan-member-id-manual-entry",
+    doc: "01-membership.md",
+    line: 232,
+    anchor: "01-82-scan-member-id-manual-entry.png",
+    route: "/members/scan",
+    alt: "Scan Member ID on a phone without a camera: a manually entered code, the Look up member button, the camera warning and usage instructions",
+    viewport: { width: 390, height: 1020 },
+    fullPage: true,
+    expect: "No camera was found on this device",
+    beforeNavigate: (page) => page.addInitScript(() => {
+      navigator.mediaDevices.enumerateDevices = async () => [];
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException("No camera was found on this device", "NotFoundError");
+      };
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Start Scanning" }).click();
+      await page.getByRole("alert").filter({ hasText: "No camera was found on this device" }).waitFor();
+      await page.getByLabel("Member ID code").fill("DEMO-0123");
+      if (!(await page.getByRole("button", { name: "Look up member" }).isEnabled())) {
+        throw new Error("The typed code did not enable manual lookup");
+      }
+    },
+  },
+  {
+    id: "01-95-id-cards-settings-load-failed",
+    doc: "01-membership.md",
+    line: 3397,
+    anchor: "01-95-id-cards-settings-load-failed.png",
+    route: "/members/admin/id-cards?tab=settings",
+    alt: "Member ID Cards Settings after a failed read, with a Try again button and no retention field or Save button",
+    expect: "Unable to load ID card settings",
+    allowPageError: "Unable to load",
+    beforeNavigate: (page) => page.route("**/api/v1/nfc-tags/settings", (route) =>
+      route.fulfill({ status: 503, json: { detail: "Unable to load ID card settings" } })),
+    prepare: async (page) => {
+      await page.getByRole("alert").getByRole("button", { name: "Try again" }).waitFor();
+      await page.getByLabel("Keep the tap log for (months)").waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: "Save", exact: true }).waitFor({ state: "hidden" });
+    },
+  },
+  {
+    id: "06-45-apparatus-tab-load-failed",
+    doc: "06-apparatus-facilities.md",
+    line: 270,
+    anchor: "06-45-apparatus-tab-load-failed.png",
+    route: "/apparatus",
+    alt: "A vehicle’s Maintenance tab shows These records could not be loaded and Try again, with no separate empty-list message",
+    expect: "These records could not be loaded.",
+    allowPageError: "could not be loaded",
+    beforeNavigate: (page) => page.route((url) => url.pathname === "/api/v1/apparatus/maintenance", (route) =>
+      route.fulfill({ status: 503, json: { detail: "Maintenance records unavailable." } })),
+    prepare: async (page) => {
+      await openFirstFromApi("/apparatus", (id) => `/apparatus/${id}`, "apparatus")(page);
+      await page.getByRole("button", { name: "Maintenance", exact: true }).click();
+      await page.getByRole("alert").getByRole("button", { name: "Try again" }).waitFor();
+      await page.getByRole("heading", { name: "Maintenance Records" }).waitFor({ state: "hidden" });
+    },
+  },
+  {
+    id: "07-55-document-preview",
+    doc: "07-documents-forms.md",
+    line: 289,
+    anchor: "07-55-document-preview.png",
+    route: "/documents",
+    viewport: { width: 1600, height: 1100 },
+    alt: "Published business meeting minutes open in a Documents preview with a Close button",
+    expect: "September business meeting",
+    allowEmptyState: "The Meeting Minutes folder has no subfolders.",
+    prepare: async (page) => {
+      const { body } = await apiFromPage(page, "GET", "/documents?limit=100");
+      const minutes = body?.documents?.find(
+        (document) => document.source_type === "meeting_minutes" && document.has_file && document.name === "September business meeting",
+      );
+      if (!minutes) throw new Error("Published September business meeting demo minutes not found");
+      await page.route(
+        (url) => url.pathname === "/api/v1/documents" && url.searchParams.has("folder_id"),
+        (route) => route.fulfill({ json: { documents: [minutes], total: 1 } }),
+      );
+      await page.getByText("Meeting Minutes", { exact: true }).first().click();
+      await page.getByRole("button", { name: "September business meeting", exact: true }).click();
+      await page.frameLocator('iframe[title="Preview of September business meeting"]').getByText("September business meeting", { exact: true }).first().waitFor();
+    },
+  },
+  {
+    id: "07-58-documents-list-cards-tablet",
+    doc: "07-documents-forms.md",
+    line: 276,
+    anchor: "07-58-documents-list-cards-tablet.png",
+    route: "/documents",
+    viewport: { width: 820, height: 1250 },
+    alt: "At tablet width, Documents and Files in List view shows cards with labeled fields and a long document name on two lines",
+    expect: "Quarterly Water Supply and Hydrant Inspection Program Summary",
+    beforeNavigate: (page) => page.route((url) => url.pathname === "/api/v1/documents" && !url.searchParams.has("folder_id"), async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const list = await response.json();
+      return route.fulfill({ response, json: {
+        ...list, total: list.total + 1, documents: [{
+          id: "demo-inspection-summary",
+          name: "Quarterly Water Supply and Hydrant Inspection Program Summary",
+          file_size: 68210, file_type: "application/pdf", file_name: "inspection-summary.pdf",
+          has_file: true, status: "published", version: 1,
+          created_at: "2026-12-10T15:00:00Z", updated_at: "2026-12-10T15:00:00Z",
+          uploader_name: "Dana Ruiz",
+        }, ...list.documents],
+      } });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /All Documents/ }).click();
+      await page.getByRole("button", { name: "List view" }).click();
+    },
+  },
+  {
+    id: "07-57-folder-positions-load-failed",
+    doc: "07-documents-forms.md",
+    line: 180,
+    anchor: "07-57-folder-positions-load-failed.png",
+    route: "/documents",
+    selector: '[aria-labelledby="create-folder-title"] .modal-panel',
+    viewport: { width: 1440, height: 1350 },
+    alt: "The Create Folder dialog with Specific positions selected and a Try again button after the positions failed to load",
+    expect: "Could not load the positions",
+    allowPageError: "Could not load",
+    beforeNavigate: (page) => page.route("**/api/v1/documents/folders/role-options", (route) =>
+      route.fulfill({ status: 503, json: { detail: "Positions temporarily unavailable." } })),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "New Folder" }).click();
+      const dialog = page.getByRole("dialog", { name: "Create Folder" });
+      await dialog.getByRole("radio", { name: "Specific positions" }).check();
+      await dialog.getByRole("button", { name: "Try again" }).waitFor();
+    },
+  },
+  {
+    id: "07-56-form-unpublish-confirm",
+    doc: "07-documents-forms.md",
+    line: 672,
+    anchor: "07-56-form-unpublish-confirm.png",
+    route: "/forms",
+    alt: "The Unpublish this form confirmation for a public form explains that submissions are kept but the public link stops working, with Cancel and Unpublish buttons",
+    expect: "The public link will stop working until you publish it again.",
+    prepare: async (page) => {
+      const publicForms = page.locator(".card-hover").filter({ has: page.getByText("Public", { exact: true }) });
+      const unpublish = publicForms.getByRole("button", { name: "Unpublish", exact: true }).first();
+      await unpublish.scrollIntoViewIfNeeded();
+      await unpublish.click();
+      const dialog = page.getByRole("dialog", { name: "Unpublish this form?" });
+      await dialog.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    },
+  },
+  {
+    id: "06-44-locations-building-card",
+    doc: "06-apparatus-facilities.md",
+    line: 650,
+    anchor: "06-44-locations-building-card.png",
+    route: "/locations",
+    auth: "member",
+    alt: "Below the station cards, Station 17 has its own card listing the Training Room and Equipment Room",
+    expect: "Equipment Room #102",
+    fullPage: true,
+    allowEmptyState: "No details is the label for an unrelated room with no floor or capacity.",
+    beforeNavigate: (page) => page.route((url) => url.pathname === "/api/v1/locations", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const rooms = ["Training Room", "Equipment Room"].map((name, i) => ({
+        id: `demo-station-17-room-${i + 1}`, name, building: "Station 17", room_number: String(101 + i),
+        floor: 1, capacity: i === 0 ? 24 : 8, is_active: true,
+      }));
+      return route.fulfill({ response, json: [...await response.json(), ...rooms] });
+    }),
+  },
+  {
+    id: "06-46-facility-contact-priority-error",
+    doc: "06-apparatus-facilities.md",
+    line: 1188,
+    anchor: "06-46-facility-contact-priority-error.png",
+    route: "/facilities",
+    selector: 'form:has(#facility-contact-priority)',
+    alt: "The Add Contact form has a name but no priority, showing Enter a priority of 1 or more above Save Contact and Cancel",
+    expect: "Enter a priority of 1 or more.",
+    prepare: async (page) => {
+      await openFirstFromApi("/facilities", (id) => `/facilities/${id}`, "facilities")(page);
+      await page.getByRole("button", { name: "Emergency Contacts", exact: true }).click();
+      await page.getByRole("button", { name: "Add Contact", exact: true }).click();
+      await page.getByLabel("Contact Name", { exact: true }).fill("Jordan Ellis");
+      await page.getByLabel("Priority (1 = highest)", { exact: true }).clear();
+      await page.getByRole("button", { name: "Save Contact", exact: true }).click();
+    },
+  },
+  {
+    id: "06-47-apparatus-list-expirations",
+    doc: "06-apparatus-facilities.md",
+    line: 103,
+    anchor: "06-47-apparatus-list-expirations.png",
+    route: "/apparatus",
+    viewport: { width: 1600, height: 1100 },
+    selector: "table.rwd-table-xwide",
+    alt: "The Expirations column lists an overdue inspection, a registration due soon, a current date and a unit with no expirations recorded",
+    expect: "Expired 7 days ago",
+    beforeNavigate: (page) => page.route((url) => url.pathname === "/api/v1/apparatus" && url.searchParams.has("page"), async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const data = await response.json();
+      const expiration = (kind, standing, daysRemaining) => [{
+        kind, standing, daysRemaining,
+        expiresOn: new Date(Date.now() + daysRemaining * 86_400_000).toISOString().slice(0, 10),
+      }];
+      const expirations = [
+        expiration("inspection", "expired", -7),
+        expiration("registration", "expiring_soon", 12),
+        expiration("insurance", "current", 180),
+        [],
+      ];
+      return route.fulfill({ response, json: {
+        ...data,
+        items: data.items.map((unit, i) => ({ ...unit, expirations: expirations[i] ?? unit.expirations })),
+      } });
+    }),
+    prepare: async (page) => {
+      const expirations = page.locator('td[data-label="Expirations"]');
+      await page.getByRole("columnheader", { name: "Expirations" }).waitFor();
+      await expirations.getByText("Expires in 12 days", { exact: true }).first().waitFor();
+      await expirations.getByText("None recorded", { exact: true }).first().waitFor();
+    },
+  },
+  {
+    id: "04-163-needs-you-check-in-open",
+    doc: "04-events-meetings.md",
+    line: 130,
+    anchor: "04-163-needs-you-check-in-open.png",
+    route: "/events",
+    auth: "member",
+    viewport: { width: 1440, height: 1250 },
+    alt: "The Needs You band offers early check-in for Thursday Skills Review, with the closing time and a green Check-in open strip on its event card",
+    expect: "Check-in is open for Thursday Skills Review",
+    allowEmptyState: "Missed check-in alerts for other events are normal Needs You rows.",
+    beforeNavigate: (page) => page.route((url) => url.pathname === "/api/v1/events", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const now = Date.now();
+      const time = (minutes) => new Date(now + minutes * 60_000).toISOString();
+      return route.fulfill({ response, json: [{
+        id: "demo-early-check-in", title: "Thursday Skills Review", event_type: "training",
+        start_datetime: time(90), end_datetime: time(210),
+        check_in_opens_at: time(-30), check_in_closes_at: time(210),
+        requires_rsvp: false, is_mandatory: false, is_cancelled: false,
+      }, ...await response.json()] });
+    }),
+    prepare: async (page) => {
+      const row = page.getByText("Check-in is open for Thursday Skills Review", { exact: true });
+      await row.waitFor();
+      await page.getByText("Check-in open", { exact: true }).first().waitFor();
+    },
+  },
+  {
+    id: "02-185-decline-reminder-notification",
+    doc: "02-training.md",
+    line: 4110,
+    anchor: "02-185-decline-reminder-notification.png",
+    route: "/notifications?tab=inbox",
+    auth: "member",
+    alt: "The Notifications inbox opened from the bell, with an expanded training reminder to ask to be excused before the deadline",
+    expect: "Requests for this training session close",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/notifications/my/unread-count", (route) =>
+        route.fulfill({ json: { unread_count: 0 } }),
+      );
+      await page.route(
+        (url) => url.pathname === "/api/v1/notifications/my",
+        (route) => {
+          const deadline = new Date(Date.now() + 2 * 86_400_000).toLocaleDateString("en-US", {
+            weekday: "short", month: "short", day: "2-digit",
+          });
+          const now = new Date().toISOString();
+          return route.fulfill({ json: { total: 1, skip: 0, limit: 10, logs: [{
+            id: "demo-waiver-reminder",
+            subject: `You declined "Ladder Drill" — ask to be excused by ${deadline}`,
+            message: `You answered Not going to "Ladder Drill". This training session counts against you, and you have not asked to be excused from it. Requests for this training session close ${deadline} at 6:00 PM. After that it counts as missed. You have used 1 of 3 waivers (2 left).`,
+            category: "attendance_waiver_decline_reminder",
+            read: true, pinned: false, sent_at: now, created_at: now,
+          }] } });
+        },
+      );
+    },
+    prepare: (page) => page.getByRole("button", { name: /^You declined "Ladder Drill"/ }).click(),
+  },
+  {
+    id: "02-215-historical-import-hours-errors",
+    doc: "02-training.md",
+    line: 5781,
+    anchor: "02-215-historical-import-hours-errors.png",
+    route: "/training/admin?page=setup&tab=import",
+    alt: "Historical training import Preview with the Errors filter showing negative and nonnumeric hours and the count that will import",
+    selector: '[role="tabpanel"]:has(button:text-is("Errors (2)"))',
+    viewport: { width: 1440, height: 1450 },
+    expect: "Hours cannot be negative: -2",
+    prepare: async (page) => {
+      const csv = [
+        "email,course_name,completion_date,hours",
+        "isolberg@oakvillefd.example.org,Firefighter I,2024-01-15,40",
+        "ytanaka@oakvillefd.example.org,EMT Refresher,2024-03-20,-2",
+        "hvance@oakvillefd.example.org,Pump Operations,2024-05-02,abc",
+      ].join("\n");
+      const file = page.locator('input[type="file"]');
+      await file.waitFor({ state: "attached" });
+      await page.getByRole("button", { name: /Email Address/ }).click();
+      const [parsed] = await Promise.all([
+        page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/training/import/parse"),
+        file.setInputFiles({ name: "historical-training.csv", mimeType: "text/csv", buffer: Buffer.from(csv) }),
+      ]);
+      if (!parsed.ok()) throw new Error(`Training CSV parse returned HTTP ${parsed.status()}`);
+      const { unmatched_courses: unmatched } = await parsed.json();
+      if (unmatched.length) await page.getByRole("button", { name: "Continue to Preview", exact: true }).click();
+      await page.getByRole("button", { name: "Errors (2)", exact: true }).click();
+      await page.getByText("Unreadable hours: abc", { exact: true }).waitFor();
+    },
+  },
+  {
+    id: "02-205-waiver-decision-limit-reached",
+    doc: "02-training.md",
+    line: 4099,
+    anchor: "02-205-waiver-decision-limit-reached.png",
+    route: "/attendance-waivers/demo-waiver-limit",
+    selector: "main",
+    viewport: { width: 1440, height: 1250 },
+    alt: "A pending attendance waiver shows three approved waivers with none left and the amber warning in Decide",
+    expect: "Approving this would go past the department’s limit",
+    beforeNavigate: (page) => page.route("**/api/v1/training/waivers/requests/demo-waiver-limit", (route) => {
+      const eventStart = new Date(Date.now() + 3 * 86_400_000).toISOString();
+      return route.fulfill({ json: {
+        id: "demo-waiver-limit", workflow: "training_session", user_id: "demo-member", member_name: "Esme Caldwell",
+        event_title: "Ladder Drill", event_start: eventStart, session_date: eventStart.slice(0, 10),
+        status: "pending", submitted_at: new Date().toISOString(), category: "Work",
+        cap: 3, cap_used: 3, cap_remaining: 0, cap_period: "calendar_year",
+        can_decide: true, can_override: false, attachments: [], actions: [],
+      } });
+    }),
+  },
+  {
+    id: "02-189-denied-request-voided-cancelled",
+    doc: "02-training.md",
+    line: 4368,
+    anchor: "02-189-denied-request-voided-cancelled.png",
+    route: "/attendance-waivers/demo-voided-waiver",
+    selector: "main",
+    alt: "A denied waiver now marked Voided, with a history note explaining that the drill was cancelled and no Chief override form",
+    expect: "the denial no longer applies",
+    beforeNavigate: (page) => page.route("**/api/v1/training/waivers/requests/demo-voided-waiver", (route) => {
+      const when = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
+      return route.fulfill({ json: {
+        id: "demo-voided-waiver", workflow: "training_session", user_id: "demo-member", member_name: "Esme Caldwell",
+        event_title: "Ladder Drill", event_start: when(1), session_date: when(1).slice(0, 10),
+        status: "voided", submitted_at: when(-4), category: "Work", can_decide: false, can_override: false,
+        attachments: [], actions: [
+          { id: "demo-denied", action: "denied", created_at: when(-3), actor_name: "Dana Ruiz" },
+          { id: "demo-voided", action: "voided", created_at: when(-1), actor_name: "Dana Ruiz",
+            note: "The session was cancelled. It had been denied; since nothing is held, the denial no longer applies." },
+        ],
+      } });
+    }),
+  },
   {
     id: "01-75-member-roster-tablet",
     doc: "01-membership.md",
@@ -6608,6 +8263,50 @@ export const SHOTS = [
         route.fulfill({ json: [historyTimelineEntry] }));
     },
     prepare: (page) => page.getByRole("link", { name: historyTimelineEntry.label }).waitFor(),
+  },
+  qualificationShot("01-96-qualifications-card", 2167, false),
+  qualificationShot("01-97-qualification-withdrawn", 2185, true),
+  {
+    id: "01-84-history-station-page", doc: "01-membership.md", line: 3866,
+    anchor: "01-84-history-station-page.png",
+    route: "/history/stations/demo-station-1",
+    viewport: { width: 1440, height: 1250 },
+    fullPage: true,
+    expect: "Dedication of the Oakville firehouse",
+    alt: "The published Old Central Station record shows its earlier name, timeline, apparatus and archive media beside its publication and change history",
+    beforeNavigate: demoHistoryStation,
+    prepare: (page) => page.getByText("Firehouse on dedication day", { exact: true }).waitFor(),
+  },
+  {
+    id: "01-94-history-station-form", doc: "01-membership.md", line: 3873,
+    anchor: "01-94-history-station-form.png",
+    route: "/history/stations/new",
+    viewport: { width: 1440, height: 1700 },
+    nativePopup: 'label:has-text("What became of it") select',
+    expect: "Start from a Facilities record",
+    alt: "Add a station shows a Facilities record selected, station fields and one earlier name in Names over time",
+    beforeNavigate: (page) => Promise.all([
+      page.route("**/api/v1/organization/modules", async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const modules = await response.json();
+        return route.fulfill({ response, json: {
+          ...modules, enabled_modules: [...new Set([...modules.enabled_modules, "facilities"])],
+        } });
+      }),
+      page.route("**/api/v1/history/stations/facilities", (route) => route.fulfill({ json: [{
+        id: "demo-facility", name: "Station 1 – Headquarters", facility_number: "1",
+        address: "12 Station Road", is_station: true, is_archived: false, history_station_id: null,
+      }] })),
+    ]),
+    prepare: async (page) => {
+      await page.getByRole("region", { name: "Start from a Facilities record" })
+        .getByRole("combobox").selectOption("demo-facility");
+      await page.getByPlaceholder("Central Station").fill("Central Station");
+      await page.getByLabel("What became of it").selectOption("in_use");
+      await page.getByRole("button", { name: "Add a name" }).click();
+      await page.getByPlaceholder("Hose House No. 2").fill("Central Hose House");
+    },
   },
   {
     id: "01-65-history-event-form",
@@ -6961,6 +8660,111 @@ export const SHOTS = [
     allowPageError: "could not be loaded",
   }),
   failedLoadShot({
+    id: "05-161-apparatus-findings-supply-failed",
+    doc: "05-inventory.md",
+    line: 3419,
+    route: "/inventory/checklists",
+    apiPath: "/equipment-checks/supply/expiring-items",
+    alt: "The apparatus Findings tab says the supply list could not be loaded",
+    expect: "The supply list could not be loaded, so expiring or short items are not shown.",
+    allowPageError: "could not be loaded",
+    prepare: async (page) => {
+      await openFirstFromApi(
+        "/apparatus",
+        (id) => `/inventory/checklists/apparatus/${id}`,
+        "apparatus",
+        (rig) => (rig.unitNumber ?? rig.unit_number) === "M-3",
+      )(page);
+      await page.getByRole("tab", { name: "Findings" }).click();
+    },
+  }),
+  failedLoadShot({
+    id: "05-162-my-equipment-load-failed",
+    doc: "05-inventory.md",
+    line: 1081,
+    route: "/inventory/my-equipment",
+    auth: "member",
+    apiPath: /^\/api\/v1\/inventory\/users\/[^/]+\/inventory$/,
+    status: 500,
+    detail: "Failed to load your equipment",
+    alt: "My Issued Gear shows that the equipment could not be loaded and offers Try again",
+    expect: "Failed to load your equipment",
+    allowPageError: "Failed to load",
+  }),
+  failedLoadShot({
+    id: "05-163-my-checklists-history-load-failed",
+    doc: "05-inventory.md",
+    line: 3548,
+    route: "/inventory/checklists/my",
+    auth: "member",
+    apiPath: "/equipment-checks/my-checklists/history",
+    status: 500,
+    viewport: { width: 1440, height: 1500 },
+    alt: "My Checklists shows the expanded Completed checklists section with a history load failure and Try again",
+    expect: "Your check history could not be loaded.",
+    allowPageError: "could not be loaded",
+    prepare: (page) => page.getByRole("button", { name: "Completed checklists" }).click(),
+  }),
+  {
+    id: "05-159-maintenance-never-inspected",
+    doc: "05-inventory.md",
+    line: 2545,
+    anchor: "05-159-maintenance-never-inspected.png",
+    route: "/inventory/admin/maintenance",
+    alt: "The Never Inspected tab explains why a gas meter and a turnout coat need their first inspections",
+    viewport: { width: 1440, height: 1280 },
+    expect: "Turnout Gear requires maintenance",
+    beforeNavigate: async (page) => {
+      await page.route(/\/api\/v1\/inventory\/categories(?:\?.*)?$/, (route) =>
+        route.fulfill({ json: [{ id: "demo-turnout", name: "Turnout Gear", requires_maintenance: true }] }),
+      );
+      await page.route("**/api/v1/inventory/maintenance/never-inspected", (route) =>
+        route.fulfill({ json: [
+          { id: "demo-meter", name: "Gas Meter", condition: "good", inspection_interval_days: 90 },
+          { id: "demo-coat", name: "Structural Coat", condition: "good", category_id: "demo-turnout" },
+        ] }),
+      );
+    },
+    prepare: (page) => page.getByRole("button", { name: "Never Inspected (2)" }).click(),
+  },
+  {
+    id: "05-164-item-also-called",
+    route: "/inventory/admin/items",
+    alt: "The inventory item form records BVM and Ambu bag as names for a bag valve mask",
+    expect: "Also called",
+    selector: '[data-testid="modal-panel"]',
+    viewport: { width: 1440, height: 1500 },
+    prepare: async (page) => {
+      await clickByName(/add item/i)(page);
+      await page.locator("#item-name").fill("Bag Valve Mask");
+      await page.getByLabel("Also called", { exact: true }).fill("BVM, Ambu bag");
+      await page.evaluate(() => document.activeElement?.blur());
+    },
+  },
+  {
+    id: "05-165-checklist-alias-match",
+    route: "/inventory/admin/checklists",
+    alt: "The checklist inventory picker offers Bag Valve Mask through its BVM alias without ticking it",
+    expect: "also called “BVM”",
+    selector: '[data-testid="modal-panel"]',
+    beforeNavigate: (page) => page.route("**/api/v1/equipment-checks/templates/*/inventory-matches", (route) =>
+      route.fulfill({ json: {
+        coverage: { linked: 0, linkable: 1, unlinked: 1 },
+        matches: [{ templateItemId: "demo-bvm", itemName: "BVM", checkType: "count",
+          suggestions: [{ id: "demo-bag-valve-mask", name: "Bag Valve Mask", score: 0.95, confidence: "strong", matchedAlias: "BVM" }] }],
+      } }),
+    ),
+    prepare: async (page) => {
+      await openFirstFromApi(
+        "/equipment-checks/templates",
+        (id) => `/inventory/admin/checklists/templates/${id}`,
+        "templates",
+        (template) => template.name === "Engine Daily Check",
+      )(page);
+      await page.getByRole("button", { name: "link the rest" }).click();
+    },
+  },
+  failedLoadShot({
     id: "06-42-facilities-dashboard-load-failed",
     doc: "06-apparatus-facilities.md",
     line: 560,
@@ -6969,6 +8773,21 @@ export const SHOTS = [
     alt: "The Facilities dashboard omits its counts and shows a failed-load notice with Try again",
     expect: "The facilities dashboard could not be loaded, so its counts are not shown.",
     allowPageError: "could not be loaded",
+  }),
+  failedLoadShot({
+    id: "06-43-facility-section-load-failed",
+    doc: "06-apparatus-facilities.md",
+    line: 886,
+    route: "/facilities",
+    apiPath: "/facilities/systems",
+    status: 500,
+    alt: "Building Systems shows a load failure and Try again, with no count on the heading",
+    expect: "Failed to load building systems.",
+    allowPageError: "Failed to load",
+    prepare: async (page) => {
+      await openFirstFromApi("/facilities", (id) => `/facilities/${id}`, "facilities")(page);
+      await page.getByRole("button", { name: "Building Systems", exact: true }).click();
+    },
   }),
   {
     id: "08-137-public-website-news-editor",
@@ -7019,6 +8838,98 @@ export const SHOTS = [
       await page.getByRole("textbox", { name: /^Short name/ }).fill("open-house");
     },
   },
+  {
+    id: "18-11-preview-cancellation",
+    doc: "18-storefront.md",
+    line: 358,
+    anchor: "18-11-preview-cancellation.png",
+    route: "/inventory/admin/store?tab=settings",
+    viewport: { width: 1600, height: 1150 },
+    alt: "Store Settings with the Status changes email controls and the Order cancelled email preview",
+    expect: "Order cancelled",
+    allowEmptyState: "No payment gate is a payment rule elsewhere on the Settings tab.",
+    prepare: async (page) => {
+      const cancellation = page.getByRole("button", { name: "Preview the Order cancelled email" });
+      await cancellation.evaluate((button) => button.scrollIntoView({ block: "end" }));
+      await cancellation.click();
+      await page.frameLocator('iframe[title="Order cancelled preview"]').locator("body").getByText(/cancel/i).first().waitFor();
+    },
+  },
+  ...[
+    {
+      id: "18-12-window-cancel-delete",
+      line: 636,
+      alt: "Order Windows shows Cancel window for Fall shirt orders and Delete for the draft Spring hats window",
+      expect: "Spring hats",
+      allowEmptyState: "No open time is scheduled for the example draft window.",
+      prepare: async (page) => {
+        await page.getByRole("button", { name: "Cancel window", exact: true }).waitFor();
+        await page.getByRole("button", { name: "Delete", exact: true }).waitFor();
+      },
+    },
+    {
+      id: "18-13-window-cancel-confirm",
+      line: 640,
+      alt: "Cancel Fall shirt orders confirmation explaining the consequences and showing Keep window and Cancel window",
+      expect: "Cancel Fall shirt orders?",
+      selector: '[role="dialog"]',
+      prepare: (page) => page.getByRole("button", { name: "Cancel window", exact: true }).click(),
+    },
+  ].map((shot) => ({
+    doc: "18-storefront.md",
+    anchor: `${shot.id}.png`,
+    route: "/inventory/admin/store?tab=windows",
+    beforeNavigate: (page) => page.route("**/api/v1/store/windows", (route) =>
+      route.fulfill({ json: [
+        {
+          id: "demo-shirt-window", name: "Fall shirt orders", status: "open",
+          opensAt: new Date(Date.now() - 86_400_000).toISOString(),
+          orderCount: 3, hasOrders: true, totalSales: "90.00", outstandingBalance: "30.00",
+        },
+        {
+          id: "demo-hat-window", name: "Spring hats", status: "draft",
+          orderCount: 0, hasOrders: false, totalSales: "0.00", outstandingBalance: "0.00",
+        },
+      ] })),
+    ...shot,
+  })),
+  ...[
+    {
+      id: "18-09-payment-not-received",
+      alt: "An order with a member-reported payment reference and the Not received button",
+      expect: "The member reported paying",
+    },
+    {
+      id: "18-09-payment-not-received-confirm",
+      alt: "The Mark this payment as not received confirmation offers Keep checking and Not received",
+      expect: "Mark this payment as not received?",
+      selector: '[role="dialog"]:has-text("Mark this payment as not received?")',
+    },
+  ].map((shot) => ({
+    doc: "18-storefront.md",
+    line: 897,
+    anchor: `${shot.id}.png`,
+    route: "/inventory/admin/store?tab=orders",
+    viewport: { width: 1440, height: 1250 },
+    beforeNavigate: (page) => page.route(/\/api\/v1\/store\/orders\/[^/]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const order = await response.json();
+      return route.fulfill({ response, json: {
+        ...order,
+        status: "submitted", paymentStatus: "pending_verification",
+        paymentReference: "VENMO-1042", paymentMethod: "venmo",
+        amountPaid: "0.00", balanceDue: order.total, overpaidAmount: "0.00",
+      } });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /^Manage ORD-/ }).first().click();
+      const reject = page.getByRole("button", { name: "Not received", exact: true });
+      await reject.evaluate((button) => button.scrollIntoView({ block: "end" }));
+      if (shot.selector) await reject.click();
+    },
+    ...shot,
+  })),
   {
     id: "18-10-window-auto-open-close",
     doc: "18-storefront.md",
@@ -9381,6 +11292,166 @@ export const SHOTS = [
       await page.waitForTimeout(600);
     },
     selector: "fieldset:has(h3:text-is('Training completion'))",
+  },
+  {
+    id: "02-201-admin-training-strip",
+    doc: "02-training.md",
+    line: 2552,
+    anchor: "02-201-admin-training-strip.png",
+    route: "/training/admin?page=curriculum&tab=courses",
+    alt: "Course Library marked in the Training sections strip above Training Administration and its headline figures",
+    viewport: { width: 1280, height: 900 },
+    expect: { selector: 'nav [href="/training/courses"][aria-current="page"]' },
+  },
+  {
+    id: "02-203-monthly-training-emails-settings",
+    doc: "02-training.md",
+    line: 3678,
+    anchor: "02-203-monthly-training-emails-settings.png",
+    route: "/training/compliance-config?tab=thresholds",
+    alt: "Monthly training email settings with the Chief’s escalation on and required, its position controls, an escalating requirement, and the preview buttons",
+    viewport: { width: 1440, height: 1300 },
+    selector: 'div.border-t:has(> h3:text-is("Monthly training emails"))',
+    expect: "Requirements that escalate",
+    beforeNavigate: (page) => page.route("**/api/v1/compliance/config/requirements", (route) =>
+      route.fulfill({ json: { requirements: [{ id: "demo-company-drills", name: "Monthly Company Drill", escalate_after_days: 60 }] } }),
+    ),
+    prepare: async (page) => {
+      const chief = page.getByRole("region", { name: "Chief's escalation" });
+      const toggle = chief.getByRole("switch");
+      await toggle.waitFor();
+      if ((await toggle.getAttribute("aria-checked")) === "false") await toggle.click();
+      const required = chief.getByRole("checkbox", { name: /Required/ });
+      if (!(await required.isChecked())) await required.check();
+      await chief.getByText("Monthly Company Drill (60 days)").waitFor();
+    },
+  },
+  {
+    id: "02-204-requirement-escalation-limit",
+    doc: "02-training.md",
+    line: 3685,
+    anchor: "02-204-requirement-escalation-limit.png",
+    route: "/training/admin?page=setup&tab=requirements",
+    alt: "Training requirement form with the chief escalation limit and the hint about month-end",
+    selector: "div[role='dialog']",
+    expect: "Leave blank to never escalate. 0 means at the next month-end.",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /Create Requirement/i }).first().click();
+      const limit = page.getByLabel("Tell the chief after this many days out of compliance");
+      await limit.fill("60");
+      await limit.evaluate((field) => field.scrollIntoView({ block: "center" }));
+    },
+  },
+  {
+    id: "02-210-requirement-seat-named",
+    doc: "02-training.md",
+    line: 2447,
+    anchor: "02-210-requirement-seat-named.png",
+    route: "/training/my-training",
+    auth: "member",
+    alt: "My Training shows 3 of 12 shifts credited toward the requirement, with only time as Driver/Operator counting",
+    selector: '.card:has-text("Only time as Driver/Operator counts")',
+    expect: "Only time as Driver/Operator counts",
+    beforeNavigate: (page) => page.route("**/api/v1/training/module-config/my-training", async (route) => {
+      const response = await route.fetch();
+      const summary = await response.json();
+      return route.fulfill({ response, json: {
+        ...summary,
+        visibility: { ...summary.visibility, show_requirement_details: true },
+        requirements_detail: [{
+          id: "demo-driver-shifts", name: "Driver/Operator Shifts", frequency: "annual",
+          requirement_type: "shifts", credited_seat_label: "Driver/Operator",
+          completed_hours: 3, required_hours: 12, progress_percentage: 25, is_met: false,
+        }],
+      } });
+    }),
+  },
+  {
+    id: "02-211-qualification-withdraw-dialog",
+    doc: "02-training.md",
+    line: 798,
+    anchor: "02-211-qualification-withdraw-dialog.png",
+    route: "/members",
+    alt: "Withdraw qualification confirmation explaining the member will no longer be cleared for the seats, with the optional reason filled in",
+    selector: '[role="dialog"]:has-text("Withdraw qualification?")',
+    expect: "Withdraw qualification?",
+    beforeNavigate: (page) => page.route("**/api/v1/users/*/qualifications", (route) =>
+      route.fulfill({ json: [{
+        id: "demo-driver-qualification", user_id: new URL(route.request().url()).pathname.split("/").at(-2),
+        qualification_code: "driver_operator", label: "Driver / Operator", positions: ["driver"],
+        source: "training_record", in_force: true, granted_on: new Date().toISOString().slice(0, 10),
+        expires_on: null, notes: null,
+      }] }),
+    ),
+    prepare: async (page) => {
+      await openFirstFromApi("/users?limit=1", (id) => `/members/${id}`, "users")(page);
+      await page.getByRole("button", { name: "Withdraw Driver / Operator" }).click();
+      await page.getByLabel("Reason (optional)").fill("Driver clearance suspended pending a skills review.");
+    },
+  },
+  ...[
+    ["02-206-department-qualifications", 692, "Department and built-in qualifications, with holder, seat and course details and a disabled Delete button on the in-use qualification"],
+    ["02-207-department-qualification-add", 698, "Add a qualification form with the name and description retained after the server refuses a duplicate name"],
+  ].map(([id, line, alt], index) => ({
+    id,
+    doc: "02-training.md",
+    line,
+    anchor: id + ".png",
+    route: "/training/admin?page=curriculum&tab=qualifications",
+    alt,
+    expect: index ? "This department already has a qualification named 'Rescue Swimmer'." : "Built-in qualifications",
+    viewport: { width: 1440, height: 1480 },
+    allowEmptyState: '"no seat requires it yet" describes the unused second qualification, not an empty catalogue.',
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/qualifications", (route) => {
+        return route.fulfill({ json: { built_in: [
+          ["firefighter_i", "Firefighter I", ["firefighter"]],
+          ["firefighter_ii", "Firefighter II", ["firefighter"]],
+          ["driver_operator", "Driver / Operator", ["driver"]],
+          ["emt", "EMT", ["ems"]],
+          ["aemt", "Advanced EMT", ["ems"]],
+          ["officer_in_charge", "Officer in Charge", ["officer", "captain", "lieutenant"]],
+          ["paramedic", "Paramedic", ["ems", "paramedic"]],
+          ["driver_trainer", "Driver Trainer", ["driver"]],
+          ["officer_trainer", "Officer Trainer", ["officer", "captain", "lieutenant"]],
+        ].map(([code, label, positions]) => ({ code, label, positions })), department: [
+          { id: "demo-swimmer", code: "dept_rescue_swimmer", label: "Rescue Swimmer", holders: 3, seats: ["Swimmer"], courses: ["Water Rescue Operations"] },
+          { id: "demo-tiller", code: "dept_tiller_operator", label: "Tiller Operator", holders: 0, seats: [], courses: [] },
+        ] } });
+      });
+      if (index) await page.route("**/api/v1/qualifications/department", (route) =>
+        route.request().method() === "POST"
+          ? route.fulfill({ status: 400, json: { detail: "This department already has a qualification named 'Rescue Swimmer'." } })
+          : route.fallback(),
+      );
+    },
+    prepare: async (page) => {
+      if (!index) {
+        await page.getByRole("heading", { name: "Department qualifications" }).evaluate((heading) =>
+          heading.scrollIntoView({ block: "center" }),
+        );
+        return;
+      }
+      await page.getByRole("button", { name: "Add", exact: true }).click();
+      await page.getByRole("textbox", { name: "Name", exact: true }).fill("Rescue Swimmer");
+      await page.getByRole("textbox", { name: /Description/ }).fill("Annual pool test and open-water checkout.");
+      await page.getByRole("button", { name: "Save qualification" }).click();
+    },
+  })),
+  {
+    id: "02-214-expiring-certs-one-year",
+    doc: "02-training.md",
+    line: 3749,
+    anchor: "02-214-expiring-certs-one-year.png",
+    route: "/training/admin?page=dashboard&tab=expiring-certs",
+    alt: "Expiring Certifications set to 1 year, with Expired, Critical and Warning cards above the list",
+    viewport: { width: 1440, height: 1400 },
+    expect: "Warning (31–365d)",
+    prepare: async (page) => {
+      await page.getByRole("combobox", { name: "Expiring within" }).selectOption("365");
+      await page.getByRole("heading", { name: "Expiring Certifications" })
+        .evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+    },
   },
   {
     id: "02-92-requirement-evaluation-period",
@@ -11819,6 +13890,556 @@ export const SHOTS = [
 
   // ── 02 Training ─────────────────────────────────────────────────────
   {
+    id: "02-163-evaluation-review-history", doc: "02-training.md", line: 7667,
+    anchor: "__placed-by-hand-02-163__", route: "/reports/evaluations",
+    expect: "Officer Development Review",
+    allowEmptyState: '"No longer applies" is a goal result, not an empty evaluation.',
+    alt: "Last review sits above three graded Review history entries on two evaluation forms",
+    viewport: { width: 1440, height: 1100 },
+    beforeNavigate: (page) => page.route("**/api/v1/evaluations/*/history", (route) => route.fulfill({ json: [
+      [2025, "Annual Member Evaluation", "Exceeds expectations"],
+      [2024, "Annual Member Evaluation", "Meets expectations"],
+      [2023, "Officer Development Review", "Meets expectations"],
+    ].map(([year, template_name, overall]) => ({
+      evaluation_id: `demo-review-${year}`, template_name, overall, period_name: String(year),
+      period_start: `${year}-01-01`, period_end: `${year}-12-31`,
+    })) })),
+    prepare: async (page, helpers) => {
+      await openFirstFromApi("/evaluations", (id) => `/reports/evaluations/${id}`,
+        "evaluations", (row) => row.member?.name === "Ingrid Solberg" && row.period_name === "2026")(page, helpers);
+      await page.getByText("Officer Development Review", { exact: true }).waitFor();
+      await page.locator("#previous-review-heading").evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+    },
+  },
+  {
+    id: "02-182-evaluation-discard-draft-response", doc: "02-training.md", line: 7378,
+    anchor: "02-182-evaluation-discard-draft-response.png",
+    auth: "evaluation-member", route: "/reports/evaluations/mine",
+    viewport: { width: 1440, height: 1200 },
+    expect: "Discard your draft response?",
+    allowEmptyState: "Individual evaluation figures can be unavailable even on a finalized evaluation.",
+    alt: "The member's written response card with a saved draft and the Keep it or Discard draft confirmation",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/(?!mine(?:\?|$))[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (body.viewer?.is_member && body.status === "finalized") {
+        body.viewer.can_respond = true;
+        body.response_due = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+        body.parts = body.parts.filter((part) => part.kind !== "member_response");
+        body.parts.push({ kind: "member_response", status: "draft", submitted_at: null, updated_at: null,
+          content: { answers: {}, overall_comment: "I would like to discuss the next driver training dates." } });
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page, helpers) => {
+      await openFirstFromApi("/evaluations/mine", (id) => `/reports/evaluations/${id}`,
+        "evaluations", (row) => row.status === "finalized")(page, helpers);
+      const discard = page.getByRole("button", { name: "Discard draft", exact: true });
+      await discard.evaluate((button) => button.scrollIntoView({ block: "center" }));
+      await discard.click();
+    },
+  },
+  {
+    id: "02-202-evaluation-suggested-range", doc: "02-training.md", line: 7347,
+    anchor: "02-202-evaluation-suggested-range.png", route: "/reports/evaluations",
+    expect: "the form's rating for 40 h or more",
+    alt: "The evaluator's Training participation item shows training hours, Suggested: Outstanding, and the 40-hour range",
+    selector: 'fieldset:has(> legend:text-is("Training participation"))',
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      const item = body.definition?.sections.flatMap((section) => section.items)
+        .find((entry) => entry.label === "Training participation");
+      if (item && body.suggested_scores?.[item.key] !== undefined) {
+        body.suggested_ranges = { ...body.suggested_ranges, [item.key]: "40 h or more" };
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page, helpers) => {
+      await openFirstFromApi("/evaluations", (id) => `/reports/evaluations/${id}`,
+        "evaluations", (row) => row.member?.name === "Ingrid Solberg" && row.period_name === "2026")(page, helpers);
+      await page.getByText("Suggested: Outstanding", { exact: true }).first().waitFor();
+    },
+  },
+  ...[
+    ["02-164-evaluation-self-comparison", "Self-evaluation beside the evaluation",
+      "The evaluator and member ratings differ substantially on two items"],
+    ["02-165-evaluation-goals-list", "Add a goal",
+      "The evaluator is writing two goals with target dates, with Add a goal below"],
+    ["02-161-evaluation-goal-review", "Goals set in the review for 2025.",
+      "Last year's goals shows two earlier goals, their results, and the evaluator's comment"],
+  ].map(([id, expect, alt]) => ({
+    id, expect, alt, doc: "02-training.md", line: 7667,
+    anchor: "__placed-by-hand-" + id.slice(0, 6) + "__",
+    route: "/reports/evaluations",
+    allowEmptyState: '"No longer applies" is an available goal result.',
+    selector: ({
+      "02-164-evaluation-self-comparison": 'section[aria-labelledby="self-comparison-heading"]',
+      "02-165-evaluation-goals-list": 'fieldset:has(> legend:text-is("Goals for the coming year"))',
+      "02-161-evaluation-goal-review": 'fieldset:has(> legend:text-is("Last year\'s goals"))',
+    })[id],
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (!body.definition) return route.fulfill({ response });
+      const items = body.definition.sections.flatMap((section) => section.items);
+      const evaluator = body.parts.find((part) => part.kind === "evaluator");
+      if (id === "02-164-evaluation-self-comparison") {
+        const rated = items.filter((item) => item.include_in_self_evaluation && item.levels.length >= 3).slice(0, 2);
+        body.parts = body.parts.filter((part) => part.kind !== "self_evaluation" && part.kind !== "evaluator");
+        for (const [kind, index, status] of [["self_evaluation", -1, "submitted"], ["evaluator", 0, "draft"]]) {
+          body.parts.push({ kind, status, content: { answers: Object.fromEntries(
+            rated.map((item) => [item.key, { rating: item.levels.at(index).value }]),
+          ) } });
+        }
+      } else if (id === "02-161-evaluation-goal-review") {
+        const review = { key: "demo-goal-review", label: "Last year's goals", tool: "goal_review",
+          levels: [], require_example_for: [], checklist_options: [], allow_na: false, weight: 0,
+          comment: "none", data_block: null, help_text: null, include_in_self_evaluation: false };
+        body.definition.sections[0].items.push(review);
+        body.goals_under_review = {
+          period_name: "2025", period_start: "2025-01-01", period_end: "2025-12-31",
+          evaluation_id: "demo-previous-review",
+          goals: [
+            { key: "driver", label: "Driver training", text: "Complete the driver-operator course.", target_date: "2026-06-30" },
+            { key: "mentor", label: "Mentoring", text: "Lead two drills for new members.", target_date: "2026-11-30" },
+          ],
+        };
+        const content = evaluator?.content ?? { answers: {} };
+        content.answers[review.key] = { goal_ratings: {
+          driver: { result: "met", comment: "Completed the course and passed the practical assessment." },
+          mentor: { result: "partly_met", comment: "" },
+        } };
+        if (!evaluator) body.parts.push({ kind: "evaluator", status: "draft", content });
+      } else {
+        const item = items.find((entry) => entry.tool === "goals");
+        if (!item) throw new Error("The demo evaluation form is missing a goals item");
+        const content = evaluator?.content ?? { answers: {} };
+        content.answers[item.key] = { goals: [
+          { id: "goal-1", text: "Complete the driver-operator course.", target_date: "2027-06-30" },
+          { id: "goal-2", text: "Lead two drills for new members.", target_date: "2027-11-30" },
+        ] };
+        if (!evaluator) body.parts.push({ kind: "evaluator", status: "draft", content });
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page) => {
+      await openFirstFromApi("/evaluations", (id) => `/reports/evaluations/${id}`,
+        "evaluations", (row) => row.member?.name === "Ingrid Solberg" && row.period_name === "2026")(page);
+      await page.getByText(expect, { exact: true }).first().waitFor();
+    },
+  })),
+  {
+    id: "02-160-evaluation-hand-over-preview", doc: "02-training.md", line: 7789,
+    anchor: "__placed-by-hand-02-160__", route: "/reports/evaluations/conduct",
+    selector: '[role="dialog"]', expect: "Skipped: They are the member being evaluated.",
+    alt: "The hand-over preview shows one evaluation moving and another skipped because the recipient is its subject",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/evaluations/periods/*/reassign-options", (route) => route.fulfill({ json: [
+        { user_id: "demo-outgoing-evaluator", name: "Dana Ruiz", evaluations: 2 },
+      ] }));
+      await page.route("**/api/v1/evaluations/periods/*/reassign-preview?*", (route) => route.fulfill({ json: {
+        from_name: "Dana Ruiz", to_name: "Ingrid Solberg",
+        rows: [
+          { evaluation_id: "demo-move-review", member_name: "Delia Okonkwo", moves_evaluator: true, steps: [], skipped_reason: null },
+          { evaluation_id: "demo-skip-review", member_name: "Ingrid Solberg", moves_evaluator: true, steps: [],
+            skipped_reason: "They are the member being evaluated." },
+        ],
+      } }));
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Hand over work" }).click();
+      const dialog = page.getByRole("dialog", { name: "Hand over open work" });
+      const period = dialog.getByLabel("Review period");
+      await period.locator("option").nth(1).waitFor({ state: "attached" });
+      await period.selectOption({ index: 1 });
+      await dialog.getByLabel("Hand over the work of").selectOption("demo-outgoing-evaluator");
+      await dialog.getByLabel("To", { exact: true }).selectOption({ label: "Ingrid Solberg" });
+      await dialog.getByRole("button", { name: "Preview", exact: true }).click();
+    },
+  },
+  {
+    id: "02-162-evaluation-data-sources-new", doc: "02-training.md", line: 7791,
+    anchor: "__placed-by-hand-02-162__", route: "/reports/evaluations",
+    viewport: { width: 1440, height: 1000 },
+    nativePopup: 'select[data-screenshot-source="true"]',
+    nativePopupKeys: ["End", "ArrowUp"],
+    expect: "Data shown with this item",
+    allowEmptyState: '"No comment box" is a builder option, not an empty form.',
+    alt: "The template builder's open data list shows the Apparatus & equipment and Inventory groups",
+    prepare: async (page) => {
+      await page.getByRole("link", { name: "Open builder" }).first().click();
+      const source = page.getByLabel("Data shown with this item").first();
+      await source.locator('optgroup[label="Inventory"]').waitFor({ state: "attached" });
+      await source.evaluate((select) => {
+        select.dataset.screenshotSource = "true";
+        select.scrollIntoView({ block: "center" });
+      });
+    },
+  },
+  {
+    id: "02-197-evaluation-preview-goal-review-member", doc: "02-training.md", line: 7527,
+    anchor: "02-197-evaluation-preview-goal-review-member.png", route: "/reports/evaluations",
+    viewport: { width: 1440, height: 1250 },
+    expect: "There are no goals from an earlier review on this form, so there is nothing to rate here.",
+    allowEmptyState: "The missing earlier goals on a first review are the subject.",
+    alt: "The form preview for a member on their first review explains why there are no earlier goals to rate",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/templates\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      const sections = (body.draft ?? body.published)?.definition.sections;
+      const index = sections?.findIndex((section) => section.items.some((item) => item.tool === "goal_review")) ?? -1;
+      if (index > 0) sections.unshift(...sections.splice(index, 1));
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("link", { name: "Open builder" }).first().click();
+      await page.getByRole("tab", { name: "Preview", exact: true }).click();
+      await page.getByLabel("Figures from").selectOption({ label: "Delia Okonkwo" });
+      await page.getByText("Delia Okonkwo's figures", { exact: false }).waitFor();
+    },
+  },
+  ...[
+    ["02-219-evaluation-calibration-flags", "Mark calibration complete", "Complete calibration", false],
+    ["02-220-evaluation-amend", "Amend", "Amend this evaluation?", true],
+    ["02-221-evaluation-delete", "Delete", "Delete this evaluation?", true],
+    ["02-222-evaluation-acknowledge", "Acknowledge receipt", "Type your full name to sign", false],
+  ].map(([id, button, expect, finalized]) => ({
+    id, expect, doc: "02-training.md", line: 7780,
+    anchor: "__placed-by-hand-" + id.slice(0, 6) + "__",
+    alt: `An evaluation with the ${button} dialog open`,
+    route: id === "02-222-evaluation-acknowledge" ? "/reports/evaluations/mine" : "/reports/evaluations/conduct",
+    auth: id === "02-222-evaluation-acknowledge" ? "evaluation-member" : "admin",
+    allowEmptyState: "The open dialog is the subject, not background evaluation figures.",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/(?!mine$)[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (body.viewer && id === "02-219-evaluation-calibration-flags") {
+        body.viewer.can_calibrate = true;
+      }
+      if (body.viewer && id === "02-222-evaluation-acknowledge") {
+        body.viewer.can_sign = { step_key: "acknowledgement", label: "Acknowledge receipt",
+          dispositions: ["acknowledged", "refused"] };
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page) => {
+      const member = id === "02-222-evaluation-acknowledge";
+      await openFirstFromApi(member ? "/evaluations/mine" : "/evaluations",
+        (evaluationId) => `/reports/evaluations/${evaluationId}`, "evaluations",
+        (row) => (member || row.member?.name === "Ingrid Solberg") &&
+          (finalized ? row.status === "finalized" : row.status !== "finalized"))(page);
+      await page.getByRole("button", { name: button, exact: true }).click();
+      if (id === "02-219-evaluation-calibration-flags") {
+        await page.getByRole("dialog").getByRole("checkbox", { name: "Training participation" }).check();
+      }
+    },
+  })),
+  {
+    id: "02-223-evaluation-grade-ranges", doc: "02-training.md", line: 7710,
+    anchor: "__placed-by-hand-02-223__", route: "/reports/evaluations",
+    selector: 'div.card:has(#overall-mode)', expect: "Outstanding from",
+    allowEmptyState: '"No overall rating" is an alternative builder option.',
+    alt: "Graded by section is selected and the builder shows grade range boundaries",
+    prepare: async (page) => {
+      await page.getByRole("link", { name: "Open builder" }).first().click();
+      await page.getByLabel("Overall rating").selectOption("sectioned");
+    },
+  },
+  {
+    id: "02-224-evaluation-section-grade", doc: "02-training.md", line: 7710,
+    anchor: "__placed-by-hand-02-224__", route: "/reports/evaluations/conduct",
+    selector: 'div:has(> p > span:text-is("Section grade:"))',
+    expect: "Why is this Exceeds expectations rather than Meets expectations?",
+    alt: "An evaluator changed the calculated section grade and entered the required reason",
+    allowEmptyState: '"No longer applies" is an available goal result.',
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (!body.definition) return route.fulfill({ response });
+      const section = body.definition.sections[0];
+      const answers = Object.fromEntries(section.items.filter((item) => item.levels.length === 5)
+        .map((item) => [item.key, { rating: item.levels[2].value }]));
+      body.parts = body.parts.filter((part) => part.kind !== "evaluator");
+      body.parts.push({ kind: "evaluator", status: "draft", content: { answers, section_grades: {
+        [section.key]: { level: 4, reason: "Observed consistently across the full review period." },
+      } } });
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: (page) => openFirstFromApi("/evaluations", (id) => `/reports/evaluations/${id}`, "evaluations",
+      (row) => row.member?.name === "Ingrid Solberg" && row.status !== "finalized")(page),
+  },
+  {
+    id: "02-225-evaluation-removed-list", doc: "02-training.md", line: 7390,
+    anchor: "__placed-by-hand-02-225__", route: "/reports/evaluations/conduct",
+    viewport: { width: 1440, height: 1250 }, expect: "Duplicate draft for this review period.",
+    alt: "All evaluations filtered to Complete, with a separate Removed evaluations record and its reason",
+    beforeNavigate: (page) => page.route("**/api/v1/evaluations/removed*", (route) => route.fulfill({ json: [{
+      id: "demo-removed-evaluation", member: { id: "demo-member", name: "Delia Okonkwo" },
+      period_name: "2025", period_start: "2025-01-01", period_end: "2025-12-31",
+      template_name: "Annual Member Evaluation", evaluator_name: "Dana Ruiz", was_finalized: false,
+      reason: "Duplicate draft for this review period.", deleted_by_name: "Dana Ruiz", deleted_at: "2026-01-12T12:00:00Z",
+    }] })),
+    prepare: (page) => page.getByLabel("Show", { exact: true }).selectOption("finalized"),
+  },
+  ...[
+    ["02-226-evaluation-amendments-panel", "Amendments", 'section[aria-labelledby="amendments-heading"]'],
+    ["02-227-evaluation-response-pdfs", "Signed PDF, without response"],
+    ["02-228-evaluation-calibration-mark", "Flagged at calibration", 'fieldset:has(> legend:has-text("Flagged at calibration"))'],
+  ].map(([id, expect, selector]) => {
+    const member = id === "02-227-evaluation-response-pdfs";
+    return {
+      id, expect, selector, doc: "02-training.md", line: 7780,
+      anchor: "__placed-by-hand-" + id.slice(0, 6) + "__",
+      alt: `An evaluation showing ${expect}`,
+      route: member ? "/reports/evaluations/mine" : "/reports/evaluations/conduct",
+      viewport: { width: 1440, height: 1050 },
+      allowEmptyState: "Background evaluation figures can be unavailable.",
+      auth: member ? "evaluation-member" : "admin",
+      beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/(?!mine$)[^/?]+$/, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const body = await response.json();
+        if (!body.viewer) return route.fulfill({ response });
+        if (id === "02-226-evaluation-amendments-panel") {
+          body.amendments = [{ from_revision: 1, to_revision: 2, amended_by_name: "Dana Ruiz",
+            amended_at: "2026-12-12T12:00:00Z", reason: "Correct an omitted driver-training record." }];
+        } else if (member) {
+          body.response_document_available = true;
+          body.parts = body.parts.filter((part) => part.kind !== "member_response");
+          body.parts.push({ kind: "member_response", status: "submitted", submitted_at: "2026-12-06T12:00:00Z",
+            content: { answers: {}, overall_comment: "I would like to schedule my driver practical assessment." } });
+        } else {
+          const item = body.definition.sections.flatMap((section) => section.items)
+            .find((entry) => entry.label === "Training participation");
+          if (item) body.calibration_flags = [item.key];
+        }
+        return route.fulfill({ response, json: body });
+      }),
+      prepare: (page) => openFirstFromApi(member ? "/evaluations/mine" : "/evaluations",
+        (evaluationId) => `/reports/evaluations/${evaluationId}`, "evaluations",
+        (row) => (member || row.member?.name === "Ingrid Solberg") &&
+          (member ? row.status === "finalized" : row.status !== "finalized"))(page),
+    };
+  }),
+  {
+    id: "02-229-evaluation-draft-exclusions", doc: "02-training.md", line: 7290,
+    anchor: "__placed-by-hand-02-229__", route: "/reports/evaluations/conduct",
+    expect: "Already has an evaluation for this period.",
+    alt: "Draft a review period previews an eligible member and a member excluded because they already have an evaluation",
+    beforeNavigate: (page) => page.route("**/api/v1/evaluations/bulk-preview?*", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      const included = body.rows.find((row) => !row.skip_reason && row.evaluator);
+      const excluded = body.rows.find((row) => row.skip_reason === "Already has an evaluation for this period.");
+      if (!included || !excluded) throw new Error("The demo review period needs both eligible and already-drafted members");
+      return route.fulfill({ response, json: { ...body, rows: [included, excluded] } });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Draft a review period" }).click();
+      const dialog = page.getByRole("dialog", { name: "Draft a review period" });
+      const period = dialog.getByLabel("Review period");
+      const option = period.locator("option").filter({ hasText: /^2026 \(/ });
+      await option.waitFor({ state: "attached" });
+      await period.selectOption(await option.getAttribute("value"));
+      await dialog.getByRole("button", { name: "Preview members" }).click();
+    },
+  },
+  {
+    id: "02-230-evaluation-email-templates", doc: "02-training.md", line: 7770,
+    anchor: "__placed-by-hand-02-230__", route: "/communications/email-templates",
+    selector: '[data-screenshot-evaluation-emails]',
+    expect: "Performance Evaluations",
+    alt: "Email Templates lists all seven Performance Evaluations notices",
+    prepare: async (page) => {
+      await page.getByPlaceholder(/filter templates/i).fill("evaluation_");
+      await page.getByRole("button", { name: /Performance Evaluations/ }).evaluate((button) => {
+        button.parentElement.dataset.screenshotEvaluationEmails = "true";
+      });
+    },
+  },
+  {
+    id: "02-208-course-certifies-built-in-locked", doc: "02-training.md", line: 735,
+    anchor: "02-208-course-certifies-built-in-locked.png", route: "/training/admin?page=setup&tab=courses",
+    auth: "trainingofficer", nativePopup: "#course-grants-qualification",
+    expect: "Putting a built-in qualification on a course",
+    alt: "The training officer's open Certifies list shows disabled built-in qualifications and Rescue Swimmer available",
+    beforeNavigate: (page) => page.route("**/api/v1/qualifications", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (!body.department.some((qualification) => qualification.label === "Rescue Swimmer")) {
+        body.department.push({ code: "rescue_swimmer", label: "Rescue Swimmer" });
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Add Course", exact: true }).click();
+      const picker = page.locator("#course-grants-qualification");
+      await picker.locator("option:disabled").first().waitFor({ state: "attached" });
+      await picker.getByRole("option", { name: "Rescue Swimmer" }).waitFor({ state: "attached" });
+    },
+  },
+  {
+    id: "02-184-dashboard-cant-opens-rsvp", doc: "02-training.md", line: 3964,
+    anchor: "02-184-dashboard-cant-opens-rsvp.png", auth: "member",
+    route: "/dashboard", viewport: { width: 1440, height: 1100 },
+    expect: "Ask to be excused from this session",
+    alt: "The Dashboard RSVP dialog opened by Can't on a counting training session, with Not Going selected",
+    beforeNavigate: async (page) => {
+      const id = "demo-counting-training-session";
+      const title = "Search and Rescue Drill";
+      const start = new Date(Date.now() + 3 * 3600_000).toISOString();
+      const end = new Date(Date.parse(start) + 2 * 3600_000).toISOString();
+      const event = {
+        id, title, event_type: "training", start_datetime: start, end_datetime: end,
+        requires_rsvp: true, rsvp_deadline: start, allowed_rsvp_statuses: ["going", "not_going"],
+        attendance_requirement_ids: ["demo-drill-attendance"],
+      };
+      await Promise.all([
+        page.route(/\/api\/v1\/events\?.*end_after=/, (route) => route.fulfill({ json: [event] })),
+        page.route(`**/api/v1/events/${id}`, (route) => route.fulfill({ json: event })),
+        page.route("**/api/v1/training/waivers/requests/eligibility?*", (route) => route.fulfill({ json: {
+          event_id: id, allowed: true, deadline: start, session_date: start.slice(0, 10),
+          cap: 3, cap_period: "calendar_year", cap_used: 1, cap_remaining: 2,
+          reason_text: "required", attachment: "off", categories: [],
+        } })),
+      ]);
+    },
+    prepare: async (page) => {
+      const row = page.getByRole("listitem").filter({ hasText: "Search and Rescue Drill" });
+      await row.getByRole("button", { name: "Can't", exact: true }).click();
+      const notGoing = page.getByRole("dialog").getByRole("radio", { name: "Not Going", exact: true });
+      await notGoing.waitFor();
+      if (!(await notGoing.isChecked())) throw new Error("The Dashboard did not preselect Not Going");
+    },
+  },
+  {
+    id: "02-186-decline-reminder-email", doc: "02-training.md", line: 4112,
+    anchor: "02-186-decline-reminder-email.png",
+    alt: "The training Waiver Reminder email shows the deadline, one of three waivers used, and Ask to Be Excused",
+    capturedElsewhere: "scripts/screenshots/render_sample_waiver_reminder.py --training (see screenshot README)",
+  },
+  {
+    id: "02-209-session-attendance-requirement", doc: "02-training.md", line: 2049,
+    anchor: "__placed-by-hand-02-209__",
+    alt: "The Create Requirement form with Session Attendance selected",
+    route: "/training/admin?page=curriculum&tab=requirements",
+    expect: "Sessions to Attend",
+    selector: '[role="dialog"]',
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Create Requirement", exact: true }).click();
+      await page.locator("#req-requirement-type").selectOption("session_attendance");
+    },
+  },
+  {
+    id: "02-216-session-attendance-checklist", doc: "02-training.md", line: 2049,
+    anchor: "__placed-by-hand-02-216__",
+    route: "/training/admin?page=records&tab=sessions",
+    expect: "Quarterly Drill Attendance",
+    selector: 'fieldset[aria-describedby="training-attendance-note"]',
+    alt: "The Counts toward attendance checklist with Quarterly Drill Attendance selected in the Training Info step",
+    beforeNavigate: (page) => page.route("**/api/v1/training/requirements?*", (route) => route.fulfill({ json: [
+      { id: "demo-quarterly-drills", name: "Quarterly Drill Attendance", requirement_type: "session_attendance", active: true },
+      { id: "demo-driver-drills", name: "Driver Training Attendance", requirement_type: "session_attendance", active: true },
+    ] })),
+    prepare: async (page) => {
+      await openSessionTrainingInfo(page);
+      await page.getByRole("checkbox", { name: /Quarterly Drill Attendance/ }).check();
+    },
+  },
+  ...[
+    ["02-192-compliance-matrix-excused", 4490, false,
+      "A Compliance Matrix member's requirement reads Excused for the whole period, with Excused and No sessions yet in the legend"],
+    ["02-217-session-attendance-override", 2049, true,
+      "A Compliance Matrix requirement is met by the Chief's override and shows the override control"],
+  ].map(([id, line, overridden, alt]) => ({
+    id, doc: "02-training.md", line, alt,
+    anchor: overridden ? "__placed-by-hand-02-217__" : id + ".png",
+    route: "/training/admin?page=dashboard&tab=compliance",
+    expect: overridden ? "Met by the Chief's override" : "Excused for the whole period",
+    allowEmptyState: '"No sessions yet" is a legend entry, not an empty page.',
+    selector: 'div.card:has(h2:text-is("Compliance"))',
+    viewport: { width: 1440, height: 1450 },
+    beforeNavigate: async (page) => {
+      const id = "demo-quarterly-drills";
+      const name = "Quarterly Drill Attendance";
+      const year = new Date().getUTCFullYear();
+      await Promise.all([
+        page.route(/\/api\/v1\/training\/compliance-matrix(?:\?.*)?$/, async (route) => {
+          const response = await route.fetch();
+          if (!response.ok()) return route.fulfill({ response });
+          const body = await response.json();
+          const member = body.members.find((row) => row.member_name.startsWith("Okonkwo"));
+          if (!member) throw new Error("The demo Compliance Matrix is missing Okonkwo");
+          body.requirements.push({ id, name, requirement_type: "session_attendance", target: 75, target_unit: "%", can_override: overridden });
+          member.requirements.unshift({
+            requirement_id: id, requirement_name: name, status: "completed",
+            progress_current: overridden ? 50 : 0, progress_required: overridden ? 75 : 0,
+            progress_unit: "%", overridden, excused: !overridden,
+            window_start: `${year}-01-01`, window_end: `${year}-12-31`,
+          });
+          return route.fulfill({ response, json: body });
+        }),
+        page.route(`**/api/v1/training/requirements/${id}/overrides`, (route) => route.fulfill({ json: [] })),
+      ]);
+    },
+    prepare: (page) => page.getByRole("button", { name: /Okonkwo/ }).first().click(),
+  })),
+  {
+    id: "02-218-session-attendance-event-card", doc: "02-training.md", line: 2049,
+    anchor: "__placed-by-hand-02-218__",
+    route: "/events", auth: "member",
+    expect: "Counts toward attendance",
+    alt: "The Events calendar card for a training drill displays Counts toward attendance",
+    selector: 'a:has(h4:text-is("Quarterly Ladder Drill"))',
+    beforeNavigate: (page) => {
+      const start = new Date(Date.now() + 86_400_000);
+      const end = new Date(start.getTime() + 2 * 3_600_000);
+      return page.route(/\/api\/v1\/events(?:\?.*)?$/, (route) => route.fulfill({ json: [{
+        id: "demo-ladder-drill", title: "Quarterly Ladder Drill", event_type: "training",
+        start_datetime: start.toISOString(), end_datetime: end.toISOString(),
+        counts_toward_attendance: true, location: "Station 1",
+      }] }));
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Calendar view" }).click();
+      const calendar = page.getByRole("button", { name: /, 1 event$/ });
+      if (!(await calendar.count())) await page.getByRole("button", { name: "Next month" }).click();
+      await calendar.click();
+    },
+  },
+  {
+    id: "02-180-evaluation-new-form-choice", doc: "02-training.md", line: 7806,
+    anchor: "02-180-evaluation-new-form-choice.png",
+    route: "/reports/evaluations/conduct",
+    viewport: { width: 1440, height: 1000 },
+    nativePopup: "#draft-template",
+    expect: "New evaluation",
+    alt: "The open Form list in New evaluation offers matching by member class and status or choosing a specific annual form",
+    beforeNavigate: (page) => page.route("**/api/v1/evaluations/draft-options", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      const existing = body.templates.filter((template) => template.kind === "annual");
+      if (existing.length < 2 && !existing.some((template) => template.name === "Annual Officer Evaluation")) {
+        body.templates.push({ id: "demo-officer-form", name: "Annual Officer Evaluation", kind: "annual" });
+      }
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "New evaluation" }).click();
+      await page.locator("#draft-template option").nth(2).waitFor({ state: "attached" });
+    },
+  },
+  {
     // A new profile typed in, not saved: priority 10, the same as Line
     // Officers, so the tie warning shows, with one requirement ticked under
     // Required and another under Optional. Cancel discards it.
@@ -12041,40 +14662,44 @@ export const SHOTS = [
     },
   },
   {
-    // The same review's Last review card: last year's finalized review for
-    // the same member on the same form, with the goal it set.
-    id: "02-145-evaluation-last-review",
-    doc: "02-training.md",
-    line: 5824,
-    anchor: "__placed-by-hand-02-145__",
-    alt: "The Last review card on this year's evaluation: last year's period, its overall grade and each section's grade, the goal set then under Goals set then, and Open the last review",
-    route: "/reports/evaluations",
-    expect: "Goals set then",
-    selector: "section[aria-labelledby='previous-review-heading']",
-    prepare: openFirstFromApi(
-      "/evaluations",
-      (id) => `/reports/evaluations/${id}`,
-      "evaluations",
-      (e) => e.member?.name === "Ingrid Solberg" && e.period_name === "2026",
-    ),
-  },
-  {
     // Last year's period chosen: three of its four reviews finalized, with
     // their grades, as the administrator, who holds evaluations.view_all.
     id: "02-146-evaluation-period-results",
     doc: "02-training.md",
     line: 5843,
     anchor: "__placed-by-hand-02-146__",
-    alt: "Evaluations I conduct with the 2025 period chosen: the Period results card reading 3 of 4 complete with how many stand at each grade and Export CSV, above the list with its Overall grade column, blank for the review still in progress",
+    alt: "All evaluations for 2025 with Export CSV, Download signed PDFs, and grades for three evaluators",
     route: "/reports/evaluations/conduct",
     viewport: { width: 1440, height: 1200 },
-    expect: "Period results",
+    expect: "Grades by evaluator",
+    beforeNavigate: async (page) => {
+      const evaluators = [
+        { evaluator_id: "demo-dana", name: "Dana Ruiz", counts: [0, 0, 0, 1, 0], other: 0, total: 1 },
+        { evaluator_id: "demo-owen", name: "Owen Kittredge", counts: [0, 0, 1, 0, 0], other: 0, total: 1 },
+        { evaluator_id: "demo-yuki", name: "Yuki Tanaka", counts: [0, 0, 1, 0, 0], other: 0, total: 1 },
+      ];
+      await page.route("**/api/v1/evaluations/grade-spread?*", (route) => route.fulfill({ json: {
+        levels: ["Unsatisfactory", "Needs improvement", "Meets expectations", "Exceeds expectations", "Outstanding"],
+        department: { counts: [0, 0, 2, 1, 0], other: 0, total: 3 },
+        evaluators,
+      } }));
+      await page.route(/\/api\/v1\/evaluations(?:\?.*)?$/, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const body = await response.json();
+        const rows = Array.isArray(body) ? body : body.evaluations;
+        for (const row of rows.filter((row) => row.period_name === "2025")) {
+          const evaluator = { "Marcus Bell": evaluators[1], "Sofia Marchetti": evaluators[2] }[row.member?.name];
+          if (evaluator) row.evaluator = { ...row.evaluator, id: evaluator.evaluator_id, name: evaluator.name };
+        }
+        return route.fulfill({ response, json: body });
+      });
+    },
     prepare: async (page) => {
       await page
         .locator("#evaluation-period")
         .selectOption({ label: "2025" }, { timeout: 20_000 });
-      await page.getByText("Period results").waitFor();
-      await page.waitForTimeout(800);
+      await page.getByRole("heading", { name: "Grades by evaluator" }).waitFor();
     },
   },
   {
@@ -12457,6 +15082,57 @@ export const SHOTS = [
       "Screenshot of the EventTemplatesPage showing a list of templates with name, type,",
     alt: "Event Templates page listing templates with type and active state",
     route: "/events/templates",
+  },
+  {
+    id: "04-167-event-templates-starter-gallery",
+    doc: "04-events-meetings.md",
+    line: 1917,
+    anchor: "04-167-event-templates-starter-gallery.png",
+    alt: "Five outreach starter templates, with Station Tour already in the department's templates",
+    route: "/events/templates",
+    selector: 'section[aria-labelledby="starter-templates-heading"]',
+    expect: "In your templates",
+    beforeNavigate: (page) => page.route("**/api/v1/events/templates/starters", async (route) => {
+      const response = await route.fetch();
+      const starters = await response.json();
+      return route.fulfill({ response, json: starters.map((starter) => ({
+        ...starter, already_added: starter.name === "Station Tour",
+      })) });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Station Tour", exact: true }) })
+        .getByText("In your templates", { exact: true }).waitFor();
+    },
+  },
+  {
+    id: "04-187-officer-page-admin-header",
+    doc: "04-events-meetings.md",
+    line: 2835,
+    anchor: "04-187-officer-page-admin-header.png",
+    alt: "Event Templates at laptop width, with the Administration breadcrumb and Event Templates selected in the Events sections row",
+    route: "/events/templates",
+    viewport: { width: 1280, height: 900 },
+    selector: '[data-page-main] > div:has(h1:text-is("Event Templates"))',
+    expect: { selector: 'nav a[href="/events/templates"][aria-current="page"]' },
+  },
+  {
+    id: "04-173-outreach-reminders-settings",
+    doc: "04-events-meetings.md",
+    line: 4930,
+    anchor: "04-173-outreach-reminders-settings.png",
+    alt: "Outreach reminders enabled for essential roles still open three days before an event and close-out one day after",
+    route: "/events/admin?tab=settings&section=outreach_reminders",
+    selector: 'div.space-y-6:has(> div > h2:text-is("Outreach reminders"))',
+    expect: "Default 3 days.",
+    beforeNavigate: (page) => page.route("**/api/v1/events/settings", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const settings = await response.json();
+      return route.fulfill({ response, json: { ...settings, outreach_reminders: {
+        unfilled_roles_enabled: true, unfilled_roles_days_before: 3,
+        closeout_enabled: true, closeout_days_after: 1,
+      } } });
+    }),
   },
   {
     id: "04-14-meeting-minutes",
@@ -14340,6 +17016,32 @@ export const SHOTS = [
     selector: "[role='dialog'] button:text-is('Cancel test')",
     expect: "Cancel test",
   },
+  failedLoadShot({
+    id: "09-36-review-queue-load-failed",
+    doc: "09-skills-testing.md",
+    line: 980,
+    route: "/training/admin?page=skills-testing&tab=tests&status=pending_validation",
+    apiPath: "/training/skills-testing/tests",
+    status: 500,
+    detail: "Skill test records could not be loaded.",
+    viewport: { width: 1440, height: 1500 },
+    alt: "Skills Test Records with Needs Validation selected shows a load failure and Try again",
+    expect: "Skill test records could not be loaded.",
+    allowPageError: "could not be loaded",
+  }),
+  failedLoadShot({
+    id: "09-37-templates-load-failed",
+    doc: "09-skills-testing.md",
+    line: 985,
+    route: "/training/admin?page=skills-testing&tab=templates",
+    apiPath: "/training/skills-testing/templates",
+    status: 500,
+    detail: "Skill test templates could not be loaded.",
+    viewport: { width: 1440, height: 1500 },
+    alt: "Skill Test Templates shows a load failure and Try again instead of an empty list",
+    expect: "Skill test templates could not be loaded.",
+    allowPageError: "could not be loaded",
+  }),
   {
     id: "09-34-skill-templates-phone",
     doc: "09-skills-testing.md",
@@ -14484,6 +17186,56 @@ export const SHOTS = [
   },
 
   // ── 10 Mobile & PWA ─────────────────────────────────────────────────
+  {
+    id: "10-32-admin-header-buttons-phone",
+    doc: "10-mobile-pwa.md",
+    line: 481,
+    anchor: "10-32-admin-header-buttons-phone.png",
+    route: "/inventory/storage-areas",
+    viewport: "mobile",
+    alt: "On a phone, the Storage Areas administration header places equal-width action buttons beneath the title",
+    expect: "Add Storage Area",
+    allowEmptyState: "A room does not need to be selected to show the page header.",
+  },
+  {
+    id: "10-31-day-sheet-on-leave",
+    doc: "10-mobile-pwa.md",
+    line: 519,
+    anchor: "10-31-day-sheet-on-leave.png",
+    route: "/scheduling?tab=schedule&view=month",
+    auth: "member",
+    viewport: "mobile",
+    alt: "The phone day sheet says the member is on leave but still offers Take a seat on this shift",
+    expect: "You are on a leave of absence on this day. You can still sign up.",
+    prepare: async (page) => {
+      const tomorrow = new Date();
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+      const day = tomorrow.toISOString().slice(0, 10);
+      await page.route("**/api/v1/users/leaves-of-absence/me", (route) => route.fulfill({
+        json: [{ id: "demo-leave", leave_type: "leave_of_absence", start_date: day, end_date: day, active: true }],
+      }));
+      await page.route("**/api/v1/scheduling/eligibility/positions/bulk?*", (route) => route.fulfill({
+        json: { "demo-open-shift": ["firefighter"] },
+      }));
+      await page.route("**/api/v1/scheduling/calendar/month?*", (route) => route.fulfill({
+        json: [{
+          id: "demo-open-shift", shift_date: day, start_time: `${day}T14:00:00Z`,
+          end_time: `${day}T22:00:00Z`, positions: [{ position: "firefighter", required: true }],
+          attendee_count: 0, call_count: 0, is_finalized: false, roster: [],
+        }],
+      }));
+      const url = new URL(page.url());
+      url.searchParams.set("date", day);
+      await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
+      const dayLabel = tomorrow.toLocaleDateString("en-US", {
+        timeZone: "UTC", weekday: "long", month: "long", day: "numeric",
+      });
+      await page.getByRole("gridcell", { name: new RegExp(`${dayLabel}, 1 open seat`) }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Take a seat on this shift" }).evaluate(
+        (button) => button.scrollIntoView({ block: "center" }),
+      );
+    },
+  },
   {
     id: "10-10-mobile-minimum-text",
     doc: "10-mobile-pwa.md",
@@ -14688,6 +17440,46 @@ export const SHOTS = [
     route: "/finance/settings",
     fullPage: true,
   },
+  failedLoadShot({
+    id: "11-32-approval-chains-load-failed",
+    doc: "11-finance.md",
+    line: 763,
+    route: "/finance/settings/approval-chains",
+    apiPath: "/finance/approval-chains",
+    status: 500,
+    detail: "The approval chains could not be loaded, so any configured are not shown.",
+    expect: "The approval chains could not be loaded, so any configured are not shown.",
+    allowPageError: "could not be loaded",
+    alt: "Approval Chains shows the load failure and Try again without offering to create a chain",
+    fullPage: true,
+  }),
+  failedLoadShot({
+    id: "11-33-quickbooks-export-load-failed",
+    doc: "11-finance.md",
+    line: 2071,
+    route: "/finance/settings/quickbooks",
+    apiPath: "/finance/export/readiness",
+    status: 500,
+    detail: "Could not load the QuickBooks export settings.",
+    expect: "Could not load the QuickBooks export settings.",
+    allowPageError: "Could not load",
+    alt: "QuickBooks Export shows a load failure and Try again instead of categories and mappings",
+    viewport: { width: 1440, height: 1450 },
+  }),
+  failedLoadShot({
+    id: "11-34-chart-of-accounts-load-failed",
+    doc: "11-finance.md",
+    line: 2110,
+    route: "/finance/settings/quickbooks",
+    apiPath: "/finance/export/chart-of-accounts",
+    status: 500,
+    detail: "Could not load the chart of accounts.",
+    expect: "Could not load the chart of accounts.",
+    allowPageError: "Could not load",
+    alt: "The QuickBooks chart of accounts section shows the load failure and Try again",
+    viewport: { width: 1440, height: 1300 },
+    selector: 'section[aria-labelledby="chart-heading"]',
+  }),
   {
     id: "11-06-approval-chains",
     doc: "11-finance.md",
@@ -15162,6 +17954,149 @@ export const SHOTS = [
     selector: '[aria-labelledby="zeffy-link-title"] .modal-panel',
   },
 
+  {
+    id: "12-21-zeffy-confirm-dues",
+    doc: "12-grants-fundraising.md",
+    line: 1240,
+    anchor: "12-21-zeffy-confirm-dues.png",
+    alt: "Confirm member dues with the suggested member already selected and Credit dues available",
+    route: "/grants/zeffy",
+    beforeNavigate: (page) => mockZeffyConnected(page, { confirmDues: true }),
+    expect: "Credit dues",
+    allowEmptyState: "No member match is one of the payments list filters.",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Confirm member dues for Jordan Alvarez" }).click();
+      await page.getByRole("combobox", { name: /Member/ }).locator("option:checked").filter({ hasText: "Jordan Alvarez" }).waitFor({ state: "attached" });
+    },
+  },
+  {
+    id: "12-22-campaign-public-website",
+    doc: "12-grants-fundraising.md",
+    line: 708,
+    anchor: "12-22-campaign-public-website.png",
+    alt: "Campaign website settings show the amount and progress bar without identifying donors",
+    route: "/grants/campaigns",
+    viewport: { width: 1440, height: 1200 },
+    expect: "Figures the public may see",
+    allowEmptyState: "No count and no names describes the selected donor privacy choice.",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /Public website for .*Equipment Fund/ }).first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("checkbox", { name: "Show this campaign on the public website" }).check();
+      await dialog.getByRole("checkbox", { name: "Show the amount raised" }).check();
+      await dialog.getByRole("checkbox", { name: "Show a progress bar" }).check();
+      await dialog.getByRole("radio", { name: "Say nothing about donors" }).check();
+    },
+  },
+  {
+    id: "12-23-campaign-donor-names",
+    doc: "12-grants-fundraising.md",
+    line: 790,
+    anchor: "12-23-campaign-donor-names.png",
+    alt: "Campaign donor-name review shows one approved name and two selected names waiting for review",
+    route: "/grants/campaigns",
+    viewport: { width: 1440, height: 1450 },
+    expect: "2 selected",
+    allowEmptyState: "No count and no names is an alternate donor privacy choice in this dialog.",
+    beforeNavigate: (page) => {
+      const date = new Date().toISOString().slice(0, 10);
+      return page.route(/\/api\/v1\/grants\/campaigns\/[^/]+\/public-names$/, (route) =>
+        route.fulfill({ json: [
+          { donationId: "demo-donation-1", name: "Oakville Hardware", donationDate: date, status: "approved" },
+          { donationId: "demo-donation-2", name: "The Smith Family", donationDate: date, status: "pending" },
+          { donationId: "demo-donation-3", name: "Station 1 Auxiliary", donationDate: date, status: "pending" },
+        ] }),
+      );
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /Public website for .*Equipment Fund/ }).first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("checkbox", { name: "Show this campaign on the public website" }).check();
+      await dialog.getByRole("radio", { name: "Show the names you have approved" }).check();
+      await dialog.getByRole("checkbox", { name: "Select all waiting" }).check();
+      await dialog.getByRole("button", { name: "Decline selected" }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    id: "12-24-campaign-names-waiting",
+    doc: "12-grants-fundraising.md",
+    line: 785,
+    anchor: "12-24-campaign-names-waiting.png",
+    alt: "Campaigns shows a donor-name review summary and a badge for two names beside Public website",
+    route: "/grants/campaigns",
+    viewport: { width: 1440, height: 1100 },
+    expect: "2 names to review",
+    prepare: async (page) => {
+      const { body: campaigns } = await apiFromPage(page, "GET", "/grants/campaigns");
+      const campaign = campaigns?.find((item) => /Equipment Fund/i.test(item.name));
+      if (!campaign?.id) throw new Error("Expected a seeded equipment fund campaign");
+      await page.route("**/api/v1/grants/public-names/waiting", (route) =>
+        route.fulfill({ json: [{ campaignId: campaign.id, waiting: 2 }] }),
+      );
+      await page.reload();
+      await page.getByText("2 donor names are waiting for review in 1 campaign.", { exact: false }).waitFor();
+    },
+  },
+  {
+    id: "12-25-campaign-public-page",
+    doc: "12-grants-fundraising.md",
+    line: 669,
+    anchor: "12-25-campaign-public-page.png",
+    alt: "The public Rescue equipment fund page shows the amount raised, progress, giving links and approved donor names",
+    auth: "anonymous",
+    route: "/public-site/support/rescue-equipment-fund",
+    expect: "With thanks to",
+    fullPage: true,
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Rescue equipment fund", exact: true }).waitFor();
+      await page.getByRole("progressbar").waitFor();
+      await page.getByRole("link", { name: "All the ways to support us" }).waitFor();
+    },
+  },
+  {
+    id: "12-26-donation-public-name",
+    doc: "12-grants-fundraising.md",
+    line: 915,
+    anchor: "12-26-donation-public-name.png",
+    alt: "Record Donation shows The Smith Family as the requested public name and explains that names are reviewed",
+    route: "/grants/donations/new",
+    viewport: { width: 1440, height: 1100 },
+    expect: "Name to show publicly",
+    allowEmptyState: "No campaign is an optional campaign picker value on a new donation.",
+    prepare: async (page) => {
+      const name = page.getByRole("textbox", { name: /^Name to show publicly/ });
+      await name.fill("The Smith Family");
+      await name.evaluate((input) => input.closest("section").scrollIntoView({ block: "center" }));
+    },
+  },
+  {
+    id: "12-27-compliance-task-delete",
+    doc: "12-grants-fundraising.md",
+    line: 491,
+    anchor: "12-27-compliance-task-delete.png",
+    alt: "Compliance task deletion confirmation with Keep it and Delete task",
+    route: "/grants/applications",
+    expect: "Delete this compliance task?",
+    prepare: async (page) => {
+      await openFirstFromApi("/grants/applications", (id) => `/grants/applications/${id}`, "applications")(page);
+      await clickByName(/compliance/i)(page);
+      await page.getByRole("button", { name: "Mark Complete", exact: true }).first()
+        .locator("..").getByRole("button", { name: /^Delete compliance task/ }).click();
+    },
+  },
+  {
+    id: "12-28-campaign-remove",
+    doc: "12-grants-fundraising.md",
+    line: 610,
+    anchor: "12-28-campaign-remove.png",
+    alt: "Campaign card with edit and remove controls behind the Remove this campaign confirmation",
+    route: "/grants/campaigns",
+    expect: "Remove this campaign?",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /^Remove .*Equipment Fund/ }).first().click();
+    },
+  },
+
   // ── 13 Medical Screening ────────────────────────────────────────────
   {
     id: "13-01-medical-landing",
@@ -15324,6 +18259,39 @@ export const SHOTS = [
       '"No personal information" is a feature chip on the Claude (MCP) card, ' +
       "not an empty catalog.",
     fullPage: true,
+  },
+  {
+    id: "16-36-integration-card-failing",
+    doc: "16-integrations.md",
+    line: 89,
+    anchor: "16-36-integration-card-failing.png",
+    alt: "The Integrations catalog shows Slack as Failing beside connected integrations",
+    route: "/integrations",
+    expect: { selector: '[data-testid="integration-card-slack"] :text-is("Failing")' },
+    viewport: { width: 1440, height: 1140 },
+    allowEmptyState:
+      '"No personal information" is a feature chip on the Claude (MCP) card, ' +
+      "not an empty catalog.",
+    beforeNavigate: (page) => page.route("**/api/v1/integrations", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const catalog = await response.json();
+      const focus = ["slack", "discord", "microsoft-teams"];
+      const cards = focus.map((type) => {
+        const card = catalog.find((entry) => entry.integration_type === type);
+        if (!card) throw new Error(`Missing ${type} in the demo integrations catalog`);
+        return { ...card, status: "connected", health: type === "slack" ? "failing" : "healthy" };
+      });
+      return route.fulfill({ response, json: [
+        ...cards, ...catalog.filter((entry) => !focus.includes(entry.integration_type)),
+      ] });
+    }),
+    prepare: async (page) => {
+      for (const type of ["discord", "microsoft-teams"]) {
+        await page.getByTestId(`integration-card-${type}`).getByText("Connected", { exact: true }).waitFor();
+      }
+    },
   },
   {
     id: "16-07-calendar-subscribe",
@@ -16591,6 +19559,71 @@ export const SHOTS = [
   // these are separate shots rather than one long fullPage capture: the guide
   // discusses the sections individually, and only one is on screen at a time.
   {
+    id: "03-634-seat-trainers-card",
+    doc: "03-scheduling.md",
+    line: 2186,
+    anchor: "03-634-seat-trainers-card.png",
+    alt: "Seat trainers settings showing Driver Trainer, Officer Trainer, a department's Rescue Swimmer Trainer qualification, and seats without a trainer card",
+    route: "/scheduling/admin/settings/general",
+    selector: '.card-secondary:has(> h3:text-is("Seat trainers"))',
+    expect: "Rescue Swimmer trainer card",
+    allowEmptyState: "No trainer card is an intentional choice for some seats.",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/qualifications", async (route) => {
+        const response = await route.fetch();
+        const catalogue = await response.json();
+        return route.fulfill({ response, json: { ...catalogue, department: [{
+          id: "demo-rescue-swimmer-trainer", code: "rescue_swimmer_trainer", label: "Rescue Swimmer Trainer",
+        }] } });
+      });
+      await page.route("**/api/v1/scheduling/shift-settings", async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        const envelope = await response.json();
+        return route.fulfill({ response, json: { ...envelope, settings: { ...envelope.settings,
+          customPositions: [{ value: "rescue_swimmer", label: "Rescue Swimmer" }],
+          trainerQualifications: {
+            driver: "driver_trainer", officer: "officer_trainer", rescue_swimmer: "rescue_swimmer_trainer",
+          },
+        } } });
+      });
+    },
+    prepare: async (page) => {
+      const card = page.locator('.card-secondary:has(> h3:text-is("Seat trainers"))');
+      await card.locator('optgroup option[value="rescue_swimmer_trainer"]').first().waitFor({ state: "attached" });
+      const customSeat = card.getByLabel("Rescue Swimmer trainer card", { exact: true });
+      if (await customSeat.inputValue() !== "rescue_swimmer_trainer") {
+        throw new Error("Rescue Swimmer Trainer is not selected for the Rescue Swimmer seat");
+      }
+      await card.getByRole("heading", { name: "Seat trainers" }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    id: "03-636-medical-clearance-card",
+    doc: "03-scheduling.md",
+    line: 5075,
+    anchor: "03-636-medical-clearance-card.png",
+    alt: "Medical clearance settings with Block selected and clearance required for the Firefighter and Officer seats",
+    route: "/scheduling/admin/settings/general",
+    selector: '.card-secondary:has(> h3:text-is("Medical clearance"))',
+    expect: "Seats that need clearance",
+    beforeNavigate: (page) => page.route("**/api/v1/scheduling/shift-settings", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const envelope = await response.json();
+      return route.fulfill({ response, json: { ...envelope, settings: { ...envelope.settings,
+        medicalClearanceEnforcement: "block", medicalClearancePositions: ["officer", "firefighter"],
+      } } });
+    }),
+    prepare: async (page) => {
+      const card = page.locator('.card-secondary:has(> h3:text-is("Medical clearance"))');
+      await card.locator('input[value="block"]:checked').waitFor();
+      for (const seat of ["officer", "firefighter"]) {
+        await card.locator(`input[id$="-seat-${seat}"]:checked`).waitFor();
+      }
+    },
+  },
+  {
     id: "03-32-settings-general-closeout",
     doc: "03-scheduling.md",
     line: 1728,
@@ -16678,6 +19711,24 @@ export const SHOTS = [
         .click({ timeout: 10_000 });
     }),
     fullPage: true,
+  },
+  {
+    id: "video-16-apparatus-skill-linkage",
+    route: "/scheduling/admin/settings/shift-reports",
+    alt: "Engine skills shown with green linked and amber unlinked tags and their legend",
+    expect: "No matching skill evaluation",
+    selector: 'div.space-y-5:has-text("Skills for Engine")',
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/training/module-config/skill-names", (route) =>
+        route.fulfill({ json: [{ id: "demo-pump-operations", name: "Pump operations", category: null }] }),
+      ),
+    prepare: withShiftSignoffs(async (page) => {
+      await clickSettingsSection("Apparatus Skills")(page);
+      await page.getByRole("button", { name: /^engine( \(\d+\))?$/i }).click();
+      await page.getByTitle("Linked to training skill evaluation", { exact: true }).getByText("Pump operations").waitFor();
+      await page.getByTitle("No matching skill evaluation found — won't track competency", { exact: true }).first().waitFor();
+    }),
+    cleanup: restorePracticalSkills,
   },
   {
     id: "03-37-settings-rating-scale",
@@ -16958,6 +20009,60 @@ export const SHOTS = [
     route: "/events/admin?tab=requests",
     expect: "Next:",
     prepare: clickByName(/^Maple Street HOA/),
+  },
+  {
+    id: "04-169-events-list-volunteers-needed",
+    doc: "04-events-meetings.md",
+    line: 4590,
+    anchor: "04-169-events-list-volunteers-needed.png",
+    alt: "An upcoming outreach event card with the Volunteers needed · 3 open badge",
+    route: "/events",
+    selector: 'a[href$="?tab=staffing"]:has-text("Volunteers needed · 3 open")',
+    expect: "Volunteers needed · 3 open",
+    beforeNavigate: (page) => page.route(
+      (url) => url.pathname === "/api/v1/events" && url.searchParams.has("end_after"),
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const events = await response.json();
+        const url = new URL(route.request().url());
+        url.search = "limit=500";
+        const all = await route.fetch({ url: url.href });
+        if (!all.ok()) return route.fulfill({ response: all });
+        const tour = (await all.json()).find((event) => event.title === "Pre-K station tour");
+        if (!tour) throw new Error("Seed the Pre-K station tour first");
+        const start = new Date(Date.now() + 3 * 86_400_000);
+        start.setUTCHours(16, 0, 0, 0);
+        const end = new Date(start.getTime() + 3_600_000);
+        return route.fulfill({ response, json: [{
+          ...tour, start_datetime: start.toISOString(), end_datetime: end.toISOString(),
+          volunteer_seats_open: 3,
+        }, ...events.filter((event) => event.id !== tour.id)] });
+      },
+    ),
+    prepare: (page) => page.getByText("Volunteers needed · 3 open", { exact: true }).first().scrollIntoViewIfNeeded(),
+  },
+  {
+    id: "04-174-no-photo-consent-badge",
+    doc: "04-events-meetings.md",
+    line: 4972,
+    anchor: "04-174-no-photo-consent-badge.png",
+    alt: "The Pre-K station tour event header showing the amber Do not publish photos badge",
+    route: "/events",
+    selector: '.page-header:has-text("Do not publish photos")',
+    expect: "Do not publish photos",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/events\/[^/?]+(?:\?.*)?$/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const event = await response.json();
+      return event.title === "Pre-K station tour"
+        ? route.fulfill({ response, json: { ...event, outreach_photos: "not_consented" } })
+        : route.fulfill({ response });
+    }),
+    prepare: openFirstFromApi("/events?limit=500", (id) => `/events/${id}`, "events",
+      (event) => event.title === "Pre-K station tour"),
   },
   {
     // The pre-K tour's close-out (seed_backlog_04_outreach_closeout): note,
@@ -17563,6 +20668,46 @@ export const SHOTS = [
     fullPage: false,
   },
   {
+    id: "16-36-import-business-meetings",
+    doc: "16-integrations.md",
+    line: 1191,
+    anchor: "16-36-import-business-meetings.png",
+    alt: "Historical Data Import business meetings preview, with qualifying dates, dates left out, and Create meetings",
+    route: "/integrations/historical-import",
+    selector: 'section[aria-labelledby="historical-meetings-heading"]',
+    viewport: { width: 1440, height: 1300 },
+    allowEmptyState: '"No batches yet" is the unrelated shifts section.',
+    expect: { selector: "text=dates with too few members, left out" },
+    prepare: async (page) => {
+      const id = await historicalImportId(page);
+      const dateAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+      await page.route((url) => url.pathname === `/api/v1/integrations/historical-imports/${id}/meetings`, (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        return route.fulfill({ json: {
+          settings: { mode: "column", column: "Business Meeting", week: 2, weekday: 0, start: "19:00", end: "20:00", min_members: 3 },
+          headers: ["Business Meeting"],
+          meeting_rows: 26,
+          meeting_dates: 4,
+          qualifying_dates: 3,
+          first_date: dateAgo(120),
+          last_date: dateAgo(60),
+          skipped_rows: 0,
+          meetings_created: 0,
+          already_held_dates: [],
+          short_dates: [{ date: dateAgo(30), members: 2 }],
+          dates: [60, 90, 120].map((days) => ({ date: dateAgo(days), members: 8, meeting_created: false })),
+          members: [],
+          can_commit: true,
+          result: null,
+        } });
+      });
+      await page.goto(new URL(`/integrations/historical-import/${id}`, page.url()).toString());
+      await page.getByRole("button", { name: "Set up meetings" }).click();
+      await page.getByText("dates with too few members, left out").click();
+      await page.getByRole("button", { name: "Create meetings" }).waitFor();
+    },
+  },
+  {
     id: "16-32-import-training-undo-blocked",
     doc: "16-integrations.md",
     line: 1021,
@@ -17758,6 +20903,216 @@ export const SHOTS = [
     route: "/medical-screening",
     prepare: clickByName(/compliance/i),
     fullPage: true,
+  },
+  {
+    id: "13-17-record-form-time-and-confirm",
+    doc: "13-medical-screening.md",
+    line: 506,
+    anchor: "13-17-record-form-time-and-confirm.png",
+    alt: "A new member screening record scheduled for 9:30 AM, with the confirmation email checked",
+    route: "/medical-screening",
+    selector: '[aria-labelledby="screening-record-dialog-title"] .modal-panel',
+    viewport: { width: 1440, height: 1200 },
+    expect: "Email the member a confirmation",
+    prepare: async (page) => {
+      await clickByName(/records/i)(page);
+      await page.getByRole("button", { name: /Add Record/ }).first().click();
+      const subject = page.locator("#rec-subject");
+      const member = subject.locator("option:not([value=''])").first();
+      await member.waitFor({ state: "attached" });
+      await subject.selectOption(await member.getAttribute("value"));
+      await page.locator("#rec-status").selectOption("scheduled");
+      await page.getByLabel("Scheduled Date", { exact: true }).fill(
+        new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10),
+      );
+      await page.getByLabel("Appointment time hour", { exact: true }).selectOption({ label: "9" });
+      await page.getByLabel("Appointment time minute", { exact: true }).selectOption("30");
+      await page.getByLabel("Appointment time AM/PM", { exact: true }).selectOption("AM");
+      await page.getByRole("checkbox", { name: /^Email the member a confirmation/ }).check();
+    },
+  },
+  {
+    id: "13-44-start-from-standard-dialog",
+    doc: "13-medical-screening.md",
+    line: 382,
+    anchor: "13-44-start-from-standard-dialog.png",
+    alt: "NFPA 1582 standard with two requirements already added and three more selected, including one required for duty",
+    route: "/medical-screening",
+    viewport: { width: 1440, height: 1700 },
+    selector: '[aria-labelledby="adopt-standard-title"] .modal-panel',
+    expect: "Add 3 requirements",
+    beforeNavigate: (page) => page.route("**/api/v1/medical-screening/standards", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const standards = await response.json();
+      const adopted = new Set(["nfpa1582.medical_history", "nfpa1582.physical_exam"]);
+      return route.fulfill({ response, json: standards.map((standard) => standard.key === "nfpa_1582"
+        ? { ...standard, components: standard.components.map((component) => ({
+          ...component,
+          adopted_requirement_id: adopted.has(component.key) ? `demo-${component.key}` : null,
+        })) }
+        : standard) });
+    }),
+    prepare: async (page) => {
+      await clickByName(/^Requirements$/)(page);
+      await page.getByRole("button", { name: "Start from a standard" }).click();
+      const dialog = page.getByRole("dialog", { name: "Start from a standard" });
+      for (const name of ["Vital signs", "Body composition", "Vision testing"]) {
+        await dialog.getByRole("checkbox", { name: new RegExp(`^${name}`) }).check();
+      }
+      await dialog.getByRole("checkbox", { name: "Required for duty: Vision testing" }).check();
+    },
+  },
+  memberPhysicalsScreenshot("13-22-your-physicals-panel", 854, {
+    alt: "Your physicals shows a booked annual exam at 9:30 AM and an up-to-date drug screening, with scheduling and completion actions",
+    expect: "Booked for",
+    beforeNavigate: demoMemberPhysicals(),
+    prepare: (page) => page.getByText(/^Up to date until /).waitFor(),
+  }),
+  {
+    id: "13-14-screening-scheduled-email",
+    doc: "13-medical-screening.md",
+    line: 700,
+    anchor: "13-14-screening-scheduled-email.png",
+    alt: "The scheduled physical confirmation in Mailpit shows 9:30 AM, clinic details, the Information Page button and the appointment.ics attachment",
+    capturedElsewhere: "scripts/screenshots/capture_screening_email.mjs",
+  },
+  memberPhysicalsScreenshot("13-12-physicals-page-member", 774, {
+    selector: undefined,
+    fullPage: true,
+    expect: "Last updated",
+    alt: "The signed-in Physicals page shows Your physicals, clinic details, scheduling and preparation instructions, forms and an expanded FAQ",
+    beforeNavigate: (page) => Promise.all([demoMemberPhysicals()(page), demoPhysicalsInfo(page)]),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Can I reschedule?" }).click();
+      await page.getByText("Yes. Call the clinic at least one business day before your appointment.").waitFor();
+    },
+  }),
+  memberPhysicalsScreenshot("13-13-info-page-tab-editor", 938, {
+    auth: "admin",
+    route: "/medical-screening?tab=info",
+    selector: undefined,
+    fullPage: true,
+    expect: "Where physicals take place",
+    alt: "The Physicals editor shows the clinic details, formatted instructions, FAQ, forms folder and admin hours category",
+    beforeNavigate: (page) => demoPhysicalsInfo(page, { editor: true }),
+    prepare: async (page) => {
+      await page.getByRole("option", { name: "Medical Appointments" }).waitFor({ state: "attached" });
+      await page.getByRole("link", { name: "Open Documents" }).waitFor();
+    },
+  }),
+  memberPhysicalsScreenshot("13-15-applicant-physicals-page", 994, {
+    auth: "anonymous",
+    route: "/physicals/demo-screening-appointment",
+    viewport: { width: 390, height: 844 },
+    selector: undefined,
+    fullPage: true,
+    expect: "Medical History Questionnaire",
+    alt: "The anonymous Physicals page on a phone shows the clinic, scheduling instructions and two downloadable forms",
+    beforeNavigate: (page) => demoPhysicalsInfo(page, { applicant: true }),
+    prepare: (page) => page.getByText("Physical Examination Form", { exact: true }).waitFor(),
+  }),
+  memberPhysicalsScreenshot("13-10-compliance-not-applicable-row", 1156, {
+    auth: "admin",
+    route: "/medical-screening?tab=compliance",
+    allowEmptyState: true,
+    selector: 'section:has(button[aria-label="View Jordan Avery compliance"])',
+    expect: "No requirement applies",
+    alt: "The compliance roster shows Jordan Avery as Not applicable beside members graded on the requirements that apply to them",
+    beforeNavigate: demoMedicalCompliance,
+  }),
+  memberPhysicalsScreenshot("13-11-panel-waiver-expired", 1161, {
+    auth: "admin",
+    route: "/medical-screening?tab=compliance",
+    selector: '[aria-labelledby="subject-compliance-heading"]',
+    expect: "Waiver expired",
+    alt: "Riley Chen’s compliance panel shows an expired waiver for the annual physical exam",
+    beforeNavigate: demoMedicalCompliance,
+    prepare: (page) => page.getByRole("button", { name: "View Riley Chen compliance" }).click(),
+  }),
+  memberPhysicalsScreenshot("13-16-dashboard-physicals-link", 1080, {
+    route: "/dashboard",
+    viewport: { width: 390, height: 844 },
+    selector: 'div:has(> a:text-is("Physicals: where to go and what to bring"))',
+    expect: "Clear, with conditions",
+    alt: "The phone dashboard shows a screening expiring soon and links to the Physicals information page",
+    beforeNavigate: (page) => page.route("**/api/v1/medical-screening/compliance/me", (route) =>
+      route.fulfill({ json: {
+        member_view: "standing", duty_clearance: "cleared",
+        total_requirements: 1, compliant_count: 1, non_compliant_count: 0,
+        expiring_soon_count: 1, is_fully_compliant: true, days_until_next_expiration: 21,
+      } }),
+    ),
+    prepare: (page) => page.getByRole("link", { name: "Physicals: where to go and what to bring" }).scrollIntoViewIfNeeded(),
+  }),
+  memberPhysicalsScreenshot("13-42-mark-done-dialog-hours", 861, {
+    alt: "Mark it done for an annual physical with a completion date and admin hours from 9:30 AM to 10:15 AM",
+    expect: "Claim the time as admin hours",
+    selector: '[role="dialog"] [data-testid="modal-panel"]',
+    beforeNavigate: demoMemberPhysicals(),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Mark done for Annual Physical Exam" }).click();
+      const dialog = page.getByRole("dialog", { name: "Mark it done" });
+      await dialog.getByRole("checkbox", { name: /^Claim the time as admin hours/ }).check();
+      await dialog.locator("#my-done-start").fill("09:30");
+      await dialog.locator("#my-done-end").fill("10:15");
+    },
+  }),
+  memberPhysicalsScreenshot("13-46-your-physicals-determination-only", 900, {
+    alt: "Your physicals shows only the not-cleared-for-duty message in Determination only mode",
+    expect: "You are not cleared for duty. Contact your medical officer to arrange what is due.",
+    beforeNavigate: demoMemberPhysicals("determination"),
+  }),
+  memberPhysicalsScreenshot("13-47-your-physicals-full-record", 906, {
+    alt: "Your physicals shows a cleared-for-duty determination and a passed annual exam with dates, provider and result",
+    expect: "Fit for full duty",
+    beforeNavigate: demoMemberPhysicals("full"),
+  }),
+  {
+    id: "13-43-physicals-page-load-failed",
+    doc: "13-medical-screening.md",
+    line: 829,
+    anchor: "13-43-physicals-page-load-failed.png",
+    alt: "Your physicals still offers Set date and Mark done when the department's physicals information fails to load",
+    route: "/medical-screening/info",
+    auth: "member",
+    expect: "Could not load the physicals information: the server hit a problem on its end.",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/medical-screening/info", (route) =>
+        route.fulfill({ status: 503, json: { detail: "Service unavailable" } }),
+      );
+      await page.route("**/api/v1/medical-screening/my/screenings", (route) =>
+        route.fulfill({ json: {
+          member_view: "standing", duty_clearance: "not_cleared", claims_admin_hours: false,
+          items: [{
+            requirement_id: "demo-annual-physical", requirement_name: "Annual Physical Exam",
+            is_compliant: false, expiring_soon: false, due_date: null, in_grace_period: false,
+            last_done: null, self_recorded: false, appointment: null,
+          }],
+        } }),
+      );
+    },
+    prepare: (page) => page.getByRole("button", { name: "Mark done for Annual Physical Exam" }).waitFor(),
+  },
+  {
+    id: "13-45-member-view-setting",
+    doc: "13-medical-screening.md",
+    line: 907,
+    anchor: "13-45-member-view-setting.png",
+    alt: "The officer's three choices for what members see about their screenings, with Determination only selected and Save enabled",
+    route: "/medical-screening",
+    selector: 'section[aria-labelledby="member-view-heading"]',
+    expect: { selector: '#member-view-determination:checked' },
+    beforeNavigate: (page) => page.route("**/api/v1/medical-screening/settings", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: { member_view: "standing" } })
+        : route.fallback(),
+    ),
+    prepare: async (page) => {
+      await clickByName(/info page/i)(page);
+      await page.getByRole("radio", { name: /^Determination only/ }).check();
+      await page.locator('section[aria-labelledby="member-view-heading"] button:enabled').waitFor();
+    },
   },
   {
     id: "12-06-application-budget-tab",
@@ -20347,6 +23702,53 @@ export const SHOTS = [
     allowEmptyState: true,
   },
   {
+    id: "14-37-nominations-load-failed",
+    doc: "14-elections.md",
+    line: 511,
+    anchor: "14-37-nominations-load-failed.png",
+    alt: "Nominations could not load, with the reason and a Try again button instead of the nomination form",
+    route: "/elections",
+    expect: "Try again",
+    beforeNavigate: (page) => page.route(
+      /\/api\/v1\/elections\/[^/]+\/candidates$/,
+      (route) => route.request().method() === "GET"
+        ? route.fulfill({ status: 503, json: { detail: "The nominations service is temporarily unavailable." } })
+        : route.continue(),
+    ),
+    prepare: async (page) => {
+      await openElectionTab("nominations", isNominatingElection)(page);
+      await page.getByRole("alert").filter({ hasText: "We couldn't load the nominations." }).scrollIntoViewIfNeeded();
+    },
+    allowEmptyState: "An election still taking nominations has not had any votes cast.",
+  },
+  {
+    id: "14-39-proxy-authorization-form",
+    doc: "14-elections.md",
+    line: 1352,
+    anchor: "14-39-proxy-authorization-form.png",
+    alt: "New Proxy Authorization form with an absent member and proxy member chosen by name, then Type and Reason",
+    route: "/elections",
+    viewport: { width: 1440, height: 1450 },
+    expect: "New Proxy Authorization",
+    beforeNavigate: (page) => page.route(
+      /\/api\/v1\/elections\/[^/]+\/proxy-authorizations$/,
+      (route) => route.fulfill({ json: { authorizations: [], proxy_voting_enabled: true, anonymous_voting: true } }),
+    ),
+    prepare: async (page) => {
+      await openElectionTab("proxies", isNominatingElection)(page);
+      await page.getByRole("button", { name: "+ Add Authorization", exact: true }).click();
+      const delegating = page.getByRole("combobox", { name: /Delegating Member/ });
+      const proxy = page.getByRole("combobox", { name: /Proxy Member/ });
+      await delegating.selectOption({ index: 1 });
+      await proxy.selectOption({ index: 1 });
+      await page.getByRole("textbox", { name: /Reason/ }).fill("Out of town on the day of the vote.");
+      await page.getByRole("heading", { name: "New Proxy Authorization" }).evaluate(
+        (heading) => heading.parentElement.scrollIntoView({ block: "center" }),
+      );
+    },
+    allowEmptyState: "A fresh election has no recorded proxy authorizations yet.",
+  },
+  {
     id: "14-19-forensics-report",
     doc: "14-elections.md",
     line: 639,
@@ -20381,6 +23783,28 @@ export const SHOTS = [
     route: "/elections",
     prepare: openElectionTab("results", isClosedElection),
     fullPage: true,
+  },
+  {
+    id: "14-38-ranked-choice-final-round-tie",
+    doc: "14-elections.md",
+    line: 1579,
+    anchor: "14-38-ranked-choice-final-round-tie.png",
+    alt: "Ranked-choice results tied at five votes each, with a runoff required",
+    route: "/elections",
+    expect: "Resolution: a runoff round decides the seat.",
+    viewport: { width: 1440, height: 1100 },
+    prepare: prepareTiedElection({ rankedChoice: true, quorumMet: true }),
+  },
+  {
+    id: "14-36-tie-quorum-not-met",
+    doc: "14-elections.md",
+    line: 1608,
+    anchor: "14-36-tie-quorum-not-met.png",
+    alt: "Election results show that quorum was not met, so the tie is not resolved and no winner is declared",
+    route: "/elections",
+    expect: "quorum was not met, so no winner is declared and the tie is not resolved.",
+    viewport: { width: 1440, height: 1100 },
+    prepare: prepareTiedElection({ quorumMet: false }),
   },
   {
     id: "14-18-paper-batches",
@@ -21765,6 +25189,59 @@ export const SHOTS = [
   // than a finding. Restoring it means giving the seeder a way to surface a
   // status URL, or reading it out of a mail catcher the way an applicant would.
   {
+    id: "09-41-template-read-only-view",
+    doc: "09-skills-testing.md",
+    line: 303,
+    anchor: "09-41-template-read-only-view.png",
+    route: "/training/admin?tab=templates",
+    viewport: { width: 1440, height: 1250 },
+    alt: "A published skill template in read-only view with Print, Edit Template, settings and numbered criteria marked Critical",
+    expect: "Template Settings",
+    allowEmptyState: "No limit is the published template’s time limit setting.",
+    prepare: async (page) => {
+      await openFirstFromApi(
+        "/training/skills-testing/templates?status=published",
+        (id) => `/training/skills-testing/templates/${id}`,
+        "templates",
+        (template) => /Handline Advance/.test(template.name ?? ""),
+      )(page);
+      await page.getByText("Critical", { exact: true }).first().waitFor();
+    },
+  },
+  {
+    id: "09-42-own-result-officer-actions",
+    doc: "09-skills-testing.md",
+    line: 424,
+    anchor: "09-42-own-result-officer-actions.png",
+    route: "/training/skills-testing",
+    auth: "trainingofficer",
+    viewport: { width: 1440, height: 1100 },
+    alt: "A training officer’s own result awaits another officer’s decision, with no accept, send-back or void actions",
+    expect: "This is your own result.",
+    prepare: async (page) => {
+      const { body: officer } = await apiFromPage(page, "GET", "/auth/me");
+      const { body: tests } = await apiFromPage(page, "GET", "/training/skills-testing/tests?pending_validation=true&limit=200");
+      const test = tests?.items?.find((item) => item.examiner_id && item.examiner_id !== officer?.id);
+      if (!officer?.id || !test) throw new Error("Expected a training officer and a seeded peer-examined result awaiting validation");
+      await page.route(`**/api/v1/training/skills-testing/tests/${test.id}`, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const result = await response.json();
+        return route.fulfill({ response, json: {
+          ...result, candidate_id: officer.id,
+          candidate_name: `${officer.first_name} ${officer.last_name}`,
+        } });
+      });
+      await page.goto(new URL(`/training/skills-testing/test/${test.id}/active`, page.url()).href);
+      const actions = page.locator(".card").filter({ has: page.getByText("Officer actions", { exact: true }) });
+      await actions.getByText("This is your own result.", { exact: false }).waitFor();
+      if (await actions.getByRole("button", { name: /^(Accept|Send back|Void result)/i }).count()) {
+        throw new Error("Decision buttons must not appear on an officer’s own result");
+      }
+      await actions.evaluate((card) => card.scrollIntoView({ block: "center" }));
+    },
+  },
+  {
     id: "09-04-template-builder",
     doc: "09-skills-testing.md",
     line: 111,
@@ -22169,6 +25646,52 @@ export const SHOTS = [
     allowEmptyState: true,
     viewport: { width: 1440, height: 1800 },
     selector: '[aria-labelledby="integration-connect-title"]',
+  },
+  {
+    id: "16-37-google-workspace-reports-folder",
+    doc: "16-integrations.md",
+    line: 733,
+    anchor: "16-37-google-workspace-reports-folder.png",
+    alt: "Google Workspace settings show the Reports folder for Google Sheets and the Shared Drive access hint",
+    route: "/integrations",
+    beforeNavigate: showIntegrationConnected("google-workspace", {
+      admin_email: "it-admin@oakvillefd.example.org",
+      domain: "oakvillefd.example.org",
+      org_unit_path: "/Members",
+    }),
+    prepare: async (page) => {
+      await openIntegrationSettings("Google Workspace", "google-workspace")(page);
+      await page.getByRole("textbox", { name: "Reports folder for Google Sheets" })
+        .fill("https://drive.google.com/drive/folders/1OakvilleReportsDemoFolder");
+    },
+    expect: "Reports folder for Google Sheets",
+    allowEmptyState: true,
+    viewport: { width: 1440, height: 1800 },
+    selector: '[aria-labelledby="integration-connect-title"]',
+  },
+  {
+    id: "16-38-google-workspace-test-folder-failed",
+    doc: "16-integrations.md",
+    line: 735,
+    anchor: "16-38-google-workspace-test-folder-failed.png",
+    alt: "Google Workspace remains connected for account creation, but Test reports that the Sheets reports folder is in a personal My Drive",
+    route: "/integrations",
+    beforeNavigate: async (page) => {
+      await showIntegrationConnected("google-workspace", { sheets_folder_id: "1OakvilleReportsDemoFolder" })(page);
+      await page.route(/\/api\/v1\/integrations\/[^/]+\/test-connection$/, (route) =>
+        route.request().method() === "POST"
+          ? route.fulfill({ json: { success: false, message:
+              "Account creation is connected, but the Google Sheets reports folder is not: The reports folder is in a personal My Drive. Use a folder in a Shared Drive, and add the service account as a Contributor."
+            } })
+          : route.fallback(),
+      );
+    },
+    prepare: async (page) => {
+      await page.getByRole("textbox", { name: "Search integrations" }).fill("Google Workspace");
+      await page.getByRole("button", { name: "Test Google Workspace" }).click();
+      await page.getByText("The reports folder is in a personal My Drive", { exact: false }).waitFor();
+    },
+    expect: { selector: "text=The reports folder is in a personal My Drive" },
   },
   {
     // As 16-30; the IDs are made up, and the secret is never sent back.
@@ -28592,6 +32115,39 @@ export const SHOTS = [
     },
     fullPage: false,
   },
+  {
+    id: "07-53-move-folder-load-failed",
+    doc: "07-documents-forms.md",
+    line: 204,
+    anchor: "07-53-move-folder-load-failed.png",
+    alt: "Manage folder shows the Move list's load failure and a Try again button",
+    route: "/documents",
+    selector: '[data-testid="modal-panel"]',
+    viewport: { width: 1440, height: 1300 },
+    expect: "The folders here could not be loaded.",
+    allowPageError: "could not be loaded",
+    beforeNavigate: (page) => page.route(
+      (url) => url.pathname === "/api/v1/documents/folders" && url.searchParams.get("limit") === "100",
+      (route) => route.request().method() === "GET"
+        ? route.fulfill({ status: 500, json: { detail: "Folder list unavailable" } })
+        : route.fallback(),
+    ),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Manage folder", description: "Forms & Templates" }).first().click();
+      await page.getByRole("alert").filter({ hasText: "The folders here could not be loaded." }).waitFor();
+    },
+  },
+  failedLoadShot({
+    id: "07-54-my-notifications-load-failed",
+    doc: "07-documents-forms.md",
+    line: 948,
+    route: "/notifications?tab=inbox",
+    apiPath: "/notifications/my",
+    status: 500,
+    alt: "My Notifications shows that the inbox could not be loaded and offers Try again",
+    expect: "Your notifications could not be loaded.",
+    allowPageError: "could not be loaded",
+  }),
   {
     id: "07-28-notification-stack",
     doc: "07-documents-forms.md",

@@ -15,6 +15,7 @@ and then raised inside the comparison.
 
 import hashlib
 import hmac
+import time
 
 import pyotp
 import pytest
@@ -85,7 +86,8 @@ class TestCallersRefuseNonAsciiInput:
         )
 
     def test_salesforce_signature_with_non_ascii_is_refused(self):
-        assert _verify_signature(b"{}", "s3cret", "sha256=" + NON_ASCII) is False
+        ts = str(int(time.time()))
+        assert _verify_signature(b"{}", "s3cret", "sha256=" + NON_ASCII, ts) is False
 
     def test_csrf_token_with_non_ascii_is_refused(self):
         assert CSRFProtection.validate_token(NON_ASCII, "token") is False
@@ -108,8 +110,11 @@ class TestCallersStillAcceptTheRightValue:
         )
 
     def test_salesforce_signature_still_verifies(self):
-        expected = hmac.new(b"s3cret", b"{}", hashlib.sha256).hexdigest()
-        assert _verify_signature(b"{}", "s3cret", "sha256=" + expected)
+        ts = str(int(time.time()))
+        expected = hmac.new(
+            b"s3cret", f"{ts}.".encode() + b"{}", hashlib.sha256
+        ).hexdigest()
+        assert _verify_signature(b"{}", "s3cret", "sha256=" + expected, ts)
 
     def test_recovery_code_still_matches(self):
         stored = [hash_recovery_code("ABCD-EFGH")]

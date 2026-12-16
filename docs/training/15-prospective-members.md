@@ -208,16 +208,9 @@ will be released; select **Re-open recruitment** (or **Stay paused**).
 Applications kept on file are not deleted after any period, and Auto-Purge
 does not touch them (it deletes only **Inactive** applications).
 
-> **Screenshot needed** (`15-48-pause-recruitment-card.png`): the **Pause
-> Recruitment** card on **Pipeline Settings** while a pause is on, showing
-> **Recruitment is paused** with a re-opening date, **Keep new applications on
-> file** chosen, a message, and the **Re-open Recruitment** and **Save Pause
-> Settings** buttons.
+![The Pause Recruitment card shows a paused pipeline, Keep new applications on file selected, a reopening date and a message](./images/15-48-pause-recruitment-card.png)
 
-> **Screenshot needed** (`15-49-public-form-recruitment-closed.png`): the
-> public membership application form for a pipeline paused with **Close the
-> application form**, showing **Applications are closed for now**, the
-> department's message and the expected re-opening date, on a phone.
+![The public membership application on a phone shows the department's closure message and expected reopening date](./images/15-49-public-form-recruitment-closed.png)
 
 ## Stage Types
 
@@ -367,10 +360,7 @@ stays open with everything you entered, so you can correct it and save again.
 It closes only once the stage is saved. Before, a refused save closed the
 dialog and lost what you had typed, a long email stage included.
 
-> **Screenshot needed** (`15-47-stage-save-refused.png`): the **Edit Stage**
-> dialog for an automated email stage still open after a refused **Update
-> Stage**, the error message showing and the typed subject and sections still
-> filled in. See [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
+![The automated email stage editor stays open after a refused update, with its typed subject and welcome message intact](./images/15-47-stage-save-refused.png)
 
 **The email's Next Meeting stays current.** On an Automated Email stage, **Next
 Meeting Details** with **Pull from upcoming event** saves the event that is next
@@ -733,10 +723,7 @@ that pipeline it leaves those three buttons out and says "This applicant’s
 stages have not loaded yet. Advance, Back and Skip appear once they have;
 reopen the applicant if they do not."
 
-> **Screenshot needed** (`15-50-drawer-stages-not-loaded.png`): the applicant
-> drawer's action bar for an applicant from another pipeline while their
-> stages load, with the note "This applicant’s stages have not loaded yet…"
-> and no **Back**, **Skip** or **Advance** button.
+![The applicant drawer explains that stages are not loaded, and does not offer Advance, Back or Skip](./images/15-50-drawer-stages-not-loaded.png)
 
 ![Applicant detail drawer with contact details, current stage, progress, stage history and the action bar](./images/15-14-applicant-drawer-overview.png)
 

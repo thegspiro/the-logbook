@@ -478,10 +478,7 @@ Events, Training, Inventory and Finance (Event Templates, Storage Areas, the
 Finance dashboard and others) now use the same administration header, so
 they behave the same way.
 
-> **Screenshot needed** (`10-32-admin-header-buttons-phone.png`): an
-> administration page with two or more text buttons in its header (for
-> example **Storage Areas**) at 390px: the title, then the buttons on one row
-> beneath it, each the same width.
+![On a phone, the Storage Areas administration header places equal-width action buttons beneath the title](./images/10-32-admin-header-buttons-phone.png)
 
 ### The Checklist Builder on a Phone
 
@@ -516,9 +513,7 @@ button, with a note above it: _"You are on a leave of absence on this day. You
 can still sign up."_ _(2026-12-02)_ See
 [Open Shifts](./03-scheduling.md#open-shifts).
 
-> **Screenshot needed** (`10-31-day-sheet-on-leave.png`): the phone day sheet
-> for a day the member is on leave, with the note above **Take a seat on this
-> shift**.
+![The phone day sheet says the member is on leave but still offers Take a seat on this shift](./images/10-31-day-sheet-on-leave.png)
 
 ### On a Tablet
 

@@ -760,10 +760,7 @@ The chain with the highest score wins. If no chain matches at all (or the matchi
 
 _(2026-12-01)_ **When the chains cannot be loaded**, the page says _"The approval chains could not be loaded, so any configured are not shown."_ with **Try again**, and **New Chain** is hidden. Before, a failed load read _"No approval chains configured"_ with **New Chain** — the same as a department with none — which invited a second default chain beside the real ones. If you set up a chain because the page looked empty, check you do not now have two defaults for one request type.
 
-> **Screenshot needed** (`11-32-approval-chains-load-failed.png`): **Approval
-> Chains** after a failed load: the red alert _"The approval chains could not
-> be loaded, so any configured are not shown."_ with **Try again**, and no
-> **New Chain** button in the header.
+![Approval Chains shows the load failure and Try again without offering to create a chain](./images/11-32-approval-chains-load-failed.png)
 
 A new chain has no steps. Until you add some, the chain card says _"No steps
 yet. Requests routed to this chain get no approval steps."_ — and a request
@@ -2068,10 +2065,7 @@ The export produces a **QuickBooks Online journal-entry import file** (CSV). Eac
 
 _(2026-12-01)_ **If the page cannot load**, it shows _"Could not load the QuickBooks export settings."_ with **Try again**, and the **Budget categories** and mappings sections are hidden. Before, they showed **No budget categories yet** or **No mappings yet** under the error, and **Add mapping** could then create a duplicate the export refuses.
 
-> **Screenshot needed** (`11-33-quickbooks-export-load-failed.png`):
-> **QuickBooks Export** after a failed load: the red alert _"Could not load the
-> QuickBooks export settings."_ with **Try again**, and no categories or
-> mappings sections beneath it.
+![QuickBooks Export shows a load failure and Try again instead of categories and mappings](./images/11-33-quickbooks-export-load-failed.png)
 
 Open **Finance › QuickBooks Export**. The **Budget categories** table shows, for every category, the account its spending posts to, the account it is paid from, and whether an export would accept it:
 
@@ -2107,10 +2101,7 @@ Every category, dues schedule and cash-advance account is then checked against i
 
 _(2026-12-10)_ **If the chart cannot be loaded**, the section shows _"Could not load the chart of accounts."_ with **Try again**. If an upload or a removal is refused, the message names the problem without **Try again**: choose the file again, or select **Remove chart** again.
 
-> **Screenshot needed** (`11-34-chart-of-accounts-load-failed.png`): the
-> **QuickBooks chart of accounts** section of **Finance › QuickBooks Export**
-> after a failed load, with the red alert _"Could not load the chart of
-> accounts."_ and **Try again**.
+![The QuickBooks chart of accounts section shows the load failure and Try again](./images/11-34-chart-of-accounts-load-failed.png)
 
 ### Dues Payments
 

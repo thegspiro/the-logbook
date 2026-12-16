@@ -1183,7 +1183,9 @@ as it stands. The Website News limit is under the Public Website section above.
 - **A skills test voided before validation reads Awaiting validation to the
   candidate indefinitely** (SKT17-1, #4781), and nothing tells them it was
   voided. Guide 09 tells the officer to tell the member. **The decision:**
-  whether the candidate should be told by the application.
+  whether the candidate should be told by the application. ✅ **Owner decision
+  2026-12-15: the candidate's screen shows Voided, and they get an in-app
+  notice.** Recorded, not yet built.
 
 ## Found by the November 26 – 28 Documentation Pass (2026-11-29)
 
@@ -10754,8 +10756,11 @@ was not among the questions the owner answered on 2026-11-01. Options:
 
 ## Training — Waiver Request Documents: What Was Left Out (2026-11-11)
 
-**Open, chosen conservatively; the owner may revisit any of these.** Every
-item but the first was confirmed by the owner 2026-11-23. Documents
+**Chosen conservatively.** Every item but the first was confirmed by the owner
+2026-11-23. ✅ **Owner decision 2026-12-15: the remaining choices are final**
+(the filename is not kept, a withdrawn or voided request is timed from its last
+change, retention covers the training workflow only, and a PDF opens in a new
+tab). Documents
 on session waiver requests (PDF, JPEG, PNG or HEIC, 10 MB each, three per
 request, kept 365 days) shipped with these gaps, each the narrower choice:
 
@@ -11868,6 +11873,8 @@ compliance screens already treat a renewal as replacing the old certificate.
 **The decision:** how two records count as the same certificate (the same
 course, or the same course name), so the alerts follow the compliance rule.
 
+✅ **Owner decision 2026-12-15: a later record supersedes an earlier one when it is for the same course, or, without a course, has the same course name,** and the superseded record's alerts stop. Recorded, not yet built.
+
 ### NOTIF2-14 — Which notifications reach the lock screen
 
 Web push is sent for notifications created through the shared notification
@@ -12259,6 +12266,8 @@ promises that a month the leave covers entirely is always excused.
 "nothing required means met" rule, which shifts and calls already have), or
 change the documented promise.
 
+✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Recorded, not yet built.
+
 ### TR2-6 — "Exempt from training requirements" on a membership tier is read by one report
 
 Only the per-member training report honours the tier setting. The compliance
@@ -12268,6 +12277,8 @@ compliance at all") does not hold. The report's check also swallows any error.
 
 **The decision:** apply the exemption where members are graded, or remove it
 from the report and the settings screen.
+
+✅ **Owner decision 2026-12-15: apply the tier exemption everywhere members are graded.** Recorded, not yet built.
 
 ### TR2-7 — Auto-approved self-reports can satisfy requirements
 
@@ -12279,6 +12290,8 @@ reviewer involved (reproduced).
 
 **The decision:** route a submission to review when any active requirement
 would credit it, or accept and document that auto-approval credits.
+
+✅ **Owner decision 2026-12-15: a self-report that any active requirement would credit goes to review, even under auto-approve.** Recorded, not yet built.
 
 ### TR2-8 — An officer can record their own completed training
 
@@ -12305,6 +12318,8 @@ existing decision from self-credited hours to a self-granted operational
 qualification. Not fixed here: changing it is the same owner decision already
 on file, now with a fuller account of what it is deciding.
 
+✅ **Owner decision 2026-12-15: an officer's own created, imported or edited training record needs a second officer,** which also covers qualifications it grants. Recorded, not yet built.
+
 ### TR2-9 — My Training's Certifications section and Upcoming disagree
 
 Upcoming keeps only the newest certificate per course, so a renewed credential
@@ -12315,6 +12330,8 @@ could filter on.
 
 **The decision:** show the newest per course in the section too, and leave
 voided records out on the server.
+
+✅ **Owner decision 2026-12-15: My Training shows the newest certificate per course, and the server leaves voided records out.** Recorded, not yet built.
 
 ## Events — Decisions and Open Defects From App Review B17 Pass 6 (2026-11-26)
 
@@ -12788,6 +12805,8 @@ outcome on such a sheet can fail.
 step (at save and publish), or treat a set pass mark with no percentage as not
 met. Either one changes how existing published templates of this shape grade.
 
+✅ **Owner decision 2026-12-15: a skills sheet with a pass mark but no scored steps is refused at save and publish.** Recorded, not yet built.
+
 ### CS6-4 — A skill's allowed evaluators are not enforced
 
 A skill evaluation can name the evaluators allowed to sign it off. Shift
@@ -12798,12 +12817,16 @@ setting is stored but nothing reads it (Pitfall #19).
 **The decision:** enforce the list on shift sign-offs (refuse, or file the
 check-off as pending), or label the setting as not in effect.
 
+✅ **Owner decision 2026-12-15: enforce the allowed-evaluator list on shift sign-offs; a sign-off from outside the list stays pending.** Recorded, not yet built.
+
 ### CS6-8 — A missed monthly compliance report is never generated
 
 A scheduled report is due only on its exact day of the month. If that day's run
 fails or does not happen, the month's report is never made.
 
 **The decision:** whether a later run in the same month should catch up.
+
+✅ **Owner decision 2026-12-15: a missed monthly compliance report catches up later that month.** Recorded, not yet built.
 
 ### CS6-9 — Voiding one of two passes clears the requirement
 
@@ -12812,6 +12835,8 @@ another validated, non-voided pass for the same member and requirement exists.
 
 **The decision:** keep the requirement met while another skills-test pass still
 credits it.
+
+✅ **Owner decision 2026-12-15: the requirement stays met while another validated, non-voided pass still credits it.** Recorded, not yet built.
 
 ### CS6-F3 — Opening a live test writes to it
 
@@ -12822,12 +12847,16 @@ at a test from Records changes its resume count and save time.
 **The decision:** whether only the examiner's opening counts as a resume, and
 whether autosave should wait for a real change.
 
+✅ **Owner decision 2026-12-15: only the examiner's opening counts as a resume, and autosave writes only after a real change.** Recorded, not yet built.
+
 ### CS6-F4 — Leaving the scoring screen loses up to 30 seconds of marks
 
 The scoring screen autosaves every 30 seconds and does not save on the way
 out, so marks made since the last save are lost on leaving or refreshing.
 
 **The decision:** flush on leave, or ask before leaving with unsaved marks.
+
+✅ **Owner decision 2026-12-15: the scoring screen saves unsaved marks on the way out.** Recorded, not yet built.
 
 ### CS6-F9 — The annual report colours its own thresholds
 
@@ -12839,6 +12868,8 @@ of 10 met reads green here and at risk there (Pitfall #29).
 **The decision:** the server sends a status per requirement and overall, or the
 colours are dropped. Either needs a backend field.
 
+✅ **Owner decision 2026-12-15: the server sends a status per requirement and overall, matching the dashboard, and the report colours by it.** Recorded, not yet built.
+
 ### CS6-F14 — Requirements-config page permissions disagree with its endpoints
 
 The page admits `settings.manage` or `compliance.manage`. Its endpoints require
@@ -12849,6 +12880,8 @@ officers can open screens whose data or actions are then refused.
 
 **The decision:** which permission owns this page, and aligning the endpoints
 and the route to it.
+
+✅ **Owner decision 2026-12-15: `compliance.manage` owns the page; the route and its config, report, email and delete endpoints are aligned to it.** Recorded, not yet built.
 
 ## Core Infrastructure — Decision From App Review B24 Pass 6 (2026-11-30)
 
@@ -13205,6 +13238,8 @@ named there, with the screening that is lapsing.
 roster's population. This shortens the list and stops naming departed people
 beside PHI.
 
+✅ **Owner decision 2026-12-15: limit the expiring list and its MCP tool to the roster's population.** Recorded, not yet built.
+
 ### MS2-19 — The Records tab shows only the newest 100 records
 
 `GET /medical-screening/records` returns 100 by default, newest first, and the
@@ -13213,6 +13248,8 @@ a year or two of screenings, older records cannot be viewed, edited or deleted
 from the screen.
 
 **The decision:** add paging, a subject or type filter, or both.
+
+✅ **Owner decision 2026-12-15: add paging with a count, and a person and screening-type filter.** Recorded, not yet built.
 
 ### MS2-20 — No upper bound on a requirement's frequency, grace period or a record's dates
 
@@ -13223,6 +13260,8 @@ still stored and silently means "never due".
 **The decision:** bound them (for example a frequency of at most 1,200 months,
 a grace period of at most 3,650 days, dates before 2200). That refuses input the
 API accepts today.
+
+✅ **Owner decision 2026-12-15: bound them: a frequency of at most 1,200 months, a grace period of at most 3,650 days, and dates before 2200.** Recorded, not yet built.
 
 ## Inventory — Decisions From App Review B3 Pass 7 (2026-11-30)
 
@@ -13570,6 +13609,8 @@ receive an enrollment-expired bell notice.
 **The decision:** skip members who are not current in those two runs, or
 withdraw a member's enrollments when they leave. The second changes records an
 officer may want kept.
+
+✅ **Owner decision 2026-12-15: skip members who are not current in both runs.** Enrollments are not withdrawn. Recorded, not yet built.
 
 ### NOTIF2-38 — The end-of-shift summary can be sent repeatedly
 
@@ -13991,11 +14032,10 @@ start.
 
 ### EV2-90 (LOW) — Add a member could free or queue a seat without the waitlist following
 
-**Fix in review, #5317 (not merged when this was written).**
-`manager_add_attendee` wrote the answer it was given onto an existing
-response. Changing a Going member to another answer freed their seats and
-promoted nobody; putting a member on the waitlist kept their old
-`responded_at`, so they joined ahead of members already waiting. With the fix
+✅ **Fixed 2026-12-16 (#5317).** `manager_add_attendee` wrote the answer it was
+given onto an existing response. Changing a Going member to another answer
+freed their seats and promoted nobody; putting a member on the waitlist kept
+their old `responded_at`, so they joined ahead of members already waiting. Now
 the member joins the back of the queue and the freed seats are filled, once
 per request, without promoting a member the same request has just moved to
 the waitlist.
@@ -14078,12 +14118,33 @@ free as they are.
 
 ### EV2-99 (LOW/MED) — Moving one event's start can leave its RSVP deadline behind
 
-**Open: being checked in this pass.** Postponing an event and editing a series
-both keep the RSVP deadline the same distance before the start. Editing one
-event's start does not move the deadline by itself, and neither does
+**Fix in review, #5357 (not merged when this was written).** Postponing an
+event and editing a series both keep the RSVP deadline the same distance
+before the start. The edit form moved the end with a changed start and left
+the deadline on its old date, so an event moved a month out closed its RSVPs a
+month early. With the fix the form carries the deadline with the start, the
+same time of day ahead of it, and the deadline stays a field the officer can
+change.
+
+**Still open:** the API does not move a deadline by itself. A call that sends
+only a new start leaves the stored deadline where it was, and so does
 rescheduling an outreach request whose event is already on the calendar. The
-next sitting reads the edit form to see whether it sends the moved deadline;
-this entry is then either fixed or narrowed to the request path.
+API also accepts a deadline after the start; only the form refuses one.
+
+### EV2-100 (LOW) — Small things seen in the events screens and not changed
+
+- The event form checks that the end is after the start, and the deadline
+  before it, in the browser's time zone and not the department's. The two
+  disagree only inside a clock change, for someone in another zone.
+- An event that spans the hour the clocks repeat in autumn shows the same
+  hour twice, so the form cannot hold it, and saving it again can change its
+  length. Not reproduced.
+- In the first hour of the day the clocks go back, an event the next day
+  shows its date and not "Tomorrow".
+- The calendar file download does not fold long lines.
+- The Upcoming list holds the nearest 100 events and offers no way to load
+  more, so search and the title and RSVP-count sorts act on those 100.
+  EV2-12's decision covers the Past view.
 
 ### EV2-97 (LOW) — Small things seen in this pass and not changed
 
@@ -15274,28 +15335,12 @@ screen and in their shift history with no way to become credit or to clear.
 - allow it, and let an officer close out a cancelled shift that has
   attendance.
 
-SCH2-85 is fixed (#5321): a failed evaluation-credit re-sync no longer fails
-a seat change that was already saved. A fix is open, not merged when this
-was written, for five more:
+Fixed and merged, and not repeated here: SCH2-85 (#5321), SCH2-86 (#5330),
+SCH2-89 (#5350), SCH2-91 (#5354), SCH2-92 and SCH2-93 (#5355).
 
-- **SCH2-86** (#5330): a saved decline or new seat can be answered with an
-  error, because follow-up work rolled back and left the saved row
-  unreadable. The same defect remains on the swap, time-off and leave paths
-  (SCH2-88, open, to follow #5330).
-- **SCH2-89** (#5350): a member's cancel of their own swap or time-off
-  request can overwrite a decision made at the same moment.
-
-- **SCH2-91** (#5354): approving time off cancels the member's seats on
-  every shift in its dates that is not closed out, including shifts already
-  worked. A leave of absence never touches a shift before today.
-- **SCH2-92** and **SCH2-93** (#5355): ending a standing shift series and
-  giving up its remaining dates did not apply the roster lock to those
-  dates, and a date that was refused left the series running although the
-  member was told it had ended.
-
-SCH2-88 also covers reopening a shift: the reopen is saved, and an error in
-the evaluation-credit re-sync that follows is reported as the reopen
-failing.
+A fix is open in #5359, not merged when this was written, for **SCH2-88**:
+a saved change to a swap, a time-off request, a shift or its close-out can
+be answered with an error when work that runs after the save fails.
 
 Seen alongside SCH2-90 and part of the same decision: the close-out
 attendance and call saves accept a cancelled shift where the roster's
@@ -15594,6 +15639,8 @@ return.
 **The decision:** keep allowing them, or refuse them too (the stricter
 `ACTIVE_ACCOUNT_STATUSES` rule of pitfall #32).
 
+✅ **Owner decision 2026-12-15: keep allowing enrollment of members on leave or suspended.** No change. Recorded, not yet built.
+
 ### TR2-25 (MED) — Program notices are in-app only
 
 The enrolled, phase advanced, program completed, deadline passed and
@@ -15605,6 +15652,8 @@ email the channel of record.
 
 **The decision:** which of these send email, with what templates.
 
+✅ **Owner decision 2026-12-15: deadline passed, recertification reset and program completed send email; enrolled and phase advanced stay in-app.** Recorded, not yet built.
+
 ### TR2-26 (MED-LOW) — A member can undo an officer's sign-off on their own requirement
 
 The member path of a progress update refuses only setting `completed`,
@@ -15615,6 +15664,8 @@ reopens a completed enrollment. Only an officer can put it back.
 **The decision:** whether a member may change the status of a requirement an
 officer has already satisfied (the proposed rule: they may not).
 
+✅ **Owner decision 2026-12-15: a member may not change the status of a requirement an officer verified or waived.** Recorded, not yet built.
+
 ### TR2-27 (LOW) — A new requirement's year defaults to this year
 
 A new annual requirement starts with this year in its year box, from the
@@ -15624,6 +15675,8 @@ departments want for a standing requirement. Edits now keep the stored year
 (TR2-22).
 
 **The decision:** whether a new requirement should start with the year empty.
+
+✅ **Owner decision 2026-12-15: keep starting a new annual requirement with this year filled in.** No change. Recorded, not yet built.
 
 ## Meetings & Minutes — Decisions From App Review B6 Pass 7 (2026-11-30)
 
