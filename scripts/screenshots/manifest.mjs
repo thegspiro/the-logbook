@@ -15671,9 +15671,9 @@ export const SHOTS = [
     viewport: "mobile",
     alt: "The phone day sheet says the member is on leave but still offers Take a seat on this shift",
     expect: "You are on a leave of absence on this day. You can still sign up.",
-    beforeNavigate: async (page) => {
+    prepare: async (page) => {
       const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
       const day = tomorrow.toISOString().slice(0, 10);
       await page.route("**/api/v1/users/leaves-of-absence/me", (route) => route.fulfill({
         json: [{ id: "demo-leave", leave_type: "leave_of_absence", start_date: day, end_date: day, active: true }],
@@ -15688,14 +15688,12 @@ export const SHOTS = [
           attendee_count: 0, call_count: 0, is_finalized: false, roster: [],
         }],
       }));
-    },
-    prepare: async (page) => {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
       const url = new URL(page.url());
-      url.searchParams.set("date", tomorrow.toISOString().slice(0, 10));
+      url.searchParams.set("date", day);
       await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
-      const dayLabel = tomorrow.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+      const dayLabel = tomorrow.toLocaleDateString("en-US", {
+        timeZone: "UTC", weekday: "long", month: "long", day: "numeric",
+      });
       await page.getByRole("gridcell", { name: new RegExp(`${dayLabel}, 1 open seat`) }).filter({ visible: true }).click();
       await page.getByRole("button", { name: "Take a seat on this shift" }).evaluate(
         (button) => button.scrollIntoView({ block: "center" }),
