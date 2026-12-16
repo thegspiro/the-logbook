@@ -14,12 +14,13 @@ of the shifts whose emails had already gone out — and the next run sent them
 again.
 """
 
+import json
 import uuid
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.services.scheduled_tasks as st
@@ -267,3 +268,74 @@ class TestShiftReminderStampIsPerShift:
         ).scalar_one()
         await db_session.refresh(failed)
         assert not (failed.activities or {}).get("start_reminder_sent")
+
+
+class TestShiftReminderCopy:
+    """The copied address gets one roster for the shift, not every member's mail.
+
+    SCH2-99, owner decision 2026-12-16: "the CC gets one separate summary of
+    the shift and its roster per shift; members' reminders carry no CC." The
+    department's ``cc_emails`` used to ride on every crew member's reminder,
+    so a copied chief received one email per member for each shift.
+    """
+
+    async def test_the_copy_is_one_roster_and_members_carry_no_cc(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        await db_session.execute(
+            text("UPDATE organizations SET settings = :settings WHERE id = :id"),
+            {
+                "id": org_id,
+                "settings": json.dumps(
+                    {"shift_reminders": {"cc_emails": ["chief@example.org"]}}
+                ),
+            },
+        )
+        shift_id, _, _ = await _insert_shift(
+            db_session, org_id=org_id, start_offset_minutes=30
+        )
+        crew = []
+        for _ in range(3):
+            user_id = await _insert_user(db_session, org_id=org_id)
+            await _insert_assignment(
+                db_session, org_id=org_id, shift_id=shift_id, user_id=user_id
+            )
+            crew.append(user_id)
+        await db_session.flush()
+        last_names = (
+            (
+                await db_session.execute(
+                    select(st.User.last_name).where(st.User.id.in_(crew))
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+        send = AsyncMock(return_value=(1, 0))
+        with patch.object(EmailService, "send_email", send):
+            await run_shift_reminders(db_session)
+
+        calls = [c.kwargs for c in send.await_args_list]
+        to_members = [c for c in calls if c["to_emails"] != ["chief@example.org"]]
+        to_copy = [c for c in calls if c["to_emails"] == ["chief@example.org"]]
+        assert len(to_members) == 3
+        assert all(not c.get("cc_emails") for c in to_members)
+        assert len(to_copy) == 1
+        assert not to_copy[0].get("cc_emails")
+        for last_name in last_names:
+            assert last_name in to_copy[0]["html_body"]
+            assert last_name in to_copy[0]["text_body"]
+        assert "Your position" not in to_copy[0]["html_body"]
+
+    async def test_no_copy_address_sends_no_roster(self, db_session: AsyncSession):
+        org_id = await _insert_org(db_session)
+        engine = await _full_engine(db_session, org_id)
+        await _crewed_shift(db_session, org_id, engine.id)
+
+        send = AsyncMock(return_value=(1, 0))
+        with patch.object(EmailService, "send_email", send):
+            await run_shift_reminders(db_session)
+
+        assert len(send.await_args_list) == 1
