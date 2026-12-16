@@ -4,10 +4,11 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from alembic import command
+from alembic import command, op
 from alembic.autogenerate.api import AutogenContext, RevisionContext
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
+from sqlalchemy import CheckConstraint, Column, Integer
 from sqlalchemy.dialects import mysql
 
 from app.core.database import Base
@@ -91,6 +92,27 @@ def test_normal_upgrade_does_not_import_models():
         timeout=15,
     )
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("offline", [False, True])
+def test_upgrade_applies_constraint_naming_convention(
+    alembic_config, migration_connection, offline
+):
+    def verify_constraint_name():
+        table = op.create_table(
+            "sample",
+            Column("value", Integer),
+            CheckConstraint("value >= 0", name="nonnegative"),
+        )
+        assert any(
+            constraint.name == "ck_sample_nonnegative"
+            for constraint in table.constraints
+        )
+
+    with patch.object(
+        MigrationContext, "run_migrations", side_effect=verify_constraint_name
+    ):
+        command.upgrade(alembic_config, "head", sql=offline)
 
 
 def test_autogenerate_still_receives_registered_model_metadata(

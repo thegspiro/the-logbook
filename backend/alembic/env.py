@@ -24,6 +24,7 @@ from sqlalchemy import engine_from_config, pool, text
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from app.core.config import settings
+from app.core.database import Base
 from app.core.migration_lock import (
     MIGRATION_LOCK_ATTRIBUTE,
     acquire_migration_lock,
@@ -54,7 +55,7 @@ logger = logging.getLogger("alembic.env")
 EXCLUDE_TABLES = set()
 
 
-def configure_autogenerate_metadata() -> None:
+def load_autogenerate_models() -> None:
     options = context.get_context().opts
     revision_context = options.get("revision_context")
     if revision_context is None or not revision_context.command_args["autogenerate"]:
@@ -63,9 +64,6 @@ def configure_autogenerate_metadata() -> None:
     # Upgrades and status checks share the backend's memory budget but do not
     # need to import the application's entire model registry.
     import app.models
-    from app.core.database import Base
-
-    options["target_metadata"] = Base.metadata
 
 
 def include_object(object, name, type_, reflected, compare_to):
@@ -97,6 +95,7 @@ def run_migrations_offline() -> None:
 
     context.configure(
         url=url,
+        target_metadata=Base.metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
@@ -156,13 +155,16 @@ def run_migrations_online() -> None:
 
             context.configure(
                 connection=connection,
+                # Migration operations also use the constraint naming
+                # convention, even without the model registry loaded.
+                target_metadata=Base.metadata,
                 compare_type=True,
                 compare_server_default=True,
                 include_object=include_object,
                 # Render items for MySQL compatibility
                 render_as_batch=False,
             )
-            configure_autogenerate_metadata()
+            load_autogenerate_models()
 
             with context.begin_transaction():
                 logger.info("Running migrations...")
