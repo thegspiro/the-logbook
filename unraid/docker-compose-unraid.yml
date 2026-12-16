@@ -50,17 +50,14 @@ services:
       --innodb_flush_log_at_trx_commit=2
     volumes:
       - /mnt/user/appdata/the-logbook/mysql:/var/lib/mysql
+      - ./database/healthcheck.sh:/healthcheck.sh:ro
       - ./database/tls-entrypoint.sh:/tls-entrypoint.sh:ro
       - /mnt/user/appdata/the-logbook/tls/mysql:/etc/mysql/tls:ro
     # Internal port only - not exposed to host to avoid conflicts
     expose:
       - "3306"
     healthcheck:
-      test:
-        - "CMD-SHELL"
-        - |
-          mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} &&
-          mysql -uroot -p$${MYSQL_ROOT_PASSWORD} -e 'SELECT 1' $${MYSQL_DATABASE:-the_logbook}
+      test: ["CMD", "sh", "/healthcheck.sh"]
       interval: 10s
       timeout: 5s
       retries: 10

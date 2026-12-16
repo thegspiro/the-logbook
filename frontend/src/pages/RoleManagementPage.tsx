@@ -4,7 +4,7 @@
  * Administrative page for creating and managing custom roles and their permissions.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSubmitGuard } from '../hooks/useSubmitGuard';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import { roleService } from '../services/api';
@@ -48,6 +48,24 @@ const grants = (held: readonly string[], permission: string) =>
   held.includes(permission) ||
   (permission.includes('.') && held.includes(moduleWildcardOf(permission)));
 
+const storefrontReviewGrants = ['storefront.view', 'storefront.order'];
+
+const getMissingReviewGrants = (role: Role) => {
+  if (!role.is_system) return [];
+  const defaults =
+    role.slug === 'member'
+      ? storefrontReviewGrants
+      : role.slug === 'membership_coordinator'
+        ? [...storefrontReviewGrants, 'training.configure']
+        : [];
+  return defaults.filter((permission) => !grants(role.permissions, permission));
+};
+
+const positionHolderCount = (role: Role) =>
+  role.user_count === undefined
+    ? 'member count unavailable'
+    : `${role.user_count} ${role.user_count === 1 ? 'member' : 'members'}`;
+
 interface RoleForm {
   name: string;
   description: string;
@@ -77,6 +95,18 @@ export const RoleManagementPage: React.FC = () => {
   const { busy, run } = useSubmitGuard();
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const roleModalRef = useFocusTrap<HTMLDivElement>(showCreateModal);
+  const reviewOpener = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (showCreateModal) return;
+    const opener = reviewOpener.current;
+    reviewOpener.current = null;
+    // Saving the last missing grant removes the review button. The row's Edit
+    // button still exists, even though the focus trap can no longer restore to the opener.
+    if (opener && !opener.isConnected && editingRole) {
+      document.getElementById(`role-edit-${editingRole.id}`)?.focus();
+    }
+  }, [editingRole, showCreateModal]);
 
   // W05-5: the server refuses a new or renamed position that reuses a name,
   // but positions that already shared one were left as they are. Mark them, so
@@ -140,6 +170,13 @@ export const RoleManagementPage: React.FC = () => {
       priority: role.priority,
       kind: role.kind === PositionKind.COMMITTEE ? PositionKind.COMMITTEE : PositionKind.OFFICE,
     });
+
+  const permissionReviews = roles.flatMap((role) => {
+    const missing = getMissingReviewGrants(role);
+    return missing.length === 0 ? [] : [{ role, missing }];
+  });
+  const retiredChair = roles.find((role) => role.is_system && role.slug === 'membership_committee_chair');
+  const coordinator = roles.find((role) => role.slug === 'membership_coordinator');
 
   // Escape and Cancel ask before a changed role is discarded (forms review F-6).
   const requestCloseRole = useDiscardGuard({
@@ -363,6 +400,58 @@ export const RoleManagementPage: React.FC = () => {
           </div>
         )}
 
+        {permissionReviews.length > 0 && (
+          <section aria-labelledby="position-permission-review" className="alert-warning mb-6">
+            <h2 id="position-permission-review" className="text-theme-alert-warning-title font-semibold">
+              Review position permissions
+            </h2>
+            <p className="text-theme-alert-warning-text text-sm">
+              These system positions lack some permissions that new departments receive by default. The omissions may be
+              intentional. Review them and make changes only if they match your department&rsquo;s policy.
+            </p>
+            <ul className="text-theme-alert-warning-text mt-2 space-y-1 text-sm">
+              {permissionReviews.map(({ role, missing }) => (
+                <li key={role.id} className="flex flex-wrap items-center gap-x-3">
+                  <span>
+                    <strong>{role.name}:</strong> {missing.join(', ')}
+                  </span>
+                  <button
+                    type="button"
+                    className="touch-target-phone font-medium underline"
+                    aria-label={`Review permissions for ${role.name}`}
+                    onClick={(event) => {
+                      reviewOpener.current = event.currentTarget;
+                      handleEdit(role);
+                    }}
+                  >
+                    Review permissions
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {retiredChair && coordinator && (
+          <section aria-labelledby="position-coordinator-review" className="alert-warning mb-6">
+            <h2 id="position-coordinator-review" className="text-theme-alert-warning-title font-semibold">
+              Review two membership positions
+            </h2>
+            <p className="text-theme-alert-warning-text text-sm">
+              The former Membership Committee Chair position could not be renamed because this department already had a
+              Membership Coordinator position. Review both positions&rsquo; permissions and member assignments before
+              deciding which members should hold each one.
+            </p>
+            <ul className="text-theme-alert-warning-text mt-2 space-y-1 text-sm">
+              {[retiredChair, coordinator].map((role) => (
+                <li key={role.id}>
+                  {role.name} (<code>{role.slug}</code>): {positionHolderCount(role)}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <div className="bg-theme-surface overflow-hidden shadow-sm backdrop-blur-xs sm:rounded-lg">
           <ul className="divide-theme-surface-border divide-y">
             {roles.map((role) => (
@@ -426,6 +515,7 @@ export const RoleManagementPage: React.FC = () => {
                         "Edit" to a screen reader (W05-10). The visible word
                         leads the name, so voice control still finds it. */}
                     <button
+                      id={`role-edit-${role.id}`}
                       onClick={() => handleEdit(role)}
                       aria-label={`Edit ${role.name}`}
                       className="touch-target-phone text-sm font-medium text-blue-900 hover:text-blue-950 dark:text-blue-300 dark:hover:text-blue-200"
