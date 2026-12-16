@@ -180,7 +180,11 @@ from app.services.shift_completion_service import reports_filed_by_shift_officer
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.standing_shift_service import MAX_SERIES_DAYS, StandingShiftService
-from app.services.suspension_policy import is_suspended
+from app.services.suspension_policy import (
+    SUSPENDED_FROM_SHIFTS,
+    is_suspended,
+    may_work_shifts,
+)
 from app.utils.delete_outcome import set_delete_outcome
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
@@ -3937,7 +3941,14 @@ async def create_time_off_request(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.swap")),
 ):
-    """Create a time-off request"""
+    """Create a time-off request.
+
+    Requires ``scheduling.swap``. A suspended member holds it so that, where
+    the department lets them work shifts, they can manage their schedule; with
+    shifts off they have no shifts to be away from, so the request is refused.
+    """
+    if not await may_work_shifts(db, current_user):
+        raise HTTPException(status_code=403, detail=SUSPENDED_FROM_SHIFTS)
     service = SchedulingService(db)
     time_off_data = time_off.model_dump(exclude_none=True)
     result, error = await service.create_time_off(

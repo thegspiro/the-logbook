@@ -88,7 +88,12 @@ from app.services.shift_eligibility_service import (
     DEFAULT_SIGNUP_CLOSES_MINUTES_BEFORE,
 )
 from app.services.shift_wording import shift_wording
-from app.services.suspension_policy import load_suspension_policy
+from app.services.suspension_policy import (
+    SUSPENDED_FROM_SHIFTS,
+    SuspensionPolicy,
+    is_suspended,
+    load_suspension_policy,
+)
 from app.services.training_compliance import (
     ComplianceGrading,
     CreditedHours,
@@ -4003,6 +4008,20 @@ class SchedulingService:
             )
         ).scalar_one_or_none()
         settings = (org.settings or {}) if org else {}
+
+        # Checking in is working the shift, so a suspended member needs the
+        # department's shifts switch -- and on an outreach sheet, which is an
+        # event as well, the events switch too (as for a seat on one).
+        # Check-out stays open: leaving is recorded whatever the switches say.
+        member = await self.db.get(User, str(user_id))
+        if is_suspended(member):
+            policy = SuspensionPolicy.for_org(org)
+            allowed = policy.may_work_shifts and (
+                policy.may_attend_events
+                or getattr(shift, "is_outreach", False) is not True
+            )
+            if not allowed:
+                return None, SUSPENDED_FROM_SHIFTS
 
         window_error = self._checkin_window_error(shift, settings)
         if window_error:

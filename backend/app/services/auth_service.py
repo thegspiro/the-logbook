@@ -625,7 +625,7 @@ class AuthService:
             )
             user = user_result.scalar_one_or_none()
 
-            if not await may_sign_in(self.db, user):
+            if user is None or not await may_sign_in(self.db, user):
                 return None, None
 
             # Create new token pair

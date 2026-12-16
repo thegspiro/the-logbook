@@ -156,6 +156,22 @@ async def may_attend_events(db: AsyncSession, user: Any) -> bool:
     return policy.may_attend_events
 
 
+async def may_work_shifts(db: AsyncSession, user: Any) -> bool:
+    """Whether ``user`` may take part in shifts: sign up, check in, ask for time off.
+
+    Only the suspended case is decided here, as for ``may_attend_events``.
+    """
+    if not is_suspended(user):
+        return True
+    policy = await load_suspension_policy(db, user.organization_id)
+    return policy.may_work_shifts
+
+
+SUSPENDED_FROM_SHIFTS = (
+    "This member is suspended, and the department does not allow suspended "
+    "members to work shifts."
+)
+
 SUSPENDED_FROM_EVENTS = (
     "This member is suspended, and the department does not allow suspended "
     "members to attend training or events."

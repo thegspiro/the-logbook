@@ -16,6 +16,7 @@ from app.models.user import UserStatus
 from app.schemas.organization import OrganizationSettings
 from app.services.suspension_policy import (
     SUSPENDED_FROM_EVENTS,
+    SUSPENDED_FROM_SHIFTS,
     SUSPENDED_MEMBER_PERMISSIONS,
     SuspensionPolicy,
     is_suspended,
@@ -312,3 +313,111 @@ class TestDocumentFolders:
         member.status = "active"
         assert _get_user_position_ids(member) == {"pos-chief"}
         assert "*" in _get_user_permissions(member)
+
+
+class TestShiftCheckIn:
+    """Checking in to a shift is working it, so the shifts switch decides."""
+
+    @staticmethod
+    def _service(settings, member, *, is_outreach=False):
+        from app.services.scheduling_service import SchedulingService
+
+        org = SimpleNamespace(id="org-1", settings=settings)
+        answers = [org]
+
+        async def execute(_statement):
+            if not answers:
+                # The first query after the suspension gate.
+                raise RuntimeError("past the gate")
+            result = MagicMock()
+            result.scalar_one_or_none.return_value = answers.pop(0)
+            return result
+
+        db = AsyncMock()
+        db.execute.side_effect = execute
+        db.get.return_value = member
+        service = SchedulingService(db)
+        shift = SimpleNamespace(
+            id="s1",
+            is_finalized=False,
+            status="scheduled",
+            is_outreach=is_outreach,
+            open_to_all_members=True,
+        )
+        service.get_shift_by_id = AsyncMock(return_value=shift)
+        service._checkin_window_error = MagicMock(return_value=None)
+        return service
+
+    async def _check_in(self, service):
+        return await service.member_check_in(
+            shift_id="s1", user_id="u1", organization_id="org-1"
+        )
+
+    async def test_refused_by_default(self):
+        service = self._service({}, _member("suspended"))
+        record, error = await self._check_in(service)
+        assert record is None
+        assert error == SUSPENDED_FROM_SHIFTS
+
+    async def test_passes_the_gate_when_shifts_are_allowed(self):
+        service = self._service(
+            {"suspension": {"may_work_shifts": True}}, _member("suspended")
+        )
+        with pytest.raises(RuntimeError, match="past the gate"):
+            await self._check_in(service)
+
+    async def test_an_outreach_sheet_needs_the_events_switch_too(self):
+        service = self._service(
+            {"suspension": {"may_work_shifts": True}},
+            _member("suspended"),
+            is_outreach=True,
+        )
+        _, error = await self._check_in(service)
+        assert error == SUSPENDED_FROM_SHIFTS
+
+    async def test_a_current_member_is_not_affected(self):
+        service = self._service({}, _member("active"))
+        with pytest.raises(RuntimeError, match="past the gate"):
+            await self._check_in(service)
+
+
+class TestTimeOffRequests:
+    """A time-off request is about shifts, so it follows the shifts switch."""
+
+    @staticmethod
+    def _request():
+        from app.schemas.scheduling import ShiftTimeOffCreate
+
+        return ShiftTimeOffCreate(
+            start_date="2027-01-04", end_date="2027-01-05", reason="Away"
+        )
+
+    async def test_refused_while_shifts_are_off(self):
+        from fastapi import HTTPException
+
+        from app.api.v1.endpoints.scheduling import create_time_off_request
+
+        db = _db_with_settings({})
+        with pytest.raises(HTTPException) as raised:
+            await create_time_off_request(
+                self._request(), db=db, current_user=_member("suspended")
+            )
+        assert raised.value.status_code == 403
+        assert raised.value.detail == SUSPENDED_FROM_SHIFTS
+        db.commit.assert_not_awaited()
+
+    async def test_allowed_when_shifts_are_on(self):
+        from app.api.v1.endpoints.scheduling import create_time_off_request
+        from app.services.scheduling_service import SchedulingService
+
+        db = _db_with_settings({"suspension": {"may_work_shifts": True}})
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(
+                SchedulingService,
+                "create_time_off",
+                AsyncMock(side_effect=RuntimeError("past the gate")),
+            )
+            with pytest.raises(RuntimeError, match="past the gate"):
+                await create_time_off_request(
+                    self._request(), db=db, current_user=_member("suspended")
+                )

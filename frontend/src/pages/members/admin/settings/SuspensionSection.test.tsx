@@ -74,4 +74,25 @@ describe('SuspensionSection', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('These settings did not load');
   });
+
+  it('a retried save sends the switches as they are now, not as they were', async () => {
+    // The page's retry re-runs every saver that has not succeeded, so a
+    // saver holding the values from its own click would undo a later one.
+    const savers: (() => Promise<unknown>)[] = [];
+    const queue = vi.fn((saver: () => Promise<unknown>) => {
+      savers.push(saver);
+    });
+    const user = userEvent.setup();
+    render(<SuspensionSection save={queue} />);
+
+    await user.click(await screen.findByRole('switch', { name: 'Suspended members may sign in' }));
+    await user.click(screen.getByRole('switch', { name: 'Suspended members may be scheduled for shifts' }));
+    await savers[0]?.();
+
+    expect(updateSuspensionSettings).toHaveBeenCalledWith({
+      may_sign_in: true,
+      may_attend_events: true,
+      may_work_shifts: true,
+    });
+  });
 });

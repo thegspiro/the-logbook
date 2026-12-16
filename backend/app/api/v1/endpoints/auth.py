@@ -1212,7 +1212,7 @@ async def _pending_mfa_user(db: AsyncSession, temp_token: str) -> User | None:
         return None
     result = await db.execute(select(User).where(User.id == str(payload["sub"])))
     user = result.scalar_one_or_none()
-    if not await may_sign_in(db, user):
+    if user is None or not await may_sign_in(db, user):
         return None
     if not await passkey_service.has_second_factor(db, user):
         return None

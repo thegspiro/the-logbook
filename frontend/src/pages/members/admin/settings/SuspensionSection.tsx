@@ -87,7 +87,9 @@ const SuspensionSection: React.FC<Props> = ({ save }) => {
     const next = { ...ref.current, [key]: !ref.current[key] };
     ref.current = next;
     setSettings(next);
-    save(() => organizationService.updateSuspensionSettings(next));
+    // `ref.current`, not `next`: the page's retry re-runs every failed saver,
+    // and one holding this click's values would undo any later change.
+    save(() => organizationService.updateSuspensionSettings(ref.current));
   };
 
   const head = (
