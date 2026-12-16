@@ -16842,6 +16842,24 @@ export const SHOTS = [
     fullPage: true,
   },
   {
+    id: "video-16-apparatus-skill-linkage",
+    route: "/scheduling/admin/settings/shift-reports",
+    alt: "Engine skills shown with green linked and amber unlinked tags and their legend",
+    expect: "No matching skill evaluation",
+    selector: 'div.space-y-5:has-text("Skills for Engine")',
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/training/module-config/skill-names", (route) =>
+        route.fulfill({ json: [{ id: "demo-pump-operations", name: "Pump operations", category: null }] }),
+      ),
+    prepare: withShiftSignoffs(async (page) => {
+      await clickSettingsSection("Apparatus Skills")(page);
+      await page.getByRole("button", { name: /^engine( \(\d+\))?$/i }).click();
+      await page.getByTitle("Linked to training skill evaluation", { exact: true }).getByText("Pump operations").waitFor();
+      await page.getByTitle("No matching skill evaluation found — won't track competency", { exact: true }).first().waitFor();
+    }),
+    cleanup: restorePracticalSkills,
+  },
+  {
     id: "03-37-settings-rating-scale",
     doc: "03-scheduling.md",
     line: 882,
