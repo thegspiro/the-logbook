@@ -6190,6 +6190,32 @@ class ElectionService:
                     "enter its paper votes as totals per candidate",
                 )
 
+        # An Approve/Deny item takes one answer per sheet, so its answers
+        # together cannot exceed the sheets in the stack. Checked per item:
+        # one sheet can answer several motions.
+        if ballots_cast is not None:
+            answers_by_position: Dict[str, int] = {}
+            for entry in entries:
+                position = candidates[str(entry["candidate_id"])].position or ""
+                answers_by_position[position] = answers_by_position.get(
+                    position, 0
+                ) + int(entry.get("count", 0))
+            for position, answers in sorted(answers_by_position.items()):
+                item = ballot_item_for_position(election.ballot_items, position)
+                if (
+                    item is not None
+                    and item.get("vote_type") == "approval"
+                    and answers > ballots_cast
+                ):
+                    return (
+                        0,
+                        None,
+                        f"{item.get('title') or position or 'This question'} "
+                        f"has {answers} answers in this batch, which cannot "
+                        f"come from {ballots_cast} physical ballot(s). "
+                        "Double-check the tally.",
+                    )
+
         # A contest graded on a share of ballots cannot be decided from marks
         # alone, and a batch can only be recorded while voting is open: an
         # anonymous election is never reopened once it holds votes, so a

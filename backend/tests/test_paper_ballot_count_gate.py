@@ -220,7 +220,7 @@ def _db_for_recording(election, candidates):
     return db
 
 
-async def _record(election, ballots_cast):
+async def _record(election, ballots_cast, alex=6, blair=5):
     from app.models.election import ElectionStatus
 
     election.status = ElectionStatus.OPEN
@@ -240,8 +240,8 @@ async def _record(election, ballots_cast):
             uuid.uuid4(),
             recorded_by=str(uuid.uuid4()),
             entries=[
-                {"candidate_id": _id("Alex"), "count": 6},
-                {"candidate_id": _id("Blair"), "count": 5},
+                {"candidate_id": _id("Alex"), "count": alex},
+                {"candidate_id": _id("Blair"), "count": blair},
             ],
             ballots_cast=ballots_cast,
         )
@@ -322,3 +322,19 @@ def test_motion_answers_are_not_added_across_motions():
         for v in _paper(Alex=3, Blair=2)
     ]
     assert ElectionService._count_ballots_cast(election, votes) == 6
+
+
+async def test_a_motion_tally_above_the_sheet_count_is_refused():
+    # Approve and Deny each fit five sheets, but together they are six
+    # answers, which five sheets cannot give.
+    election = _election(ballot_items=[_MOTION])
+    outcome = await _record(election, ballots_cast=5, alex=4, blair=2)
+    assert outcome is not None
+    recorded, batch_id, error = outcome
+    assert (recorded, batch_id) == (0, None)
+    assert "6 answers" in error
+
+
+async def test_a_motion_tally_within_the_sheet_count_goes_on():
+    election = _election(ballot_items=[_MOTION])
+    assert await _record(election, ballots_cast=6, alex=4, blair=2) is None
