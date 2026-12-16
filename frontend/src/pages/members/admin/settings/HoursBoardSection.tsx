@@ -104,6 +104,8 @@ const ChoiceGroup: React.FC<ChoiceGroupProps> = ({ legend, items, chosen, onTogg
   </fieldset>
 );
 
+const hasUnnamedList = (value: HoursBoardSettings): boolean => value.lists.some((entry) => !entry.name.trim());
+
 interface Props {
   /** The page's autosave; see ContactVisibilitySection for why it is not our own. */
   save: (saver: () => Promise<unknown>) => void;
@@ -143,16 +145,22 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
     };
   }, [attempt]);
 
-  const unnamed = settings.lists.some((entry) => !entry.name.trim());
+  const unnamed = hasUnnamedList(settings);
 
   const update = (patch: Partial<HoursBoardSettings>, debounceKey?: string) => {
     const next = { ...ref.current, ...patch };
     ref.current = next;
     setSettings(next);
-    if (next.lists.some((entry) => !entry.name.trim())) return;
+    if (hasUnnamedList(next)) return;
     // Read at fire time, so a debounced write persists the latest value.
     const write = async () => {
-      const saved = await hoursBoardService.updateSettings(ref.current);
+      const current = ref.current;
+      // A list added or emptied after this write was queued would make the
+      // server refuse the whole save, and the autosave would keep reporting
+      // that failure after the list is named. Naming it queues a fresh write
+      // carrying everything, so skipping this one loses nothing.
+      if (hasUnnamedList(current)) return current;
+      const saved = await hoursBoardService.updateSettings(current);
       // The menu offers the board only while it is on; ask again so this
       // officer's own menu follows the switch without a reload.
       const userId = useAuthStore.getState().user?.id;

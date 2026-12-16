@@ -124,6 +124,28 @@ describe('HoursBoardSection', () => {
     await waitFor(() => expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers', 'Admin']));
   });
 
+  it('does not send an unnamed list from a save queued before it was added', async () => {
+    const user = userEvent.setup();
+    const queued: Array<() => Promise<unknown>> = [];
+    const holdDebounced = vi.fn((_key: string, saver: () => Promise<unknown>) => {
+      queued.push(saver);
+    });
+    renderWithRouter(<HoursBoardSection save={save} saveDebounced={holdDebounced} />);
+    await screen.findByLabelText('List name');
+
+    await user.type(screen.getByLabelText('List name'), ' Only');
+    await user.click(screen.getByRole('button', { name: 'Add list' }));
+    await queued[queued.length - 1]?.();
+
+    expect(updateSettings).not.toHaveBeenCalled();
+
+    const names = screen.getAllByLabelText('List name');
+    await user.type(names[1] as HTMLElement, 'Admin');
+    await queued[queued.length - 1]?.();
+
+    expect(lastSaved().lists.map((l) => l.name)).toEqual(['Officers Only', 'Admin']);
+  });
+
   it('asks before removing a list', async () => {
     const user = userEvent.setup();
     renderWithRouter(<HoursBoardSection save={save} saveDebounced={saveDebounced} />);
