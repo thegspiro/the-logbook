@@ -178,7 +178,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from loguru import logger
-from sqlalchemy import func, inspect, or_, select, update
+from sqlalchemy import and_, func, inspect, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import position_slugs_for_offices
@@ -3978,11 +3978,20 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                 # ended outside any lookback measured from its end, and its
                 # crew never got a summary. member_summaries_sent keeps a
                 # shift that is reopened and finalized again from repeating.
+                #
+                # Only a shift that was on the schedule before it ended is
+                # admitted that way. A history import writes finalized shifts
+                # for dates long past with finalized_at set to the moment of
+                # the import; without the created_at test every imported
+                # shift would send its whole crew a summary.
                 shifts_query = shifts_query.where(
                     Shift.is_finalized.is_(True),
                     or_(
                         Shift.end_time >= lookback,
-                        Shift.finalized_at >= lookback,
+                        and_(
+                            Shift.finalized_at >= lookback,
+                            Shift.created_at <= Shift.end_time,
+                        ),
                     ),
                 )
             else:
