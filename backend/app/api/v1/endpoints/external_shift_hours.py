@@ -20,6 +20,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user, require_permission
@@ -56,6 +57,21 @@ from app.services.external_apparatus_service import (
 from app.services.external_shift_hours_service import ExternalShiftHoursService
 
 router = APIRouter()
+
+
+async def _reload_caller_if_expired(db: AsyncSession, current_user: User) -> None:
+    """Load the signed-in member again when a rollback has expired them.
+
+    The officers' notice and the evaluation-credit re-sync run after an entry
+    is saved and guard their own failure by rolling back. The request shares
+    one session with ``get_current_user``, so that expires the member the
+    audit and the response below read, and an expired row cannot load lazily
+    under asyncio.
+    """
+    state = sa_inspect(current_user, raiseerr=False)
+    if state is not None and state.expired_attributes:
+        await db.refresh(current_user)
+
 
 _ENTRY = "External shift entry"
 _AGENCY = "Outside agency"
@@ -428,6 +444,7 @@ async def log_external_shift(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await _reload_caller_if_expired(db, current_user)
     await _audit(db, "external_shift_hours_logged", current_user, entry)
     return ExternalShiftHoursService.serialize(entry, member=current_user)
 
@@ -472,6 +489,7 @@ async def update_my_external_shift(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await _reload_caller_if_expired(db, current_user)
     entry = ensure_found(entry, _ENTRY)
     await _audit(db, "external_shift_hours_updated", current_user, entry)
     return ExternalShiftHoursService.serialize(entry, member=current_user)
@@ -551,6 +569,7 @@ async def reject_external_shift(
         ),
         _ENTRY,
     )
+    await _reload_caller_if_expired(db, current_user)
     await _audit(
         db,
         "external_shift_hours_rejected",
@@ -582,6 +601,7 @@ async def approve_external_shift(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await _reload_caller_if_expired(db, current_user)
     entry = ensure_found(approved, _ENTRY)
     await _audit(db, "external_shift_hours_approved", current_user, entry)
     return await _response(service, str(current_user.organization_id), entry.id)
@@ -604,6 +624,7 @@ async def restore_external_shift(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await _reload_caller_if_expired(db, current_user)
     entry = ensure_found(restored, _ENTRY)
     await _audit(db, "external_shift_hours_restored", current_user, entry)
     return await _response(service, str(current_user.organization_id), entry.id)
