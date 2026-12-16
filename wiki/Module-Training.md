@@ -995,7 +995,7 @@ the ones that come up most:
 ## Knowledge Tests
 
 For authoring, screenshots of all 19 question types, and the member and grading
-workflows, see the [Online Knowledge Tests guide](../docs/training/02-knowledge-tests.md).
+workflows, see the [Online Knowledge Tests guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-knowledge-tests.md).
 
 Officers (`training.manage`) write a test, link optional reusable banks and
 publish the test in the admin hub (Evaluations → Knowledge Tests). Any member
