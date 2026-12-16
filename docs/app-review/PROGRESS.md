@@ -4534,16 +4534,18 @@ secrets redacted for non-admins. See
   shift-release and signup-sheet waiting-list services in full; tranche 9
   read the outside-shift service, the scheduling request schemas, the rest
   of the endpoint file and four of the scheduled tasks that touch shifts.
-  **12 fixed, 9 flagged, 2 open, 4 with a fix awaiting merge:**
-  - Tranche 9: fixes open, not yet merged, for SCH2-94 (#5361, a saved
+  **17 fixed, 10 flagged, 2 open:**
+  - Tranche 10: fixed SCH2-98 (#5369, a draft end-of-shift check read as
+    done in the officer's prompt). Flagged SCH2-99 (a CC'd address gets one
+    copy of the shift reminder per crew member).
+  - Tranche 9: fixed SCH2-94 (#5361, a saved
     outside-shift change answered with an error when a follow-up fails),
     SCH2-96 (#5362, template, pattern and shift fields wider than their
     columns) and SCH2-97 (#5363, the post-shift prompt counted the whole
     crew as needing reports). Flagged SCH2-95 (evaluation credit left wrong
     by a failed re-sync is never retried).
-  - Tranche 8: a fix is open, not yet merged, for SCH2-88 (#5359, a saved
-    swap, time-off, shift or close-out change answered with an error when a
-    follow-up fails). SCH2-86, SCH2-89, SCH2-91, SCH2-92 and SCH2-93 merged.
+  - Tranche 8: fixed SCH2-88 (#5359, a saved swap, time-off, shift or
+    close-out change answered with an error when a follow-up fails).
   - Tranche 7: fixed SCH2-91 (#5354, approving time off cancels seats on
     shifts already worked) and SCH2-92 and SCH2-93 (#5355, ending a standing
     series skipped the roster lock, and a refused date left the series

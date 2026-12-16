@@ -15358,7 +15358,7 @@ evaluation again.
 
 The fixes for SCH2-85, SCH2-88 and SCH2-94 stopped a failed re-sync from
 answering a saved decision with an error. They did not add a retry. On the
-outside-shift paths (#5361, not merged when this was written) a failure is
+outside-shift paths (#5361) a failure is
 written to the audit log as `evaluation_credit_resync_failed` with the
 entry's id. On the shift paths it is a warning in the server log only.
 
@@ -15372,24 +15372,27 @@ approve.
 - no retry: give the shift paths the same audit record, and correct a
   failure by hand when one is recorded.
 
+### SCH2-99 (LOW) — A CC'd address gets one copy of the shift reminder per crew member
+
+`run_shift_reminders` sends each crew member their own email, with their
+seat and greeting, and passes the department's `cc_emails` on every one.
+An address copied on shift reminders therefore receives one email per crew
+member for each shift: six for a crew of six.
+
+Not changed: sending the CC a single copy means choosing which member's
+email it is, or writing a separate one for the CC, and that is the owner's
+choice.
+
+**The decision:** one of
+
+- copy the CC on one email per shift only (the first crew member's);
+- send the CC a separate summary of the shift and its roster;
+- leave it as it is.
+
 Fixed and merged, and not repeated here: SCH2-85 (#5321), SCH2-86 (#5330),
-SCH2-89 (#5350), SCH2-91 (#5354), SCH2-92 and SCH2-93 (#5355).
-
-Fixes open, not merged when this was written:
-
-- **SCH2-88** (#5359): a saved change to a swap, a time-off request, a shift
-  or its close-out can be answered with an error when work that runs after
-  the save fails.
-- **SCH2-94** (#5361): the same on a logged outside shift. Saving, editing,
-  approving, rejecting or restoring one can be answered with an error after
-  it saved.
-- **SCH2-96** (#5362): a template or pattern name, a colour, or a template's
-  category longer than its column is refused as "Unable to create template."
-  with no field named, and a template time of day that is not a time (25:99)
-  is stored and then stops the template generating shifts.
-- **SCH2-97** (#5363): the prompt sent to a shift's officer after the shift
-  counts every crew member as needing a shift completion report. Close-out
-  asks for one only for a member in a training seat.
+SCH2-88 (#5359), SCH2-89 (#5350), SCH2-91 (#5354), SCH2-92 and SCH2-93
+(#5355), SCH2-94 (#5361), SCH2-96 (#5362), SCH2-97 (#5363) and SCH2-98
+(#5369).
 
 Not changed, and for the owner if wanted: the free-text fields on a swap,
 a time-off request, an assignment and a shift (`reason`, `notes`,
