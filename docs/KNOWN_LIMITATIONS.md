@@ -11735,6 +11735,8 @@ submission's own transaction, so it needs its own change and tests.
 registration (as the RSVP screen does unless an officer overrides) or lets it
 through.
 
+✅ **Owner decision 2026-12-16: register through the RSVP service, and a phase-gate warning refuses the registration unless an officer overrides.** Recorded, not yet built.
+
 ### FORM2-4 — File and signature answers cannot be submitted
 
 A file answer is the whole file, base64-encoded, and a signature is a PNG
@@ -11749,6 +11751,8 @@ starter template includes a file question.
 answer) or stop offering file and signature questions. Raising the cap would
 put 10 MB answers in a JSON column.
 
+✅ **Owner decision 2026-12-16: store uploads and signatures as documents, with a link in the answer.** Recorded, not yet built.
+
 ### FORM2-5 — Answers are shown HTML-escaped
 
 Answers are stored escaped (`O&#x27;Brien`, `Smith &amp; Sons`). The
@@ -11759,6 +11763,8 @@ applicant's record.
 
 **The decision:** unescape answers where they are shown, or stop escaping at
 storage (the screens already escape on output) and migrate the stored answers.
+
+✅ **Owner decision 2026-12-16: stop escaping at storage and migrate the stored answers;** the screens already escape on output. Recorded, not yet built.
 
 ### FORM2-6 — Starter templates create required choice questions with no choices
 
@@ -11771,6 +11777,8 @@ form being published.
 **The decision:** ship choices with the templates, refuse or warn when
 publishing a required choice question with no choices, or both.
 
+✅ **Owner decision 2026-12-16: both: the templates ship with choices, and publishing is refused while a required choice question has none.** Recorded, not yet built.
+
 ### FORM2-7 — "Notify on submission" is stored and never read
 
 A form carries `notify_on_submission` and `notification_emails`, accepted and
@@ -11778,6 +11786,8 @@ returned by the API, but nothing reads them: the Forms module sends no email
 when a form is submitted. No screen offers the setting.
 
 **The decision:** wire an email sender, or remove the two columns.
+
+✅ **Owner decision 2026-12-16: wire the email sender, with the setting on the form screen.** Recorded, not yet built.
 
 ### FORM2-8 — A repeat application replaces the answers on the applicant's stage
 
@@ -11789,6 +11799,8 @@ submission.
 
 **The decision:** keep every set of answers, or keep the first.
 
+✅ **Owner decision 2026-12-16: keep every set of answers, showing the newest.** Recorded, not yet built.
+
 ### FORM2-9 — An equipment-assignment form assigns gear without an inventory permission
 
 Any signed-in member who can submit an equipment-assignment form, and anyone at
@@ -11799,6 +11811,8 @@ permission.
 
 **The decision:** keep it as is, or require the integration's submitter to hold
 an inventory permission (or the form to be signed-in only).
+
+✅ **Owner decision 2026-12-16: an equipment-assignment form must be signed-in only.** Recorded, not yet built.
 
 ## Notifications — Decisions From App Review B11 Pass 6 (2026-11-26)
 
@@ -11814,6 +11828,8 @@ alert (and push) every day until it is fixed.
 
 **The decision:** mark the in-app escalation as sent on its own, and decide
 whether a failed email is retried the next day or dropped.
+
+✅ **Owner decision 2026-12-16: mark the in-app escalation sent on its own; a failed email is retried the next day, at most three times.** Recorded, not yet built.
 
 ### NOTIF2-13 — Certification alerts after a renewal
 
@@ -11837,6 +11853,8 @@ lock screen" reads as covering all of them.
 **The decision:** extend push to every source, or say on the settings screen
 which notifications push.
 
+✅ **Owner decision 2026-12-16: extend push to every source.** Recorded, not yet built.
+
 ### NOTIF2-15 — Pinned notifications past the first page
 
 The inbox says pinned notifications stay at the top, but only the loaded page
@@ -11844,6 +11862,8 @@ is sorted; the server returns newest first. A pinned notification older than
 the first page stays out of sight until "Load more".
 
 **The decision:** order pinned first on the server, or change the wording.
+
+✅ **Owner decision 2026-12-16: order pinned notifications first on the server.** Recorded, not yet built.
 
 ### NOTIF2-16 — Push after signing out on a shared device
 
@@ -11853,6 +11873,8 @@ previous member's alerts can appear on its lock screen in between. The code
 does this deliberately.
 
 **The decision:** keep it, or release push on sign-out.
+
+✅ **Owner decision 2026-12-16: release push on sign-out.** Recorded, not yet built.
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 6 (2026-11-26)
 
@@ -12494,6 +12516,8 @@ to the whole department, whatever folder they used to sit in.
 **The decision:** fail closed (only full administrators read them), or treat
 them as General Documents. Either way, find and refile any that exist.
 
+✅ **Owner decision 2026-12-16: fail closed: only full administrators read a document with no folder; any found are refiled.** Recorded, not yet built.
+
 ### DOC2-14 — Minutes deleted after being published
 
 Minutes that were approved and published can be reopened, which returns them
@@ -12503,6 +12527,8 @@ returning nothing.
 
 **The decision:** refuse to delete minutes that were ever approved or
 published, or remove or mark the published copy when they are deleted.
+
+✅ **Owner decision 2026-12-16: refuse deleting minutes that were ever approved or published.** Recorded, not yet built.
 
 ### DOC2-15 — Which folders may an upload go to?
 
@@ -12514,6 +12540,8 @@ then refuses.
 **The decision:** whether the picker offers every folder the member may write
 to (a searchable tree), or only where they are.
 
+✅ **Owner decision 2026-12-16: offer every folder the member may write to, searchable.** Recorded, not yet built.
+
 ### DOC2-16 — An owner-only folder nobody can reopen
 
 A folder visible only to its owner can never have its access changed, even by a
@@ -12523,6 +12551,8 @@ not offer owner-only folders, but the API creates them.
 
 **The decision:** whether a full administrator may change an owner-only
 folder's access, or reassign its owner.
+
+✅ **Owner decision 2026-12-16: a full administrator may reassign an owner-only folder's owner.** Recorded, not yet built.
 
 ## Department Messages — Decisions From App Review B10 Pass 6 (2026-11-26)
 
@@ -12544,6 +12574,8 @@ This is a defect, not a choice. It is recorded here because it was not fixed
 in the review pass that found it. The fix is to retire a retry whose channel no
 longer applies, and to count the limit only when a send is actually attempted.
 
+✅ **Owner decision 2026-12-16: fix as described: retire a retry whose channel no longer applies, and count the limit only on a real send.** Recorded, not yet built.
+
 ### MSG2-13 — Statuses the audience picker offers but cannot reach
 
 The audience picker offers Leave, Inactive and Retired. Messages reach only
@@ -12552,6 +12584,8 @@ Retired almost nobody. The message posts with no warning.
 
 **The decision:** remove those statuses from the picker, or deliberately reach
 members on leave or inactive (by email, since they may not sign in).
+
+✅ **Owner decision 2026-12-16: remove those statuses from the picker.** Recorded, not yet built.
 
 ### MSG2-14 — Is a published message's audience fixed or live?
 
@@ -12565,12 +12599,16 @@ hide the message only for themselves.
 **The decision:** whether audiences stay as published or follow the roster,
 and whether clearing from the Dashboard is per member.
 
+✅ **Owner decision 2026-12-16: standing notices follow the roster, and the Dashboard's clear is per member.** Recorded, not yet built.
+
 ### MSG2-15 — The author counts toward their own message
 
 The author is counted in the audience and listed as owing an acknowledgment,
 but is never sent the message.
 
 **The decision:** leave the author out of the audience, or send it to them.
+
+✅ **Owner decision 2026-12-16: leave the author out of the audience.** Recorded, not yet built.
 
 ### MSG2-16 — Acknowledgments after an edit
 
@@ -12580,6 +12618,8 @@ pending, without telling them.
 
 **The decision:** whether a text change requires acknowledging again, and
 whether members are told when acknowledgment becomes required.
+
+✅ **Owner decision 2026-12-16: re-acknowledging is needed only when the editor ticks "ask again", and members are notified when acknowledgment becomes required.** Recorded, not yet built.
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 6 (2026-11-26)
 
@@ -12600,6 +12640,8 @@ service call.
 **The decision:** how to send after the commit without carrying the password,
 for example by emailing a set-password link instead of the password itself.
 
+✅ **Owner decision 2026-12-16: after the conversion commits, email a set-password link, never the password.** Recorded, not yet built.
+
 ### MP2-18 — A Reference Check stage cannot be completed
 
 The stage's gate requires a number of references recorded against the
@@ -12612,6 +12654,8 @@ references are verified" option has no effect.
 
 **The decision:** build a way to record references (who, contacted when,
 outcome), or stop enforcing the stage until there is one.
+
+✅ **Owner decision 2026-12-16: build reference recording (who, contacted when, outcome).** Recorded, not yet built.
 
 ### MP2-19 — What undoes a failed membership vote?
 
@@ -12634,6 +12678,8 @@ template reads "require two interviews with positive recommendations".
 **The decision:** distinct interviewers or not, and whether every
 recommendation must qualify or just one. The template's wording should follow.
 
+✅ **Owner decision 2026-12-16: count distinct interviewers, and each counted interview needs a positive recommendation.** Recorded, not yet built.
+
 ### MP2-21 — The medical screening panel shows nothing
 
 The applicant drawer's medical screening panel reads fields nothing writes, so
@@ -12642,6 +12688,8 @@ applicant's actual screening records. The screen should show the gate's own
 grading, as the interview stage does, which needs the server to report it.
 
 **The decision:** approve that addition to the applicant endpoint.
+
+✅ **Owner decision 2026-12-16: approved; the applicant endpoint reports the gate's own grading and the panel shows it.** Recorded, not yet built.
 
 ### MP2-22 — Which moves trigger a stage's emails?
 
@@ -12652,6 +12700,8 @@ welcome email never sends it.
 
 **The decision:** which of creation, assign-stage and regress should run a
 stage's entry effects.
+
+✅ **Owner decision 2026-12-16: creation and assign-stage run a stage's entry effects; moving back does not.** Recorded, not yet built.
 
 ### MP2-23 — What a closed or regressed application leaves behind
 
@@ -12664,6 +12714,8 @@ stage's entry effects.
   with no override, and the message wrongly says "email".
 
 **The decision:** each of the four.
+
+✅ **Owner decision 2026-12-16: (1) a withdrawn or rejected applicant is pulled from the ballot before voting opens, and once it is open is left out of the tally; (2) moving back clears approvals and checklist ticks for the stage moved to and every later stage; (3) one member, one required approval position; (4) a same-name match is a warning an officer can override, and the message is corrected.** Recorded, not yet built.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 6 (2026-11-30)
 
@@ -13403,6 +13455,8 @@ the operator has only a traceback.
 **The decision:** whether to give it its own coded error, and log which
 document failed.
 
+✅ **Owner decision 2026-12-16: a coded error, with the document id logged.** Recorded, not yet built.
+
 ### DOC2-25 — Folder colours are used as CSS classes
 
 The page puts `folder.color` into a class name. A folder made on the screen
@@ -13413,6 +13467,8 @@ shades are low-contrast on light surfaces.
 
 **The decision:** map a known set of colours in the frontend, or drop folder
 colours.
+
+✅ **Owner decision 2026-12-16: map a fixed set of colours in the frontend.** Recorded, not yet built.
 
 ## Documents — Decisions From App Review B8 Pass 8 (2026-12-05)
 
@@ -13431,6 +13487,8 @@ no system folder to upload them to. New organizations do get it.
 **The decision:** add a data migration that creates the folder for every
 organization, as `20260215_0200_add_apparatus_system_folder.py` did for
 Apparatus, or have the information page create it on first use.
+
+✅ **Owner decision 2026-12-16: a data migration creates the folder for every organization that lacks it.** Recorded, not yet built.
 
 ## Notifications — Decisions From App Review B11 Pass 8 (2026-12-05)
 
@@ -13479,6 +13537,8 @@ sensitive evaluation result shown on a lock screen.
 **The decision:** keep the push generic ("A skills test result is ready") and
 leave the detail in-app, or keep it as it is.
 
+✅ **Owner decision 2026-12-16: generic push text; the detail stays in-app.** Recorded, not yet built.
+
 ### NOTIF2-27 — One failing event re-sends an organization's reminders
 
 The event-reminder task commits once per organization, after every event's
@@ -13517,6 +13577,8 @@ This was read from the config and has not been confirmed in a browser.
 `script-src`, `frame-src` and `connect-src` for the public form routes, or
 render that CSP from configuration. Either way, confirm in a browser first.
 
+✅ **Owner decision 2026-12-16: render the public form routes' CSP from the configured CAPTCHA provider, and confirm it in a browser.** Recorded, not yet built.
+
 ### FORM2-37 (MED, raised from LOW by security-review FORM-26 pass 17) — No time limit on matching a validation pattern
 
 An admin writes the pattern, and any public submitter can send up to 5,000
@@ -13553,6 +13615,8 @@ rule on this. Tracked here, not newly fixed in
 **The decision:** whether to cap pattern complexity, run the match with a time
 limit, or accept the risk because only admins write patterns.
 
+✅ **Owner decision 2026-12-16: run each match off the event loop with a time limit; on timeout the answer is refused with "we couldn't check this answer".** Recorded, not yet built.
+
 ### FORM2-38 (LOW) — Archiving a form does not check pipeline steps
 
 `delete_form` now refuses a form a pipeline step uses under either key
@@ -13560,6 +13624,8 @@ limit, or accept the risk because only admins write patterns.
 archived form refuses submissions, so a stage using it stops working.
 
 **The decision:** refuse it, as delete does, or warn and allow it.
+
+✅ **Owner decision 2026-12-16: refuse it, as delete does.** Recorded, not yet built.
 
 ### FORM2-39 (LOW) — Reprocessing an equipment assignment can assign the item again
 
@@ -13571,6 +13637,8 @@ old submission creates a new assignment and sends another notice
 
 **The decision:** keep a previous successful result on reprocess, as FORM2-10
 did for event requests, or refuse to reprocess a successful assignment.
+
+✅ **Owner decision 2026-12-16: refuse to reprocess a successful assignment.** Recorded, not yet built.
 
 ## Orgs, Roles & Users — Decisions From App Review B21 Pass 7 (2026-12-01)
 
@@ -13641,6 +13709,8 @@ the hourly task finish what it finds (the application stays held in effect).
 Or release the applicant and flag them for a coordinator. Either way the hold
 column gains a value, so this is not a review fix.
 
+✅ **Owner decision 2026-12-16: keep a "starting" marker until the start commits, and the hourly task finishes what it finds.** Recorded, not yet built.
+
 ### MP2-47 — Closed recruitment and the form's application path disagree
 
 - **Signed-in submissions:** an application form submitted while signed in
@@ -13656,6 +13726,8 @@ recruitment is closed or let through like an officer's entry, and whether a
 submission that loses the race is refused (409) or kept and shown to a
 coordinator.
 
+✅ **Owner decision 2026-12-16: refuse signed-in applications while recruitment is closed; a submission that loses the race is kept and shown to a coordinator.** Recorded, not yet built.
+
 ### MP2-48 — Saving a stale pause screen pauses recruitment again
 
 While the screen shows the pipeline as paused, Save sends the settings without
@@ -13668,6 +13740,8 @@ toast reads "Pause settings saved".
 with 409 when the pipeline's state differs, so that the screen reloads.
 Alternatively, split "edit the pause" from "start a pause". Either is an API
 change.
+
+✅ **Owner decision 2026-12-16: the pause request sends the expected state; a mismatch is a 409 and the screen reloads.** Recorded, not yet built.
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 7 (2026-11-30)
 
@@ -13693,6 +13767,8 @@ not commit, and have both callers use it. `enroll_member` itself commits and
 sends a notice, so it cannot be called mid-conversion. This changes the
 training module, so it is escalated rather than made a review fix.
 
+✅ **Owner decision 2026-12-16: approved; both callers use a shared, non-committing enrollment helper, and an inactive program is skipped.** Recorded, not yet built.
+
 ### MP2-31 — The delete-stage warning undercounts who is on the stage
 
 The warning reads the stats' `by_step`, which counts active applicants.
@@ -13700,6 +13776,8 @@ The warning reads the stats' `by_step`, which counts active applicants.
 stage to the foreign key's SET NULL.
 
 **The decision:** count on-hold applicants in `by_step`, or reword the warning.
+
+✅ **Owner decision 2026-12-16: count on-hold applicants too.** Recorded, not yet built.
 
 ### MP2-32 — A required stage added ahead of existing applicants blocks their conversion
 
@@ -13710,6 +13788,8 @@ were never offered it.
 **The decision:** whether a new stage applies to applicants already past it,
 or is waived for them, as training's `apply_to_current_enrollments` asks.
 
+✅ **Owner decision 2026-12-16: waive a new stage for applicants already past it.** Recorded, not yet built.
+
 ### MP2-33 — Viewing the status page resets the inactivity clock
 
 Each view slides the status link's timestamp, and the row's `updated_at` moves
@@ -13719,6 +13799,8 @@ inactive.
 
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
+
+✅ **Owner decision 2026-12-16: a page view is not activity; the link's timestamp is written without touching `updated_at`.** Recorded, not yet built.
 
 ## Events — How Events Are Calculated: App Review B17 Pass 10 (2026-12-15, in progress)
 
@@ -14642,6 +14724,8 @@ uncertain and was not reproduced.
 **The decision:** use real records and attachments only when the test goes to
 the admin's own address. Either way, validate `to_email` as an email.
 
+✅ **Owner decision 2026-12-16: real records and attachments only when the test goes to the admin's own address, and `to_email` is validated as an email.** Recorded, not yet built.
+
 ### MSG2-24 — Scheduled emails send, then stamp, unstated
 
 `send_email` runs and then `status=SENT` is committed. A crash between the two
@@ -14652,6 +14736,8 @@ batch waits on the lock timeout.
 **The decision:** confirm at-least-once for scheduled notices, and say so in
 the code, or stamp a sending state first.
 
+✅ **Owner decision 2026-12-16: stamp a sending state first (at most once), so the row lock is not held through the send.** Recorded, not yet built.
+
 ### MSG2-25 — The footer library is saved whole
 
 The library is fetched once per session and saved whole, so a second admin's
@@ -14659,6 +14745,8 @@ save silently overwrites the first's.
 
 **The decision:** whether to add a version check. On a single-department
 install, two admins editing footers at once may be acceptable.
+
+✅ **Owner decision 2026-12-16: add a version check.** Recorded, not yet built.
 
 ### MSG2-26 — The email-templates screen asks for less than its routes allow
 
@@ -14669,6 +14757,8 @@ scheduled emails and history all accept `settings.manage` or
 
 **The decision:** open the screen to `organization.update_settings` as well,
 in the route, the navigation and the three route registries.
+
+✅ **Owner decision 2026-12-16: open the screen to `organization.update_settings` too, in the route, the navigation and the three registries.** Recorded, not yet built.
 
 ## Integrations — Decisions From App Review B12 Pass 9 (2026-12-10)
 
