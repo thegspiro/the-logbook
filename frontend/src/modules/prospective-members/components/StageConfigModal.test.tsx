@@ -1204,6 +1204,23 @@ describe('StageConfigModal', () => {
     expect(defaultProps.onSave).not.toHaveBeenCalled();
   });
 
+  it('ignores a percentage left over after switching away from supermajority', async () => {
+    // The field hides when the rule changes but keeps its value, and only
+    // Supermajority reads it, so it must not block saving another rule.
+    const user = userEvent.setup();
+    render(<StageConfigModal {...defaultProps} />);
+
+    await user.click(screen.getByText('Election / Vote'));
+    await user.type(screen.getByLabelText(/stage name/i), 'Membership Vote');
+    await user.selectOptions(screen.getByLabelText(/victory condition/i), 'supermajority');
+    await user.clear(screen.getByLabelText(/required percentage/i));
+    await user.type(screen.getByLabelText(/required percentage/i), '75.5');
+    await user.selectOptions(screen.getByLabelText(/victory condition/i), 'majority');
+    await user.click(screen.getByText('Add Stage'));
+
+    expect(defaultProps.onSave).toHaveBeenCalledWith(expect.objectContaining({ stage_type: 'election_vote' }));
+  });
+
   // =========================================================================
   // Meeting auto-advance needs an event to point at
   //

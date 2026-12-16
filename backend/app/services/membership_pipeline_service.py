@@ -735,12 +735,17 @@ def _vote_stage_percentage(value: Any) -> Optional[int]:
 
 
 def _assert_vote_stage_config(step_type: Any, config: Any) -> None:
-    """Refuse a vote stage config whose pass rule no ballot item can carry."""
+    """Refuse a vote stage config whose pass rule no ballot item can carry.
+
+    Only Supermajority reads the percentage. The editor keeps one typed under
+    it when the coordinator switches rule, so a leftover on any other rule is
+    ignored here as it is at assignment (``_stage_pass_rule``).
+    """
     if str(getattr(step_type, "value", step_type)) != (
         PipelineStepType.ELECTION_VOTE.value
     ):
         return
-    if isinstance(config, dict):
+    if isinstance(config, dict) and config.get("victory_condition") == "supermajority":
         _vote_stage_percentage(config.get("victory_percentage"))
 
 

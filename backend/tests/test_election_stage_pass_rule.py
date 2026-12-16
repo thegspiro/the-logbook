@@ -243,6 +243,20 @@ class TestStagePercentageMustBeWhole:
                 {"victory_condition": "supermajority", "victory_percentage": bad},
             )
 
+    async def test_a_leftover_percentage_on_another_rule_is_ignored(
+        self, db_session, org_and_admin
+    ):
+        """The editor keeps a percentage typed under Supermajority when the
+        coordinator switches rule, and only Supermajority reads it."""
+        org_id, _ = org_and_admin
+        svc = MembershipPipelineService(db_session)
+        _, step = await self._vote_stage(
+            svc,
+            org_id,
+            {"victory_condition": "majority", "victory_percentage": 75.5},
+        )
+        assert step is not None
+
     async def test_update_step_refuses_it(self, db_session, org_and_admin):
         org_id, _ = org_and_admin
         svc = MembershipPipelineService(db_session)
