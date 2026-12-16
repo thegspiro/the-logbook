@@ -13609,10 +13609,12 @@ they are checked in, which produces the same rows.
 **Live since #5302 merged, and not yet fixed.** Each needs a rule from the
 owner before it can be:
 
-1. A waitlisted member who checks themselves in at a full event becomes Going,
-   ahead of everyone waiting before them and past the capacity. A security
-   review raised this and it stays open until the owner decides. Refuse the
-   check-in, record the member as present without a seat, or accept it.
+1. The capacity of a full event is not held for a member on its waitlist in
+   one check-in case. A security review raised this and it stays open until
+   the owner decides between refusing, recording attendance without a seat,
+   and accepting. The case itself is written up in
+   `docs/app-review/events.md` (Pass 10, Open), which is not part of the
+   published documentation site.
 2. Guests on that member's waitlisted response then count as occupied seats.
    Keep them, or drop them when a check-in is what confirmed the member.
 3. A postponement clears check-ins and keeps answers, so a member who answered
