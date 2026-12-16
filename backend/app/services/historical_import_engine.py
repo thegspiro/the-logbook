@@ -287,6 +287,9 @@ class RoutedItem:
     # Clock times as the shift review should read them, after clean-up.
     start_cell: str = ""
     end_cell: str = ""
+    # The end was written past midnight ("2430"), so ``end_cell`` is the next
+    # day's clock; a row with no start has nothing else to say so.
+    end_next_day: bool = False
     # ``(kind, message)`` for each clean-up applied: ``next_day``,
     # ``hours_differ``, ``past_midnight``.
     notes: List[Tuple[str, str]] = field(default_factory=list)
@@ -344,20 +347,27 @@ def normalize_clock_cell(value: str) -> Tuple[str, bool]:
     return f"{hour - 24:02d}{minute:02d}", True
 
 
-def route_row(row: RowInput, settings: Settings) -> RowRouting:
-    routing = RowRouting(row_id=row.id, line_number=row.line_number)
-    mapping = settings.column_mapping
-    source_id = _cell(row.raw, mapping.get("source_id")) or fingerprint(row.raw)
-    if len(source_id) > 90:
-        routing.errors.append(
-            "The source row id is longer than 90 characters, so it cannot be "
-            "recorded."
-        )
+@dataclass
+class _RowWhen:
+    """A row's date and clock times, read as every step reads them."""
 
+    local_date: Optional[date]
+    start_cell: str
+    end_cell: str
+    start: Optional[time]
+    end: Optional[time]
+    clean_up: List[Tuple[str, str]]
+    errors: List[str]
+    end_next_day: bool = False
+
+
+def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
+    mapping = settings.column_mapping
+    errors: List[str] = []
     date_cell = _cell(row.raw, mapping.get("date"))
     local_date = parse_date_cell(date_cell) if date_cell else None
     if date_cell and local_date is None:
-        routing.errors.append(f"Date '{date_cell}' is not a date.")
+        errors.append(f"Date '{date_cell}' is not a date.")
 
     raw_start = _cell(row.raw, mapping.get("start_time"))
     raw_end = _cell(row.raw, mapping.get("end_time"))
@@ -379,6 +389,32 @@ def route_row(row: RowInput, settings: Settings) -> RowRouting:
         )
     if end_rolled and end is not None:
         clean_up.append(("past_midnight", f"End time {raw_end} read as {end_cell}."))
+    return _RowWhen(
+        local_date,
+        start_cell,
+        end_cell,
+        start,
+        end,
+        clean_up,
+        errors,
+        end_next_day=end_rolled and end is not None,
+    )
+
+
+def route_row(row: RowInput, settings: Settings) -> RowRouting:
+    routing = RowRouting(row_id=row.id, line_number=row.line_number)
+    source_id = _cell(row.raw, settings.column_mapping.get("source_id")) or (
+        fingerprint(row.raw)
+    )
+    if len(source_id) > 90:
+        routing.errors.append(
+            "The source row id is longer than 90 characters, so it cannot be "
+            "recorded."
+        )
+    when = _row_when(row, settings)
+    routing.errors.extend(when.errors)
+    local_date, start_cell, end_cell = when.local_date, when.start_cell, when.end_cell
+    start, end, clean_up = when.start, when.end, when.clean_up
 
     nonzero: List[Tuple[str, str, str, float]] = []
     for header, record_type in settings.hour_columns.items():
@@ -425,6 +461,7 @@ def route_row(row: RowInput, settings: Settings) -> RowRouting:
             local_date=local_date,
             start_cell=start_cell,
             end_cell=end_cell,
+            end_next_day=when.end_next_day,
             notes=list(clean_up),
         )
         if start is not None and end is not None:
@@ -970,6 +1007,230 @@ def is_drill_row(raw: Mapping[str, Any], settings: TrainingSettings) -> bool:
 def drill_source_id(day: date) -> str:
     """The ledger key of the session the import creates for one drill date."""
     return f"{DRILL_SOURCE_PREFIX}{day.isoformat()}"
+
+
+# ----------------------------------------------------------------------
+# Business meetings
+# ----------------------------------------------------------------------
+
+# A yes/no column marks a row as a member at a business meeting; failing that,
+# the meetings are found by the department's standing schedule.
+MEETING_MODE_COLUMN = "column"
+MEETING_MODE_SCHEDULE = "schedule"
+MEETING_MODES = (MEETING_MODE_COLUMN, MEETING_MODE_SCHEDULE)
+# The owner's look-back (2026-12-15): two years is as far as a secretary is
+# expected to review, and twice the voting rule's default 12-month period.
+MEETING_LOOKBACK_MONTHS = 24
+# -1 is the last such weekday of the month, which is the fourth or the fifth.
+MEETING_WEEKS = (1, 2, 3, 4, -1)
+DEFAULT_MEETING_WEEK = 2
+DEFAULT_MEETING_WEEKDAY = 0  # Monday, as date.weekday() counts
+DEFAULT_MEETING_START = time(20)
+DEFAULT_MEETING_END = time(21)
+MEETING_SOURCE_PREFIX = "meeting:"
+
+_MEETING_SPELLINGS = (
+    "business_meeting",
+    "businessmeeting",
+    "bus_mtg",
+    "busmtg",
+    "meeting",
+)
+
+
+def _stored_time(value: Any, default: time) -> time:
+    if isinstance(value, time):
+        return value
+    match = re.fullmatch(r"(\d{1,2}):(\d{2})", str(value or "").strip())
+    if not match:
+        return default
+    hour, minute = int(match[1]), int(match[2])
+    if hour > 23 or minute > 59:
+        return default
+    return time(hour, minute)
+
+
+@dataclass(frozen=True)
+class MeetingSettings:
+    """How the export's rows say a member was at a business meeting."""
+
+    mode: str
+    column: str
+    week: int = DEFAULT_MEETING_WEEK
+    weekday: int = DEFAULT_MEETING_WEEKDAY
+    start: time = DEFAULT_MEETING_START
+    end: time = DEFAULT_MEETING_END
+    min_members: int = DEFAULT_DRILL_MIN_MEMBERS
+
+    @classmethod
+    def from_stored(cls, value: Any) -> "MeetingSettings":
+        """Read the stored JSON defensively: a bad value takes its default."""
+        if not isinstance(value, Mapping):
+            return cls(mode=MEETING_MODE_SCHEDULE, column="")
+        mode = value.get("mode")
+        try:
+            week = int(value.get("week", DEFAULT_MEETING_WEEK))
+        except (TypeError, ValueError):
+            week = DEFAULT_MEETING_WEEK
+        try:
+            weekday = int(value.get("weekday", DEFAULT_MEETING_WEEKDAY))
+        except (TypeError, ValueError):
+            weekday = DEFAULT_MEETING_WEEKDAY
+        try:
+            min_members = int(value.get("min_members", DEFAULT_DRILL_MIN_MEMBERS))
+        except (TypeError, ValueError):
+            min_members = DEFAULT_DRILL_MIN_MEMBERS
+        start = _stored_time(value.get("start"), DEFAULT_MEETING_START)
+        end = _stored_time(value.get("end"), DEFAULT_MEETING_END)
+        if end <= start:
+            start, end = DEFAULT_MEETING_START, DEFAULT_MEETING_END
+        return cls(
+            mode=mode if mode in MEETING_MODES else MEETING_MODE_SCHEDULE,
+            column=str(value.get("column") or ""),
+            week=week if week in MEETING_WEEKS else DEFAULT_MEETING_WEEK,
+            weekday=weekday if 0 <= weekday <= 6 else DEFAULT_MEETING_WEEKDAY,
+            start=start,
+            end=end,
+            min_members=min(max(min_members, 1), MAX_DRILL_MIN_MEMBERS),
+        )
+
+    def to_stored(self) -> Dict[str, Any]:
+        return {
+            "mode": self.mode,
+            "column": self.column,
+            "week": self.week,
+            "weekday": self.weekday,
+            "start": self.start.strftime("%H:%M"),
+            "end": self.end.strftime("%H:%M"),
+            "min_members": self.min_members,
+        }
+
+
+def detect_meeting_settings(headers: Sequence[str]) -> MeetingSettings:
+    """Column mode when a header names a meeting, the schedule otherwise.
+
+    A recognised spelling wins; failing that, any header ending in "meeting"
+    (an export's "FCVFDCoMeeting" is the department's company meeting).
+    """
+    by_normalized = {normalize_header(h): h for h in headers}
+    column = next(
+        (by_normalized[s] for s in _MEETING_SPELLINGS if s in by_normalized), ""
+    ) or next((h for n, h in by_normalized.items() if n.endswith("meeting")), "")
+    if column:
+        return MeetingSettings(mode=MEETING_MODE_COLUMN, column=column)
+    return MeetingSettings(mode=MEETING_MODE_SCHEDULE, column="")
+
+
+def nth_weekday(year: int, month: int, weekday: int, week: int) -> date:
+    """The ``week``-th ``weekday`` of the month; ``week`` -1 is the last."""
+    if week == -1:
+        nxt = date(year + month // 12, month % 12 + 1, 1)
+        last = nxt - timedelta(days=1)
+        return last - timedelta(days=(last.weekday() - weekday) % 7)
+    first = date(year, month, 1)
+    return first + timedelta(days=(weekday - first.weekday()) % 7 + 7 * (week - 1))
+
+
+def is_scheduled_date(day: date, settings: MeetingSettings) -> bool:
+    return day == nth_weekday(day.year, day.month, settings.weekday, settings.week)
+
+
+def overlaps_window(
+    start_cell: str, end_cell: str, settings: MeetingSettings
+) -> Optional[bool]:
+    """Whether a row's times overlap the meeting window; None when unknown.
+
+    An end at or before the start ran past midnight, so it belongs to the
+    next day. Touching the window at an edge is not attending it.
+    """
+    start = shift_engine.parse_clock(start_cell) if start_cell else None
+    end = shift_engine.parse_clock(end_cell) if end_cell else None
+    if start is None or end is None:
+        return None
+    base = date(2000, 1, 1)
+    row_start = datetime.combine(base, start)
+    row_end = datetime.combine(base, end)
+    if row_end <= row_start:
+        row_end += timedelta(days=1)
+    window_start = datetime.combine(base, settings.start)
+    window_end = datetime.combine(base, settings.end)
+    return row_start < window_end and row_end > window_start
+
+
+def is_meeting_row(
+    raw: Mapping[str, Any], item: RoutedItem, settings: MeetingSettings
+) -> bool:
+    """Whether a routed row is its member at a business meeting."""
+    if settings.mode == MEETING_MODE_COLUMN:
+        return bool(settings.column) and is_flag_set(raw.get(settings.column))
+    if item.local_date is None or not is_scheduled_date(item.local_date, settings):
+        return False
+    overlap = overlaps_window(item.start_cell, item.end_cell, settings)
+    if overlap is not None:
+        return overlap
+    # A row without both clock times says nothing about the evening, unless
+    # it is administrative time, which is what a meeting was logged as. A
+    # bound it does have still rules it out: admin time begun after the
+    # meeting ended, or ended before it began, was not the meeting.
+    if item.record_type != ADMIN:
+        return False
+    start = shift_engine.parse_clock(item.start_cell) if item.start_cell else None
+    end = shift_engine.parse_clock(item.end_cell) if item.end_cell else None
+    if start is not None and start >= settings.end:
+        return False
+    if end is not None and not item.end_next_day and end <= settings.start:
+        return False
+    return True
+
+
+def flagged_meeting_item(
+    row: RowInput, settings: Settings, meeting: MeetingSettings
+) -> Optional[RoutedItem]:
+    """A flagged row that routed to no record, read as meeting attendance.
+
+    Routing emits a record only for a row with hours, but the meeting column
+    marks the member as there whatever the hours cells say. Schedule mode
+    gets nothing here: without the flag, a row with no hours says nothing.
+    """
+    if meeting.mode != MEETING_MODE_COLUMN or not meeting.column:
+        return None
+    if not is_flag_set(row.raw.get(meeting.column)):
+        return None
+    when = _row_when(row, settings)
+    if when.errors or when.local_date is None:
+        return None
+    return RoutedItem(
+        row_id=row.id,
+        line_number=row.line_number,
+        record_type="",
+        hours_column="",
+        hours_cell="",
+        minutes=0,
+        source_id="",
+        local_date=when.local_date,
+        start_cell=when.start_cell,
+        end_cell=when.end_cell,
+        end_next_day=when.end_next_day,
+    )
+
+
+def meeting_source_id(day: date) -> str:
+    """The ledger key of the meeting record the import makes for a date."""
+    return f"{MEETING_SOURCE_PREFIX}{day.isoformat()}"
+
+
+@dataclass
+class MeetingDay:
+    """The members who logged one meeting date."""
+
+    day: date
+    user_ids: Set[str] = field(default_factory=set)
+    # Each row's own times, kept together: an end is only read against the
+    # start written beside it, never against another member's.
+    clocks: List[Tuple[str, str, bool]] = field(default_factory=list)
+
+    def qualifies(self, min_members: int) -> bool:
+        return len(self.user_ids) >= min_members
 
 
 @dataclass

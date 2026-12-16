@@ -44,6 +44,8 @@ from app.schemas.historical_import import (
     HistoricalImportListResponse,
     HistoricalImportSettingsUpdate,
     HistoricalImportSummary,
+    MeetingPreview,
+    MeetingSettingsUpdate,
     MemberMappingsUpdate,
     OpenBatchesDiscarded,
     ShiftBatchesCreated,
@@ -553,6 +555,78 @@ async def commit_drills(
     )
     try:
         return await service.drill_preview(await service.get(org, str(import_id)))
+    except Exception as exc:
+        raise _http_error(exc)
+
+
+@router.get("/{import_id}/meetings", response_model=MeetingPreview)
+async def get_meeting_preview(
+    import_id: UUID,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("integrations.historical_import")),
+):
+    """The business meeting rows by date: which dates in the last 24 months
+    have enough members to become past meetings, and each member's count."""
+    service = HistoricalImportService(db)
+    try:
+        record = await service.get(str(current_user.organization_id), str(import_id))
+        return await service.meeting_preview(record, offset=offset, limit=limit)
+    except Exception as exc:
+        raise _http_error(exc)
+
+
+@router.patch("/{import_id}/meeting-settings", response_model=MeetingPreview)
+async def update_meeting_settings(
+    import_id: UUID,
+    payload: MeetingSettingsUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("integrations.historical_import")),
+):
+    """Set how meetings are found: the column marking them, or the meeting
+    schedule, and how many members a date needs."""
+    org = str(current_user.organization_id)
+    service = HistoricalImportService(db)
+    try:
+        record = await service.get(org, str(import_id), for_update=True)
+        await service.update_meeting_settings(
+            record, payload.model_dump(exclude_unset=True)
+        )
+        return await service.meeting_preview(await service.get(org, str(import_id)))
+    except Exception as exc:
+        raise _http_error(exc)
+
+
+@router.post("/{import_id}/meetings/commit", response_model=MeetingPreview)
+async def commit_meetings(
+    import_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("integrations.historical_import")),
+):
+    """Make each qualifying date a past Business Meeting event and meeting
+    record, the members on its rows present and every other current member
+    listed absent. They count toward voting attendance at once; running it
+    again creates nothing twice."""
+    org = str(current_user.organization_id)
+    service = HistoricalImportService(db)
+    try:
+        counts = await service.commit_meetings(
+            org, str(import_id), str(current_user.id)
+        )
+    except Exception as exc:
+        raise _http_error(exc)
+    await log_audit_event(
+        db=db,
+        event_type="historical_import_meetings_committed",
+        event_category="integrations",
+        severity="INFO",
+        event_data={"organization_id": org, "import_id": str(import_id), **counts},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    try:
+        return await service.meeting_preview(await service.get(org, str(import_id)))
     except Exception as exc:
         raise _http_error(exc)
 
