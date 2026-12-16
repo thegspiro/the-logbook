@@ -26,7 +26,7 @@ Reinstating the member does not put anything back; the officer re-rosters.
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Awaitable, Callable, Optional
 from uuid import UUID
 
 from loguru import logger
@@ -59,6 +59,7 @@ async def release_future_shift_commitments(
     performed_by_username: Optional[str] = None,
     now: Optional[datetime] = None,
     outreach_only: bool = False,
+    still_forbidden: Optional[Callable[[bool], Awaitable[bool]]] = None,
 ) -> ShiftReleaseSummary:
     """
     End *user_id*'s standing claims and release their seats on shifts that
@@ -72,6 +73,12 @@ async def release_future_shift_commitments(
     and leaves standing claims alone: a suspended member whose department
     lets them work shifts but not attend events keeps their duty shifts, and
     an outreach seat is an event RSVP too (``sync_volunteer_rsvps``).
+
+    ``still_forbidden``, given whether the commitment is an outreach seat,
+    is asked again before each one is released. Each release commits, which
+    ends any lock the caller took, so a caller whose reason can lapse
+    meanwhile (a settings save, a reinstatement) re-checks it here and the
+    commitment is kept when it answers False.
     """
     organization_id = str(organization_id)
     user_id = str(user_id)
@@ -102,6 +109,8 @@ async def release_future_shift_commitments(
     )
     standing = StandingShiftService(db)
     for claim in claims:
+        if still_forbidden is not None and not await still_forbidden(False):
+            continue
         # release_future stays off: the sweep below releases every future
         # seat, claim-derived or not, through the roster's own remove path.
         await standing.end_claim(claim)
@@ -111,7 +120,7 @@ async def release_future_shift_commitments(
     assignment_ids = (
         (
             await db.execute(
-                select(ShiftAssignment.id)
+                select(ShiftAssignment.id, Shift.is_outreach)
                 .join(Shift, Shift.id == ShiftAssignment.shift_id)
                 .where(
                     ShiftAssignment.user_id == user_id,
@@ -125,10 +134,12 @@ async def release_future_shift_commitments(
                 )
             )
         )
-        .scalars()
+        .tuples()
         .all()
     )
-    for assignment_id in assignment_ids:
+    for assignment_id, is_outreach in assignment_ids:
+        if still_forbidden is not None and not await still_forbidden(bool(is_outreach)):
+            continue
         ok, error = await scheduling.delete_assignment(
             UUID(str(assignment_id)), organization_id
         )
@@ -225,24 +236,40 @@ async def release_seats_the_suspension_policy_forbids(
         .scalars()
         .all()
     )
+
+    async def still_suspended(user_id: str) -> bool:
+        return (
+            await db.scalar(
+                select(User.id)
+                .where(
+                    User.id == user_id,
+                    User.organization_id == organization_id,
+                    User.status == UserStatus.SUSPENDED,
+                    User.deleted_at.is_(None),
+                )
+                .with_for_update()
+            )
+            is not None
+        )
+
     for user_id in suspended_ids:
         policy = await _saved_policy(db, organization_id, lock=True)
         if policy.may_work_shifts and policy.may_attend_events:
             await db.commit()
             return
-        still_suspended = await db.scalar(
-            select(User.id)
-            .where(
-                User.id == str(user_id),
-                User.organization_id == organization_id,
-                User.status == UserStatus.SUSPENDED,
-                User.deleted_at.is_(None),
-            )
-            .with_for_update()
-        )
-        if still_suspended is None:
+        if not await still_suspended(str(user_id)):
             await db.commit()
             continue
+
+        async def still_forbidden(outreach: bool, user_id: str = str(user_id)) -> bool:
+            # Each release commits and so ends both locks: take them again,
+            # in the same order, and decide from what is saved now.
+            current = await _saved_policy(db, organization_id, lock=True)
+            allowed = current.may_work_shifts and (
+                current.may_attend_events or not outreach
+            )
+            return not allowed and await still_suspended(user_id)
+
         await release_future_shift_commitments(
             db,
             organization_id=organization_id,
@@ -251,6 +278,7 @@ async def release_seats_the_suspension_policy_forbids(
             performed_by_id=performed_by_id,
             performed_by_username=performed_by_username,
             outreach_only=policy.may_work_shifts,
+            still_forbidden=still_forbidden,
         )
         # Ends the row lock for a member who had nothing to release, which
         # the release itself would not have committed.

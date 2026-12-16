@@ -710,6 +710,51 @@ class TestReleasingWhatThePolicyForbids:
         ]
 
 
+class TestReleasingOneMemberUnderAChangingPolicy:
+    """Each release commits and so ends the sweep's locks: the reason is
+    asked again before every commitment (PR #5328 review)."""
+
+    async def test_commitments_the_new_policy_allows_are_kept(self, monkeypatch):
+        from app.services import member_shift_release_service as service
+
+        claim = SimpleNamespace(id="c1")
+        claims = MagicMock()
+        claims.scalars.return_value.all.return_value = [claim]
+        seats = MagicMock()
+        duty = "00000000-0000-0000-0000-0000000000a1"
+        outreach = "00000000-0000-0000-0000-0000000000a2"
+        seats.tuples.return_value.all.return_value = [(duty, False), (outreach, True)]
+        db = AsyncMock()
+        db.execute.side_effect = [claims, seats]
+        end_claim = AsyncMock()
+        delete = AsyncMock(return_value=(True, None))
+        monkeypatch.setattr(service.StandingShiftService, "end_claim", end_claim)
+        monkeypatch.setattr(service.SchedulingService, "delete_assignment", delete)
+        monkeypatch.setattr(service, "log_audit_event", AsyncMock())
+
+        # Shifts turned back on after the claim: only the outreach seat,
+        # which still needs events, goes.
+        answers = iter([True, False, True])
+        asked = []
+
+        async def still_forbidden(outreach):
+            asked.append(outreach)
+            return next(answers)
+
+        summary = await service.release_future_shift_commitments(
+            db,
+            organization_id="org-1",
+            user_id="u1",
+            reason="suspension_settings_changed",
+            still_forbidden=still_forbidden,
+        )
+        assert asked == [False, False, True]
+        end_claim.assert_awaited_once()
+        assert [str(c.args[0]) for c in delete.await_args_list] == [outreach]
+        assert summary.standing_claims_ended == 1
+        assert summary.assignments_released == 1
+
+
 class TestEvaluationsWhileSuspended:
     """A suspended viewer reads only the evaluation they are the subject of."""
 
