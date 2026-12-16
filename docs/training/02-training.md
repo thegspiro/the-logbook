@@ -4107,9 +4107,7 @@ you can turn it off under **Settings → Notifications** unless your
 department requires it; the reminder in the app stays. It never repeats your
 RSVP note.
 
-> **Screenshot needed** (`02-185-decline-reminder-notification.png`): the
-> notification bell open on a **You declined "…" — ask to be excused by …**
-> row for a training session.
+![The Notifications inbox opened from the bell, with an expanded training reminder to ask to be excused before the deadline](./images/02-185-decline-reminder-notification.png)
 
 > **Screenshot needed** (`02-186-decline-reminder-email.png`): the **Waiver
 > Reminder** email for a training session: the deadline sentence, "You have
@@ -5778,10 +5776,7 @@ imported as it stood and subtracted from the member's totals. A course set to
 **create new** is created with the first record imported under it, so a
 course whose every row is refused is not left in your library.
 
-> **Screenshot needed** (`02-215-historical-import-hours-errors.png`): the
-> historical-import wizard's **Preview** step with the **Errors** filter on,
-> listing a row with _"Hours cannot be negative: -2"_ and a row with
-> _"Invalid number: abc"_, beside the count of rows ready to import.
+![Historical training import Preview with the Errors filter showing negative and nonnumeric hours and the count that will import](./images/02-215-historical-import-hours-errors.png)
 
 **Members see your library's course names.** A row matched to a library course
 keeps the file's own spelling on the record, but the member's **My Training**

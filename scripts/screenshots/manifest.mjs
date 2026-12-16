@@ -6683,6 +6683,69 @@ export const SHOTS = [
       page.getByText(/2 documents removed under retention on/).waitFor(),
   },
   {
+    id: "02-185-decline-reminder-notification",
+    doc: "02-training.md",
+    line: 4110,
+    anchor: "02-185-decline-reminder-notification.png",
+    route: "/notifications?tab=inbox",
+    auth: "member",
+    alt: "The Notifications inbox opened from the bell, with an expanded training reminder to ask to be excused before the deadline",
+    expect: "Requests for this training session close",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/notifications/my/unread-count", (route) =>
+        route.fulfill({ json: { unread_count: 0 } }),
+      );
+      await page.route(
+        (url) => url.pathname === "/api/v1/notifications/my",
+        (route) => {
+          const deadline = new Date(Date.now() + 2 * 86_400_000).toLocaleDateString("en-US", {
+            weekday: "short", month: "short", day: "2-digit",
+          });
+          const now = new Date().toISOString();
+          return route.fulfill({ json: { total: 1, skip: 0, limit: 10, logs: [{
+            id: "demo-waiver-reminder",
+            subject: `You declined "Ladder Drill" — ask to be excused by ${deadline}`,
+            message: `You answered Not going to "Ladder Drill". This training session counts against you, and you have not asked to be excused from it. Requests for this training session close ${deadline} at 6:00 PM. After that it counts as missed. You have used 1 of 3 waivers (2 left).`,
+            category: "attendance_waiver_decline_reminder",
+            read: true, pinned: false, sent_at: now, created_at: now,
+          }] } });
+        },
+      );
+    },
+    prepare: (page) => page.getByRole("button", { name: /^You declined "Ladder Drill"/ }).click(),
+  },
+  {
+    id: "02-215-historical-import-hours-errors",
+    doc: "02-training.md",
+    line: 5781,
+    anchor: "02-215-historical-import-hours-errors.png",
+    route: "/training/admin?page=setup&tab=import",
+    alt: "Historical training import Preview with the Errors filter showing negative and nonnumeric hours and the count that will import",
+    selector: '[role="tabpanel"]:has(button:text-is("Errors (2)"))',
+    viewport: { width: 1440, height: 1450 },
+    expect: "Hours cannot be negative: -2",
+    prepare: async (page) => {
+      const csv = [
+        "email,course_name,completion_date,hours",
+        "isolberg@oakvillefd.example.org,Firefighter I,2024-01-15,40",
+        "ytanaka@oakvillefd.example.org,EMT Refresher,2024-03-20,-2",
+        "hvance@oakvillefd.example.org,Pump Operations,2024-05-02,abc",
+      ].join("\n");
+      const file = page.locator('input[type="file"]');
+      await file.waitFor({ state: "attached" });
+      await page.getByRole("button", { name: /Email Address/ }).click();
+      const [parsed] = await Promise.all([
+        page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/training/import/parse"),
+        file.setInputFiles({ name: "historical-training.csv", mimeType: "text/csv", buffer: Buffer.from(csv) }),
+      ]);
+      if (!parsed.ok()) throw new Error(`Training CSV parse returned HTTP ${parsed.status()}`);
+      const { unmatched_courses: unmatched } = await parsed.json();
+      if (unmatched.length) await page.getByRole("button", { name: "Continue to Preview", exact: true }).click();
+      await page.getByRole("button", { name: "Errors (2)", exact: true }).click();
+      await page.getByText("Unreadable hours: abc", { exact: true }).waitFor();
+    },
+  },
+  {
     id: "02-205-waiver-decision-limit-reached",
     doc: "02-training.md",
     line: 4099,
