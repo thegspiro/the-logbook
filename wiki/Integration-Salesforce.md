@@ -73,7 +73,34 @@ All endpoints require `integrations.manage` permission, except the OAuth
 POST   /public/v1/webhooks/salesforce/{integration_id}   # Salesforce outbound message receiver
 ```
 
-Rate limited: 30 requests/minute per IP with 5-minute lockout. Validates HMAC-SHA256 signature using per-integration `webhook_secret`.
+Rate limited: 30 requests/minute per IP (60-second sliding window, no
+lockout beyond it). Every delivery must be signed with the per-integration
+`webhook_secret`; unsigned or stale deliveries get `401`.
+
+#### Signing a delivery _(2026-12-16)_
+
+The sender (the department's Apex callout or middleware) sends two headers:
+
+| Header                   | Value                                                                |
+| ------------------------ | -------------------------------------------------------------------- |
+| `X-Salesforce-Timestamp` | Current Unix time in whole seconds, e.g. `1797391586`                |
+| `X-Salesforce-Signature` | `sha256=` + lowercase hex HMAC-SHA256 of `"{timestamp}." + raw body` |
+
+The timestamp must be within 5 minutes of the server's clock. It is part of the
+signed input, so a captured delivery stops verifying after that and cannot be
+replayed to put old contact details back. An identical delivery inside the
+window is acknowledged as a duplicate and not applied again.
+
+```apex
+String ts = String.valueOf(Datetime.now().getTime() / 1000);
+Blob mac = Crypto.generateMac('HmacSHA256', Blob.valueOf(ts + '.' + body),
+                              Blob.valueOf(webhookSecret));
+req.setHeader('X-Salesforce-Timestamp', ts);
+req.setHeader('X-Salesforce-Signature', 'sha256=' + EncodingUtil.convertToHex(mac));
+req.setBody(body);
+```
+
+A signature over the body alone (the scheme before 2026-12-16) is refused.
 
 ---
 
@@ -187,7 +214,7 @@ Set the strategy in the integration config, e.g. `{ "match_strategy": "email_las
 ```
 1. Salesforce fires outbound message on Contact change
 2. POST /public/v1/webhooks/salesforce/{integration_id}
-3. HMAC-SHA256 signature validated against integration webhook_secret
+3. Timestamp checked (±5 min) and HMAC-SHA256 of `"{timestamp}." + body` validated against integration webhook_secret
 4. Contact payload parsed and mapped to Logbook member fields
 5. Matched to an existing member (Logbook external ID, then email)
 6. The member's contact/demographic fields are updated (see below)
