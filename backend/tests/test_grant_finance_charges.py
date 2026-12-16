@@ -20,6 +20,7 @@ from app.models.grant import (
 from app.models.user import Organization
 from app.services import grant_charges
 from app.services.grant_service import GrantService
+from tests.audit_cleanup import discard_committed_audit_rows
 from tests.clock_support import reread_each_test
 
 
@@ -266,19 +267,49 @@ class TestGrantCharges:
         assert line.amount_remaining == Decimal("450")
 
 
+async def _committed_grant() -> tuple[str, str]:
+    setup = database_manager.session_factory()
+    try:
+        org = await _org(setup)
+        _, (line,) = await _grant(setup, org.id)
+        ids = (org.id, line.id)
+        await setup.commit()
+    finally:
+        await setup.close()
+    return ids
+
+
+async def _remove_committed(org_id: str) -> None:
+    cleanup = database_manager.session_factory()
+    try:
+        for statement in (
+            "DELETE FROM grant_expenditures WHERE application_id IN "
+            "(SELECT id FROM grant_applications WHERE organization_id = :org)",
+            "DELETE FROM grant_budget_items WHERE application_id IN "
+            "(SELECT id FROM grant_applications WHERE organization_id = :org)",
+            "DELETE FROM grant_applications WHERE organization_id = :org",
+        ):
+            await cleanup.execute(text(statement), {"org": org_id})
+        await cleanup.commit()
+    finally:
+        await cleanup.close()
+    await discard_committed_audit_rows("organization_id = :org", {"org": org_id})
+    cleanup = database_manager.session_factory()
+    try:
+        await cleanup.execute(
+            text("DELETE FROM organizations WHERE id = :org"), {"org": org_id}
+        )
+        await cleanup.commit()
+    finally:
+        await cleanup.close()
+
+
 @pytest.mark.integration
 @pytest.mark.usefixtures("_initialize_database")
 async def test_concurrent_spends_on_one_line_do_not_deadlock():
     """Real, independently committing sessions: the savepoint ``db_session``
     never commits, so two of its transactions cannot contend for a lock."""
-    setup = database_manager.session_factory()
-    try:
-        org = await _org(setup)
-        _, (line,) = await _grant(setup, org.id)
-        org_id, line_id = org.id, line.id
-        await setup.commit()
-    finally:
-        await setup.close()
+    org_id, line_id = await _committed_grant()
 
     async def spend(entity_id: str) -> None:
         session = database_manager.session_factory()
@@ -303,18 +334,38 @@ async def test_concurrent_spends_on_one_line_do_not_deadlock():
             await reader.close()
         assert spent == Decimal("200")
     finally:
-        cleanup = database_manager.session_factory()
+        await _remove_committed(org_id)
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("_initialize_database")
+async def test_retry_with_an_older_snapshot_gets_the_existing_row():
+    """A retried payment whose transaction had already read something holds a
+    snapshot from before the first payment committed (Pitfall #27). The lookup
+    must be a locking read, or the retry sees no row and trips the unique key."""
+    org_id, line_id = await _committed_grant()
+    entity_id = str(uuid.uuid4())
+    retry = database_manager.session_factory()
+    try:
+        await retry.scalar(
+            select(GrantBudgetItem.id).where(GrantBudgetItem.id == line_id)
+        )
+
+        first = database_manager.session_factory()
         try:
-            for statement in (
-                "DELETE FROM grant_expenditures WHERE application_id IN "
-                "(SELECT id FROM grant_applications WHERE organization_id = :org)",
-                "DELETE FROM grant_budget_items WHERE application_id IN "
-                "(SELECT id FROM grant_applications WHERE organization_id = :org)",
-                "DELETE FROM grant_applications WHERE organization_id = :org",
-                "DELETE FROM audit_logs WHERE organization_id = :org",
-                "DELETE FROM organizations WHERE id = :org",
-            ):
-                await cleanup.execute(text(statement), {"org": org_id})
-            await cleanup.commit()
+            written = await grant_charges.record_finance_spend(
+                first, org_id, **_spend(line_id, entity_id)
+            )
+            written_id = written.id
+            await first.commit()
         finally:
-            await cleanup.close()
+            await first.close()
+
+        again = await grant_charges.record_finance_spend(
+            retry, org_id, **_spend(line_id, entity_id)
+        )
+        assert again.id == written_id
+        await retry.rollback()
+    finally:
+        await retry.close()
+        await _remove_committed(org_id)

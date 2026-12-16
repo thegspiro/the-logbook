@@ -256,17 +256,20 @@ async def record_finance_spend(
     The line is locked before the insert: an insert takes a shared FK lock on
     it, and two concurrent inserts each upgrading to the exclusive lock in the
     recompute would deadlock. The unique (entity_type, entity_id) pair is what
-    catches a retry that raced past the lookup.
+    catches a retry that raced past the lookup. The lookup is a locking read:
+    a plain one answers from the transaction's first-read snapshot, so a retry
+    that waited on the line lock would still see no row (Pitfall #27).
     """
     line = await get_line_in_org(db, org_id, line_id, for_update=True)
     if line is None:
         raise ValueError("Grant line not found")
     existing = await db.execute(
-        select(GrantExpenditure).where(
+        select(GrantExpenditure)
+        .where(
             GrantExpenditure.finance_entity_type == entity_type,
             GrantExpenditure.finance_entity_id == str(entity_id),
-            GrantExpenditure.application_id == line.application_id,
         )
+        .with_for_update()
     )
     row = existing.scalar_one_or_none()
     if row is not None:
