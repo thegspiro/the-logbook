@@ -599,7 +599,7 @@ An installation can now publish a website for its department's community
   to be shown under (`public_name_requested`) does not share the gap: no
   view-only caller is sent it at all. Closing it for `donor_name` means
   loading each gift's donor wherever gifts are listed; the decision is whether
-  a donor's flag should hide every gift of theirs from view-only members.
+  a donor's flag should hide every gift of theirs from view-only members. ✅ **Owner decision 2026-12-16: a donor's anonymous flag hides every gift of theirs from view-only members.** Recorded, not yet built.
 - **A news post is a title and plain text** (2026-11-30): no pictures and
   no formatting. The RSS feed (2026-12-09) carries each post's opening lines,
   not its whole text, and exists only once the website's address is set. A published post can be given a time to appear
@@ -630,14 +630,14 @@ An installation can now publish a website for its department's community
   minutes between renewals) answers "Could not validate credentials" on its next link,
   because a tab's own navigation cannot renew a sign-in; reopening the
   preview from the settings screen does. Changes not yet saved are not
-  previewed.
+  previewed. ✅ **Owner decision 2026-12-16: accepted for 1.0.**
 - **The bundled TLS proxy does not serve the website by itself.** A
   host-installed nginx and the Compose `production` profile need the server
   block in `infrastructure/nginx/public-site.conf.example` added by hand.
-  `setup-ssl.sh` does not request a certificate for a second hostname.
+  `setup-ssl.sh` does not request a certificate for a second hostname. ✅ **Owner decision 2026-12-16: accepted for 1.0; the install guide documents adding the server block and the certificate for the website's hostname.**
 - **Only where there is exactly one department,** as for the public minutes.
 - **The port is published by default** by the Compose files and the Unraid
-  template. It answers 404 until the website is switched on.
+  template. It answers 404 until the website is switched on. ✅ **Owner decision 2026-12-16: accepted for 1.0.**
 
 ### Open — found by the documentation pass of 2026-11-30
 
@@ -647,7 +647,7 @@ An installation can now publish a website for its department's community
   way to the next; past 50 it reads "Showing the newest 50 of N posts". An
   older post stays on the website, but nobody can edit, unpublish or delete it
   without the API. **The decision:** add paging to the screen, or accept it
-  for a department that will rarely pass 50 posts.
+  for a department that will rarely pass 50 posts. ✅ **Owner decision 2026-12-16: add a Load more control to the screen.** Recorded, not yet built.
 
 ### What would reopen this
 
@@ -11874,6 +11874,8 @@ Reproduced both: 0 tasks each.
 missing tasks) when the dates or reporting frequency are entered after award,
 or leave generation to a deliberate "Generate tasks" action.
 
+✅ **Owner decision 2026-12-16: compliance tasks are generated when a grant is created as Awarded, and missing tasks are added when dates or a frequency arrive later.** Recorded, not yet built.
+
 ### GF2-4 — What the grant report counts as overdue
 
 The grant report counts a compliance task as overdue only if an officer set its
@@ -11882,6 +11884,8 @@ reminder emails call an open task past its due date overdue. So a task five days
 late is "pending" in the report and "overdue" everywhere else.
 
 **The decision:** whether overdue means the status, or open and past due.
+
+✅ **Owner decision 2026-12-16: overdue means open and past due, so the report matches the dashboard and the emails.** Recorded, not yet built.
 
 ### GF2-5 — The closeout deadline is fixed, and "Final Report Due" is not read
 
@@ -11893,12 +11897,16 @@ since the 2020 revision; check the current rule before relying on either figure.
 **The decision:** use the entered final-report date when there is one, and
 what default to use when there is not.
 
+✅ **Owner decision 2026-12-16: closeout is due on the entered Final Report Due date, otherwise 120 days after the period ends (2 CFR 200.344).** Recorded, not yet built.
+
 ### GF2-6 — The report's spending by category does not add up to Total Spent
 
 Total Spent sums every expenditure; the category bars sum budget lines. An
 expenditure with no budget line counts in the total and in no bar.
 
 **The decision:** add an "Unassigned" category, or require a budget line.
+
+✅ **Owner decision 2026-12-16: add an "Unassigned" spending category so the categories add up to Total Spent.** Recorded, not yet built.
 
 ### GF2-7 — Changing a pledge's donor locks the gifts already paid toward it
 
@@ -11909,6 +11917,8 @@ donor").
 **The decision:** refuse the donor change while another donor's gifts are
 linked, or check the donor only when a gift is newly linked or its donor changes.
 
+✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-33).** Recorded, not yet built.
+
 ### GF2-8 — The Budget tab's Total Spent disagrees with the overspend banner
 
 The Budget tab's Total Spent and Remaining add up the budget lines. The
@@ -11918,6 +11928,8 @@ the tab shows nothing spent and money remaining.
 
 **The decision:** show the server's total on the tab, with an "Uncharged" row so
 the lines still reconcile, or another wording.
+
+✅ **Owner decision 2026-12-16: the Budget tab shows the server's Total Spent, with an "Uncharged" row.** Recorded, not yet built.
 
 ## Members — Decisions From App Review B21 Pass 6 (2026-11-26)
 
@@ -12011,6 +12023,8 @@ year's actuals.
 **The decision:** refuse a line from another year at create, update and submit
 (expense lines too), or allow it for open years only and refuse locked ones.
 
+✅ **Owner decision 2026-12-16: a request or expense line must use a budget line from its own fiscal year, checked on create, update and submit.** Recorded, not yet built.
+
 ### FIN2-4 — Dues can be stored twice for one member and schedule
 
 `member_dues` has no unique key on schedule and member. Generation is now
@@ -12020,6 +12034,8 @@ Adding one needs a migration that settles any duplicates already stored (pitfall
 
 **The decision:** whether to add the key, and how to merge existing duplicates.
 
+✅ **Owner decision 2026-12-16: add a unique key on `member_dues` (schedule, member);** nothing is stored, so nothing needs merging. Recorded, not yet built.
+
 ### FIN2-5 — Waiving paid dues, and what the collection rate measures
 
 A record already paid in full can be waived. The collection rate divides money
@@ -12028,6 +12044,8 @@ can read 70% collected, and the dashboard repeats that figure.
 
 **The decision:** refuse waiving a paid record, and choose whether waived money
 leaves the collection rate's denominator.
+
+✅ **Owner decision 2026-12-16: waiving a paid record is refused, and waived money leaves the collection rate's denominator.** Recorded, not yet built.
 
 ### FIN2-6 — When dues become overdue
 
@@ -12041,6 +12059,8 @@ guide said dues show as Overdue the day after the due date (reproduced) until
 late fees are charged by a day and means guide 11 goes back to "the day after",
 or keep the start of the due day, which the guide now describes.
 
+✅ **Owner decision 2026-12-16: dues become overdue from the end of the due day;** guide 11 goes back to "the day after". Recorded, not yet built.
+
 ### FIN2-7 — Mark Paid has no ceiling over the approved estimate
 
 A payment above the estimate is checked only against a restricted fund, or the
@@ -12051,12 +12071,16 @@ auto-approve-under and the dual-approval threshold were all judged on the estima
 **The decision:** cap the overrun (a percentage or dollar tolerance), or send a
 payment above the estimate (or past the next approval boundary) back for approval.
 
+✅ **Owner decision 2026-12-16: a payment more than 10% over the approved estimate goes back for approval.** Recorded, not yet built.
+
 ### FIN2-8 — Overlapping fiscal years
 
 Two fiscal years whose dates overlap are both accepted. An end date before the start
 is now refused.
 
 **The decision:** whether overlapping years should be refused.
+
+✅ **Owner decision 2026-12-16: overlapping fiscal years are refused.** Recorded, not yet built.
 
 ### FIN2-9 — The dues summary shows viewers the whole department
 
@@ -12066,6 +12090,8 @@ viewer sees department totals beside a list of their own dues.
 
 **The decision:** limit the summary to what the viewer's list shows, or accept
 department totals as visible to `finance.view`.
+
+✅ **Owner decision 2026-12-16: a non-manager's dues summary is limited to their own dues.** Recorded, not yet built.
 
 ## Scheduling — Decisions From App Review B19 Pass 6 (2026-11-26)
 
@@ -12818,6 +12844,8 @@ For one department's archive this is acceptable today. It grows with the archive
 **The decision:** keep it, cache the loaded records for a short time, or move the
 paging into SQL.
 
+✅ **Owner decision 2026-12-16: move the paging into SQL.** Recorded, not yet built.
+
 ## Public Portal — Decisions From App Review B26 Pass 6 (2026-11-30)
 
 Details in `docs/app-review/public-portal.md` → Pass 6.
@@ -12831,6 +12859,8 @@ token or the account is anonymized.
 
 **The decision:** limit the feed to current members (`ACTIVE_ACCOUNT_STATUSES`,
 Pitfall #32), or clear the token when a member leaves.
+
+✅ **Owner decision 2026-12-16: the feed answers only for current members (`ACTIVE_ACCOUNT_STATUSES`).** Recorded, not yet built.
 
 ### PP2-9 — Public lockouts apply only without Redis
 
@@ -12855,6 +12885,8 @@ documentation and the field catalogue promise a URL.
 **The decision:** return the logo's URL (this changes the shape for existing
 consumers), or document the data URI.
 
+✅ **Owner decision 2026-12-16: return the logo's URL, as the documentation promises.** Recorded, not yet built.
+
 ### PP2-11 — Public counts and listings
 
 - The public `apparatus` stat counts archived (sold or disposed) apparatus. The
@@ -12866,6 +12898,8 @@ consumers), or document the data URI.
 **The decision:** whether to exclude archived apparatus, and whether a public
 event stays listed until it ends. Both change what a department's website
 shows.
+
+✅ **Owner decision 2026-12-16: archived apparatus is left out of the public count, and a public event stays listed until it ends.** Recorded, not yet built.
 
 ## Frontend Shared — Decisions From App Review B27 Pass 6 (2026-11-30)
 
@@ -13832,14 +13866,14 @@ nothing.
 
 ### EV2-91 (LOW/MED) — An excused business meeting stayed on the member's missed list
 
-**Fix in review, #5318.** The "missed mandatory events" list left out an event
+**Fixed 2026-12-16, #5318.** The "missed mandatory events" list left out an event
 an approved attendance waiver excuses only when the event was a training
 session. A member excused from a mandatory business meeting still saw it
 listed as missed, under a heading that says the list clears as they respond.
 
 ### EV2-92 (MED) — An organizer's notice could tell a member something untrue
 
-**Fix in review, #5319.** The Notifications panel on an event sends any kind
+**Fixed 2026-12-16, #5319.** The Notifications panel on an event sends any kind
 of notice to any audience at any time, to the bell and by email. A "Missed
 Event Notice" to all members told the members who had checked in that they
 missed the event, and one sent before the event told everybody so. A
@@ -13851,7 +13885,7 @@ reported as sent.
 
 ### EV2-93 (MED) — Editing an event's time or place did not tell the waitlist, and a picked location told nobody
 
-**Fix in review, #5320.** Saving a new time, title or typed location told the
+**Fixed 2026-12-16, #5320.** Saving a new time, title or typed location told the
 Going and Maybe members. Waitlisted members were left out, though a freed
 seat confirms them into the event as it now stands. The location picker on
 the edit form stores a location id, which was not among the watched fields, so
@@ -13872,7 +13906,7 @@ the next occurrence only.
 
 ### EV2-95 (MED) — "Remind everyone" reminded members on leave
 
-**Fix in review, #5322.** Send reminders works out who is due one and leaves
+**Fixed 2026-12-16, #5322.** Send reminders works out who is due one and leaves
 out a member on leave for the event who has not answered Going or Maybe
 (owner decision, 2026-12-01). The route then sent to every active member
 instead of to that list. With the fix the reminder goes to the members worked
@@ -13888,6 +13922,27 @@ for the whole span, and attendance does not finalize itself until the end
 passes. The default event length in settings is already limited to 30 days.
 **The decision:** whether an event's own length should have the same limit,
 or another.
+
+### EV2-98 (LOW) — An attendance correction is not held to the event it is for
+
+**Open: the owner's decision.** An officer's Edit Times and an approved
+attendance request both record a check-in and a check-out and credit the time
+between them. The only checks are that the check-out follows the check-in and
+is not in the future. A date typed one day early credits a member with a day
+of hours for a two-hour drill, and nothing on the page questions it.
+
+**The decision:** refuse times outside the event's own day, cap the credit at
+the event's length, warn and let the officer confirm, or leave corrections
+free as they are.
+
+### EV2-99 (LOW/MED) — Moving one event's start can leave its RSVP deadline behind
+
+**Open: being checked in this pass.** Postponing an event and editing a series
+both keep the RSVP deadline the same distance before the start. Editing one
+event's start does not move the deadline by itself, and neither does
+rescheduling an outreach request whose event is already on the calendar. The
+next sitting reads the edit form to see whether it sends the moved deadline;
+this entry is then either fixed or narrowed to the request path.
 
 ### EV2-97 (LOW) — Small things seen in this pass and not changed
 
@@ -14324,6 +14379,8 @@ reverses it.
 **The decision:** whether deleting a return waits for, or is refused during, a
 running transactions export (the export's scope lock would do either).
 
+✅ **Owner decision 2026-12-16: deleting a return is refused while a transactions export is running.** Recorded, not yet built.
+
 ### FIN2-34 (LOW) — Approval steps that share an order
 
 A step's order is not unique. When two steps share one, an email step tied
@@ -14333,6 +14390,8 @@ seven-day expiry is already running.
 
 **The decision:** whether steps with the same order are parallel (both may act
 at once) or a configuration error to refuse when steps are saved.
+
+✅ **Owner decision 2026-12-16: approval steps that share an order are refused on save.** Recorded, not yet built.
 
 ### FIN2-35 (LOW) — The review's Approved total ignores leadership's amounts
 
@@ -14344,6 +14403,8 @@ column has no total, so the Approved total is not what the draft lines hold.
 **The decision:** which figure the total shows: both, or leadership's amount
 where there is one. No stored amount changes either way.
 
+✅ **Owner decision 2026-12-16: the Approved total uses leadership's amount where one is set, otherwise the Treasurer's.** Recorded, not yet built.
+
 ### FIN2-36 (LOW) — Renumbering chain steps is not atomic
 
 Deleting or moving a step renumbers the others with one request each. A
@@ -14353,6 +14414,8 @@ requests already waiting are approved in (see FIN2-34).
 **The decision:** whether to move reordering into one server request, which
 changes how approval order is stored.
 
+✅ **Owner decision 2026-12-16: reordering chain steps is one atomic server request.** Recorded, not yet built.
+
 ### FIN2-37 (LOW) — "Leave them out" on the QuickBooks re-import prompt downloads nothing
 
 When an export would include payments already exported, the prompt's cancel
@@ -14361,6 +14424,8 @@ downloads nothing and says nothing.
 
 **The decision:** relabel it as a plain cancel, or make it export without
 those payments, which changes what reaches the books.
+
+✅ **Owner decision 2026-12-16: "Leave them out" is relabelled Cancel.** Recorded, not yet built.
 
 ## Admin Hours — Decisions From App Review B15 Pass 7 (2026-12-01)
 
@@ -14450,6 +14515,8 @@ _Pass 9 (2026-12-10):_ each listed campaign now also has a page of its own
 (`/support/<public_slug>`) and a sitemap entry, under the same rule, so an
 ended campaign keeps those too.
 
+✅ **Owner decision 2026-12-16: the public Support page hides a campaign outside its dates, in the department's timezone.** Recorded, not yet built.
+
 ### GF2-33 — A pledge's donor can change under linked gifts
 
 `update_pledge` lets the donor change while donations from the old donor stay
@@ -14458,6 +14525,8 @@ donor"). Refusing the change could stop an officer correcting a mistake.
 
 **The decision:** refuse it, refuse it only while gifts are linked, or allow it
 and relink.
+
+✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-7).** Recorded, not yet built.
 
 ### GF2-34 — Two "awarded" updates can each generate compliance tasks
 
@@ -14468,6 +14537,8 @@ read on a path with eager loads.
 **The decision:** whether to take that change now; a duplicate set is
 removable by hand.
 
+✅ **Owner decision 2026-12-16: take the row-lock fix, so two "awarded" updates generate one task set.** Recorded, not yet built.
+
 ### GF2-35 — View-only users can tie some anonymous gifts to donors
 
 Free-text `notes` on donations and pledges are not masked for
@@ -14476,6 +14547,8 @@ anonymous donation pays toward. Related to GF2-28.
 
 **The decision:** mask notes and the pledge's donor for view-only users, or
 accept the exposure.
+
+✅ **Owner decision 2026-12-16: notes and pledge donors that would reveal an anonymous gift are masked for view-only users.** Recorded, not yet built.
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 7 (2026-12-01)
 
@@ -14498,6 +14571,8 @@ edit there survives.
 Zeffy's own figure changed. The latter means returning early when the net
 equals the applied amount.
 
+✅ **Owner decision 2026-12-16: the Zeffy sync changes a donation only when Zeffy's own figure changed.** Recorded, not yet built.
+
 ### GF2-28 (LOW-MED) — The Zeffy payments list shows an anonymous gift's payer to view-only members
 
 `GET /grants/zeffy/payments` is open to `fundraising.view`. Each row returns
@@ -14511,6 +14586,8 @@ the donor was not checked against Zeffy.
 gifts, or for every view-only caller. Either way, stop copying the receipt URL
 into `notes`.
 
+✅ **Owner decision 2026-12-16: payer and receipt are masked on anonymous gifts for view-only callers, and the receipt URL is no longer copied into notes.** Recorded, not yet built.
+
 ### GF2-29 (LOW) — Changes to money are not audit-logged
 
 Creating or editing a donation (its amount, a status such as Refunded, a
@@ -14520,6 +14597,8 @@ trace than a webhook.
 
 **The decision:** whether to audit these, with ids, old and new amounts and
 status only.
+
+✅ **Owner decision 2026-12-16: hand edits to donations, pledges, budget lines and expenditures are audit-logged.** Recorded, not yet built.
 
 ### GF2-30 (LOW) — Database errors can log plaintext donor names
 
@@ -14532,6 +14611,8 @@ only as ciphertext.
 
 **The decision:** set the engine flag. It changes logging for the whole
 application.
+
+✅ **Owner decision 2026-12-16: set `hide_parameters` so database errors do not log donor names.** Recorded, not yet built.
 
 ## Messaging — Decisions From App Review B10 Pass 8 (2026-12-05)
 
@@ -14973,10 +15054,54 @@ seats the scheduled generation run left empty went only to members who hold
 `scheduling.manage` through a position, and missed those who hold it through
 their rank (SCH2-80).
 
-A fix is open in #5321 and #5330, neither merged when this was written: a
-seat change that was saved can be answered with an error, because work that runs after the save
-failed (the evaluation-credit re-sync, SCH2-85) or rolled back and left the
-saved row unreadable (SCH2-86).
+### SCH2-87 (MEDIUM) — A two-way exchange never asks the colleague it names
+
+A member can ask to exchange their seat for a named colleague's seat on
+another shift. The request goes to an officer, whose approval moves both
+members. The colleague is sent a notice that says "Please review and
+respond", and has nothing to respond with: only the requester can cancel,
+the accept-or-decline route refuses a two-way exchange, and a participant
+cannot review. A colleague who does not want the exchange can only ask the
+officer or the requester outside the system.
+
+**The decision:** one of
+
+- the colleague accepts first, and only then does the request reach an
+  officer;
+- the colleague may decline a pending exchange, which closes it;
+- leave it with the officer, and change the notice to say an officer will
+  decide and whom to speak to.
+
+### SCH2-90 (LOW) — A shift cancelled after members checked in leaves their hours pending for good
+
+Attendance cannot be recorded on a cancelled shift, and a cancelled shift
+cannot be closed out. A shift can be cancelled after attendance has been
+recorded on it. Those hours then show as "pending" on the member's hours
+screen and in their shift history with no way to become credit or to clear.
+
+**The decision:** one of
+
+- refuse to cancel a shift that has attendance, and name the members
+  checked in;
+- allow it, and leave cancelled shifts out of pending hours;
+- allow it, and let an officer close out a cancelled shift that has
+  attendance.
+
+SCH2-85 is fixed (#5321): a failed evaluation-credit re-sync no longer fails
+a seat change that was already saved. A fix is open, not merged when this
+was written, for two more:
+
+- **SCH2-86** (#5330): a saved decline or new seat can be answered with an
+  error, because follow-up work rolled back and left the saved row
+  unreadable. The same defect remains on the swap, time-off and leave paths
+  (SCH2-88, open, to follow #5330).
+- **SCH2-89** (#5350): a member's cancel of their own swap or time-off
+  request can overwrite a decision made at the same moment.
+
+Open, with a fix to follow: **SCH2-91**. Approving time off cancels the
+member's seats on every shift in its dates that is not closed out,
+including shifts already worked. A leave of absence never touches a shift
+before today.
 
 ### Outside the shifts module — two inventory notices choose recipients by position only
 
