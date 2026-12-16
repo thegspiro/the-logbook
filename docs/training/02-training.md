@@ -4232,15 +4232,9 @@ The confirmation is titled **Approve all _n_ requests?**, with **Approve all**
 and **Go back**. A toast then says how many were approved, for example "3
 requests approved".
 
-> **Screenshot needed** (`02-212-waiver-series-approve-all.png`): **Waiting
-> for a decision** on the Waiver Requests queue with a series grouped under
-> "Sam Member · Company Drill series · 3 sessions", its three requests beneath,
-> and **Approve all** on the line (#5192).
+![The waiver queue groups Sam Member’s three Company Drill requests with an Approve all button](./images/02-212-waiver-series-approve-all.png)
 
-> **Screenshot needed** (`02-213-waiver-series-left-waiting.png`): the same
-> queue after **Approve all**, with the inline note "1 request is still
-> waiting, to be decided on its own:" and the reason, for a member past the
-> department's cap (#5192).
+![After approving a series, one Company Drill request remains pending because the member reached the waiver cap](./images/02-213-waiver-series-left-waiting.png)
 
 ### Asking a member for more information _(2026-11-13)_
 

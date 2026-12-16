@@ -6906,6 +6906,53 @@ export const SHOTS = [
     prepare: (page) =>
       page.getByText(/2 documents removed under retention on/).waitFor(),
   },
+  ...[false, true].map((afterApproval) => {
+    const id = afterApproval ? "02-213-waiver-series-left-waiting" : "02-212-waiver-series-approve-all";
+    return {
+      id, doc: "02-training.md", line: afterApproval ? 4240 : 4235, anchor: id + ".png",
+      route: "/attendance-waivers", selector: '[aria-labelledby="waiver-queue-pending"]',
+      expect: afterApproval ? "1 request is still waiting, to be decided on its own:" : "Sam Member · Company Drill series · 3 sessions",
+      alt: afterApproval
+        ? "After approving a series, one Company Drill request remains pending because the member reached the waiver cap"
+        : "The waiver queue groups Sam Member’s three Company Drill requests with an Approve all button",
+      beforeNavigate: async (page) => {
+        const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString();
+        const requests = [2, 4, 6].map((offset, i) => ({
+          id: `demo-drill-waiver-${i + 1}`, series_batch_id: "demo-drill-series",
+          member_name: "Sam Member", event_title: "Company Drill",
+          session_date: day(offset).slice(0, 10), event_start: day(offset),
+          submitted_at: day(-1), status: "pending", category: "Work conflict",
+        }));
+        let approved = [];
+        await page.route(
+          (url) => url.pathname === "/api/v1/training/waivers/requests" && url.searchParams.has("state"),
+          (route) => {
+            const items = new URL(route.request().url()).searchParams.get("state") === "decided"
+              ? approved : requests.slice(approved.length);
+            return route.fulfill({ json: { items, total: items.length, skip: 0, limit: 50 } });
+          },
+        );
+        if (afterApproval) {
+          await page.route("**/api/v1/training/waivers/requests/series/demo-drill-series/approve", (route) => {
+            approved = requests.slice(0, 2).map((request) => ({ ...request, status: "approved" }));
+            return route.fulfill({ json: { approved, left_pending: [{
+              request: requests[2],
+              reason: "Approving this would exceed the department's cap: the member has already had 3 of 3 waivers approved this year.",
+            }] } });
+          });
+        }
+      },
+      prepare: async (page) => {
+        const queue = page.getByRole("region", { name: /Waiting for a decision/ });
+        const approve = queue.getByRole("button", { name: "Approve all", exact: true });
+        await approve.waitFor();
+        if (!afterApproval) return;
+        await approve.click();
+        await page.getByRole("button", { name: "Approve all", exact: true }).last().click();
+        await page.getByRole("heading", { name: "Waiting for a decision (1)", exact: true }).waitFor();
+      },
+    };
+  }),
   {
     id: "02-185-decline-reminder-notification",
     doc: "02-training.md",
