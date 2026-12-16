@@ -23,7 +23,7 @@ from app.models.admin_hours import (
     AdminHoursEntryStatus,
     EventHourMapping,
 )
-from app.models.apparatus_event import EventApparatusPlan
+from app.models.apparatus_event import EventApparatusPlan, EventApparatusSeat
 from app.models.event import Event
 from app.models.user import Organization, User
 from app.services.import_provenance import admin_hours_imported, label_for
@@ -2234,9 +2234,13 @@ class AdminHoursService:
         return by_source
 
     async def crew_hour_category_overrides(
-        self, organization_id: str, event_ids: Sequence[str]
+        self,
+        organization_id: str,
+        event_ids: Sequence[str],
+        user_id: Optional[str],
     ) -> Dict[str, AdminHoursCategory]:
-        """The Admin Hours category an apparatus night credits, by event id.
+        """The Admin Hours category an apparatus night credits one member, by
+        event id.
 
         An apparatus event names its own category, and that category replaces
         the event-type mapping for the night — it is never credited *as well*,
@@ -2245,12 +2249,23 @@ class AdminHoursService:
         :meth:`credit_event_attendance` and by the events list and detail
         estimate, so the card and the ledger cannot disagree (pitfall #29).
 
+        It applies only to a member holding a seat on the night's crew (owner
+        decision, 2026-12-16). Anyone else at the event, such as a volunteer
+        from the request's signup sheet or a walk-up attendee, is credited by
+        the event's own mapping, as at an event with no crew. ``user_id`` None
+        is nobody's seat, so it returns nothing.
+
         A night whose category is unset or no longer active is absent, and so
         falls back to the ordinary mapping exactly as any other event does.
         """
         ids = [str(event_id) for event_id in event_ids if event_id]
-        if not ids:
+        if not ids or not user_id:
             return {}
+        seated = select(EventApparatusSeat.event_id).where(
+            EventApparatusSeat.organization_id == str(organization_id),
+            EventApparatusSeat.event_id.in_(ids),
+            EventApparatusSeat.user_id == str(user_id),
+        )
         result = await self.db.execute(
             select(EventApparatusPlan.event_id, AdminHoursCategory)
             .join(
@@ -2260,6 +2275,7 @@ class AdminHoursService:
             .where(
                 EventApparatusPlan.organization_id == str(organization_id),
                 EventApparatusPlan.event_id.in_(ids),
+                EventApparatusPlan.event_id.in_(seated),
                 AdminHoursCategory.organization_id == str(organization_id),
                 AdminHoursCategory.is_active.is_(True),
             )
@@ -2304,7 +2320,9 @@ class AdminHoursService:
             return 0
 
         crew_category = (
-            await self.crew_hour_category_overrides(organization_id, [event_id])
+            await self.crew_hour_category_overrides(
+                organization_id, [event_id], user_id
+            )
         ).get(str(event_id))
         mappings: List[Tuple[str, int, Optional[AdminHoursCategory]]]
         if crew_category is not None:

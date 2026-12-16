@@ -791,6 +791,11 @@ class TestHours:
             custom_category=None,
         )
 
+    async def _seat_santa(self, db: AsyncSession, w: _World, event_id: str):
+        seat = await _seat(w, event_id, "Santa")
+        seat.user_id = w.santa.id
+        await db.flush()
+
     async def _categories(self, db: AsyncSession, event_id: str):
         return list(
             (
@@ -807,12 +812,26 @@ class TestHours:
     ):
         w = await _world(db_session)
         _t, _s, (event_id,) = await _scheduled(w, db_session)
+        await self._seat_santa(db_session, w, event_id)
 
         assert await self._credit(db_session, w, event_id) == 1
 
         # Once, under Community Outreach — not also under the Public
         # Education mapping the department set up for ordinary events.
         assert await self._categories(db_session, event_id) == [w.outreach.id]
+
+    async def test_an_attendee_without_a_crew_seat_follows_the_mapping(
+        self, db_session: AsyncSession
+    ):
+        # Owner decision, 2026-12-16: the night's category is the crew's. A
+        # signup-sheet volunteer or walk-up at the same event is credited by
+        # the event's own mapping, as at an event with no crew.
+        w = await _world(db_session)
+        _t, _s, (event_id,) = await _scheduled(w, db_session)
+
+        await self._credit(db_session, w, event_id)
+
+        assert await self._categories(db_session, event_id) == [w.public_ed.id]
 
     async def test_an_ordinary_event_still_follows_the_mapping(
         self, db_session: AsyncSession
@@ -850,13 +869,19 @@ class TestHours:
     ):
         w = await _world(db_session)
         _t, _s, (event_id,) = await _scheduled(w, db_session)
+        await self._seat_santa(db_session, w, event_id)
         event = await db_session.get(Event, event_id)
+        service = EventService(db_session)
 
-        hours, label = await EventService(db_session).resolve_credited_hours(
-            event, w.org.id
+        # Per viewer, as the ledger credits per member.
+        assert await service.resolve_credited_hours(event, w.org.id, w.santa.id) == (
+            3.0,
+            "Community Outreach",
         )
-
-        assert (hours, label) == (3.0, "Community Outreach")
+        _hours, label = await service.resolve_credited_hours(
+            event, w.org.id, w.coordinator.id
+        )
+        assert label == "Public Education"
 
 
 # ---------------------------------------------------------------------------
