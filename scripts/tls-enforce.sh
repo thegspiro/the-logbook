@@ -17,8 +17,8 @@
 #    working at the switch, so it is listed by user and address.
 #
 # Connections over a container's own unix socket are not clients to worry about:
-# the health checks and `docker exec ... mysqldump` use them, and the switch
-# leaves them alone.
+# the Redis health check under TLS enforcement and `docker exec ... mysqldump`
+# use them, and the switch leaves them alone.
 #
 # Options:
 #   --db-container NAME     default: intranet-mysql or logbook-db, whichever runs
