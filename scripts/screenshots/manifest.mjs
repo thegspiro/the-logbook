@@ -7014,6 +7014,43 @@ export const SHOTS = [
     },
   },
   {
+    id: "07-57-folder-positions-load-failed",
+    doc: "07-documents-forms.md",
+    line: 180,
+    anchor: "07-57-folder-positions-load-failed.png",
+    route: "/documents",
+    selector: '[aria-labelledby="create-folder-title"] .modal-panel',
+    viewport: { width: 1440, height: 1350 },
+    alt: "The Create Folder dialog with Specific positions selected and a Try again button after the positions failed to load",
+    expect: "Could not load the positions",
+    allowPageError: "Could not load",
+    beforeNavigate: (page) => page.route("**/api/v1/documents/folders/role-options", (route) =>
+      route.fulfill({ status: 503, json: { detail: "Positions temporarily unavailable." } })),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "New Folder" }).click();
+      const dialog = page.getByRole("dialog", { name: "Create Folder" });
+      await dialog.getByRole("radio", { name: "Specific positions" }).check();
+      await dialog.getByRole("button", { name: "Try again" }).waitFor();
+    },
+  },
+  {
+    id: "07-56-form-unpublish-confirm",
+    doc: "07-documents-forms.md",
+    line: 672,
+    anchor: "07-56-form-unpublish-confirm.png",
+    route: "/forms",
+    alt: "The Unpublish this form confirmation for a public form explains that submissions are kept but the public link stops working, with Cancel and Unpublish buttons",
+    expect: "The public link will stop working until you publish it again.",
+    prepare: async (page) => {
+      const publicForms = page.locator(".card-hover").filter({ has: page.getByText("Public", { exact: true }) });
+      const unpublish = publicForms.getByRole("button", { name: "Unpublish", exact: true }).first();
+      await unpublish.scrollIntoViewIfNeeded();
+      await unpublish.click();
+      const dialog = page.getByRole("dialog", { name: "Unpublish this form?" });
+      await dialog.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    },
+  },
+  {
     id: "02-185-decline-reminder-notification",
     doc: "02-training.md",
     line: 4110,

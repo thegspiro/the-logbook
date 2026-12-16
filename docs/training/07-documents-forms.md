@@ -177,9 +177,7 @@ the positions chosen for it.
   has no positions yet." Before, both read "No positions could be loaded."
   with no way to retry.
 
-> **Screenshot needed** (`07-57-folder-positions-load-failed.png`): **Create
-> Folder** with **Specific positions** chosen and the positions list failed:
-> "Could not load the positions. …" with **Try again**.
+![The Create Folder dialog with Specific positions selected and a Try again button after the positions failed to load](./images/07-57-folder-positions-load-failed.png)
 
 ### Managing a Folder
 
@@ -669,12 +667,7 @@ the public link stops working until you publish it again. Select
 **Unpublish** to go ahead, then **Publish Form** when the form is ready.
 Before this, the only way to stop a form taking answers was **Archive**.
 
-<!-- Screenshot needed (07-56-form-unpublish-confirm.png):
-The Forms tab with the Unpublish this form? dialog open over a published
-public form's card: the form's name, the note that existing submissions are
-kept and the public link stops working until it is published again, and
-Cancel beside Unpublish.
--->
+![The Unpublish this form confirmation for a public form explains that submissions are kept but the public link stops working, with Cancel and Unpublish buttons](./images/07-56-form-unpublish-confirm.png)
 
 ### Internal Forms
 
