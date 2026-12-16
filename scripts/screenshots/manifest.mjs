@@ -7857,6 +7857,97 @@ export const SHOTS = [
     },
   },
   {
+    id: "18-11-preview-cancellation",
+    doc: "18-storefront.md",
+    line: 358,
+    anchor: "18-11-preview-cancellation.png",
+    route: "/inventory/admin/store?tab=settings",
+    viewport: { width: 1600, height: 1150 },
+    alt: "Store Settings with the Status changes email controls and the Order cancelled email preview",
+    expect: "Order cancelled",
+    allowEmptyState: "No payment gate is a payment rule elsewhere on the Settings tab.",
+    prepare: async (page) => {
+      const cancellation = page.getByRole("button", { name: "Preview the Order cancelled email" });
+      await cancellation.evaluate((button) => button.scrollIntoView({ block: "end" }));
+      await cancellation.click();
+      await page.frameLocator('iframe[title="Order cancelled preview"]').locator("body").getByText(/cancel/i).first().waitFor();
+    },
+  },
+  ...[
+    {
+      id: "18-12-window-cancel-delete",
+      line: 636,
+      alt: "Order Windows shows Cancel window for Fall shirt orders and Delete for the draft Spring hats window",
+      expect: "Spring hats",
+      allowEmptyState: "No open time is scheduled for the example draft window.",
+      prepare: async (page) => {
+        await page.getByRole("button", { name: "Cancel window", exact: true }).waitFor();
+        await page.getByRole("button", { name: "Delete", exact: true }).waitFor();
+      },
+    },
+    {
+      id: "18-13-window-cancel-confirm",
+      line: 640,
+      alt: "Cancel Fall shirt orders confirmation explaining the consequences and showing Keep window and Cancel window",
+      expect: "Cancel Fall shirt orders?",
+      selector: '[role="dialog"]',
+      prepare: (page) => page.getByRole("button", { name: "Cancel window", exact: true }).click(),
+    },
+  ].map((shot) => ({
+    doc: "18-storefront.md",
+    anchor: `${shot.id}.png`,
+    route: "/inventory/admin/store?tab=windows",
+    beforeNavigate: (page) => page.route("**/api/v1/store/windows", (route) =>
+      route.fulfill({ json: [
+        {
+          id: "demo-shirt-window", name: "Fall shirt orders", status: "open",
+          opensAt: new Date(Date.now() - 86_400_000).toISOString(),
+          orderCount: 3, hasOrders: true, totalSales: "90.00", outstandingBalance: "30.00",
+        },
+        {
+          id: "demo-hat-window", name: "Spring hats", status: "draft",
+          orderCount: 0, hasOrders: false, totalSales: "0.00", outstandingBalance: "0.00",
+        },
+      ] })),
+    ...shot,
+  })),
+  ...[
+    {
+      id: "18-09-payment-not-received",
+      alt: "An order with a member-reported payment reference and the Not received button",
+      expect: "The member reported paying",
+    },
+    {
+      id: "18-09-payment-not-received-confirm",
+      alt: "The Mark this payment as not received confirmation offers Keep checking and Not received",
+      expect: "Mark this payment as not received?",
+      selector: '[role="dialog"]:has-text("Mark this payment as not received?")',
+    },
+  ].map((shot) => ({
+    doc: "18-storefront.md",
+    line: 897,
+    anchor: `${shot.id}.png`,
+    route: "/inventory/admin/store?tab=orders",
+    viewport: { width: 1440, height: 1250 },
+    beforeNavigate: (page) => page.route(/\/api\/v1\/store\/orders\/[^/]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      return route.fulfill({ response, json: {
+        ...await response.json(),
+        status: "submitted", paymentStatus: "pending_verification",
+        paymentReference: "VENMO-1042", paymentMethod: "venmo",
+        amountPaid: "0.00",
+      } });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /^Manage ORD-/ }).first().click();
+      const reject = page.getByRole("button", { name: "Not received", exact: true });
+      await reject.evaluate((button) => button.scrollIntoView({ block: "end" }));
+      if (shot.selector) await reject.click();
+    },
+    ...shot,
+  })),
+  {
     id: "18-10-window-auto-open-close",
     doc: "18-storefront.md",
     line: 578,

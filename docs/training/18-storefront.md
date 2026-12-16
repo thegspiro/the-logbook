@@ -355,9 +355,7 @@ Three things to know:
 - You can preview a notice that is switched off. The preview says so at the
   top. That way you can see what you are deciding about.
 
-> **Screenshot needed** (`18-11-preview-cancellation.png`): the **Status
-> changes** row with **Preview** and **Cancellation** under it, and the
-> cancellation email open in the preview.
+![Store Settings with the Status changes email controls and the Order cancelled email preview](./images/18-11-preview-cancellation.png)
 
 _(2026-12-13)_ The preview now shows the email. Before this fix every store
 email preview opened blank; **Send this to me** was the only way to see one.
@@ -633,12 +631,9 @@ window**. Use it for a window created by mistake or never opened. If an order
 arrived in the meantime, the delete is refused with "This window already has
 orders — cancel it instead of deleting".
 
-> **Screenshot needed** (`18-12-window-cancel-delete.png`): the Order Windows list
-> with a window that has orders showing **Cancel window** and a draft window
-> with no orders showing **Delete** (#5180)
+![Order Windows shows Cancel window for Fall shirt orders and Delete for the draft Spring hats window](./images/18-12-window-cancel-delete.png)
 
-> **Screenshot needed** (`18-13-window-cancel-confirm.png`): the "Cancel _window
-> name_?" confirmation with **Keep window** and **Cancel window** (#5180)
+![Cancel Fall shirt orders confirmation explaining the consequences and showing Keep window and Cancel window](./images/18-13-window-cancel-confirm.png)
 
 ![The Department Store console on Order Windows, under the Selling area card: New order window, and the open Fall 2026 Order Window with its dates, order totals and Record vendor order, Close ordering, Tally and Edit](./images/18-03-order-windows.png)
 
@@ -894,10 +889,9 @@ owed. Payment reminders start again, and the member can choose another way to
 pay. Nothing is taken off what was already recorded, because a report never
 added to it.
 
-> **Screenshot needed** (`18-09-payment-not-received.png`): an order dialog
-> with the "The member reported paying (ref …)" note and its **Not received**
-> button, and the "Mark this payment as not received?" confirmation with
-> **Keep checking** and **Not received**.
+![An order with a member-reported payment reference and the Not received button](./images/18-09-payment-not-received.png)
+
+![The Mark this payment as not received confirmation offers Keep checking and Not received](./images/18-09-payment-not-received-confirm.png)
 
 **A typed payment cannot be more than the balance** _(2026-11-18)_. **Record
 payment** refuses an amount above the balance due, and any payment on an order
