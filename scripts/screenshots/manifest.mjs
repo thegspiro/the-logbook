@@ -7014,6 +7014,60 @@ export const SHOTS = [
     },
   },
   {
+    id: "07-55-document-preview",
+    doc: "07-documents-forms.md",
+    line: 289,
+    anchor: "07-55-document-preview.png",
+    route: "/documents",
+    viewport: { width: 1600, height: 1100 },
+    alt: "Published business meeting minutes open in a Documents preview with a Close button",
+    expect: "September business meeting",
+    allowEmptyState: "The Meeting Minutes folder has no subfolders.",
+    prepare: async (page) => {
+      const { body } = await apiFromPage(page, "GET", "/documents?limit=100");
+      const minutes = body?.documents?.find(
+        (document) => document.source_type === "meeting_minutes" && document.has_file && document.name === "September business meeting",
+      );
+      if (!minutes) throw new Error("Published September business meeting demo minutes not found");
+      await page.route(
+        (url) => url.pathname === "/api/v1/documents" && url.searchParams.has("folder_id"),
+        (route) => route.fulfill({ json: { documents: [minutes], total: 1 } }),
+      );
+      await page.getByText("Meeting Minutes", { exact: true }).first().click();
+      await page.getByRole("button", { name: "September business meeting", exact: true }).click();
+      await page.frameLocator('iframe[title="Preview of September business meeting"]').getByText("September business meeting", { exact: true }).first().waitFor();
+    },
+  },
+  {
+    id: "07-58-documents-list-cards-tablet",
+    doc: "07-documents-forms.md",
+    line: 276,
+    anchor: "07-58-documents-list-cards-tablet.png",
+    route: "/documents",
+    viewport: { width: 820, height: 1250 },
+    alt: "At tablet width, Documents and Files in List view shows cards with labeled fields and a long document name on two lines",
+    expect: "Quarterly Water Supply and Hydrant Inspection Program Summary",
+    beforeNavigate: (page) => page.route((url) => url.pathname === "/api/v1/documents" && !url.searchParams.has("folder_id"), async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const list = await response.json();
+      return route.fulfill({ response, json: {
+        ...list, total: list.total + 1, documents: [{
+          id: "demo-inspection-summary",
+          name: "Quarterly Water Supply and Hydrant Inspection Program Summary",
+          file_size: 68210, file_type: "application/pdf", file_name: "inspection-summary.pdf",
+          has_file: true, status: "published", version: 1,
+          created_at: "2026-12-10T15:00:00Z", updated_at: "2026-12-10T15:00:00Z",
+          uploader_name: "Dana Ruiz",
+        }, ...list.documents],
+      } });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /All Documents/ }).click();
+      await page.getByRole("button", { name: "List view" }).click();
+    },
+  },
+  {
     id: "07-57-folder-positions-load-failed",
     doc: "07-documents-forms.md",
     line: 180,
