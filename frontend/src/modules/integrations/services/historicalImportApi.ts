@@ -20,6 +20,8 @@ import type {
   HistoricalImportSummary,
   ShiftBatch,
   DrillPreview,
+  MeetingPreview,
+  MeetingSettingsUpdate,
   StaffingCommitPreview,
   StaffingFileKind,
   StaffingLeftoversQuery,
@@ -148,6 +150,26 @@ export const historicalImportService = {
   /** Make each held drill a session linked to the chosen requirements; safe to run again. */
   async commitDrills(importId: string): Promise<DrillPreview> {
     const response = await api.post<DrillPreview>(`${BASE}/${importId}/drills/commit`, null, { timeout: 0 });
+    return response.data;
+  },
+
+  async getMeetingPreview(importId: string, params: { offset?: number; limit?: number } = {}): Promise<MeetingPreview> {
+    const response = await api.get<MeetingPreview>(`${BASE}/${importId}/meetings`, {
+      params: { offset: params.offset ?? 0, limit: params.limit ?? 100 },
+      timeout: 0,
+    });
+    return response.data;
+  },
+
+  async updateMeetingSettings(importId: string, payload: MeetingSettingsUpdate): Promise<MeetingPreview> {
+    const response = await api.patch<MeetingPreview>(`${BASE}/${importId}/meeting-settings`, payload, {
+      timeout: 0,
+    });
+    return response.data;
+  },
+
+  async commitMeetings(importId: string): Promise<MeetingPreview> {
+    const response = await api.post<MeetingPreview>(`${BASE}/${importId}/meetings/commit`, null, { timeout: 0 });
     return response.data;
   },
 

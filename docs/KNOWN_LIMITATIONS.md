@@ -461,14 +461,17 @@ Left open:
   as a `data:` URI, EXIF and GPS included. Only someone with
   `settings.manage` or `organization.update_settings` can upload one, and
   only to an email template. The 2026-12-09 decision named WebP and GIF;
-  nothing parses SVG. Open for an owner decision.
+  nothing parses SVG. ✅ **Owner decision 2026-12-15: SVG stays accepted on
+  email templates, and a JPEG or PNG embedded in one as a `data:` URI is
+  stripped of its metadata as an uploaded photo is.** Recorded, not yet built.
 
 - **An equipment-check signature is stored as the client sent it.**
   `signature_data` on a check submission is the PNG data URI the form's
   signature pad draws, kept verbatim. The pad writes no metadata, but a direct
   API call could send a PNG carrying text or EXIF chunks of its own. It is a
   signature rather than a photo upload, so it was left out of the 2026-12-02
-  change. Open for an owner decision.
+  change. ✅ **Owner decision 2026-12-15: the signature PNG goes through the
+  same metadata stripper as photos.** Recorded, not yet built.
 - ~~**HEIC: no gap on these paths today.**~~ ✅ **Owner decision 2026-12-09:
   every path above takes HEIC and converts it, as waiver photos are.** A
   HEIC or HEIF photo (by detected type) has its original malware-scanned,
@@ -941,7 +944,9 @@ item below is a process gap.
   has no `ignore` entry for it, so every npm minor-patch group will propose
   4.14.1 and fail the same way. **Owner decision needed:** add an `ignore`
   for `axe-core` `4.14.1` (or `>4.14.0` until upstream fixes it), or adapt the
-  sweep to 4.14.1's undecidable results.
+  sweep to 4.14.1's undecidable results. ✅ **Owner decision 2026-12-15:
+  add a Dependabot `ignore` for `axe-core` versions above 4.14.0, lifted once
+  upstream fixes it.** Recorded, not yet built.
 
 ## Found by the December 2 – 3 Documentation Pass (2026-12-03)
 
@@ -2886,7 +2891,25 @@ refused. Loops already recorded before 2026-11-04 are not changed:
 any exist) for a members-manager to break by changing or ending one
 assignment; none existed in the development database when this was built.
 
-**Still open:** an org chart does not read the relationship.
+**Still open:** an org chart does not read the relationship. ✅ **Owner
+decision 2026-12-15: build an org chart from the supervisor assignments
+before 1.0.** Recorded, not yet built.
+
+**✅ Built 2026-12-16: Reporting Lines** (`/members/admin/reporting-lines`,
+`GET /users/reporting-lines`). The org chart drawn from the assignments, by
+the same reading of today as crew access and approvals: an assignment
+covering today on the department's calendar whose supervisor is a current
+member (active or probationary). Each line starts at a member with no
+supervisor today and at least one report, with links to each profile, where
+the line is changed; the page edits nothing. It also lists the members whose
+assignment still names someone who is no longer a current member (they have
+no supervisor today and need a new one), any loop recorded before loops were
+refused, and the current members outside every line. Held to
+`members.manage`, the permission that reads anyone else's supervisor on the
+profile, so the chart shows nobody more than the profiles already do. Former
+members, including members on leave or suspended, are not on it, as they are
+not on any crew. Separate from Governance → Organizational Chart, which
+leadership draws by hand and publishes to every member.
 
 ## Frontend API Cache — An Inventory Item's Detail Is Cacheable and Names the Holder (2026-10-31)
 
@@ -4252,6 +4275,8 @@ says whether one will be. Two questions are open:
 - **Should a membership number be required when numbering is off?** If so, the rule belongs on `POST /users`, so that both paths and any API caller meet it.
 - **What happens to members already stored without one?** They can be found by a query and given numbers from each profile; no bulk assignment was checked.
 
+✅ **Owner decision 2026-12-15: a membership number is optional everywhere when automatic numbering is off.** Add Member stops requiring one, matching import and `POST /users`. No members are stored, so nothing needs numbering. Recorded, not yet built.
+
 ## Department Contact Details — Settings Stores Them However They Are Typed (W06-6, 2026-11-08)
 
 **Owner decision needed.** Under Settings → Contact, the department's phone
@@ -4275,6 +4300,8 @@ Three questions are open, the same three as the emergency-contact entry below:
 - **Refuse a bad value, or save it and flag the field** under the 2026-11-05 forms decision?
 - **What happens to values already stored?**
 
+✅ **Owner decision 2026-12-15: the Settings path applies the onboarding website check and the W04-7 phone rule, and refuses a bad value.** No installation exists, so no stored values need settling. Recorded, not yet built.
+
 ## Emergency Contacts — The Phone Has No Format Check (W04-12, 2026-11-08)
 
 **Owner decision needed.** A member's emergency contact is saved with any phone
@@ -4291,6 +4318,8 @@ member. Three questions are open:
 - **Extend the W04-7 rule to emergency-contact phones?** As there, it would apply to new writes only, with a value sent back unchanged still accepted.
 - **What happens to contacts already stored?** They are encrypted (`emergency_contacts` is an encrypted column), so finding bad ones means decrypting each.
 - **Follow the 2026-11-05 forms decision?** A contact with a bad phone could be kept and flagged rather than refused.
+
+✅ **Owner decision 2026-12-15: the W04-7 rule applies to emergency-contact phones, and a bad number is refused.** No contacts are stored, so none need checking. Recorded, not yet built.
 
 ## Suggestion Boxes — What Anonymity Does and Does Not Cover (2026-09-23)
 
@@ -5148,28 +5177,28 @@ Per-module docs under `docs/module-audit/` carry the full lower-severity list.
 Owner-decision items from the feature-by-feature review under
 [`docs/app-review/`](./app-review/PROGRESS.md).
 
-| Limitation | Status | Detail |
-| ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Admin hours: `export_entries_csv` was unbounded and non-streaming** | ✅ Resolved 2026-10-11 (owner decision: stream all three — no cap, bounded memory) | **Resolved per the owner's decision to stream all three sibling exports rather than cap them**, so the files stay complete and the response contract is unchanged. `GET /admin-hours/entries/export` reads its rows through a server-side cursor (`app/utils/streamed_query.iter_row_batches`, 500 rows a batch) and writes each batch to the response as it is read; `GET /storefront/orders/export` writes and sends each page of orders before reading the next; the training report CSVs (`POST /training/reports/export` — compliance, member records, hours summary, certification) send one member at a time, and the certification report reads its records through the same cursor. All three write through `SafeCsvChunks` (a drained `SafeCsvWriter`), and the request's database session stays open until the body is sent (FastAPI's request-scoped `get_db`). The string-returning `export_entries_csv` / `export_orders_csv` / `generate_*_csv` remain for callers that need the whole document, and are now joins of the stream. **What remains:** a failure part-way through arrives as a truncated download rather than an HTTP 500, because the status line has already been sent — validation and the lookups each export needs are done before streaming starts so an ordinary error still returns its status; the individual-member CSV (one member's history) and the three training PDFs are still built whole before download — the decision covered the CSV exports, and on 2026-10-12 the owner accepted leaving these as they are: one member's history and the training PDFs are small and bounded, and a streamed PDF would turn a failure into a broken file instead of an error. Tests: `tests/test_streamed_exports.py` (unit + integration against a real cursor). (AH-16; `docs/security-review/AH-21-admin-hours.md`.) |
-| **Admin hours: no per-org self-approval override; a resync can grow an already-approved entry past its threshold without re-review** | ✅ Resolved (owner decision 2026-10-05: toggle + re-queue above a threshold) | Both items closed. (1) `admin_hours.allow_self_approval` in the organization settings (off by default; writable only under `settings.manage`, not `admin_hours.manage`) lets a sole-officer department approve its own entries on the single and bulk paths; a self-approval still records `approved_by == user_id`. (2) A resync that grows an `APPROVED` attendance entry by more than `admin_hours.resync_requeue_growth_percent` (default **25**, 0–1000, per department) into a length its category would not auto-approve returns it to Pending Review. Both are shown and edited on the **Review Rules** tab at `/admin-hours/manage`. (`app/utils/admin_hours_settings.py`; `tests/test_admin_hours_review_settings.py`; `docs/security-review/AH-21-admin-hours.md`.) |
-| **Storefront: no reconciliation backfill** | ✅ Resolved (2026-10-06, owner decision SF-backfill) | Previously: if PayPal's verify-webhook-signature API was unreachable the webhook returned 401, PayPal eventually stopped retrying, and the capture was absent from the ledger with no way to re-ingest it. **Now:** the daily `paypal_capture_backfill` scheduled task (also runnable through `POST /scheduled/run-task`) lists each enabled PayPal integration's successful incoming transactions for the last 7 days through Transaction Search, skips ids already in `store_payment_events`, re-reads each remaining one from the Payments API capture endpoint, and records only a capture that endpoint reports COMPLETED — through the webhook's own `record_external_payment`, so matching and auto-apply are identical. Idempotent with the webhook on the (org, provider, capture id) unique key; a lost race now returns the winning row instead of erroring. **Operator requirement:** the department's PayPal REST app needs the Transaction Search permission; without it the task logs a clear error to that department's error monitor and records nothing. Captures that were refunded before the backfill saw them are not recorded (the webhook path records only completed captures either). (SF future-dev #1) |
-| **Consent enforcement** | ✅ Resolved (2026-08-05) for SMS; the other two types have no consumer | `ConsentService.has_consent` had **zero callers** — members could refuse `PHOTO_USE`, `PUBLIC_ROSTER_LISTING` and `SMS_NOTIFICATIONS` and be ignored. Enforcement was blocked on a backfill decision, since "never asked" counts as refused and wiring it in would have stopped SMS to every existing member. **Owner's rule removed the blocker:** messages always go to the member's email, so consent suppresses the text but never the notice. SMS is now consent-gated in both send paths (department-message escalation and the inventory low-stock alert) via a new bulk `granted_user_ids` helper, and email is unconditional — sent for every department message and no longer filtered by the `email_notifications` preference, which still governs the seven reminder/alert flows. **Still open:** `PHOTO_USE` and `PUBLIC_ROSTER_LISTING` have no consumer to gate — there is no public roster or public photo publishing in the app today. Whoever builds them must gate on `has_consent`; the requirement is recorded in the `consent_service` docstring. (AUTH-2) |
-| **Cohort: a few create fields are still API-only** | ✅ Resolved (owner decision 2026-11-01; built 2026-11-04) | **✅ Room booking (CC-2) is resolved:** the owner chose a per-cohort room with a per-class override. The cohort wizard sets the cohort's room on its Schedule step and lets each class be moved to another room on the Preview step; the syllabus builder sets a class's own room. The preview now takes the cohort room and the per-class overrides, validates every location id in-org, resolves each class's room with the same helper generation uses (`_class_location`: wizard pick, then syllabus row, then cohort) and runs the double-booking check on that room, so "Location already booked" fires before anything is created (`tests/test_cohort_location_picker.py`). **✅ The remaining fields are resolved (owner decision 2026-11-01: add to the wizard; built 2026-11-04).** The Course step takes a description and notes, the Schedule step a default class length (1–1440 minutes, the schema's bounds, checked before the preview, which now uses it too), and the Generate step the RSVP and in-progress-record switches, both starting at the schema's `True`. Blank text is omitted from the create (Pitfall #1). The cohort page shows the description to everyone on the cohort and the notes to officers only, and the detail response now withholds `notes` from a roster member. There is no cohort edit screen, so nothing else changed; `PATCH` still takes `description` and `notes` only (`tests/test_course_cohort.py`, `CohortWizard.test.tsx`, `CohortDetailPage.test.tsx`). (CC-2) |
-| **Cohort: a cancelled cohort still accepts changes** | ⚠️ Open — owner decision (app-review pass 6, CC-9) | `cancel_cohort` cancels the future classes and marks the cohort cancelled but leaves the roster active, and no mutator checks the cohort status. On a cancelled cohort an officer can still credit a missed class (a completed training record), schedule a make-up (a new class, event and session), add a class or add members. Refusing changes on a cancelled cohort would stop that, and would also stop anyone who reopens a cohort by adding a class. Left as is until the owner decides which behaviour is wanted. |
-| **Onboarding: role editor accepts client-supplied permissions/priority/system-flag** | ✅ Resolved (owner decision 2026-10-11: clamp and allowlist) | `save_session_roles` accepted client-supplied `permissions`, `priority` and `is_custom` (which set `is_system`), keyed on the client slug — so a setup session could mint a high-priority `is_system` role, rewrite an existing system role by slug, or emit near-arbitrary `{module}.*` grants. **Resolved 2026-10-11 (owner decision: clamp and allowlist):** before anything is written, every `permissions` key must be a module row the Positions editor renders (`ONBOARDING_POSITION_EDITOR_MODULE_IDS` — the frontend registry including Positions and Settings, held to `moduleRegistry.ts` by a test), else 400 naming the modules; a custom position may not reuse a built-in identifier (a `DEFAULT_POSITIONS` slug or an existing system row), else 400. A built-in position stores the registry priority (or its seeded row's own when the registry no longer lists it) — the client's figure is ignored, matching `RoleService.update_role` after setup; anything client-defined is clamped to one below the System Owner's `it_manager` (99). `is_system` now follows the registry, not the client flag: a non-custom slug the registry does not define (a template a stale draft remembers) is stored as an ordinary, deletable position. Three wizard templates whose displayed priority disagreed with the registry (Board of Directors, Historian, Fundraising Chair) were aligned. **What the editor can no longer express:** a custom position named like a built-in one, or a per-position priority of its own. Tested in `tests/test_onboarding_role_clamps.py`. (ONB-7) |
-| **Roles: the org-wide `member` role can be mass-escalated up to the caller's ceiling** | ✅ Resolved (owner decision 2026-10-05: confirmation naming the member count) | Editing the baseline `member` role's permissions is still allowed up to the caller's own grant ceiling — that is how a capability is rolled out org-wide — but Role Management now opens a confirmation before saving any permission change to it, naming the permissions granted or removed and how many members hold the position (from `GET /roles`' `user_count`). A rename or description edit does not ask. (`RoleManagementPage.tsx`; ORU-7c.) |
-| **Scheduling: swap accept-path skips target re-validation + weaker approver check** | ✅ Resolved (confirmed by security review SCH-15 pass 2, 2026-08-28) | Duplicate of the "swap accept-path re-validation & self-approval; finalize manual_hours" row above; kept rather than deleted since this was the original app-review wording and other docs may still cross-reference it. See that row for the resolution mechanism. (SCH-5) |
-| **Grants: no financial state machine or overspend guard** | ✅ Resolved 2026-10-11 (owner decision: state machine + warn on overspend) | **Resolved per the owner's decision.** `APPLICATION_STATUS_TRANSITIONS` in `app/models/grant.py` is the grant lifecycle, whose individual steps the owner reviewed and accepted as built on 2026-10-12 (drafting stages move freely among themselves and to Submitted; Submitted/Under Review advance to a decision; Denied may reopen to Researching; Awarded -> Active <-> Reporting -> Closed, Awarded may close directly; Closed may reopen to Reporting only), and `update_application` refuses any other status change with a 400 naming the allowed next statuses, before anything is written. `GrantApplicationResponse.allowed_next_statuses` reports the same set, and the edit form's status picker offers only it plus the current status; a new application may still start at any status. **Overspend warns, never blocks:** `app/utils/grant_spending.py` measures it once — `overspent_by` on the application (total expenditures vs `amount_awarded`) and on each budget line (spent vs budgeted), plus `total_expended` — and the expenditure create/update responses carry `warnings` when the write leaves the grant or its line over; each such write is audited as `grant_overspend_recorded` (severity warning). The application page shows a standing warning while spending exceeds the award. **Not in this decision, left as is:** other fields of a Closed grant remain editable (the lifecycle governs status only), and lowering `amount_awarded` below what has been spent is accepted — the standing warning then shows. The duplicate-compliance-task half was already resolved by GF-14 (`compliance_tasks_generated`). Tests: `tests/test_grant_lifecycle.py`, `GrantApplicationFormPage.lifecycle.test.tsx`, `GrantDetailPage.overspend.test.tsx`. (GF-7) |
-| **Grants: `is_anonymous` donations showed donor identity to staff** | ✅ Resolved 2026-10-11 (owner decision: hide from `.view`, show to `.manage`) | **Resolved per the owner's decision.** `app/services/donor_privacy.py` presents gifts and donors for the caller: to a caller without `fundraising.manage`, an anonymous donation comes back with `donor_name`, `donor_email` and `donor_id` cleared (`GET /grants/donations`, and the dashboard's `recent_donations`), and an anonymous donor comes back as first/last name "Anonymous" / "donor" with email, phone, address, company, notes and `user_id` cleared (`GET /grants/donors`, `GET /grants/donors/{id}`), `is_anonymous` still true beside the placeholder. A view-only donor search no longer matches anonymous donors, so the hidden name cannot be confirmed by searching for it. `fundraising.manage` sees everything, for receipting. Amount, date, campaign and payment fields stay visible — totals are built from them. **Accepted:** the donation flag and the donor flag are applied separately (a named gift from an anonymous donor shows the name typed on the gift), the donors list is still ordered by the real name, and a donor's id remains visible as the record's own id. Tests: `tests/test_anonymous_donations.py`. (GF-8) |
-| **Grants: dashboard KPI status links don't match the multi-status aggregate the KPI counts** | ✅ Resolved 2026-10-11 (owner decision: grouped filter option — links match counts) | **Resolved per the owner's decision.** The status sets the dashboard counts are now one definition, `APPLICATION_STATUS_GROUPS` in `app/models/grant.py` — `active` (active, reporting), `pending` (researching through under_review) and `funded` (awarded, active, reporting, closed) — used by both `get_dashboard_data()` and a new `status_group` filter on `GET /grants/applications` (unknown group → 400). The **Active Grants**, **Pending Applications** and **Total Grant Funding** cards link to `/grants/applications?group=active                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | pending | funded`, and the applications page's Status filter offers the three groups beside the single statuses. In the pipeline each column asks for its own status _within_ the group, so the server decides membership and the page does not re-derive it. `?status=<one value>`links still work. Tests:`tests/test_grant_applications_paging.py`, `GrantsDashboardPage.kpiLinks.test.tsx`, `GrantApplicationsPage.paging.test.tsx`. (GF-27a) |
-| **Grants: the applications page loads at most 1,000 applications, in either view** | ✅ Resolved 2026-10-11 (owner decision: build pagination — no truncation) | **Resolved per the owner's decision.** `GET /grants/applications` now reports the number of matching applications in `X-Total-Count` and takes `search` (program name or agency, `like_pattern`-escaped), `sort` (a whitelisted camelCase field; priority sorts by urgency; missing dates/amounts last) and `order` — all additive; the response body is unchanged. The table view pages through the server with the shared pager (25 a page by default, sizes 10–100) and sorts server-side, so a sort covers every application rather than the loaded page. Each pipeline column fetches its own status 25 cards at a time with **Show more**, and its header shows the server's total for the column. **Behaviour change:** search no longer matches the assignee — the field holds a user id, so the old client-side match was against a UUID. Tests: `tests/test_grant_applications_paging.py` (unit + integration), `GrantApplicationsPage.paging.test.tsx`. (GF-33) |
-| **Grants/fundraising: money fields were unbounded; donor contact details went to `fundraising.view`** | ✅ Resolved (2026-10-21, owner decision: tiered ceilings; contact details need manage) | **Resolved 2026-10-21.** (1) Every money field on a grants/fundraising request schema is now bounded: a donation or pledge must be above $0 and at most $1,000,000; awards, budgets, expenditures, campaign and event goals and budget-summary categories are capped at $100,000,000; $0 stays valid where it means something (a denied grant's award, a free ticket). The bounds are on the request schemas only (`app/schemas/grant.py`: `MAX_GIFT_AMOUNT`, `MAX_AMOUNT`), so a row written before them, including a $0 donation, still serializes; only new writes are checked. (2) A caller with only `fundraising.view` now reads donor names, type, company, totals and dates; email, phone, postal address, notes, communication preferences and the linked member account need `fundraising.manage` (`app/services/donor_privacy.py`, `DONOR_CONTACT_FIELDS`), a donation's `donor_email` follows the same rule, and a view-only donor search no longer matches on email. `DonorResponse.contact_hidden` tells a screen why a field is blank. Tests: `backend/tests/test_grant_money_bounds.py`, `test_donor_contact_privacy.py`. The original description follows. **Two of GF-9's three original gaps, not yet decided; the third (float-money math in the two report methods) was fixed 2026-10-07 and is not part of this row.** (1) Every money field in `app/schemas/grant.py` — grant amounts, pledge/donation amounts, campaign goals — is `Field(..., ge=0)`/`Field(None, ge=0)`: rejects negative, accepts $0, has no upper bound. A $0 or absurdly large award/donation is accepted and flows into every total and report unflagged. (2) `app/services/donor_privacy.py` (GF-8, resolved 2026-10-11) only masks a donor's identity when is_anonymous=True; for every other donor, list_donors/get_donor still return the full DonorResponse — email, phone, address, company, lifetime total, dates — to any fundraising.view holder, with no narrower read-only projection for non-managers. Re-confirmed open at security-review pass 9 (2026-10-20), by direct code read, not carried forward from pass 8's wording; pass 9 also found that the new `GrantBudgetSummary` fields added that pass (an amount per budget category, `app/schemas/grant.py:301-309`) are minted in gap (1)'s exact shape (`Field(None, ge=0)`, no upper bound), so the open item now covers them too, without a new finding id. See docs/security-review/GF-22-grants-fundraising.md's "GF-9 split" section (introduced pass 7) and its Pass 8/Pass 9 re-verifications. (GF-9) |
-| **Medical supplies: expiring-lot list has no row cap** | ✅ Accepted by the owner (2026-10-05: leave as is; LOW) | `InventoryService.get_expiring_lots` (backs `GET /medical-supplies/lots/expiring`, the equivalent gear-side route, and the low-stock/expiring alert email) has no `limit`/pagination — a department that never clears old zero-or-positive-quantity expired lots gets every matching row back to the start of the `days_ahead` window, unbounded. Not a mechanical medical-supplies patch: the method is shared with the main inventory router and `scheduled_tasks.py`'s alert email, so a cap changes those callers' contracts too (would the alert silently omit rows past the cap?) — needs a decision on page size per caller, not a drive-by limit. Found by Codex review, security-review PR #2075 (MSUP-23 pass 2); see `docs/security-review/MSUP-23-medical-supplies.md` MSUP-4. (MSUP-4) **Owner decision (2026-10-05): leave as is.** No cap is added to `get_expiring_lots` for any caller; the alert email keeps listing every matching lot. |
-| **Medical/gear supplies: a single item's stock-lot list has no row cap** | ✅ Accepted by the owner (2026-10-05: leave as is; LOW) | `InventoryService.list_lots` (backs `GET /medical-supplies/items/{id}/lots` and the equivalent gear-side route) returns every lot ever recorded against one item with no `limit`/pagination, and neither frontend screen pages through the result — both treat it as the item's complete lot history. An item restocked frequently over years without its depleted lots ever being deleted accumulates an unbounded row count. Not a mechanical patch: a cap changes what "the item's lots" means to both callers, with no pagination UI on either screen to receive a later page — needs the same kind of per-caller page-size decision MSUP-4 needed, not a drive-by limit. Found by Codex review, security-review PR #2301 (MSUP-23 pass 3); see `docs/security-review/MSUP-23-medical-supplies.md` MSUP-11 (this row was mislabeled MSUP-10 until security review pass 11, 2026-09-11 — MSUP-10 is a different, already-fixed finding in that same pass, the `add_lot` opening-balance race). (MSUP-11) **Owner decision (2026-10-05): leave as is.** An item's lot list stays its complete history, unpaginated, with depleted lots included. |
-| **Medical/gear supplies: the general item edit form has no lot-stocked awareness** | ✅ Resolved (2026-10-11, owner decision, docket MSUP-15: hide with a read-only lot note) | **Resolved 2026-10-11:** `ItemFormModal.tsx` now reads `is_lot_stocked` off the item being edited (the list and detail endpoints already attach it via `_attach_lot_stock`); for a lot-stocked item it replaces the Quantity input with the same read-only "N from stock lots — adjust by receiving a delivery or editing the item's lots" note `MedicalItemFormModal` shows, and leaves `quantity` out of the update payload. Items with no lots, and creation, are unchanged; `PATCH /inventory/items/{id}` itself still accepts `quantity` for an API caller. Pinned by `ItemFormModal.test.tsx` ("a lot-stocked pool item"). Original finding: `modules/inventory/components/ItemFormModal.tsx`'s "Quantity" input always reads from and writes to `InventoryItem.quantity` directly, with no indication that for a lot-stocked item that column is a best-effort mirror, not the authoritative on-hand count (the sum of the item's in-date stock lots). An admin who opens this form for a lot-stocked item, sees the stale mirror value, and "corrects" it to match the detail page's lot-derived number writes into a column no lot backs, until the next delivery's carry-forward silently overwrites it again. No data corruption occurs today from this alone — nothing treats the edited mirror value as authoritative over the lots — so it is not gated as a security finding, but it is a live trap for exactly the workflow this module exists to support. `modules/medical-supplies/components/MedicalItemFormModal.tsx` (the medical-domain-specific form `MedicalSuppliesPage.tsx` actually uses) already has this awareness — it hides the Quantity input behind a read-only "N from stock lots" note for a lot-stocked item and omits `quantity` from the update payload entirely — so this is reachable today only through the general Inventory page's edit flow on a medical item (a broad `inventory.manage` holder can reach any item's detail page and its edit modal, by design), not through the medical supplies module's own screens. Closing it needs a decision — hide/disable/relabel the field for a lot-stocked item, or route an edit through a lot adjustment instead of the raw column — which is a UX/product call, not a mechanical patch. Found by Codex review, security-review PR #2301 (MSUP-23 pass 4); see `docs/security-review/MSUP-23-medical-supplies.md` MSUP-15. (MSUP-15) |
-| **Reports: date-range filters use UTC, not the organization's local timezone** | ✅ Resolved (owner decision 2026-10-08: org timezone via the org_timezone helpers, UTC fallback; GF-24a) | A report end date of "June 15" used to mean June 15 in UTC, so a non-UTC department's report could take in the next day's early records or drop the selected day's late evening. **Resolved 2026-10-11:** every report date-range filter on a timestamp column now goes through `app/utils/org_timezone.py` — `reporting_timezone` (the organization's timezone, **UTC** when it has none or an invalid one, deliberately not scheduling's America/New_York default), `local_range_utc` (local midnight inclusive to the next local midnight exclusive, so DST days are bounded by the calendar) and `resolve_local_range_utc` (which loads nothing for an unbounded range). Converted: the department overview's event and check-in counts, admin hours, the prospect pipeline report, the event attendance report (moved from the scheduling fallback to the reporting one), the grant report, the fundraising report and the donation list. Date columns (training `completion_date`, call `call_date`, `shift_date`) compare against the dates directly and were already right. `tests/test_report_range_timezone.py` covers it. See `docs/security-review/GF-22-grants-fundraising.md` GF-24a. |
-| **Inventory: storage-area barcodes are assigned but the scanner cannot resolve them** | ✅ Resolved (2026-10-11, owner decision: extend the scan lookup) | `GET /inventory/lookup` now also returns `storage_areas` — an additive list on `ScanLookupListResponse` (default empty; `total` still counts items) of active, in-org storage areas whose `barcode` equals the scanned code exactly, case-insensitively (`InventoryService.find_storage_areas_by_code`). Exact rather than substring so a partial item search never pulls every `SA-…` shelf into its results. `InventoryScanModal` (the assign/return scanner) shows a scanned shelf label as "SA-… is the label for the storage area _name_, not an item" instead of "No item found", adds nothing to the list, and offers **Open storage area** (`/inventory/storage-areas?area=<id>`) to holders of `inventory.manage`. The Storage Areas page's own scan, Put away and Check contents already matched shelf codes locally and are unchanged. The form's "so it can be scanned" copy is now accurate. Pinned by `tests/test_inventory_scan_storage_area_lookup.py` and `InventoryScanModal.test.tsx`. (Tracked internally as "INV-8" in the commit that shipped it — unrelated to, and not to be confused with, this rotation's own security-review finding INV-8/INV-9 below, "Two Cross-Member Reads Sit Behind the Baseline `.view` Grant"; corrected here, security review INV-11 pass 8, 2026-10-13.) |
-| **Client IP recorded as the proxy address** | ✅ Resolved (2026-08-05); historical rows documented, accepted by the owner (2026-10-05) | `request.client.host` was used instead of `get_client_ip(request)` in 39 places across 8 files, so behind the production nginx every record stored one identical internal IP. Worst case was **elections**: per-vote IPs drive the fraud detection documented in `BALLOT_FORENSICS_GUIDE.md`, so `unique_ip_count` collapsed to 1 and every election permanently tripped the `suspicious_ips` threshold. The sweep also caught a live **availability** bug the survey had missed: `public_portal_security.py` keyed the public-portal _rate limiter_ on the peer IP, so all anonymous visitors shared one bucket and a single caller could lock out everyone (the H5 shape, still live on the public surface). Verified behavior-neutral: identical test results before and after. **Accepted by the owner (2026-10-05):** rows already written still hold proxy IPs and are indistinguishable from real ones; they are left as they are, because rewriting hash-chained audit history would break `verify_integrity`. The cutover date is documented in `BALLOT_FORENSICS_GUIDE.md` (Step 3, "IP cutover — 2026-08-05") so a reviewer dates the evidence instead. (AXC-1) |
+| Limitation                                                                                                                           | Status                                                                                                   | Detail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Admin hours: `export_entries_csv` was unbounded and non-streaming**                                                                | ✅ Resolved 2026-10-11 (owner decision: stream all three — no cap, bounded memory)                       | **Resolved per the owner's decision to stream all three sibling exports rather than cap them**, so the files stay complete and the response contract is unchanged. `GET /admin-hours/entries/export` reads its rows through a server-side cursor (`app/utils/streamed_query.iter_row_batches`, 500 rows a batch) and writes each batch to the response as it is read; `GET /storefront/orders/export` writes and sends each page of orders before reading the next; the training report CSVs (`POST /training/reports/export` — compliance, member records, hours summary, certification) send one member at a time, and the certification report reads its records through the same cursor. All three write through `SafeCsvChunks` (a drained `SafeCsvWriter`), and the request's database session stays open until the body is sent (FastAPI's request-scoped `get_db`). The string-returning `export_entries_csv` / `export_orders_csv` / `generate_*_csv` remain for callers that need the whole document, and are now joins of the stream. **What remains:** a failure part-way through arrives as a truncated download rather than an HTTP 500, because the status line has already been sent — validation and the lookups each export needs are done before streaming starts so an ordinary error still returns its status; the individual-member CSV (one member's history) and the three training PDFs are still built whole before download — the decision covered the CSV exports, and on 2026-10-12 the owner accepted leaving these as they are: one member's history and the training PDFs are small and bounded, and a streamed PDF would turn a failure into a broken file instead of an error. Tests: `tests/test_streamed_exports.py` (unit + integration against a real cursor). (AH-16; `docs/security-review/AH-21-admin-hours.md`.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Admin hours: no per-org self-approval override; a resync can grow an already-approved entry past its threshold without re-review** | ✅ Resolved (owner decision 2026-10-05: toggle + re-queue above a threshold)                             | Both items closed. (1) `admin_hours.allow_self_approval` in the organization settings (off by default; writable only under `settings.manage`, not `admin_hours.manage`) lets a sole-officer department approve its own entries on the single and bulk paths; a self-approval still records `approved_by == user_id`. (2) A resync that grows an `APPROVED` attendance entry by more than `admin_hours.resync_requeue_growth_percent` (default **25**, 0–1000, per department) into a length its category would not auto-approve returns it to Pending Review. Both are shown and edited on the **Review Rules** tab at `/admin-hours/manage`. (`app/utils/admin_hours_settings.py`; `tests/test_admin_hours_review_settings.py`; `docs/security-review/AH-21-admin-hours.md`.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Storefront: no reconciliation backfill**                                                                                           | ✅ Resolved (2026-10-06, owner decision SF-backfill)                                                     | Previously: if PayPal's verify-webhook-signature API was unreachable the webhook returned 401, PayPal eventually stopped retrying, and the capture was absent from the ledger with no way to re-ingest it. **Now:** the daily `paypal_capture_backfill` scheduled task (also runnable through `POST /scheduled/run-task`) lists each enabled PayPal integration's successful incoming transactions for the last 7 days through Transaction Search, skips ids already in `store_payment_events`, re-reads each remaining one from the Payments API capture endpoint, and records only a capture that endpoint reports COMPLETED — through the webhook's own `record_external_payment`, so matching and auto-apply are identical. Idempotent with the webhook on the (org, provider, capture id) unique key; a lost race now returns the winning row instead of erroring. **Operator requirement:** the department's PayPal REST app needs the Transaction Search permission; without it the task logs a clear error to that department's error monitor and records nothing. Captures that were refunded before the backfill saw them are not recorded (the webhook path records only completed captures either). (SF future-dev #1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Consent enforcement**                                                                                                              | ✅ Resolved (2026-08-05) for SMS; the other two types have no consumer                                   | `ConsentService.has_consent` had **zero callers** — members could refuse `PHOTO_USE`, `PUBLIC_ROSTER_LISTING` and `SMS_NOTIFICATIONS` and be ignored. Enforcement was blocked on a backfill decision, since "never asked" counts as refused and wiring it in would have stopped SMS to every existing member. **Owner's rule removed the blocker:** messages always go to the member's email, so consent suppresses the text but never the notice. SMS is now consent-gated in both send paths (department-message escalation and the inventory low-stock alert) via a new bulk `granted_user_ids` helper, and email is unconditional — sent for every department message and no longer filtered by the `email_notifications` preference, which still governs the seven reminder/alert flows. **Still open:** `PHOTO_USE` and `PUBLIC_ROSTER_LISTING` have no consumer to gate — there is no public roster or public photo publishing in the app today. Whoever builds them must gate on `has_consent`; the requirement is recorded in the `consent_service` docstring. (AUTH-2)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Cohort: a few create fields are still API-only**                                                                                   | ✅ Resolved (owner decision 2026-11-01; built 2026-11-04)                                                | **✅ Room booking (CC-2) is resolved:** the owner chose a per-cohort room with a per-class override. The cohort wizard sets the cohort's room on its Schedule step and lets each class be moved to another room on the Preview step; the syllabus builder sets a class's own room. The preview now takes the cohort room and the per-class overrides, validates every location id in-org, resolves each class's room with the same helper generation uses (`_class_location`: wizard pick, then syllabus row, then cohort) and runs the double-booking check on that room, so "Location already booked" fires before anything is created (`tests/test_cohort_location_picker.py`). **✅ The remaining fields are resolved (owner decision 2026-11-01: add to the wizard; built 2026-11-04).** The Course step takes a description and notes, the Schedule step a default class length (1–1440 minutes, the schema's bounds, checked before the preview, which now uses it too), and the Generate step the RSVP and in-progress-record switches, both starting at the schema's `True`. Blank text is omitted from the create (Pitfall #1). The cohort page shows the description to everyone on the cohort and the notes to officers only, and the detail response now withholds `notes` from a roster member. There is no cohort edit screen, so nothing else changed; `PATCH` still takes `description` and `notes` only (`tests/test_course_cohort.py`, `CohortWizard.test.tsx`, `CohortDetailPage.test.tsx`). (CC-2)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Cohort: a cancelled cohort still accepts changes**                                                                                 | ⚠️ Open — owner decision (app-review pass 6, CC-9)                                                       | `cancel_cohort` cancels the future classes and marks the cohort cancelled but leaves the roster active, and no mutator checks the cohort status. On a cancelled cohort an officer can still credit a missed class (a completed training record), schedule a make-up (a new class, event and session), add a class or add members. Refusing changes on a cancelled cohort would stop that, and would also stop anyone who reopens a cohort by adding a class. Left as is until the owner decides which behaviour is wanted.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Onboarding: role editor accepts client-supplied permissions/priority/system-flag**                                                 | ✅ Resolved (owner decision 2026-10-11: clamp and allowlist)                                             | `save_session_roles` accepted client-supplied `permissions`, `priority` and `is_custom` (which set `is_system`), keyed on the client slug — so a setup session could mint a high-priority `is_system` role, rewrite an existing system role by slug, or emit near-arbitrary `{module}.*` grants. **Resolved 2026-10-11 (owner decision: clamp and allowlist):** before anything is written, every `permissions` key must be a module row the Positions editor renders (`ONBOARDING_POSITION_EDITOR_MODULE_IDS` — the frontend registry including Positions and Settings, held to `moduleRegistry.ts` by a test), else 400 naming the modules; a custom position may not reuse a built-in identifier (a `DEFAULT_POSITIONS` slug or an existing system row), else 400. A built-in position stores the registry priority (or its seeded row's own when the registry no longer lists it) — the client's figure is ignored, matching `RoleService.update_role` after setup; anything client-defined is clamped to one below the System Owner's `it_manager` (99). `is_system` now follows the registry, not the client flag: a non-custom slug the registry does not define (a template a stale draft remembers) is stored as an ordinary, deletable position. Three wizard templates whose displayed priority disagreed with the registry (Board of Directors, Historian, Fundraising Chair) were aligned. **What the editor can no longer express:** a custom position named like a built-in one, or a per-position priority of its own. Tested in `tests/test_onboarding_role_clamps.py`. (ONB-7)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Roles: the org-wide `member` role can be mass-escalated up to the caller's ceiling**                                               | ✅ Resolved (owner decision 2026-10-05: confirmation naming the member count)                            | Editing the baseline `member` role's permissions is still allowed up to the caller's own grant ceiling — that is how a capability is rolled out org-wide — but Role Management now opens a confirmation before saving any permission change to it, naming the permissions granted or removed and how many members hold the position (from `GET /roles`' `user_count`). A rename or description edit does not ask. (`RoleManagementPage.tsx`; ORU-7c.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Scheduling: swap accept-path skips target re-validation + weaker approver check**                                                  | ✅ Resolved (confirmed by security review SCH-15 pass 2, 2026-08-28)                                     | Duplicate of the "swap accept-path re-validation & self-approval; finalize manual_hours" row above; kept rather than deleted since this was the original app-review wording and other docs may still cross-reference it. See that row for the resolution mechanism. (SCH-5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Grants: no financial state machine or overspend guard**                                                                            | ✅ Resolved 2026-10-11 (owner decision: state machine + warn on overspend)                               | **Resolved per the owner's decision.** `APPLICATION_STATUS_TRANSITIONS` in `app/models/grant.py` is the grant lifecycle, whose individual steps the owner reviewed and accepted as built on 2026-10-12 (drafting stages move freely among themselves and to Submitted; Submitted/Under Review advance to a decision; Denied may reopen to Researching; Awarded -> Active <-> Reporting -> Closed, Awarded may close directly; Closed may reopen to Reporting only), and `update_application` refuses any other status change with a 400 naming the allowed next statuses, before anything is written. `GrantApplicationResponse.allowed_next_statuses` reports the same set, and the edit form's status picker offers only it plus the current status; a new application may still start at any status. **Overspend warns, never blocks:** `app/utils/grant_spending.py` measures it once — `overspent_by` on the application (total expenditures vs `amount_awarded`) and on each budget line (spent vs budgeted), plus `total_expended` — and the expenditure create/update responses carry `warnings` when the write leaves the grant or its line over; each such write is audited as `grant_overspend_recorded` (severity warning). The application page shows a standing warning while spending exceeds the award. **Not in this decision, left as is:** other fields of a Closed grant remain editable (the lifecycle governs status only), and lowering `amount_awarded` below what has been spent is accepted — the standing warning then shows. The duplicate-compliance-task half was already resolved by GF-14 (`compliance_tasks_generated`). Tests: `tests/test_grant_lifecycle.py`, `GrantApplicationFormPage.lifecycle.test.tsx`, `GrantDetailPage.overspend.test.tsx`. (GF-7)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Grants: `is_anonymous` donations showed donor identity to staff**                                                                  | ✅ Resolved 2026-10-11 (owner decision: hide from `.view`, show to `.manage`)                            | **Resolved per the owner's decision.** `app/services/donor_privacy.py` presents gifts and donors for the caller: to a caller without `fundraising.manage`, an anonymous donation comes back with `donor_name`, `donor_email` and `donor_id` cleared (`GET /grants/donations`, and the dashboard's `recent_donations`), and an anonymous donor comes back as first/last name "Anonymous" / "donor" with email, phone, address, company, notes and `user_id` cleared (`GET /grants/donors`, `GET /grants/donors/{id}`), `is_anonymous` still true beside the placeholder. A view-only donor search no longer matches anonymous donors, so the hidden name cannot be confirmed by searching for it. `fundraising.manage` sees everything, for receipting. Amount, date, campaign and payment fields stay visible — totals are built from them. **Accepted:** the donation flag and the donor flag are applied separately (a named gift from an anonymous donor shows the name typed on the gift), the donors list is still ordered by the real name, and a donor's id remains visible as the record's own id. Tests: `tests/test_anonymous_donations.py`. (GF-8)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Grants: dashboard KPI status links don't match the multi-status aggregate the KPI counts**                                         | ✅ Resolved 2026-10-11 (owner decision: grouped filter option — links match counts)                      | **Resolved per the owner's decision.** The status sets the dashboard counts are now one definition, `APPLICATION_STATUS_GROUPS` in `app/models/grant.py` — `active` (active, reporting), `pending` (researching through `under_review`) and `funded` (awarded, active, reporting, closed) — used by both `get_dashboard_data()` and a new `status_group` filter on `GET /grants/applications` (unknown group → 400). The **Active Grants**, **Pending Applications** and **Total Grant Funding** cards link to `/grants/applications?group=active`, `?group=pending` or `?group=funded`, and the applications page's Status filter offers the three groups beside the single statuses. In the pipeline each column asks for its own status _within_ the group, so the server decides membership and the page does not re-derive it. `?status=<one value>` links still work. Tests: `tests/test_grant_applications_paging.py`, `GrantsDashboardPage.kpiLinks.test.tsx`, `GrantApplicationsPage.paging.test.tsx`. (GF-27a)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Grants: the applications page loads at most 1,000 applications, in either view**                                                   | ✅ Resolved 2026-10-11 (owner decision: build pagination — no truncation)                                | **Resolved per the owner's decision.** `GET /grants/applications` now reports the number of matching applications in `X-Total-Count` and takes `search` (program name or agency, `like_pattern`-escaped), `sort` (a whitelisted camelCase field; priority sorts by urgency; missing dates/amounts last) and `order` — all additive; the response body is unchanged. The table view pages through the server with the shared pager (25 a page by default, sizes 10–100) and sorts server-side, so a sort covers every application rather than the loaded page. Each pipeline column fetches its own status 25 cards at a time with **Show more**, and its header shows the server's total for the column. **Behaviour change:** search no longer matches the assignee — the field holds a user id, so the old client-side match was against a UUID. Tests: `tests/test_grant_applications_paging.py` (unit + integration), `GrantApplicationsPage.paging.test.tsx`. (GF-33)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Grants/fundraising: money fields were unbounded; donor contact details went to `fundraising.view`**                                | ✅ Resolved (2026-10-21, owner decision: tiered ceilings; contact details need manage)                   | **Resolved 2026-10-21.** (1) Every money field on a grants/fundraising request schema is now bounded: a donation or pledge must be above $0 and at most $1,000,000; awards, budgets, expenditures, campaign and event goals and budget-summary categories are capped at $100,000,000; $0 stays valid where it means something (a denied grant's award, a free ticket). The bounds are on the request schemas only (`app/schemas/grant.py`: `MAX_GIFT_AMOUNT`, `MAX_AMOUNT`), so a row written before them, including a $0 donation, still serializes; only new writes are checked. (2) A caller with only `fundraising.view` now reads donor names, type, company, totals and dates; email, phone, postal address, notes, communication preferences and the linked member account need `fundraising.manage` (`app/services/donor_privacy.py`, `DONOR_CONTACT_FIELDS`), a donation's `donor_email` follows the same rule, and a view-only donor search no longer matches on email. `DonorResponse.contact_hidden` tells a screen why a field is blank. Tests: `backend/tests/test_grant_money_bounds.py`, `test_donor_contact_privacy.py`. The original description follows. **Two of GF-9's three original gaps, not yet decided; the third (float-money math in the two report methods) was fixed 2026-10-07 and is not part of this row.** (1) Every money field in `app/schemas/grant.py` — grant amounts, pledge/donation amounts, campaign goals — is `Field(..., ge=0)`/`Field(None, ge=0)`: rejects negative, accepts $0, has no upper bound. A $0 or absurdly large award/donation is accepted and flows into every total and report unflagged. (2) `app/services/donor_privacy.py` (GF-8, resolved 2026-10-11) only masks a donor's identity when is_anonymous=True; for every other donor, list_donors/get_donor still return the full DonorResponse — email, phone, address, company, lifetime total, dates — to any fundraising.view holder, with no narrower read-only projection for non-managers. Re-confirmed open at security-review pass 9 (2026-10-20), by direct code read, not carried forward from pass 8's wording; pass 9 also found that the new `GrantBudgetSummary` fields added that pass (an amount per budget category, `app/schemas/grant.py:301-309`) are minted in gap (1)'s exact shape (`Field(None, ge=0)`, no upper bound), so the open item now covers them too, without a new finding id. See docs/security-review/GF-22-grants-fundraising.md's "GF-9 split" section (introduced pass 7) and its Pass 8/Pass 9 re-verifications. (GF-9) |
+| **Medical supplies: expiring-lot list has no row cap**                                                                               | ✅ Accepted by the owner (2026-10-05: leave as is; LOW)                                                  | `InventoryService.get_expiring_lots` (backs `GET /medical-supplies/lots/expiring`, the equivalent gear-side route, and the low-stock/expiring alert email) has no `limit`/pagination — a department that never clears old zero-or-positive-quantity expired lots gets every matching row back to the start of the `days_ahead` window, unbounded. Not a mechanical medical-supplies patch: the method is shared with the main inventory router and `scheduled_tasks.py`'s alert email, so a cap changes those callers' contracts too (would the alert silently omit rows past the cap?) — needs a decision on page size per caller, not a drive-by limit. Found by Codex review, security-review PR #2075 (MSUP-23 pass 2); see `docs/security-review/MSUP-23-medical-supplies.md` MSUP-4. (MSUP-4) **Owner decision (2026-10-05): leave as is.** No cap is added to `get_expiring_lots` for any caller; the alert email keeps listing every matching lot.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Medical/gear supplies: a single item's stock-lot list has no row cap**                                                             | ✅ Accepted by the owner (2026-10-05: leave as is; LOW)                                                  | `InventoryService.list_lots` (backs `GET /medical-supplies/items/{id}/lots` and the equivalent gear-side route) returns every lot ever recorded against one item with no `limit`/pagination, and neither frontend screen pages through the result — both treat it as the item's complete lot history. An item restocked frequently over years without its depleted lots ever being deleted accumulates an unbounded row count. Not a mechanical patch: a cap changes what "the item's lots" means to both callers, with no pagination UI on either screen to receive a later page — needs the same kind of per-caller page-size decision MSUP-4 needed, not a drive-by limit. Found by Codex review, security-review PR #2301 (MSUP-23 pass 3); see `docs/security-review/MSUP-23-medical-supplies.md` MSUP-11 (this row was mislabeled MSUP-10 until security review pass 11, 2026-09-11 — MSUP-10 is a different, already-fixed finding in that same pass, the `add_lot` opening-balance race). (MSUP-11) **Owner decision (2026-10-05): leave as is.** An item's lot list stays its complete history, unpaginated, with depleted lots included.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Medical/gear supplies: the general item edit form has no lot-stocked awareness**                                                   | ✅ Resolved (2026-10-11, owner decision, docket MSUP-15: hide with a read-only lot note)                 | **Resolved 2026-10-11:** `ItemFormModal.tsx` now reads `is_lot_stocked` off the item being edited (the list and detail endpoints already attach it via `_attach_lot_stock`); for a lot-stocked item it replaces the Quantity input with the same read-only "N from stock lots — adjust by receiving a delivery or editing the item's lots" note `MedicalItemFormModal` shows, and leaves `quantity` out of the update payload. Items with no lots, and creation, are unchanged; `PATCH /inventory/items/{id}` itself still accepts `quantity` for an API caller. Pinned by `ItemFormModal.test.tsx` ("a lot-stocked pool item"). Original finding: `modules/inventory/components/ItemFormModal.tsx`'s "Quantity" input always reads from and writes to `InventoryItem.quantity` directly, with no indication that for a lot-stocked item that column is a best-effort mirror, not the authoritative on-hand count (the sum of the item's in-date stock lots). An admin who opens this form for a lot-stocked item, sees the stale mirror value, and "corrects" it to match the detail page's lot-derived number writes into a column no lot backs, until the next delivery's carry-forward silently overwrites it again. No data corruption occurs today from this alone — nothing treats the edited mirror value as authoritative over the lots — so it is not gated as a security finding, but it is a live trap for exactly the workflow this module exists to support. `modules/medical-supplies/components/MedicalItemFormModal.tsx` (the medical-domain-specific form `MedicalSuppliesPage.tsx` actually uses) already has this awareness — it hides the Quantity input behind a read-only "N from stock lots" note for a lot-stocked item and omits `quantity` from the update payload entirely — so this is reachable today only through the general Inventory page's edit flow on a medical item (a broad `inventory.manage` holder can reach any item's detail page and its edit modal, by design), not through the medical supplies module's own screens. Closing it needs a decision — hide/disable/relabel the field for a lot-stocked item, or route an edit through a lot adjustment instead of the raw column — which is a UX/product call, not a mechanical patch. Found by Codex review, security-review PR #2301 (MSUP-23 pass 4); see `docs/security-review/MSUP-23-medical-supplies.md` MSUP-15. (MSUP-15)                                                                                                                                                 |
+| **Reports: date-range filters use UTC, not the organization's local timezone**                                                       | ✅ Resolved (owner decision 2026-10-08: org timezone via the org_timezone helpers, UTC fallback; GF-24a) | A report end date of "June 15" used to mean June 15 in UTC, so a non-UTC department's report could take in the next day's early records or drop the selected day's late evening. **Resolved 2026-10-11:** every report date-range filter on a timestamp column now goes through `app/utils/org_timezone.py` — `reporting_timezone` (the organization's timezone, **UTC** when it has none or an invalid one, deliberately not scheduling's America/New_York default), `local_range_utc` (local midnight inclusive to the next local midnight exclusive, so DST days are bounded by the calendar) and `resolve_local_range_utc` (which loads nothing for an unbounded range). Converted: the department overview's event and check-in counts, admin hours, the prospect pipeline report, the event attendance report (moved from the scheduling fallback to the reporting one), the grant report, the fundraising report and the donation list. Date columns (training `completion_date`, call `call_date`, `shift_date`) compare against the dates directly and were already right. `tests/test_report_range_timezone.py` covers it. See `docs/security-review/GF-22-grants-fundraising.md` GF-24a.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Inventory: storage-area barcodes are assigned but the scanner cannot resolve them**                                                | ✅ Resolved (2026-10-11, owner decision: extend the scan lookup)                                         | `GET /inventory/lookup` now also returns `storage_areas` — an additive list on `ScanLookupListResponse` (default empty; `total` still counts items) of active, in-org storage areas whose `barcode` equals the scanned code exactly, case-insensitively (`InventoryService.find_storage_areas_by_code`). Exact rather than substring so a partial item search never pulls every `SA-…` shelf into its results. `InventoryScanModal` (the assign/return scanner) shows a scanned shelf label as "SA-… is the label for the storage area _name_, not an item" instead of "No item found", adds nothing to the list, and offers **Open storage area** (`/inventory/storage-areas?area=<id>`) to holders of `inventory.manage`. The Storage Areas page's own scan, Put away and Check contents already matched shelf codes locally and are unchanged. The form's "so it can be scanned" copy is now accurate. Pinned by `tests/test_inventory_scan_storage_area_lookup.py` and `InventoryScanModal.test.tsx`. (Tracked internally as "INV-8" in the commit that shipped it — unrelated to, and not to be confused with, this rotation's own security-review finding INV-8/INV-9 below, "Two Cross-Member Reads Sit Behind the Baseline `.view` Grant"; corrected here, security review INV-11 pass 8, 2026-10-13.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Client IP recorded as the proxy address**                                                                                          | ✅ Resolved (2026-08-05); historical rows documented, accepted by the owner (2026-10-05)                 | `request.client.host` was used instead of `get_client_ip(request)` in 39 places across 8 files, so behind the production nginx every record stored one identical internal IP. Worst case was **elections**: per-vote IPs drive the fraud detection documented in `BALLOT_FORENSICS_GUIDE.md`, so `unique_ip_count` collapsed to 1 and every election permanently tripped the `suspicious_ips` threshold. The sweep also caught a live **availability** bug the survey had missed: `public_portal_security.py` keyed the public-portal _rate limiter_ on the peer IP, so all anonymous visitors shared one bucket and a single caller could lock out everyone (the H5 shape, still live on the public surface). Verified behavior-neutral: identical test results before and after. **Accepted by the owner (2026-10-05):** rows already written still hold proxy IPs and are indistinguishable from real ones; they are left as they are, because rewriting hash-chained audit history would break `verify_integrity`. The cutover date is documented in `BALLOT_FORENSICS_GUIDE.md` (Step 3, "IP cutover — 2026-08-05") so a reviewer dates the evidence instead. (AXC-1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## Error Monitoring Coverage (2026-08-07)
 
@@ -10845,7 +10874,9 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     pi-heif 1.4.0 still crashes, gives a reproducer that builds its own file,
     offers the backport, and asks whether a final 1.4.1 or a notice on
     pi-heif's PyPI page is possible. Nothing from this repository is attached,
-    because its fixtures carry GPS EXIF.
+    because its fixtures carry GPS EXIF. ✅ **Owner decision 2026-12-15:
+    not sent.** pi-heif is discontinued, nothing here uses it any longer,
+    and its maintainer already fixed the crash in `pillow-heif` 1.8.0.
   - **One conversion at a time per backend process; a request waits at most
     15 seconds for its turn** _(default taken)_, then gets a 503 _"Photos are
     being converted for other uploads. Please try again in a moment."_ with
@@ -10873,7 +10904,9 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     memory limit that scales with workers, or make the slot cross-process (a
     file lock in the temp directory, or a Redis semaphore with the current one
     as the fallback), which makes uploads wait longer on multi-worker
-    deployments.
+    deployments. ✅ **Owner decision 2026-12-15: document a memory limit that
+    scales with workers (about 200 MB more per worker) rather than change
+    the slot.** Recorded, not yet written into the deployment docs.
   - **A request waiting on a conversion keeps its database connection**
     _(not changed)_. The upload reads the policy and the request before the
     files are converted, so the session's transaction is open while the
@@ -11498,6 +11531,8 @@ the live record.
 correction. Or keep items added after approval out of the snapshot, as
 follow-ups rather than part of what was adopted.
 
+✅ **Owner decision 2026-12-16: no action item is added to approved minutes;** a late item goes through a reopen. Recorded, not yet built.
+
 ### MM6-19 — How is an approved meeting's attendance corrected?
 
 Deleting an approved meeting is refused, because its attendance is the settled
@@ -11509,6 +11544,8 @@ un-approve one.
 **The decision:** whether attendance on an approved meeting is locked, and what
 the correction path is (an un-approve action with a reason, or an audited
 attendance correction).
+
+✅ **Owner decision 2026-12-16: attendance on approved minutes is locked;** a correction is a reopen with a stated reason, audited. Recorded, not yet built.
 
 ### MM6-20 — When is the quorum result settled?
 
@@ -11523,6 +11560,8 @@ today's membership, so it can read "met, 6 present, 10 required".
 the required count. And whether a manual override of the result stays, and if
 so, whether it is marked as one.
 
+✅ **Owner decision 2026-12-16: approval recomputes and stores the quorum and required count;** a manual override is kept and marked with who set it and why. Recorded, not yet built.
+
 ### MM6-21 — Where does a carried-forward item live between meetings?
 
 Carrying an item forward marks the original as carried and puts a copy in the
@@ -11534,6 +11573,8 @@ manager's open count includes it.
 **The decision:** show the carried copy to its assignee from the moment it is
 carried, or keep reminding about the original until the copy is approved.
 
+✅ **Owner decision 2026-12-16: a carried-forward copy is shown and reminded to its assignee from the moment it is carried.** Recorded, not yet built.
+
 ### MM6-22 — Reminders that can repeat
 
 The in-app bells for action items carry no record that they were sent, so a
@@ -11543,6 +11584,8 @@ still open. Both need a stored stamp, which is a migration.
 
 **The decision:** whether a repeat is acceptable, or the stamp is worth a
 column.
+
+✅ **Owner decision 2026-12-16: add a sent-stamp column so reminders and re-approval emails are not repeated.** Recorded, not yet built.
 
 ## Equipment Checks — Decisions From App Review B7 Pass 6 (2026-11-26)
 
@@ -11886,6 +11929,8 @@ archived one (reproduced). The restored member gets `*` back.
 status route does. This narrows who may restore a member, so it waits for your
 sign-off. It is the recommended fix.
 
+✅ **Owner decision 2026-12-15: apply the same account ceiling and step-up to undo-drop and reactivate as the status route.** Recorded, not yet built.
+
 ### ORU2-6 — Two definitions of "on leave"
 
 The admin hub's "On leave" tile counts members whose status is LEAVE. The leave
@@ -11897,6 +11942,8 @@ record, grants no training waiver, and blocks sign-in (reproduced).
 **The decision:** which one is the source of truth. At minimum, the widget
 should count only leaves covering today.
 
+✅ **Owner decision 2026-12-15: leave records covering today are the source of truth for "on leave".** The admin hub tile and the leave widget count leaves whose dates cover today. Recorded, not yet built.
+
 ### ORU2-7 — Overlapping leaves
 
 An officer can record a leave that overlaps, or duplicates, one the member
@@ -11906,6 +11953,8 @@ member's own request path extends an overlapping leave instead (owner decision
 
 **The decision:** refuse an overlapping leave, or extend the existing one as
 the request path does.
+
+✅ **Owner decision 2026-12-15: an officer's overlapping leave extends the existing one,** as the member's request path does. Recorded, not yet built.
 
 ### ORU2-8 — Undo-drop can turn a suspension into leave
 
@@ -11917,6 +11966,8 @@ suspension.
 **The decision:** limit the restore status to what the status before the drop
 allows, or keep leave as an allowed restore.
 
+✅ **Owner decision 2026-12-15: leave stays an allowed undo-drop restore, including after a suspension.** The code comment saying undo-drop must not launder a suspension is to be corrected to match. Recorded, not yet built.
+
 ### ORU2-9 — Position counts include deleted members
 
 A position's member count, its holders list (which includes emails) and the
@@ -11924,6 +11975,8 @@ A position's member count, its holders list (which includes emails) and the
 members.
 
 **The decision:** whether deleted members should be counted or listed at all.
+
+✅ **Owner decision 2026-12-15: deleted members are left out** of position counts, holder lists and the delete warning. Recorded, not yet built.
 
 ### ORU2-10 — Two member totals
 
@@ -11933,6 +11986,8 @@ members too.
 
 **The decision:** which definition of "total" is authoritative, and whether the
 roster gets a Dropped tile or filter.
+
+✅ **Owner decision 2026-12-15: the member total is everyone not archived, on both the roster and the dashboard,** and the roster gets a Dropped tile and filter. Recorded, not yet built.
 
 ## Finance — Decisions From App Review B20 Pass 6 (2026-11-26)
 
@@ -12173,6 +12228,8 @@ after). Training credit is withdrawn in the same case; admin hours are not.
 **The decision inside it:** whether an entry a supervisor already approved may
 be removed this way, or should go back to review.
 
+✅ **Owner decision 2026-12-16: re-finalizing withdraws admin hours no longer earned;** an approved entry goes back to Pending with a note. Recorded, not yet built.
+
 ### EV2-8 — Changing an event's capacity and the waitlist
 
 Raising or clearing `max_attendees` promotes nobody: waitlisted members stay
@@ -12184,6 +12241,8 @@ to the waitlist the next time they re-save their RSVP, even a notes edit.
 cleared (a clear fix, left with the rest of this item), and whether a going
 member whose party did not grow may be waitlisted by a lowered cap.
 
+✅ **Owner decision 2026-12-16: raising or clearing the cap promotes everyone who now fits; lowering it never bumps a going member unless their own party grew.** Recorded, not yet built.
+
 ### EV2-9 — Self check-out after the event has ended
 
 On a window-type event a member can check out up to the window's end after
@@ -12194,6 +12253,8 @@ same check-out is refused.
 **The decision:** whether check-out is allowed after the window closes, and
 capping the measured time at the event's end either way.
 
+✅ **Owner decision 2026-12-16: no self check-out after a window event ends, and measured time is capped at the event's end.** Recorded, not yet built.
+
 ### EV2-10 — Self check-in needs no presence
 
 The event QR code carries only the event id, so any member can check in from
@@ -12202,6 +12263,8 @@ check-in also makes a "going" RSVP on a full event without a capacity check.
 
 **The decision:** whether self check-in needs a rotating code, a location, or
 an officer's confirmation, and whether it should respect capacity.
+
+✅ **Owner decision 2026-12-16: self check-in uses a rotating QR code, and capacity is respected.** Recorded, not yet built.
 
 ### EV2-11 — Bulk add overwrites existing responses
 
@@ -12212,6 +12275,8 @@ promotes the waitlist when it moves someone off "going".
 **The decision:** skip existing responses as documented, or document the
 overwrite (and promote after it).
 
+✅ **Owner decision 2026-12-16: bulk add skips members who already responded, as documented.** Recorded, not yet built.
+
 ### EV2-12 — The Past view shows the oldest past events
 
 The events list is sorted oldest first and capped at 100, so a department with
@@ -12220,6 +12285,8 @@ in that mode shows recent months empty.
 
 **The decision:** a newest-first sort on `/events` (or paging) for the Past
 view; there is no frontend-only fix.
+
+✅ **Owner decision 2026-12-16: the Past view sorts newest first on the server, with paging.** Recorded, not yet built.
 
 ### EV2-13 — Record Times fills in the scheduled end
 
@@ -12230,6 +12297,8 @@ start closes check-in and locks attendance.
 **The decision:** pre-fill the end only once the event is over (or has a
 recorded end), if that matches how officers use it.
 
+✅ **Owner decision 2026-12-16: Record Times pre-fills the end only once the event is over or has a recorded end.** Recorded, not yet built.
+
 ### EV2-14 — A cancelled event has no header actions
 
 A cancelled event cannot be edited, duplicated or deleted from its page, and is
@@ -12237,6 +12306,8 @@ hidden from the list by default.
 
 **The decision:** whether Delete and Duplicate should stay available on a
 cancelled event.
+
+✅ **Owner decision 2026-12-16: a cancelled event offers Delete and Duplicate;** editing stays off. Recorded, not yet built.
 
 ## Admin Hours — Decisions From App Review B15 Pass 6 (2026-11-26)
 
@@ -12257,6 +12328,8 @@ but the review screen does not show the audit.
 mark such an edit as manual, or keep system notes out of the description the
 member can edit.
 
+✅ **Owner decision 2026-12-16: system notes are kept apart from the editable description, and a member's time edit marks the entry as manually changed for the reviewer.** Recorded, not yet built.
+
 ### AH2-3 — A category with no session limit approves a session of any length
 
 A category may have no session limit. If it also needs no approval, a session
@@ -12265,6 +12338,8 @@ are capped at 24 hours.
 
 **The decision:** whether a session over 24 hours (or another length) on a
 category with no limit should go to Pending.
+
+✅ **Owner decision 2026-12-16: a session over 24 hours on a category with no limit goes to Pending.** Recorded, not yet built.
 
 ### AH2-4 — Approving one's own entries from Pending Review
 
@@ -12281,12 +12356,16 @@ were left for another approver ("Approved 1 entry (1 of your own left for
 another approver)"), from a new `skipped_self` count in the response. The
 controls are still offered on one's own entries.
 
+✅ **Owner decision 2026-12-16: Approve and selection are disabled, with a note, on one's own entries when self-approval is off.** Recorded, not yet built.
+
 ### AH2-5 — A retired category cannot be brought back from the screen
 
 Deactivating a category is offered; reactivating is not, although the API
 accepts it.
 
 **The decision:** add a Reactivate action, or keep retirement one-way.
+
+✅ **Owner decision 2026-12-16: add a Reactivate action.** Recorded, not yet built.
 
 ## Reports & Analytics — Decisions From App Review B16 Pass 6 (2026-11-26)
 
@@ -12507,6 +12586,8 @@ applicant can then be advanced or converted.
 **The decision:** whether a decided vote can be superseded only by a new
 ballot, or a new package must say it is for a new vote and record why.
 
+✅ **Owner decision 2026-12-16: only a new, decided ballot supersedes a "not elected" vote;** a new package alone does not pass the gate. Recorded, not yet built.
+
 ### MP2-20 — What does an interview panel require?
 
 The interview stage counts repeat interviews by the same person toward the
@@ -12645,6 +12726,8 @@ cap lockouts per address, or use a plain window (as the address backstop does)
 for the per-account key while Redis is down. Either change alters the
 brute-force posture decided on 2026-11-01.
 
+✅ **Owner decision 2026-12-15: cap the number of per-account lockouts one address can hold in the in-memory fallback.** Recorded, not yet built.
+
 ## Public Portal — Decisions From App Review B26 Pass 8 (2026-12-05)
 
 Details in `docs/app-review/public-portal.md` → Pass 8.
@@ -12765,6 +12848,8 @@ the address.
 **The decision:** show the entry whenever the module is on, or keep it as an
 administrator's entry point.
 
+✅ **Owner decision 2026-12-15: show the entry whenever the module is on.** Recorded, not yet built.
+
 ### FE2-11 — A due date reads overdue on its own day
 
 `isPastDate`, `isFutureDate` and `daysUntil` read a date-only value
@@ -12774,6 +12859,8 @@ York. Grants already works around it locally.
 
 **The decision:** read date-only values in the department's zone (this changes
 which items are coloured overdue), or leave it.
+
+✅ **Owner decision 2026-12-15: read date-only values in the department's time zone.** Recorded, not yet built.
 
 ### FE2-12 — After one recovery reload, the next deployment shows the error page
 
@@ -12785,6 +12872,8 @@ the next deployment.
 **The decision:** allow another reload after a time window (for example 10
 minutes), accepting a rare second reload, or keep the once-per-tab rule.
 
+✅ **Owner decision 2026-12-15: allow another recovery reload after 10 minutes.** Recorded, not yet built.
+
 ### FE2-13 — A list can be left past its last page
 
 The shared pager does nothing when the current page is beyond the last one. It
@@ -12794,6 +12883,8 @@ rows. Deleting already steps back a page there; completing does not.
 
 **The decision:** have the shared pager move back to the last page by itself
 (this touches every list that uses it), or fix each page as found.
+
+✅ **Owner decision 2026-12-15: the shared pager moves back to the last page by itself.** Recorded, not yet built.
 
 ## Onboarding — Decisions From App Review B25 Pass 8 (2026-12-05)
 
@@ -12876,6 +12967,8 @@ status row.
 setup session (delete it, or have `validate_session` refuse) once setup
 completes. The second also closes any route added later.
 
+✅ **Owner decision 2026-12-15: end the setup session when setup completes,** so every setup route, including any added later, refuses afterwards. Recorded, not yet built.
+
 ### ONB2-10 — Going back to File Storage can discard saved credentials
 
 After storage credentials are saved, going Back and Continue on the choice page
@@ -12887,6 +12980,8 @@ The choice page was changed earlier to stop exactly this overwrite.
 **The decision:** show "Credentials already saved" with a Keep option when the
 platform matches (`GET /session/data` already says whether storage is
 configured), or keep the current behaviour.
+
+✅ **Owner decision 2026-12-15: show "Credentials already saved" with a Keep option when the platform matches.** Recorded, not yet built.
 
 ## Security & Audit — Decisions From App Review B23 Pass 6 (2026-11-30)
 
@@ -12905,6 +13000,8 @@ screen calls these routes today; anyone holding `audit.view` can.
 should skip a new alert while an unresolved one of the same kind is open, and
 the status check should be capped or cached.
 
+✅ **Owner decision 2026-12-15: status reads raise no alerts.** The detectors skip a new alert while an unresolved one of the same kind is open, and the chain check is capped as the weekly report's is. Recorded, not yet built.
+
 ### SEC2-12 — Audit-log paging repeats a row
 
 Viewing the audit log records that read (a HIPAA requirement), and that row is
@@ -12914,6 +13011,8 @@ the last row of page 1 appears again and the total rises on every view.
 **The decision:** page behind a fixed anchor taken from the first load, or
 leave the viewer's own reads out of the default list. The read is recorded
 either way.
+
+✅ **Owner decision 2026-12-15: page behind a fixed anchor taken from the first load.** The viewer's own read is still recorded and listed. Recorded, not yet built.
 
 ### SEC2-13 — Error Monitor route permission
 
@@ -12927,6 +13026,8 @@ API would serve them.
 **The decision:** which permission owns the screen. Moving it to `audit.view`
 changes who can see members' error context.
 
+✅ **Owner decision 2026-12-15: `audit.view` owns the Error Monitor screen.** Recorded, not yet built.
+
 ### SEC2-14 — The weekly security report sends right after it is re-enabled
 
 The report is due when the last send is older than this week's slot. Turning it
@@ -12934,6 +13035,8 @@ back on after a pause, or moving the slot earlier in the week, therefore sends
 on the next hourly tick, not at the next slot.
 
 **The decision:** whether a settings change should wait for the next slot.
+
+✅ **Owner decision 2026-12-15: a settings change waits for the next scheduled slot.** Recorded, not yet built.
 
 ## Medical Screening — Decisions From App Review B1 Pass 7 (2026-11-30)
 
@@ -13424,6 +13527,8 @@ ORU-7a.
 **The decision:** whether removing, deleting or renaming a role needs the same
 ceiling as granting it.
 
+✅ **Owner decision 2026-12-15: deleting, renaming or removing a role needs the same ceiling as granting it.** Recorded, not yet built.
+
 ### ORU2-35 (MED) — Anonymizing a member does not reach their audit history
 
 `GET /users/{id}/audit-history` returns audit rows as stored. For an
@@ -13436,6 +13541,8 @@ into audit rows survives erasure.
 anonymized member (the hash chain is untouched), or record ids only when the
 row is written.
 
+✅ **Owner decision 2026-12-15: redact `event_data` when reading an anonymized member's audit history.** Stored rows and the hash chain are untouched. Recorded, not yet built.
+
 ### ORU2-36 (LOW) — A member's photo has no account ceiling
 
 An officer with `members.manage` can replace or remove any member's photo,
@@ -13443,6 +13550,8 @@ including a more privileged member's. Every other administrator action on a
 member applies the account ceiling.
 
 **The decision:** whether the photo routes apply it too.
+
+✅ **Owner decision 2026-12-15: the photo routes apply the account ceiling.** Recorded, not yet built.
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 8 (2026-12-05)
 
@@ -13577,11 +13686,12 @@ every-two-weeks and same-date patterns are unaffected either way.
 
 ### EV2-83 (MED) — A member who checks in without a Going answer is counted three different ways
 
-**Open: the owner's decision.** A member who answered Maybe or Not going, or
-who is on the waitlist, and then comes to the event is checked in with that
-answer left in place (`check_in_attendee`, `self_check_in`,
+**Open: the owner's decision.** What follows describes the application before
+#5302 merged on 2026-12-15; see the decision below for what it does now. A
+member who answered Maybe or Not going, or who is on the waitlist, and then
+came to the event was checked in with that answer left in place (`check_in_attendee`, `self_check_in`,
 `manager_add_attendee` and `override_rsvp_attendance` in
-`services/event_service.py`). Three numbers then disagree about the same
+`services/event_service.py`). Three numbers then disagreed about the same
 person:
 
 - Finalize credits their hours: it credits every checked-in row.
@@ -13598,14 +13708,27 @@ they are checked in, which produces the same rows.
 
 **The decision:** which rule a check-in follows.
 
-- (a) A check-in makes the member Going. #5302 does this and is held as a
-  draft, because review of it found what the rule would also do: a waitlisted
-  member who checks in would take a seat, with any guests on their waitlisted
-  response, on a full event; and a postponed event, which clears check-ins and
-  keeps answers, would carry the changed answer to the new date. Each of those
-  needs its own answer before (a) can merge.
+- (a) A check-in makes the member Going. #5302 does this. It was held as a
+  draft because review found what the rule would also do, then marked ready
+  and **merged on 2026-12-15**, so this is what the application does now.
 - (b) Answers are left alone and the counts are made to agree: the rate counts
   a check-in only for a Going member, and the event page shows every check-in.
+  Choosing (b) now means reverting #5302.
+
+**Live since #5302 merged, and not yet fixed.** Each needs a rule from the
+owner before it can be:
+
+1. The capacity of a full event is not held for a member on its waitlist in
+   one check-in case. A security review raised this and it stays open until
+   the owner decides between refusing, recording attendance without a seat,
+   and accepting. The case itself is written up in
+   `docs/app-review/events.md` (Pass 10, Open), which is not part of the
+   published documentation site.
+2. Guests on that member's waitlisted response then count as occupied seats.
+   Keep them, or drop them when a check-in is what confirmed the member.
+3. A postponement clears check-ins and keeps answers, so a member who answered
+   Not going, came on the first date and was checked in is Going for the new
+   date. Put the earlier answer back, or leave it.
 
 Either way, one more question from the same review: a member with **no** RSVP
 who checks themselves in at a full event is recorded as Going today, with no
@@ -13650,16 +13773,91 @@ time. An officer's check-in after the start is stored as the scheduled start,
 so every such row counts as zero minutes and pulls the average toward the
 start.
 
-### EV2-90 (LOW) — Add a member can free or queue a seat without the waitlist following
+### EV2-90 (LOW) — Add a member could free or queue a seat without the waitlist following
 
-**Open: to be fixed in this pass.** `manager_add_attendee` writes the answer
-it is given onto an existing response. Changing a Going member to another
-answer frees their seats and promotes nobody; putting a member on the waitlist
-keeps their old `responded_at`, so they join ahead of members already waiting
-(the fault EV2-76 fixed for a member's own response). The route's
-`checked_in: true`, which the app does not send, records the check-in at the
-moment of the call and not at the scheduled start as an officer's check-in
-does, so after the event has ended it credits nothing.
+**Fix in review, #5317 (not merged when this was written).**
+`manager_add_attendee` wrote the answer it was given onto an existing
+response. Changing a Going member to another answer freed their seats and
+promoted nobody; putting a member on the waitlist kept their old
+`responded_at`, so they joined ahead of members already waiting. With the fix
+the member joins the back of the queue and the freed seats are filled, once
+per request, without promoting a member the same request has just moved to
+the waitlist.
+
+**Still open:** the route's `checked_in: true`, which the app does not send,
+records the check-in at the moment of the call and not at the scheduled start
+as an officer's check-in does, so after the event has ended it credits
+nothing.
+
+### EV2-91 (LOW/MED) — An excused business meeting stayed on the member's missed list
+
+**Fix in review, #5318.** The "missed mandatory events" list left out an event
+an approved attendance waiver excuses only when the event was a training
+session. A member excused from a mandatory business meeting still saw it
+listed as missed, under a heading that says the list clears as they respond.
+
+### EV2-92 (MED) — An organizer's notice could tell a member something untrue
+
+**Fix in review, #5319.** The Notifications panel on an event sends any kind
+of notice to any audience at any time, to the bell and by email. A "Missed
+Event Notice" to all members told the members who had checked in that they
+missed the event, and one sent before the event told everybody so. A
+"Check-In Confirmation" to all members told members who never checked in that
+their check-in was confirmed. With the fix a missed notice waits for the event
+to end and skips anyone who checked in, a confirmation goes only to members
+who did, and a notice nobody would receive is refused instead of being
+reported as sent.
+
+### EV2-93 (MED) — Editing an event's time or place did not tell the waitlist, and a picked location told nobody
+
+**Fix in review, #5320.** Saving a new time, title or typed location told the
+Going and Maybe members. Waitlisted members were left out, though a freed
+seat confirms them into the event as it now stands. The location picker on
+the edit form stores a location id, which was not among the watched fields, so
+moving an event from one station to another sent nothing to anyone.
+
+### EV2-94 (MED) — A "this and future events" edit tells nobody
+
+**Open: the owner's decision.** Editing one event's time or place tells the
+members who answered. The same edit applied to this and every later
+occurrence of a series (`update_future_events`) writes the changes and sends
+nothing: no bell entry, no email. Moving a weekly drill from 7pm to 6pm for
+the rest of the year reaches only members who open the event.
+
+**The decision:** what a series edit sends. One notice per occurrence could be
+dozens for each member. The alternatives are one notice per member for the
+series ("Tuesday drills now start at 6pm, from 12 January"), or a notice for
+the next occurrence only.
+
+### EV2-95 (MED) — "Remind everyone" reminded members on leave
+
+**Fix in review, #5322.** Send reminders works out who is due one and leaves
+out a member on leave for the event who has not answered Going or Maybe
+(owner decision, 2026-12-01). The route then sent to every active member
+instead of to that list. With the fix the reminder goes to the members worked
+out, and with nobody to remind the page is told so instead of "Reminders sent
+successfully".
+
+### EV2-96 (LOW) — Nothing limits how long an event can be
+
+**Open: the owner's decision.** Creating, editing, repeating, postponing and
+importing an event each check that the end is after the start and nothing
+more. An end typed with the wrong year is accepted; check-in then stays open
+for the whole span, and attendance does not finalize itself until the end
+passes. The default event length in settings is already limited to 30 days.
+**The decision:** whether an event's own length should have the same limit,
+or another.
+
+### EV2-97 (LOW) — Small things seen in this pass and not changed
+
+- Events settings stores and serves `cancellation.require_reason`,
+  `cancellation.notify_attendees` and a `qr_code` block. Nothing reads them
+  and no screen offers them.
+- `POST /events/{id}/promote-waitlist`, which the app does not call, answers
+  "No waitlisted users found" when members are waiting and the event is full.
+- The missed-mandatory list returns at most 500 events, oldest first.
+- The CSV import reads a time in the hour the clocks skip in spring as the
+  hour after it.
 
 ### EV2-80 (LOW) — A waitlisted party with guests is promoted after the event stops allowing guests
 
@@ -13946,6 +14144,8 @@ because setting one up before publishing may be intended.
 **The decision:** refuse to open a sheet for a draft, or keep the shift hidden
 until the event is published.
 
+✅ **Owner decision 2026-12-16: signups may be opened on a draft event, and stay hidden from members until it is published.** Recorded, not yet built.
+
 ### EV2-39 (LOW) — Event-change notices reach members who have left
 
 `_event_email_recipients` filters only `deleted_at`, not
@@ -13972,6 +14172,8 @@ the officer has started typing by then, the input is lost.
 **The decision:** skip the template once the form has changed, or show the
 form only after the template has loaded.
 
+✅ **Owner decision 2026-12-16: a template link shows the form only once the template has loaded.** Recorded, not yet built.
+
 ### EV2-41 (LOW) — The edit form sends back the event's custom fields as loaded
 
 As with the attachment list (fixed in EV2-34), the edit form copies
@@ -13982,6 +14184,8 @@ fields was not traced, so leaving them out is a decision.
 
 **The decision:** send `custom_fields` only when the form changes them, or
 keep them as part of the save.
+
+✅ **Owner decision 2026-12-16: saving sends custom fields only when the form changed them,** as EV2-34 did for attachments. Recorded, not yet built.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 8 (2026-12-05)
 
@@ -14133,6 +14337,8 @@ row can summarise a long period.
 **The decision:** a per-row ceiling (and what it is), or a preview warning
 above a threshold that the importer must acknowledge.
 
+✅ **Owner decision 2026-12-16: the preview flags a row over 1,000 hours for the importer to confirm, and refuses a row over 10,000 hours.** Recorded, not yet built.
+
 ### AH2-28 (LOW) — An event-hour mapping's event type is not checked
 
 `EventHourMappingCreate.event_type` and `custom_category` have no length limit
@@ -14143,6 +14349,8 @@ audited, and then never matches an event.
 **The decision:** restrict `event_type` to the `EventType` values (and decide
 what `custom_category` may hold), or only add the length limits.
 
+✅ **Owner decision 2026-12-16: `event_type` must be one of the department's event types, and `custom_category` gets a length limit.** Recorded, not yet built.
+
 ### AH2-29 (LOW) — The admin-hours free-text fields have no length limit
 
 The entry description (create and edit), the rejection reason and the
@@ -14151,6 +14359,8 @@ schemas. A body over 64 KB is refused by MySQL as a 500 rather than a 400.
 The historical import already truncates to 5,000 characters.
 
 **The decision:** the limit. A limit refuses input that is accepted today.
+
+✅ **Owner decision 2026-12-16: 5,000 characters on the description, rejection reason and category description,** matching the import. Recorded, not yet built.
 
 ## Grants & Fundraising — Decisions From App Review B14 Pass 9 (2026-12-10)
 
@@ -14694,10 +14904,38 @@ and month figures; that is fixed in #5309, SCH2-82.)
 **The decision:** whether the three counts are duty shifts only, to match
 the hours figure, or stay as every shift and sheet on record.
 
+### SCH2-84 (MEDIUM) — A shift officer who leaves the crew is still the shift's officer
+
+Seating a member in the officer seat, or naming them on the shift form, sets
+them as the shift's officer. Being the officer lets a member manage that
+shift's crew, close it out and read its records without holding
+`scheduling.assign`. Nothing clears the designation. An officer who declines
+the shift, is removed from the roster, or loses the seat to approved time
+off is no longer on the crew and still holds the officer's authority over
+that shift until somebody edits the shift and names another. The shift also
+goes on showing them as its officer.
+
+**The decision:** one of
+
+- clear the designation when the officer declines their own seat, and leave
+  it when an assigner removes them (the assigner can see the shift and
+  rename the officer);
+- clear it whenever the officer's seat stops being active, whatever the
+  cause;
+- leave it, and mark the shift "officer not on the crew" for schedulers.
+
+The second is the tightest. It also means an assigner who moves the officer
+to another seat by removing and re-adding them must name the officer again.
+
 Fixed in #5275 and not repeated here: the notice that tells schedulers which
 seats the scheduled generation run left empty went only to members who hold
 `scheduling.manage` through a position, and missed those who hold it through
 their rank (SCH2-80).
+
+A fix is open in #5321 and #5330, neither merged when this was written: a
+seat change that was saved can be answered with an error, because work that runs after the save
+failed (the evaluation-credit re-sync, SCH2-85) or rolled back and left the
+saved row unreadable (SCH2-86).
 
 ### Outside the shifts module — two inventory notices choose recipients by position only
 
@@ -15036,6 +15274,8 @@ the retyped minutes themselves are a choice someone made.
 **The decision:** whether the type may change once a version has been approved,
 and if so whether moving away from executive needs a stated reason.
 
+✅ **Owner decision 2026-12-16: the meeting type is locked once any version of the minutes is approved.** Recorded, not yet built.
+
 ### MM7-9 — A meeting's waiver list shows waivers that no longer count
 
 `list_waivers` returns every attendee with a waiver reason, including members
@@ -15046,6 +15286,8 @@ therefore says "waived" for a member the dashboard counts as present.
 **The decision:** whether the list should mark such a waiver as superseded, by
 the same rule the tally uses.
 
+✅ **Owner decision 2026-12-16: the waiver list marks a waiver superseded by the tally's rule.** Recorded, not yet built.
+
 ### MM7-10 — A decline reminder is not resent after the session moves
 
 The reminder is claimed once per member per session. If the session is
@@ -15055,6 +15297,8 @@ session".
 
 **The decision:** confirm the rule holds across a reschedule, or key the
 reminder on the deadline.
+
+✅ **Owner decision 2026-12-16: the decline reminder is keyed on the deadline;** a reschedule sends a fresh one. Recorded, not yet built.
 
 ## Elections — Decisions From App Review B5 Pass 8 (2026-11-30)
 
@@ -15073,6 +15317,8 @@ attendance-required items:
 
 **The decision:** re-check links live, or correct the documented rule.
 
+✅ **Owner decision 2026-12-16: links re-check eligibility live,** matching the in-app vote and the 2026-11-13 rule. Recorded, not yet built.
+
 ### ELEC2-31 — A retried paper-ballot request records the batch twice
 
 `record_manual_ballots` takes no key, so a request that timed out after it was
@@ -15081,6 +15327,8 @@ and Void Batch limit the damage but do not prevent it.
 
 **The decision:** whether to add a client-supplied batch key, which is an API
 change.
+
+✅ **Owner decision 2026-12-16: add a client-supplied batch key,** so a resubmitted batch is recorded once. Recorded, not yet built.
 
 ### ELEC2-32 — An older election's quorum count ignores tier attendance
 
@@ -15092,6 +15340,8 @@ agree.
 
 **The decision:** whether to correct the count for such elections, which would
 change the quorum outcome they display.
+
+✅ **Owner decision 2026-12-16: correct the count to respect tier attendance.** Recorded, not yet built.
 
 ## Elections — Decisions From App Review B5 Pass 9 (2026-12-05)
 
@@ -15110,6 +15360,8 @@ meeting rules a tied motion fails.
 the election's tie policy. That changes the outcome of every tied motion, so
 it is not made here.
 
+✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Recorded, not yet built.
+
 ### ELEC2-41 — What a motion reads when quorum was not met
 
 When quorum is not met, the tally clears every winner, so the results email's
@@ -15118,6 +15370,8 @@ agrees with the membership-package status.
 
 **The decision:** keep "Motion failed", or say "No valid vote" for an item
 decided by no quorum.
+
+✅ **Owner decision 2026-12-16: a motion decided by no quorum reads "No valid vote (quorum not met)".** Recorded, not yet built.
 
 ## Elections — Decisions From App Review B5 Pass 9 (2026-12-10)
 
@@ -15142,6 +15396,8 @@ attestation counter on the batch row, which needs a migration.
 **The decision:** which of the two, and whether a stuck batch should be
 re-evaluated when it is listed.
 
+✅ **Owner decision 2026-12-16: a locking read of the attestation count (every writer already holds the election and batch locks in the same order), and a stuck pending batch is re-evaluated when listed.** Recorded, not yet built.
+
 ### ELEC2-48 (LOW) — Two nominations of the same member can both be stored
 
 `create_nomination` refuses a duplicate (same member, same position) by
@@ -15153,6 +15409,8 @@ person at once can therefore both succeed, and the nominee appears twice.
 **The decision:** add a unique key (a migration that must first settle any
 duplicates already stored, pitfall #35), or accept the rare duplicate, which a
 manager can remove before Close Nominations.
+
+✅ **Owner decision 2026-12-16: add the unique key on election, member and position, settling stored duplicates first.** Recorded, not yet built.
 
 ### ELEC2-49 (LOW) — A manager can add a candidate after the slate is frozen
 
@@ -15167,6 +15425,8 @@ already voted never saw the name.
 open ballot as removal does, or whether officers rely on it to add a late
 candidate.
 
+✅ **Owner decision 2026-12-16: Add Candidate is refused once the slate is frozen or voting is open,** as removal is. Recorded, not yet built.
+
 ### ELEC2-50 (MED) — A merge chain stored before the ELEC2-42 fix still loses votes
 
 Before ELEC2-42, merging a write-in that already had variants merged into it
@@ -15180,6 +15440,8 @@ still stands.
 **The decision:** whether to correct affected elections. That would mean
 finding stored chains, re-pointing them as an audited results revision, and
 superseding the filed minutes result without rewriting its snapshot.
+
+✅ **Owner decision 2026-12-16: closed with no change: nothing is deployed, so no stored chain exists,** and new merges leave none. Recorded, not yet built.
 
 ## Equipment Check — Decisions From App Review B7 Pass 9 (2026-12-10)
 
@@ -15253,6 +15515,8 @@ needs no backfill), with the sweep writing `None` and the response schema
 `Optional[str]`. Recommended; it is flagged rather than done because it is a
 schema change.
 
+✅ **Owner decision 2026-12-15: approved: the migration making `performed_by` nullable,** with the sweep writing `None` and the response schema `Optional[str]`. Recorded, not yet built.
+
 ### SEC7-7 (LOW) — An approved exception outlives the member it was granted for
 
 `approve_exception` does not check that the member is current, and nothing in
@@ -15265,6 +15529,8 @@ only.
 **The decision:** whether to refuse approval for a member who is not current
 (`ACTIVE_ACCOUNT_STATUSES`), revoke a member's exceptions when they leave, check
 the member in the allow decision, or some combination.
+
+✅ **Owner decision 2026-12-15: refuse approval for a member who is not current, and revoke a member's exceptions when they leave.** The allow decision is not changed. Recorded, not yet built.
 
 ## Equipment Check — Decisions From App Review B7 Pass 7 (2026-11-30)
 
@@ -15417,6 +15683,23 @@ arbitrary and cannot be explained to members.
 - a runoff, per `tie_policy`.
 
 Whatever the rule, the tie should be shown in the result.
+
+**Decided 2026-12-14 and 2026-12-15 (owner):** the department chooses, under
+Election Settings → Defaults (`default_rcv_last_place_tie`), and each new
+ranked-choice election starts from that choice in `rcv_last_place_tie`, which
+an officer can change for one election:
+
+- `earlier_rounds` (the default, and the rule #5255 introduced): the tied
+  candidate with fewer votes in the most recent earlier round that separated
+  them is eliminated; a tie no round separates goes to a fixed draw (the
+  lowest candidate id).
+- `eliminate_all`: every candidate tied for last is dropped together.
+- `runoff`: the count stops with no winner, flags the tied candidates
+  (`tied_for_last`, and `is_last_place_tie` on the contest) and sends the
+  remaining field to a runoff.
+
+A round in which every remaining candidate is tied is a tie for the seat and
+goes to `tie_policy` under every rule.
 
 ### ELEC2-19 — What denominator does a paper-only approval or multi-seat race use?
 
