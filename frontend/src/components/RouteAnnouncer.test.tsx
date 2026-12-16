@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LoadingSpinner } from './LoadingSpinner';
 import { ANNOUNCE_MAX_WAIT_MS, ANNOUNCE_SETTLE_MS, RouteAnnouncer } from './RouteAnnouncer';
 
 function NavButton({ to, label }: { to: string; label: string }) {
@@ -36,6 +37,34 @@ function SlowHeadingPage() {
   );
 }
 
+/** A record page: a generic title beside a spinner until the record arrives. */
+function RecordPage() {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <main id="main-content" tabIndex={-1}>
+      <h1>{loaded ? 'Pump Training' : 'Event'}</h1>
+      {!loaded && <LoadingSpinner message="Loading event details..." />}
+      <button type="button" onClick={() => setLoaded(true)}>
+        finish loading
+      </button>
+    </main>
+  );
+}
+
+/** An onboarding step: the brand is the h1, the step title an h2 in main. */
+function OnboardingStep() {
+  return (
+    <>
+      <header>
+        <h1>River Fire</h1>
+      </header>
+      <main id="main-content" tabIndex={-1}>
+        <h2>Sign-In Method</h2>
+      </main>
+    </>
+  );
+}
+
 function harness(initial = '/dashboard') {
   return render(
     <MemoryRouter initialEntries={[initial]}>
@@ -49,6 +78,8 @@ function harness(initial = '/dashboard') {
               <NavButton to="/dashboard?tab=week" label="switch tab" />
               <NavButton to="/slow" label="go to slow" />
               <NavButton to="/same-heading" label="go to same heading" />
+              <NavButton to="/record" label="go to record" />
+              <NavButton to="/onboarding" label="go to onboarding" />
             </Page>
           }
         />
@@ -62,6 +93,8 @@ function harness(initial = '/dashboard') {
         />
         <Route path="/same-heading" element={<Page heading="Dashboard" />} />
         <Route path="/slow" element={<SlowHeadingPage />} />
+        <Route path="/record" element={<RecordPage />} />
+        <Route path="/onboarding" element={<OnboardingStep />} />
       </Routes>
     </MemoryRouter>
   );
@@ -122,6 +155,32 @@ describe('RouteAnnouncer', () => {
       vi.advanceTimersByTime(1);
     });
     expect(announcer()).toHaveTextContent('Training records');
+  });
+
+  it('waits out a placeholder title that sits beside a loading spinner', async () => {
+    harness();
+    fireEvent.click(screen.getByRole('button', { name: 'go to record' }));
+    act(() => {
+      vi.advanceTimersByTime(ANNOUNCE_SETTLE_MS + 300);
+    });
+    expect(announcer()).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole('button', { name: 'finish loading' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    act(() => {
+      vi.advanceTimersByTime(ANNOUNCE_SETTLE_MS);
+    });
+    expect(announcer()).toHaveTextContent('Pump Training');
+  });
+
+  it('names an onboarding step by its title, not the department in the header', () => {
+    harness();
+    fireEvent.click(screen.getByRole('button', { name: 'go to onboarding' }));
+    act(() => {
+      vi.advanceTimersByTime(ANNOUNCE_SETTLE_MS);
+    });
+    expect(announcer()).toHaveTextContent('Sign-In Method');
   });
 
   it('stays quiet for a query-string change on the same page', () => {

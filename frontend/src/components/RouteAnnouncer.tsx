@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useLocation } from 'react-router';
 
-import { findPageHeading, pageHeadingText } from '../utils/pageHeading';
+import { findPageHeading, isPageLoading, pageHeadingText } from '../utils/pageHeading';
 
 /** How long the page heading must hold still before it is read out. */
 export const ANNOUNCE_SETTLE_MS = 500;
 /** The longest a navigation waits for its page before announcing what is there. */
-export const ANNOUNCE_MAX_WAIT_MS = 3000;
+export const ANNOUNCE_MAX_WAIT_MS = 5000;
 
 const MAIN_CONTENT_ID = 'main-content';
 
@@ -28,9 +28,10 @@ const MAIN_CONTENT_ID = 'main-content';
  * transition, so by the time the new location reaches this effect the new
  * route has committed — or, on a lazy chunk's first load, the Suspense
  * fallback has, which carries no heading. A page then often renders a
- * placeholder heading and refills it once its data arrives, so the text must
- * hold still for ANNOUNCE_SETTLE_MS before it is read, or "Loading" is what the
- * user hears. ANNOUNCE_MAX_WAIT_MS caps the wait for a page that never settles
+ * placeholder heading and refills it once its data arrives. While the main
+ * region shows a loading indicator (isPageLoading) nothing is read, and the
+ * text must then hold still for ANNOUNCE_SETTLE_MS, or "Loading" or a record
+ * page's generic "Event" is what the user hears. ANNOUNCE_MAX_WAIT_MS caps the wait for a page that never settles
  * or has no heading at all, which falls back to the tab title.
  *
  * Focus is left where it is unless it was lost. A keyboard user on a sidebar
@@ -70,6 +71,12 @@ export function RouteAnnouncer(): ReactElement {
     };
 
     const check = () => {
+      if (isPageLoading()) {
+        // A placeholder title beside a spinner is not the page's name yet.
+        clearTimeout(settleTimer);
+        settledText = '';
+        return;
+      }
       const text = pageHeadingText(findPageHeading());
       if (!text || text === settledText) return;
       settledText = text;
@@ -78,7 +85,13 @@ export function RouteAnnouncer(): ReactElement {
     };
 
     const observer = new MutationObserver(check);
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['aria-busy'],
+    });
     const maxWaitTimer = setTimeout(
       () => announce(settledText || pageHeadingText(findPageHeading())),
       ANNOUNCE_MAX_WAIT_MS
