@@ -51,6 +51,7 @@ from app.schemas.hours_board import (
     HoursBoardSettings,
 )
 from app.services.evaluation_data_service import Coverage, EvaluationDataService
+from app.services.member_service_history_service import SEPARATED_STATUSES
 from app.utils.hours import round_hours_to_quarter, sum_hours_to_quarter
 from app.utils.membership import MemberClass, effective_member_class
 from app.utils.org_timezone import scheduling_timezone, today_in
@@ -61,21 +62,21 @@ MANAGE_PERMISSIONS = ("settings.manage", "members.manage")
 #: already read the department-wide hour reports.
 LEADERSHIP_PERMISSIONS = MANAGE_PERMISSIONS + ("reports.view",)
 
-#: Still a member: may be back from leave or suspension at any time, and their
-#: work this period is theirs to be credited with.
-CURRENT_STATUSES = (
-    UserStatus.ACTIVE,
-    UserStatus.PROBATIONARY,
-    UserStatus.LEAVE,
-    UserStatus.SUSPENDED,
+#: Left the department, by the shared definition of time away
+#: (``member_service_history_service.SEPARATED_STATUSES``), less ``archived``:
+#: an archived account is one the department has put away, not a member who
+#: served and left, so it is on neither side of the board.
+FORMER_STATUSES = tuple(
+    status
+    for status in UserStatus
+    if status in SEPARATED_STATUSES and status is not UserStatus.ARCHIVED
 )
-#: Left the department. ``archived`` is not here: an archived account is one
-#: the department has put away, not a member who served and left.
-FORMER_STATUSES = (
-    UserStatus.INACTIVE,
-    UserStatus.RETIRED,
-    UserStatus.DROPPED_VOLUNTARY,
-    UserStatus.DROPPED_INVOLUNTARY,
+#: Still a member: may be back from leave, suspension or inactivity at any
+#: time, and their work this period is theirs to be credited with.
+CURRENT_STATUSES = tuple(
+    status
+    for status in UserStatus
+    if status not in SEPARATED_STATUSES and status is not UserStatus.ARCHIVED
 )
 
 #: Kinds of position a list may filter on. ``system`` positions mirror ranks

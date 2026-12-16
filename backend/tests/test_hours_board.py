@@ -12,12 +12,16 @@ sources: finalized shifts only, training, and the total of the shown hours.
 import json
 import uuid
 from datetime import date, datetime, timedelta
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.hours_board import get_hours_board, get_hours_board_status
 from app.models.operational_rank import OperationalRank
 from app.models.training import (
     Shift,
@@ -436,6 +440,47 @@ class TestLists:
             ("Left Early", True),
             ("Still Here", False),
         ]
+
+    async def test_an_inactive_member_is_still_a_current_member(self, db_session):
+        # Inactive is not time away (member_service_history_service), so the
+        # member's work stays on the default board, unmarked.
+        org = await _org(db_session)
+        quiet = await _member(db_session, org, "Quiet", "Spell", status="inactive")
+        await _shift(db_session, org, quiet, date(2025, 2, 1), 600, 2)
+
+        await _configure(db_session, org)
+        rows = (await _board(db_session, org)).lists[0].rows
+
+        assert [(r.name, r.former_member) for r in rows] == [("Quiet Spell", False)]
+
+
+@pytest.mark.unit
+class TestSuspendedViewer:
+    """A suspended account keeps only its own records; the board is everyone's."""
+
+    @staticmethod
+    def _suspended() -> SimpleNamespace:
+        return SimpleNamespace(
+            id="u1", organization_id="org-1", status="suspended", deleted_at=None
+        )
+
+    async def test_the_board_is_refused(self):
+        with pytest.raises(HTTPException) as caught:
+            await get_hours_board(
+                start=None, db=MagicMock(), current_user=self._suspended()
+            )
+        assert caught.value.status_code == 403
+
+    async def test_the_menu_entry_is_hidden(self):
+        with patch.object(
+            HoursBoardService,
+            "get_settings",
+            AsyncMock(return_value=HoursBoardSettings(enabled=True)),
+        ):
+            status = await get_hours_board_status(
+                db=MagicMock(), current_user=self._suspended()
+            )
+        assert status.enabled is False
 
 
 @pytest.mark.integration

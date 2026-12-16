@@ -10,7 +10,7 @@
  * be linked to from the awards announcement.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ChevronLeft, ChevronRight, Settings, Trophy } from 'lucide-react';
 import { Breadcrumbs, EmptyState, SkeletonCard } from '../../components/ux';
@@ -78,15 +78,21 @@ const HoursBoardPage: React.FC = () => {
   const [activeList, setActiveList] = useState<string | null>(null);
   const tablist = useTablist();
 
+  // Back and Forward can change the period while a board is still loading;
+  // only the latest request may write, or an older period lands under the
+  // newer URL.
+  const latestRequest = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setError(null);
     try {
-      setBoard(await hoursBoardService.getBoard(start));
+      const loaded = await hoursBoardService.getBoard(start);
+      if (request === latestRequest.current) setBoard(loaded);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'The hours board could not be loaded.'));
+      if (request === latestRequest.current) setError(getErrorMessage(err, 'The hours board could not be loaded.'));
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [start]);
 

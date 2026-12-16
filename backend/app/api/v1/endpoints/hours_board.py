@@ -34,6 +34,7 @@ from app.services.hours_board_service import (
     MANAGE_PERMISSIONS,
     HoursBoardService,
 )
+from app.services.suspension_policy import is_suspended
 
 router = APIRouter()
 
@@ -54,7 +55,7 @@ async def get_hours_board_status(
         )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=safe_error_detail(e))
-    return HoursBoardStatus(enabled=settings.enabled)
+    return HoursBoardStatus(enabled=settings.enabled and not is_suspended(current_user))
 
 
 @router.get("", response_model=HoursBoard)
@@ -70,8 +71,15 @@ async def get_hours_board(
     member's figures in the department's chosen columns.
 
     **Authentication required.** Lists kept to leadership need any of
-    settings.manage, members.manage or reports.view.
+    settings.manage, members.manage or reports.view. Not open to a suspended
+    member: the suspension withholds members.view and leaves a suspended
+    account its own records only, and the board is everyone's.
     """
+    if is_suspended(current_user):
+        raise HTTPException(
+            status_code=403,
+            detail="The hours board is not available while your membership is suspended.",
+        )
     leadership = [
         p for p in LEADERSHIP_PERMISSIONS if user_has_permission(current_user, p)
     ]

@@ -3,7 +3,7 @@
  * places and the period. It never ranks or totals members itself.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { useAuthStore } from '../../stores/authStore';
@@ -61,6 +61,9 @@ describe('HoursBoardPage', () => {
     getBoard.mockReset();
     getBoard.mockResolvedValue(board());
     useAuthStore.setState({ user: { id: 'me' } as never });
+    // The router reads the real address, which a test that steps periods
+    // leaves holding ?start=.
+    window.history.replaceState({}, '', '/');
   });
 
   it('shows the period, the members in the server’s order, and the caller', async () => {
@@ -128,6 +131,41 @@ describe('HoursBoardPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Earlier' }));
 
     expect(getBoard).toHaveBeenLastCalledWith('2024-01-01');
+  });
+
+  it('keeps the newer period when an older request finishes last', async () => {
+    const user = userEvent.setup();
+    let releaseEarlier: (value: HoursBoard) => void = () => undefined;
+    const earlier = new Promise<HoursBoard>((resolve) => {
+      releaseEarlier = resolve;
+    });
+    renderWithRouter(<HoursBoardPage />);
+    await screen.findByRole('tab', { name: /All Members/ });
+
+    // The 2024 request is still out when the member presses Back.
+    getBoard.mockReturnValueOnce(earlier);
+    await user.click(screen.getByRole('button', { name: 'Earlier' }));
+    expect(getBoard).toHaveBeenLastCalledWith('2024-01-01');
+    await act(async () => {
+      // What Back does: the address changes, then the router hears popstate.
+      window.history.pushState({}, '', window.location.pathname);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      await Promise.resolve();
+    });
+    expect(getBoard).toHaveBeenLastCalledWith(undefined);
+
+    await act(async () => {
+      releaseEarlier(
+        board({
+          period_start: '2024-01-01',
+          lists: [{ id: 'all', name: 'Last year', visibility: 'members', rows: [] }],
+        })
+      );
+      await earlier;
+    });
+
+    expect(screen.queryByRole('tab', { name: /Last year/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /All Members/ })).toBeInTheDocument();
   });
 
   it('cannot step past the current period', async () => {
