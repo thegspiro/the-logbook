@@ -1639,6 +1639,29 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### Salesforce webhooks must send a signed timestamp (2026-12-16)
+
+Nothing blocks a restart, and there is no migration. **Inbound Salesforce
+webhook deliveries signed the old way are refused with `401`** and their
+changes are not applied until the sender is updated.
+
+- **What changed.** `POST /api/public/v1/webhooks/salesforce/{integration_id}`
+  now requires an `X-Salesforce-Timestamp` header (Unix seconds), and
+  `X-Salesforce-Signature` must be `sha256=` + the HMAC-SHA256 of
+  `"{timestamp}." + body` with the integration's webhook secret. A timestamp
+  more than 5 minutes from the server's clock is refused. Before, the
+  signature covered only the body, so a captured delivery could be replayed
+  after the 10-minute duplicate window to put members' old names, phone
+  numbers and addresses back.
+- **Way out 1 (recommended).** Update the Apex callout or middleware that
+  posts to the webhook to send both headers; the snippet is in
+  `wiki/Integration-Salesforce.md` under "Signing a delivery". Keep the
+  sending host's clock in sync (NTP).
+- **Way out 2.** Turn inbound sync off (set the sync direction to push-only)
+  until the sender is updated, or use **Pull contacts** / scheduled sync,
+  which do not use the webhook.
+- **Departments not using the Salesforce webhook** are unaffected.
+
 ### Anonymous ballots keep the hour, not the second; ballot submissions leave the access log (2026-12-05)
 
 Nothing blocks a restart, and there is no migration.
