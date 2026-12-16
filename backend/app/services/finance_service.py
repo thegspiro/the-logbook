@@ -147,7 +147,11 @@ from app.services.finance_second_approval import (
     office_among,
     office_label,
 )
-from app.services.grant_charges import assert_grant_line_chargeable
+from app.services.grant_charges import (
+    adjust_reserved,
+    assert_grant_line_chargeable,
+    lock_lines,
+)
 from app.services.restricted_funds import (
     KIND_CHECK,
     KIND_EXPENSE,
@@ -5482,11 +5486,19 @@ class FinanceService:
                     entity.estimated_amount,
                     entity.organization_id,
                 )
+            await self._reserve_grant(
+                entity.grant_budget_item_id, entity.estimated_amount, org_id
+            )
         elif entity_type == ApprovalEntityType.EXPENSE_REPORT:
             entity.status = ExpenseReportStatus.APPROVED
             await self._commit_report_lines(entity, org_id, now)
         else:
             entity.status = CheckRequestStatus.APPROVED
+            # A check request encumbers no budget line; a grant line is the
+            # one thing its approval holds.
+            await self._reserve_grant(
+                entity.grant_budget_item_id, entity.amount, org_id
+            )
 
         await self.db.flush()
         return True
@@ -6017,6 +6029,14 @@ class FinanceService:
             PurchaseRequestStatus.RECEIVED,
         ):
             await self._release_encumbrance(pr.budget_id, pr.estimated_amount, org_id)
+        if pr.status in (
+            PurchaseRequestStatus.APPROVED,
+            PurchaseRequestStatus.ORDERED,
+            PurchaseRequestStatus.RECEIVED,
+        ):
+            await self._reserve_grant(
+                pr.grant_budget_item_id, -Decimal(str(pr.estimated_amount)), org_id
+            )
 
         pr.status = PurchaseRequestStatus.CANCELLED
         # Close the chain the way a denial does. Left PENDING, the steps kept
@@ -7049,6 +7069,50 @@ class FinanceService:
             for budget_id, total in result.all()
         }
 
+    async def _report_grant_charges(self, er_id: str) -> dict[str, Decimal]:
+        """What a report's lines charge, per grant line; the grant twin of
+        ``_report_line_charges``."""
+        result = await self.db.execute(
+            select(
+                ExpenseLineItem.grant_budget_item_id, func.sum(ExpenseLineItem.amount)
+            )
+            .where(
+                ExpenseLineItem.expense_report_id == er_id,
+                ExpenseLineItem.grant_budget_item_id.is_not(None),
+            )
+            .group_by(ExpenseLineItem.grant_budget_item_id)
+        )
+        return {
+            str(line_id): Decimal(str(total or 0)) for line_id, total in result.all()
+        }
+
+    async def _reserve_grant(
+        self, line_id: Optional[str], amount: Decimal, org_id: str
+    ) -> list[str]:
+        """Move a grant line's reservation by ``amount`` (negative releases).
+
+        Overspend warns and never blocks (GF-7), so the warnings are returned
+        for a caller that can show them and otherwise dropped. A grant line is
+        adjusted after any budget mutation in the same method, so budget and
+        grant rows are always locked in that order.
+        """
+        if not line_id:
+            return []
+        return await adjust_reserved(self.db, org_id, line_id, Decimal(amount))
+
+    async def _move_report_grant_reservations(
+        self, er_id: str, org_id: str, *, sign: int
+    ) -> None:
+        """Reserve (``sign`` 1) or release (-1) every grant line a report's
+        lines charge. All lines are locked together first, in id order, so two
+        reports sharing lines cannot each hold one the other is waiting for."""
+        charges = await self._report_grant_charges(er_id)
+        if not charges:
+            return
+        await lock_lines(self.db, org_id, charges)
+        for line_id, amount in sorted(charges.items()):
+            await self._reserve_grant(line_id, sign * amount, org_id)
+
     async def _commit_report_lines(
         self, er: ExpenseReport, org_id: str, now: datetime
     ) -> None:
@@ -7067,6 +7131,7 @@ class FinanceService:
         charges = await self._report_line_charges(er.id)
         for budget_id, amount in sorted(charges.items()):
             await self._mutate_budget(budget_id, org_id, encumbered_delta=amount)
+        await self._move_report_grant_reservations(er.id, org_id, sign=1)
         er.budget_committed_at = now
 
     async def _release_report_lines(self, er: ExpenseReport, org_id: str) -> None:
@@ -7078,6 +7143,7 @@ class FinanceService:
         charges = await self._report_line_charges(er.id)
         for budget_id, amount in sorted(charges.items()):
             await self._mutate_budget(budget_id, org_id, encumbered_delta=-amount)
+        await self._move_report_grant_reservations(er.id, org_id, sign=-1)
         er.budget_committed_at = None
 
     async def _unsettle_report(self, er: ExpenseReport, org_id: str) -> None:
@@ -7327,6 +7393,11 @@ class FinanceService:
             raise ValueError(
                 "You can withdraw your own request only while it is a draft; "
                 "ask the finance office to cancel a submitted request"
+            )
+        # Approval reserved the grant line; no earlier status did.
+        if cr.status == CheckRequestStatus.APPROVED:
+            await self._reserve_grant(
+                cr.grant_budget_item_id, -Decimal(str(cr.amount)), org_id
             )
         cr.status = CheckRequestStatus.CANCELLED
         await self._terminate_entity_pending_steps(

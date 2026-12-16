@@ -14,6 +14,7 @@ from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import grants as grant_endpoints
 from app.core.database import database_manager, get_db
 from app.models.finance import (
+    ApprovalEntityType,
     Budget,
     BudgetCategory,
     CheckRequest,
@@ -841,3 +842,216 @@ class TestChargingAGrant:
         )
         assert await db_session.get(GrantBudgetItem, charging["line"]) is not None
         assert allowed.status_code == 200, allowed.text
+
+
+async def _line(db, line_id: str) -> GrantBudgetItem:
+    line = await db.get(GrantBudgetItem, line_id, populate_existing=True)
+    assert line is not None
+    return line
+
+
+async def _pending_pr(db, charging, amount="80.00", **charge) -> PurchaseRequest:
+    pr = await _draft_pr(db, charging, **charge)
+    pr.estimated_amount = D(amount)
+    pr.status = PurchaseRequestStatus.PENDING_APPROVAL
+    await db.flush()
+    return pr
+
+
+async def _pending_check(db, charging, amount="50.00", **charge) -> CheckRequest:
+    cr = CheckRequest(
+        organization_id=charging["org_id"],
+        fiscal_year_id=charging["year"],
+        request_number=f"CK-2026-{uuid.uuid4().hex[:6]}",
+        requested_by=charging["member"].id,
+        payee_name="Vendor",
+        amount=D(amount),
+        status=CheckRequestStatus.PENDING_APPROVAL,
+        **charge,
+    )
+    db.add(cr)
+    await db.flush()
+    return cr
+
+
+async def _pending_report(db, charging, lines, **fields) -> ExpenseReport:
+    report = ExpenseReport(
+        organization_id=charging["org_id"],
+        fiscal_year_id=charging["year"],
+        report_number=f"ER-2026-{uuid.uuid4().hex[:6]}",
+        submitted_by=charging["member"].id,
+        title="Parts run",
+        total_amount=sum((D(a) for _, a in lines), D(0)),
+        status=ExpenseReportStatus.PENDING_APPROVAL,
+        late_acknowledged_at=datetime.now(timezone.utc),
+        **fields,
+    )
+    db.add(report)
+    await db.flush()
+    for line_id, amount in lines:
+        db.add(
+            ExpenseLineItem(
+                expense_report_id=report.id,
+                grant_budget_item_id=line_id,
+                description="Parts",
+                amount=D(amount),
+                date_incurred=datetime.now(timezone.utc),
+            )
+        )
+    await db.flush()
+    return report
+
+
+async def _approve(db, charging, kind, entity_id) -> bool:
+    return await FinanceService(db)._finalize_approval(
+        kind, entity_id, charging["treasurer"].id, charging["org_id"]
+    )
+
+
+@pytest.mark.integration
+class TestReservation:
+    async def test_pr_approval_reserves_its_estimate(self, db_session, charging):
+        pr = await _pending_pr(
+            db_session, charging, grant_budget_item_id=charging["line"]
+        )
+        assert await _approve(
+            db_session, charging, ApprovalEntityType.PURCHASE_REQUEST, pr.id
+        )
+        line = await _line(db_session, charging["line"])
+        assert line.amount_committed == D("80.00")
+        assert line.amount_remaining == D("520.00")
+        assert line.amount_spent == D("0")
+
+    async def test_pr_denial_reserves_nothing(self, db_session, charging):
+        pr = await _pending_pr(
+            db_session, charging, grant_budget_item_id=charging["line"]
+        )
+        await FinanceService(db_session)._finalize_denial(
+            ApprovalEntityType.PURCHASE_REQUEST,
+            pr.id,
+            charging["treasurer"].id,
+            "No",
+            charging["org_id"],
+        )
+        line = await _line(db_session, charging["line"])
+        assert line.amount_committed == D("0")
+        assert line.amount_remaining == D("600")
+
+    async def test_cancelling_an_approved_pr_releases_the_reservation(
+        self, db_session, charging
+    ):
+        pr = await _pending_pr(
+            db_session, charging, grant_budget_item_id=charging["line"]
+        )
+        await _approve(db_session, charging, ApprovalEntityType.PURCHASE_REQUEST, pr.id)
+        await FinanceService(db_session).cancel_purchase_request(
+            pr.id, charging["org_id"]
+        )
+        line = await _line(db_session, charging["line"])
+        assert line.amount_committed == D("0")
+        assert line.amount_remaining == D("600")
+
+    async def test_cancelling_an_unapproved_pr_releases_nothing(
+        self, db_session, charging
+    ):
+        line = await _line(db_session, charging["line"])
+        line.amount_committed = D("30")
+        line.amount_remaining = D("570")
+        pr = await _pending_pr(
+            db_session, charging, grant_budget_item_id=charging["line"]
+        )
+        await FinanceService(db_session).cancel_purchase_request(
+            pr.id, charging["org_id"]
+        )
+        line = await _line(db_session, charging["line"])
+        assert line.amount_committed == D("30")
+
+    async def test_check_request_approval_reserves_and_cancel_releases(
+        self, db_session, charging
+    ):
+        cr = await _pending_check(
+            db_session, charging, grant_budget_item_id=charging["line"]
+        )
+        await _approve(db_session, charging, ApprovalEntityType.CHECK_REQUEST, cr.id)
+        line = await _line(db_session, charging["line"])
+        assert line.amount_committed == D("50.00")
+        assert line.amount_remaining == D("550.00")
+
+        await FinanceService(db_session).cancel_check_request(cr.id, charging["org_id"])
+        line = await _line(db_session, charging["line"])
+        assert line.amount_committed == D("0")
+        assert line.amount_remaining == D("600")
+
+    async def test_cancelling_an_unapproved_check_releases_nothing(
+        self, db_session, charging
+    ):
+        line = await _line(db_session, charging["line"])
+        line.amount_committed = D("30")
+        cr = await _pending_check(
+            db_session, charging, grant_budget_item_id=charging["line"]
+        )
+        await FinanceService(db_session).cancel_check_request(cr.id, charging["org_id"])
+        line = await _line(db_session, charging["line"])
+        assert line.amount_committed == D("30")
+
+    async def test_expense_report_approval_reserves_each_grant_line_and_cancel_releases(
+        self, db_session, charging
+    ):
+        report = await _pending_report(
+            db_session,
+            charging,
+            [
+                (charging["line"], "40.00"),
+                (charging["unnamed_line"], "25.00"),
+                (charging["line"], "10.00"),
+            ],
+        )
+        await _approve(
+            db_session, charging, ApprovalEntityType.EXPENSE_REPORT, report.id
+        )
+        gear = await _line(db_session, charging["line"])
+        other = await _line(db_session, charging["unnamed_line"])
+        assert (gear.amount_committed, gear.amount_remaining) == (D("50"), D("550"))
+        assert (other.amount_committed, other.amount_remaining) == (D("25"), D("375"))
+
+        await FinanceService(db_session).cancel_expense_report(
+            report.id, charging["org_id"]
+        )
+        gear = await _line(db_session, charging["line"])
+        other = await _line(db_session, charging["unnamed_line"])
+        assert (gear.amount_committed, gear.amount_remaining) == (D("0"), D("600"))
+        assert (other.amount_committed, other.amount_remaining) == (D("0"), D("400"))
+
+    async def test_reimbursement_report_approval_does_not_reserve_twice(
+        self, db_session, charging
+    ):
+        pr = await _pending_pr(
+            db_session, charging, grant_budget_item_id=charging["line"]
+        )
+        await _approve(db_session, charging, ApprovalEntityType.PURCHASE_REQUEST, pr.id)
+        report = await _pending_report(
+            db_session,
+            charging,
+            [(charging["line"], "80.00")],
+            purchase_request_id=pr.id,
+        )
+        await _approve(
+            db_session, charging, ApprovalEntityType.EXPENSE_REPORT, report.id
+        )
+        line = await _line(db_session, charging["line"])
+        assert line.amount_committed == D("80.00")
+
+    async def test_approval_over_the_grant_line_still_approves(
+        self, db_session, charging
+    ):
+        pr = await _pending_pr(
+            db_session, charging, "700.00", grant_budget_item_id=charging["line"]
+        )
+        assert await _approve(
+            db_session, charging, ApprovalEntityType.PURCHASE_REQUEST, pr.id
+        )
+        await db_session.refresh(pr)
+        assert pr.status == PurchaseRequestStatus.APPROVED
+        line = await _line(db_session, charging["line"])
+        assert line.amount_committed == D("700.00")
+        assert line.amount_remaining == D("-100.00")
