@@ -4530,9 +4530,17 @@ secrets redacted for non-admins. See
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
   the waiting-list and seat-clearance services, and every hunk of
   `scheduling_service.py` since pass 9; tranches 2 to 5 have reached line
-  7947 of that file. **6 fixed, 6 flagged, 2 open, 2 with a fix awaiting merge:**
-  - Tranche 5: a fix is open, not yet merged, for SCH2-85 (#5321, a failed
-    evaluation-credit re-sync failed a saved seat change) and SCH2-86 (#5330,
+  13230 of that file. **7 fixed, 8 flagged, 4 open, 2 with a fix awaiting merge:**
+  - Tranche 6: flagged SCH2-87 (MEDIUM, a two-way exchange never asks the
+    colleague it names) and SCH2-90 (LOW, a shift cancelled after check-in
+    leaves hours pending for good). A fix is open, not yet merged, for
+    SCH2-89 (#5350, a member's cancel can overwrite a decision made at the
+    same moment). Open: SCH2-88 (the SCH2-86 defect on the swap, time-off
+    and leave paths) and SCH2-91 (approving time off cancels seats on
+    shifts already worked). SCH2-85 merged (#5321).
+  - Tranche 5: fixed SCH2-85 (#5321, a failed evaluation-credit re-sync
+    failed a saved seat change). A fix is open, not yet merged, for SCH2-86
+    (#5330,
     a follow-up's rollback
     left a saved decline or new seat unreadable). Flagged SCH2-84 (MEDIUM):
     a shift officer who leaves the crew keeps the officer's authority.

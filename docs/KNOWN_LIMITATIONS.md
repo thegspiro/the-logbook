@@ -14953,10 +14953,54 @@ seats the scheduled generation run left empty went only to members who hold
 `scheduling.manage` through a position, and missed those who hold it through
 their rank (SCH2-80).
 
-A fix is open in #5321 and #5330, neither merged when this was written: a
-seat change that was saved can be answered with an error, because work that runs after the save
-failed (the evaluation-credit re-sync, SCH2-85) or rolled back and left the
-saved row unreadable (SCH2-86).
+### SCH2-87 (MEDIUM) — A two-way exchange never asks the colleague it names
+
+A member can ask to exchange their seat for a named colleague's seat on
+another shift. The request goes to an officer, whose approval moves both
+members. The colleague is sent a notice that says "Please review and
+respond", and has nothing to respond with: only the requester can cancel,
+the accept-or-decline route refuses a two-way exchange, and a participant
+cannot review. A colleague who does not want the exchange can only ask the
+officer or the requester outside the system.
+
+**The decision:** one of
+
+- the colleague accepts first, and only then does the request reach an
+  officer;
+- the colleague may decline a pending exchange, which closes it;
+- leave it with the officer, and change the notice to say an officer will
+  decide and whom to speak to.
+
+### SCH2-90 (LOW) — A shift cancelled after members checked in leaves their hours pending for good
+
+Attendance cannot be recorded on a cancelled shift, and a cancelled shift
+cannot be closed out. A shift can be cancelled after attendance has been
+recorded on it. Those hours then show as "pending" on the member's hours
+screen and in their shift history with no way to become credit or to clear.
+
+**The decision:** one of
+
+- refuse to cancel a shift that has attendance, and name the members
+  checked in;
+- allow it, and leave cancelled shifts out of pending hours;
+- allow it, and let an officer close out a cancelled shift that has
+  attendance.
+
+SCH2-85 is fixed (#5321): a failed evaluation-credit re-sync no longer fails
+a seat change that was already saved. A fix is open, not merged when this
+was written, for two more:
+
+- **SCH2-86** (#5330): a saved decline or new seat can be answered with an
+  error, because follow-up work rolled back and left the saved row
+  unreadable. The same defect remains on the swap, time-off and leave paths
+  (SCH2-88, open, to follow #5330).
+- **SCH2-89** (#5350): a member's cancel of their own swap or time-off
+  request can overwrite a decision made at the same moment.
+
+Open, with a fix to follow: **SCH2-91**. Approving time off cancels the
+member's seats on every shift in its dates that is not closed out,
+including shifts already worked. A leave of absence never touches a shift
+before today.
 
 ### Outside the shifts module — two inventory notices choose recipients by position only
 
