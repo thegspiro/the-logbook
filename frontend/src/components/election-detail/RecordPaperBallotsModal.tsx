@@ -304,7 +304,9 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
             </label>
             <p className="text-theme-text-muted mt-0.5 text-xs">
               For ballots that select multiple candidates (approval or ranked voting), this count is what turnout and
-              quorum are measured against — without it a conservative estimate is used.
+              quorum are measured against — without it a conservative estimate is used. An approval or multi-seat race
+              decided by a majority, two-thirds or percentage of ballots needs this count before the stack can be
+              recorded.
             </p>
             <input
               id="paper-ballots-cast"
