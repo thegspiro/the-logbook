@@ -15335,12 +15335,60 @@ screen and in their shift history with no way to become credit or to clear.
 - allow it, and let an officer close out a cancelled shift that has
   attendance.
 
+### SCH2-95 (LOW/MEDIUM) — Evaluation credit left wrong by a failed re-sync is never retried
+
+When an officer finalizes or reopens a shift, changes a trainee's seat, or
+approves, rejects or restores a logged outside shift, the change is saved
+and the member's evaluation credit in their training program is then
+brought into line with it. That second step runs after the save, because
+the credit ledger's own conflict handling rolls the session back. If it
+fails, the decision stands and the credit stays as it was. Nothing runs it
+again: the credit sync is called only from a member's or officer's own
+action (those decisions, and the shift completion report paths), and no
+scheduled task recomputes evaluation credit.
+The credit is corrected only when someone acts on the same shift, entry or
+evaluation again.
+
+The fixes for SCH2-85, SCH2-88 and SCH2-94 stopped a failed re-sync from
+answering a saved decision with an error. They did not add a retry. On the
+outside-shift paths (#5361, not merged when this was written) a failure is
+written to the audit log as `evaluation_credit_resync_failed` with the
+entry's id. On the shift paths it is a warning in the server log only.
+
+Not built: a retry is a new background task, which is the owner's to
+approve.
+
+**The decision:** one of
+
+- a scheduled task that recomputes evaluation credit for the shifts and
+  entries whose re-sync failed, from their state at the time it runs;
+- no retry: give the shift paths the same audit record, and correct a
+  failure by hand when one is recorded.
+
 Fixed and merged, and not repeated here: SCH2-85 (#5321), SCH2-86 (#5330),
 SCH2-89 (#5350), SCH2-91 (#5354), SCH2-92 and SCH2-93 (#5355).
 
-A fix is open in #5359, not merged when this was written, for **SCH2-88**:
-a saved change to a swap, a time-off request, a shift or its close-out can
-be answered with an error when work that runs after the save fails.
+Fixes open, not merged when this was written:
+
+- **SCH2-88** (#5359): a saved change to a swap, a time-off request, a shift
+  or its close-out can be answered with an error when work that runs after
+  the save fails.
+- **SCH2-94** (#5361): the same on a logged outside shift. Saving, editing,
+  approving, rejecting or restoring one can be answered with an error after
+  it saved.
+- **SCH2-96** (#5362): a template or pattern name, a colour, or a template's
+  category longer than its column is refused as "Unable to create template."
+  with no field named, and a template time of day that is not a time (25:99)
+  is stored and then stops the template generating shifts.
+- **SCH2-97** (#5363): the prompt sent to a shift's officer after the shift
+  counts every crew member as needing a shift completion report. Close-out
+  asks for one only for a member in a training seat.
+
+Not changed, and for the owner if wanted: the free-text fields on a swap,
+a time-off request, an assignment and a shift (`reason`, `notes`,
+`reviewer_notes`, `pass_down_notes`) have no length limit in the request
+schema. The database column limits them, and an over-long value is refused
+with a general error, not one that names the field.
 
 Seen alongside SCH2-90 and part of the same decision: the close-out
 attendance and call saves accept a cancelled shift where the roster's
