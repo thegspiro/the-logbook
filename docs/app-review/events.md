@@ -16,7 +16,7 @@ TypeError) left open.
 
 ---
 
-## Pass 10 (2026-12-15, in progress) — how events are calculated: 19 fixed, 1 fix in review, 8 flagged, 4 open so far (and EV2-83's live defects)
+## Pass 10 (2026-12-15, in progress) — how events are calculated: 20 fixed, 1 fix in review, 8 flagged, 4 open so far (and EV2-83's live defects)
 
 A line-by-line read of the whole module, backend and frontend, asked for by
 the owner with the arithmetic first. It runs over two days in several
@@ -86,6 +86,13 @@ names; the pull request number is the place to check.
   `components/event-form/useEventFormModel.ts`; `pages/EventEditPage.tsx`;
   and in `pages/EventsPage.tsx` the range, fetch, filter, sort, paging, quick
   RSVP and urgency logic (its markup was not read).
+- Eighth sitting (at `ab629008`), the rest of the events frontend, by its
+  arithmetic and not line by line: every place a date, a duration, a count or
+  a typed number is worked out was found by search and read in context, in
+  `pages/EventDetailPage.tsx`, `components/event-detail/`,
+  `components/events/`, `pages/events-settings/`, `hooks/useOverrideAttendance.ts`
+  and `pages/EventRequestsTab.tsx`. The markup, the handlers that only pass a
+  value through, and `services/eventServices.ts` were not read.
 
 ### Fixed
 
@@ -343,19 +350,29 @@ to the list worked out; with nobody due the route says so.
 - **EV2-82, the rolling extender's part (LOW) —** occurrences added after a
   clamped one inherit a lead of zero; the cure stores the lead on the series
   (see the EV2-82 entry above).
-- **EV2-99 (LOW/MED) — fix in review (#5357).** Settled against the form in
-  the seventh sitting. The edit form always sends the deadline it shows, and
-  `handleStartDateChange` moved the end with a changed start and left the
-  deadline where it was: an event moved a month out closed its RSVPs a month
-  early. With the fix the form carries the deadline with the start, the same
-  wall-clock time ahead of it, which is `rsvp_deadline_after_move`'s rule for a
-  postponement and a series edit. Three tests were red on the unchanged form.
+- **EV2-99 (LOW/MED) — fixed in the form (#5357); the API's part stays.**
+  Settled against the form in the seventh sitting. The edit form always sends
+  the deadline it shows, and `handleStartDateChange` moved the end with a
+  changed start and left the deadline where it was: an event moved a month out
+  closed its RSVPs a month early. The form now carries the deadline with the
+  start, the same wall-clock time ahead of it, which is
+  `rsvp_deadline_after_move`'s rule for a postponement and a series edit.
+  From review of the fix: a moved deadline that lands in the hour the clocks
+  skip is resolved as `rsvp_deadline_at` resolves it (on the offset from
+  before the change, and no later than the start), so the form shows the time
+  it saves. Five tests were red on the unchanged form.
   **What stays:** `update_event` itself never moves `rsvp_deadline`, so an API
   call that sends only a new start, and `sync_calendar_event_date` (an
   outreach request rescheduled after its event is on the calendar, which
   sends only the new start and end), leave the deadline on the old date.
   `update_event` also accepts a deadline after the start; only the form
   refuses one.
+- **EV2-101 (LOW) — fix in review (#5372).** Events settings, Public
+  Requests: the Minimum Lead Time box called its save on every keystroke.
+  Typing 30 over 21 sent 3 and then 30 as two requests that could land in
+  either order, and an empty box was ignored, so the field could not be
+  cleared on the way to a new number. With the fix it holds a draft and saves
+  on blur or Enter, as the mandatory RSVP window on the same screen does.
 - **EV2-100 (LOW) — small things seen in the frontend and not changed.**
   `validate()` in the form model orders the start, end and deadline by
   `new Date(<datetime-local value>)`, which reads them in the browser's zone
@@ -369,6 +386,19 @@ to the list worked out; with nobody due the route says so.
   list is the nearest 100 events with no way to load more, so search and the
   title and RSVP-count sorts act on those 100 (EV2-12's decision covers the
   Past view).
+  From review of #5357, two more clock-change edges, both on the Sunday the
+  clocks go forward and both left as they are: a deadline held to the start
+  there is then refused by the form's own "deadline must be before the start"
+  check, so the officer picks the time; and because the start picker sends a
+  date change and a time change separately, a deadline resolved out of the
+  skipped hour by the first is measured from its resolved time by the second,
+  so date-then-time ends an hour later than time-then-date.
+  From the eighth sitting: the attendance row's "(times edited)" marker shows
+  only when the check-in was edited, not when the check-out alone was; the
+  "Duration: N minutes" line in the edit-times and record-times dialogs is the
+  plain difference of the two boxes read in the browser's zone, so it can
+  show a negative number before the save is refused and is not the credited
+  figure the row shows afterwards.
 - **EV2-97 (LOW) — small things seen and not changed.** Events settings
   serves and stores `cancellation.require_reason`,
   `cancellation.notify_attendees` and the `qr_code` block, and nothing reads
@@ -485,6 +515,19 @@ to the list worked out; with nobody due the route says so.
   calendar date.
 - **Next 30 days:** midnight to midnight on the department's calendar, the
   window the dashboard card counts.
+- **The event page's gates:** RSVP, self check-in, the QR code and "ask to be
+  marked present" open and close on the server's own fields
+  (`check_in_opens_at`, `check_in_closes_at`, `attendance_finalized_at`,
+  `can_manage_organizers`), not on times worked out in the page.
+- **Seats on the page:** the capacity line and bar use `occupied_seats` and
+  the server's `capacity_percentage`; the waitlist line uses the server's
+  position and count.
+- **Editing a member's times:** the dialog opens on the credited times and
+  sends only the box that was changed, so an unchanged save credits nothing
+  new; the row's duration is the server's `credited_duration_minutes`.
+- **Guests:** the RSVP dialog's limit of 10 is the schema's.
+- **Hour mappings:** the settings screen leaves the 100% total per source to
+  the server, which checks it under a lock.
 
 ### Owner decisions of 2026-12-16 that touch this pass
 
@@ -513,11 +556,11 @@ staffing, attachment, event-folder and guest-link routes. All of
 `endpoints/event_requests.py`, and `event_request_service.py`,
 `event_attendance_petition_service.py` and `event_staffing_service.py` apart
 from the functions named under the sixth sitting. `event_organizer_service.py`.
-The scheduled reminder and rolling-extension tasks. In the frontend: the
-event detail page and its components and hooks, the event form's sections and
-`EventComposer`, the training-event form and `trainingDetailsModel.ts`, the
-list page's markup, cards, band and calendar, and the request, staffing,
-monitoring and public pages. No completion gate is recorded until the pass is
+The scheduled reminder and rolling-extension tasks. In the frontend:
+`services/eventServices.ts`, the event form's sections and `EventComposer`,
+the training-event form and `trainingDetailsModel.ts`, the monitoring, QR,
+self check-in, analytics and public request pages, and everything in the
+eighth sitting's files that is not arithmetic. No completion gate is recorded until the pass is
 finished.
 
 ## Pass 9 (2026-12-11) — RSVP needs after the RSVP, the TBD re-schedule crew, outreach privacy and pass 8's open list: 5 fixed, 2 flagged
