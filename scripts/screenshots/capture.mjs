@@ -803,7 +803,7 @@ async function main() {
   // capture on every such machine until someone sets the variable by hand.
   const executablePath = resolveChromium();
   const browser = await chromium.launch({
-    headless: !headed || (nativeRequested && !hasX11 && !process.env.WAYLAND_DISPLAY),
+    headless: !headed,
     ...(desktop ? { args: ["--kiosk"] } : {}),
     ...(executablePath ? { executablePath } : {}),
   });
