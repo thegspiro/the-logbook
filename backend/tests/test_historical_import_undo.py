@@ -864,3 +864,226 @@ class TestShiftHours:
         assert crew_after == 0
         assert await _count(db_session, ShiftAssignment, org) == 0
         assert await _count(db_session, OrgCall, org) == 0
+
+
+async def _meetings_committed(db_session):
+    from tests.test_historical_import_meetings import TODAY, _meeting_world
+
+    service, org, admin, record, cara, _ = await _meeting_world(db_session)
+    await service.commit_meetings(org, record.id, admin, today=TODAY)
+    return service, org, admin, record, cara
+
+
+async def _org_meetings(db, org):
+    from app.models.meeting import Meeting
+
+    result = await db.execute(
+        select(Meeting)
+        .where(Meeting.organization_id == org)
+        .order_by(Meeting.meeting_date)
+    )
+    return list(result.scalars().all())
+
+
+class TestBusinessMeetings:
+    async def test_untouched_meetings_go_with_their_events(self, db_session):
+        from app.models.meeting import MeetingAttendee
+
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        assert len(await _org_meetings(db_session, org)) == 3
+
+        preview = await HistoricalImportUndoService(db_session).preview(
+            await service.get(org, record.id)
+        )
+        assert preview["steps"]["meetings"]["removable"] == 3
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert (counts["removed"], counts["kept"]) == (3, 0)
+        assert await _org_meetings(db_session, org) == []
+        assert await _count(db_session, MeetingAttendee, org) == 0
+        events = await db_session.execute(
+            select(func.count())
+            .select_from(Event)
+            .where(Event.organization_id == org, Event.title == "Business Meeting")
+        )
+        assert events.scalar_one() == 0
+        assert await _ledger(db_session, org, ImportedRecordKind.MEETING) == 0
+
+    async def test_a_changed_attendance_is_kept(self, db_session):
+        from app.models.meeting import MeetingAttendee
+
+        service, org, admin, record, cara = await _meetings_committed(db_session)
+        april = (await _org_meetings(db_session, org))[-1]
+        await db_session.execute(
+            update(MeetingAttendee)
+            .where(
+                MeetingAttendee.meeting_id == april.id,
+                MeetingAttendee.user_id == cara,
+            )
+            .values(present=True)
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert (counts["removed"], counts["kept"]) == (2, 1)
+        assert [m.id for m in await _org_meetings(db_session, org)] == [april.id]
+        assert await _ledger(db_session, org, ImportedRecordKind.MEETING) == 1
+
+    async def test_a_waiver_is_kept(self, db_session):
+        from app.models.meeting import MeetingAttendee
+
+        service, org, admin, record, cara = await _meetings_committed(db_session)
+        april = (await _org_meetings(db_session, org))[-1]
+        await db_session.execute(
+            update(MeetingAttendee)
+            .where(
+                MeetingAttendee.meeting_id == april.id,
+                MeetingAttendee.user_id == cara,
+            )
+            .values(waiver_reason="Out of town on duty")
+        )
+        await db_session.commit()
+
+        preview = await HistoricalImportUndoService(db_session).preview(
+            await service.get(org, record.id)
+        )
+        kept = preview["steps"]["meetings"]["kept"]
+        assert [k["label"] for k in kept] == [
+            f"Business Meeting ({april.meeting_date.isoformat()})"
+        ]
+        await _undo(db_session, service, org, record.id, "meetings", admin)
+        assert [m.id for m in await _org_meetings(db_session, org)] == [april.id]
+
+    async def test_an_edited_meeting_is_kept(self, db_session):
+        from app.models.meeting import Meeting
+
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        first = (await _org_meetings(db_session, org))[0]
+        await db_session.execute(
+            update(Meeting)
+            .where(Meeting.id == first.id)
+            .values(
+                title="Regular Business Meeting",
+                updated_at=datetime.now(timezone.utc) + timedelta(hours=1),
+            )
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert counts["kept"] == 1
+        assert [m.id for m in await _org_meetings(db_session, org)] == [first.id]
+
+    async def test_a_recommit_remakes_only_what_was_removed(self, db_session):
+        from app.models.meeting import MeetingAttendee
+        from tests.test_historical_import_meetings import TODAY
+
+        service, org, admin, record, cara = await _meetings_committed(db_session)
+        april = (await _org_meetings(db_session, org))[-1]
+        await db_session.execute(
+            update(MeetingAttendee)
+            .where(
+                MeetingAttendee.meeting_id == april.id,
+                MeetingAttendee.user_id == cara,
+            )
+            .values(present=True)
+        )
+        await db_session.commit()
+        await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert counts["meetings_created"] == 2
+        assert len(await _org_meetings(db_session, org)) == 3
+
+    async def test_minutes_on_the_event_keep_the_meeting(self, db_session):
+        from app.models.minute import MeetingMinutes
+
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        first = (await _org_meetings(db_session, org))[0]
+        db_session.add(
+            MeetingMinutes(
+                organization_id=org,
+                title="Business meeting",
+                meeting_date=datetime.now(timezone.utc),
+                event_id=first.event_id,
+            )
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert counts["kept"] == 1
+        assert [m.id for m in await _org_meetings(db_session, org)] == [first.id]
+
+    async def test_a_waiver_request_keeps_the_meeting(self, db_session):
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        first = (await _org_meetings(db_session, org))[0]
+        event = await db_session.get(Event, first.event_id)
+        db_session.add(
+            AttendanceWaiverRequest(
+                organization_id=org,
+                workflow=AttendanceWaiverWorkflow.BUSINESS_MEETING,
+                user_id=admin,
+                event_id=str(event.id),
+                event_title_snapshot="Business Meeting",
+                event_start_snapshot=event.start_datetime,
+                session_date=first.meeting_date,
+                status=AttendanceWaiverStatus.PENDING,
+            )
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert counts["kept"] == 1
+        assert [m.id for m in await _org_meetings(db_session, org)] == [first.id]
+
+    async def test_an_agenda_saved_straight_after_the_import_is_kept(self, db_session):
+        """An edit inside the bulk-write tolerance is still the secretary's:
+        the meeting's content is compared with what the import wrote, not
+        timed against it."""
+        from app.models.meeting import Meeting
+
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        april = (await _org_meetings(db_session, org))[-1]
+        await db_session.execute(
+            update(Meeting).where(Meeting.id == april.id).values(agenda="Roll call")
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert (counts["removed"], counts["kept"]) == (2, 1)
+        assert [m.id for m in await _org_meetings(db_session, org)] == [april.id]
+
+    async def test_an_event_edited_straight_after_the_import_is_kept(self, db_session):
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        april = (await _org_meetings(db_session, org))[-1]
+        await db_session.execute(
+            update(Event)
+            .where(Event.id == april.event_id)
+            .values(description="Held at Station 2")
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert (counts["removed"], counts["kept"]) == (2, 1)
+
+    async def test_a_type_corrected_straight_after_the_import_is_kept(self, db_session):
+        from app.models.meeting import Meeting, MeetingType
+
+        service, org, admin, record, _ = await _meetings_committed(db_session)
+        april = (await _org_meetings(db_session, org))[-1]
+        await db_session.execute(
+            update(Meeting)
+            .where(Meeting.id == april.id)
+            .values(meeting_type=MeetingType.SPECIAL)
+        )
+        await db_session.commit()
+
+        counts = await _undo(db_session, service, org, record.id, "meetings", admin)
+
+        assert (counts["removed"], counts["kept"]) == (2, 1)

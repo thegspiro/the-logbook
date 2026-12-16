@@ -28,6 +28,7 @@ import {
   WINNER_RULES,
   describeQuorum,
   electionDefaultsFrom,
+  RCV_LAST_PLACE_TIE_RULES,
   type ElectionFormDefaults,
 } from '../utils/electionDefaults';
 import { formatDate, formatForDateTimeInput, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
@@ -1467,6 +1468,36 @@ export const ElectionsPage: React.FC = () => {
                         With any option other than co-winners, a tie is flagged in the results with no winner declared.
                       </p>
                     </div>
+
+                    {formData.voting_method === VM.RANKED_CHOICE && (
+                      <div>
+                        <label htmlFor="election-rcv-last-place-tie" className={LABEL_CLASS}>
+                          If Candidates Tie for Last in a Round
+                        </label>
+                        <select
+                          id="election-rcv-last-place-tie"
+                          value={formData.rcv_last_place_tie ?? BUILT_IN_ELECTION_DEFAULTS.rcv_last_place_tie}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              rcv_last_place_tie: e.target.value as ElectionCreate['rcv_last_place_tie'],
+                            })
+                          }
+                          className="form-input mt-1 shadow-xs"
+                        >
+                          {RCV_LAST_PLACE_TIE_RULES.map((r) => (
+                            <option key={r.value} value={r.value}>
+                              {r.label}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-theme-text-muted mt-1 text-xs">
+                          {RCV_LAST_PLACE_TIE_RULES.find((r) => r.value === formData.rcv_last_place_tie)?.hint} Starts
+                          from the department&apos;s choice in Election Settings. A tie between the last two candidates
+                          follows the tie rule above.
+                        </p>
+                      </div>
+                    )}
 
                     <FormField
                       label="Seats per Race"

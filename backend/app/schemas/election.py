@@ -33,6 +33,7 @@ VALID_VICTORY_CONDITIONS = {
 VALID_RUNOFF_TYPES = {"top_two", "eliminate_lowest"}
 VALID_QUORUM_TYPES = {"none", "percentage", "count"}
 VALID_TIE_POLICIES = {"co_winners", "runoff", "revote", "chair_decides"}
+VALID_RCV_LAST_PLACE_TIES = {"earlier_rounds", "eliminate_all", "runoff"}
 VALID_BALLOT_ITEM_TYPES = {"membership_approval", "officer_election", "general_vote"}
 VALID_VOTE_TYPES = {"approval", "candidate_selection"}
 
@@ -867,11 +868,29 @@ class ElectionBase(BaseModel):
             "(the last three declare no winner and flag the tie)"
         ),
     )
+    rcv_last_place_tie: Optional[str] = Field(
+        default=None,
+        description=(
+            "Ranked choice, a tie for last place in a round that is not the "
+            "last: earlier_rounds (the candidate with fewer votes in the most "
+            "recent round that separated them is dropped), eliminate_all "
+            "(every tied candidate is dropped together) or runoff (the count "
+            "stops and the remaining field goes to a runoff). Omitted on "
+            "create, the department's default applies."
+        ),
+    )
 
     @field_validator("tie_policy")
     @classmethod
     def validate_tie_policy(cls, v: str) -> str:
         return _validate_choice(v, VALID_TIE_POLICIES, "tie policy")
+
+    @field_validator("rcv_last_place_tie")
+    @classmethod
+    def validate_rcv_last_place_tie(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_choice(
+            v, VALID_RCV_LAST_PLACE_TIES, "ranked-choice last-place tie rule"
+        )
 
     @field_validator("meeting_kind")
     @classmethod
@@ -982,6 +1001,7 @@ ELECTION_UPDATE_REQUIRED_FIELDS = frozenset(
         "quorum_type",
         "auto_open",
         "tie_policy",
+        "rcv_last_place_tie",
         "meeting_kind",
     }
 )
@@ -1031,6 +1051,7 @@ class ElectionUpdate(BaseModel):
     reminder_hours_before_close: Optional[int] = Field(None, ge=1, le=720)
     nomination_deadline: Optional[datetime] = None
     tie_policy: Optional[str] = None
+    rcv_last_place_tie: Optional[str] = None
 
     @field_validator("meeting_kind")
     @classmethod
@@ -1041,6 +1062,13 @@ class ElectionUpdate(BaseModel):
     @classmethod
     def validate_tie_policy(cls, v: Optional[str]) -> Optional[str]:
         return _validate_choice(v, VALID_TIE_POLICIES, "tie policy")
+
+    @field_validator("rcv_last_place_tie")
+    @classmethod
+    def validate_rcv_last_place_tie(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_choice(
+            v, VALID_RCV_LAST_PLACE_TIES, "ranked-choice last-place tie rule"
+        )
 
     @field_validator("quorum_type")
     @classmethod
@@ -1164,6 +1192,7 @@ class ElectionResponse(UTCResponseBase):
     # Resolved by the endpoint.
     nominations_announcement: Optional["BallotSendJobResponse"] = None
     tie_policy: str = "co_winners"
+    rcv_last_place_tie: str = "earlier_rounds"
     status: str
     created_by: Optional[UUID] = None
     # Actual close, distinct from the scheduled end_date. closed_by is None
@@ -1630,6 +1659,11 @@ class CandidateResult(BaseModel):
     # candidates are also winners; under runoff / revote / chair_decides no
     # winner is declared and the tie is resolved per the policy.
     is_tied: bool = False
+    # Ranked choice under the "runoff" last-place rule: tied for last in a
+    # round that was not the last, so the count stopped. Never a winner
+    # whatever the tie_policy, and is_tied is set too so the runoff names
+    # the tie; readers use this to say it was a tie for last, not for the seat.
+    tied_for_last: bool = False
 
 
 class PositionResults(BaseModel):
@@ -1648,6 +1682,10 @@ class PositionResults(BaseModel):
     total_votes: int
     candidates: List[CandidateResult]
     is_tie: bool = False
+    # The tie is for last place in a ranked-choice round, not for the seat:
+    # the count stopped and the remaining field goes to a runoff, whatever
+    # the election's tie_policy says about a tie for the seat.
+    is_last_place_tie: bool = False
 
 
 class VoterRuleException(BaseModel):
@@ -1690,6 +1728,13 @@ class ElectionResults(BaseModel):
     quorum_met: Optional[bool] = None
     quorum_detail: Optional[str] = None
     tie_policy: Optional[str] = None
+    # Whether closing this election may create a runoff round: runoffs are
+    # on and the round cap is not reached. A stopped ranked-choice count
+    # reads this rather than promising a runoff that will not be held.
+    runoff_allowed: bool = False
+    # The same for the candidates outside every contest: a runoff re-runs
+    # them only on a ballot with no contests at all.
+    overall_runoff_allowed: bool = False
     voter_rule_exceptions: List[VoterRuleException] = Field(default_factory=list)
 
 
@@ -2357,6 +2402,7 @@ class ElectionSettingsResponse(BaseModel):
     default_allow_write_ins: Optional[bool] = False
     default_quorum_type: Optional[str] = "none"
     default_quorum_value: Optional[int] = None
+    default_rcv_last_place_tie: str = "earlier_rounds"
     proxy_voting_enabled: Optional[bool] = False
     max_proxies_per_person: Optional[int] = 1
     # Per-department feature toggles (all default ON)

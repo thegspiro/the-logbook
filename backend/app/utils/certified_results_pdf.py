@@ -203,6 +203,10 @@ def _layout(
                 "position": None if not contests else "Other candidates",
                 "candidates": results["overall_results"],
                 "is_tie": any(c.get("is_tied") for c in results["overall_results"]),
+                "is_last_place_tie": any(
+                    c.get("tied_for_last") for c in results["overall_results"]
+                ),
+                "runoff_allowed": results.get("overall_runoff_allowed"),
             }
         )
     for position in contests:
@@ -231,7 +235,32 @@ def _layout(
                 ]
             )
         body: List[Any] = [ruled_table(rows, [0.52, 0.14, 0.14, 0.2], winners)]
-        if position.get("is_tie"):
+        if position.get("is_last_place_tie"):
+            # A ranked-choice tie for last place stopped the count; the tie
+            # policy governs a tie for the seat and does not apply here.
+            body += [
+                Spacer(1, 6),
+                panel(
+                    [
+                        Paragraph(
+                            "TIE FOR LAST PLACE in "
+                            f"{esc(contest or 'this election')} — the count "
+                            "stopped with no winner"
+                            + (
+                                ", and the remaining candidates go to a runoff."
+                                if position.get(
+                                    "runoff_allowed", results.get("runoff_allowed")
+                                )
+                                else ". A runoff is called for, but none was "
+                                "created: this election allows no further "
+                                "runoff round."
+                            ),
+                            styles["notice"],
+                        )
+                    ]
+                ),
+            ]
+        elif position.get("is_tie"):
             policy = data.get("election", {}).get("tie_policy") or "co_winners"
             tie_heading = "TIE" if policy == "co_winners" else "UNRESOLVED TIE"
             body += [

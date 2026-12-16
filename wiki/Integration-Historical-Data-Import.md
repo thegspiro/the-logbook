@@ -133,8 +133,9 @@ skips it. Use the same source system name each time for this to work.
 ## Undoing a step
 
 _(2026-11-19)_ Each committed step has **Undo this step** on the import's page:
-administrative hours, training, company drills, the staffing roster, and shift
-hours (every committed shift review batch the import sent). It removes what
+administrative hours, training, company drills, the staffing roster, shift
+hours (every committed shift review batch the import sent), and business
+meetings. It removes what
 the step wrote, using the same record-ID ledger that makes a second run safe,
 so the decisions can be changed and the step committed again. The confirmation
 counts what will go before anything does.
@@ -166,7 +167,7 @@ counts what will go before anything does.
 
 API: `GET /integrations/historical-imports/{id}/undo` previews every step;
 `POST /integrations/historical-imports/{id}/undo/{step}` (`admin`, `training`, `drills`,
-`staffing`, `shifts`) undoes one. Both need `integrations.historical_import`.
+`staffing`, `shifts`, `meetings`) undoes one. Both need `integrations.historical_import`.
 
 ## Training
 
@@ -197,3 +198,54 @@ runs after the training commit; the ledger keys each session on
 `drill:YYYY-MM-DD`, so a rerun creates nothing twice and re-links existing
 sessions to the requirements chosen now. A date fewer members logged stays an
 ordinary record.
+
+## Business meetings
+
+_(2026-12-15)_ Voting eligibility can require a share of business meetings
+attended, and it reads only the `meetings` and `meeting_attendees` tables.
+With no meeting held in a member's window it reports 100%, so a new
+installation passed everyone. Step 8 turns the export's meeting attendance
+into past meetings.
+
+- **Column or schedule.** `meeting_settings` on the import holds the mode. In
+  column mode a yes/no column marks a meeting row; `business_meeting`,
+  `businessmeeting`, `bus_mtg`, `busmtg` and `meeting` are detected, then any
+  header ending in `meeting`. In schedule mode a row counts on the chosen week
+  (1 to 4, or the last) and weekday when its start and end overlap the window
+  (default the second Monday, 20:00 to 21:00); an end at or before the start
+  ran past midnight; a row with no times counts only if it routed as
+  administrative hours.
+- **Which dates.** The last 24 months, counted back from the day it runs in
+  the import's time zone, and only dates at least `min_members` distinct
+  members logged (default 3, 1 to 50). A row whose member resolves to nobody
+  the department has yet is skipped and counted; run this step after the
+  hours steps that create former members.
+- **What it writes.** Per date, a `business_meeting` event and a `business`
+  meeting in `draft`, linked by `event_id`. Attendance rows carry
+  `recorded_via = historical_import`: present for the members on the date's
+  rows, absent for every other current member whose current stint
+  (`current_stint_start`, the function the voting rule uses) had begun by that
+  date. The meetings count toward eligibility at once; the rule does not read
+  a meeting's status.
+- **A date already on record is left alone.** A qualifying date that already
+  has a `business` meeting the import did not make (one held live in The
+  Logbook, or from another export) is listed in `already_held_dates` and not
+  made again: the voting rule counts every meeting, so a second one would
+  charge each member twice.
+- **Ledger and reruns.** Each meeting is ledgered as `meeting` under
+  `meeting:YYYY-MM-DD`; its event is reached through `event_id` and is not
+  ledgered, so the staffing roster's undo, which removes every `event` entry,
+  never touches it. A rerun skips every ledgered date, including one the
+  department has since deleted.
+- **Undo.** Removes a meeting, its attendance and its event only when nothing
+  has changed: the attendance still matches the snapshot stored in
+  `results.meetings.snapshots` at commit (attendance rows carry no
+  `updated_at`), no row is excused or waived, the meeting and event are not
+  edited, and no action items, minutes, election or attendance waiver request
+  refers to it or its event.
+
+API (all need `integrations.historical_import`):
+`GET /integrations/historical-imports/{id}/meetings`,
+`PATCH /integrations/historical-imports/{id}/meeting-settings`,
+`POST /integrations/historical-imports/{id}/meetings/commit` (audited as
+`historical_import_meetings_committed`).
