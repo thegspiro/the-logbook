@@ -1,11 +1,7 @@
-#!/usr/bin/env python3
-"""Seed the online knowledge tests guide on the loopback screenshot stack."""
+"""Demo fixtures for the online knowledge tests guide."""
 
 from pathlib import Path
 
-from seed_demo_data import Api, Seeder, items as response_items
-
-API_URL = "http://127.0.0.1:3001"
 TESTS = "/training/knowledge-tests"
 LIBRARY = "/training/knowledge-test-library"
 TEST_NAME = "Engine 4 Training and EMS Review"
@@ -296,9 +292,8 @@ def ensure_named(api, path, name, **fields):
     return api.post(path, {"name": name, **fields})
 
 
-def seed():
-    admin = Api(API_URL)
-    admin.login()
+def seed_knowledge_tests(seeder, reviewer_id):
+    admin = seeder.api
     topics = LIBRARY + "/categories"
     ems_id = ensure_named(admin, topics, "EMS")["id"]
     apparatus_id = ensure_named(admin, topics, "Apparatus")["id"]
@@ -371,13 +366,8 @@ def seed():
     if test["status"] != "published":
         admin.patch(test_path, {"status": "published"})
 
-    reviewer_demo = next(
-        user
-        for user in response_items(admin.get("/users?limit=200"), "users")
-        if user["username"] == Seeder.SECOND_MEMBER_USERNAME
-    )
-    member = Seeder(admin, API_URL).member_session(
-        API_URL, reviewer_demo["id"], Seeder.SECOND_MEMBER_USERNAME
+    member = seeder.member_session(
+        seeder.base_url, reviewer_id, seeder.SECOND_MEMBER_USERNAME
     )
     card = next(entry for entry in member.get(TESTS) if entry["id"] == test["id"])
     latest = card.get("my_latest_attempt")
@@ -400,10 +390,3 @@ def seed():
         attempt = member.post(path + "/submit")
         if attempt["status"] != "pending_review":
             raise RuntimeError("The demo handoff did not enter the grading queue")
-    print(
-        f"Seeded {TEST_NAME} with 19 question types, a locked scenario and a pending review."
-    )
-
-
-if __name__ == "__main__":
-    seed()

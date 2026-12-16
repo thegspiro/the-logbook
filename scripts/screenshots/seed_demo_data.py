@@ -45,6 +45,7 @@ from bootstrap_demo import (
     admin_password,
     require_safe_base_url,
 )
+from seed_knowledge_tests import seed_knowledge_tests
 
 
 class Throttle:
@@ -23040,6 +23041,14 @@ class Seeder:
         self.api.patch(f"/training/requirements/{requirement_id}", {"active": False})
         return requirement_id
 
+    def seed_guide02_knowledge_tests(self, members: list[dict]) -> None:
+        reviewer = next(
+            member
+            for member in members
+            if pick(member, "username") == self.SECOND_MEMBER_USERNAME
+        )
+        seed_knowledge_tests(self, str(pick(reviewer, "id")))
+
     def run(self) -> int:
         print("Seeding demo data...")
         self.step("enable all modules", self.enable_all_modules)
@@ -23302,6 +23311,9 @@ class Seeder:
         # earlier step expects to find moved or issued.
         self.step("guide 05 states", self.seed_guide05_states)
         self.step("guide 02 states", self.seed_guide02_states)
+        self.step(
+            "guide 02 knowledge tests", lambda: self.seed_guide02_knowledge_tests(members)
+        )
         self.step("backlog 02 pipeline states", self.seed_backlog_02_pipeline_states)
         # After scheduling and the shift reports: it enrolls three members found
         # on one past shift's crew and evaluates them on it.
