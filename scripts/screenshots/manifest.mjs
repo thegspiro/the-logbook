@@ -9664,6 +9664,53 @@ export const SHOTS = [
       await limit.evaluate((field) => field.scrollIntoView({ block: "center" }));
     },
   },
+  {
+    id: "02-210-requirement-seat-named",
+    doc: "02-training.md",
+    line: 2447,
+    anchor: "02-210-requirement-seat-named.png",
+    route: "/training/my-training",
+    auth: "member",
+    alt: "My Training shows 3 of 12 shifts credited toward the requirement, with only time as Driver/Operator counting",
+    selector: '.card:has-text("Only time as Driver/Operator counts")',
+    expect: "Only time as Driver/Operator counts",
+    beforeNavigate: (page) => page.route("**/api/v1/training/module-config/my-training", async (route) => {
+      const response = await route.fetch();
+      const summary = await response.json();
+      return route.fulfill({ response, json: {
+        ...summary,
+        visibility: { ...summary.visibility, show_requirement_details: true },
+        requirements_detail: [{
+          id: "demo-driver-shifts", name: "Driver/Operator Shifts", frequency: "annual",
+          requirement_type: "shifts", credited_seat_label: "Driver/Operator",
+          completed_hours: 3, required_hours: 12, progress_percentage: 25, is_met: false,
+        }],
+      } });
+    }),
+  },
+  {
+    id: "02-211-qualification-withdraw-dialog",
+    doc: "02-training.md",
+    line: 798,
+    anchor: "02-211-qualification-withdraw-dialog.png",
+    route: "/members",
+    alt: "Withdraw qualification confirmation explaining the member will no longer be cleared for the seats, with the optional reason filled in",
+    selector: '[role="dialog"]:has-text("Withdraw qualification?")',
+    expect: "Withdraw qualification?",
+    beforeNavigate: (page) => page.route("**/api/v1/users/*/qualifications", (route) =>
+      route.fulfill({ json: [{
+        id: "demo-driver-qualification", user_id: new URL(route.request().url()).pathname.split("/").at(-2),
+        qualification_code: "driver_operator", label: "Driver / Operator", positions: ["driver"],
+        source: "training_record", in_force: true, granted_on: new Date().toISOString().slice(0, 10),
+        expires_on: null, notes: null,
+      }] }),
+    ),
+    prepare: async (page) => {
+      await openFirstFromApi("/users?limit=1", (id) => `/members/${id}`, "users")(page);
+      await page.getByRole("button", { name: "Withdraw Driver / Operator" }).click();
+      await page.getByLabel("Reason (optional)").fill("Driver clearance suspended pending a skills review.");
+    },
+  },
   ...[
     ["02-206-department-qualifications", 692, "Department and built-in qualifications, with holder, seat and course details and a disabled Delete button on the in-use qualification"],
     ["02-207-department-qualification-add", 698, "Add a qualification form with the name and description retained after the server refuses a duplicate name"],

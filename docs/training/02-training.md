@@ -795,11 +795,7 @@ for a withdrawn card reads "this qualification was withdrawn from the member by
 an officer; restore it on their profile first". Withdrawing and restoring are
 recorded in the audit log.
 
-> **Screenshot needed** (`02-211-qualification-withdraw-dialog.png`): the
-> **Withdraw qualification?** confirmation on a member's **Qualifications**
-> card, with the sentence that the member will no longer be cleared for the
-> seats it unlocks, the optional **Reason** box filled in, and **Withdraw**
-> (#5186).
+![Withdraw qualification confirmation explaining the member will no longer be cleared for the seats, with the optional reason filled in](./images/02-211-qualification-withdraw-dialog.png)
 
 A completion with no expiry date of its own takes its expiry from the
 course's renewal cycle. A completion with no completion date either, on a
@@ -2444,10 +2440,7 @@ and the matrix name the seat only on a **Shifts** requirement: they grade an
 Hours requirement from training records, which hold no seat, so its seat
 applies in Scheduling's Shift Compliance report alone.
 
-> **Screenshot needed** (`02-210-requirement-seat-named.png`): a member's
-> requirement card on **My Training** for a seat-limited Shifts requirement,
-> with **Only time as Driver/Operator counts** under its name and the "3 of
-> 12" progress beside it (#5200).
+![My Training shows 3 of 12 shifts credited toward the requirement, with only time as Driver/Operator counting](./images/02-210-requirement-seat-named.png)
 
 ![Shift Credit on an Hours requirement with Shift attendance satisfies this requirement ticked: Only time in this seat set to Driver/Operator, with its help text](./images/02-181-requirement-seat-limit.png)
 
