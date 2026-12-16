@@ -16,7 +16,7 @@ TypeError) left open.
 
 ---
 
-## Pass 10 (2026-12-15, in progress) — how events are calculated: 14 fixed, 5 flagged, 2 open so far
+## Pass 10 (2026-12-15, in progress) — how events are calculated: 14 fixed, 5 fixes in review, 7 flagged, 3 open so far (and EV2-83's live defects)
 
 A line-by-line read of the whole module, backend and frontend, asked for by
 the owner with the arithmetic first. It runs over two days in several
@@ -61,6 +61,18 @@ names; the pull request number is the place to check.
   `services/event_attendance_rate.py`. Frontend: `EventLateAttendeeForm.tsx`,
   `EventRecordTimesModal.tsx`, and the figures on
   `EventCheckInMonitoringPage.tsx` and `EventAnalyticsPage.tsx`.
+- Fifth sitting (at `3312dd41`): `create_event`, `_settle_planned_staffing`,
+  `get_event`, `list_events`, `list_missed_mandatory_events` and its helpers,
+  `_annotate_list_items` and `_resolve_credited_hours`; the template
+  functions; `import_events_from_csv` and `parse_csv_file`;
+  `send_event_reminders`, `send_event_notification` and
+  `_email_event_notification`; and in `api/v1/endpoints/events.py` the
+  access helpers, the response builders and the routes for listing, creating,
+  publishing, settings, the event detail, editing one event and a series,
+  duplicating, deleting, cancelling, postponing, RSVPs, the attendance tools,
+  Record Times, finalize, reopen, End Event, self check-in, monitoring,
+  templates, recurring create, external attendees, reminders, notices and the
+  CSV import.
 
 ### Fixed
 
@@ -213,31 +225,111 @@ the batch). **Test:** `test_event_series_removal_takes_back_hours.py` (new).
   off; and Promote works on a draft, sending a notice about an event the
   member cannot open.
 
-- **EV2-83 (MED) —** a check-in leaves a Maybe, Not going or waitlisted answer
-  in place. Finalize credits the row, `get_event_stats` leaves it out of the
-  checked-in count, and `event_attendance_rate` counts it above the line only,
-  so a rate can pass 100%. #5302 (a check-in makes the member Going) is held
-  as a draft: review found it would seat a waitlisted party on a full event
-  and carry the changed answer through a postponement. Also whether a
-  self check-in with no RSVP at a full event should be recorded as Going, as
-  it is today.
+- **EV2-83 (MED) —** until #5302, a check-in left a Maybe, Not going or
+  waitlisted answer in place. Finalize credited the row, `get_event_stats`
+  left it out of the checked-in count, and `event_attendance_rate` counted it
+  above the line only, so a rate could pass 100%. #5302 (a check-in makes the member Going) was held
+  as a draft after review found it would seat a waitlisted party on a full
+  event and carry the changed answer through a postponement. It was then
+  marked ready under the owner's login and **merged on 2026-12-15**, so rule
+  (a) is what `main` does and those findings are live (see Open). Also
+  whether a self check-in with no RSVP at a full event should be recorded as
+  Going, as it is today.
 - **EV2-84 (MED) —** `_credited_check_in_time` clamps to `start_datetime` and
   never reads `actual_start_time`, while the Record Times dialog says credit
   is based on both recorded times.
 - **EV2-86 (LOW/MED) —** `get_analytics_summary`'s `check_in_rate` divides by
   every RSVP row, including Not going, waitlisted and events still to come;
   and both average-arrival figures read officer check-ins as zero minutes.
+- **EV2-94 (MED) —** a "this and future" series edit
+  (`update_future_events`) tells nobody. Moving every remaining drill from
+  7pm to 6pm, or to another station, sends no bell entry and no email; the
+  same edit to one event does. One notice per occurrence could be dozens per
+  member, so what is sent is the owner's choice.
+- **EV2-96 (LOW) —** nothing bounds an event's length. The form, a series, a
+  postponement and the CSV import each check only that the end is after the
+  start, so an end typed with next year's date is accepted. The default
+  length setting is already capped at 30 days (`MAX_EVENT_DURATION_MINUTES`).
+
+### Fixes in review (open pull requests, not merged when this was written)
+
+#### EV2-90 — LOW — Add a member could free or queue a seat without the waitlist following — #5317
+
+**Where:** `manager_add_attendee` and the bulk route. Changing a Going
+member's answer freed their seats and promoted nobody; putting a member on the
+waitlist kept their old `responded_at`, ahead of members already waiting.
+**Fix:** the change joins the back of the queue and the freed seats are
+filled. From review of the fix: the promotion passes over the rows the same
+request moved to the waitlist (a member moved there was otherwise promoted
+straight back); the bulk route sets every answer first and fills once; the
+fill is bounded by the size of the waitlist and not by fifty; a member listed
+twice in one request is set once; a checked-in member keeps their seat, guests
+and answer time. **Tests:** `test_event_add_member_waitlist.py` (unit) and
+`test_event_add_member_waitlist_integration.py`. **Left:** the route's
+API-only `checked_in: true` still stamps the moment of the call.
+
+#### EV2-91 — LOW/MED — An excused business meeting stayed on the member's missed list — #5318
+
+**Where:** `_excused_event_ids` read attendance waivers for training sessions
+only, so a member excused from a mandatory business meeting still saw it under
+"missed". **Fix:** the workflow filter is removed. **Tests:**
+`test_event_missed_list_meeting_excusal.py` (new) and one case in
+`test_attendance_waiver_grading.py`.
+
+#### EV2-92 — MED — An organizer's notice could tell a member something untrue — #5319
+
+**Where:** `send_event_notification`. The panel sends any kind of notice to
+any audience at any time. "Missed Event Notice" to all members told the
+members who had checked in that they missed it, and before the event told
+everyone so; "Check-In Confirmation" to all members told members who never
+checked in that their check-in was confirmed. **Fix:** a missed notice is
+refused until the event has ended and is not sent to anyone who checked in; a
+confirmation goes only to members who did. From review: an audience that comes
+out empty is refused for every kind, because a send to nobody was reported as
+a success and the panel cleared the organizer's message.
+**Test:** `test_event_notice_says_what_happened.py` (new).
+
+#### EV2-93 — MED — An edit that moved an event did not tell the waitlist, or tell of a picked location — #5320
+
+**Where:** `PATCH /events/{id}`. The change notice went to Going and Maybe
+only, and watched the typed location but not `location_id`, which is what the
+edit form's location picker writes. **Fix:** everyone who has not declined is
+told (the rule EV2-88 set for cancel and postpone); `location_id` counts as
+the location; the changes are named in a fixed order as "title, start time,
+end time, location". **Test:** `test_event_edit_tells_who_it_affects.py`
+(new).
+
+#### EV2-95 — MED — "Remind everyone" reminded members on leave — #5322
+
+**Where:** the Send reminders route asked `send_event_reminders` who was due,
+discarded the answer and sent to the notice path's audience "all", which is
+every member. The list it discarded leaves out members on leave who have not
+answered Going or Maybe (owner decision 2026-12-01). **Fix:** the notice goes
+to the list worked out; with nobody due the route says so.
+**Test:** `test_event_send_reminders_on_leave.py` (new). Stacked on #5319.
 
 ### Open
 
-- **EV2-90 (LOW) —** `manager_add_attendee`: changing a Going member's answer
-  frees seats without promoting; waitlisting a member keeps their old
-  `responded_at`; the API-only `checked_in: true` stamps the moment of the
-  call, not the scheduled start. To be fixed in this pass.
+- **EV2-83, since #5302 merged —** three confirmed defects are live on `main`
+  and wait on the owner's rules (see Flagged): a waitlisted member who checks
+  themselves in at a full event becomes Going past the queue (an open
+  security-review finding); their waitlisted guests then count as occupied
+  seats; a postponement clears the check-in and keeps the changed answer.
 - **EV2-81 (LOW) —** the seat count on a capped event is a locking range read
   (`create_or_update_rsvp`), which on an event with no going RSVPs yet takes a
   gap lock; two first RSVPs to different capped events can then deadlock. Not
   reproduced; it needs two database sessions.
+- **EV2-82, the rolling extender's part (LOW) —** occurrences added after a
+  clamped one inherit a lead of zero; the cure stores the lead on the series
+  (see the EV2-82 entry above).
+- **EV2-97 (LOW) — small things seen and not changed.** Events settings
+  serves and stores `cancellation.require_reason`,
+  `cancellation.notify_attendees` and the `qr_code` block, and nothing reads
+  them (no screen offers them either). `POST /events/{id}/promote-waitlist`,
+  which the app does not call, answers "No waitlisted users found" when
+  members are waiting and the event is full. `list_missed_mandatory_events`
+  returns the oldest 500. The CSV import reads a wall-clock time in the hour
+  the clocks skip as the hour after (the EV2-82 case, for an import).
 
 ### Verified good ✅ (so far)
 
@@ -276,7 +368,21 @@ the batch). **Test:** `test_event_series_removal_takes_back_hours.py` (new).
   corrections and reminder markers are cleared; the same postponement twice
   acts once.
 - **Manual reminders:** current members only (`User.is_active`, which is
-  `ACTIVE_ACCOUNT_STATUSES` and not deleted), minus members on leave.
+  `ACTIVE_ACCOUNT_STATUSES` and not deleted), minus members on leave (but see
+  EV2-95 for what the route then sent).
+- **Creating and listing:** the organizer, location and training links of a
+  new event are checked against the department; the list's counts are seats
+  for going and rows for the waitlist, as the detail page's are; a draft
+  answers 404 to a caller who may not see it; the detail page's waitlist
+  position uses the promotion order and leaves out parties that can never fit.
+- **Missed mandatory events:** leaves out events before the member joined,
+  during leave, excused by a waiver, or mandatory only for a membership type
+  the member does not hold (but see EV2-91 for a business meeting).
+- **CSV import:** times are read as the department's wall clock; each row is
+  its own savepoint; an end at or before the start, and a title or location
+  longer than its column, are refused by row.
+- **Templates:** location, training and staffing links are checked against
+  the department on create and update; delete deactivates.
 
 - **Attendance locks and reads:** every attendance writer takes the event row
   lock with `populate_existing`; finalize's roster read is a locking read;
@@ -299,12 +405,12 @@ the batch). **Test:** `test_event_series_removal_takes_back_hours.py` (new).
 
 ### Not read yet
 
-The rest of `event_service.py` (`create_event`, `list_events` and the
-missed-mandatory figures, templates, CSV import, `send_event_notification`,
-the RSVP-needs retention), `endpoints/events.py`, `event_requests.py`,
-petitions, staffing, organizers and leave, the scheduled reminder and
-rolling-extension tasks, and the frontend apart from the files named above. No completion
-gate is recorded until the pass is finished.
+In `event_service.py`, the RSVP-needs retention helpers. In
+`endpoints/events.py`, the public and outreach calendars, the transfer,
+staffing, attachment, event-folder and guest-link routes.
+`event_requests.py`, petitions, staffing, organizers and leave. The scheduled
+reminder and rolling-extension tasks. The frontend apart from the files named
+above. No completion gate is recorded until the pass is finished.
 
 ## Pass 9 (2026-12-11) — RSVP needs after the RSVP, the TBD re-schedule crew, outreach privacy and pass 8's open list: 5 fixed, 2 flagged
 
