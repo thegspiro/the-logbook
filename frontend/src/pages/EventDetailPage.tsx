@@ -2290,8 +2290,13 @@ export const EventDetailPage: React.FC = () => {
               content: (
                 <>
                   {/* Notifications Panel (for managers) */}
-                  {canManage && !event.is_cancelled && !isAttendanceFinalized && (
+                  {/* Still offered once attendance is closed, for the notices
+                      that follow an event: End Event closes attendance in the
+                      same step, and a missed-event notice is refused before
+                      the event has ended. */}
+                  {canManage && !event.is_cancelled && (
                     <EventNotificationPanel
+                      attendanceClosed={isAttendanceFinalized}
                       notificationType={notifications.notificationType}
                       onNotificationTypeChange={notifications.setNotificationType}
                       notificationTarget={notifications.notificationTarget}
@@ -2301,7 +2306,7 @@ export const EventDetailPage: React.FC = () => {
                       sendingNotification={notifications.sendingNotification}
                       showNotifyConfirm={notifications.showNotifyConfirm}
                       onShowNotifyConfirm={notifications.setShowNotifyConfirm}
-                      onSendNotification={() => void notifications.handleSendNotification()}
+                      onSendNotification={() => void notifications.handleSendNotification(isAttendanceFinalized)}
                       lastNotification={notifications.lastNotification}
                       timezone={tz}
                     />

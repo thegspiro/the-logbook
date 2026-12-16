@@ -342,6 +342,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                   ]
                 : []),
               { label: 'Waivers', path: '/members/admin/waivers', permission: 'members.manage' },
+              { label: 'Reporting Lines', path: '/members/admin/reporting-lines', permission: 'members.manage' },
               ...(isModuleOn('medical_screening')
                 ? [
                     {
