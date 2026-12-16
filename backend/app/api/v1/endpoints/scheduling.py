@@ -1353,6 +1353,7 @@ async def finalize_shift(
         ),
         override_missing_reports=body.override_missing_reports,
     )
+    await _reload_actor_if_expired(db, current_user)
     if not shift:
         raise HTTPException(
             status_code=400,
@@ -1573,6 +1574,7 @@ async def reopen_shift(
         service, current_user, shift_id, "scheduling.manage"
     )
     shift, error = await service.reopen_shift(shift_id, current_user.organization_id)
+    await _reload_actor_if_expired(db, current_user)
     if not shift:
         raise HTTPException(
             status_code=400,
@@ -1635,6 +1637,7 @@ async def cancel_shift(
         cancelled_by_user_id=str(current_user.id),
         reason=(body.reason or None) if body else None,
     )
+    await _reload_actor_if_expired(db, current_user)
     if not shift:
         raise HTTPException(
             status_code=400,
@@ -3220,7 +3223,10 @@ async def _reload_actor_if_expired(db: AsyncSession, current_user: User) -> None
     an expired row cannot load lazily under asyncio: reading the member for
     the audit or the advisories turned a saved seat into a 500.
     """
-    if sa_inspect(current_user).expired_attributes:
+    # ``raiseerr=False``: a caller that is not a mapped row (a stub in a
+    # unit test) has nothing a rollback could expire.
+    state = sa_inspect(current_user, raiseerr=False)
+    if state is not None and state.expired_attributes:
         await db.refresh(current_user)
 
 
@@ -3394,6 +3400,7 @@ async def update_assignment(
             clearance_override=clearance_override,
             clearance_withheld_from=_clearance_withheld_from(current_user),
         )
+        await _reload_actor_if_expired(db, current_user)
     except CodedValueError as e:
         raise _curated_refusal(e)
     if error or result is None:
@@ -3693,6 +3700,7 @@ async def pick_up_open_swap(
         result, error = await service.pick_up_open_swap(
             request_id, current_user.organization_id, current_user.id
         )
+        await _reload_actor_if_expired(db, current_user)
     except UnknownSeatError as e:
         raise _curated_refusal(e)
     if error or result is None:
@@ -3761,6 +3769,7 @@ async def review_swap_request(
             review.reviewer_notes,
             override_qualification=review.override_qualification,
         )
+        await _reload_actor_if_expired(db, current_user)
     except CodedValueError as exc:
         # Keeps the curated code: LB-SCHED-001 (EVOC) and LB-SCHED-002
         # (exchange qualification) are what the screen keys its offers off.
@@ -3815,6 +3824,7 @@ async def respond_to_swap_offer(
             accept=answer.accept,
             note=answer.note,
         )
+        await _reload_actor_if_expired(db, current_user)
     except UnknownSeatError as e:
         raise _curated_refusal(e)
     if error or result is None:
@@ -4041,6 +4051,7 @@ async def review_time_off_request(
         review.reviewer_notes,
         as_supervisor=as_supervisor,
     )
+    await _reload_actor_if_expired(db, current_user)
     if error == NOT_REQUESTERS_SUPERVISOR:
         raise HTTPException(status_code=403, detail=NOT_REQUESTERS_SUPERVISOR)
     if error or result is None:

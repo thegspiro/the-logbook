@@ -27,6 +27,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 pytestmark = [pytest.mark.integration]
 
@@ -2843,6 +2844,124 @@ class TestSwapRequests:
         )
         assert result is None
         assert "only the requesting user" in err.lower()
+
+    @pytest.mark.asyncio
+    async def test_a_reviewed_swap_can_be_read_after_a_follow_up_rolled_back(
+        self, db_session, setup_org_and_users
+    ):
+        """The swap clean-up that follows a saved review rolls back when it
+        fails, which expires the request the review returns. Serializing it
+        then failed a review that had been saved (SCH2-88)."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        await svc.create_assignment(
+            uuid.UUID(org_id),
+            uuid.UUID(shift.id),
+            {"user_id": user_id, "position": "firefighter"},
+            uuid.UUID(user_id),
+        )
+        swap, _ = await svc.create_swap_request(
+            uuid.UUID(org_id), uuid.UUID(user_id), {"offering_shift_id": shift.id}
+        )
+
+        async def _fails_and_rolls_back(*_args, **_kwargs):
+            await db_session.execute(text("SELECT 1"))
+            await db_session.rollback()
+
+        with patch.object(
+            svc, "_cancel_swaps_for_vacated_seats", _fails_and_rolls_back
+        ):
+            reviewed, err = await svc.review_swap_request(
+                uuid.UUID(swap.id),
+                uuid.UUID(org_id),
+                uuid.UUID(user2_id),
+                SwapRequestStatus.DENIED,
+            )
+
+        assert err is None
+        assert reviewed.status == SwapRequestStatus.DENIED
+
+    @pytest.mark.asyncio
+    async def test_reviewed_time_off_can_be_read_after_a_follow_up_rolled_back(
+        self, db_session, setup_org_and_users
+    ):
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        time_off, _ = await svc.create_time_off(
+            uuid.UUID(org_id),
+            uuid.UUID(user2_id),
+            {"start_date": today, "end_date": today},
+        )
+
+        async def _fails_and_rolls_back(*_args, **_kwargs):
+            await db_session.execute(text("SELECT 1"))
+            await db_session.rollback()
+
+        with patch.object(
+            svc, "_cancel_swaps_for_vacated_seats", _fails_and_rolls_back
+        ):
+            reviewed, err = await svc.review_time_off(
+                uuid.UUID(time_off.id),
+                uuid.UUID(org_id),
+                uuid.UUID(user_id),
+                TimeOffStatus.APPROVED,
+            )
+
+        assert err is None
+        assert reviewed.status == TimeOffStatus.APPROVED
+
+    @pytest.mark.asyncio
+    async def test_a_saved_reopen_answers_when_the_credit_re_sync_fails(
+        self, db_session, setup_org_and_users
+    ):
+        """Reopening commits, then re-syncs evaluation credit inside the same
+        try. A failure there reported the reopen as failed although the
+        shift was open again, and the route went on to read the signed-in
+        member the rollback had expired."""
+        org_id, user_id, _ = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        shift.is_finalized = True
+        shift.shift_officer_id = user_id
+        await db_session.commit()
+        shift_id = uuid.UUID(shift.id)
+        current_user = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == user_id)
+                .options(selectinload(User.positions))
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+
+        with patch(
+            "app.services.shift_evaluation_service.ShiftEvaluationService"
+            ".sync_credit_for_shift",
+            AsyncMock(side_effect=RuntimeError("credit sync failed")),
+        ):
+            response = await scheduling_endpoint.reopen_shift(
+                shift_id, db=db_session, current_user=current_user
+            )
+
+        assert response["is_finalized"] is False
 
     @pytest.mark.asyncio
     async def test_cancel_reads_the_swap_as_it_now_stands(
