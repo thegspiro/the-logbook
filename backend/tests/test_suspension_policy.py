@@ -465,9 +465,11 @@ class TestReadOnlyByDefault:
     def test_the_switch_governed_actions_are_allowed(self):
         assert suspended_write_allowed("POST", _endpoint(EVENT_RSVP))
 
-    def test_public_routes_are_not_affected(self):
-        assert suspended_write_allowed(
-            "POST", _endpoint("app.api.public.forms.submit_form")
+    def test_a_public_form_submitted_signed_in_is_refused(self):
+        """It would record the suspended member as the submitter, and an
+        event registration form RSVPs them past the events switch."""
+        assert not suspended_write_allowed(
+            "POST", _endpoint("app.api.public.forms.submit_public_form")
         )
 
     def test_an_unidentifiable_handler_is_refused(self):

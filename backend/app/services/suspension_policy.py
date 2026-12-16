@@ -113,7 +113,6 @@ SUSPENDED_WRITE_ENDPOINTS = frozenset(
     }
 )
 _AUTH_MODULE = "app.api.v1.endpoints.auth"
-_API_V1_PACKAGE = "app.api.v1."
 _READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 SUSPENDED_READ_ONLY = (
@@ -139,13 +138,14 @@ def suspended_write_allowed(method: str, endpoint: Any) -> bool:
     if method.upper() in _READ_METHODS:
         return True
     name = endpoint_name(endpoint)
-    # Public routes (``app.api.public``, token-addressed links) are open to
-    # anyone, signed in or not, so being suspended takes nothing from them.
-    # An unidentifiable handler is not given that benefit of the doubt.
+    # An unidentifiable handler is not given the benefit of the doubt. Nor is
+    # a public route reached signed in: this gate runs only once a request
+    # has resolved to the suspended account, and a public form that reads
+    # its submitter (``get_optional_current_user``) would otherwise record
+    # them as a member, RSVP included, past the events switch. Anonymous
+    # public requests never reach here.
     if not name:
         return False
-    if not name.startswith(_API_V1_PACKAGE):
-        return True
     if name.startswith(_AUTH_MODULE + "."):
         return True
     return name in SUSPENDED_WRITE_ENDPOINTS
