@@ -31,10 +31,15 @@ SETTINGS_KEY = "suspension"
 #: What a suspended member who may sign in can open: their own profile and
 #: records, and the read-only screens those records live on. Narrower than the
 #: plain-member baseline on purpose: the directory (``members.view``),
-#: requests, orders, sign-ups and swaps are participation, which a suspension
-#: exists to pause. Attending events and working shifts are governed by their
-#: own switches, enforced where attendance and seats are decided rather than
-#: by a permission.
+#: requests, orders and sign-ups are participation, which a suspension exists
+#: to pause.
+#:
+#: ``scheduling.swap`` is the one non-view grant, because trading is governed
+#: by the shifts switch rather than by a permission: the swap endpoints check
+#: the grant first, and taking a seat then goes through the eligibility and
+#: assignment checks that read the switch. Without it a department that
+#: allows suspended members to work shifts would still see their trades
+#: refused, and with the switch off a trade still cannot seat them.
 SUSPENDED_MEMBER_PERMISSIONS = frozenset(
     {
         "organization.view",
@@ -42,6 +47,7 @@ SUSPENDED_MEMBER_PERMISSIONS = frozenset(
         "events.view",
         "training.view",
         "scheduling.view",
+        "scheduling.swap",
     }
 )
 

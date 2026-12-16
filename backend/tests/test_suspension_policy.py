@@ -150,9 +150,14 @@ class TestPermissionsWhileSuspended:
         member = _member("suspended", positions=[chief], rank="chief")
         assert _collect_user_permissions(member) == set(SUSPENDED_MEMBER_PERMISSIONS)
 
-    def test_the_suspended_set_is_read_only(self):
-        """Signing in reopens a member's records, not participation."""
-        assert all(p.endswith(".view") for p in SUSPENDED_MEMBER_PERMISSIONS)
+    def test_the_suspended_set_is_read_only_but_for_trading(self):
+        """Signing in reopens a member's records, not participation.
+
+        ``scheduling.swap`` is the exception: the shifts switch, enforced where
+        a seat is taken, decides whether a trade can seat them.
+        """
+        writes = {p for p in SUSPENDED_MEMBER_PERMISSIONS if not p.endswith(".view")}
+        assert writes == {"scheduling.swap"}
         assert "members.view" not in SUSPENDED_MEMBER_PERMISSIONS
 
     def test_an_active_member_keeps_their_positions_grants(self):
@@ -226,4 +231,63 @@ class TestManagerAddAttendee:
         with pytest.raises(RuntimeError, match="past the gate"):
             await EventService(db).manager_add_attendee(
                 event_id="e1", user_id="u1", organization_id="org-1", manager_id="m1"
+            )
+
+
+class TestPerRecordAuthority:
+    """Authority named on a record, not granted by a permission, also lapses."""
+
+    def test_a_suspended_shift_officer_does_not_manage_the_shift(self):
+        from app.api.v1.endpoints.scheduling import _is_shift_officer
+
+        shift = SimpleNamespace(shift_officer_id="u1")
+        assert _is_shift_officer(shift, _member("active")) is True
+        assert _is_shift_officer(shift, _member("suspended")) is False
+
+    def test_a_suspended_organizer_does_not_manage_the_event(self):
+        from app.services.event_organizer_service import is_event_organizer
+
+        event = SimpleNamespace(organizer_id="u1", alternate_organizer_id=None)
+        assert is_event_organizer(event, _member("active")) is True
+        assert is_event_organizer(event, _member("suspended")) is False
+
+
+class TestSelfCheckOut:
+    """Leaving is recorded even when attending is refused."""
+
+    @staticmethod
+    def _service():
+        from app.services.event_service import EventService
+
+        event = SimpleNamespace(
+            is_draft=False,
+            is_cancelled=False,
+            attendance_finalized_at=None,
+            custom_fields={},
+        )
+        answers = [event, _member("suspended")]
+
+        async def execute(_statement):
+            if not answers:
+                # The first query after the suspension gate.
+                raise RuntimeError("past the gate")
+            result = MagicMock()
+            result.scalar_one_or_none.return_value = answers.pop(0)
+            return result
+
+        db = AsyncMock()
+        db.execute.side_effect = execute
+        db.get.return_value = SimpleNamespace(id="org-1", settings={})
+        return EventService(db)
+
+    async def test_check_in_is_refused(self):
+        _, error, _ = await self._service().self_check_in(
+            event_id="e1", user_id="u1", organization_id="org-1"
+        )
+        assert error == SUSPENDED_FROM_EVENTS
+
+    async def test_check_out_passes_the_gate(self):
+        with pytest.raises(RuntimeError, match="past the gate"):
+            await self._service().self_check_in(
+                event_id="e1", user_id="u1", organization_id="org-1", is_checkout=True
             )

@@ -180,6 +180,7 @@ from app.services.shift_completion_service import reports_filed_by_shift_officer
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.standing_shift_service import MAX_SERIES_DAYS, StandingShiftService
+from app.services.suspension_policy import is_suspended
 from app.utils.delete_outcome import set_delete_outcome
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
@@ -230,7 +231,14 @@ def _safe_detail(prefix: str, error: str | None) -> str:
 
 
 def _is_shift_officer(shift, user: User) -> bool:
-    """True if ``user`` is the named on-duty officer of ``shift``."""
+    """True if ``user`` is the named on-duty officer of ``shift``.
+
+    A suspended member keeps the seat on the record but not the authority it
+    carries: a department that lets suspended members sign in opens their own
+    records, not an officer's powers (app/services/suspension_policy.py).
+    """
+    if is_suspended(user):
+        return False
     return bool(shift.shift_officer_id and str(shift.shift_officer_id) == str(user.id))
 
 

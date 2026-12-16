@@ -6866,7 +6866,11 @@ class EventService:
         if not user:
             return None, "User not found in organization", None
 
-        if not await may_attend_events(self.db, user):
+        # Checking in is attendance; checking out only records when a member
+        # who is already there left, so a suspension that lands mid-event (or
+        # a switch turned off since) must not stop their departure being
+        # recorded and their hours being measured from it.
+        if not is_checkout and not await may_attend_events(self.db, user):
             return None, SUSPENDED_FROM_EVENTS, None
 
         # Soft pipeline phase gate — warn (overridable) when checking in to a
