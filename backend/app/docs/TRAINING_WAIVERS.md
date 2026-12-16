@@ -607,7 +607,10 @@ undecided that close that day, in the `attendance_waiver_closing_escalation`
 category under the decider email kind. Left out: a request the officer was
 already sent as a decider, and the Chief's or President's own request (both
 excluded, since either may decide the other's). No permission changes: both
-may already decide every member's request but their own.
+may already decide every member's request but their own. A request made on
+its last open day, which its deciders get no list for, is still escalated
+_(owner decision, 2026-12-16)_: it claims the stage `escalation` instead of
+`today`, which sends the escalation alone, once.
 
 **Reminding the member** _(owner decision, 2026-12-15)_. A pending request
 waiting on its member, an officer's question (`info_requested_at`) or a moved
