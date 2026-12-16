@@ -163,7 +163,7 @@ The test grade stands even when the score is not recorded on a linked requiremen
 ## Take a test
 
 1. Open **Training → Knowledge Tests** and choose **Start**. Choosing **Continue** resumes the same open paper instead of drawing another. Questions, keys and the passing score are fixed when the attempt starts.
-2. Answer the questions. Ordinary answers save as you go; confirm locked answers separately. If there is a time limit, the server grades what was saved when time expires.
+2. Answer the questions. Ordinary answers save as you go: wait for **Saved** before closing the page. If you see **Confirm locked answers to save them**, use **Lock answer and continue** on those questions. If there is a time limit, the server grades what was saved when time expires.
 3. Select **Submit answers** and confirm. If no response needs an officer, the score is available immediately. Otherwise the attempt reads **Awaiting officer review**; the score and requirement credit are pending.
 4. Return to the test card to open the result. If the test was set to **Show correct answers after grading**, the final result can show the key and explanations. Members are not given the keys during an attempt.
 
@@ -172,6 +172,8 @@ The test grade stands even when the score is not recorded on a linked requiremen
 Open **Training Admin → Evaluations → Knowledge Tests → Grading Queue**. Find the member and test, then open the attempt. Submitted open-ended responses and evidence need an officer’s grade; short text, fill-in-the-blank and numeric questions can also be configured to hold an answer for review instead of finalizing its automatic grade.
 
 Read the rubric, inspect the answer or evidence, select **Enter grade**, enter points up to the question’s maximum, and add feedback as needed. Officers cannot grade their own attempts. **Save draft** keeps your work and leaves the attempt pending. **Finalize attempt** confirms the grade once every pending answer has a score; the final percentage, result and eligible requirement credit then become available.
+
+When an officer overrides an automatic grade, the officer review shows the **Original automatic grade** alongside the officer’s points, even after reopening the attempt.
 
 ![Officer review of a submitted simulated handoff with a rubric and grading controls](./images/02-159-knowledge-review.png)
 
