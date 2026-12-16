@@ -610,7 +610,7 @@ excluded, since either may decide the other's). No permission changes: both
 may already decide every member's request but their own. A request made on
 its last open day, which its deciders get no list for, is still escalated
 _(owner decision, 2026-12-16)_: it claims the stage `escalation` instead of
-`today`, which sends the escalation alone, once.
+`today`, which sends the escalation alone, once. So does one closing by 09:00 and made that morning, after its warnings went out the day before (`warning_day`), while a sweep still runs before it closes.
 
 **Reminding the member** _(owner decision, 2026-12-15)_. A pending request
 waiting on its member, an officer's question (`info_requested_at`) or a moved
