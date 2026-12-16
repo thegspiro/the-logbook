@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LoadingSpinner } from './LoadingSpinner';
-import { ANNOUNCE_MAX_WAIT_MS, ANNOUNCE_SETTLE_MS, RouteAnnouncer } from './RouteAnnouncer';
+import { ANNOUNCE_MAX_WAIT_MS, ANNOUNCE_SETTLE_MS, NO_HEADING_ANNOUNCEMENT, RouteAnnouncer } from './RouteAnnouncer';
 
 function NavButton({ to, label }: { to: string; label: string }) {
   const navigate = useNavigate();
@@ -51,12 +51,26 @@ function RecordPage() {
   );
 }
 
+/** An emailed ballot: the election's name is the h1, above main. */
+function BallotPage() {
+  return (
+    <>
+      <header>
+        <h1>Annual Officer Election</h1>
+      </header>
+      <main id="main-content" tabIndex={-1}>
+        <h2>Treasurer</h2>
+      </main>
+    </>
+  );
+}
+
 /** An onboarding step: the brand is the h1, the step title an h2 in main. */
 function OnboardingStep() {
   return (
     <>
       <header>
-        <h1>River Fire</h1>
+        <h1 data-brand-heading="">River Fire</h1>
       </header>
       <main id="main-content" tabIndex={-1}>
         <h2>Sign-In Method</h2>
@@ -80,6 +94,8 @@ function harness(initial = '/dashboard') {
               <NavButton to="/same-heading" label="go to same heading" />
               <NavButton to="/record" label="go to record" />
               <NavButton to="/onboarding" label="go to onboarding" />
+              <NavButton to="/ballot" label="go to ballot" />
+              <NavButton to="/no-heading" label="go to no heading" />
             </Page>
           }
         />
@@ -95,6 +111,15 @@ function harness(initial = '/dashboard') {
         <Route path="/slow" element={<SlowHeadingPage />} />
         <Route path="/record" element={<RecordPage />} />
         <Route path="/onboarding" element={<OnboardingStep />} />
+        <Route path="/ballot" element={<BallotPage />} />
+        <Route
+          path="/no-heading"
+          element={
+            <main id="main-content" tabIndex={-1}>
+              <p>No heading here</p>
+            </main>
+          }
+        />
       </Routes>
     </MemoryRouter>
   );
@@ -181,6 +206,39 @@ describe('RouteAnnouncer', () => {
       vi.advanceTimersByTime(ANNOUNCE_SETTLE_MS);
     });
     expect(announcer()).toHaveTextContent('Sign-In Method');
+  });
+
+  it('keeps a page title that sits above main over a section heading inside it', () => {
+    harness();
+    fireEvent.click(screen.getByRole('button', { name: 'go to ballot' }));
+    act(() => {
+      vi.advanceTimersByTime(ANNOUNCE_SETTLE_MS);
+    });
+    expect(announcer()).toHaveTextContent('Annual Officer Election');
+  });
+
+  it('says the page loaded when it never shows a heading', () => {
+    harness();
+    fireEvent.click(screen.getByRole('button', { name: 'go to no heading' }));
+    act(() => {
+      vi.advanceTimersByTime(ANNOUNCE_MAX_WAIT_MS - 1);
+    });
+    expect(announcer()).toBeEmptyDOMElement();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(announcer()).toHaveTextContent(NO_HEADING_ANNOUNCEMENT);
+  });
+
+  it('clears the last announcement as soon as the user leaves the page', () => {
+    harness();
+    fireEvent.click(screen.getByRole('button', { name: 'go to events' }));
+    act(() => {
+      vi.advanceTimersByTime(ANNOUNCE_SETTLE_MS);
+    });
+    expect(announcer()).toHaveTextContent('Events');
+    fireEvent.click(screen.getByRole('button', { name: 'back to dashboard' }));
+    expect(announcer()).toBeEmptyDOMElement();
   });
 
   it('stays quiet for a query-string change on the same page', () => {

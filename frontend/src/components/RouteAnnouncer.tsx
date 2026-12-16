@@ -9,9 +9,13 @@ export const ANNOUNCE_SETTLE_MS = 500;
 export const ANNOUNCE_MAX_WAIT_MS = 5000;
 
 const MAIN_CONTENT_ID = 'main-content';
+/** Read when a page never shows a heading, so the navigation is not silent. */
+export const NO_HEADING_ANNOUNCEMENT = 'Page loaded';
 
 /**
- * Tells a screen reader that a client-side navigation reached a new page.
+ * Tells a screen reader that a client-side navigation reached a new page. It is
+ * the one live region for this: PageTransition used to announce inside the
+ * signed-in layout too, and two regions read every navigation out twice.
  *
  * A full page load is announced by the screen reader itself. A router
  * navigation is not: the content under the user swaps silently, and the tab
@@ -32,7 +36,7 @@ const MAIN_CONTENT_ID = 'main-content';
  * region shows a loading indicator (isPageLoading) nothing is read, and the
  * text must then hold still for ANNOUNCE_SETTLE_MS, or "Loading" or a record
  * page's generic "Event" is what the user hears. ANNOUNCE_MAX_WAIT_MS caps the wait for a page that never settles
- * or has no heading at all, which falls back to the tab title.
+ * or has no heading at all, which is read as "Page loaded".
  *
  * Focus is left where it is unless it was lost. A keyboard user on a sidebar
  * link keeps their place in the navigation, which is what the skip link is for
@@ -63,7 +67,7 @@ export function RouteAnnouncer(): ReactElement {
       observer.disconnect();
       clearTimeout(settleTimer);
       clearTimeout(maxWaitTimer);
-      setMessage(text || document.title);
+      setMessage(text || NO_HEADING_ANNOUNCEMENT);
       const active = document.activeElement;
       if (!active || active === document.body) {
         document.getElementById(MAIN_CONTENT_ID)?.focus({ preventScroll: true });
