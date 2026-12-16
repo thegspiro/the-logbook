@@ -60,8 +60,8 @@ This guide provides step-by-step instructions for deploying The Logbook platform
 4. **Set Up HTTPS and Open the Application**
    - Put an [HTTPS reverse proxy](../wiki/Deployment-Production.md#https-and-reverse-proxy)
      in front of port 3000.
-   - The installer adds the public URL's origin (scheme, hostname and
-     optional port) to `ALLOWED_ORIGINS` in the root `.env`; the backend
+   - When it writes a new `.env`, the installer adds the public URL's origin
+     (scheme, hostname and optional port) to `ALLOWED_ORIGINS`; the backend
      refuses requests under any other hostname. If members reach the site at
      more than one address, add each origin there and run
      `docker compose up -d` to apply it.

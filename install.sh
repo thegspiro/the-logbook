@@ -476,8 +476,8 @@ EOF
             fi
             prompt_public_url
             reconcile_frontend_url "$SCRIPT_DIR/.env" || exit 1
-            reconcile_allowed_origins "$SCRIPT_DIR/.env" || exit 1
             if [[ -n "$DEPARTMENT" ]]; then
+                reconcile_allowed_origins "$SCRIPT_DIR/.env" || exit 1
                 configure_department "$SCRIPT_DIR/.env" || exit 1
             fi
             return
