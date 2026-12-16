@@ -551,6 +551,106 @@ class TestEndOfShiftSummaryFinalizationGate:
         assert meta.get("hours_recorded") == 12.0
         assert meta.get("is_preliminary") is False
 
+    async def test_a_shift_finalized_the_next_day_still_sends_the_summary(
+        self,
+        db_session: AsyncSession,
+    ):
+        """SCH2-100. The summary waits for finalization by default, but the
+        window was measured from the shift's end alone. A shift its officer
+        finalized more than four hours after it ended never matched, so its
+        crew never got a summary."""
+        org_id = await _insert_org(db_session)
+        user_id = await _insert_user(db_session, org_id=org_id)
+        # Ended a day ago, finalized half an hour ago.
+        shift_id, _, _ = await _insert_shift(
+            db_session,
+            org_id=org_id,
+            start_offset_minutes=-36 * 60,
+            is_finalized=True,
+        )
+        # On the schedule before it was worked, as a real shift is.
+        await db_session.execute(
+            text(
+                "UPDATE shifts SET finalized_at = :at, created_at = :made "
+                "WHERE id = :id"
+            ),
+            {
+                "at": datetime.now(timezone.utc) - timedelta(minutes=30),
+                "made": datetime.now(timezone.utc) - timedelta(days=7),
+                "id": shift_id,
+            },
+        )
+        await _insert_attendance(
+            db_session,
+            shift_id=shift_id,
+            user_id=user_id,
+            duration_minutes=720,
+        )
+        await db_session.flush()
+
+        await run_end_of_shift_summary(db_session)
+        await run_end_of_shift_summary(db_session)
+
+        notifs = (
+            (
+                await db_session.execute(
+                    select(NotificationLog).where(
+                        NotificationLog.organization_id == org_id,
+                        NotificationLog.recipient_id == user_id,
+                        NotificationLog.category == "shift_summary",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(notifs) == 1
+        assert (notifs[0].notification_metadata or {}).get("hours_recorded") == 12.0
+
+    async def test_a_shift_entered_after_the_fact_sends_no_summary(
+        self,
+        db_session: AsyncSession,
+    ):
+        """A history import writes finalized shifts for dates long past, with
+        ``finalized_at`` set to the moment of the import. They were never on
+        the schedule, and their crews must not each get a summary for every
+        imported shift. Such a shift is created after it ended."""
+        org_id = await _insert_org(db_session)
+        user_id = await _insert_user(db_session, org_id=org_id)
+        shift_id, _, _ = await _insert_shift(
+            db_session,
+            org_id=org_id,
+            start_offset_minutes=-400 * 24 * 60,
+            is_finalized=True,
+        )
+        await db_session.execute(
+            text("UPDATE shifts SET finalized_at = :at WHERE id = :id"),
+            {"at": datetime.now(timezone.utc), "id": shift_id},
+        )
+        await _insert_attendance(
+            db_session,
+            shift_id=shift_id,
+            user_id=user_id,
+            duration_minutes=720,
+        )
+        await db_session.flush()
+
+        await run_end_of_shift_summary(db_session)
+
+        notifs = (
+            (
+                await db_session.execute(
+                    select(NotificationLog).where(
+                        NotificationLog.organization_id == org_id,
+                        NotificationLog.category == "shift_summary",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert notifs == []
+
     async def test_preliminary_opt_in_sends_with_banner(
         self,
         db_session: AsyncSession,
