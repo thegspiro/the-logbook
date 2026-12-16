@@ -14840,10 +14840,38 @@ and month figures; that is fixed in #5309, SCH2-82.)
 **The decision:** whether the three counts are duty shifts only, to match
 the hours figure, or stay as every shift and sheet on record.
 
+### SCH2-84 (MEDIUM) — A shift officer who leaves the crew is still the shift's officer
+
+Seating a member in the officer seat, or naming them on the shift form, sets
+them as the shift's officer. Being the officer lets a member manage that
+shift's crew, close it out and read its records without holding
+`scheduling.assign`. Nothing clears the designation. An officer who declines
+the shift, is removed from the roster, or loses the seat to approved time
+off is no longer on the crew and still holds the officer's authority over
+that shift until somebody edits the shift and names another. The shift also
+goes on showing them as its officer.
+
+**The decision:** one of
+
+- clear the designation when the officer declines their own seat, and leave
+  it when an assigner removes them (the assigner can see the shift and
+  rename the officer);
+- clear it whenever the officer's seat stops being active, whatever the
+  cause;
+- leave it, and mark the shift "officer not on the crew" for schedulers.
+
+The second is the tightest. It also means an assigner who moves the officer
+to another seat by removing and re-adding them must name the officer again.
+
 Fixed in #5275 and not repeated here: the notice that tells schedulers which
 seats the scheduled generation run left empty went only to members who hold
 `scheduling.manage` through a position, and missed those who hold it through
 their rank (SCH2-80).
+
+A fix is open in #5321 and #5330, neither merged when this was written: a
+seat change that was saved can be answered with an error, because work that runs after the save
+failed (the evaluation-credit re-sync, SCH2-85) or rolled back and left the
+saved row unreadable (SCH2-86).
 
 ### Outside the shifts module — two inventory notices choose recipients by position only
 
