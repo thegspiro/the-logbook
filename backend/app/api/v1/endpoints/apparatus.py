@@ -3444,6 +3444,13 @@ async def check_evoc_eligibility(
     **Authentication required**
     **Permissions required:** apparatus.view or scheduling.view
     """
+    if is_suspended(current_user) and str(user_id) != str(current_user.id):
+        # ``scheduling.view`` stays with a suspended member for their own
+        # shifts, not for another member's driving level (own records only).
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can check only your own driving eligibility.",
+        )
     service = EvocLevelService(db)
     result = await service.check_driver_evoc_eligibility(
         user_id=user_id,

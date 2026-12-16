@@ -1410,6 +1410,54 @@ class TestDriverExceptionsWhileSuspended:
         assert await self._list(monkeypatch, UserStatus.ACTIVE) is None
 
 
+class TestEvocCheckWhileSuspended:
+    """A suspended member may check their own driving eligibility, not
+    another member's (PR #5328 review)."""
+
+    @staticmethod
+    async def _check(monkeypatch, status, target):
+        from app.api.v1.endpoints import apparatus as endpoint
+
+        check = AsyncMock(
+            return_value={
+                "eligible": True,
+                "warning": None,
+                "required_level": None,
+                "user_level": None,
+            }
+        )
+        monkeypatch.setattr(
+            endpoint.EvocLevelService, "check_driver_evoc_eligibility", check
+        )
+        member = SimpleNamespace(
+            id="00000000-0000-0000-0000-0000000000f2",
+            organization_id="org-1",
+            status=status,
+            deleted_at=None,
+        )
+        await endpoint.check_evoc_eligibility(
+            "app-1", target, db=AsyncMock(), current_user=member
+        )
+        return check
+
+    async def test_another_members_level_is_refused(self, monkeypatch):
+        from fastapi import HTTPException
+
+        with pytest.raises(HTTPException) as refused:
+            await self._check(monkeypatch, UserStatus.SUSPENDED, "someone-else")
+        assert refused.value.status_code == 403
+
+    async def test_their_own_is_answered(self, monkeypatch):
+        check = await self._check(
+            monkeypatch, UserStatus.SUSPENDED, "00000000-0000-0000-0000-0000000000f2"
+        )
+        check.assert_awaited_once()
+
+    async def test_an_active_member_may_check_anyone(self, monkeypatch):
+        check = await self._check(monkeypatch, UserStatus.ACTIVE, "someone-else")
+        check.assert_awaited_once()
+
+
 class TestFurtherAllowedActions:
     def test_a_running_timer_can_be_stopped_but_not_started(self):
         prefix = "app.api.v1.endpoints.scheduling."
