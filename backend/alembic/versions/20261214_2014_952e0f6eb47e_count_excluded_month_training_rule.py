@@ -17,7 +17,7 @@ through ``server_default``. The step is guarded on the table and the column so
 it is safe on a database ``create_all`` built and safe to run twice.
 
 Revision ID: 952e0f6eb47e
-Revises: d24c57dfaceb
+Revises: e12586dea043
 Create Date: 2026-12-14 20:14:00.000000
 """
 
@@ -25,7 +25,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "952e0f6eb47e"
-down_revision = "d24c57dfaceb"
+down_revision = "e12586dea043"
 branch_labels = None
 depends_on = None
 
