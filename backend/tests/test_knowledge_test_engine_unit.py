@@ -981,3 +981,10 @@ def test_paper_size_counts_only_draws_the_rules_allow():
     # A free slot beyond the rules can take the other scenario.
     with pytest.raises(DrawError, match="could hold 12"):
         check_drawable(big + singles, rules, 4, max_questions=11)
+
+
+def test_more_slots_than_an_attempt_holds_are_refused_before_matching():
+    units = [Unit(key=f"q{n}", questions=[{}], types={"numeric"}) for n in range(1000)]
+    rules = [Rule(count=500, question_type="numeric"), Rule(count=500)]
+    with pytest.raises(DrawError, match="could hold 1000"):
+        check_drawable(units, rules, None, max_questions=500)

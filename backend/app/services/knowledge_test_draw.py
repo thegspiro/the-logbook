@@ -204,6 +204,18 @@ def check_drawable(
     """
     if not units:
         raise DrawError("A published test needs at least one active question")
+    if max_questions is not None:
+        # Every unit brings at least one question, so more slots than an
+        # attempt holds can be refused before matching them.
+        if rules:
+            slots = max(question_count or 0, sum(r.count for r in rules))
+        else:
+            slots = min(question_count or len(units), len(units))
+        if slots > max_questions:
+            raise DrawError(
+                f"A paper could hold {slots} questions; an attempt takes at "
+                f"most {max_questions}. Lower the question count."
+            )
     draw_units(
         units,
         rules=rules,
