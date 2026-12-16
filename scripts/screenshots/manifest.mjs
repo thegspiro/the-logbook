@@ -6136,6 +6136,17 @@ export const SHOTS = [
     alt: "A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status",
     prepare: clickByName(/^Maple Street HOA/),
   }),
+  eventScreenshot("04-186-email-status-link-dialog", 4173, {
+    route: "/events/admin?tab=requests",
+    expect: "Email the status link?",
+    alt: "An outreach request's Email the status link dialog shows the recipient, optional note, and Send link and Not now buttons",
+    prepare: async (page, helpers) => {
+      await openDemoFeedback(page, helpers);
+      await page.getByRole("button", { name: "Copy status link", exact: true }).waitFor();
+      await page.getByRole("button", { name: "Email status link", exact: true }).click();
+      await page.getByRole("button", { name: "Send link", exact: true }).waitFor();
+    },
+  }),
   eventScreenshot("04-111-crr-catalogue", 3993, {
     route: "/events/admin?tab=settings&section=crr", fullPage: true,
     expect: "Smoke alarm install",

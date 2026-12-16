@@ -4170,11 +4170,7 @@ On the request's page you can also:
    **Email status link** is not offered, and **Email requester** offers their
    phone number instead.
 
-   > **Screenshot needed** (`04-186-email-status-link-dialog.png`): a
-   > request's page with **Email status link** and **Copy status link** under
-   > **Contact**, and the **Email the status link?** dialog open, naming the
-   > requester and their address, with the **Note (optional)** box, **Send
-   > link** and **Not now**. (#5193)
+   ![An outreach request's Email the status link dialog shows the recipient, optional note, and Send link and Not now buttons](./images/04-186-email-status-link-dialog.png)
 
 ![An outreach request on its own page: the breadcrumb back to Outreach Requests, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist](./images/04-102-event-request-page.png)
 
