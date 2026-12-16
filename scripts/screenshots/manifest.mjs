@@ -5586,6 +5586,29 @@ export const SHOTS = [
       await page.getByRole("checkbox", { name: "Add signature lines to PDF" }).check();
     },
   }),
+  adminScreenshot("08-165-report-compare-unavailable", 1213, {
+    route: "/reports",
+    beforeNavigate: demoPositionHours,
+    selector: '[role="dialog"]',
+    expect: "Compare needs a report run with both a start and an end date.",
+    alt: "A report run without an end date with Compare disabled and an explanation that both dates are needed",
+    prepare: async (page) => {
+      await page.getByLabel("Reporting period end date").fill("");
+      await generateHoursReport(page);
+      await page.locator('button[aria-describedby="report-compare-unavailable"]:disabled').waitFor();
+    },
+  }),
+  adminScreenshot("08-190-role-full-access-locked", 738, {
+    route: "/settings/roles",
+    viewport: { width: 1440, height: 1200 },
+    expect: "This position holds every permission",
+    alt: "The IT Manager position's permissions are all checked and locked, with a note explaining why",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Edit IT Manager", exact: true }).click();
+      await page.locator('#role-permissions-label').scrollIntoViewIfNeeded();
+      await page.locator('[aria-labelledby="role-permissions-label"] input:checked:disabled').first().waitFor();
+    },
+  }),
   adminScreenshot("08-128-report-hours-by-position", 926, {
     route: "/reports", beforeNavigate: demoPositionHours,
     selector: '[role="dialog"]', expect: "Driver/Operator: 84 hrs",

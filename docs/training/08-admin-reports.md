@@ -735,10 +735,7 @@ and permissions, is on the **Role Management** screen.
 > `events.*` from the setup wizard's **Manage** box): every box in that
 > module ticked, beside a module with only some boxes ticked (#5151).
 
-> **Screenshot needed** (`08-190-role-full-access-locked.png`): the IT
-> Manager position open in Role Management: every box ticked and greyed out,
-> under the note "This position holds every permission, including any added
-> later, so each box is ticked and cannot be changed here." (#5151).
+![The IT Manager position's permissions are all checked and locked, with a note explaining why](./images/08-190-role-full-access-locked.png)
 
 ![The Inventory Coordinator position, which holds all of Inventory (inventory.*), after a save in Role Management: its card now lists the events.view permission just added](./images/08-04b-role-save-wildcard.png)
 
@@ -1210,10 +1207,7 @@ department's setting.
    - If you ask for one report and then another before the first has loaded,
      the screen shows the one you asked for last _(2026-12-05)_.
 
-     > **Screenshot needed** (`08-165-report-compare-unavailable.png`): an open
-     > report run with the end date left blank, the **Compare** button greyed
-     > out and the line "Compare needs a report run with both a start and an end
-     > date." beneath it.
+     ![A report run without an end date with Compare disabled and an explanation that both dates are needed](./images/08-165-report-compare-unavailable.png)
 
 **The downloads** _(2026-11-15)_. The **CSV** has the same columns as before,
 so a spreadsheet built on it keeps working. The **PDF**:
