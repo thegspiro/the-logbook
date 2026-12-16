@@ -214,6 +214,34 @@ describe('RoleManagementPage', () => {
       expect(roleService.updateRole).not.toHaveBeenCalled();
     });
 
+    it('restores focus to the position edit button when saving removes the review notice', async () => {
+      const user = userEvent.setup();
+      const existingGrants = ['storefront.view', 'storefront.order'];
+      const updatedCoordinator = { ...coordinator, permissions: [...existingGrants, 'training.configure'] };
+      vi.mocked(roleService.getRoles)
+        .mockResolvedValueOnce([{ ...coordinator, permissions: existingGrants }])
+        .mockResolvedValue([updatedCoordinator]);
+      vi.mocked(roleService.updateRole).mockResolvedValueOnce(updatedCoordinator);
+      vi.mocked(roleService.getPermissionsByCategory).mockResolvedValue([
+        {
+          category: 'training',
+          permissions: [{ name: 'training.configure', description: 'Configure training', category: 'training' }],
+        },
+      ]);
+      renderWithRouter(<RoleManagementPage />);
+
+      const review = await screen.findByRole('button', { name: 'Review permissions for Membership Coordinator' });
+      review.focus();
+      await user.keyboard('{Enter}');
+      const dialog = screen.getByRole('dialog', { name: 'Edit Role: Membership Coordinator' });
+      await user.click(within(dialog).getByRole('checkbox', { name: /^training\.configure/ }));
+      await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Membership Coordinator' })).toHaveFocus());
+      expect(dialog).not.toBeInTheDocument();
+      expect(review).not.toBeInTheDocument();
+    });
+
     it.each([
       { memberGrants: ['storefront.*'], coordinatorGrants: ['*'] },
       {

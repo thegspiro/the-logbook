@@ -4,7 +4,7 @@
  * Administrative page for creating and managing custom roles and their permissions.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSubmitGuard } from '../hooks/useSubmitGuard';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import { roleService } from '../services/api';
@@ -95,6 +95,18 @@ export const RoleManagementPage: React.FC = () => {
   const { busy, run } = useSubmitGuard();
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const roleModalRef = useFocusTrap<HTMLDivElement>(showCreateModal);
+  const reviewOpener = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (showCreateModal) return;
+    const opener = reviewOpener.current;
+    reviewOpener.current = null;
+    // Saving the last missing grant removes the review button. The row's Edit
+    // button still exists, even though the focus trap can no longer restore to the opener.
+    if (opener && !opener.isConnected && editingRole) {
+      document.getElementById(`role-edit-${editingRole.id}`)?.focus();
+    }
+  }, [editingRole, showCreateModal]);
 
   // W05-5: the server refuses a new or renamed position that reuses a name,
   // but positions that already shared one were left as they are. Mark them, so
@@ -407,7 +419,10 @@ export const RoleManagementPage: React.FC = () => {
                     type="button"
                     className="touch-target-phone font-medium underline"
                     aria-label={`Review permissions for ${role.name}`}
-                    onClick={() => handleEdit(role)}
+                    onClick={(event) => {
+                      reviewOpener.current = event.currentTarget;
+                      handleEdit(role);
+                    }}
                   >
                     Review permissions
                   </button>
@@ -500,6 +515,7 @@ export const RoleManagementPage: React.FC = () => {
                         "Edit" to a screen reader (W05-10). The visible word
                         leads the name, so voice control still finds it. */}
                     <button
+                      id={`role-edit-${role.id}`}
                       onClick={() => handleEdit(role)}
                       aria-label={`Edit ${role.name}`}
                       className="touch-target-phone text-sm font-medium text-blue-900 hover:text-blue-950 dark:text-blue-300 dark:hover:text-blue-200"
