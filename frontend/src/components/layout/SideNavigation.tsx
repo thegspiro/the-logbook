@@ -48,7 +48,7 @@ import {
   Link2,
   Wallet,
 } from 'lucide-react';
-import { Sun, Moon, Monitor, Contrast, WifiOff, RefreshCw, Loader2, CalendarOff } from 'lucide-react';
+import { Sun, Moon, Monitor, Contrast, WifiOff, RefreshCw, Loader2, CalendarOff, Trophy } from 'lucide-react';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollOverflow } from '../../hooks/useScrollOverflow';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -75,6 +75,7 @@ import { useOwnsBudgets, usePlansNextYear } from '../../modules/finance/hooks/us
 import { useHasAssignedApplicants } from '../../modules/prospective-members/hooks/useHasAssignedApplicants';
 import { useHasCrew } from '../../hooks/useHasCrew';
 import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRequestNav';
+import { useHoursBoardNav } from '../../hooks/useHoursBoardNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
 import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
 
@@ -182,6 +183,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   );
   const hasCrew = useHasCrew(currentUser?.id);
   const leaveRequestNav = useLeaveRequestNav(currentUser?.id);
+  const hoursBoardOn = useHoursBoardNav(currentUser?.id);
   const waivers = useWaiverAttention(currentUser?.id, {
     training: !modulesLoading && isModuleOn('training'),
     meetings: !modulesLoading && isModuleOn('minutes'),
@@ -291,6 +293,9 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           } as NavItem,
         ]
       : []),
+    // Offered when the department has switched the board on: a setting, not
+    // a permission, so the backend answers (hooks/useHoursBoardNav).
+    ...(hoursBoardOn ? [{ label: 'Hours Board', path: '/members/hours-board', icon: Trophy } as NavItem] : []),
     // The route requires `storefront.view` (modules/storefront/routes.tsx), so
     // the module toggle alone is not the gate: a member whose department was
     // seeded before the storefront module shipped holds no storefront grant
