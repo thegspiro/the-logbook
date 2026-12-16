@@ -987,9 +987,7 @@ Pages outside Administration that have no trail have a **Back to …** link
 instead. Back links always go to the parent page, not to wherever you came
 from, so they work the same from an emailed link or a bookmark.
 
-> **Screenshot needed** (`08-200-admin-page-header.png`): Edit Member on a laptop: the trail
-> "⌂ > Administration > Members > Members Administration", the ADMINISTRATION
-> label, and the title "Edit Member: _name_", with no back link.
+![Edit Member at laptop width, with the Administration breadcrumb trail, section label and the member's name](./images/08-200-admin-page-header.png)
 
 ![A breadcrumb trail at the top of an expense report detail page](./images/08-59-breadcrumbs.png)
 
@@ -1906,10 +1904,7 @@ published, so you can check how it looks before the public sees it.
   validate credentials" when you follow a link. Close it and select
   **Preview website** again.
 
-> **Screenshot needed** (`08-179-public-website-preview-button.png`): Public
-> Website settings with **Preview website** under **Publish the website**,
-> and its hint "See the website as a visitor would, whether or not it is
-> published. Only members who manage the website can open it."
+![Public Website settings with the Publish the website switch, Preview website button and explanation](./images/08-179-public-website-preview-button.png)
 
 > **Screenshot needed** (`08-180-public-website-preview-band.png`): the
 > website's home page opened in a preview tab, with the band across the top
@@ -3066,10 +3061,7 @@ every email your department sends looks in a mail app set to dark mode:
 The app's own Light/Dark theme cannot decide this: it is kept in each
 member's browser, and the server sending a reminder never sees it.
 
-> **Screenshot needed** (`08-186-email-appearance-card.png`): the **Footers**
-> tab of Email Templates with the **Light and dark mode** card at the top,
-> **Follow the reader's device** selected and **Always light** below it, above
-> the footer library.
+![Email Templates Footers tab with Follow the reader's device selected above Always light and the footer library](./images/08-186-email-appearance-card.png)
 
 ### Email footers
 
@@ -3482,9 +3474,7 @@ Things to know:
   for this department. Try again when it finishes."
 - **The export is itself recorded** in the audit log (`audit_log_exported`).
 
-> **Screenshot needed** (`08-187-audit-log-export-button.png`): **Audit Log**
-> as an officer holding **audit.export**, with **Export** beside **Refresh**
-> in the page header, and the "Audit log exported." message showing.
+![Audit Log with Export next to Refresh and the Audit log exported confirmation](./images/08-187-audit-log-export-button.png)
 
 > **Note: what the log shows.** It shows every event recorded for your
 > department. That includes events with no member behind them — a kiosk guest

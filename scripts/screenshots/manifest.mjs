@@ -5445,6 +5445,50 @@ export const SHOTS = [
     }),
     prepare: (page) => page.locator("#public-site-events").evaluate((section) => section.scrollIntoView()),
   }),
+  adminScreenshot("08-179-public-website-preview-button", 1909, {
+    route: "/admin/public-website",
+    selector: 'section[aria-labelledby="public-site-status"]',
+    expect: "See the website as a visitor would, whether or not it is published.",
+    alt: "Public Website settings with the Publish the website switch, Preview website button and explanation",
+    beforeNavigate: demoWebsiteSettings({ enabled: false, servable: true }),
+  }),
+  adminScreenshot("08-186-email-appearance-card", 3069, {
+    route: "/communications/email-templates?tab=footers",
+    viewport: { width: 1440, height: 1050 },
+    expect: "Light and dark mode",
+    alt: "Email Templates Footers tab with Follow the reader's device selected above Always light and the footer library",
+    beforeNavigate: async (page) => {
+      await mockLinkDomain({
+        effective_url: "https://logbook.oakvillefd.example.org",
+        source: "frontend_url", is_https: true, is_private_network: false,
+        allowed_hosts: ["logbook.oakvillefd.example.org"],
+      })(page);
+      await page.route("**/api/v1/email-templates/appearance", (route) =>
+        route.fulfill({ json: { appearance: "auto" } }),
+      );
+    },
+    prepare: (page) => page.locator('input[name="email-appearance"][value="auto"]:checked').waitFor(),
+  }),
+  adminScreenshot("08-200-admin-page-header", 990, {
+    route: "/members",
+    viewport: { width: 1280, height: 900 },
+    selector: '[data-page-main] > div:has(h1:text-matches("^Edit Member:"))',
+    expect: "Edit Member:",
+    alt: "Edit Member at laptop width, with the Administration breadcrumb trail, section label and the member's name",
+    prepare: openFirstFromApi("/users?limit=1", (id) => `/members/admin/edit/${id}`, "users"),
+  }),
+  adminScreenshot("08-187-audit-log-export-button", 3485, {
+    route: "/admin/audit-log",
+    expect: "Audit log exported.",
+    alt: "Audit Log with Export next to Refresh and the Audit log exported confirmation",
+    beforeNavigate: (page) => page.route("**/api/v1/security/audit-log/export/file", (route) =>
+      route.fulfill({ json: [] }),
+    ),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Export", exact: true }).click();
+      await page.getByText("Audit log exported.", { exact: true }).waitFor();
+    },
+  }),
   adminScreenshot("08-142-public-website-minutes-history-support", 1662, {
     route: "/admin/public-website", viewport: { width: 1440, height: 1400 },
     expect: { selector: '#public-site-paypal-url' },
