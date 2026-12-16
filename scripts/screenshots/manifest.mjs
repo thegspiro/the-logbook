@@ -2768,6 +2768,46 @@ export function openElectionTab(tabId, match) {
   );
 }
 
+function prepareTiedElection({ rankedChoice = false, quorumMet }) {
+  return async (page) => {
+    await page.route(/\/api\/v1\/elections\/[^/]+(?:\/results)?$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const data = await response.json();
+      if (!new URL(route.request().url()).pathname.endsWith("/results")) {
+        return route.fulfill({ response, json: {
+          ...data, total_votes: 10, voting_method: rankedChoice ? "ranked_choice" : "simple_majority",
+          ballot_items: data.ballot_items?.map((item) => ({
+            ...item, voting_method: rankedChoice ? "ranked_choice" : "simple_majority",
+          })),
+          quorum_type: "count", quorum_value: quorumMet ? 8 : 12,
+          tie_policy: rankedChoice ? "runoff" : "co_winners",
+          enable_runoffs: rankedChoice,
+        } });
+      }
+      const contest = data.results_by_position.find((item) => item.candidates.length === 2);
+      if (!contest) throw new Error("Expected a two-candidate contest in the seeded special election");
+      return route.fulfill({ response, json: {
+        ...data, total_votes: 10, total_eligible_voters: 20, voter_turnout_percentage: 50,
+        quorum_met: quorumMet,
+        quorum_detail: `Quorum requires ${quorumMet ? 8 : 12} voters. Actual: 10.`,
+        tie_policy: rankedChoice ? "runoff" : "co_winners",
+        runoff_allowed: rankedChoice, overall_results: [],
+        results_by_position: [{
+          ...contest, total_votes: 10, is_tie: true, is_last_place_tie: false,
+          candidates: contest.candidates.map((candidate) => ({
+            ...candidate, vote_count: 5, percentage: 50, is_winner: false, is_tied: true, tied_for_last: false,
+          })),
+        }],
+      } });
+    });
+    await openElectionTab("results", isClosedElection)(page);
+    await page.getByRole("heading", { name: "Election Summary" }).evaluate(
+      (heading) => heading.scrollIntoView({ block: "start" }),
+    );
+  };
+}
+
 /**
  * Open the shift detail panel on the first future shift with exactly one seat
  * still open.
@@ -22001,6 +22041,53 @@ export const SHOTS = [
     allowEmptyState: true,
   },
   {
+    id: "14-37-nominations-load-failed",
+    doc: "14-elections.md",
+    line: 511,
+    anchor: "14-37-nominations-load-failed.png",
+    alt: "Nominations could not load, with the reason and a Try again button instead of the nomination form",
+    route: "/elections",
+    expect: "Try again",
+    beforeNavigate: (page) => page.route(
+      /\/api\/v1\/elections\/[^/]+\/candidates$/,
+      (route) => route.request().method() === "GET"
+        ? route.fulfill({ status: 503, json: { detail: "The nominations service is temporarily unavailable." } })
+        : route.continue(),
+    ),
+    prepare: async (page) => {
+      await openElectionTab("nominations", isNominatingElection)(page);
+      await page.getByRole("alert").filter({ hasText: "We couldn't load the nominations." }).scrollIntoViewIfNeeded();
+    },
+    allowEmptyState: "An election still taking nominations has not had any votes cast.",
+  },
+  {
+    id: "14-39-proxy-authorization-form",
+    doc: "14-elections.md",
+    line: 1352,
+    anchor: "14-39-proxy-authorization-form.png",
+    alt: "New Proxy Authorization form with an absent member and proxy member chosen by name, then Type and Reason",
+    route: "/elections",
+    viewport: { width: 1440, height: 1450 },
+    expect: "New Proxy Authorization",
+    beforeNavigate: (page) => page.route(
+      /\/api\/v1\/elections\/[^/]+\/proxy-authorizations$/,
+      (route) => route.fulfill({ json: { authorizations: [], proxy_voting_enabled: true, anonymous_voting: true } }),
+    ),
+    prepare: async (page) => {
+      await openElectionTab("proxies", isNominatingElection)(page);
+      await page.getByRole("button", { name: "+ Add Authorization", exact: true }).click();
+      const delegating = page.getByRole("combobox", { name: /Delegating Member/ });
+      const proxy = page.getByRole("combobox", { name: /Proxy Member/ });
+      await delegating.selectOption({ index: 1 });
+      await proxy.selectOption({ index: 1 });
+      await page.getByRole("textbox", { name: /Reason/ }).fill("Out of town on the day of the vote.");
+      await page.getByRole("heading", { name: "New Proxy Authorization" }).evaluate(
+        (heading) => heading.parentElement.scrollIntoView({ block: "center" }),
+      );
+    },
+    allowEmptyState: "A fresh election has no recorded proxy authorizations yet.",
+  },
+  {
     id: "14-19-forensics-report",
     doc: "14-elections.md",
     line: 639,
@@ -22035,6 +22122,28 @@ export const SHOTS = [
     route: "/elections",
     prepare: openElectionTab("results", isClosedElection),
     fullPage: true,
+  },
+  {
+    id: "14-38-ranked-choice-final-round-tie",
+    doc: "14-elections.md",
+    line: 1579,
+    anchor: "14-38-ranked-choice-final-round-tie.png",
+    alt: "Ranked-choice results tied at five votes each, with a runoff required",
+    route: "/elections",
+    expect: "Resolution: a runoff round decides the seat.",
+    viewport: { width: 1440, height: 1100 },
+    prepare: prepareTiedElection({ rankedChoice: true, quorumMet: true }),
+  },
+  {
+    id: "14-36-tie-quorum-not-met",
+    doc: "14-elections.md",
+    line: 1608,
+    anchor: "14-36-tie-quorum-not-met.png",
+    alt: "Election results show that quorum was not met, so the tie is not resolved and no winner is declared",
+    route: "/elections",
+    expect: "quorum was not met, so no winner is declared and the tie is not resolved.",
+    viewport: { width: 1440, height: 1100 },
+    prepare: prepareTiedElection({ quorumMet: false }),
   },
   {
     id: "14-18-paper-batches",
