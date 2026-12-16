@@ -4587,9 +4587,7 @@ greeter — rather than which seat you ride. On the Events page, an event still
 short of volunteers carries a **Volunteers needed · 3 open** badge
 _(2026-12-11)_, and selecting it opens the event on its signup sheet.
 
-> **Screenshot needed** (`04-169-events-list-volunteers-needed.png`): an
-> Events list card for an upcoming outreach event with the **Volunteers
-> needed · 3 open** badge.
+![An upcoming outreach event card with the Volunteers needed · 3 open badge](./images/04-169-events-list-volunteers-needed.png)
 
 There are three places to sign up, and they all work the same way:
 
@@ -4969,10 +4967,7 @@ pictures for a newsletter or a post:
 It is a warning, not a block: nothing in The Logbook publishes photos, so
 whoever runs the department's social media still has to act on it.
 
-> **Screenshot needed** (`04-174-no-photo-consent-badge.png`): an outreach
-> event's page header with the amber **Do not publish photos** badge among
-> its status badges, after its close-out recorded photos taken
-> without consent. (#5197)
+![The Pre-K station tour event header showing the amber Do not publish photos badge](./images/04-174-no-photo-consent-badge.png)
 
 ![The How it went card on the pre-K station tour: the outcome note, Engine 1 ticked under Apparatus that attended, two materials handed out with their counts, and Photos taken, with the host's consent chosen](./images/04-106-outreach-closeout.png)
 

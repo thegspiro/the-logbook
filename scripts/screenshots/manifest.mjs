@@ -17763,6 +17763,60 @@ export const SHOTS = [
     prepare: clickByName(/^Maple Street HOA/),
   },
   {
+    id: "04-169-events-list-volunteers-needed",
+    doc: "04-events-meetings.md",
+    line: 4590,
+    anchor: "04-169-events-list-volunteers-needed.png",
+    alt: "An upcoming outreach event card with the Volunteers needed · 3 open badge",
+    route: "/events",
+    selector: 'a[href$="?tab=staffing"]:has-text("Volunteers needed · 3 open")',
+    expect: "Volunteers needed · 3 open",
+    beforeNavigate: (page) => page.route(
+      (url) => url.pathname === "/api/v1/events" && url.searchParams.has("end_after"),
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const events = await response.json();
+        const url = new URL(route.request().url());
+        url.search = "limit=500";
+        const all = await route.fetch({ url: url.href });
+        if (!all.ok()) return route.fulfill({ response: all });
+        const tour = (await all.json()).find((event) => event.title === "Pre-K station tour");
+        if (!tour) throw new Error("Seed the Pre-K station tour first");
+        const start = new Date(Date.now() + 3 * 86_400_000);
+        start.setUTCHours(16, 0, 0, 0);
+        const end = new Date(start.getTime() + 3_600_000);
+        return route.fulfill({ response, json: [{
+          ...tour, start_datetime: start.toISOString(), end_datetime: end.toISOString(),
+          volunteer_seats_open: 3,
+        }, ...events.filter((event) => event.id !== tour.id)] });
+      },
+    ),
+    prepare: (page) => page.getByText("Volunteers needed · 3 open", { exact: true }).first().scrollIntoViewIfNeeded(),
+  },
+  {
+    id: "04-174-no-photo-consent-badge",
+    doc: "04-events-meetings.md",
+    line: 4972,
+    anchor: "04-174-no-photo-consent-badge.png",
+    alt: "The Pre-K station tour event header showing the amber Do not publish photos badge",
+    route: "/events",
+    selector: '.page-header:has-text("Do not publish photos")',
+    expect: "Do not publish photos",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/events\/[^/?]+(?:\?.*)?$/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const event = await response.json();
+      return event.title === "Pre-K station tour"
+        ? route.fulfill({ response, json: { ...event, outreach_photos: "not_consented" } })
+        : route.fulfill({ response });
+    }),
+    prepare: openFirstFromApi("/events?limit=500", (id) => `/events/${id}`, "events",
+      (event) => event.title === "Pre-K station tour"),
+  },
+  {
     // The pre-K tour's close-out (seed_backlog_04_outreach_closeout): note,
     // Engine 1, two materials and photos taken with consent. Both this and
     // 04-107 answer one placeholder, which was replaced by hand, since
