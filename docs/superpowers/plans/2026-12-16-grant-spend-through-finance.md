@@ -326,7 +326,7 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
 - [ ] **Step 1: Write failing tests**: `test_export_posts_a_grant_payment_to_its_line_accounts`, `test_export_refuses_a_grant_line_with_no_offset_naming_grant_and_line`, `test_functional_class_falls_back_to_the_grant_line`, `test_posting_endpoint_needs_finance_manage` (fundraising.manage only → 403), `test_posting_endpoint_refuses_a_formula_account_name` (422), `test_quickbooks_online_posts_a_grant_payment_to_its_line_accounts` and `test_quickbooks_online_refuses_a_grant_line_with_no_account` (following the fakes in the existing QuickBooks sync tests).
 - [ ] **Step 2: Run; expect FAIL.** `python -m pytest tests/test_grant_finance_export.py -v`
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run; expect PASS**, plus `python -m pytest tests/test_finance_export_stream.py tests/test_finance_functional_expenses.py tests/test_quickbooks_sync*.py -q`.
+- [ ] **Step 4: Run; expect PASS**, plus `python -m pytest tests/test_finance_export_stream.py tests/test_finance_functional_expenses.py tests/test_quickbooks_online_sync.py tests/test_finance_quickbooks_export.py -q`.
 - [ ] **Step 5: Commit** — `feat(finance): post grant payments to the grant line's accounts`
 
 ---
