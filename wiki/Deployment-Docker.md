@@ -442,7 +442,7 @@ Full walkthroughs:
 ## Docker Image Publishing
 
 **Published release images** _(2026-12-06)_. Pushing an approved release tag
-(`v1.0.0-rc.1`, …) runs the `Release Image` workflow, which publishes three
+(`v1.0.0-rc.2`, …) runs the `Release Image` workflow, which publishes three
 images for amd64 and arm64: `ghcr.io/thegspiro/the-logbook-backend`,
 `ghcr.io/thegspiro/the-logbook-frontend` and the combined
 `ghcr.io/thegspiro/the-logbook` below. Each gets its exact version, its Git tag
@@ -455,7 +455,7 @@ release and add the shipped overlay in `.env`:
 
 ```dotenv
 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.release.yml
-LOGBOOK_VERSION=1.0.0-rc.1
+LOGBOOK_VERSION=1.0.0-rc.2
 ```
 
 ```bash
