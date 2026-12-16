@@ -14125,18 +14125,25 @@ free as they are.
 
 ### EV2-99 (LOW/MED) — Moving one event's start can leave its RSVP deadline behind
 
-**Fix in review, #5357 (not merged when this was written).** Postponing an
-event and editing a series both keep the RSVP deadline the same distance
-before the start. The edit form moved the end with a changed start and left
-the deadline on its old date, so an event moved a month out closed its RSVPs a
-month early. With the fix the form carries the deadline with the start, the
-same time of day ahead of it, and the deadline stays a field the officer can
-change.
+✅ **Fixed in the form 2026-12-16 (#5357).** Postponing an event and editing a
+series both keep the RSVP deadline the same distance before the start. The
+edit form moved the end with a changed start and left the deadline on its old
+date, so an event moved a month out closed its RSVPs a month early. The form
+now carries the deadline with the start, the same time of day ahead of it,
+and the deadline stays a field the officer can change.
 
 **Still open:** the API does not move a deadline by itself. A call that sends
 only a new start leaves the stored deadline where it was, and so does
 rescheduling an outreach request whose event is already on the calendar. The
 API also accepts a deadline after the start; only the form refuses one.
+
+### EV2-101 (LOW) — The request lead time was saved on every keystroke
+
+**Fix in review, #5372 (not merged when this was written).** In Events
+settings, Public Requests, the Minimum Lead Time box saved as each digit was
+typed. Typing 30 over 21 stored 3 and then 30 as two requests that could land
+in either order, and the box could not be emptied on the way to a new number.
+With the fix it saves once, on leaving the box or on Enter.
 
 ### EV2-100 (LOW) — Small things seen in the events screens and not changed
 
@@ -14152,6 +14159,16 @@ API also accepts a deadline after the start; only the form refuses one.
 - The Upcoming list holds the nearest 100 events and offers no way to load
   more, so search and the title and RSVP-count sorts act on those 100.
   EV2-12's decision covers the Past view.
+- On the Sunday the clocks go forward, a deadline less than an hour before a
+  start between 2:00 and 4:00 AM is held to the start when the event is moved
+  onto that day, and the form then asks for a deadline before the start.
+  Changing the date and then the time of such an event can leave the deadline
+  an hour later than changing the time and then the date.
+- An attendance row says "(times edited)" only when the check-in was edited,
+  not when the check-out alone was.
+- The "Duration" line in the edit-times and record-times dialogs is the
+  difference of the two boxes as typed. It can show a negative number before
+  the save is refused, and it is not the credited figure.
 
 ### EV2-97 (LOW) — Small things seen in this pass and not changed
 
