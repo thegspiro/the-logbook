@@ -415,3 +415,125 @@ class TestTraining:
         )
         assert settings.unmatched_provider_action is None
         assert dict(settings.subject_courses) == {"cpr": "c1"}
+
+
+class TestMeetingRules:
+    """Which rows of the export are a member at a business meeting."""
+
+    SCHEDULE = engine.MeetingSettings(mode=engine.MEETING_MODE_SCHEDULE, column="")
+
+    @staticmethod
+    def _item(day, record_type=engine.ADMIN, start="", end=""):
+        return engine.RoutedItem(
+            row_id="r",
+            line_number=2,
+            record_type=record_type,
+            hours_column="Admin",
+            hours_cell="1",
+            minutes=60,
+            source_id="s",
+            local_date=day,
+            start_cell=start,
+            end_cell=end,
+        )
+
+    def test_nth_weekday_second_monday(self):
+        assert engine.nth_weekday(2026, 12, 0, 2) == date(2026, 12, 14)
+
+    def test_last_week_picks_the_fifth_monday(self):
+        assert engine.nth_weekday(2026, 6, 0, -1) == date(2026, 6, 29)
+        assert engine.nth_weekday(2026, 6, 0, 4) == date(2026, 6, 22)
+
+    def test_scheduled_date(self):
+        assert engine.is_scheduled_date(date(2026, 12, 14), self.SCHEDULE)
+        assert not engine.is_scheduled_date(date(2026, 12, 7), self.SCHEDULE)
+
+    def test_window_overlap_edges(self):
+        s = self.SCHEDULE
+        assert engine.overlaps_window("19:00", "20:00", s) is False
+        assert engine.overlaps_window("21:00", "22:00", s) is False
+        assert engine.overlaps_window("20:59", "22:00", s) is True
+        assert engine.overlaps_window("1930", "2115", s) is True
+
+    def test_a_row_past_midnight_still_overlaps(self):
+        assert engine.overlaps_window("19:00", "01:00", self.SCHEDULE) is True
+
+    def test_unreadable_times_are_unknown(self):
+        assert engine.overlaps_window("", "21:00", self.SCHEDULE) is None
+
+    def test_schedule_row_with_times_must_overlap(self):
+        day = date(2026, 12, 14)
+        evening = self._item(day, engine.SHIFT, "19:30", "21:15")
+        daytime = self._item(day, engine.SHIFT, "08:00", "16:00")
+        assert engine.is_meeting_row({}, evening, self.SCHEDULE)
+        assert not engine.is_meeting_row({}, daytime, self.SCHEDULE)
+
+    def test_schedule_row_without_times_counts_only_if_admin(self):
+        day = date(2026, 12, 14)
+        assert engine.is_meeting_row({}, self._item(day, engine.ADMIN), self.SCHEDULE)
+        assert not engine.is_meeting_row(
+            {}, self._item(day, engine.TRAINING), self.SCHEDULE
+        )
+
+    def test_a_known_bound_outside_the_window_rules_admin_out(self):
+        day = date(2026, 12, 14)
+        started_late = self._item(day, engine.ADMIN, start="22:00")
+        ended_early = self._item(day, engine.ADMIN, end="19:30")
+        assert not engine.is_meeting_row({}, started_late, self.SCHEDULE)
+        assert not engine.is_meeting_row({}, ended_early, self.SCHEDULE)
+
+    def test_a_known_bound_inside_the_window_keeps_admin(self):
+        day = date(2026, 12, 14)
+        assert engine.is_meeting_row(
+            {}, self._item(day, engine.ADMIN, start="20:15"), self.SCHEDULE
+        )
+        assert engine.is_meeting_row(
+            {}, self._item(day, engine.ADMIN, end="20:45"), self.SCHEDULE
+        )
+        assert not engine.is_meeting_row(
+            {}, self._item(day, engine.TRAINING, start="20:15"), self.SCHEDULE
+        )
+
+    def test_an_end_written_past_midnight_is_after_the_meeting(self):
+        # "2430" is 00:30 the next day: the row ran through the evening.
+        (item,) = _route(Date="2026-12-14", Start="", End="2430", Admin="4").items
+        assert item.end_cell == "0030"
+        assert engine.is_meeting_row({}, item, self.SCHEDULE)
+        (early,) = _route(Date="2026-12-14", Start="", End="1930", Admin="4").items
+        assert not engine.is_meeting_row({}, early, self.SCHEDULE)
+
+    def test_schedule_row_on_another_day_never_counts(self):
+        item = self._item(date(2026, 12, 7), engine.ADMIN, "20:00", "21:00")
+        assert not engine.is_meeting_row({}, item, self.SCHEDULE)
+
+    def test_column_mode_reads_the_flag(self):
+        s = engine.MeetingSettings(
+            mode=engine.MEETING_MODE_COLUMN, column="BusinessMeeting"
+        )
+        item = self._item(date(2026, 12, 7))
+        assert engine.is_meeting_row({"BusinessMeeting": "Y"}, item, s)
+        assert not engine.is_meeting_row({"BusinessMeeting": ""}, item, s)
+
+    def test_detection_prefers_a_meeting_column(self):
+        found = engine.detect_meeting_settings(["Date", "Business Meeting"])
+        assert (found.mode, found.column) == ("column", "Business Meeting")
+        assert engine.detect_meeting_settings(HEADERS).column == "FCVFDCoMeeting"
+        assert engine.detect_meeting_settings(["Date", "Hours"]).mode == "schedule"
+
+    def test_stored_settings_are_read_defensively(self):
+        s = engine.MeetingSettings.from_stored(
+            {"mode": "schedule", "week": 9, "start": "bad", "min_members": 0}
+        )
+        assert (s.week, s.start, s.min_members) == (2, engine.time(20), 1)
+        assert s.end == engine.time(21)
+        assert engine.MeetingSettings.from_stored(s.to_stored()) == s
+        assert engine.MeetingSettings.from_stored(None).mode == "schedule"
+
+    def test_source_id(self):
+        assert engine.meeting_source_id(date(2026, 1, 12)) == "meeting:2026-01-12"
+
+    def test_a_day_qualifies_on_distinct_members(self):
+        day = engine.MeetingDay(day=date(2026, 1, 12), user_ids={"a", "b"})
+        assert not day.qualifies(3)
+        day.user_ids.add("c")
+        assert day.qualifies(3)

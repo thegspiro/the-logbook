@@ -97,6 +97,22 @@ describe('ElectionsSettingsPage', () => {
     );
   });
 
+  // Owner decision 2026-12-15: the department chooses how a ranked-choice
+  // tie for last place is settled.
+  it('shows and saves the ranked-choice last-place tie rule', async () => {
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/elections/settings?tab=defaults');
+    renderWithRouter(<ElectionsSettingsPage />);
+
+    const rule = await screen.findByLabelText('Ranked choice: if candidates tie for last in a round');
+    expect(rule).toHaveValue('earlier_rounds');
+
+    await user.selectOptions(rule, 'runoff');
+
+    await waitFor(() => expect(mockUpdateSettings).toHaveBeenCalledTimes(1));
+    expect(mockUpdateSettings).toHaveBeenCalledWith({ ...stored, default_rcv_last_place_tie: 'runoff' });
+  });
+
   it('saving another section leaves the stored defaults as they were', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ElectionsSettingsPage />);
