@@ -64,6 +64,7 @@ async def _one_seat_dinner(db, org, officer) -> str:
             start_datetime=start,
             end_datetime=start + timedelta(hours=3),
             requires_rsvp=True,
+            rsvp_deadline=start - timedelta(days=1),
             max_attendees=1,
         ),
         organization_id=org,
