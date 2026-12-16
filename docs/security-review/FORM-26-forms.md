@@ -33,7 +33,7 @@ scope files (`endpoints/forms.py`, `api/public/forms.py`,
 (`modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`)
 shows a real, substantial delta: `api/public/forms.py` (+13/-12),
 `endpoints/forms.py` (+24), `models/forms.py` (+9), `schemas/forms.py`
-(+5/-3), `forms_service.py` (+364/-69 net), and six frontend files
+(+5/-3), `forms_service.py` (+364/-69 net), and seven frontend files
 (`FieldRenderer.tsx`, `FormBuilder.tsx`, `SubmissionViewer.tsx`,
 `PublicFormPage.tsx`, plus three new test files). `utils/embed_origins.py`
 is byte-identical to pass 18 (confirmed empty `git diff --stat`).
