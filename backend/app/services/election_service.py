@@ -4455,10 +4455,7 @@ class ElectionService:
                     # policy governs resolution.
                     for result in tied_top:
                         result.is_tied = True
-                    # Co-winners fill seats; a Yes/No item has none to fill.
-                    # Approve and Deny tied is a question that failed, and
-                    # seating both read as an elected applicant on close.
-                    if policy == "co_winners" and not is_approval_item:
+                    if policy == "co_winners":
                         for result in tied_top:
                             result.is_winner = True
                 else:
@@ -4485,6 +4482,15 @@ class ElectionService:
                 total_votes,
             )
 
+        # Co-winners fill seats; a Yes/No item has none. Approve and Deny both
+        # "winning" — tied under most_votes, or both clearing a bar of 50% or
+        # less — is a question that did not carry, and seating both read as
+        # a passed motion and an elected applicant on close.
+        if is_approval_item and sum(r.is_winner for r in results) > 1:
+            for r in results:
+                if r.is_winner:
+                    r.is_winner = False
+                    r.is_tied = True
         return results
 
     @staticmethod
@@ -11040,6 +11046,7 @@ class ElectionService:
         runoff_created: bool,
         last_place: bool = False,
         motion: bool = False,
+        quorum_failed: bool = False,
     ) -> str:
         """The one line a tied race gets in the close report.
 
@@ -11059,6 +11066,13 @@ class ElectionService:
             return (
                 "Tie for last place \u2014 count stopped, no winner declared; "
                 "a runoff is called for, but none was created"
+            )
+        if quorum_failed:
+            # The tally cleared every winner; there is no outcome for the
+            # tie policy to settle (as the results screen says).
+            return (
+                "Tie \u2014 quorum was not met, so no winner is declared and "
+                "the tie is not resolved"
             )
         policy = tie_policy or "co_winners"
         if policy == "co_winners":
@@ -11093,7 +11107,9 @@ class ElectionService:
 
     @staticmethod
     def _motion_verdict(
-        pos_result: Any, tie_policy: Optional[str] = None
+        pos_result: Any,
+        tie_policy: Optional[str] = None,
+        quorum_failed: bool = False,
     ) -> Optional[str]:
         """The verdict line for an Approve/Deny item: passed or failed.
 
@@ -11117,7 +11133,7 @@ class ElectionService:
         if (
             pos_result.is_tie
             and not any(c.is_winner for c in pos_result.candidates)
-            and (tie_policy or "co_winners") != "co_winners"
+            and (quorum_failed or (tie_policy or "co_winners") != "co_winners")
         ):
             return None
         return "Motion failed"
@@ -11194,6 +11210,7 @@ class ElectionService:
                     runoff_created,
                     last_place=getattr(pos_result, "is_last_place_tie", False),
                     motion=is_motion,
+                    quorum_failed=getattr(results, "quorum_met", None) is False,
                 )
                 rows.append(
                     f'<tr><td style="{TD_STYLE}" colspan="3">'
@@ -11201,7 +11218,11 @@ class ElectionService:
                 )
                 text_parts.append(f"  {outcome}")
             verdict = (
-                self._motion_verdict(pos_result, getattr(results, "tie_policy", None))
+                self._motion_verdict(
+                    pos_result,
+                    getattr(results, "tie_policy", None),
+                    quorum_failed=getattr(results, "quorum_met", None) is False,
+                )
                 if is_motion
                 else None
             )

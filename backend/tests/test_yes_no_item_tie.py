@@ -154,3 +154,56 @@ def test_certified_pdf_says_a_tied_motion_failed():
     flat = " ".join(text.split())
     assert "declared winners" not in flat
     assert "the motion fails" in flat
+
+
+async def test_a_tie_on_a_bar_both_answers_clear_elects_nobody():
+    """A 50% supermajority set on the item: 3-3 clears the bar for both
+    answers, and the seat declaration's co-winners would pass the motion."""
+    approve, deny = _candidate("Approve"), _candidate("Deny")
+    item = {
+        "id": "item-1",
+        "vote_type": "approval",
+        "victory_condition": "supermajority",
+        "victory_percentage": 50,
+    }
+    results = await _tally([approve, deny], _votes((approve, 3), (deny, 3)), item)
+    assert not any(r.is_winner for r in results)
+    assert all(r.is_tied for r in results)
+
+
+def _advisory(results):
+    results.quorum_met = False
+    return results
+
+
+def test_close_report_leaves_an_advisory_tie_unresolved():
+    svc = ElectionService(MagicMock())
+    html_table, text_table = svc._build_results_tables(
+        _advisory(_tied_motion_results())
+    )
+    assert "quorum was not met" in text_table
+    assert "the motion fails" not in text_table
+    assert "Motion failed" not in text_table
+    assert "Motion failed" not in html_table
+
+
+def test_certified_pdf_leaves_an_advisory_tie_unresolved():
+    results = _advisory(_tied_motion_results()).model_dump(mode="json")
+    pdf = render_certified_results_pdf(
+        {
+            "election": {
+                "title": "Membership Vote",
+                "closed_display": "2026-12-16 21:00",
+                "closed_by_display": "Alice Anderson",
+                "tie_policy": "co_winners",
+            },
+            "results": results,
+            "stats": {"electronic_votes": 6, "manual_votes": 0},
+            "batches": [],
+        },
+        {"org_name": "Test FD", "generated_at": "today"},
+    )
+    reader = PdfReader(BytesIO(pdf.getvalue()))
+    flat = " ".join(" ".join(p.extract_text() for p in reader.pages).split())
+    assert "the motion fails" not in flat
+    assert "quorum was not met" in flat
