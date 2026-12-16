@@ -900,6 +900,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   const handleApplySavedTemplate = async (template: SavedBallotTemplate) => {
     // Generate fresh IDs so applying a snapshot never carries identifiers
     // that may already be referenced by this draft's local UI state.
+    if (replacingBallot) return;
     const items = template.ballot_items.map((item) => ({ ...item, id: generateId() }));
     setReplacingBallot(true);
     const replaced = await saveEdit(() => items, {
@@ -1071,7 +1072,9 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
       require_attendance: selectedTemplate.require_attendance,
     };
 
-    await saveEdit((items) => [...items, newItem], { optimistic: false });
+    // Shown at once, so the position it takes is reserved for any picker
+    // while it saves; a refused add disappears again with the error.
+    await saveEdit((items) => [...items, newItem], { optimistic: true });
     setSelectedTemplate(null);
     setTemplateNameInput('');
     setShowTemplatePopover(false);
@@ -1101,7 +1104,9 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
       require_attendance: customForm.require_attendance ?? eligibilityDefaults.default_require_attendance,
     };
 
-    await saveEdit((items) => [...items, newItem], { optimistic: false });
+    // Shown at once, so the position it takes is reserved for any picker
+    // while it saves; a refused add disappears again with the error.
+    await saveEdit((items) => [...items, newItem], { optimistic: true });
     setShowCustomForm(false);
     setCustomForm(blankCustomForm());
   };
@@ -1192,6 +1197,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => void handleApplySavedTemplate(template)}
+                                      disabled={replacingBallot}
                                       className="btn-primary rounded px-2 py-1 text-xs"
                                     >
                                       Replace
