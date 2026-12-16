@@ -883,9 +883,7 @@ be loaded, the page says "This facility could not be loaded." with **Try
 again** and **Back to Facilities**; **Facility not found** now appears only
 when the facility really is gone.
 
-> **Screenshot needed** (`06-43-facility-section-load-failed.png`): a
-> facility's **Building Systems** section after a failed load, with the error
-> and **Try again** in place of the list and no count on the heading.
+![Building Systems shows a load failure and Try again, with no count on the heading](./images/06-43-facility-section-load-failed.png)
 
 _(2026-12-09)_ The **Maintenance** and **Inspections** sections now use the
 same notice ("Failed to load maintenance records." / "Failed to load

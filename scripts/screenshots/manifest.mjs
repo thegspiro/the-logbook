@@ -5003,6 +5003,7 @@ function failedLoadShot({
   line,
   route,
   apiPath,
+  status = 503,
   alt,
   expect,
   allowPageError,
@@ -5031,7 +5032,7 @@ function failedLoadShot({
         (url) => url.pathname === "/api/v1" + apiPath,
         (request) =>
           request.request().method() === "GET"
-            ? request.fulfill({ status: 503, json: { detail } })
+            ? request.fulfill({ status, json: { detail } })
             : request.fallback(),
       ),
     ...options,
@@ -7047,6 +7048,21 @@ export const SHOTS = [
     alt: "The Facilities dashboard omits its counts and shows a failed-load notice with Try again",
     expect: "The facilities dashboard could not be loaded, so its counts are not shown.",
     allowPageError: "could not be loaded",
+  }),
+  failedLoadShot({
+    id: "06-43-facility-section-load-failed",
+    doc: "06-apparatus-facilities.md",
+    line: 886,
+    route: "/facilities",
+    apiPath: "/facilities/systems",
+    status: 500,
+    alt: "Building Systems shows a load failure and Try again, with no count on the heading",
+    expect: "Failed to load building systems.",
+    allowPageError: "Failed to load",
+    prepare: async (page) => {
+      await openFirstFromApi("/facilities", (id) => `/facilities/${id}`, "facilities")(page);
+      await page.getByRole("button", { name: "Building Systems", exact: true }).click();
+    },
   }),
   {
     id: "08-137-public-website-news-editor",
