@@ -5398,6 +5398,43 @@ async function showPublicCards(page, selector, titles) {
   }, titles);
 }
 
+function demoMemberPhysicals(view = "standing") {
+  return async (page) => {
+    const date = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    const annual = {
+      requirement_id: "demo-annual-physical", requirement_name: "Annual Physical Exam",
+      is_compliant: true, expiring_soon: false, due_date: date(330), in_grace_period: false,
+      last_done: date(-35), self_recorded: false, appointment: null,
+    };
+    const items = view === "determination" ? [] : view === "full" ? [annual] : [
+      { ...annual, expiring_soon: true, due_date: date(21), last_done: date(-344),
+        appointment: { record_id: "demo-booked-physical", scheduled_date: date(14), scheduled_time: "09:30:00" } },
+      { ...annual, requirement_id: "demo-drug-screening", requirement_name: "Drug Screening" },
+    ];
+    await page.route("**/api/v1/medical-screening/my/screenings", (route) =>
+      route.fulfill({ json: {
+        member_view: view, duty_clearance: view === "determination" ? "not_cleared" : "cleared",
+        claims_admin_hours: view !== "determination", items,
+      } }),
+    );
+    if (view === "full") {
+      await page.route("**/api/v1/medical-screening/my/records", (route) =>
+        route.fulfill({ json: [{
+          id: "demo-completed-physical", requirement_name: annual.requirement_name,
+          status: "passed", completed_date: annual.last_done, expiration_date: annual.due_date,
+          provider_name: "Oakville Occupational Health", result_summary: "Fit for full duty",
+        }] }),
+      );
+    }
+  };
+}
+
+const memberPhysicalsScreenshot = (id, line, options) => ({
+  id, doc: "13-medical-screening.md", line, anchor: id + ".png",
+  auth: "member", route: "/medical-screening/info",
+  selector: '[aria-labelledby="my-physicals-heading"]', ...options,
+});
+
 export const SHOTS = [
   ...[
     ["08-132-public-website-home", 1817, "/", "Cooling center open at Station 1",
@@ -18768,6 +18805,67 @@ export const SHOTS = [
       await page.getByRole("checkbox", { name: /^Email the member a confirmation/ }).check();
     },
   },
+  {
+    id: "13-44-start-from-standard-dialog",
+    doc: "13-medical-screening.md",
+    line: 382,
+    anchor: "13-44-start-from-standard-dialog.png",
+    alt: "NFPA 1582 standard with two requirements already added and three more selected, including one required for duty",
+    route: "/medical-screening",
+    viewport: { width: 1440, height: 1700 },
+    selector: '[aria-labelledby="adopt-standard-title"] .modal-panel',
+    expect: "Add 3 requirements",
+    beforeNavigate: (page) => page.route("**/api/v1/medical-screening/standards", async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const standards = await response.json();
+      const adopted = new Set(["nfpa1582.medical_history", "nfpa1582.physical_exam"]);
+      return route.fulfill({ response, json: standards.map((standard) => standard.key === "nfpa_1582"
+        ? { ...standard, components: standard.components.map((component) => ({
+          ...component,
+          adopted_requirement_id: adopted.has(component.key) ? `demo-${component.key}` : null,
+        })) }
+        : standard) });
+    }),
+    prepare: async (page) => {
+      await clickByName(/^Requirements$/)(page);
+      await page.getByRole("button", { name: "Start from a standard" }).click();
+      const dialog = page.getByRole("dialog", { name: "Start from a standard" });
+      for (const name of ["Vital signs", "Body composition", "Vision testing"]) {
+        await dialog.getByRole("checkbox", { name: new RegExp(`^${name}`) }).check();
+      }
+      await dialog.getByRole("checkbox", { name: "Required for duty: Vision testing" }).check();
+    },
+  },
+  memberPhysicalsScreenshot("13-22-your-physicals-panel", 854, {
+    alt: "Your physicals shows a booked annual exam at 9:30 AM and an up-to-date drug screening, with scheduling and completion actions",
+    expect: "Booked for",
+    beforeNavigate: demoMemberPhysicals(),
+    prepare: (page) => page.getByText(/^Up to date until /).waitFor(),
+  }),
+  memberPhysicalsScreenshot("13-42-mark-done-dialog-hours", 861, {
+    alt: "Mark it done for an annual physical with a completion date and admin hours from 9:30 AM to 10:15 AM",
+    expect: "Claim the time as admin hours",
+    selector: '[role="dialog"] [data-testid="modal-panel"]',
+    beforeNavigate: demoMemberPhysicals(),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Mark done for Annual Physical Exam" }).click();
+      const dialog = page.getByRole("dialog", { name: "Mark it done" });
+      await dialog.getByRole("checkbox", { name: /^Claim the time as admin hours/ }).check();
+      await dialog.locator("#my-done-start").fill("09:30");
+      await dialog.locator("#my-done-end").fill("10:15");
+    },
+  }),
+  memberPhysicalsScreenshot("13-46-your-physicals-determination-only", 900, {
+    alt: "Your physicals shows only the not-cleared-for-duty message in Determination only mode",
+    expect: "You are not cleared for duty. Contact your medical officer to arrange what is due.",
+    beforeNavigate: demoMemberPhysicals("determination"),
+  }),
+  memberPhysicalsScreenshot("13-47-your-physicals-full-record", 906, {
+    alt: "Your physicals shows a cleared-for-duty determination and a passed annual exam with dates, provider and result",
+    expect: "Fit for full duty",
+    beforeNavigate: demoMemberPhysicals("full"),
+  }),
   {
     id: "13-43-physicals-page-load-failed",
     doc: "13-medical-screening.md",

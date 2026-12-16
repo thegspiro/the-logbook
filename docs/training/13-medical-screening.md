@@ -379,12 +379,7 @@ deactivate or delete like any other. It starts:
   Requirement** and put the state code section in each one's **Standard**
   field.
 
-> **Screenshot needed** (`13-44-start-from-standard-dialog.png`): the **Start
-> from a standard** window over the Requirements tab, showing **NFPA 1582
-> annual medical evaluation** with its note, **Choose all** and **Clear**,
-> **Medical history** and **Physical examination** greyed out as "already
-> added", three other components ticked with **Required for duty** ticked on
-> one of them, and **Add 3 requirements** at the foot.
+![NFPA 1582 standard with two requirements already added and three more selected, including one required for duty](./images/13-44-start-from-standard-dialog.png)
 
 ---
 
@@ -851,17 +846,9 @@ What happens:
   "This is already marked done for that date."
 - Each booking and each **Mark done** is written to the audit log.
 
-> **Screenshot needed** (`13-22-your-physicals-panel.png`): the top of the
-> **Physicals** page as a regular member, showing **Your physicals** with two
-> requirements: an annual physical reading **Due by** a date with **Booked
-> for** a date at 9:30 AM and **Change date** / **Mark done**, and a drug
-> screening reading **Up to date until** a date with **Set date** / **Mark
-> done**.
+![Your physicals shows a booked annual exam at 9:30 AM and an up-to-date drug screening, with scheduling and completion actions](./images/13-22-your-physicals-panel.png)
 
-> **Screenshot needed** (`13-42-mark-done-dialog-hours.png`): the **Mark it
-> done** dialog for an annual physical, with **Date it was done** filled in,
-> **Claim the time as admin hours** ticked, and **Started** and **Finished**
-> filled in, above **Cancel** and **Mark done**.
+![Mark it done for an annual physical with a completion date and admin hours from 9:30 AM to 10:15 AM](./images/13-42-mark-done-dialog-hours.png)
 
 ### What Members See of Their Own Screenings _(2026-12-14)_
 
@@ -897,17 +884,9 @@ what members see** confirms it.
 
 ![The officer's three choices for what members see about their screenings, with Determination only selected and Save enabled](./images/13-45-member-view-setting.png)
 
-> **Screenshot needed** (`13-46-your-physicals-determination-only.png`): the
-> **Physicals** page as a regular member under **Determination only**, with
-> **Your physicals** holding only the red line "You are not cleared for duty.
-> Contact your medical officer to arrange what is due." and no **Set date** or
-> **Mark done** buttons.
+![Your physicals shows only the not-cleared-for-duty message in Determination only mode](./images/13-46-your-physicals-determination-only.png)
 
-> **Screenshot needed** (`13-47-your-physicals-full-record.png`): **Your
-> physicals** as a regular member under **Full record**: the green "You are
-> cleared for duty." line, one requirement with **Set date** / **Mark done**,
-> and below it **Your records** listing an annual physical, Passed, with its
-> completed and expiry dates, provider and result summary.
+![Your physicals shows a cleared-for-duty determination and a passed annual exam with dates, provider and result](./images/13-47-your-physicals-full-record.png)
 
 ### Editing the page
 
