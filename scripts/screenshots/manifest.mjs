@@ -5649,6 +5649,32 @@ export const SHOTS = [
     },
     prepare: (page) => page.getByText("Station open house", { exact: true }).waitFor(),
   }),
+  adminScreenshot("08-202-email-history-inventory-rows", 2771, {
+    route: "/communications/email-templates?tab=history",
+    expect: "Inventory Low Stock",
+    alt: "Email Templates History lists a daily inventory low-stock alert and an election ballot, each with its message type",
+    beforeNavigate: async (page) => {
+      await mockLinkDomain({
+        effective_url: "https://logbook.oakvillefd.example.org", source: "frontend_url",
+        is_https: true, is_private_network: false,
+        allowed_hosts: ["logbook.oakvillefd.example.org"],
+      })(page);
+      await page.route(/\/api\/v1\/message-history\?/, (route) =>
+        route.fulfill({ json: {
+          items: [
+            { id: "demo-stock-alert", to_email: "quartermaster@oakvillefd.example.org",
+              subject: "Low Stock Alert — 4 item(s) at or below reorder point", template_type: "inventory_low_stock",
+              status: "sent", recipient_count: 1, sent_at: new Date(Date.now() - 3_600_000).toISOString() },
+            { id: "demo-ballot-notification", to_email: "druiz@oakvillefd.example.org",
+              subject: "Your ballot for the Annual Officer Election", template_type: "ballot_notification",
+              status: "sent", recipient_count: 1, sent_at: new Date(Date.now() - 86_400_000).toISOString() },
+          ],
+          total: 2, skip: 0, limit: 25,
+        } }),
+      );
+    },
+    prepare: (page) => page.getByText("Ballot Notification", { exact: true }).waitFor(),
+  }),
   adminScreenshot("08-191-security-alert-member", 3404, {
     route: "/admin/security-alerts",
     selector: 'ul[aria-label="Security alerts"] > li',

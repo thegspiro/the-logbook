@@ -2768,9 +2768,7 @@ send that failed is recorded as failed. Two things to know:
   cut to 500 characters. A ballot subject can carry the voter's own link, and
   History is readable by everyone who manages settings.
 
-> **Screenshot needed** (`08-202-email-history-inventory-rows.png`): Email
-> Templates → **History** with the daily low-stock alert and an election
-> ballot listed, their **Type** column showing what each was.
+![Email Templates History lists a daily inventory low-stock alert and an election ballot, each with its message type](./images/08-202-email-history-inventory-rows.png)
 
 If the **Scheduled** list cannot be loaded, it says "The scheduled emails
 could not be loaded, so any still queued are not shown." with **Try again**.
