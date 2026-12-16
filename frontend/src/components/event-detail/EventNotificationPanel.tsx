@@ -61,6 +61,8 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
   timezone,
   attendanceClosed = false,
 }) => {
+  // Worked out once: the select and the confirmation name the same kind.
+  const sentAs = notificationTypeToSend(notificationType, attendanceClosed);
   return (
     <div className="card p-6">
       <h2 className="text-theme-text-primary mb-4 flex items-center gap-2 text-lg font-medium">
@@ -76,7 +78,7 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
           </label>
           <select
             id="notification-type"
-            value={notificationTypeToSend(notificationType, attendanceClosed)}
+            value={sentAs}
             onChange={(e) => onNotificationTypeChange(e.target.value as NotificationType)}
             className="form-input shadow-xs sm:text-sm"
           >
@@ -137,7 +139,7 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
         ) : (
           <div className="rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-900/20">
             <p className="mb-3 text-sm text-amber-800 dark:text-amber-300">
-              Send a <strong>{notificationType.replace(/_/g, ' ')}</strong> notification to{' '}
+              Send a <strong>{sentAs.replace(/_/g, ' ')}</strong> notification to{' '}
               <strong>{notificationTarget.replace(/_/g, ' ')}</strong>?
             </p>
             <div className="flex items-center gap-2">
