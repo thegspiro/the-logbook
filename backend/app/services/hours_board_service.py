@@ -19,6 +19,15 @@ have since left, marked as former members; only those with something credited
 in the period appear, so a board of last year does not fill with everyone who
 ever resigned.
 
+**Figures are kept for five minutes** (owner decision 2026-12-16). Working
+out one member's figures reads every module's records, so a board of a whole
+department is a few hundred queries; every member opening it at once, as they
+do when the awards are announced, would repeat them all. The lists are kept
+per department, period and settings for ``BOARD_CACHE_SECONDS`` in Redis, or
+in this process when Redis is not connected, so a new credit can take that
+long to show. Saving the settings changes the key, so a changed list shows
+at once.
+
 **Settings are written here only.** ``OrganizationService`` refuses the
 ``hours_board`` key, so the list filters are always checked against the
 department's own classes, ranks and positions before they are stored.
@@ -27,6 +36,9 @@ department's own classes, ranks and positions before they are stored.
 from __future__ import annotations
 
 import copy
+import hashlib
+import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Dict, Iterable, List, Optional, Sequence
@@ -37,6 +49,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.cache import cache_manager
 from app.models.operational_rank import OperationalRank
 from app.models.user import Organization, Position, User, UserStatus
 from app.schemas.hours_board import (
@@ -101,6 +114,63 @@ EARLIEST_START = date(1900, 1, 1)
 
 #: The list a board switched on with none defined shows.
 EVERYONE = HoursBoardList(id="all", name="All Members")
+
+#: How long a computed board is reused (owner decision 2026-12-16).
+BOARD_CACHE_SECONDS = 300
+_CACHE_PREFIX = "hours_board:lists"
+
+#: The in-process fallback when Redis is not connected. Capped, and stale
+#: entries are dropped as it is used (CLAUDE.md pitfall #9).
+_LOCAL_CACHE_MAX = 64
+_local_cache: "OrderedDict[str, tuple[float, list]]" = OrderedDict()
+
+
+def clear_board_cache() -> None:
+    """Forget every board kept in this process."""
+    _local_cache.clear()
+
+
+def _board_cache_key(
+    organization_id: str, start: date, settings: HoursBoardSettings, tz_name: str
+) -> str:
+    # The settings are part of the key, so a saved change to the lists,
+    # columns or order is never answered from a board computed before it.
+    digest = hashlib.sha256(
+        f"{tz_name}|{settings.model_dump_json()}".encode()
+    ).hexdigest()[:32]
+    return f"{_CACHE_PREFIX}:{organization_id}:{start.isoformat()}:{digest}"
+
+
+async def _cached_lists(key: str) -> Optional[List[HoursBoardListResult]]:
+    stored: Optional[list] = None
+    if cache_manager.is_connected:
+        stored = await cache_manager.get(key)
+    else:
+        now = time.monotonic()
+        for old in [k for k, (expires, _) in _local_cache.items() if expires <= now]:
+            del _local_cache[old]
+        entry = _local_cache.get(key)
+        if entry is not None:
+            stored = entry[1]
+    if not isinstance(stored, list):
+        return None
+    try:
+        return [HoursBoardListResult.model_validate(item) for item in stored]
+    except ValidationError:
+        # A board kept by an earlier release, in a shape this one no longer
+        # reads: work it out again rather than fail the page.
+        return None
+
+
+async def _keep_lists(key: str, lists: List[HoursBoardListResult]) -> None:
+    stored = [entry.model_dump(mode="json") for entry in lists]
+    if cache_manager.is_connected:
+        await cache_manager.set(key, stored, ttl=BOARD_CACHE_SECONDS)
+        return
+    _local_cache[key] = (time.monotonic() + BOARD_CACHE_SECONDS, stored)
+    _local_cache.move_to_end(key)
+    while len(_local_cache) > _LOCAL_CACHE_MAX:
+        _local_cache.popitem(last=False)
 
 
 # ------------------------------------------------------------------ periods
@@ -444,14 +514,41 @@ class HoursBoardService:
         if not settings.enabled:
             return result
 
-        lists = [
+        visible = [
             entry
             for entry in (settings.lists or [EVERYONE])
             if entry.visibility == "members" or viewer_permissions
         ]
-        if not lists:
+        if not visible:
             return result
 
+        key = _board_cache_key(organization_id, start, settings, str(tz))
+        computed = await _cached_lists(key)
+        if computed is None:
+            computed = await self._list_results(
+                organization_id, settings, start, end, tz
+            )
+            await _keep_lists(key, computed)
+        else:
+            logger.debug("Hours board for {} answered from the cache", organization_id)
+        result.lists = [
+            entry
+            for entry in computed
+            if entry.visibility == "members" or viewer_permissions
+        ]
+        return result
+
+    async def _list_results(
+        self,
+        organization_id: str,
+        settings: HoursBoardSettings,
+        start: date,
+        end: date,
+        tz: Any,
+    ) -> List[HoursBoardListResult]:
+        """Every list on the board, leadership's included: the result is
+        kept for every viewer, and each sees only the lists open to them."""
+        lists = list(settings.lists or [EVERYONE])
         members = await self._members(organization_id, settings.include_former_members)
         wanted = [m for m in members if any(_member_matches(m.user, e) for e in lists)]
         coverage = Coverage(start=start, end=end, excluded=())
@@ -475,6 +572,7 @@ class HoursBoardService:
             (m for m in wanted if m.user.id in rows), key=lambda m: m.sort_name
         )
         column: HoursBoardColumn = settings.ranking_column()
+        results: List[HoursBoardListResult] = []
         for entry in lists:
             entry_rows = [
                 rows[m.user.id].model_copy()
@@ -486,7 +584,7 @@ class HoursBoardService:
                 entry_rows.sort(key=lambda r: getattr(r, column) or 0, reverse=True)
                 if settings.ranking_style != "table":
                     _place_rows(entry_rows, column)
-            result.lists.append(
+            results.append(
                 HoursBoardListResult(
                     id=entry.id,
                     name=entry.name,
@@ -494,4 +592,4 @@ class HoursBoardService:
                     rows=entry_rows,
                 )
             )
-        return result
+        return results

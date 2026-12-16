@@ -32,10 +32,18 @@ from app.models.training import (
     TrainingType,
 )
 from app.models.user import Organization, Position
-from app.schemas.hours_board import HoursBoardList, HoursBoardRow, HoursBoardSettings
+from app.schemas.hours_board import (
+    HoursBoardList,
+    HoursBoardListResult,
+    HoursBoardRow,
+    HoursBoardSettings,
+)
+from app.services import hours_board_service
 from app.services.hours_board_service import (
+    BOARD_CACHE_SECONDS,
     HoursBoardService,
     _place_rows,
+    clear_board_cache,
     period_end_for,
     period_start_for,
     read_settings,
@@ -44,6 +52,14 @@ from app.services.organization_service import OrganizationService
 
 # 2025 is a past year whatever the clock says, so no test reads "now".
 YEAR_START = date(2025, 1, 1)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_board_cache():
+    """A board kept by one test must not answer the next."""
+    clear_board_cache()
+    yield
+    clear_board_cache()
 
 
 def _uid() -> str:
@@ -511,6 +527,121 @@ class TestSuspendedViewer:
                 db=MagicMock(), current_user=self._suspended()
             )
         assert status.enabled is False
+
+
+def _list(list_id: str, visibility: str = "members", calls: int = 1):
+    return HoursBoardListResult(
+        id=list_id,
+        name=list_id.title(),
+        visibility=visibility,
+        rows=[HoursBoardRow(user_id="u1", name="Dana Whitaker", calls=calls)],
+    )
+
+
+@pytest.mark.unit
+class TestBoardCache:
+    """A board is worked out once and reused for five minutes (owner decision
+    2026-12-16), so a department opening it together reads the records once."""
+
+    @staticmethod
+    def _org(**settings) -> SimpleNamespace:
+        stored = HoursBoardSettings(enabled=True, **settings).model_dump(mode="json")
+        return SimpleNamespace(
+            id="org-1", settings={"hours_board": stored}, timezone=None
+        )
+
+    @staticmethod
+    async def _view(service, org, computed, *, leadership=("reports.view",)):
+        with (
+            patch.object(service, "_organization", AsyncMock(return_value=org)),
+            patch.object(
+                service, "_list_results", AsyncMock(return_value=computed)
+            ) as work,
+        ):
+            board = await service.board(
+                "org-1",
+                viewer_permissions=list(leadership),
+                can_manage=False,
+                start=YEAR_START,
+            )
+        return board, work.await_count
+
+    async def test_a_second_view_reuses_the_first(self):
+        service = HoursBoardService(MagicMock())
+        org = self._org()
+
+        first, worked = await self._view(service, org, [_list("all", calls=3)])
+        assert worked == 1
+        second, worked = await self._view(service, org, [_list("all", calls=9)])
+
+        assert worked == 0
+        assert second.lists[0].rows[0].calls == 3
+        assert second.lists == first.lists
+
+    async def test_it_is_worked_out_again_after_five_minutes(self):
+        service = HoursBoardService(MagicMock())
+        org = self._org()
+        with patch.object(hours_board_service.time, "monotonic", return_value=1000.0):
+            await self._view(service, org, [_list("all", calls=3)])
+        later = 1000.0 + BOARD_CACHE_SECONDS + 1
+        with patch.object(hours_board_service.time, "monotonic", return_value=later):
+            board, worked = await self._view(service, org, [_list("all", calls=9)])
+
+        assert worked == 1
+        assert board.lists[0].rows[0].calls == 9
+
+    async def test_a_settings_change_shows_at_once(self):
+        service = HoursBoardService(MagicMock())
+        await self._view(service, self._org(), [_list("all", calls=3)])
+
+        board, worked = await self._view(
+            service, self._org(order="alphabetical"), [_list("all", calls=9)]
+        )
+
+        assert worked == 1
+        assert board.lists[0].rows[0].calls == 9
+
+    async def test_a_leadership_list_kept_for_leaders_is_not_shown_to_members(self):
+        service = HoursBoardService(MagicMock())
+        org = self._org(
+            lists=[
+                HoursBoardList(id="all", name="All"),
+                HoursBoardList(id="officers", name="Officers", visibility="leadership"),
+            ]
+        )
+        computed = [_list("all"), _list("officers", visibility="leadership")]
+        leader, _ = await self._view(service, org, computed)
+        member, worked = await self._view(service, org, computed, leadership=())
+
+        assert [entry.id for entry in leader.lists] == ["all", "officers"]
+        assert worked == 0
+        assert [entry.id for entry in member.lists] == ["all"]
+
+    async def test_redis_keeps_it_when_connected(self):
+        service = HoursBoardService(MagicMock())
+        cache = MagicMock(is_connected=True)
+        cache.get = AsyncMock(return_value=None)
+        cache.set = AsyncMock(return_value=True)
+        with patch.object(hours_board_service, "cache_manager", cache):
+            await self._view(service, self._org(), [_list("all", calls=3)])
+
+        key = cache.set.await_args.args[0]
+        assert key.startswith("hours_board:lists:org-1:2025-01-01:")
+        assert cache.set.await_args.args[1][0]["rows"][0]["calls"] == 3
+        assert cache.set.await_args.kwargs == {"ttl": BOARD_CACHE_SECONDS}
+
+    async def test_the_process_cache_is_capped(self):
+        service = HoursBoardService(MagicMock())
+        for n in range(hours_board_service._LOCAL_CACHE_MAX + 5):
+            await self._view(
+                service,
+                self._org(lists=[HoursBoardList(id="all", name=f"List {n}")]),
+                [_list("all")],
+            )
+
+        assert len(hours_board_service._local_cache) == (
+            hours_board_service._LOCAL_CACHE_MAX
+        )
 
 
 @pytest.mark.integration
