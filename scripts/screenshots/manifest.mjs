@@ -17311,6 +17311,71 @@ export const SHOTS = [
   // these are separate shots rather than one long fullPage capture: the guide
   // discusses the sections individually, and only one is on screen at a time.
   {
+    id: "03-634-seat-trainers-card",
+    doc: "03-scheduling.md",
+    line: 2186,
+    anchor: "03-634-seat-trainers-card.png",
+    alt: "Seat trainers settings showing Driver Trainer, Officer Trainer, a department's Rescue Swimmer Trainer qualification, and seats without a trainer card",
+    route: "/scheduling/admin/settings/general",
+    selector: '.card-secondary:has(> h3:text-is("Seat trainers"))',
+    expect: "Rescue Swimmer trainer card",
+    allowEmptyState: "No trainer card is an intentional choice for some seats.",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/qualifications", async (route) => {
+        const response = await route.fetch();
+        const catalogue = await response.json();
+        return route.fulfill({ response, json: { ...catalogue, department: [{
+          id: "demo-rescue-swimmer-trainer", code: "rescue_swimmer_trainer", label: "Rescue Swimmer Trainer",
+        }] } });
+      });
+      await page.route("**/api/v1/scheduling/shift-settings", async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        const envelope = await response.json();
+        return route.fulfill({ response, json: { ...envelope, settings: { ...envelope.settings,
+          customPositions: [{ value: "rescue_swimmer", label: "Rescue Swimmer" }],
+          trainerQualifications: {
+            driver: "driver_trainer", officer: "officer_trainer", rescue_swimmer: "rescue_swimmer_trainer",
+          },
+        } } });
+      });
+    },
+    prepare: async (page) => {
+      const card = page.locator('.card-secondary:has(> h3:text-is("Seat trainers"))');
+      await card.locator('optgroup option[value="rescue_swimmer_trainer"]').first().waitFor({ state: "attached" });
+      const customSeat = card.getByLabel("Rescue Swimmer trainer card", { exact: true });
+      if (await customSeat.inputValue() !== "rescue_swimmer_trainer") {
+        throw new Error("Rescue Swimmer Trainer is not selected for the Rescue Swimmer seat");
+      }
+      await card.getByRole("heading", { name: "Seat trainers" }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    id: "03-636-medical-clearance-card",
+    doc: "03-scheduling.md",
+    line: 5075,
+    anchor: "03-636-medical-clearance-card.png",
+    alt: "Medical clearance settings with Block selected and clearance required for the Firefighter and Officer seats",
+    route: "/scheduling/admin/settings/general",
+    selector: '.card-secondary:has(> h3:text-is("Medical clearance"))',
+    expect: "Seats that need clearance",
+    beforeNavigate: (page) => page.route("**/api/v1/scheduling/shift-settings", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const envelope = await response.json();
+      return route.fulfill({ response, json: { ...envelope, settings: { ...envelope.settings,
+        medicalClearanceEnforcement: "block", medicalClearancePositions: ["officer", "firefighter"],
+      } } });
+    }),
+    prepare: async (page) => {
+      const card = page.locator('.card-secondary:has(> h3:text-is("Medical clearance"))');
+      await card.locator('input[value="block"]:checked').waitFor();
+      for (const seat of ["officer", "firefighter"]) {
+        await card.locator(`input[id$="-seat-${seat}"]:checked`).waitFor();
+      }
+    },
+  },
+  {
     id: "03-32-settings-general-closeout",
     doc: "03-scheduling.md",
     line: 1728,

@@ -2183,11 +2183,7 @@ card**. Save.
 - **Removing one of your department's own seats** removes its trainer card
   setting with it.
 
-> **Screenshot needed** (`03-634-seat-trainers-card.png`): **Scheduling
-> Settings → General**, the **Seat trainers** card below **Position Names**,
-> with **Driver/Operator trainer card** on **Driver Trainer**, **Officer
-> trainer card** on **Officer Trainer**, one of the department's own seats
-> set to a department qualification, and another seat on **No trainer card**.
+![Seat trainers settings showing Driver Trainer, Officer Trainer, a department's Rescue Swimmer Trainer qualification, and seats without a trainer card](./images/03-634-seat-trainers-card.png)
 
 > **Screenshot needed** (`03-635-custom-seat-trainer-needed.png`): a shift's
 > **Training seats** section with a training seat for one of the department's
@@ -5072,10 +5068,7 @@ cleared." A member who needs no clearance gets no badge.
 | A member who is not cleared is put in the matching training seat            | Allowed: training seats are never checked, and the trainee gets no badge                                                                                                     |
 | **Warn** is chosen                                                          | Nobody is told at the moment of assignment. The badges on the shift are the only warning                                                                                     |
 
-> **Screenshot needed** (`03-636-medical-clearance-card.png`): **Scheduling
-> Settings → General**, the **Medical clearance** card below **Seat
-> trainers**, with **Block** chosen under **Enforcement** and **Firefighter**
-> and **Officer** ticked under **Seats that need clearance**.
+![Medical clearance settings with Block selected and clearance required for the Firefighter and Officer seats](./images/03-636-medical-clearance-card.png)
 
 > **Screenshot needed** (`03-637-clearance-override-prompt.png`): the **Seat
 > by officer override?** window as a scheduling manager, with "This member
