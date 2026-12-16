@@ -396,6 +396,19 @@ class TestASavedEntrySurvivesAFailedFollowUp:
 
         assert approved["status"] == "counted"
         assert (await _report_hours(db_session, org_id)) == {member.id: 12.0}
+        # The decision stands, and the credit left out of step is on record
+        # with the entry it belongs to, not only in a log line.
+        recorded = (
+            await db_session.execute(
+                text(
+                    "SELECT event_data FROM audit_logs WHERE organization_id = :org "
+                    "AND event_type = 'evaluation_credit_resync_failed'"
+                ),
+                {"org": org_id},
+            )
+        ).all()
+        assert len(recorded) == 1
+        assert logged["id"] in str(recorded[0][0])
 
 
 class TestEditsAfterApproval:
