@@ -1,8 +1,256 @@
 # Security Review — Integrations
 
-**Prefix:** `INT` · **Iteration:** 27 · **Reviewed:** 2026-12-07 (pass 18, this PR), 2026-12-04 (pass 17, PR #4905, merged, head `b53b21fd9`; a same-day follow-up, PR #4911, only corrected this file's own recorded test-suite result, head `18e2f7936`), 2026-11-30 (pass 16, PR #4807, merged), 2026-11-25 (pass 15, PR #4704, merged), 2026-11-22 (pass 14, PR #4543, merged), 2026-11-11 (pass 13, PR #4235, merged), 2026-11-03 (pass 12, PR #3996, merged), 2026-10-30 (pass 11, PR merged as `9ae9e594`), 2026-10-27 (pass 10, PR #3782), 2026-10-24 (pass 9, PR #3641), 2026-10-20 (pass 8, PR #3467), 2026-10-17 (pass 7, rotation pass 7), 2026-10-07 (pass 6, rotation pass 7), 2026-10-04 (pass 5, rotation pass 5), 2026-09-13 (pass 4, rotation pass 4), 2026-09-06 (pass 3, rotation pass 3), 2026-08-31 (pass 2, rotation pass 2) · **PR:** this PR (pass 18); #4905/#4911 (pass 17, merged, see above); #4807 (pass 16, merged, head `9a4e9c2f1`); #4704 (pass 15, merged, head `1bb6c27b8`); #4543 (pass 14, merged, head `b554d86d0`); #4235 (pass 13, merged, head `7d1fe151`); #3996 (pass 12, merged `3bd09ed02`); pass 11 (merged, `9ae9e594`); #3782 (pass 10, merged); #3641 (pass 9, merged); #3467 (pass 8, merged); #3375 (pass 7); #2988 (pass 6); #2892 (pass 5); #2508 (pass 4); #2307 (pass 3); #2087 (pass 2, merged); #1910 (pass 1, merged)
+**Prefix:** `INT` · **Iteration:** 27 · **Reviewed:** 2026-12-16 (pass 19, this PR), 2026-12-07 (pass 18, PR #5044, merged, head `f6e6fab69`), 2026-12-04 (pass 17, PR #4905, merged, head `b53b21fd9`; a same-day follow-up, PR #4911, only corrected this file's own recorded test-suite result, head `18e2f7936`), 2026-11-30 (pass 16, PR #4807, merged), 2026-11-25 (pass 15, PR #4704, merged), 2026-11-22 (pass 14, PR #4543, merged), 2026-11-11 (pass 13, PR #4235, merged), 2026-11-03 (pass 12, PR #3996, merged), 2026-10-30 (pass 11, PR merged as `9ae9e594`), 2026-10-27 (pass 10, PR #3782), 2026-10-24 (pass 9, PR #3641), 2026-10-20 (pass 8, PR #3467), 2026-10-17 (pass 7, rotation pass 7), 2026-10-07 (pass 6, rotation pass 7), 2026-10-04 (pass 5, rotation pass 5), 2026-09-13 (pass 4, rotation pass 4), 2026-09-06 (pass 3, rotation pass 3), 2026-08-31 (pass 2, rotation pass 2) · **PR:** this PR (pass 19); #5044 (pass 18, merged, head `f6e6fab69`); #4905/#4911 (pass 17, merged, see above); #4807 (pass 16, merged, head `9a4e9c2f1`); #4704 (pass 15, merged, head `1bb6c27b8`); #4543 (pass 14, merged, head `b554d86d0`); #4235 (pass 13, merged, head `7d1fe151`); #3996 (pass 12, merged `3bd09ed02`); pass 11 (merged, `9ae9e594`); #3782 (pass 10, merged); #3641 (pass 9, merged); #3467 (pass 8, merged); #3375 (pass 7); #2988 (pass 6); #2892 (pass 5); #2508 (pass 4); #2307 (pass 3); #2087 (pass 2, merged); #1910 (pass 1, merged)
 
 ---
+
+## Pass 19 (2026-12-16) — a whole new sub-feature, business meetings from the historical export, reviewed end to end; 0 fixed, 0 new findings (watchdog pickup)
+
+**Watchdog pickup.** The dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents`. Step 0:
+`gh api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`
+returned zero PRs with a `claude/security-review-` head branch.
+`docs/security-review/PROGRESS.md`'s Log carried no entry since 2026-12-07,
+and the rotation table's rows 11–26 still read "✅ (pending this PR's
+merge)" — stale boilerplate left over from the PRs that already merged them,
+not a sign of an open PR; none of the 21 PRs actually open on `main` at the
+time carried a `claude/security-review-` head. Row 27 (Integrations) was the
+next `⬜` row on a freshly fetched `origin/main` (`7d0542e6`). Pass 18's own
+header named "this PR" with no number (the same stale-placeholder class
+corrected in prior passes); resolved here from a closed-PR search by branch
+and title: PR [#5044](https://github.com/thegspiro/the-logbook/pull/5044)
+(head `f6e6fab69`), merged 2026-12-07T14:03:28Z.
+
+**Blocking infrastructure issue found and fixed before any review could run.**
+`alembic heads` on fresh `origin/main` reported two heads, `b0562b9f2e1c` and
+`d24c57dfaceb` — `alembic upgrade head` fails for every deployment and
+database job until they are rejoined (`docs/rules/migrations.md`, "Parallel
+branches and a single head"). `b0562b9f2e1c` is this very feature's own
+`meeting_settings` migration; it forked against an unrelated ranked-choice
+voting migration (`d24c57dfaceb`) that landed on the same parent. A bot PR,
+[#5334](https://github.com/thegspiro/the-logbook/pull/5334) (branch
+`automation/rejoin-heads-b0562b-d24c57`, opened by `github-actions[bot]`),
+already carried the fix but was `mergeable_state: blocked` and not this
+rotation's to merge. `python3 scripts/rejoin_migration_heads.py --write` was
+run here instead: the script derives the merge revision's id from the sorted
+heads, so it wrote the byte-identical file at the same path
+(`backend/alembic/versions/20261215_1819_e12586dea043_merge_heads_b0562b_d24c57.py`),
+exactly the "two copies of an identical file merge into one" case the
+script's own docstring describes. `alembic heads` then reports one head
+(`e12586dea043`); whichever of this PR or #5334 merges first, the other
+carries no conflict. Not a finding against this feature — a parallel-landing
+collision, already caught by its own automation — but recorded here because
+it blocked this pass's own completion gate and is this rotation's to fix
+when found blocking, per CLAUDE.md's "no acceptable pre-existing errors" rule.
+
+### Real delta since pass 18: one new sub-feature, traced file by file
+
+`git diff --stat f6e6fab69..HEAD` against every path this feature's row names
+found real content in exactly three files plus one migration, all from a
+single arc of 11 commits (`043f2289` through `1239cf62`, "business meetings"):
+`backend/app/api/v1/endpoints/historical_import.py` (+74 L, 3 new routes),
+`backend/app/schemas/historical_import.py` (+90 L), `backend/app/services/
+historical_import_engine.py` (+119/-27 L), `backend/app/services/
+historical_import_service.py` (+458/-14 L), `backend/app/services/
+historical_import_undo.py` (+228/-14 L), `backend/app/models/
+historical_import.py` (+10 L), the new migration
+(`20261215_1818_b0562b9f2e1c_historical_import_meeting_settings.py`), and the
+frontend's new `MeetingsSection.tsx` (+440 L) plus small additions to
+`historicalImportApi.ts`/`types/historicalImport.ts`. Every other
+declared-scope file — `integrations.py`, `salesforce_sync.py`,
+`calcom_sync.py`, `mcp_keys.py`, `google_workspace.py`, both calendar OAuth
+endpoint files, `api/public/calendar.py`, `api/public/integrations_webhook.py`,
+`api/public/salesforce_webhook.py`, `models/integration.py`,
+`schemas/integration.py`, and every `historical_staffing_*.py`/
+`historical_hours_match.py` service file — is byte-identical to pass 18. Two
+unrelated commits also touched this feature's scope in passing, both read
+and confirmed out of concern: `fb7961ed` (#5234, "one header and trail on
+every administration page") moved `HistoricalImportPage.tsx` onto the shared
+`AdminPageHeader` (UI chrome only, no query, permission or secret touched);
+`0ef0c7e5` ("Hold after-commit work until the outermost transaction commits")
+touched no file this feature declares, confirmed by `git show --stat` against
+the full scope list.
+
+**The new sub-feature (business meetings) read in full, against all seven
+checklist dimensions:**
+
+- **Auth & permission (dims 1–2).** All three new routes —
+  `GET /{import_id}/meetings`, `PATCH /{import_id}/meeting-settings`,
+  `POST /{import_id}/meetings/commit` — gate on
+  `Depends(require_permission("integrations.historical_import"))`, the same
+  string every other route in this file uses; confirmed by reading each
+  decorator directly, not by pattern-matching the name. No OR-gate, no
+  baseline grant.
+- **Tenant isolation (dim 3, XC-3).** Every entry point resolves the import
+  through `HistoricalImportService.get(organization_id, import_id, ...)`
+  (`historical_import_service.py:241`), which filters both `id` and
+  `organization_id` and is unchanged by this diff — the same org-scoped
+  resolver every sibling commit/settings route already uses. `commit_meetings`
+  additionally scopes every roster, member-name and held-meeting query by
+  `record.organization_id` read off that already-scoped row, never by a
+  client-supplied id. `test_another_department_cannot_read_it`
+  (`test_historical_import_meetings.py`) drives this directly: a second org's
+  `HistoricalImportNotFound` on the same import id. Re-run directly: passed.
+- **Idempotency and the capacity lock (dim 6/7, pitfalls #27 and #36).**
+  `commit_meetings` ledgers one `ImportedSourceRecord` per calendar date
+  (`engine.meeting_source_id(day)`), so a second commit adds nothing
+  twice — proven directly by `test_a_second_commit_creates_nothing` and
+  `test_a_deleted_meeting_is_not_recreated`. The capacity check this method
+  makes — "is there already a Business Meeting on this date" — is a
+  read-then-write exactly in pitfall #27's shape, and it takes both of that
+  pitfall's two locks: the parent (`SELECT ... FROM organizations WHERE id =
+:id FOR UPDATE`, serializing two concurrent imports in the same org) and
+  the count itself (`_meeting_plan(..., lock=True)`'s `.with_for_update()` on
+  the `Meeting` query, so the second transaction's read is not answered from
+  a snapshot predating the first one's commit). A code comment at the call
+  site names the race directly ("both would pass the held-date check and
+  every member would count twice"). `TestSecondReviewFixes::
+test_the_commit_serializes_on_the_department` exercises this with two
+  concurrent `commit_meetings` calls; re-run directly: passed.
+- **JSON column mutation (dim 7, pitfall #12).** `commit_meetings` reads
+  `record.results` with `copy.deepcopy(record.results)` before mutating the
+  nested `meetings` key and reassigning — the correct pattern, not the
+  shallow-copy bug. Confirmed by reading the exact line, not by name alone.
+- **Account-status gate (pitfall #32).** `_meeting_roster` filters
+  `User.status.in_(ACTIVE_ACCOUNT_STATUSES)` rather than a literal `==
+UserStatus.ACTIVE` comparison, so a probationary member is correctly
+  listed absent (and therefore chargeable under the voting-attendance rule)
+  rather than silently dropped from the roster. `tests/
+test_account_status_gates.py`'s repo-wide sweep still passes with no new
+  `ALLOWED` entry needed.
+- **Log formatting (pitfall #33).** The one `logger.info` call in
+  `commit_meetings` passes `record.id`/`counts[...]`/`org_id` as positional
+  arguments, never an f-string combined with logger arguments.
+- **Migration (dim 7, pitfalls #2/#8/#26).** The new `meeting_settings`
+  column is a nullable `JSON` column on an existing table, guarded by
+  `_has_table()`/`_has_column()` so it tolerates a table `create_all` alone
+  would have built on a database that never ran this migration; no
+  `ondelete="SET NULL"` is involved; no seed data. The downgrade drops the
+  column and says plainly, in its own docstring, that this loses only the
+  stored settings and not the meetings already created — correct, since
+  meetings live in `meetings`/`events`, not in this column.
+- **CSRF/injection (dim 4).** `update_meeting_settings`'s `column` field is
+  checked for membership in `record.headers` (a list already read from the
+  org's own uploaded file) before being stored — a `ValueError` on no match,
+  never interpolated into SQL or a shell call. No raw SQL anywhere in the new
+  code; all queries go through the ORM with bound parameters.
+- **Frontend (dim 5, pitfalls #1/#16).** `MeetingsSection.tsx` uses
+  `useConfirm()` for the commit confirmation (never `window.confirm`), reads
+  every date through `formatDate(..., tz)` via `useTimezone()` (never a raw
+  `.toLocaleDateString()`), and its one PATCH payload sends both required
+  `start`/`end` fields explicitly rather than coercing a blank to `undefined`
+  on an update path — the correct shape for this schema, since
+  `MeetingSettingsUpdate`'s fields are already all-optional and the component
+  guards against sending either alone. No `dangerouslySetInnerHTML`, no
+  banned date-locale method.
+- **Undo correctness, read as a correctness/security boundary rather than a
+  pure feature check** — because an overly permissive undo is a path to
+  silently discarding a secretary's corrected attendance or a granted
+  waiver. `_plan_meetings` keeps (never auto-removes) a meeting whose content
+  digest (`meeting_content()`, a SHA-256 over every editable field) has
+  moved, whose recorded attendance differs from the commit's own snapshot,
+  that carries a waiver, or that an action item/minutes/election was built
+  on — each checked directly against the current code, not cited from the
+  commit message. `_delete_meetings` voids pending waiver requests for the
+  events it does remove (`void_pending_for_events`) rather than leaving them
+  dangling. Ten `TestBusinessMeetings` cases in `test_historical_import_undo.py`
+  (an edited meeting, an edited event, changed attendance, a waiver, a waiver
+  request, minutes, an agenda/type correction, and a re-commit after a
+  partial undo) all re-run directly: passed.
+
+**One pre-existing documentation-drift correction, not a security finding.**
+Pass 18 recorded `historical_import.py` at 35 routes; a fresh AST count
+against pass 18's own merged head (`f6e6fab69`) — before this pass's own
+three additions — finds 36, confirmed twice (a standalone AST walk and
+`grep -c '^@router\.'`, the same two independent methods pass 18 used for its
+own re-enumeration). The off-by-one predates this pass's work and is
+corrected here rather than carried forward, per this file's own standing
+practice (e.g. the `PUB-03` corrections) of fixing a wrong baseline the
+moment it is found rather than treating it as someone else's to fix later.
+
+### Route surface re-enumerated from scratch, not sampled
+
+A standalone AST walk across all eleven declared route files counts every
+`@router.<verb>()` decorator individually: **78 routes, up from a corrected
+75 at pass 18** (see correction above) **— +3 for this pass's own
+`GET /{import_id}/meetings`, `PATCH /{import_id}/meeting-settings`,
+`POST /{import_id}/meetings/commit`**: 12 `integrations.py` + 9
+`salesforce_sync.py` + 1 `calcom_sync.py` + 4 `mcp_keys.py` + 4
+`google_workspace.py` + 2 `google_calendar_oauth.py` + 2
+`outlook_calendar_oauth.py` + 2 `api/public/calendar.py` + 2
+`api/public/integrations_webhook.py` + 1 `api/public/salesforce_webhook.py`
+
+- 39 `historical_import.py`. `check_route_permissions.py --strict`
+  (repo root): 356 routes app-wide, 0 errors/warnings.
+  `check_endpoint_permissions.py --strict`: 2,474 documented handlers, 0
+  errors/warnings.
+
+## Verified good ✅ (re-confirmed, not re-derived)
+
+Every item under this heading in pass 18 — INT-1 through INT-5, the
+Salesforce OAuth flow's remaining invariants, SOQL injection defense,
+instance-URL domain pinning, tenant isolation across all eleven route files,
+no secret exposure, the calendar-sync read-modify-write fix, the Historical
+Staffing leftovers pairing's org-scoping and same-member guards — re-checked
+against the current tree. Four files plus one migration carry real content
+this pass (the new business-meetings sub-feature, above, all reviewed fresh
+and found sound); every other declared-scope file is byte-identical to pass
+18, so the mechanisms earlier passes credited there are unregressed, not
+re-derived.
+
+## Confirmed still open — nothing needing a product decision from this rotation
+
+- **INT-5** (uninvoked `KNOWN_WEBHOOK_DOMAINS` chat-webhook allowlist) —
+  re-verified unchanged; `allow_known_only` still has zero callers under
+  `backend/app/`.
+- **INT-28** (test-coverage gap for the leftovers-pairing routes' explicit
+  cross-org case) — unchanged from pass 18.
+- **INT2-13, INT2-41, INT2-42** (app-review's own pass-8 owner-decision
+  flags: the calendar outage retry policy, whether a spent delete counts
+  against health, and the Salesforce-authorize signed-out JSON response) —
+  confirmed present in `docs/KNOWN_LIMITATIONS.md`, unchanged.
+- **INT2-25, INT2-26, INT2-27, INT2-28** (app-review's earlier open items:
+  PayPal webhook replay cache; Salesforce OAuth state weaker than the
+  calendar flows; rotated Salesforce refresh token discarded; httpx's own
+  request-line logging) — confirmed present in `docs/KNOWN_LIMITATIONS.md`,
+  unchanged.
+
+## Findings
+
+**0 fixed, 0 new findings.** This pass's substantive work was reviewing a
+whole new sub-feature end to end — business meetings imported from a
+department's historical export — across all seven checklist dimensions:
+permission gating, org-scoping, the capacity-check locking pattern (pitfall
+#27), ledgered idempotency (pitfall #36), JSON-column deep-copy (pitfall
+#12), the active-account-status gate (pitfall #32), log-argument formatting
+(pitfall #33), a tolerant migration (pitfalls #2/#8/#26), and an undo path
+that keeps rather than discards anything a secretary has since touched.
+Every mechanism was read directly against the current code and exercised by
+re-running its own test file; all 169 DB-backed tests across the four
+touched backend files and all 72 frontend tests passed. One pre-existing
+route-count drift in this file (35 recorded at pass 18, 36 actual before this
+pass's own +3) was found and corrected. A blocking, unrelated infrastructure
+issue — two forked Alembic heads, one of them this feature's own migration —
+was found and fixed with the repository's own deterministic rejoin script
+before any gate could run; a bot PR for the same fix was already open and
+will produce byte-identical content.
+
+## Completion gate
+
+| Check                                                                                                                                                                                                                      | Result                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `flake8==7.4.1 app/ tests/ alembic/`                                                                                                                                                                                       | ✅ 0 violations                                                 |
+| `black==26.10.1 --check app/ tests/ alembic/`                                                                                                                                                                              | ✅ unchanged                                                    |
+| `isort==9.0.2 --check-only app/ tests/ alembic/`                                                                                                                                                                           | ✅ clean                                                        |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                          | ✅ 915 revisions, single head `e12586dea043` (after the rejoin) |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                          | ✅ 356 routes, 0 errors/warnings                                |
+| `python3 scripts/check_endpoint_permissions.py --strict`                                                                                                                                                                   | ✅ 2,474 documented handlers, 0 errors/warnings                 |
+| `python scripts/generate_schema_docs.py --check` → regenerated                                                                                                                                                             | ✅ 452 tables, 6,882 columns, up to date                        |
+| Backend scoped suite, unit-marked (feature's full `-k` substring pattern, `-m "not integration and not slow and not docker"`)                                                                                              | ✅ 1,679 passed, 1 environment-only skip (`py_vapid`), 197s     |
+| Backend DB-backed, every test file touched by this pass's diff (`test_historical_import.py`, `test_historical_import_engine.py`, `test_historical_import_meetings.py`, `test_historical_import_undo.py`), no marker filter | ✅ 169 passed, 13s                                              |
+| `npm run typecheck`                                                                                                                                                                                                        | ✅ 0 errors                                                     |
+| `npm run lint`                                                                                                                                                                                                             | ✅ exit 0                                                       |
+| `npx vitest run src/pages/integrations/historicalImport`                                                                                                                                                                   | ✅ 72 passed (12 files)                                         |
 
 ## Pass 18 (2026-12-07) — app-review's pass 8 (13 fixed, 3 flagged) re-verified end to end: a calendar-sync read-modify-write race, OAuth-redirect/token-leak hardening, and nine UI race/loading fixes; 0 fixed by this rotation, 0 new findings (watchdog pickup)
 
