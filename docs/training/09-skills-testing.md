@@ -977,14 +977,9 @@ _(2026-12-08)_ Three more screens do the same:
 - **A test opened from Skills Test Records** that fails to load shows the
   reason and **Try again** in place of a plain message.
 
-> **Screenshot needed** (`09-36-review-queue-load-failed.png`): Skills Test
-> Records with the **Needs Validation** filter after a failed load: the red
-> notice with its reason and **Try again** where the list would be, and no
-> "Nothing waiting on you".
+![Skills Test Records with Needs Validation selected shows a load failure and Try again](./images/09-36-review-queue-load-failed.png)
 
-> **Screenshot needed** (`09-37-templates-load-failed.png`): Skill Test
-> Templates after a failed load: the red notice and **Try again** instead of
-> "No templates found" and the library link.
+![Skill Test Templates shows a load failure and Try again instead of an empty list](./images/09-37-templates-load-failed.png)
 
 ### What the member sees
 
