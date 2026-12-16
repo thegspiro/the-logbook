@@ -551,6 +551,15 @@ class TestBoardCache:
         )
 
     @staticmethod
+    def _db(shown=("u1",)) -> MagicMock:
+        """A session answering which kept members are still on the board."""
+        db = MagicMock()
+        result = MagicMock()
+        result.scalars.return_value.all.return_value = list(shown)
+        db.execute = AsyncMock(return_value=result)
+        return db
+
+    @staticmethod
     async def _view(service, org, computed, *, leadership=("reports.view",)):
         with (
             patch.object(service, "_organization", AsyncMock(return_value=org)),
@@ -567,7 +576,7 @@ class TestBoardCache:
         return board, work.await_count
 
     async def test_a_second_view_reuses_the_first(self):
-        service = HoursBoardService(MagicMock())
+        service = HoursBoardService(self._db())
         org = self._org()
 
         first, worked = await self._view(service, org, [_list("all", calls=3)])
@@ -602,7 +611,7 @@ class TestBoardCache:
         assert board.lists[0].rows[0].calls == 9
 
     async def test_a_leadership_list_kept_for_leaders_is_not_shown_to_members(self):
-        service = HoursBoardService(MagicMock())
+        service = HoursBoardService(self._db())
         org = self._org(
             lists=[
                 HoursBoardList(id="all", name="All"),
@@ -616,6 +625,27 @@ class TestBoardCache:
         assert [entry.id for entry in leader.lists] == ["all", "officers"]
         assert worked == 0
         assert [entry.id for entry in member.lists] == ["all"]
+
+    async def test_a_member_removed_since_is_left_off_and_places_move_up(self):
+        service = HoursBoardService(self._db(shown=("u2",)))
+        org = self._org(rank_by="calls")
+        computed = [
+            HoursBoardListResult(
+                id="all",
+                name="All",
+                visibility="members",
+                rows=[
+                    HoursBoardRow(user_id="u1", name="Ann Able", calls=9, place=1),
+                    HoursBoardRow(user_id="u2", name="Bo Baker", calls=3, place=2),
+                ],
+            )
+        ]
+        await self._view(service, org, computed)
+
+        board, worked = await self._view(service, org, computed)
+
+        assert worked == 0
+        assert [(r.user_id, r.place) for r in board.lists[0].rows] == [("u2", 1)]
 
     async def test_redis_keeps_it_when_connected(self):
         service = HoursBoardService(MagicMock())
@@ -642,6 +672,27 @@ class TestBoardCache:
         assert len(hours_board_service._local_cache) == (
             hours_board_service._LOCAL_CACHE_MAX
         )
+
+
+@pytest.mark.integration
+class TestKeptBoard:
+    async def test_an_anonymized_member_leaves_a_kept_board_at_once(self, db_session):
+        org = await _org(db_session)
+        dana = await _member(db_session, org, "Dana", "Whitaker")
+        kim = await _member(db_session, org, "Kim", "Ortiz", status="retired")
+        await _shift(db_session, org, dana, date(2025, 2, 1), 600, 2)
+        await _shift(db_session, org, kim, date(2025, 2, 1), 600, 5)
+        await _configure(db_session, org, include_former_members=True)
+        rows = (await _board(db_session, org)).lists[0].rows
+        assert [r.name for r in rows] == ["Kim Ortiz", "Dana Whitaker"]
+
+        await db_session.execute(
+            text("UPDATE users SET anonymized_at = NOW() WHERE id = :id"),
+            {"id": kim},
+        )
+        rows = (await _board(db_session, org)).lists[0].rows
+
+        assert [(r.name, r.place) for r in rows] == [("Dana Whitaker", 1)]
 
 
 @pytest.mark.integration

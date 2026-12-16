@@ -26,7 +26,8 @@ do when the awards are announced, would repeat them all. The lists are kept
 per department, period and settings for ``BOARD_CACHE_SECONDS`` in Redis, or
 in this process when Redis is not connected, so a new credit can take that
 long to show. Saving the settings changes the key, so a changed list shows
-at once.
+at once, and a member anonymized or deleted is taken off a kept board on the
+next view.
 
 **Settings are written here only.** ``OrganizationService`` refuses the
 ``hours_board`` key, so the list filters are always checked against the
@@ -530,13 +531,52 @@ class HoursBoardService:
             )
             await _keep_lists(key, computed)
         else:
-            logger.debug("Hours board for {} answered from the cache", organization_id)
+            computed = await self._without_removed_members(
+                organization_id, settings, computed
+            )
         result.lists = [
             entry
             for entry in computed
             if entry.visibility == "members" or viewer_permissions
         ]
         return result
+
+    async def _without_removed_members(
+        self,
+        organization_id: str,
+        settings: HoursBoardSettings,
+        lists: List[HoursBoardListResult],
+    ) -> List[HoursBoardListResult]:
+        """A kept board less anyone anonymized or deleted since it was worked
+        out. Anonymization is a privacy request, so it takes effect on the
+        next view rather than when the kept board expires."""
+        kept_ids = {row.user_id for entry in lists for row in entry.rows}
+        if not kept_ids:
+            return lists
+        still_shown = set(
+            (
+                await self.db.execute(
+                    select(User.id).where(
+                        User.organization_id == organization_id,
+                        User.id.in_(kept_ids),
+                        User.deleted_at.is_(None),
+                        User.anonymized_at.is_(None),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if still_shown >= kept_ids:
+            return lists
+        column: HoursBoardColumn = settings.ranking_column()
+        results = []
+        for entry in lists:
+            rows = [row for row in entry.rows if row.user_id in still_shown]
+            if settings.order == "ranked" and settings.ranking_style != "table":
+                _place_rows(rows, column)
+            results.append(entry.model_copy(update={"rows": rows}))
+        return results
 
     async def _list_results(
         self,
