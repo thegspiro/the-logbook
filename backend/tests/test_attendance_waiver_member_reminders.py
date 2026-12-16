@@ -705,6 +705,45 @@ class TestTheEscalationAtFiling:
         assert "November 20" in notice.message
         assert "November 27" not in notice.message
 
+    @pytest.mark.parametrize("sessions", [1, 2], ids=["one", "series"])
+    async def test_the_filing_holds_no_transaction_while_it_escalates(
+        self, db_session, dept, outbox, clock, monkeypatch, sessions
+    ):
+        """The escalation takes a second connection from the same pool; a
+        filing still holding its own while it waits for one can stall every
+        filing once the pool is full (review of #5392)."""
+        opened = own_session_factory(db_session)
+        held = []
+
+        def factory():
+            held.append(db_session.in_transaction())
+            return opened()
+
+        monkeypatch.setattr(engine, "async_session_factory", factory)
+        later = await make_session(
+            db_session,
+            dept.org,
+            DRILL + timedelta(days=7),
+            link=[dept.requirement],
+        )
+        clock["now"] = utc(2026, 11, 27, 8)
+        service = AttendanceWaiverService(db_session)
+        if sessions == 1:
+            await service.submit(dept.org, dept.sam, dept.drill, None, "Knee")
+        else:
+            await db_session.execute(
+                update(Event)
+                .where(Event.id.in_([dept.drill, later]))
+                .values(recurrence_parent_id=dept.drill)
+            )
+            await db_session.commit()
+            await service.submit_series(
+                dept.org, dept.sam, [dept.drill, later], None, "Knee"
+            )
+
+        assert held == [False]
+        assert await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
+
     async def test_a_failed_escalation_does_not_fail_the_filing(
         self, db_session, dept, outbox, clock, monkeypatch
     ):

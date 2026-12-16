@@ -1623,6 +1623,18 @@ class AttendanceWaiverService:
         # caller's session either would expire the request and the signed-in
         # member the endpoint still has to serialize. The requests are
         # committed, so this session sees them.
+        #
+        # Its connection comes from the request's own pool, so the request
+        # gives its connection back first (review of #5392): every filing
+        # holding one while it waits for a second stalls them all once the
+        # pool is full. What is open here is the reads after the notices
+        # (``_email`` refreshes the request); ``get_db`` commits at teardown
+        # anyway, and ``expire_on_commit=False`` keeps the loaded rows.
+        try:
+            await self.db.commit()
+        except Exception:
+            logger.exception("Failed to end the filing of {} before escalating", ids)
+            return
         try:
             async with async_session_factory() as session:
                 await AttendanceWaiverClosingReminders(session).escalate_new(
