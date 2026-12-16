@@ -133,7 +133,7 @@ _is_ the upgrade. Before it:
   below name them. Downgrading past `20260201_0016` is no longer possible at
   all: `d75ecbc15bae` dropped the tables that revision's downgrade removes.
 
-**On published release images** _(2026-12-06; first published as 1.0.0-rc.2, since rc.1 was never tagged)_: an installation
+**On published release images** _(2026-12-06; updated 2026-12-15: first published as 1.0.0-rc.2, since rc.1 was never tagged)_: an installation
 that runs the pinned images through `docker-compose.release.yml` upgrades by
 changing `LOGBOOK_VERSION` (and checking out the matching release), then
 pulling, running the preflight with `--pull never` instead of `--build`, and

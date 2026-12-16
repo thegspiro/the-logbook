@@ -154,7 +154,7 @@ docker compose build
 docker compose up -d
 ```
 
-**Run a published release instead of building** _(2026-12-06)_. From
+**Run a published release instead of building** _(2026-12-06; updated 2026-12-15)_. From
 **1.0.0-rc.2** on (rc.1 was never tagged or published), each approved release tag publishes ready-built backend and
 frontend images to GitHub Container Registry
 (`ghcr.io/thegspiro/the-logbook-backend` and `-frontend`, amd64 and arm64).
