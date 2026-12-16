@@ -2168,9 +2168,7 @@ reader (RSS)**, so residents can follow your news in a feed reader or app.
 There is nothing to switch on: while **Website address** is empty, or the News
 page is off, there is no feed and no link to one.
 
-> **Screenshot needed** (`08-182-public-website-news-feed-link.png`): the
-> public News page with **Follow the news in a feed reader (RSS)** under the
-> list of posts.
+![The public News page shows its RSS feed link below the list of posts](./images/08-182-public-website-news-feed-link.png)
 
 ![Public Website settings show publishing off, the Classic look selected and the phone, email and address on record](./images/08-131-public-website-settings.png)
 

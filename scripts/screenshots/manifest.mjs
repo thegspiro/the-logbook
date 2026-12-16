@@ -5409,6 +5409,8 @@ export const SHOTS = [
       "The public Join page shows the department's invitation and membership interest button"],
     ["08-138-public-website-news-page", 1843, "/news", "Station open house",
       "The public News page shows two dated posts, newest first, with their opening lines"],
+    ["08-182-public-website-news-feed-link", 2171, "/news", "Follow the news in a feed reader (RSS)",
+      "The public News page shows its RSS feed link below the list of posts"],
     ["08-143-public-website-minutes-list", 1668, "/minutes", "These minutes are being corrected.",
       "The public Meeting minutes page lists three posted meetings and marks one as being corrected",
       (page) => showPublicCards(page, ".posts .post-brief", ["November business meeting", "October business meeting", "Minutes: July Business Meeting"])],

@@ -206,6 +206,7 @@ def main() -> None:
             "show_events": True,
             "show_join": True,
             "show_news": True,
+            "public_url": "https://oakvillefd.example.org",
             "show_history": True,
             "show_minutes": True,
             "show_support": True,
