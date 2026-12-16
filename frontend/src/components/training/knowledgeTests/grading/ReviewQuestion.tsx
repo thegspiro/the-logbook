@@ -41,7 +41,15 @@ export function ReviewQuestion({
   const override = q.grading_status === 'auto' || autoPoints !== undefined;
   return (
     <li className="card space-y-3 p-4">
-      {q.scenario && <p className="text-theme-text-muted text-sm">Scenario: {q.scenario.title}</p>}
+      {q.scenario && (
+        <section className="bg-theme-surface-secondary space-y-2 rounded-md p-3" aria-label="Scenario context">
+          <p className="text-sm font-semibold">Scenario: {q.scenario.title}</p>
+          {q.scenario.narrative && <p className="text-sm break-words whitespace-pre-wrap">{q.scenario.narrative}</p>}
+          {isSafeExternalUrl(q.scenario.image_url) && (
+            <img src={q.scenario.image_url ?? ''} alt="Scenario reference" className="max-h-80 max-w-full" />
+          )}
+        </section>
+      )}
       <h4 className="font-semibold">
         {index + 1}.{' '}
         {q.question_type === 'fill_in_blank' || q.question_type === 'inline_dropdown'
