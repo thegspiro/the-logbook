@@ -6614,6 +6614,50 @@ export const SHOTS = [
       page.getByText(/2 documents removed under retention on/).waitFor(),
   },
   {
+    id: "02-205-waiver-decision-limit-reached",
+    doc: "02-training.md",
+    line: 4099,
+    anchor: "02-205-waiver-decision-limit-reached.png",
+    route: "/attendance-waivers/demo-waiver-limit",
+    selector: "main",
+    viewport: { width: 1440, height: 1250 },
+    alt: "A pending attendance waiver shows three approved waivers with none left and the amber warning in Decide",
+    expect: "Approving this would go past the department’s limit",
+    beforeNavigate: (page) => page.route("**/api/v1/training/waivers/requests/demo-waiver-limit", (route) => {
+      const eventStart = new Date(Date.now() + 3 * 86_400_000).toISOString();
+      return route.fulfill({ json: {
+        id: "demo-waiver-limit", workflow: "training_session", user_id: "demo-member", member_name: "Esme Caldwell",
+        event_title: "Ladder Drill", event_start: eventStart, session_date: eventStart.slice(0, 10),
+        status: "pending", submitted_at: new Date().toISOString(), category: "Work",
+        cap: 3, cap_used: 3, cap_remaining: 0, cap_period: "calendar_year",
+        can_decide: true, can_override: false, attachments: [], actions: [],
+      } });
+    }),
+  },
+  {
+    id: "02-189-denied-request-voided-cancelled",
+    doc: "02-training.md",
+    line: 4368,
+    anchor: "02-189-denied-request-voided-cancelled.png",
+    route: "/attendance-waivers/demo-voided-waiver",
+    selector: "main",
+    alt: "A denied waiver now marked Voided, with a history note explaining that the drill was cancelled and no Chief override form",
+    expect: "the denial no longer applies",
+    beforeNavigate: (page) => page.route("**/api/v1/training/waivers/requests/demo-voided-waiver", (route) => {
+      const when = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
+      return route.fulfill({ json: {
+        id: "demo-voided-waiver", workflow: "training_session", user_id: "demo-member", member_name: "Esme Caldwell",
+        event_title: "Ladder Drill", event_start: when(1), session_date: when(1).slice(0, 10),
+        status: "voided", submitted_at: when(-4), category: "Work", can_decide: false, can_override: false,
+        attachments: [], actions: [
+          { id: "demo-denied", action: "denied", created_at: when(-3), actor_name: "Dana Ruiz" },
+          { id: "demo-voided", action: "voided", created_at: when(-1), actor_name: "Dana Ruiz",
+            note: "The session was cancelled. It had been denied; since nothing is held, the denial no longer applies." },
+        ],
+      } });
+    }),
+  },
+  {
     id: "01-75-member-roster-tablet",
     doc: "01-membership.md",
     line: 120,
@@ -9570,6 +9614,119 @@ export const SHOTS = [
       await page.waitForTimeout(600);
     },
     selector: "fieldset:has(h3:text-is('Training completion'))",
+  },
+  {
+    id: "02-201-admin-training-strip",
+    doc: "02-training.md",
+    line: 2552,
+    anchor: "02-201-admin-training-strip.png",
+    route: "/training/admin?page=curriculum&tab=courses",
+    alt: "Course Library marked in the Training sections strip above Training Administration and its headline figures",
+    viewport: { width: 1280, height: 900 },
+    expect: { selector: 'nav [href="/training/courses"][aria-current="page"]' },
+  },
+  {
+    id: "02-203-monthly-training-emails-settings",
+    doc: "02-training.md",
+    line: 3678,
+    anchor: "02-203-monthly-training-emails-settings.png",
+    route: "/training/compliance-config?tab=thresholds",
+    alt: "Monthly training email settings with the Chief’s escalation on and required, its position controls, an escalating requirement, and the preview buttons",
+    viewport: { width: 1440, height: 1300 },
+    selector: 'div.border-t:has(> h3:text-is("Monthly training emails"))',
+    expect: "Requirements that escalate",
+    beforeNavigate: (page) => page.route("**/api/v1/compliance/config/requirements", (route) =>
+      route.fulfill({ json: { requirements: [{ id: "demo-company-drills", name: "Monthly Company Drill", escalate_after_days: 60 }] } }),
+    ),
+    prepare: async (page) => {
+      const chief = page.getByRole("region", { name: "Chief's escalation" });
+      const toggle = chief.getByRole("switch");
+      await toggle.waitFor();
+      if ((await toggle.getAttribute("aria-checked")) === "false") await toggle.click();
+      const required = chief.getByRole("checkbox", { name: /Required/ });
+      if (!(await required.isChecked())) await required.check();
+      await chief.getByText("Monthly Company Drill (60 days)").waitFor();
+    },
+  },
+  {
+    id: "02-204-requirement-escalation-limit",
+    doc: "02-training.md",
+    line: 3685,
+    anchor: "02-204-requirement-escalation-limit.png",
+    route: "/training/admin?page=setup&tab=requirements",
+    alt: "Training requirement form with the chief escalation limit and the hint about month-end",
+    selector: "div[role='dialog']",
+    expect: "Leave blank to never escalate. 0 means at the next month-end.",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /Create Requirement/i }).first().click();
+      const limit = page.getByLabel("Tell the chief after this many days out of compliance");
+      await limit.fill("60");
+      await limit.evaluate((field) => field.scrollIntoView({ block: "center" }));
+    },
+  },
+  ...[
+    ["02-206-department-qualifications", 692, "Department and built-in qualifications, with holder, seat and course details and a disabled Delete button on the in-use qualification"],
+    ["02-207-department-qualification-add", 698, "Add a qualification form with the name and description retained after the server refuses a duplicate name"],
+  ].map(([id, line, alt], index) => ({
+    id,
+    doc: "02-training.md",
+    line,
+    anchor: id + ".png",
+    route: "/training/admin?page=curriculum&tab=qualifications",
+    alt,
+    expect: index ? "This department already has a qualification named 'Rescue Swimmer'." : "Built-in qualifications",
+    viewport: { width: 1440, height: 1480 },
+    allowEmptyState: '"no seat requires it yet" describes the unused second qualification, not an empty catalogue.',
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/qualifications", (route) => {
+        return route.fulfill({ json: { built_in: [
+          ["firefighter_i", "Firefighter I", ["firefighter"]],
+          ["firefighter_ii", "Firefighter II", ["firefighter"]],
+          ["driver_operator", "Driver / Operator", ["driver"]],
+          ["emt", "EMT", ["ems"]],
+          ["aemt", "Advanced EMT", ["ems"]],
+          ["officer_in_charge", "Officer in Charge", ["officer", "captain", "lieutenant"]],
+          ["paramedic", "Paramedic", ["ems", "paramedic"]],
+          ["driver_trainer", "Driver Trainer", ["driver"]],
+          ["officer_trainer", "Officer Trainer", ["officer", "captain", "lieutenant"]],
+        ].map(([code, label, positions]) => ({ code, label, positions })), department: [
+          { id: "demo-swimmer", code: "dept_rescue_swimmer", label: "Rescue Swimmer", holders: 3, seats: ["Swimmer"], courses: ["Water Rescue Operations"] },
+          { id: "demo-tiller", code: "dept_tiller_operator", label: "Tiller Operator", holders: 0, seats: [], courses: [] },
+        ] } });
+      });
+      if (index) await page.route("**/api/v1/qualifications/department", (route) =>
+        route.request().method() === "POST"
+          ? route.fulfill({ status: 400, json: { detail: "This department already has a qualification named 'Rescue Swimmer'." } })
+          : route.fallback(),
+      );
+    },
+    prepare: async (page) => {
+      if (!index) {
+        await page.getByRole("heading", { name: "Department qualifications" }).evaluate((heading) =>
+          heading.scrollIntoView({ block: "center" }),
+        );
+        return;
+      }
+      await page.getByRole("button", { name: "Add", exact: true }).click();
+      await page.getByRole("textbox", { name: "Name", exact: true }).fill("Rescue Swimmer");
+      await page.getByRole("textbox", { name: /Description/ }).fill("Annual pool test and open-water checkout.");
+      await page.getByRole("button", { name: "Save qualification" }).click();
+    },
+  })),
+  {
+    id: "02-214-expiring-certs-one-year",
+    doc: "02-training.md",
+    line: 3749,
+    anchor: "02-214-expiring-certs-one-year.png",
+    route: "/training/admin?page=dashboard&tab=expiring-certs",
+    alt: "Expiring Certifications set to 1 year, with Expired, Critical and Warning cards above the list",
+    viewport: { width: 1440, height: 1400 },
+    expect: "Warning (31–365d)",
+    prepare: async (page) => {
+      await page.getByRole("combobox", { name: "Expiring within" }).selectOption("365");
+      await page.getByRole("heading", { name: "Expiring Certifications" })
+        .evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+    },
   },
   {
     id: "02-92-requirement-evaluation-period",

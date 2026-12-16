@@ -689,16 +689,9 @@ require it and which courses certify it, for example _"3 members have it ·
 qualifies for Rescue Swimmer · certified by Swiftwater Technician"_. A
 department can define up to 100.
 
-> **Screenshot needed** (`02-206-department-qualifications.png`): **Training
-> Admin → Curriculum → Qualifications** with two department qualifications,
-> each showing its holder, seat and course line and the pencil and bin, the
-> bin greyed on the one in use, and the **Built-in qualifications** card
-> below.
+![Department and built-in qualifications, with holder, seat and course details and a disabled Delete button on the in-use qualification](./images/02-206-department-qualifications.png)
 
-> **Screenshot needed** (`02-207-department-qualification-add.png`): the
-> **Add a qualification** form open on the same page, **Name** filled in as
-> "Rescue Swimmer", the description, and a refusal under it such as
-> _"'Paramedic' is already one of the built-in qualifications."_
+![Add a qualification form with the name and description retained after the server refuses a duplicate name](./images/02-207-department-qualification-add.png)
 
 **Renaming.** Select the pencil. The new name appears everywhere. Members who
 hold it and seats that require it keep it. If the new name cannot be used (it
@@ -2549,10 +2542,7 @@ decide them) now also sits above the Training Administration header and above
 Library** marked while you are on that tab, so you can get back to any other
 Training page in one tap.
 
-> **Screenshot needed** (`02-201-admin-training-strip.png`): Training
-> Administration on **Curriculum → Course Library** at laptop width: the
-> Training sections strip above the header with **Course Library** marked,
-> and the **Training Administration** title and headline figures beneath it.
+![Course Library marked in the Training sections strip above Training Administration and its headline figures](./images/02-201-admin-training-strip.png)
 
 The areas are:
 
@@ -3675,17 +3665,9 @@ Notifications → Emails you can turn off**, and an officer turns off **Monthly
 training officer report** or **Chief's training escalation** the same way. A
 required one is listed under **Always emailed to you** instead.
 
-> **Screenshot needed** (`02-203-monthly-training-emails-settings.png`): the
-> **Monthly training emails** section of the **Thresholds** tab, with the
-> **Member summary**, **Training officer report** and **Chief's escalation**
-> cards, the chief's card switched on with **Required — recipients cannot turn
-> this off** ticked, **Send to positions**, **Requirements that escalate**
-> listing one requirement with its days, and **Send me a preview**.
+![Monthly training email settings with the Chief’s escalation on and required, its position controls, an escalating requirement, and the preview buttons](./images/02-203-monthly-training-emails-settings.png)
 
-> **Screenshot needed** (`02-204-requirement-escalation-limit.png`): the
-> requirement form's **Tell the chief after this many days out of
-> compliance** field with its hint, "Leave blank to never escalate. 0 means
-> at the next month-end."
+![Training requirement form with the chief escalation limit and the hint about month-end](./images/02-204-requirement-escalation-limit.png)
 
 ### Requirements with several categories
 
@@ -3746,10 +3728,7 @@ year. With the 30-day window it reads just **Warning**. Every certificate in the
 list is counted on one of the three cards. _(2026-12-13: Warning used to stop at
 90 days, so the 180-day and 1-year windows listed certificates no card counted.)_
 
-> **Screenshot needed** (`02-214-expiring-certs-one-year.png`): **Training
-> Admin → Overview → Expiring Certs** with the window set to **1 year**: the
-> **Expired**, **Critical (≤30d)** and **Warning (31–365d)** cards above the
-> list. Demo data only.
+![Expiring Certifications set to 1 year, with Expired, Critical and Warning cards above the list](./images/02-214-expiring-certs-one-year.png)
 
 The list shows only each member's **latest** copy of a card, and only current
 members. A certificate the member has already renewed, or one held by a member
@@ -4096,10 +4075,7 @@ waiver, the confirmation says so. The figure is not on the **Waiver
 Requests** list, and the member does not see it here: they see their own
 count on the request form.
 
-> **Screenshot needed** (`02-205-waiver-decision-limit-reached.png`): a
-> pending session waiver request's decision page with **Waivers used**
-> reading "… has had 3 of 3 waivers approved for 2026 (0 left)." and the amber
-> warning at the top of **Decide**.
+![A pending attendance waiver shows three approved waivers with none left and the amber warning in Decide](./images/02-205-waiver-decision-limit-reached.png)
 
 The first decision stands: another decider cannot change it. It is decided
 again only if the session moves (see
@@ -4365,9 +4341,7 @@ request's page stops offering **Chief override**, and an override sent anyway
 is refused with _"This session was cancelled or deleted, so there is nothing
 to excuse and the denial cannot be overridden."_
 
-> **Screenshot needed** (`02-189-denied-request-voided-cancelled.png`): a
-> denied request's page after its session was cancelled, reading **Voided**
-> with the notice text, and no **Chief override** button.
+![A denied waiver now marked Voided, with a history note explaining that the drill was cancelled and no Chief override form](./images/02-189-denied-request-voided-cancelled.png)
 
 _(2026-11-21)_ Undoing a historical
 import that created the session closes its requests the same way, and now
