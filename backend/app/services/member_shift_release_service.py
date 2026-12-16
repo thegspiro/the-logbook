@@ -75,7 +75,8 @@ async def release_future_shift_commitments(
     an outreach seat is an event RSVP too (``sync_volunteer_rsvps``).
 
     ``still_forbidden``, given whether the commitment is an outreach seat,
-    is asked again before each one is released. Each release commits, which
+    is asked again before each seat is released, and once before the
+    standing claims, which are ended together without a commit between. Each release commits, which
     ends any lock the caller took, so a caller whose reason can lapse
     meanwhile (a settings save, a reinstatement) re-checks it here and the
     commitment is kept when it answers False.
@@ -85,11 +86,19 @@ async def release_future_shift_commitments(
     cutoff = now or datetime.now(timezone.utc)
     summary = ShiftReleaseSummary()
 
+    # The check takes the organization row's share lock and then the
+    # member's row lock. Ask it before the claims are locked, so this takes
+    # its locks in the settings sweep's order (organization, member, claims)
+    # and the two cannot deadlock. Ending a claim does not commit, so the
+    # answer holds for every claim: the locks it took are still held.
+    end_claims = not outreach_only and (
+        still_forbidden is None or await still_forbidden(False)
+    )
     # Locking read: the claim rows are read and then ended, and the shift
     # creation reader seats members from the active ones (Pitfall #27).
     claims = (
         []
-        if outreach_only
+        if not end_claims
         else (
             (
                 await db.execute(
@@ -109,8 +118,6 @@ async def release_future_shift_commitments(
     )
     standing = StandingShiftService(db)
     for claim in claims:
-        if still_forbidden is not None and not await still_forbidden(False):
-            continue
         # release_future stays off: the sweep below releases every future
         # seat, claim-derived or not, through the roster's own remove path.
         await standing.end_claim(claim)

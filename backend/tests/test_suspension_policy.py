@@ -757,6 +757,72 @@ class TestReleasingOneMemberUnderAChangingPolicy:
         assert summary.assignments_released == 1
 
 
+class TestTheReleaseLockOrder:
+    """The check takes the organization and member locks; asked after the
+    standing claims were locked, it took them in the opposite order to the
+    settings sweep, and the two could deadlock (PR #5328 review)."""
+
+    async def test_the_check_is_asked_before_the_claims_are_locked(self, monkeypatch):
+        from app.services import member_shift_release_service as service
+
+        order = []
+        claims = MagicMock()
+        claims.scalars.return_value.all.return_value = [SimpleNamespace(id="c1")]
+        seats = MagicMock()
+        seats.tuples.return_value.all.return_value = []
+        results = iter([claims, seats])
+        db = AsyncMock()
+
+        async def execute(statement):
+            order.append(
+                "claims" if "standing_shift_claims" in str(statement) else "seats"
+            )
+            return next(results)
+
+        db.execute.side_effect = execute
+        monkeypatch.setattr(service.StandingShiftService, "end_claim", AsyncMock())
+        monkeypatch.setattr(service, "log_audit_event", AsyncMock())
+
+        async def still_forbidden(outreach):
+            order.append("check")
+            return True
+
+        await service.release_future_shift_commitments(
+            db,
+            organization_id="org-1",
+            user_id="u1",
+            reason="status_changed:suspended",
+            still_forbidden=still_forbidden,
+        )
+        assert order[:2] == ["check", "claims"]
+
+    async def test_claims_are_kept_when_the_check_says_so(self, monkeypatch):
+        from app.services import member_shift_release_service as service
+
+        seats = MagicMock()
+        seats.tuples.return_value.all.return_value = []
+        db = AsyncMock()
+        db.execute.return_value = seats
+        end_claim = AsyncMock()
+        monkeypatch.setattr(service.StandingShiftService, "end_claim", end_claim)
+
+        async def still_forbidden(outreach):
+            return False
+
+        await service.release_future_shift_commitments(
+            db,
+            organization_id="org-1",
+            user_id="u1",
+            reason="suspension_settings_changed",
+            still_forbidden=still_forbidden,
+        )
+        end_claim.assert_not_awaited()
+        assert all(
+            "standing_shift_claims" not in str(c.args[0])
+            for c in db.execute.await_args_list
+        )
+
+
 class TestTheSuspensionReleaseCheck:
     """The check asked before each release of a suspended member's seat:
     the saved policy and the member's status as they stand now (PR #5328
