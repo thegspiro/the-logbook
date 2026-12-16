@@ -137,18 +137,21 @@ describe('HoursBoardSection', () => {
     expect(screen.getAllByLabelText('Who can see it')[1]).toHaveValue('leadership');
   });
 
-  it('keeps a new leadership-only list restricted while it has no name', async () => {
+  it('keeps the everyone list when a first list is added to an empty board', async () => {
     const user = userEvent.setup();
-    getSettings.mockResolvedValue({ ...structuredClone(stored), enabled: false, lists: [] });
+    getSettings.mockResolvedValue({ ...structuredClone(stored), lists: [] });
     renderWithRouter(<HoursBoardSection save={save} saveDebounced={saveDebounced} />);
-    await screen.findByRole('switch', { name: 'Show the board' });
+
+    expect(await screen.findByLabelText('List name')).toHaveValue('All Members');
 
     await user.click(screen.getByRole('button', { name: 'Add list' }));
-    await user.selectOptions(screen.getByLabelText('Who can see it'), 'leadership');
-    await user.click(screen.getByRole('switch', { name: 'Show the board' }));
 
-    await waitFor(() => expect(lastSaved().enabled).toBe(true));
-    expect(lastSaved().lists.map((l) => [l.name, l.visibility])).toEqual([['Untitled list', 'leadership']]);
+    await waitFor(() =>
+      expect(lastSaved().lists.map((l) => [l.id, l.name, l.visibility])).toEqual([
+        ['all', 'All Members', 'members'],
+        [expect.any(String), 'Untitled list', 'leadership'],
+      ])
+    );
   });
 
   it('still saves the rest of the section while a new list has no name', async () => {

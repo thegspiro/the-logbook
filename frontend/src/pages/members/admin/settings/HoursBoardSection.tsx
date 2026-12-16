@@ -62,6 +62,15 @@ const STYLES: { value: HoursBoardSettings['ranking_style']; label: string }[] = 
   { value: 'table', label: 'No places, just the table' },
 ];
 
+const EVERYONE_LIST: HoursBoardList = {
+  id: 'all',
+  name: 'All Members',
+  visibility: 'members',
+  member_classes: [],
+  ranks: [],
+  position_ids: [],
+};
+
 const newList = (): HoursBoardList => ({
   // Not crypto.randomUUID: it is missing over plain HTTP on a station LAN.
   id: newRequestId(),
@@ -168,6 +177,11 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
         const [loaded, choices] = await Promise.all([hoursBoardService.getSettings(), hoursBoardService.getOptions()]);
         if (cancelled) return;
         const merged = { ...DEFAULT_HOURS_BOARD_SETTINGS, ...loaded };
+        // A board with no lists shows one list of every member, open to
+        // everyone (EVERYONE in hours_board_service). Shown here as that list,
+        // so adding a first list adds to it rather than replacing it and
+        // taking the board away from the members who could see it.
+        if (merged.lists.length === 0) merged.lists = [{ ...EVERYONE_LIST }];
         ref.current = merged;
         storedRef.current = merged;
         setSettings(merged);
@@ -456,7 +470,7 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
             <h3 className="text-theme-text-primary text-sm font-medium">Lists</h3>
             <p className="text-theme-text-muted text-xs">
               Each list is a tab on the board. Leave a filter empty to include everyone; a member must match every
-              filter you narrow. With no lists, the board shows every member.
+              filter you narrow. Remove every list and the board shows one list of all members, open to everyone.
             </p>
           </div>
           <button
