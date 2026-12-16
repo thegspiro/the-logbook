@@ -17,6 +17,66 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **This pass's own PR, not yet open at the time of this edit — see below.**
+Step 0 (`gh api repos/thegspiro/the-logbook/pulls -f state=open -f
+per_page=100`, run fresh) returned zero `claude/security-review-` heads,
+against all 7 PRs actually open on `main` at the time. PR #5346 (Feature 27,
+Integrations, pass 19) was confirmed merged via `gh api .../pulls/5346` →
+`merged: true` (merge commit `5b74fab67`). That PR's diff is Integrations'
+own; nothing in it touches this feature's declared scope files.
+
+**Watchdog pickup:** the dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable (`ListAgents`, "No
+reachable agents") at this iteration's start — this task is a scheduled
+check-in on that dedicated session, running every 30 minutes, and this
+iteration picked the rotation up from there, per this file's standing
+watchdog precedent.
+
+**This session's clone was shallow, and the shallow boundary sat inside the
+history range this pass needed to diff.** `git merge-base --is-ancestor` on
+pass 18's merge commit against `origin/main` returned false, and `git show`
+on two commits inside that range rendered their changed files as wholesale
+"new file" additions — artifacts of git treating the shallow boundary's
+commits as parentless grafts. `git fetch origin main --deepen=2000` fixed
+it; re-run, ancestry resolved correctly and the same commits showed their
+real, incremental diffs. Not a finding against the codebase — a property of
+this session's clone — but recorded because the same symptom would mislead
+the next iteration too if it hit the same boundary. Tree-level `git diff A
+B -- path` does not depend on ancestry and was reliable throughout,
+including before the deepen.
+
+Row 28 (Security, audit & IP) was confirmed the next `⬜` row on a freshly
+fetched `origin/main` (`ab6290081`) and flipped to `🔄`, now `✅ (pending this
+PR's merge)`. This iteration worked **28 (Security, audit & IP), pass 19** —
+0 fixed, 0 new findings. The real delta since pass 18's baseline
+(`435f8e63b`) is entirely traceable to work outside this rotation, each
+piece re-verified directly rather than trusted from a commit message: two
+owner-ruled medical-clearance-leak fixes, a transaction-staging correctness
+fix for the audit sealer, and — most notably — all three of pass 18's own
+OPEN findings (SEC8-1 HIGH, SEC8-2 MEDIUM, SEC8-3 MEDIUM), which were left
+drafted-but-unmerged on another rotation's PR at pass 18 and have since
+merged; each is now confirmed RESOLVED by direct read of the current code.
+One new route, `GET /audit-log/export/file` (38th route, up from 37),
+reviewed end to end — org-scoped, step-up-gated, tamper-evidence-correct
+(bounded by sealed `chain_seq`, not by id), audited before streaming, and
+concurrency-bounded with a cancellation-safe claim rather than a row cap —
+and found sound. SEC2-28-6 (LOW) and the dead-detector-code note (LOW)
+remain open, unchanged; SEC7-6/7-7 and the medical-audit-export residual
+remain correctly recorded in `KNOWN_LIMITATIONS.md`, no change needed. Full
+write-up: [`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md)'s
+**Pass 19** section.
+
+**Next feature:** 29 (Reports & analytics) — ⬜, once this PR merges.
+
+**PR (this pass, pass 19):** not yet opened — see Step 8. The race guard
+(`gh api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`,
+filtered to `claude/security-review-` heads) will be re-run immediately
+before pushing.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 27, Integrations, pass
+19, PR #5346), preserved for history</summary>
+
+**This pass's own PR, not yet open at the time of this edit — see below.**
 Step 0 (`gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=100`,
 run fresh) returned zero `claude/security-review-` heads, against all 21 PRs
 actually open on `main` at the time. PR #5313 (Feature 26, Forms, pass 19)
@@ -82,6 +142,8 @@ status"` — GitHub's way of saying there is nothing left to wait for, not a
 scheduling failure. Per this rotation's standing rule, the call was not
 retried. **This PR is fully green and needs a maintainer's direct merge**;
 a direct `pulls/5346/merge` call is outside what this session may do.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 26, Forms, pass 19, PR
@@ -3686,7 +3748,7 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes, unchanged), `message_history.py` (298 L → larger, 3 routes, up from 2 — `GET /recipients` added pass 19), `notifications.py` (564 L, 20 routes, unchanged), `email_templates.py` (1,435 L → larger, 20 routes, up from 17 — `PUT /member-email-policy/kinds/{kind}`, `GET /appearance`, `PUT /appearance` added pass 19) — 56 total, re-enumerated by AST pass 19 (up from pass 18's 52); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                                                                                                                                                      | ✅ (pending this PR's merge) |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (22 routes, +audit logging on publish/archive, pass 19), `public/forms.py` (3 routes, honeypot response now identical to a real submission in every pause state, pass 19) — 25 total, re-enumerated by AST pass 19 (unchanged from pass 18); `forms_service.py` (EV2-64 submission-key idempotency, claim-before-integrations locking, savepoint-guarded equipment integration, pass 19), `models/forms.py` (+`submission_key`, pass 19), `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                                                                                          | ✅ (pending this PR's merge) |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (39 routes incl. undo + leftovers hand-pairing + business meetings, added pass 19; corrected pass 19 from a 35-route count that already undercounted pass 18's own true 36) — 78 total, re-enumerated by AST pass 19; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14)                                                                                                                                                                                                                                                                                                             | ✅ (pending this PR's merge) |
-| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 18 (unchanged from pass 17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ⬜                           |
+| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 38 routes across the four endpoint files, up from 37 at pass 18 (`GET /audit-log/export/file`, pass 19), re-enumerated by AST                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅ (pending this PR's merge) |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19; `evaluations.py` (50 routes, `evaluation_service.py`/`evaluation_document_service.py`/`evaluation_template_service.py`/`evaluation_data_service.py`/`evaluation_notice_service.py`/`evaluation_grading.py`/`evaluation_starters.py`/`evaluation_data_sources.py`, `models/evaluation.py`, `schemas/evaluation.py`; frontend `modules/reports/pages/Evaluation*`, `services/evaluationsApi.ts`) formally folded in pass 20 — its frontend was already `modules/reports/*` and its route growth (34→50 since SEC-00's pass-13/14 introduction) had been flagged unabsorbed since pass 17 | ⬜                           |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 18); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (98 registered tasks, re-enumerated by AST pass 18 — up from pass 17's 94: 4 new runners added)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜                           |
