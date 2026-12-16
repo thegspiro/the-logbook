@@ -403,9 +403,18 @@ from app.models.ip_security import (
     IPExceptionType,
 )
 from app.models.knowledge_test import (
+    KnowledgeQuestionBank,
     KnowledgeTest,
     KnowledgeTestAttempt,
+    KnowledgeTestAttemptRequirement,
+    KnowledgeTestBankLink,
+    KnowledgeTestDrawRule,
+    KnowledgeTestEvidence,
     KnowledgeTestQuestion,
+    KnowledgeTestRequirementLink,
+    KnowledgeTestRetakeUnlock,
+    KnowledgeTestScenario,
+    KnowledgeTopicCategory,
 )
 from app.models.label_printer import LabelPrinter
 from app.models.leave_request import (
@@ -913,9 +922,18 @@ __all__ = [
     "ProgramEnrollment",
     "RequirementProgress",
     "SkillEvaluation",
+    "KnowledgeQuestionBank",
     "KnowledgeTest",
     "KnowledgeTestAttempt",
+    "KnowledgeTestAttemptRequirement",
+    "KnowledgeTestBankLink",
+    "KnowledgeTestDrawRule",
+    "KnowledgeTestEvidence",
     "KnowledgeTestQuestion",
+    "KnowledgeTestRequirementLink",
+    "KnowledgeTestRetakeUnlock",
+    "KnowledgeTestScenario",
+    "KnowledgeTopicCategory",
     "SkillCheckoff",
     "ExternalTrainingProvider",
     "ExternalCategoryMapping",
