@@ -6961,6 +6961,84 @@ export const SHOTS = [
     allowPageError: "could not be loaded",
   }),
   failedLoadShot({
+    id: "05-161-apparatus-findings-supply-failed",
+    doc: "05-inventory.md",
+    line: 3419,
+    route: "/inventory/checklists",
+    apiPath: "/equipment-checks/supply/expiring-items",
+    alt: "The apparatus Findings tab says the supply list could not be loaded",
+    expect: "The supply list could not be loaded, so expiring or short items are not shown.",
+    allowPageError: "could not be loaded",
+    prepare: async (page) => {
+      await openFirstFromApi(
+        "/apparatus",
+        (id) => `/inventory/checklists/apparatus/${id}`,
+        "apparatus",
+        (rig) => (rig.unitNumber ?? rig.unit_number) === "M-3",
+      )(page);
+      await page.getByRole("tab", { name: "Findings" }).click();
+    },
+  }),
+  {
+    id: "05-159-maintenance-never-inspected",
+    doc: "05-inventory.md",
+    line: 2545,
+    anchor: "05-159-maintenance-never-inspected.png",
+    route: "/inventory/admin/maintenance",
+    alt: "The Never Inspected tab explains why a gas meter and a turnout coat need their first inspections",
+    viewport: { width: 1440, height: 1280 },
+    expect: "Turnout Gear requires maintenance",
+    beforeNavigate: async (page) => {
+      await page.route(/\/api\/v1\/inventory\/categories(?:\?.*)?$/, (route) =>
+        route.fulfill({ json: [{ id: "demo-turnout", name: "Turnout Gear", requires_maintenance: true }] }),
+      );
+      await page.route("**/api/v1/inventory/maintenance/never-inspected", (route) =>
+        route.fulfill({ json: [
+          { id: "demo-meter", name: "Gas Meter", condition: "good", inspection_interval_days: 90 },
+          { id: "demo-coat", name: "Structural Coat", condition: "good", category_id: "demo-turnout" },
+        ] }),
+      );
+    },
+    prepare: (page) => page.getByRole("button", { name: "Never Inspected (2)" }).click(),
+  },
+  {
+    id: "05-164-item-also-called",
+    route: "/inventory/admin/items",
+    alt: "The inventory item form records BVM and Ambu bag as names for a bag valve mask",
+    expect: "Also called",
+    selector: '[data-testid="modal-panel"]',
+    viewport: { width: 1440, height: 1500 },
+    prepare: async (page) => {
+      await clickByName(/add item/i)(page);
+      await page.locator("#item-name").fill("Bag Valve Mask");
+      await page.getByLabel("Also called", { exact: true }).fill("BVM, Ambu bag");
+      await page.evaluate(() => document.activeElement?.blur());
+    },
+  },
+  {
+    id: "05-165-checklist-alias-match",
+    route: "/inventory/admin/checklists",
+    alt: "The checklist inventory picker offers Bag Valve Mask through its BVM alias without ticking it",
+    expect: "also called “BVM”",
+    selector: '[data-testid="modal-panel"]',
+    beforeNavigate: (page) => page.route("**/api/v1/equipment-checks/templates/*/inventory-matches", (route) =>
+      route.fulfill({ json: {
+        coverage: { linked: 0, linkable: 1, unlinked: 1 },
+        matches: [{ templateItemId: "demo-bvm", itemName: "BVM", checkType: "count",
+          suggestions: [{ id: "demo-bag-valve-mask", name: "Bag Valve Mask", score: 0.95, confidence: "strong", matchedAlias: "BVM" }] }],
+      } }),
+    ),
+    prepare: async (page) => {
+      await openFirstFromApi(
+        "/equipment-checks/templates",
+        (id) => `/inventory/admin/checklists/templates/${id}`,
+        "templates",
+        (template) => template.name === "Engine Daily Check",
+      )(page);
+      await page.getByRole("button", { name: "link the rest" }).click();
+    },
+  },
+  failedLoadShot({
     id: "06-42-facilities-dashboard-load-failed",
     doc: "06-apparatus-facilities.md",
     line: 560,

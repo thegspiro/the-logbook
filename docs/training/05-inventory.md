@@ -2634,10 +2634,7 @@ be loaded, the tab reads "Could not load the items never inspected, so this
 list may be incomplete." with a **Try again** button. Before, a loading or
 failed list read as though every item had been inspected.
 
-> **Screenshot needed** (`05-159-maintenance-never-inspected.png`): the
-> **Maintenance** page on the **Never Inspected** tab, with the explanation line
-> and two items, one listed for its own interval and one because its category
-> requires maintenance, each with **Log Maintenance**.
+![The Never Inspected tab explains why a gas meter and a turnout coat need their first inspections](./images/05-159-maintenance-never-inspected.png)
 
 ### Creating a Maintenance Record
 
@@ -3515,7 +3512,9 @@ item picker and **Catalog Links** allow for this:
   a suggestion came from one. A match through another name is never ticked for
   you, because two items can share a nickname.
 
-<!-- Screenshots needed: the item form with the Also called field; the picker showing a "matched through" suggestion (queued in SCREENSHOT_CURRENCY.md). -->
+![The inventory item form records BVM and Ambu bag as alternate names for a bag valve mask](./images/05-164-item-also-called.png)
+
+![The checklist inventory picker offers Bag Valve Mask through its BVM alias without selecting it](./images/05-165-checklist-alias-match.png)
 
 ### Doing a check
 
@@ -3580,9 +3579,7 @@ item picker and **Catalog Links** allow for this:
 
   ![Fleet Readiness reports that no apparatus can be shown after its load failed, with a Try again button](./images/05-160-fleet-board-load-failed.png)
 
-  > **Screenshot needed** (`05-161-apparatus-findings-supply-failed.png`): one
-  > apparatus opened from Fleet Readiness, **Findings** tab, with the red "The
-  > supply list could not be loaded…" notice.
+  ![The apparatus Findings tab says the supply list could not be loaded](./images/05-161-apparatus-findings-supply-failed.png)
 
 - A rig a published checklist applies to shows **No checks yet** until one is
   filed.
