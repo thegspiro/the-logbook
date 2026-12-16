@@ -182,17 +182,19 @@ maybe_verify() {
     local archive="$1" counter=0 drill_rc=0
     [[ "$VERIFY_EVERY" -le 0 ]] && return 0
     [[ -f "$RUN_COUNTER_FILE" ]] && counter="$(cat "$RUN_COUNTER_FILE")"
-    counter=$((counter + 1))
-    if [[ "$counter" -ge "$VERIFY_EVERY" ]]; then
+    if [[ "$counter" != "failed" ]]; then
+        counter=$((counter + 1))
+    fi
+    if [[ "$counter" == "failed" || "$counter" -ge "$VERIFY_EVERY" ]]; then
         echo "[backup] running restore-verification drill"
         if DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" \
             bash "$SCRIPT_DIR/verify_backup.sh" "$archive"; then
             counter=0
         else
-            # Keep the counter maxed so every subsequent nightly run keeps
-            # retrying (and keeps failing loudly in the logs) until fixed.
+            # A one-shot run may use a lower threshold than the nightly run.
+            # Persist the failure independently of either run's threshold.
             echo "[backup] !!! RESTORE VERIFICATION FAILED — investigate now" >&2
-            counter="$VERIFY_EVERY"
+            counter="failed"
             drill_rc=1
         fi
     fi

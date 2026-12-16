@@ -487,7 +487,36 @@ class TestSidecarRun:
         assert "RESTORE VERIFICATION PASSED" not in result.stdout
         assert next((base / "backups").glob("*.tar.gz"))
         assert _status(base / "backups")["ok"] is False
-        assert (base / "backups" / ".verify_counter").read_text().strip() == "1"
+        assert (base / "backups" / ".verify_counter").read_text().strip() == "failed"
+
+    def test_failed_forced_drill_retries_on_the_next_scheduled_backup(self, sidecar):
+        base, env = sidecar
+        mysql = base / "bin" / "mysql"
+        mysql.write_text("#!/bin/sh\nexit 1\n")
+        mysql.chmod(0o755)
+        backups = base / "backups"
+        (backups / ".verify_counter").write_text("6\n")
+
+        forced = _run(
+            ["bash", str(SIDECAR)], env={**env, "VERIFY_EVERY_N_BACKUPS": "1"}
+        )
+        assert forced.returncode != 0
+        assert _status(backups)["ok"] is False
+
+        scheduled_env = {**env, "VERIFY_EVERY_N_BACKUPS": "7"}
+        retry = _run(["bash", str(SIDECAR)], env=scheduled_env)
+
+        assert "RESTORE VERIFICATION FAILED" in retry.stderr
+        assert retry.returncode != 0
+        assert _status(backups)["ok"] is False
+
+        mysql.write_text(MYSQL_STUB)
+        recovered = _run(["bash", str(SIDECAR)], env=scheduled_env)
+
+        assert recovered.returncode == 0, recovered.stderr
+        assert "RESTORE VERIFICATION PASSED" in recovered.stdout
+        assert _status(backups)["ok"] is True
+        assert (backups / ".verify_counter").read_text().strip() == "0"
 
     def test_sidecar_keeps_session_schema_but_not_credentials(self, sidecar):
         base, env = sidecar
