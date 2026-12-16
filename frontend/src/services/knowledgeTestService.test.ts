@@ -33,6 +33,7 @@ describe('knowledgeTestService', () => {
     expect(body).toBeInstanceOf(FormData);
     expect((body as FormData).get('file')).toBe(file);
     expect(config?.headers).toEqual({ 'Content-Type': 'multipart/form-data' });
+    expect(config?.timeout).toBe(300_000);
     expect(knowledgeTestService.evidenceDownloadUrl('attempt', 'file')).toBe(
       '/api/v1/training/knowledge-tests/attempts/attempt/evidence/file/download'
     );

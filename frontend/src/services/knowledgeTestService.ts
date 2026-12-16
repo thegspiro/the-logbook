@@ -144,6 +144,7 @@ export const knowledgeTestService = {
     return (
       await api.post<KnowledgeAttempt>(`${attemptsPath}/${attemptId}/evidence/${questionId}`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 300_000,
       })
     ).data;
   },
