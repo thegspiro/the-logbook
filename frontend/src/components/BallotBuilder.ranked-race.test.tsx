@@ -179,6 +179,45 @@ describe('turning a motion with its own rule into a ranked race', () => {
     expect(title).toHaveValue('ChiefXY');
   });
 
+  it('shows an older save that succeeds after a newer one was refused', async () => {
+    const user = userEvent.setup();
+    let finishFirst: (value: unknown) => void = () => undefined;
+    let rejectSecond: (err: Error) => void = () => undefined;
+    updateElection
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishFirst = resolve;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectSecond = reject;
+          })
+      );
+    renderWithRouter(
+      <BallotBuilder
+        electionId="elec-1"
+        election={electionWith('simple_majority', race({ vote_type: 'approval', title: 'Chief' }))}
+        onUpdate={vi.fn()}
+      />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Expand' }));
+    const title = screen.getByLabelText('Title');
+    await user.type(title, 'XY');
+    expect(updateElection).toHaveBeenCalledTimes(2);
+
+    const toast = (await import('react-hot-toast')).default;
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(toast.success).mockClear();
+    rejectSecond(new Error('refused'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    finishFirst(electionWith('simple_majority', race({ vote_type: 'approval', title: 'ChiefX' })));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(title).toHaveValue('ChiefX');
+  });
+
   it('keeps an item added while the switch was being confirmed', async () => {
     const user = userEvent.setup();
     let finishAdd: (value: unknown) => void = () => undefined;

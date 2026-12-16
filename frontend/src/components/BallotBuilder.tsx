@@ -719,10 +719,14 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   // are saved, so a refused save puts this back rather than leaving the
   // screen describing a ballot that was never stored.
   const savedItemsRef = useRef<BallotItem[]>(election.ballot_items || []);
-  // Typing saves on every keystroke, so saves overlap. Only the newest one
-  // may roll the screen back: an older failure must not wipe text a later
-  // request already carries.
+  // Typing saves on every keystroke, so saves overlap and may settle in any
+  // order. A save decides what the screen shows only when no newer save is
+  // still in flight and no newer one has been accepted: an older failure must
+  // not wipe text a later request carries, and an older success that lands
+  // after a newer failure must still reach the screen.
   const latestSaveRef = useRef(0);
+  const pendingSavesRef = useRef<Set<number>>(new Set());
+  const lastAcceptedSaveRef = useRef(0);
   // The list as last rendered. A card's switch waits on a confirmation, and
   // the handler it calls afterwards must edit the list as it is then, not as
   // it was when the dialog opened: a save that landed meanwhile (an added
@@ -895,19 +899,27 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   const saveItems = useCallback(
     async (items: BallotItem[], settings?: Pick<Election, 'voting_method' | 'allow_write_ins'>) => {
       const saveId = ++latestSaveRef.current;
+      pendingSavesRef.current.add(saveId);
+      const ownsScreen = () =>
+        saveId > lastAcceptedSaveRef.current && ![...pendingSavesRef.current].some((id) => id > saveId);
       try {
         setSaving(true);
         const updated = await electionService.updateElection(electionId, {
           ballot_items: items,
           ...settings,
         });
-        savedItemsRef.current = items;
-        if (saveId === latestSaveRef.current) setBallotItems(items);
+        pendingSavesRef.current.delete(saveId);
+        if (ownsScreen()) setBallotItems(items);
+        if (saveId > lastAcceptedSaveRef.current) {
+          lastAcceptedSaveRef.current = saveId;
+          savedItemsRef.current = items;
+        }
         onUpdate(updated);
         toast.success('Ballot items saved');
         return true;
       } catch (err: unknown) {
-        if (saveId === latestSaveRef.current) setBallotItems(savedItemsRef.current);
+        pendingSavesRef.current.delete(saveId);
+        if (ownsScreen()) setBallotItems(savedItemsRef.current);
         toast.error(getErrorMessage(err, 'Failed to save ballot items'));
         return false;
       } finally {
