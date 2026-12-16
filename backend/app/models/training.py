@@ -5042,10 +5042,18 @@ def _clear_officer_whose_seat_went(
         if not obj.shift_id:
             continue
         attrs = sa_inspect(obj).attrs
-        # The seat passed to another member: the one who held it has left.
-        for previous in attrs.user_id.history.deleted or ():
-            if previous:
-                leaving.add((str(obj.shift_id), str(previous)))
+        # Where the seat and its holder were before this flush. An approved
+        # one-way move re-points the seat at another shift, and a swap can
+        # hand it to another member; either way the earlier holder has left
+        # the earlier shift.
+        was_on = [sid for sid in attrs.shift_id.history.deleted or () if sid]
+        was_held_by = [uid for uid in attrs.user_id.history.deleted or () if uid]
+        for previous_shift in was_on:
+            for holder in was_held_by or ([obj.user_id] if obj.user_id else []):
+                leaving.add((str(previous_shift), str(holder)))
+        if not was_on:
+            for holder in was_held_by:
+                leaving.add((str(obj.shift_id), str(holder)))
         if (
             attrs.assignment_status.history.has_changes()
             and obj.assignment_status in inactive
