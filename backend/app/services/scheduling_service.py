@@ -94,6 +94,7 @@ from app.services.training_compliance import (
     _load_compliance_config,
     biannual_window,
     completion_window,
+    counted_through,
     counts_shift_attendance,
     evaluate_member_requirement_detail,
     load_credited_shift_dates,
@@ -12941,9 +12942,15 @@ class SchedulingService:
 
         for req in requirements:
             is_shifts = req.requirement_type == RequirementType.SHIFTS.value
+            req_as_of = requirement_as_of(req, reference_date, include_current_month)
+            # The grader's last counted day: a rolling window's credit runs to
+            # it, so the hours loaded below must reach it too.
             open_start, open_end = completion_window(
                 req,
-                requirement_as_of(req, reference_date, include_current_month),
+                req_as_of,
+                counted_through(
+                    reference_date, req_as_of, grading.count_excluded_month
+                ),
             )
             # The attendance and external queries below need concrete bounds;
             # an open end of the window reads every shift on that side.
@@ -13115,6 +13122,7 @@ class SchedulingService:
                     reference_date,
                     waivers=waivers_by_user.get(str(user.id), []),
                     org_include_current_month=include_current_month,
+                    count_excluded_month=grading.count_excluded_month,
                     join_date=member_join_date(user),
                     shift_dates=shifts_by_user.get(str(user.id), []),
                     credited_hours=(

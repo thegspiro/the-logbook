@@ -169,6 +169,14 @@ class ComplianceConfigBase(BaseModel):
             "previous month instead of counting the in-progress current month."
         ),
     )
+    count_excluded_month: bool = Field(
+        False,
+        description=(
+            "Read while a requirement excludes the current month: whether "
+            "training dated in that month still counts (true) or every "
+            "requirement type stops at the end of last month (false)."
+        ),
+    )
     leave_month_rule: LeaveMonthRuleValue = Field(
         "full_month",
         description=(
@@ -216,6 +224,7 @@ class ComplianceConfigUpdate(BaseModel):
     at_risk_threshold: Optional[float] = Field(None, ge=0, le=100)
     grace_period_days: Optional[int] = Field(None, ge=0, le=365)
     include_current_month: Optional[bool] = None
+    count_excluded_month: Optional[bool] = None
     leave_month_rule: Optional[LeaveMonthRuleValue] = None
     auto_report_frequency: Optional[str] = None
     report_email_recipients: Optional[List[str]] = None
