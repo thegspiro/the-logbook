@@ -496,7 +496,7 @@ evergreen reference:
 
 - **[FEATURE_DOC_COVERAGE.md](./FEATURE_DOC_COVERAGE.md)** — which of the 36 reviewed features have documentation, where it lives, and the six with none; plus the convention to follow when writing one
 - **[review-log.md](./review-log.md)** — ongoing rotating codebase review log (security, incomplete sections, documentation gaps)
-- **[RELEASE_CANDIDATE_PLAN.md](./RELEASE_CANDIDATE_PLAN.md)** — path from `main` to a tagged 1.0.0-rc.1, with per-item status
+- **[RELEASE_CANDIDATE_PLAN.md](./RELEASE_CANDIDATE_PLAN.md)** — path from `main` to a tagged 1.0.0-rc.2, with per-item status
 - **[DEPARTMENT_TEMPLATE_EXPORT_IMPORT_PLAN.md](./DEPARTMENT_TEMPLATE_EXPORT_IMPORT_PLAN.md)** — design proposal for structure-only department template export/import (no implementation yet)
 - **[SHIFT_SCHEDULING_UX_REVIEW.md](./SHIFT_SCHEDULING_UX_REVIEW.md)** — 2026-08-11 clarity review of the shift scheduling screens
 - **[MOBILE_QUICK_ENTRY_REVIEW.md](./MOBILE_QUICK_ENTRY_REVIEW.md)** — 2026-09-01 review of phone use and how quickly information can be entered

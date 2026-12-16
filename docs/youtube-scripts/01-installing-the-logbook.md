@@ -561,10 +561,10 @@ chapter. New screen recording of the command.]**
 > its exact version tag."
 
 **[PRODUCTION NOTE — 2026-12-08. The old line said the separate backend and
-frontend images were not published; since 1.0.0-rc.1 (#5030, 2026-12-08) a
-release tag publishes them, with a `docker-compose.release.yml` overlay to run
+frontend images were not published; since #5030 (2026-12-08) a release tag
+publishes them, the first being 1.0.0-rc.2 (rc.1 was never tagged), with a `docker-compose.release.yml` overlay to run
 them. Re-record this beat, about 20 seconds. Optional new footage: `.env` with
-`LOGBOOK_VERSION=1.0.0-rc.1` and `curl …/version.json` showing the version.]**
+`LOGBOOK_VERSION=1.0.0-rc.2` and `curl …/version.json` showing the version.]**
 
 > "One field in the template matters more than it looks: **Public Site
 > Address**. That's the address every emailed link uses. Leave it blank and the
