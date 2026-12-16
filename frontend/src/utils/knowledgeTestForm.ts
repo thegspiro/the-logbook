@@ -308,6 +308,17 @@ function configProblem(form: QuestionForm): string | null {
         (accept_min !== null && accept_max !== null && accept_min > accept_max)
       )
         return 'Set an answer within the rating scale';
+      const choices = Array.from({ length: Math.min(101, Math.floor((max - min) / step + 1e-9) + 1) }, (_, index) =>
+        Number((min + index * step).toFixed(10))
+      );
+      if (target !== null && !choices.some((choice) => Math.abs(choice - target) <= 1e-9))
+        return 'Set a target value that members can select on the rating scale';
+      if (
+        accept_min !== null &&
+        accept_max !== null &&
+        !choices.some((choice) => choice >= accept_min - 1e-9 && choice <= accept_max + 1e-9)
+      )
+        return 'Include at least one selectable rating in the acceptable range';
       return null;
     }
     case 'open_ended':

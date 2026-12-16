@@ -53,6 +53,20 @@ describe('knowledge test question forms', () => {
     );
   });
 
+  it('requires a selectable target and a range containing at least one selectable rating', () => {
+    const form = withPrompt(newQuestion('rating_scale'));
+    form.config = { ...form.config, min: 1, max: 5, step: 2, graded: true, target: 4 };
+    expect(questionProblem(form)).toBe('Set a target value that members can select on the rating scale');
+    form.config.target = 3;
+    expect(questionProblem(form)).toBeNull();
+    form.config = { ...form.config, target: null, accept_min: 3.1, accept_max: 4.9 };
+    expect(questionProblem(form)).toBe('Include at least one selectable rating in the acceptable range');
+    form.config.accept_min = 2.9;
+    expect(questionProblem(form)).toBeNull();
+    form.config = { ...form.config, step: 0.1, target: 1.3, accept_min: null, accept_max: null };
+    expect(questionProblem(form)).toBeNull();
+  });
+
   it('validates hotspot images and normalized geometry', () => {
     const form = withPrompt(newQuestion('hotspot'));
     expect(questionProblem(form)).toBe('This question type needs an image');
