@@ -457,8 +457,12 @@ class StandingShiftService:
         release_future: bool = False,
         withdraw: Any = None,
         today: Optional[date] = None,
+        commit: bool = True,
     ) -> Dict[str, Any]:
         """Stop the series. Optionally give up the dates not yet worked.
+
+        ``commit=False`` leaves the commit to a caller ending several claims
+        under locks it took first, which a commit per claim would end.
 
         Ending a series and giving up its remaining dates are separate
         decisions: a member who is moving off Tuesdays next quarter still
@@ -503,7 +507,8 @@ class StandingShiftService:
                     if ok:
                         released += 1
 
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
         return {"released": released}
 
     # ------------------------------------------------------------------

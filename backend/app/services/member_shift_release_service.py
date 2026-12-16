@@ -89,8 +89,9 @@ async def release_future_shift_commitments(
     # The check takes the organization row's share lock and then the
     # member's row lock. Ask it before the claims are locked, so this takes
     # its locks in the settings sweep's order (organization, member, claims)
-    # and the two cannot deadlock. Ending a claim does not commit, so the
-    # answer holds for every claim: the locks it took are still held.
+    # and the two cannot deadlock. The claims are ended without a commit
+    # between them, so the answer holds for every claim: the locks it took
+    # are still held until the one commit after the last of them.
     end_claims = not outreach_only and (
         still_forbidden is None or await still_forbidden(False)
     )
@@ -120,8 +121,10 @@ async def release_future_shift_commitments(
     for claim in claims:
         # release_future stays off: the sweep below releases every future
         # seat, claim-derived or not, through the roster's own remove path.
-        await standing.end_claim(claim)
+        await standing.end_claim(claim, commit=False)
         summary.standing_claims_ended += 1
+    if claims:
+        await db.commit()
 
     scheduling = SchedulingService(db)
     assignment_ids = (

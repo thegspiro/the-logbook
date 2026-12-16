@@ -823,6 +823,54 @@ class TestTheReleaseLockOrder:
         )
 
 
+class TestEndingSeveralClaimsUnderOneAnswer:
+    """``end_claim`` committed after each claim, which ended the locks the
+    check's answer rested on; a reinstatement could then land between two
+    claims and the rest still ended (PR #5328 review)."""
+
+    async def test_claims_end_together_and_commit_once(self, monkeypatch):
+        from app.services import member_shift_release_service as service
+
+        order = []
+        claims = MagicMock()
+        claims.scalars.return_value.all.return_value = [
+            SimpleNamespace(id="c1"),
+            SimpleNamespace(id="c2"),
+        ]
+        seats = MagicMock()
+        seats.tuples.return_value.all.return_value = []
+        db = AsyncMock()
+        db.execute.side_effect = [claims, seats]
+        db.commit.side_effect = lambda: order.append("commit")
+
+        async def end_claim(self, claim, **kwargs):
+            order.append((claim.id, kwargs.get("commit", True)))
+            return {"released": 0}
+
+        monkeypatch.setattr(service.StandingShiftService, "end_claim", end_claim)
+        monkeypatch.setattr(service, "log_audit_event", AsyncMock())
+
+        await service.release_future_shift_commitments(
+            db,
+            organization_id="org-1",
+            user_id="u1",
+            reason="status_changed:suspended",
+            still_forbidden=AsyncMock(return_value=True),
+        )
+        assert order[:3] == [("c1", False), ("c2", False), "commit"]
+
+    async def test_end_claim_can_leave_the_commit_to_its_caller(self):
+        from app.services.standing_shift_service import StandingShiftService
+
+        db = AsyncMock()
+        claim = SimpleNamespace(is_active=True, ended_at=None)
+        await StandingShiftService(db).end_claim(claim, commit=False)
+        assert claim.is_active is False
+        db.commit.assert_not_awaited()
+        await StandingShiftService(db).end_claim(claim)
+        db.commit.assert_awaited_once()
+
+
 class TestTheSuspensionReleaseCheck:
     """The check asked before each release of a suspended member's seat:
     the saved policy and the member's status as they stand now (PR #5328
