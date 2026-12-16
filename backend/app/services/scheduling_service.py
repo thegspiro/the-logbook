@@ -1569,7 +1569,10 @@ class SchedulingService:
         cannot load lazily under asyncio, so reading or serializing it turns
         a change that was saved into an error.
         """
-        if sa_inspect(obj).expired_attributes:
+        # ``raiseerr=False``: an object that is not a mapped row has nothing
+        # a rollback could expire.
+        state = sa_inspect(obj, raiseerr=False)
+        if state is not None and state.expired_attributes:
             await self.db.refresh(obj)
 
     async def get_shifts(
@@ -3583,6 +3586,7 @@ class SchedulingService:
             # through the per-seat sync: a member in line elsewhere whom this
             # shift was in the way of can now be seated.
             await self._promote_nearby_waitlists(shift_id, organization_id)
+            await self._reload_if_expired(shift)
             return shift, None
         except Exception as e:
             await self.db.rollback()
@@ -6796,6 +6800,7 @@ class SchedulingService:
             await self.db.refresh(assignment)
             if seat_vacated:
                 await self._cancel_swaps_for_vacated_seats(organization_id, [old_seat])
+                await self._reload_if_expired(assignment)
             new_seat = (str(assignment.shift_id), str(assignment.user_id))
             if old_status != assignment.assignment_status or new_seat != old_seat:
                 if not await self._resync_evaluation_credit(
@@ -7378,6 +7383,30 @@ class SchedulingService:
         if existing and str(existing).strip():
             parts.append(str(existing).strip())
         return " ".join(parts)
+
+    async def _resync_shift_evaluation_credit(
+        self, shift_id: UUID | str, organization_id: UUID | str
+    ) -> None:
+        """Re-sync evaluation credit for a whole shift after its close-out
+        state changed, without failing the change.
+
+        Runs after ``finalize_shift`` and ``reopen_shift`` have committed. An
+        error here used to reach their ``except`` and be returned as the
+        close-out or the reopen failing, although it was saved (the shape
+        ``_resync_evaluation_credit`` guards for one seat). Rolled back and
+        logged instead; the caller refreshes the shift it holds.
+        """
+        from app.services.shift_evaluation_service import ShiftEvaluationService
+
+        try:
+            await ShiftEvaluationService(self.db).sync_credit_for_shift(
+                shift_id, organization_id
+            )
+        except Exception as e:
+            await self.db.rollback()
+            logger.warning(
+                "Could not re-sync evaluation credit for shift {}: {}", shift_id, e
+            )
 
     async def _resync_evaluation_credit(
         self, organization_id: UUID | str, seats: set
@@ -9280,10 +9309,14 @@ class SchedulingService:
                 status=status,
             )
             await self.db.commit()
+            # Read before the follow-ups: each guards its own failure by
+            # rolling back, which expires the request (SCH2-88).
+            reviewed_id = swap_request.id
+            joined_shift_id = swap_request.requesting_shift_id
             # The members who just moved no longer hold the seats any of their
             # other pending requests offer.
             await self._cancel_swaps_for_vacated_seats(
-                organization_id, vacated, exclude_request_id=swap_request.id
+                organization_id, vacated, exclude_request_id=reviewed_id
             )
             # A one-way move also lands the member on the requested shift,
             # which ``vacated`` (seats given up) does not name.
@@ -9291,11 +9324,10 @@ class SchedulingService:
                 organization_id,
                 vacated,
                 joined_shift_ids=(
-                    [swap_request.requesting_shift_id]
-                    if status == SwapRequestStatus.APPROVED
-                    else []
+                    [joined_shift_id] if status == SwapRequestStatus.APPROVED else []
                 ),
             )
+            await self._reload_if_expired(swap_request)
 
             return swap_request, None
         except CodedValueError:
@@ -9477,6 +9509,7 @@ class SchedulingService:
                 organization_id, handed_over, exclude_request_id=swap_request.id
             )
             await self._sync_outreach_after_swap(organization_id, handed_over)
+            await self._reload_if_expired(swap_request)
             return swap_request, None
         except UnknownSeatError:
             # Not flattened like the other curated refusals: the endpoint
@@ -10041,6 +10074,7 @@ class SchedulingService:
                 organization_id, handed_over, exclude_request_id=swap_request.id
             )
             await self._sync_outreach_after_swap(organization_id, handed_over)
+            await self._reload_if_expired(swap_request)
             return swap_request, None
         except UnknownSeatError:
             # Not flattened like the other curated refusals: the endpoint
@@ -10490,6 +10524,7 @@ class SchedulingService:
         # After the commit and outside its try: the request stands whether or
         # not the notice goes out (``_send_notification`` never raises).
         await self._notify_supervisor_of_time_off(time_off, organization_id)
+        await self._reload_if_expired(time_off)
         return time_off, None
 
     async def _notify_supervisor_of_time_off(
@@ -10741,6 +10776,7 @@ class SchedulingService:
             # other: the member is no longer going, and whoever is waiting for
             # the role is next (2026-12-12).
             await self._sync_outreach_after_swap(organization_id, vacated_seats)
+            await self._reload_if_expired(time_off)
 
             return time_off, None
         except Exception as e:
@@ -13765,13 +13801,7 @@ class SchedulingService:
 
             # Under report review, an evaluation of a member with no report of
             # their own becomes visible, and credits, at close-out.
-            from app.services.shift_evaluation_service import (
-                ShiftEvaluationService,
-            )
-
-            await ShiftEvaluationService(self.db).sync_credit_for_shift(
-                shift_id, organization_id
-            )
+            await self._resync_shift_evaluation_credit(shift_id, organization_id)
             await self.db.refresh(shift)
 
             # Finalizing is the action the post-shift validation prompt asks
@@ -14195,13 +14225,7 @@ class SchedulingService:
             await self.db.commit()
             # Reopened, an evaluation that waited for close-out is hidden
             # again until the shift is re-finalized.
-            from app.services.shift_evaluation_service import (
-                ShiftEvaluationService,
-            )
-
-            await ShiftEvaluationService(self.db).sync_credit_for_shift(
-                shift_id, organization_id
-            )
+            await self._resync_shift_evaluation_credit(shift_id, organization_id)
             await self.db.refresh(shift)
             return shift, None
         except Exception as e:
