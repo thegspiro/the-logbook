@@ -1553,6 +1553,14 @@ class SchedulingService:
         return seated
 
     async def _reload_if_expired(self, obj: Any) -> None:
+        """Load a row again when a rollback has expired it.
+
+        The work that follows a committed change (swap clean-up, notices,
+        RSVP and waiting-list sync) guards its own failures by rolling back,
+        and a rollback expires every row the session holds. An expired row
+        cannot load lazily under asyncio, so reading or serializing it turns
+        a change that was saved into an error.
+        """
         if sa_inspect(obj).expired_attributes:
             await self.db.refresh(obj)
 
@@ -6383,6 +6391,7 @@ class SchedulingService:
                 await self.db.commit()
 
             await self._sync_outreach_rsvps(shift_id, organization_id)
+            await self._reload_if_expired(assignment)
             return assignment, None
         except IntegrityError:
             await self.db.rollback()
@@ -7493,8 +7502,11 @@ class SchedulingService:
 
             await self.db.commit()
             await self.db.refresh(assignment)
+            # Read once: a follow-up below that fails rolls back, which
+            # expires the assignment (see _reload_if_expired).
+            shift_id, member_id = assignment.shift_id, assignment.user_id
             await self._cancel_swaps_for_vacated_seats(
-                organization_id, [(assignment.shift_id, assignment.user_id)]
+                organization_id, [(shift_id, member_id)]
             )
 
             # Only on the transition, so a repeated tap — or a retry after a
@@ -7503,14 +7515,15 @@ class SchedulingService:
             # same way.
             if not already_declined:
                 await self._notify_shift_decline(
-                    shift_id=assignment.shift_id,
-                    user_id=assignment.user_id,
+                    shift_id=shift_id,
+                    user_id=member_id,
                     position=str(position or ""),
                     organization_id=organization_id,
                     action="declined",
                 )
 
-            await self._sync_outreach_rsvps(assignment.shift_id, organization_id)
+            await self._sync_outreach_rsvps(shift_id, organization_id)
+            await self._reload_if_expired(assignment)
             return assignment, None
         except Exception as e:
             await self.db.rollback()

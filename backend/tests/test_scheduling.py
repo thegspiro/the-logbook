@@ -2313,6 +2313,42 @@ class TestAssignmentManagement:
         assert broken.await_count == 1
         assert notice.await_count == 1
 
+    async def test_a_new_seat_can_be_read_after_a_follow_up_rolled_back(
+        self, db_session, setup_org_and_users
+    ):
+        """The RSVP and waiting-list sync after a new seat guards its own
+        failure by rolling back. The seat returned to the route was expired
+        by that, and serializing it failed a signup that had been saved."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+
+        async def _fails_and_rolls_back(*_args, **_kwargs):
+            # A read first, as the real sync makes: a rollback only expires
+            # rows once the session has begun a transaction.
+            await db_session.execute(text("SELECT 1"))
+            await db_session.rollback()
+
+        with patch.object(svc, "_sync_outreach_rsvps", _fails_and_rolls_back):
+            assignment, error = await svc.create_assignment(
+                uuid.UUID(org_id),
+                uuid.UUID(shift.id),
+                {"user_id": user2_id, "position": "firefighter"},
+                uuid.UUID(user_id),
+            )
+
+        assert error is None
+        assert assignment.user_id == user2_id
+        assert assignment.position == "firefighter"
+
     async def test_the_roster_records_who_named_the_shift_officer(
         self, db_session, setup_org_and_users
     ):
