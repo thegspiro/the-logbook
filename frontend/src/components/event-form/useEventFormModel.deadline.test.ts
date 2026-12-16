@@ -29,7 +29,16 @@ const dinner: EventCreate = {
 };
 
 const openForm = (initialData: EventCreate) =>
-  renderHook(() => useEventFormModel({ initialData, onSubmit: vi.fn(), editingEventId: 'evt-1' }));
+  renderHook(() =>
+    useEventFormModel({
+      initialData,
+      onSubmit: vi.fn(),
+      editingEventId: 'evt-1',
+      showOrganizerPickers: false,
+      attendanceLocked: false,
+      eventTypeLocked: false,
+    })
+  );
 
 describe('the event form, when its start moves', () => {
   beforeEach(() => {
@@ -71,6 +80,36 @@ describe('the event form, when its start moves', () => {
     act(() => result.current.handleStartDateChange('2026-10-03T18:00'));
 
     expect(result.current.formData.rsvp_deadline).toBe('2026-10-01T16:00');
+  });
+
+  // The clocks go forward on Sun 14 Mar 2027: 2:30 AM does not happen that day.
+  const earlyDrill: EventCreate = {
+    ...dinner,
+    title: 'Early drill',
+    // 4:00 to 6:00 AM on Sun 7 Mar 2027, deadline 2:30 AM that morning.
+    start_datetime: '2027-03-07T09:00:00Z',
+    end_datetime: '2027-03-07T11:00:00Z',
+    rsvp_deadline: '2027-03-07T07:30:00Z',
+  };
+
+  it('shows a deadline moved into the hour the clocks skip as the time it is saved as', () => {
+    const { result } = openForm(earlyDrill);
+
+    act(() => result.current.handleStartDateChange('2027-03-14T04:00'));
+
+    // The server's rule for a postponement (rsvp_deadline_at): the skipped
+    // 2:30 is read on the old offset, which is 3:30 on the new one.
+    expect(result.current.formData.rsvp_deadline).toBe('2027-03-14T03:30');
+    expect(result.current.buildSinglePayload().rsvp_deadline).toBe('2027-03-14T07:30:00.000Z');
+  });
+
+  it('holds a deadline that would cross the start to the start', () => {
+    const { result } = openForm({ ...earlyDrill, start_datetime: '2027-03-07T08:00:00Z' });
+
+    // A 3:00 AM start with a 2:30 deadline, moved to the day 2:30 is skipped.
+    act(() => result.current.handleStartDateChange('2027-03-14T03:00'));
+
+    expect(result.current.formData.rsvp_deadline).toBe('2027-03-14T03:00');
   });
 
   it('leaves an event with no deadline without one', () => {

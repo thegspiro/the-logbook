@@ -48,6 +48,28 @@ const CUSTOM_DAYS_REQUIRED = 'Select at least one day for custom recurrence.';
 /** A datetime-local value as a count of milliseconds on the wall clock, for arithmetic no clock change bends. */
 const wallClockMs = (local: string): number => new Date(localToUTC(local, 'UTC')).getTime();
 
+const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * A moved deadline as the datetime-local value the form holds, given where it
+ * and the start fall on the wall clock.
+ *
+ * Wall-clock arithmetic can land in the hour the clocks skip. The pickers
+ * would show that time and the save would store another, so it is resolved
+ * here the way the server resolves a postponed event's deadline
+ * (rsvp_deadline_at in event_service): read on the offset from before the
+ * change, and never later than the start it was not later than before.
+ */
+const deadlineOnTheClock = (deadlineWallMs: number, startWallMs: number, startLocal: string, tz: string): string => {
+  const local = formatForDateTimeInput(new Date(deadlineWallMs), 'UTC');
+  if (formatForDateTimeInput(localToUTC(local, tz), tz) === local) return local;
+  // Three hours earlier is clear of any clock change's gap, so it has the old offset.
+  const before = formatForDateTimeInput(new Date(deadlineWallMs - THREE_HOURS_MS), 'UTC');
+  const instant = new Date(localToUTC(before, tz)).getTime() + THREE_HOURS_MS;
+  const start = new Date(localToUTC(startLocal, tz)).getTime();
+  return formatForDateTimeInput(new Date(deadlineWallMs <= startWallMs ? Math.min(instant, start) : instant), tz);
+};
+
 export const useEventFormModel = ({
   initialData,
   onSubmit,
@@ -412,7 +434,9 @@ export const useEventFormModel = ({
       // changed. Measured on the wall clock, which the server's rule uses: "two
       // days before at 5 PM" stays at 5 PM across a clock change.
       const moved = wallClockMs(formData.rsvp_deadline) + wallClockMs(startDate) - wallClockMs(formData.start_datetime);
-      if (!Number.isNaN(moved)) changes.rsvp_deadline = formatForDateTimeInput(new Date(moved), 'UTC');
+      if (!Number.isNaN(moved)) {
+        changes.rsvp_deadline = deadlineOnTheClock(moved, wallClockMs(startDate), startDate, tz);
+      }
     }
     update(changes);
   };
