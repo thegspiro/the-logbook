@@ -527,7 +527,11 @@ class AttendanceWaiverClosingReminders:
             warn_on = warning_day(expires, tz)
             submitted_on = local_date(row.submitted_at, tz)
             stage = stage_for(today, warn_on, submitted_on)
-            if stage is None and today == warn_on == submitted_on:
+            # Made on or after its warning day, so its deciders were just sent
+            # it and get no list, but the escalation is still owed. "After"
+            # covers a request closing early in the morning, whose warning day
+            # is the day before it was made.
+            if stage is None and warn_on <= submitted_on and warn_on <= today:
                 stage = STAGE_ESCALATION
             if stage is None or (str(row.id), stage, last_day) in claimed:
                 continue
