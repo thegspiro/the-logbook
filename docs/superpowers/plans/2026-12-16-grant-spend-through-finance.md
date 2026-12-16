@@ -122,6 +122,7 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
   - `GrantBudgetItem.amount_committed: Mapped[Decimal]` — `Numeric(12, 2)`, not null, `default=0`, `server_default="0"`
   - `GrantBudgetItem.qb_account_name`, `.qb_offset_account_name: Mapped[Optional[str]]` — `String(200)` (matches `BudgetCategory.qb_account_name`)
   - `GrantBudgetItem.functional_class: Mapped[Optional[FunctionalClass]]` — same enum and `values_callable` as `BudgetCategory.functional_class`
+  - `GrantExpenditure.vendor` widened from `String(255)` to `String(300)`, the width of Finance's `vendor` and `payee_name`, so a copied vendor always fits (a widening `alter_column`; downgrade narrows it back only after truncating any longer value, said in the docstring)
   - `GrantExpenditure.source: Mapped[GrantExpenditureSource]` (not null, server_default `"manual"`), `.finance_entity_type: Mapped[Optional[FinanceEntityType]]`, `.finance_entity_id: Mapped[Optional[str]]` (`String(36)`), `UniqueConstraint("finance_entity_type", "finance_entity_id", name="uq_grant_expenditures_finance_entity")`
 - Produces, in `app/models/finance.py`: `grant_budget_item_id: Mapped[Optional[str]]` on `PurchaseRequest`, `CheckRequest`, `ExpenseLineItem` (FK RESTRICT, nullable, index `ix_<table>_grant_budget_item_id`).
 
@@ -154,6 +155,8 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
   - `OPEN_GRANT_STATUSES: frozenset[ApplicationStatus]` = `{AWARDED, ACTIVE, REPORTING}`
   - `async def get_line_in_org(db, org_id, line_id: str, *, for_update: bool = False) -> Optional[GrantBudgetItem]` — joins `GrantApplication` on org.
   - `async def assert_grant_line_chargeable(db, org_id, line_id: str) -> GrantBudgetItem` — `ValueError("Grant line not found")` if not in org; `ValueError(f"{title} is {status} and cannot take new charges")` if status not open.
+  - `async def lock_lines(db, org_id, line_ids: Iterable[str]) -> None` — `SELECT … FOR UPDATE` on the distinct ids, org-scoped, **in sorted id order**. Every Finance path that touches more than one grant line calls it once, before its first grant-line write, with every line it will touch.
+  - `def expenditure_description(text: Optional[str], fallback: str) -> str` — `text` stripped, else `fallback`, cut to 500 characters (the column's width) with a trailing `…` when cut. Finance's check `purpose` is `Text`, so it can be longer.
   - `async def recompute_line_totals(db, org_id, line_id: str) -> Optional[GrantBudgetItem]` — the body of today's `GrantService._update_budget_item_spent` (lock line, locking SUM), plus `amount_remaining = budgeted − spent − committed`.
   - `async def adjust_reserved(db, org_id, line_id: str, delta: Decimal) -> list[str]` — lock, `amount_committed += delta`, recompute remaining, return `charge_warnings(...)`. Never raises for an overspend. A result below zero is clamped to 0 with `logger.warning("grant line {} reservation would go below zero by {}", line_id, shortfall)`.
   - `async def preview_warnings(db, org_id, charges: dict[str, Decimal]) -> list[str]` — no lock, no write; `charges` maps grant line id → amount a document adds. Warnings as if all of them were added at once: each line checked with its own sum, and each grant's award checked against its total plus **every** charge to that grant's lines (an expense report with two $60 lines on a $100 award warns, though neither line does alone). An empty dict, or all-zero amounts, gives the current state.
@@ -167,6 +170,7 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
   - `test_record_finance_spend_twice_writes_one_row`: two calls with the same (`purchase_request`, id) → one row, `amount_spent == amount` once, second call returns the first row's id.
   - `test_preview_warnings_sums_a_documents_charges_against_the_award`: award 100, two lines budgeted 100 each, `{line_a: 60, line_b: 60}` → exactly one warning, the award one ("$20.00 over the $100.00 awarded").
   - `test_concurrent_spends_on_one_line_do_not_deadlock`: two sessions call `record_finance_spend` for different entities on the same line via `asyncio.gather` (each its own session and transaction, as `test_capacity_locking.py` does); both commit, `amount_spent` is the sum.
+  - `test_expenditure_description_is_bounded`: a 900-character purpose → 500 characters ending in `…`; blank → the fallback.
   - `test_remove_finance_spend_recomputes_the_line`: record 100, remove → spent 0, remaining 600, returns True; second remove returns False.
   - `test_assert_grant_line_chargeable_refuses_closed_and_other_org`: a `closed` grant's line → ValueError containing "cannot take new charges"; another org's line → "Grant line not found".
   - `test_manual_expenditure_remaining_counts_committed`: reserve 100, then `GrantService.create_expenditure` 50 → remaining 450.
@@ -260,13 +264,14 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
 
 **Interfaces:**
 
-- Consumes: `adjust_reserved`, `record_finance_spend`, `remove_finance_spend` (Task 2).
+- Consumes: `adjust_reserved`, `record_finance_spend`, `remove_finance_spend`, `lock_lines`, `expenditure_description` (Task 2).
 - Produces (hooks; all in the existing transaction, after the existing `_mutate_budget` calls):
   - Expenditure date: the payment's own timestamp in the department's timezone — `local_date(ts, await resolve_scheduling_timezone(self.db, org_id))` (`app/utils/org_timezone.py`; the same timezone `generate_export`'s `local_day` dates the payment with), where `ts` is `pr.paid_at` for a purchase request, `cr.check_date` for a check (it may be backdated), and the `paid_at` passed to `_settle_report` for a report. Never today's date: the two ledgers must put a payment in the same period.
   - `mark_pr_paid` (signature unchanged; `acted_by` is the payer): `adjust_reserved(-estimated_amount)` then `record_finance_spend(entity_type=PURCHASE_REQUEST, entity_id=pr.id, amount=paid, description=pr.title, vendor=pr.vendor, invoice_number=None, payment_method="purchase request", paid_by=acted_by)`.
-  - `issue_check` for a plain grant-charged check: `adjust_reserved(-cr.amount)`, `record_finance_spend(CHECK_REQUEST, cr.id, cr.amount, description=cr.purpose or f"Check to {cr.payee_name}", vendor=cr.payee_name, invoice_number=cr.check_number, payment_method="check", paid_by=acted_by)`.
+  - `issue_check` for a plain grant-charged check: `adjust_reserved(-cr.amount)`, `record_finance_spend(CHECK_REQUEST, cr.id, cr.amount, description=expenditure_description(cr.purpose, f"Check to {cr.payee_name}"), vendor=cr.payee_name, invoice_number=cr.check_number, payment_method="check", paid_by=acted_by)`.
   - `void_check`: `remove_finance_spend(CHECK_REQUEST, cr.id)` only. A voided check is terminal (`VOIDED`), so nothing is re-reserved.
-  - `_settle_report(er, org_id, paid_at, payment_method, paid_by: Optional[str] = None)` — new keyword, passed by `mark_expense_paid` and `issue_check`: for each grant-charged line, release it when `er.budget_committed_at` is set, then `record_finance_spend(EXPENSE_LINE, item.id, item.amount, description=item.description, vendor=item.vendor if present, payment_method=payment_method, paid_by=paid_by)`; when `er.purchase_request_id` is set and the PR has `grant_budget_item_id`, release the PR's estimate.
+  - Lock order: `_settle_report` and `_unsettle_report` first call `lock_lines` with the union of the report's grant lines and its claimed purchase's grant line, then make their writes. Report line items are ordered by creation, not by grant line, so writing in item order alone lets two reports charging the same lines in opposite order deadlock.
+  - `_settle_report(er, org_id, paid_at, payment_method, paid_by: Optional[str] = None)` — new keyword, passed by `mark_expense_paid` and `issue_check`: for each grant-charged line, release it when `er.budget_committed_at` is set, then `record_finance_spend(EXPENSE_LINE, item.id, item.amount, description=expenditure_description(item.description, er.title), vendor=item.vendor if present, payment_method=payment_method, paid_by=paid_by)`; when `er.purchase_request_id` is set and the PR has `grant_budget_item_id`, release the PR's estimate.
   - `_unsettle_report`: for each grant-charged line, `remove_finance_spend(EXPENSE_LINE, item.id)` and re-reserve it when `er.budget_committed_at` is set; when the reopened PR has a grant line, re-reserve its estimate.
 - The payment endpoints (`mark paid`, `mark expense paid`, `issue check`) return the GF-7 warnings computed after the write on the response's `grant_warnings` (Task 6 adds the field; this task stores the list on the returned ORM object as a transient attribute `_grant_warnings` that Task 6 reads).
 
@@ -280,6 +285,8 @@ classifier), additions to `backend/tests/test_grant_detail_writes.py`
   - `test_reimbursement_settlement_releases_the_pr_and_keys_spend_to_the_line` (spend rows keyed `expense_line`; none keyed `purchase_request`)
   - `test_voiding_a_reimbursement_check_removes_spend_and_re_reserves_the_pr`
   - `test_paying_after_the_grant_closed_still_records_the_spend`
+  - `test_payment_with_long_purpose_and_300_char_payee_records_the_spend` (a 900-character check purpose and a 300-character payee: the check issues, description 500 characters, vendor whole)
+  - `test_concurrent_settlements_in_reversed_line_order_do_not_deadlock` (two reports each charging grant lines A and B, created in opposite order, settled concurrently in separate sessions: both commit)
 - [ ] **Step 2: Run; expect FAIL.** `python -m pytest tests/test_grant_finance_charges.py -k TestPayment -v`
 - [ ] **Step 3: Implement** the hooks.
 - [ ] **Step 4: Run; expect PASS**, plus `python -m pytest tests/ -k "finance and (paid or check or reimburs or settle)" -q`.
