@@ -401,8 +401,10 @@ class TestPublicPortalImplementation:
 
     def test_portal_events_queries_database(self):
         """
-        The public events endpoint should query Event model with
-        filters for public education events and future dates.
+        The public events endpoint reads the database through the shared
+        public-events rule (``app/services/public_events.py``), the one the
+        public calendar and the public website read, so the three cannot list
+        different events (pitfall #29).
         """
         portal_path = os.path.join(
             os.path.dirname(__file__), "..", "app", "api", "public", "portal.py"
@@ -415,20 +417,10 @@ class TestPublicPortalImplementation:
         with open(portal_path) as f:
             source = f.read()
 
-        # Should reference Event model
-        assert (
-            "Event" in source
-        ), "Public portal should query the Event model for public events"
-
-        # Should filter by event type (PUBLIC_EDUCATION or similar)
-        has_event_type_filter = (
-            "PUBLIC_EDUCATION" in source
-            or "public_education" in source
-            or "EventType" in source
+        assert "await upcoming_public_events(" in source, (
+            "Public portal should list events through upcoming_public_events, "
+            "the rule every anonymous reader shares"
         )
-        assert (
-            has_event_type_filter
-        ), "Public portal should filter events by type (e.g., PUBLIC_EDUCATION)"
 
     def test_portal_has_whitelist_filtering(self):
         """
