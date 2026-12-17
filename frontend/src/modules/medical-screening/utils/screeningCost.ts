@@ -47,6 +47,8 @@ export function costSummary(
   const parts: string[] = [];
   if (requirement.standard_cost != null) parts.push(`${formatCurrency(requirement.standard_cost)} per visit`);
   for (const price of requirement.position_costs) {
+    // A removed position's price applies to nobody; the editor shows it for repair.
+    if (price.position_removed) continue;
     parts.push(`${price.position} ${formatCurrency(price.cost)}`);
   }
   if (parts.length === 0) return null;

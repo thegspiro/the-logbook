@@ -32,6 +32,19 @@ describe('costSummary', () => {
     expect(costSummary({ standard_cost: null, position_costs: [], billing_cadence: 'per_visit' })).toBeNull();
   });
 
+  it('leaves out a price whose position was removed', () => {
+    expect(
+      costSummary({
+        standard_cost: null,
+        position_costs: [
+          { position_id: 'gone', position: 'Driver', cost: '80.00', position_removed: true },
+          { position_id: 'eng', position: 'Driver', cost: '95.00' },
+        ],
+        billing_cadence: 'per_visit',
+      })
+    ).toBe('Cost: Driver $95.00. Billed per visit.');
+  });
+
   it('names the standard and position prices and the billing', () => {
     expect(
       costSummary({
