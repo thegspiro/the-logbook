@@ -1,0 +1,87 @@
+/**
+ * "Paid from grant": charges a payment to one budget line of an open grant
+ * (`GET /finance/grant-lines`). The member picks the grant, then the line;
+ * the value is the line alone, and no line means "not paid from a grant".
+ *
+ * Names only: a requester holds no grant permission, so the server sends no
+ * amounts, and overspend is reported to the approver and the treasurer
+ * instead (`grantWarnings`). A grant line is the document's only charge —
+ * the forms hide the budget line and restricted fund while one is chosen.
+ *
+ * Hidden while the department has no open grant and none is chosen.
+ */
+
+import React, { useState } from 'react';
+import { FormField } from '@/components/ux/FormField';
+import { BUDGET_ITEM_CATEGORY_LABELS, type BudgetItemCategory } from '@/modules/grants-fundraising/types';
+import type { GrantChargeLineOption, GrantChargeOption } from '../types';
+
+/** The grant select's value for a saved line no open grant offers any more. */
+const CLOSED_GRANT = '__closed__';
+
+interface GrantLineSelectProps {
+  id: string;
+  /** The chosen grant budget line's id; '' for none. */
+  value: string;
+  onChange: (lineId: string) => void;
+  options: GrantChargeOption[];
+  /** A refusal of the line, from a server 422. */
+  error?: string | undefined;
+}
+
+/** A line named for its category ("Equipment") is not labelled with it twice. */
+const lineLabel = (line: GrantChargeLineOption): string => {
+  const category = BUDGET_ITEM_CATEGORY_LABELS[line.category as BudgetItemCategory] ?? line.category;
+  return category && category.toLowerCase() !== line.name.toLowerCase() ? `${line.name} (${category})` : line.name;
+};
+
+export const GrantLineSelect: React.FC<GrantLineSelectProps> = ({ id, value, onChange, options, error }) => {
+  // The grant chosen before any of its lines is: the value cannot hold it.
+  const [pickedGrant, setPickedGrant] = useState('');
+  if (options.length === 0 && !value) return null;
+
+  const owner = value ? options.find((grant) => grant.lines.some((line) => line.id === value)) : undefined;
+  const grantValue = value ? (owner?.grantId ?? CLOSED_GRANT) : pickedGrant;
+  const lines = options.find((grant) => grant.grantId === grantValue)?.lines ?? [];
+
+  const chooseGrant = (grantId: string) => {
+    setPickedGrant(grantId === CLOSED_GRANT ? '' : grantId);
+    // A line belongs to one grant, so changing the grant clears it.
+    if (grantId !== grantValue && value) onChange('');
+  };
+
+  return (
+    <div className="space-y-4">
+      <FormField id={id} label="Paid from grant" error={error}>
+        {(field) => (
+          <select {...field} className="form-input" value={grantValue} onChange={(e) => chooseGrant(e.target.value)}>
+            <option value="">Not paid from a grant</option>
+            {options.map((grant) => (
+              <option key={grant.grantId} value={grant.grantId}>
+                {grant.grantTitle}
+              </option>
+            ))}
+            {grantValue === CLOSED_GRANT && <option value={CLOSED_GRANT}>A grant that is no longer open</option>}
+          </select>
+        )}
+      </FormField>
+      {grantValue && (
+        <FormField id={`${id}-line`} label="Grant budget line">
+          {(field) => (
+            <select {...field} className="form-input" value={value} onChange={(e) => onChange(e.target.value)}>
+              <option value="">Choose a line</option>
+              {lines.map((line) => (
+                <option key={line.id} value={line.id}>
+                  {lineLabel(line)}
+                </option>
+              ))}
+              {grantValue === CLOSED_GRANT && <option value={value}>A grant line that is no longer open</option>}
+            </select>
+          )}
+        </FormField>
+      )}
+    </div>
+  );
+};
+
+export default GrantLineSelect;

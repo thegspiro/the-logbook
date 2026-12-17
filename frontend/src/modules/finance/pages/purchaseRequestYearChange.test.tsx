@@ -55,6 +55,8 @@ vi.mock('../hooks/useFundOptions', () => ({ useFundOptions: () => fundOptions })
 
 const updateRequest = vi.fn<(id: string, payload: Record<string, unknown>) => Promise<unknown>>();
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   purchaseRequestService: {
     update: (id: string, payload: Record<string, unknown>) => updateRequest(id, payload),
     cancel: vi.fn(),

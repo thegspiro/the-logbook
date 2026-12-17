@@ -45,6 +45,8 @@ import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { expenseReportService, functionalClassService } from '../services/api';
 import { FunctionalClassControl } from '../components/FunctionalClassControl';
 import { FundShortfallNotice } from '../components/FundShortfallNotice';
+import { GrantWarningsNotice } from '../components/GrantWarningsNotice';
+import { toastGrantWarnings } from '../utils/grantWarnings';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
@@ -154,15 +156,25 @@ const ExpenseReportDetailPage: React.FC = () => {
       if (!id || !er) return;
       const ok = await confirm({
         title: 'Mark as paid?',
-        message: `Record ${er.reportNumber} (${formatCurrency(er.totalAmount)}) as reimbursed to the member. This cannot be undone from this screen.`,
+        message: (
+          <>
+            {`Record ${er.reportNumber} (${formatCurrency(er.totalAmount)}) as reimbursed to the member. This cannot be undone from this screen.`}
+            {(er.grantWarnings ?? []).length > 0 && (
+              <div className="mt-3">
+                <GrantWarningsNotice warnings={er.grantWarnings} />
+              </div>
+            )}
+          </>
+        ),
         confirmLabel: 'Mark as paid',
         cancelLabel: 'Not yet',
         variant: 'warning',
       });
       if (!ok) return;
       try {
-        await expenseReportService.markPaid(id);
+        const paid = await expenseReportService.markPaid(id);
         toast.success('Marked as paid');
+        toastGrantWarnings(paid.grantWarnings);
         void fetchExpenseReport(id);
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Could not mark the report as paid'));
@@ -501,6 +513,11 @@ const ExpenseReportDetailPage: React.FC = () => {
         )}
 
         <FundShortfallNotice shortfall={er.fundShortfall} />
+        {(er.grantWarnings ?? []).length > 0 && (
+          <div className="mt-4">
+            <GrantWarningsNotice warnings={er.grantWarnings} />
+          </div>
+        )}
 
         {er.denialReason && (
           <div className="alert-danger mt-4">
@@ -569,7 +586,11 @@ const ExpenseReportDetailPage: React.FC = () => {
                           </div>
                         )}
                         <p className="text-theme-text-secondary mt-1 text-xs">
-                          {item.budgetId ? `Budget line: ${item.budgetLabel ?? 'unnamed'}` : 'No budget line'}
+                          {item.grantBudgetItemId
+                            ? `Paid from grant: ${[item.grantTitle, item.grantLineName].filter(Boolean).join(' — ')}`
+                            : item.budgetId
+                              ? `Budget line: ${item.budgetLabel ?? 'unnamed'}`
+                              : 'No budget line'}
                         </p>
                         {item.fundName && (
                           <p className="text-theme-text-secondary mt-1 text-xs">Restricted fund: {item.fundName}</p>

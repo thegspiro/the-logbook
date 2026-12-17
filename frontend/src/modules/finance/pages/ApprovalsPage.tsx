@@ -40,6 +40,7 @@ import type { PendingApproval, UnroutedApproval } from '../types';
 import { ApprovalDecisionDialog } from '../components/ApprovalDecisionDialog';
 import { LateLinesBadge } from '../components/LateLinesBadge';
 import { FundShortfallBadge } from '../components/FundShortfallBadge';
+import { GrantWarningsNotice } from '../components/GrantWarningsNotice';
 import type { ApprovalDecision } from '../components/ApprovalDecisionDialog';
 import { APPROVAL_ENTITY_LABELS, approvalEntityPath } from '../components/approvalEntities';
 
@@ -295,6 +296,11 @@ const ManualDecisions: React.FC = () => {
                       <FundShortfallBadge shortfall={row.fundShortfall} />
                     </div>
                   )}
+                  {(row.grantWarnings ?? []).length > 0 && (
+                    <div className="mt-1">
+                      <GrantWarningsNotice warnings={row.grantWarnings} />
+                    </div>
+                  )}
                 </td>
                 <td data-label="Type" className="text-theme-text-secondary px-4 py-3 text-sm whitespace-nowrap">
                   {APPROVAL_ENTITY_LABELS[row.entityType]}
@@ -430,6 +436,11 @@ const ApprovalsPage: React.FC = () => {
                       {row.fundShortfall && (
                         <div className="mt-1">
                           <FundShortfallBadge shortfall={row.fundShortfall} />
+                        </div>
+                      )}
+                      {(row.grantWarnings ?? []).length > 0 && (
+                        <div className="mt-1">
+                          <GrantWarningsNotice warnings={row.grantWarnings} />
                         </div>
                       )}
                     </td>

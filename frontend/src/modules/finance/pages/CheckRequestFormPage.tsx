@@ -29,6 +29,8 @@ import { getSaveFailureMessage } from '@/utils/errorHandling';
 import { budgetOptionLabel, selectableBudgetOptions, useRequestFormOptions } from '../hooks/useRequestFormOptions';
 import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
+import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
+import { GrantLineSelect } from '../components/GrantLineSelect';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { useMyOpenAdvances } from '../hooks/useMyOpenAdvances';
 import { advanceDeadlineHint, useAdvanceReturnMethod } from '../hooks/useAdvanceReturnMethod';
@@ -56,6 +58,7 @@ const checkRequestSchema = z.object({
   fiscalYearId: z.string().min(1, 'Fiscal year is required'),
   budgetId: z.string().optional(),
   fundCampaignId: z.string().optional(),
+  grantBudgetItemId: z.string().optional(),
   isAdvance: z.boolean().optional(),
 });
 
@@ -78,6 +81,7 @@ const SERVER_FIELDS: Record<keyof CheckRequestFormData | 'advanceHolderId', Serv
   fiscalYearId: { label: 'Fiscal Year' },
   budgetId: { label: 'Budget' },
   fundCampaignId: { label: 'Restricted fund' },
+  grantBudgetItemId: { label: 'Grant line' },
   isAdvance: { label: 'Cash advance' },
   advanceHolderId: { label: 'Advance for' },
 };
@@ -104,6 +108,18 @@ const CheckRequestFormPage: React.FC = () => {
   const fiscalYearId = watch('fiscalYearId');
   const { fiscalYears, budgetOptions, fiscalYearsLoaded } = useRequestFormOptions(fiscalYearId);
   const { funds, mode: fundMode } = useFundOptions();
+  const grantLines = useGrantLineOptions();
+  const chargesGrant = Boolean(watch('grantBudgetItemId'));
+
+  // A grant line is the request's only charge: the server refuses it beside a
+  // budget line or a fund, so choosing one clears both.
+  const chooseGrantLine = (lineId: string) => {
+    setValue('grantBudgetItemId', lineId, { shouldDirty: true });
+    if (lineId) {
+      setValue('budgetId', '', { shouldDirty: true });
+      setValue('fundCampaignId', '', { shouldDirty: true });
+    }
+  };
 
   // A budget line belongs to one year. The box loses the old year's lines when
   // the year changes but fires no change event, so the form kept the old line
@@ -134,6 +150,7 @@ const CheckRequestFormPage: React.FC = () => {
     if (checked) {
       setValue('budgetId', '', { shouldDirty: true });
       setValue('fundCampaignId', '', { shouldDirty: true });
+      setValue('grantBudgetItemId', '', { shouldDirty: true });
       if (!watch('payeeName')) setValue('payeeName', payeeFor(holderId), { shouldDirty: true });
     }
   };
@@ -164,6 +181,7 @@ const CheckRequestFormPage: React.FC = () => {
       } else {
         if (data.budgetId) payload.budgetId = data.budgetId;
         if (data.fundCampaignId) payload.fundCampaignId = data.fundCampaignId;
+        if (data.grantBudgetItemId) payload.grantBudgetItemId = data.grantBudgetItemId;
       }
       const created = await createCheckRequest(payload);
       toast.success('Check request created');
@@ -180,7 +198,9 @@ const CheckRequestFormPage: React.FC = () => {
         else setError(key, { type: 'server', message });
       }
       const first = keys.find((key) => key !== 'advanceHolderId');
-      if (first) setFocus(first);
+      // The grant picker is controlled, not registered, so focus it by id.
+      if (first === 'grantBudgetItemId') document.getElementById('grantBudgetItemId')?.focus();
+      else if (first) setFocus(first);
       if (keys.length > 0 && !mapped?.unmatched.length) return;
       setFormError(mapped?.unmatched.join(' ') || getSaveFailureMessage(err, 'create the check request'));
     }
@@ -320,9 +340,18 @@ const CheckRequestFormPage: React.FC = () => {
             )}
           </FormField>
 
-          {/* An advance charges no budget line or fund: the expense report
-              that accounts for it does. */}
+          {/* An advance charges no budget line, fund or grant: the expense
+              report that accounts for it does. */}
           {!isAdvance && (
+            <GrantLineSelect
+              id="grantBudgetItemId"
+              value={watch('grantBudgetItemId') ?? ''}
+              onChange={chooseGrantLine}
+              options={grantLines}
+              error={errors.grantBudgetItemId?.message}
+            />
+          )}
+          {!isAdvance && !chargesGrant && (
             <>
               <FormField id="budgetId" label="Budget" error={errors.budgetId?.message}>
                 {(field) => (

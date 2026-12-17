@@ -99,6 +99,7 @@ import type {
   FunctionalExpensesReport,
   FundBalancesReport,
   FundOption,
+  GrantChargeOption,
   ExportRunPayload,
   DuesDefaultAccountsPayload,
   DuesExportReadiness,
@@ -558,6 +559,15 @@ export const fundService = {
   /** The active funds a payment may be charged to, with what each has left. */
   async list(): Promise<FundOption[]> {
     const response = await api.get<FundOption[]>('/finance/funds');
+    return asArray(response.data);
+  },
+};
+
+/** Grant budget lines: open grants' lines a payment may be charged to. */
+export const grantLinesService = {
+  /** The open grants and their lines, by name only, for the "Paid from grant" picker. */
+  async list(): Promise<GrantChargeOption[]> {
+    const response = await api.get<GrantChargeOption[]>('/finance/grant-lines');
     return asArray(response.data);
   },
 };

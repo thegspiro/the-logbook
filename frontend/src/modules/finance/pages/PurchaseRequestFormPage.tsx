@@ -18,6 +18,8 @@ import { purchaseRequestService } from '../services/api';
 import { budgetOptionLabel, selectableBudgetOptions, useRequestFormOptions } from '../hooks/useRequestFormOptions';
 import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
+import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
+import { GrantLineSelect } from '../components/GrantLineSelect';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
@@ -58,6 +60,7 @@ const purchaseRequestSchema = z.object({
   priority: z.string().min(1, 'Priority is required'),
   budgetId: z.string().optional(),
   fundCampaignId: z.string().optional(),
+  grantBudgetItemId: z.string().optional(),
   fiscalYearId: z.string().min(1, 'Fiscal year is required'),
 });
 
@@ -82,6 +85,7 @@ const SERVER_FIELDS: Record<keyof PurchaseRequestFormData, ServerFieldSpec> = {
   priority: { label: 'Priority' },
   budgetId: { label: 'Budget' },
   fundCampaignId: { label: 'Fund' },
+  grantBudgetItemId: { label: 'Grant line' },
   fiscalYearId: { label: 'Fiscal Year' },
 };
 
@@ -149,6 +153,7 @@ const PurchaseRequestFormPage: React.FC = () => {
       priority: PurchaseRequestPriority.MEDIUM,
       budgetId: '',
       fundCampaignId: '',
+      grantBudgetItemId: '',
       fiscalYearId: '',
     },
   });
@@ -178,6 +183,18 @@ const PurchaseRequestFormPage: React.FC = () => {
     message: 'Your request has not been saved yet. Are you sure you want to leave?',
   });
   const { funds, mode: fundMode } = useFundOptions();
+  const grantLines = useGrantLineOptions();
+  const chargesGrant = Boolean(formValues.grantBudgetItemId);
+
+  // A grant line is the request's only charge: the server refuses it beside a
+  // budget line or a fund, so choosing one clears both.
+  const chooseGrantLine = (lineId: string) => {
+    setValue('grantBudgetItemId', lineId, { shouldDirty: true });
+    if (lineId) {
+      setValue('budgetId', '', { shouldDirty: true });
+      setValue('fundCampaignId', '', { shouldDirty: true });
+    }
+  };
 
   // Editing loads a saved request's year and line together; the year arriving
   // must not then clear the line that belongs to it.
@@ -229,6 +246,7 @@ const PurchaseRequestFormPage: React.FC = () => {
         priority: pr.priority,
         budgetId: pr.budgetId ?? '',
         fundCampaignId: pr.fundCampaignId ?? '',
+        grantBudgetItemId: pr.grantBudgetItemId ?? '',
         fiscalYearId: pr.fiscalYearId,
       };
       // Only a load that moves the year needs the guard: one that leaves it
@@ -259,7 +277,9 @@ const PurchaseRequestFormPage: React.FC = () => {
       const mapped = mapServerFieldErrors(err, SERVER_FIELDS);
       const keys = Object.keys(mapped?.fieldErrors ?? {}) as (keyof PurchaseRequestFormData)[];
       for (const key of keys) setError(key, { type: 'server', message: mapped?.fieldErrors[key] ?? '' });
-      if (keys[0]) setFocus(keys[0]);
+      // The grant picker is controlled, not registered, so focus it by id.
+      if (keys[0] === 'grantBudgetItemId') document.getElementById('pr-grantBudgetItemId')?.focus();
+      else if (keys[0]) setFocus(keys[0]);
       if (keys.length > 0 && !mapped?.unmatched.length) return;
       // A fixed id so repeated taps replace the toast instead of stacking one
       // per attempt.
@@ -475,36 +495,55 @@ const PurchaseRequestFormPage: React.FC = () => {
             )}
           </FormField>
 
-          <FormField className="sm:col-span-2" id="pr-budgetId" label="Budget" error={errors.budgetId?.message}>
-            {(field) => (
-              // Controlled, because its options arrive after the request: on
-              // edit, reset() wrote the saved line into a select that held only
-              // "No budget linked", the browser fell back to that, and nothing
-              // wrote it again once the lines loaded.
-              <select {...field} className={selectClass} {...register('budgetId')} value={formValues.budgetId ?? ''}>
-                <option value="">No budget linked</option>
-                {selectableBudgetOptions(budgetOptions, isEdit ? selectedPurchaseRequest?.budgetId : undefined).map(
-                  (option) => (
-                    <option key={option.id} value={option.id}>
-                      {budgetOptionLabel(option)}
-                    </option>
-                  )
-                )}
-              </select>
-            )}
-          </FormField>
-
           <div className="sm:col-span-2">
-            <FundSelect
-              id="fundCampaignId"
-              value={watch('fundCampaignId') ?? ''}
-              onChange={(fundId) => setValue('fundCampaignId', fundId, { shouldDirty: true })}
-              amount={watch('estimatedAmount') || 0}
-              funds={funds}
-              mode={fundMode}
-              error={errors.fundCampaignId?.message}
+            <GrantLineSelect
+              id="pr-grantBudgetItemId"
+              value={formValues.grantBudgetItemId ?? ''}
+              onChange={chooseGrantLine}
+              options={grantLines}
+              error={errors.grantBudgetItemId?.message}
             />
           </div>
+
+          {!chargesGrant && (
+            <>
+              <FormField className="sm:col-span-2" id="pr-budgetId" label="Budget" error={errors.budgetId?.message}>
+                {(field) => (
+                  // Controlled, because its options arrive after the request: on
+                  // edit, reset() wrote the saved line into a select that held only
+                  // "No budget linked", the browser fell back to that, and nothing
+                  // wrote it again once the lines loaded.
+                  <select
+                    {...field}
+                    className={selectClass}
+                    {...register('budgetId')}
+                    value={formValues.budgetId ?? ''}
+                  >
+                    <option value="">No budget linked</option>
+                    {selectableBudgetOptions(budgetOptions, isEdit ? selectedPurchaseRequest?.budgetId : undefined).map(
+                      (option) => (
+                        <option key={option.id} value={option.id}>
+                          {budgetOptionLabel(option)}
+                        </option>
+                      )
+                    )}
+                  </select>
+                )}
+              </FormField>
+
+              <div className="sm:col-span-2">
+                <FundSelect
+                  id="fundCampaignId"
+                  value={watch('fundCampaignId') ?? ''}
+                  onChange={(fundId) => setValue('fundCampaignId', fundId, { shouldDirty: true })}
+                  amount={watch('estimatedAmount') || 0}
+                  funds={funds}
+                  mode={fundMode}
+                  error={errors.fundCampaignId?.message}
+                />
+              </div>
+            </>
+          )}
 
           <div className="sm:col-span-2">
             <ApprovalRoutePreview

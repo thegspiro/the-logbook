@@ -33,6 +33,8 @@ import { ApprovalEntityType, ExpenseType } from '../types';
 import { useMyOpenAdvances } from '../hooks/useMyOpenAdvances';
 import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
+import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
+import { GrantLineSelect } from '../components/GrantLineSelect';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { MileageTripLog } from '../components/MileageTripLog';
 import { useMileageRate } from '../hooks/useMileageRate';
@@ -74,6 +76,8 @@ interface LineItemEntry {
   fundCampaignId: string;
   /** The budget line the member charges; approval commits the amount there. */
   budgetId: string;
+  /** A grant budget line instead, then the line's only charge. */
+  grantBudgetItemId: string;
   /** A mileage line's trips; with any, the server prices the line. */
   trips: TripEntry[];
 }
@@ -105,6 +109,7 @@ const LINE_SERVER_FIELDS = {
   merchant: { label: 'Merchant', api: 'merchant' },
   budgetId: { label: 'Budget line', api: 'budget_id' },
   fundCampaignId: { label: 'Restricted fund', api: 'fund_campaign_id' },
+  grantBudgetItemId: { label: 'Grant line', api: 'grant_budget_item_id' },
 } as const satisfies Record<string, ServerFieldSpec & { api: string }>;
 type LineServerField = keyof typeof LINE_SERVER_FIELDS;
 
@@ -117,6 +122,7 @@ const LINE_FIELD_IDS: Record<LineServerField, string> = {
   merchant: 'merchant',
   budgetId: 'budget',
   fundCampaignId: 'fund',
+  grantBudgetItemId: 'grant',
 };
 
 /** Every line's fields, for mapping a 422 whose locs run `line_items.<index>.<field>`. */
@@ -164,6 +170,7 @@ const ExpenseReportFormPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const lateWarning = useLateLineWarning();
   const { funds, mode: fundMode } = useFundOptions();
+  const grantLines = useGrantLineOptions();
   // The member's own advances with something left to account for; only they
   // can be chosen (the server checks the same).
   const advances = useMyOpenAdvances();
@@ -273,6 +280,7 @@ const ExpenseReportFormPage: React.FC = () => {
         merchant: '',
         fundCampaignId: '',
         budgetId: '',
+        grantBudgetItemId: '',
         trips: [],
       },
     ]);
@@ -298,6 +306,15 @@ const ExpenseReportFormPage: React.FC = () => {
       delete next[key];
       return next;
     });
+  };
+  // A grant line is the line's only charge: the server refuses it beside a
+  // budget line or a fund, so choosing one clears both.
+  const chooseGrantLine = (index: number, lineId: string) => {
+    updateLineItem(index, 'grantBudgetItemId', lineId);
+    if (lineId) {
+      updateLineItem(index, 'budgetId', '');
+      updateLineItem(index, 'fundCampaignId', '');
+    }
   };
   const lineError = (index: number, field: LineServerField) => lineFieldErrors[`${String(index)}.${field}`];
 
@@ -361,6 +378,7 @@ const ExpenseReportFormPage: React.FC = () => {
           if (merchant) li.merchant = merchant;
           if (item.fundCampaignId) li.fundCampaignId = item.fundCampaignId;
           if (item.budgetId) li.budgetId = item.budgetId;
+          if (item.grantBudgetItemId) li.grantBudgetItemId = item.grantBudgetItemId;
           return li;
         }),
       };
@@ -679,40 +697,53 @@ const ExpenseReportFormPage: React.FC = () => {
                         />
                       </div>
                     )}
-                    <FormField
-                      className="sm:col-span-3"
-                      id={`line-${String(index)}-budget`}
-                      label="Budget line"
-                      error={lineError(index, 'budgetId')}
-                      hint="Approving the report commits this amount to the line you choose."
-                    >
-                      {(field) => (
-                        <select
-                          {...field}
-                          className={selectClass}
-                          value={item.budgetId}
-                          onChange={(e) => updateLineItem(index, 'budgetId', e.target.value)}
-                        >
-                          <option value="">No budget line</option>
-                          {selectableBudgetOptions(budgetOptions).map((option) => (
-                            <option key={option.id} value={option.id}>
-                              {budgetOptionLabel(option)}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </FormField>
                     <div className="sm:col-span-3">
-                      <FundSelect
-                        id={`line-${String(index)}-fund`}
-                        value={item.fundCampaignId}
-                        onChange={(fundId) => updateLineItem(index, 'fundCampaignId', fundId)}
-                        amount={item.fundCampaignId ? (chargedToFund[item.fundCampaignId] ?? 0) : 0}
-                        funds={funds}
-                        mode={fundMode}
-                        error={lineError(index, 'fundCampaignId')}
+                      <GrantLineSelect
+                        id={`line-${String(index)}-grant`}
+                        value={item.grantBudgetItemId}
+                        onChange={(lineId) => chooseGrantLine(index, lineId)}
+                        options={grantLines}
+                        error={lineError(index, 'grantBudgetItemId')}
                       />
                     </div>
+                    {!item.grantBudgetItemId && (
+                      <>
+                        <FormField
+                          className="sm:col-span-3"
+                          id={`line-${String(index)}-budget`}
+                          label="Budget line"
+                          error={lineError(index, 'budgetId')}
+                          hint="Approving the report commits this amount to the line you choose."
+                        >
+                          {(field) => (
+                            <select
+                              {...field}
+                              className={selectClass}
+                              value={item.budgetId}
+                              onChange={(e) => updateLineItem(index, 'budgetId', e.target.value)}
+                            >
+                              <option value="">No budget line</option>
+                              {selectableBudgetOptions(budgetOptions).map((option) => (
+                                <option key={option.id} value={option.id}>
+                                  {budgetOptionLabel(option)}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </FormField>
+                        <div className="sm:col-span-3">
+                          <FundSelect
+                            id={`line-${String(index)}-fund`}
+                            value={item.fundCampaignId}
+                            onChange={(fundId) => updateLineItem(index, 'fundCampaignId', fundId)}
+                            amount={item.fundCampaignId ? (chargedToFund[item.fundCampaignId] ?? 0) : 0}
+                            funds={funds}
+                            mode={fundMode}
+                            error={lineError(index, 'fundCampaignId')}
+                          />
+                        </div>
+                      </>
+                    )}
                   </div>
                   {lineItemErrors[index] && (
                     <p role="alert" className="mt-2 text-xs text-red-800 dark:text-red-300">
