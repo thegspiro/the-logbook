@@ -1,0 +1,41 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — AUGUST 14 RELEASE INSERTS, Add to Training Events",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 4",
+  "title": "Linking a Session to a Program",
+  "callout": "Link the session to what it should advance",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "open",
+      "section": "Linked sessions",
+      "say": "Link a training session to the requirement, course and program it should advance. On last night's drill, attendance is still open. Select Edit training details on its Training details card."
+    },
+    {
+      "id": "step",
+      "say": "Before attendance is finalized, the whole Training Info step can be changed. This drill already teaches Primary and Secondary Search, and counts toward Annual Training Hours."
+    },
+    {
+      "id": "program",
+      "say": "Under Connect to Requirements and Programs, pick the Training Program it advances. The line underneath says what that will do: attendance will advance Annual Training Hours for members enrolled in Recruit School."
+    },
+    {
+      "id": "phase",
+      "say": "A program with phases offers a phase as well. This drill belongs to Phase 2, Fireground Skills."
+    },
+    {
+      "id": "save",
+      "say": "Go on to Review, and save. The card now names the program and the phase beside the course and the requirement."
+    },
+    {
+      "id": "checked",
+      "say": "The server checks every link when it saves. A category, program, phase or requirement from outside this department is refused. And a Session Attendance requirement is not linked here at all. It goes under Counts toward attendance."
+    }
+  ]
+}
