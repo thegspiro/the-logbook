@@ -104,6 +104,25 @@ failure or conflict for this watchdog to fix.** No feature work started
 this iteration, per "never start a new feature while a security-review PR
 is open."
 
+**Watchdog tend (2026-12-17, 10:42 UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls --paginate -X GET -f state=open -f
+per_page=100`) found exactly one open `claude/security-review-*` PR (#5390,
+this one) among 9 open PRs. The dedicated `/loop 30m /security-review`
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via
+`ListAgents` ("No reachable agents"). Confirmed the head is still the prior
+tend's own doc commit (`8329511460`) — no new commit, no reviewer activity,
+no review threads since 06:42. All check-runs on that head `success` or
+correctly `skipped`; `mergeable_state` still `clean`. **Not** re-attempting
+`ccr/auto_merge` a third time against an unchanged head — the 422 "Pull
+request is in clean status" result is already confirmed twice and re-polling
+it a third time with nothing changed would add nothing. **PR #5390 has now
+needed a maintainer's direct merge for about 11 hours** (since the
+2026-12-16 23:4x UTC tend first hit the edge case) with no automated path
+available from this session to merge it — flagged to the user via
+notification this tick, since the rotation cannot start Feature 30
+(Onboarding) until a human merges this PR. No feature work started this
+iteration.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 28, Security, audit & IP,
 pass 19, PR #5374), preserved for history</summary>
