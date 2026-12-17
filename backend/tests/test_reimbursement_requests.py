@@ -50,7 +50,7 @@ from app.models.reimbursement_request import (
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
-from app.models.user import Organization, Position
+from app.models.user import Organization, Position, UserStatus
 from app.schemas.reimbursement_request import (
     ReimbursementRequestCreate,
     ReimbursementTypeCreate,
@@ -956,6 +956,38 @@ class TestApproval:
         assert (await _get(db_session, auditor, filed["id"])).status_code == 404
         held = await _get(db_session, trustee, filed["id"])
         assert held.status_code == 200, held.text
+
+    async def test_a_suspended_past_approver_no_longer_reads_it(self, db_session, dept):
+        """Having acted on a step is no standing grant: a department that lets
+        suspended members sign in reopens their own records, not requests they
+        once decided, nor the files on them."""
+        await _chain(db_session, dept, steps=2)
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        await _submit(db_session, dept["alice"], filed["id"])
+        document = await _attach(db_session, dept, filed["id"], "Quote")
+        record = await _pending_step(db_session, filed["id"])
+        async with _client(db_session, dept["chief"]) as client:
+            resp = await client.post(f"/finance/approvals/{record.id}/approve", json={})
+        assert resp.status_code == 200, resp.text
+        assert (await _get(db_session, dept["chief"], filed["id"])).status_code == 200
+
+        dept["chief"].status = UserStatus.SUSPENDED
+        await db_session.flush()
+
+        assert (await _get(db_session, dept["chief"], filed["id"])).status_code == 404
+        detail = await _get(db_session, dept["alice"], filed["id"])
+        attachment_id = next(
+            a["id"]
+            for a in detail.json()["attachments"]
+            if a["documentId"] == str(document.id)
+        )
+        async with _client(db_session, dept["chief"]) as client:
+            download = await client.get(
+                f"/finance/reimbursement-requests/{filed['id']}"
+                f"/documents/{attachment_id}"
+            )
+        assert download.status_code == 404
 
     async def test_an_approver_reads_it_with_the_members_other_requests(
         self, db_session, dept

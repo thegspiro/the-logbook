@@ -175,6 +175,7 @@ from app.services.separation_of_duties import (
     SeparationOfDutiesError,
     assert_different_person,
 )
+from app.services.suspension_policy import is_suspended
 from app.utils.csv_export import SafeCsvWriter, csv_safe_cell
 from app.utils.document_locks import lock_documents_for_reference
 from app.utils.finance_settings import (
@@ -6782,8 +6783,13 @@ class FinanceService:
         they are asked to decide on, its receipts included, without the
         org-wide grant. So is one held for a second approver after its chain
         finished. A draft has no approvers.
+
+        A suspended member is no one's approver. Having acted on a step is
+        not a grant that outlives the suspension: a department that lets
+        suspended members sign in reopens their own records only, and the
+        routes that read through here need nothing more than a sign-in.
         """
-        if not submitted:
+        if not submitted or is_suspended(user):
             return False
         if is_approvals_admin(user):
             return True
