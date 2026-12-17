@@ -874,7 +874,7 @@ const ScreeningCosts: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYe
                     </thead>
                     <tbody className="divide-theme-surface-border divide-y">
                       {data.months.map((month) => (
-                        <tr key={month.month}>
+                        <tr key={`${month.month}-${month.afterYearEnd ? 'after' : 'in'}`}>
                           <td data-label="Billed in" className={`rwd-table-lead ${tdClass}`}>
                             <div className="min-w-0">
                               {formatCalendarDate(`${month.month}-01`, { year: 'numeric', month: 'long' })}

@@ -1654,7 +1654,8 @@ class ScreeningCostMonthResponse(BaseModel):
     # "YYYY-MM", the month the clinic is expected to bill.
     month: str
     # The bill falls after the fiscal year ends (a visit late in the year
-    # billed monthly or quarterly).
+    # billed monthly or quarterly). A year ending mid-month gives that month
+    # two rows, one each way.
     after_year_end: bool
     booked_count: int
     booked_amount: Decimal

@@ -19,7 +19,7 @@ import copy
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,11 +41,14 @@ ZERO = Decimal("0.00")
 
 
 def billing_date(visit_on: date, cadence: Any) -> date:
-    """The first of the month the clinic bills a visit in.
+    """The day the clinic is expected to bill a visit.
 
-    Per visit: the visit's own month. Monthly: the month after it. Quarterly:
-    the month after its calendar quarter ends. A clinic's terms vary; this is
-    the month the money is expected to leave, which is what a treasurer plans.
+    Per visit: the visit's own day. Monthly: the first of the month after it.
+    Quarterly: the first of the month after its calendar quarter ends. A
+    clinic's terms vary; this is when the money is expected to leave, which
+    is what a treasurer plans. It is a day, not a month, because a fiscal
+    year may start mid-month: a per-visit bill on the 10th belongs to a year
+    that ends on the 14th, not to the one that starts on the 15th.
     """
     value = getattr(cadence, "value", cadence)
     month_start = visit_on.replace(day=1)
@@ -54,7 +57,7 @@ def billing_date(visit_on: date, cadence: Any) -> date:
     elif value == ScreeningBillingCadence.QUARTERLY.value:
         months_on = 3 - (visit_on.month - 1) % 3
     else:
-        return month_start
+        return visit_on
     year, month = divmod(month_start.month - 1 + months_on, 12)
     return date(month_start.year + year, month + 1, 1)
 
@@ -162,11 +165,12 @@ async def screening_cost_forecast(
     year_start = stored_calendar_day(year.start_date) or today
     year_end = stored_calendar_day(year.end_date) or year_start
     window_start = max(year_start, today)
-    first_billing_month = window_start.replace(day=1)
 
     visits = await MedicalScreeningService(db).expected_visits(org_id, today, year_end)
 
-    months: Dict[date, Dict[str, Any]] = defaultdict(
+    # Keyed by (first of the billing month, billed after the year ends): a
+    # year ending mid-month splits that month into two rows.
+    months: Dict[Tuple[date, bool], Dict[str, Any]] = defaultdict(
         lambda: {
             "booked_count": 0,
             "booked_amount": ZERO,
@@ -181,13 +185,13 @@ async def screening_cost_forecast(
         billed = billing_date(
             visit.visit_on, requirement.billing_cadence if requirement else None
         )
-        if billed < first_billing_month:
+        if billed < year_start:
             continue
         this_year = billed <= year_end
         if requirement is None or cost is None:
             unpriced += int(this_year)
             continue
-        bucket = months[billed]
+        bucket = months[(billed.replace(day=1), not this_year)]
         kind = "booked" if visit.booked else "due"
         bucket[f"{kind}_count"] += 1
         bucket[f"{kind}_amount"] += cost
@@ -211,12 +215,12 @@ async def screening_cost_forecast(
         row["amount"] += cost
 
     month_rows = []
-    for month in sorted(months):
-        bucket = months[month]
+    for month, after_year_end in sorted(months):
+        bucket = months[(month, after_year_end)]
         month_rows.append(
             {
                 "month": month.strftime("%Y-%m"),
-                "after_year_end": month > year_end,
+                "after_year_end": after_year_end,
                 "booked_count": bucket["booked_count"],
                 "booked_amount": _money(bucket["booked_amount"]),
                 "due_count": bucket["due_count"],

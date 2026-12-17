@@ -104,7 +104,7 @@ class TestBillingDate:
     @pytest.mark.parametrize(
         ("visit", "cadence", "billed"),
         [
-            (date(2027, 3, 14), "per_visit", date(2027, 3, 1)),
+            (date(2027, 3, 14), "per_visit", date(2027, 3, 14)),
             (date(2027, 3, 14), "monthly", date(2027, 4, 1)),
             (date(2027, 12, 31), "monthly", date(2028, 1, 1)),
             (date(2027, 1, 2), "quarterly", date(2027, 4, 1)),
@@ -113,7 +113,7 @@ class TestBillingDate:
             (date(2027, 11, 5), ScreeningBillingCadence.QUARTERLY, date(2028, 1, 1)),
         ],
     )
-    def test_the_bill_lands_in_the_month_the_cadence_puts_it(
+    def test_the_bill_lands_on_the_day_the_cadence_puts_it(
         self, visit, cadence, billed
     ):
         assert billing_date(visit, cadence) == billed
@@ -451,6 +451,39 @@ class TestTheForecast:
             (m["month"], m["booked_count"], m["due_count"]) for m in report["months"]
         ] == [(_month(starts), 1, 0)]
         assert report["total"] == Decimal("150.00")
+
+    async def test_a_year_split_mid_month_counts_a_per_visit_bill_once(
+        self, db_session
+    ):
+        # Two years split on the 15th: a per-visit bill on the 10th is the
+        # earlier year's, not the later one's because it shares the month.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org)
+        next_month = _today().replace(day=1) + relativedelta(months=1)
+        booked_on = next_month.replace(day=10)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.SCHEDULED,
+            scheduled_date=booked_on,
+        )
+        earlier = await _year(
+            db_session, org, _today(), days=(next_month.replace(day=14) - _today()).days
+        )
+        later = await _year(db_session, org, next_month.replace(day=15), days=30)
+
+        before = await screening_cost_forecast(db_session, org, earlier.id)
+        after = await screening_cost_forecast(db_session, org, later.id)
+
+        assert [(m["month"], m["booked_count"]) for m in before["months"]] == [
+            (_month(booked_on), 1)
+        ]
+        assert before["total"] == Decimal("150.00")
+        assert after["months"] == []
+        assert after["total"] == Decimal("0.00")
 
     async def test_a_visit_billed_before_the_year_starts_is_left_to_that_year(
         self, db_session
