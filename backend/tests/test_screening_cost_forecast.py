@@ -28,7 +28,10 @@ from app.models.medical_screening import (
     ScreeningType,
 )
 from app.models.user import Organization, Position
-from app.services.medical_screening_service import visit_cost
+from app.services.medical_screening_service import (
+    MedicalScreeningService,
+    visit_cost,
+)
 from app.services.screening_cost_forecast import (
     billing_date,
     chosen_category,
@@ -464,6 +467,59 @@ class TestTheForecast:
         assert lines[0].startswith("Month,After year end")
         assert lines[1] == f"{_month(_today())},No,0,0.00,1,150.00,150.00"
         assert lines[-1] == "Total,,,0.00,,150.00,150.00"
+
+
+@pytest.mark.integration
+class TestExpectedVisits:
+    async def test_renewals_follow_the_booked_day_not_the_due_day(self, db_session):
+        # Never screened, so due at the window's start; booked 9 months in
+        # instead. The six-month renewal follows the booking, not the start.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org, frequency_months=6)
+        start = _today()
+        booked = start + relativedelta(months=9)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.SCHEDULED,
+            scheduled_date=booked,
+        )
+
+        visits = await MedicalScreeningService(db_session).expected_visits(
+            org, start, start + relativedelta(months=24)
+        )
+
+        assert [(v.visit_on, v.booked) for v in visits] == [
+            (booked, True),
+            (booked + relativedelta(months=6), False),
+            (booked + relativedelta(months=12), False),
+        ]
+
+    async def test_a_booking_keeps_its_price_after_the_requirement_is_retired(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org, is_active=False)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.SCHEDULED,
+            scheduled_date=_today() + timedelta(days=5),
+        )
+
+        visits = await MedicalScreeningService(db_session).expected_visits(
+            org, _today(), _today() + timedelta(days=30)
+        )
+
+        assert [(v.requirement, v.cost, v.booked) for v in visits] == [
+            (requirement, Decimal("150.00"), True)
+        ]
 
 
 @pytest.mark.integration

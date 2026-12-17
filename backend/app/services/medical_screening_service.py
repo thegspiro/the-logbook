@@ -1630,8 +1630,12 @@ class MedicalScreeningService:
         """
         if end < start:
             return []
-        requirements = await self.list_requirements(organization_id, is_active=True)
-        by_id = {str(req.id): req for req in requirements}
+        # A booking against a requirement deactivated since is still a visit
+        # the department will pay for at that requirement's price; only the
+        # due visits come from the active ones.
+        every_requirement = await self.list_requirements(organization_id)
+        by_id = {str(req.id): req for req in every_requirement}
+        requirements = [req for req in every_requirement if req.is_active]
         subjects = await self.list_subjects(organization_id)
         members = {str(m.id) for m in subjects.members}
         prospects = {str(p.id) for p in subjects.prospects}
@@ -1641,7 +1645,7 @@ class MedicalScreeningService:
         today = await resolve_org_today(self.db, organization_id)
 
         visits: List[ExpectedVisit] = []
-        booked_count: Dict[Tuple[str, str], int] = {}
+        booked_on: Dict[Tuple[str, str], List[date]] = {}
         for record in records:
             if (
                 record.status != ScreeningStatus.SCHEDULED.value
@@ -1674,7 +1678,7 @@ class MedicalScreeningService:
             )
             if requirement is not None and record.user_id:
                 key = (str(record.user_id), str(requirement.id))
-                booked_count[key] = booked_count.get(key, 0) + 1
+                booked_on.setdefault(key, []).append(record.scheduled_date)
 
         deciding = deciding_records(
             (r for r in records if r.user_id and str(r.user_id) in members),
@@ -1693,16 +1697,20 @@ class MedicalScreeningService:
                         continue
                     due = max(deadline, start)
                 months = _positive_months(requirement.frequency_months)
-                skip = booked_count.get((member_id, str(requirement.id)), 0)
+                bookings = sorted(booked_on.get((member_id, str(requirement.id)), []))
                 while due <= end:
-                    if skip:
-                        skip -= 1
+                    # A booking stands in for this due visit, and the next
+                    # renewal falls due a cycle after the booked day, not
+                    # after the day it was due.
+                    if bookings:
+                        anchor = bookings.pop(0)
                     else:
                         visits.append(ExpectedVisit(requirement, cost, due, False))
+                        anchor = due
                     if months is None:
                         break
                     try:
-                        due = due + relativedelta(months=months)
+                        due = anchor + relativedelta(months=months)
                     except (OverflowError, ValueError):
                         break
         return visits
