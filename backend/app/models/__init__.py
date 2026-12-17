@@ -533,6 +533,12 @@ from app.models.public_site import (
     PublicSiteTheme,
 )
 from app.models.qualification import MemberQualification, OrganizationQualification
+from app.models.reimbursement_request import (
+    ReimbursementRequest,
+    ReimbursementRequestDocument,
+    ReimbursementRequestStatus,
+    ReimbursementRequestType,
+)
 from app.models.scheduling_module_config import SchedulingModuleConfig
 from app.models.security_alert import AlertType, SecurityAlertRecord, ThreatLevel
 from app.models.shift_evaluation import (
@@ -1159,6 +1165,10 @@ __all__ = [
     "ApprovalChainStep",
     "ApprovalStepRecord",
     "ApprovalEntityType",
+    "ReimbursementRequest",
+    "ReimbursementRequestDocument",
+    "ReimbursementRequestStatus",
+    "ReimbursementRequestType",
     "ApprovalStepType",
     "ApproverType",
     "ApprovalStepStatus",

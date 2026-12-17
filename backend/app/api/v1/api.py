@@ -99,6 +99,7 @@ from app.api.v1.endpoints import (
     public_site,
     qualifications,
     quickbooks_online,
+    reimbursement_requests,
     reports,
     roles,
     salesforce_sync,
@@ -700,6 +701,12 @@ api_router.include_router(
 )
 api_router.include_router(
     finance.router,
+    prefix="/finance",
+    tags=["finance"],
+    dependencies=module_gate("finance", "Finance"),
+)
+api_router.include_router(
+    reimbursement_requests.router,
     prefix="/finance",
     tags=["finance"],
     dependencies=module_gate("finance", "Finance"),

@@ -473,6 +473,13 @@ app/api/v1/endpoints/organizations.py::get_organization_settings
 app/api/v1/endpoints/organizations.py::get_setup_checklist
 app/api/v1/endpoints/organizations.py::preview_next_membership_id
 
+# Added 2026-12-16. A reimbursement request is read through _readable_request:
+# the caller's own request, anyone's with finance.view or finance.manage, or one
+# FinanceService.reviews_entity says they decide (a member a step names, who
+# need hold no finance grant, or an eligible second approver). Anyone else gets
+# 404. The download resolves the attachment through that same check first.
+app/api/v1/endpoints/reimbursement_requests.py::download_reimbursement_document
+app/api/v1/endpoints/reimbursement_requests.py::get_reimbursement_request
 app/api/v1/endpoints/roles.py::check_admin_access
 app/api/v1/endpoints/roles.py::get_my_permissions
 app/api/v1/endpoints/roles.py::get_my_roles

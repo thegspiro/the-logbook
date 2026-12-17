@@ -53,10 +53,12 @@ from app.api.v1.endpoints import (
     finance,
     knowledge_tests,
     membership_pipeline,
+    reimbursement_requests,
     training_enhancements,
     training_submissions,
 )
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.models.reimbursement_request import ReimbursementRequestStatus
 from app.services import file_storage_service
 from app.services.equipment_check_service import EquipmentCheckService
 from app.services.file_storage_service import FileStorageService, StorageArea
@@ -610,6 +612,33 @@ async def _finance_receipt(monkeypatch, upload):
     )
 
 
+def _stand_in_reimbursement(monkeypatch, lock=None):
+    """The receipts folder and a draft request, in place of the database."""
+    folder = SimpleNamespace(id=str(uuid4()))
+    monkeypatch.setattr(
+        reimbursement_requests,
+        "DocumentsService",
+        lambda db: SimpleNamespace(
+            lock_finance_receipts_folder=lock or AsyncMock(return_value=folder)
+        ),
+    )
+    draft = SimpleNamespace(
+        id=str(uuid4()), status=ReimbursementRequestStatus.DRAFT, request_number="RR-1"
+    )
+    monkeypatch.setattr(
+        reimbursement_requests,
+        "ReimbursementRequestService",
+        lambda db: SimpleNamespace(get_request=AsyncMock(return_value=draft)),
+    )
+
+
+async def _reimbursement_document(monkeypatch, upload):
+    _stand_in_reimbursement(monkeypatch)
+    await reimbursement_requests.upload_reimbursement_document(
+        "rr-1", file=upload, label="Syllabus", db=None, current_user=_user()
+    )
+
+
 async def _knowledge_test_evidence(monkeypatch, upload):
     question = {
         "id": "q-1",
@@ -648,6 +677,7 @@ PATHS = {
     "apparatus document": _apparatus_document,
     "facility file": _facility_file,
     "finance receipt": _finance_receipt,
+    "reimbursement request file": _reimbursement_document,
     "knowledge test evidence": _knowledge_test_evidence,
 }
 
@@ -669,6 +699,7 @@ WEBP_GIF = {
     "apparatus document": {"webp", "gif"},
     "facility file": {"webp", "gif"},
     "finance receipt": {"webp", "gif"},
+    "reimbursement request file": {"webp", "gif"},
     "knowledge test evidence": {"webp"},
 }
 WEBP_GIF_UPLOADS = {
@@ -911,6 +942,18 @@ async def _upload_to_apparatus(kind: str):
     )
 
 
+class TestReimbursementFileConvertedBeforeTheLock:
+    async def test_the_photo_is_converted_before_the_folder_is_locked(
+        self, monkeypatch, order
+    ):
+        _stand_in_reimbursement(monkeypatch, lock=_lock_recorder(order))
+        with pytest.raises(_Locked):
+            await reimbursement_requests.upload_reimbursement_document(
+                "rr-1", file=_heic(), label=None, db=None, current_user=_user()
+            )
+        assert order == ["convert", "lock"]
+
+
 class TestConvertedBeforeAnyLock:
     """A conversion can wait 15 s for the slot and take 10 s to decode. Held
     under a row lock, that is how long every other writer to the same minutes,
@@ -1011,7 +1054,7 @@ class TestConvertedBeforeAnyLock:
 def test_every_module_document_path_is_covered():
     """The module paths that store through ``store_as_document``: apparatus
     photos and documents, facility photos and documents (one helper), and
-    finance receipts."""
+    finance receipts and reimbursement request files."""
     callers = set()
     for path in sorted((APP_DIR / "api").rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -1030,6 +1073,7 @@ def test_every_module_document_path_is_covered():
         "apparatus.upload_apparatus_document",
         "facilities._store_facility_file",
         "finance._store_receipt",
+        "reimbursement_requests.upload_reimbursement_document",
     }
 
 
@@ -1159,6 +1203,10 @@ def test_the_paths_under_test_are_the_store_upload_callers():
         ("api/v1/endpoints/facilities.py", "_store_facility_file"),
         ("api/v1/endpoints/apparatus.py", "upload_apparatus_photo"),
         ("api/v1/endpoints/apparatus.py", "upload_apparatus_document"),
+        (
+            "api/v1/endpoints/reimbursement_requests.py",
+            "upload_reimbursement_document",
+        ),
         # Not for a lock: its stored size is reserved against the evidence
         # budgets before it is written.
         ("api/v1/endpoints/knowledge_tests.py", "upload_evidence"),

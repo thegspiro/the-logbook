@@ -1496,6 +1496,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'CR-2026-0008',
   },
   {
+    path: '/finance/reimbursement-requests',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['finance.view', 'finance.manage'],
+    expectText: 'EMT-Basic spring course',
+  },
+  {
     path: '/finance/purchase-requests/new',
     maxSmallTargets: 0,
     maxTinyText: 0,
@@ -1515,6 +1522,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     permissions: ['finance.view', 'finance.request'],
     expectText: 'New Check Request',
+  },
+  {
+    path: '/finance/reimbursement-requests/new',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['finance.view', 'finance.request'],
+    expectText: 'New Reimbursement Request',
   },
   {
     path: '/finance/my-dues',
@@ -1543,6 +1557,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     permissions: ['finance.view', 'finance.manage'],
     expectText: 'QuickBooks Export',
+  },
+  {
+    path: '/finance/settings/reimbursement-types',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['finance.view', 'finance.manage'],
+    expectText: 'Tuition and books for an EMT-Basic course',
   },
   {
     path: '/finance/approvals',

@@ -1,0 +1,797 @@
+"""
+Reimbursement request endpoints (Finance).
+
+A member asks to be paid back before they spend -- EMT school, a conference
+-- and the department approves it through its approval chains. Mounted under
+``/finance`` with the Finance module gate.
+
+Who sees what follows the other Finance requests: ``finance.request`` (every
+member) files and reads their own; ``finance.view`` and ``finance.manage``
+read everyone's; only ``finance.manage`` edits, submits or cancels someone
+else's and sets up request types. A member an approval step names reads the
+request it asks them to decide (``FinanceService.reviews_entity``).
+"""
+
+from decimal import Decimal
+from typing import Optional
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import Response
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.dependencies import (
+    PaginationParams,
+    get_current_user,
+    require_permission,
+    user_has_permission,
+)
+from app.core.audit import log_audit_event
+from app.core.database import get_db
+from app.core.utils import safe_error_detail
+from app.models.finance import ApprovalEntityType
+from app.models.reimbursement_request import (
+    ReimbursementRequest,
+    ReimbursementRequestStatus,
+    ReimbursementRequestType,
+)
+from app.models.user import User
+from app.schemas.finance import ApprovalRoutePreviewResponse, ApprovalStepRecordResponse
+from app.schemas.reimbursement_request import (
+    GateResultResponse,
+    MemberYearRequestResponse,
+    ReimbursementAttachmentResponse,
+    ReimbursementRequestCreate,
+    ReimbursementRequestResponse,
+    ReimbursementRequestUpdate,
+    ReimbursementTypeCreate,
+    ReimbursementTypeResponse,
+    ReimbursementTypeUpdate,
+)
+from app.services import module_documents
+from app.services.documents_service import DocumentsService
+from app.services.finance_approval_notifications import send_approval_notices
+from app.services.finance_service import (
+    BudgetLimitExceededError,
+    FinanceEntityNotFoundError,
+)
+from app.services.reimbursement_request_service import (
+    OPEN_STATUSES,
+    ReimbursementRequestService,
+    ReimbursementTypeInUseError,
+    missing_cost_lines,
+    missing_documents,
+    retired_cost_lines,
+    vendor_is_preferred_now,
+)
+from app.utils import download_names
+from app.utils.org_timezone import resolve_scheduling_timezone
+
+router = APIRouter()
+
+ENTITY = ApprovalEntityType.REIMBURSEMENT_REQUEST
+NOT_FOUND = "Reimbursement request not found"
+
+# A request a file may still be added to: by its member, while it is being
+# filed or decided (an approver may ask for something more); by the finance
+# office, until it is closed.
+_ATTACH_OPEN_TO_REQUESTER = (
+    ReimbursementRequestStatus.DRAFT,
+    ReimbursementRequestStatus.PENDING_APPROVAL,
+)
+
+
+def _manages(user: User) -> bool:
+    return user_has_permission(user, "finance.manage")
+
+
+def _sees_all(user: User) -> bool:
+    return _manages(user) or user_has_permission(user, "finance.view")
+
+
+def _read_scope(user: User) -> Optional[str]:
+    return None if _sees_all(user) else str(user.id)
+
+
+def _requester_scope(user: User) -> Optional[str]:
+    return None if _manages(user) else str(user.id)
+
+
+def _service_error(e: Exception) -> HTTPException:
+    if isinstance(e, HTTPException):
+        return e
+    if isinstance(e, FinanceEntityNotFoundError):
+        return HTTPException(status_code=404, detail=str(e))
+    if isinstance(e, (ReimbursementTypeInUseError, BudgetLimitExceededError)):
+        return HTTPException(status_code=409, detail=str(e))
+    if isinstance(e, ValueError):
+        return HTTPException(status_code=400, detail=safe_error_detail(e))
+    return HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
+async def _commit_and_send_notices(
+    db: AsyncSession, service: ReimbursementRequestService
+) -> None:
+    """Commit, then send the approval emails the change queued, so none
+    announces a step a later failure rolled back."""
+    notices = service.finance.take_approval_notices()
+    if not notices:
+        return
+    await db.commit()
+    await send_approval_notices(db, notices)
+
+
+def _type_response(
+    request_type: ReimbursementRequestType, counts: Optional[dict] = None
+) -> ReimbursementTypeResponse:
+    payload = ReimbursementTypeResponse.model_validate(request_type)
+    payload.budget_category_name = (
+        request_type.budget_category.name if request_type.budget_category else None
+    )
+    payload.approval_chain_name = (
+        request_type.approval_chain.name if request_type.approval_chain else None
+    )
+    payload.request_count = (counts or {}).get(request_type.id, 0)
+    return payload
+
+
+def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
+    return ReimbursementRequestResponse(
+        id=request.id,
+        organization_id=request.organization_id,
+        request_number=request.request_number,
+        request_type_id=request.request_type_id,
+        request_type_name=request.request_type.name if request.request_type else None,
+        fiscal_year_id=request.fiscal_year_id,
+        fiscal_year_name=request.fiscal_year.name if request.fiscal_year else None,
+        requested_by=request.requested_by,
+        requester_name=ReimbursementRequestService.requester_name(request.requester),
+        title=request.title,
+        description=request.description,
+        vendor=request.vendor,
+        vendor_is_preferred=(
+            vendor_is_preferred_now(request.request_type, request)
+            if request.request_type
+            else request.vendor_is_preferred
+        ),
+        start_date=request.start_date,
+        end_date=request.end_date,
+        cost_lines=list(request.cost_lines or []),
+        total_amount=Decimal(request.total_amount),
+        status=request.status.value,
+        gate_warnings=list(request.gate_warnings or []),
+        submitted_at=request.submitted_at,
+        approved_by=request.approved_by,
+        approved_at=request.approved_at,
+        first_approved_by=request.first_approved_by,
+        first_approved_at=request.first_approved_at,
+        denial_reason=request.denial_reason,
+        created_at=request.created_at,
+        updated_at=request.updated_at,
+    )
+
+
+async def _detail(
+    service: ReimbursementRequestService,
+    request: ReimbursementRequest,
+    viewer: User,
+) -> ReimbursementRequestResponse:
+    """The request with everything its page shows: files, what is still
+    missing, the gates as they stand, the member's other requests this year
+    and the approval steps."""
+    org_id = str(viewer.organization_id)
+    payload = _summary(request)
+    payload.attachments = [
+        ReimbursementAttachmentResponse(
+            id=a.id,
+            label=a.label,
+            document_id=a.document_id,
+            file_name=a.document.file_name if a.document else None,
+            file_url=(
+                f"/api/v1/finance/reimbursement-requests/{request.id}"
+                f"/documents/{a.id}"
+            ),
+            uploaded_by=a.uploaded_by,
+            created_at=a.created_at,
+        )
+        for a in request.attachments
+    ]
+    is_draft = request.status == ReimbursementRequestStatus.DRAFT
+    if is_draft:
+        payload.missing_documents = missing_documents(request.request_type, request)
+        payload.retired_cost_lines = retired_cost_lines(
+            request.request_type, list(request.cost_lines or [])
+        )
+        payload.missing_cost_lines = missing_cost_lines(
+            request.request_type, list(request.cost_lines or [])
+        )
+        payload.gate_results = [
+            GateResultResponse(**r.as_dict())
+            for r in await service.gate_results(request)
+        ]
+    payload.other_requests_this_year = [
+        MemberYearRequestResponse(
+            id=o.id,
+            request_number=o.request_number,
+            request_type_name=o.request_type.name if o.request_type else None,
+            title=o.title,
+            total_amount=Decimal(o.total_amount),
+            status=o.status.value,
+            submitted_at=o.submitted_at,
+        )
+        for o in await service.other_requests_this_year(request)
+    ]
+    finance = service.finance
+    records = await finance.get_approval_records(ENTITY, request.id, org_id)
+    flags = await finance.step_actor_flags(viewer, records, org_id)
+    steps = []
+    for record in records:
+        step = ApprovalStepRecordResponse.model_validate(record)
+        for field, value in flags.get(str(record.id), {}).items():
+            setattr(step, field, value)
+        if record.step is not None:
+            step.step_name = record.step.name
+            step.step_order = record.step.step_order
+        steps.append(step)
+    payload.approval_steps = steps
+    payload.awaiting_second_approval = finance.is_awaiting_second_approval(
+        ENTITY, request, records
+    )
+    own = str(request.requested_by) == str(viewer.id)
+    manages = _manages(viewer)
+    payload.can_edit = is_draft and (own or manages)
+    payload.can_submit = payload.can_edit
+    payload.can_cancel = request.status in OPEN_STATUSES and (own or manages)
+    return payload
+
+
+async def _readable_request(
+    service: ReimbursementRequestService,
+    request_id: str,
+    viewer: User,
+) -> ReimbursementRequest:
+    """The request if the viewer may read it: their own, anyone's with the
+    view or manage grant, or one an approval step asks them to decide."""
+    org_id = str(viewer.organization_id)
+    scope = _read_scope(viewer)
+    request = await service.get_request(request_id, org_id, restrict_to_user=scope)
+    if request is None and scope is not None:
+        other = await service.get_request(request_id, org_id)
+        if other is not None and await service.finance.reviews_entity(
+            viewer,
+            ENTITY,
+            other.id,
+            org_id,
+            submitted=other.status != ReimbursementRequestStatus.DRAFT,
+        ):
+            request = other
+    if request is None:
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    return request
+
+
+# ============================================
+# Request types
+# ============================================
+
+
+@router.get("/reimbursement-types", response_model=list[ReimbursementTypeResponse])
+async def list_reimbursement_types(
+    include_inactive: bool = Query(False, alias="includeInactive"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.view", "finance.manage")
+    ),
+):
+    """The department's reimbursement request types.
+
+    **Requires permission: finance.request, finance.view or finance.manage**
+
+    Only active types, which the request form offers, unless a
+    ``finance.manage`` holder asks for the inactive ones too.
+    """
+    service = ReimbursementRequestService(db)
+    org_id = str(current_user.organization_id)
+    types = await service.list_types(
+        org_id, include_inactive=include_inactive and _manages(current_user)
+    )
+    counts = await service.request_counts(org_id) if _manages(current_user) else {}
+    return [_type_response(t, counts) for t in types]
+
+
+@router.post(
+    "/reimbursement-types",
+    response_model=ReimbursementTypeResponse,
+    status_code=201,
+)
+async def create_reimbursement_type(
+    data: ReimbursementTypeCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Set up a reimbursement request type.
+
+    **Requires permission: finance.manage**
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        created = await service.create_type(
+            str(current_user.organization_id), str(current_user.id), data
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_type_created",
+            event_category="finance",
+            severity="info",
+            event_data={"type_id": created.id},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return _type_response(created)
+    except Exception as e:
+        raise _service_error(e)
+
+
+@router.put("/reimbursement-types/{type_id}", response_model=ReimbursementTypeResponse)
+async def update_reimbursement_type(
+    type_id: str,
+    data: ReimbursementTypeUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Change a reimbursement request type's rules, or turn it off.
+
+    **Requires permission: finance.manage**
+
+    A change applies to requests filed from now on and to drafts when they
+    are submitted; a request already submitted keeps the gates it was checked
+    against.
+    """
+    service = ReimbursementRequestService(db)
+    org_id = str(current_user.organization_id)
+    try:
+        updated = await service.update_type(type_id, org_id, data)
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_type_updated",
+            event_category="finance",
+            severity="info",
+            event_data={
+                "type_id": type_id,
+                "fields": sorted(data.model_dump(exclude_unset=True)),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return _type_response(updated, await service.request_counts(org_id))
+    except Exception as e:
+        raise _service_error(e)
+
+
+@router.delete("/reimbursement-types/{type_id}", status_code=204)
+async def delete_reimbursement_type(
+    type_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Delete a reimbursement request type nothing has been filed under.
+
+    **Requires permission: finance.manage**
+
+    A type with requests is refused with a 409; turn it off instead.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        name = await service.delete_type(type_id, str(current_user.organization_id))
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_type_deleted",
+            event_category="finance",
+            severity="warning",
+            event_data={"type_id": type_id, "name": name},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+    except Exception as e:
+        raise _service_error(e)
+
+
+# ============================================
+# Requests
+# ============================================
+
+
+@router.get(
+    "/reimbursement-requests", response_model=list[ReimbursementRequestResponse]
+)
+async def list_reimbursement_requests(
+    status: Optional[ReimbursementRequestStatus] = Query(None),
+    fiscal_year_id: Optional[str] = Query(None, alias="fiscalYearId"),
+    pagination: PaginationParams = Depends(),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.view", "finance.manage")
+    ),
+):
+    """Reimbursement requests, newest first.
+
+    **Requires permission: finance.request, finance.view or finance.manage**
+
+    A caller without the view or manage grant sees only their own.
+    """
+    service = ReimbursementRequestService(db)
+    requests = await service.list_requests(
+        str(current_user.organization_id),
+        pagination,
+        status=status.value if status else None,
+        fiscal_year_id=fiscal_year_id,
+        restrict_to_user=_read_scope(current_user),
+    )
+    return [_summary(r) for r in requests]
+
+
+@router.post(
+    "/reimbursement-requests",
+    response_model=ReimbursementRequestResponse,
+    status_code=201,
+)
+async def create_reimbursement_request(
+    data: ReimbursementRequestCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Start a reimbursement request, as the caller, as a draft.
+
+    **Requires permission: finance.request or finance.manage**
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        created = await service.create_request(
+            str(current_user.organization_id), str(current_user.id), data
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_request_created",
+            event_category="finance",
+            severity="info",
+            event_data={"request_number": created.request_number},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return await _detail(service, created, current_user)
+    except Exception as e:
+        raise _service_error(e)
+
+
+@router.get(
+    "/reimbursement-requests/{request_id}",
+    response_model=ReimbursementRequestResponse,
+)
+async def get_reimbursement_request(
+    request_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """A reimbursement request, with its files, approval steps and the
+    member's other requests in the same budget year.
+
+    **Authentication required**
+
+    Readable by its member, by ``finance.view`` and ``finance.manage``
+    holders, and by anyone an approval step on it names; a 404 to everyone
+    else.
+    """
+    service = ReimbursementRequestService(db)
+    request = await _readable_request(service, request_id, current_user)
+    return await _detail(service, request, current_user)
+
+
+@router.get(
+    "/reimbursement-requests/{request_id}/route-preview",
+    response_model=ApprovalRoutePreviewResponse,
+)
+async def preview_reimbursement_route(
+    request_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Who a draft would wait on if it were submitted now.
+
+    **Requires permission: finance.request or finance.manage**
+
+    The chain submission would choose, described as the request's own
+    approval timeline describes it.
+    """
+    service = ReimbursementRequestService(db)
+    org_id = str(current_user.organization_id)
+    request = await service.get_request(
+        request_id, org_id, restrict_to_user=_requester_scope(current_user)
+    )
+    if request is None:
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    return await service.preview_route(request, org_id)
+
+
+@router.put(
+    "/reimbursement-requests/{request_id}",
+    response_model=ReimbursementRequestResponse,
+)
+async def update_reimbursement_request(
+    request_id: str,
+    data: ReimbursementRequestUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Edit a draft reimbursement request.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Without the manage grant, only the caller's own. An omitted field is left
+    as it is; a null clears it.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        changes = data.model_dump(exclude_unset=True)
+        updated = await service.update_request(
+            request_id,
+            str(current_user.organization_id),
+            changes,
+            requester_scope=_requester_scope(current_user),
+        )
+        return await _detail(service, updated, current_user)
+    except Exception as e:
+        raise _service_error(e)
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/submit",
+    response_model=ReimbursementRequestResponse,
+)
+async def submit_reimbursement_request(
+    request_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Submit a draft for approval.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Refused while a required cost line or document is missing, or a gate the
+    department set to block fails; a gate set to warn is recorded on the
+    request for its approvers.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        submitted = await service.submit_request(
+            request_id,
+            str(current_user.organization_id),
+            requester_scope=_requester_scope(current_user),
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_request_submitted",
+            event_category="finance",
+            severity="info",
+            event_data={
+                "request_number": submitted.request_number,
+                "gate_warnings": len(submitted.gate_warnings or []),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = await _detail(service, submitted, current_user)
+        await _commit_and_send_notices(db, service)
+        return response
+    except Exception as e:
+        raise _service_error(e)
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/cancel",
+    response_model=ReimbursementRequestResponse,
+)
+async def cancel_reimbursement_request(
+    request_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Withdraw a reimbursement request.
+
+    **Requires permission: finance.request or finance.manage**
+
+    A member may withdraw their own while it is a draft, waiting for approval
+    or approved; the finance office may cancel anyone's.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        cancelled = await service.cancel_request(
+            request_id,
+            str(current_user.organization_id),
+            requester_scope=_requester_scope(current_user),
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_request_cancelled",
+            event_category="finance",
+            severity="info",
+            event_data={"request_number": cancelled.request_number},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return await _detail(service, cancelled, current_user)
+    except Exception as e:
+        raise _service_error(e)
+
+
+# ============================================
+# Files
+# ============================================
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/documents",
+    response_model=ReimbursementRequestResponse,
+)
+async def upload_reimbursement_document(
+    request_id: str,
+    file: UploadFile = File(...),
+    label: Optional[str] = Form(None, max_length=200),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Attach a file (PDF or image) to a reimbursement request.
+
+    **Requires permission: finance.request or finance.manage**
+
+    ``label`` names which of the type's documents it is. Without the manage
+    grant, only to the caller's own request while it is a draft or waiting
+    for approval.
+    """
+    service = ReimbursementRequestService(db)
+    org_id = str(current_user.organization_id)
+    requester = _requester_scope(current_user)
+    # Before any lock: converting a phone photo can take seconds. Then the
+    # receipts folder before the request (DOC-31, the lock order at the top
+    # of documents_service).
+    upload = await module_documents.prepare_document_upload(
+        db,
+        file,
+        rules=module_documents.RECEIPT_FILE_RULES,
+        upload_kind="finance_receipt",
+        user=current_user,
+    )
+    folder = await DocumentsService(db).lock_finance_receipts_folder(
+        current_user.organization_id
+    )
+    request = await service.get_request(
+        request_id, org_id, for_update=True, restrict_to_user=requester
+    )
+    if request is None:
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    open_statuses = _ATTACH_OPEN_TO_REQUESTER if requester else OPEN_STATUSES
+    if request.status not in open_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail="A file can't be attached to a request in this status",
+        )
+    clean_label = (label or "").strip() or None
+    document = await module_documents.store_as_document(
+        db,
+        upload,
+        user=current_user,
+        folder=folder,
+        name=f"{request.request_number} {clean_label or 'Attachment'}"[:255],
+        source_type="finance_receipt",
+        source_id=str(request.id),
+    )
+    try:
+        await service.attach(
+            request, str(document.id), clean_label, str(current_user.id)
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.receipt_attached",
+            event_category="finance",
+            severity="info",
+            event_data={
+                "record": request.request_number,
+                "document_id": str(document.id),
+                "file_type": document.file_type,
+                "file_size": document.file_size,
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+    except Exception:
+        await module_documents.discard_file(document)
+        raise
+    refreshed = await service.get_request(request_id, org_id)
+    if refreshed is None:
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    return await _detail(service, refreshed, current_user)
+
+
+@router.delete(
+    "/reimbursement-requests/{request_id}/documents/{attachment_id}",
+    response_model=ReimbursementRequestResponse,
+)
+async def remove_reimbursement_document(
+    request_id: str,
+    attachment_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Take a file off a draft reimbursement request.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Only while the request is a draft: once submitted, its files are what it
+    was decided on. The file stays in Finance > Receipts.
+    """
+    service = ReimbursementRequestService(db)
+    org_id = str(current_user.organization_id)
+    request = await service.get_request(
+        request_id,
+        org_id,
+        for_update=True,
+        restrict_to_user=_requester_scope(current_user),
+    )
+    if request is None:
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    if request.status != ReimbursementRequestStatus.DRAFT:
+        raise HTTPException(
+            status_code=400,
+            detail="Files can be removed only while the request is a draft",
+        )
+    attachment = await service.get_attachment(request, attachment_id)
+    if attachment is None:
+        raise HTTPException(status_code=404, detail="File not found")
+    await db.delete(attachment)
+    await db.flush()
+    refreshed = await service.get_request(request_id, org_id)
+    if refreshed is None:
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    return await _detail(service, refreshed, current_user)
+
+
+@router.get("/reimbursement-requests/{request_id}/documents/{attachment_id}")
+async def download_reimbursement_document(
+    request_id: str,
+    attachment_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    """A file attached to a reimbursement request.
+
+    **Authentication required**
+
+    Readable by whoever may read the request itself.
+    """
+    service = ReimbursementRequestService(db)
+    request = await _readable_request(service, request_id, current_user)
+    attachment = await service.get_attachment(request, attachment_id)
+    if attachment is None:
+        raise HTTPException(status_code=404, detail="File not found")
+    tz = await resolve_scheduling_timezone(db, str(current_user.organization_id))
+    return await module_documents.serve_document(
+        db,
+        attachment.document_id,
+        current_user,
+        name_parts=(request.request_number, attachment.label or "Attachment"),
+        fallback="attachment",
+        day=download_names.local_day(attachment.created_at, tz),
+        folder_rights=False,
+    )
