@@ -4916,6 +4916,11 @@ members staffing it should arrive to get ready.
   under **When**.
 - Change the setup time later on **Edit Event** and the sheet moves to the
   new arrival time. Members keep their seats.
+- Volunteers on the sheet get the signup sheet's reminder, which gives the
+  arrival time, even when the event's own reminder (which gives the public
+  start) has already reached them. Without a setup time a volunteer the event
+  reminded is not reminded a second time.
+- **Save as Template** on the event carries its setup time into the template.
 
 There is no separate cleanup time: the sheet ends when the event does.
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Clock, Repeat, AlertTriangle, Lock } from 'lucide-react';
 import type { RecurrencePattern } from '../../../types/event';
-import { formatDateCustom, formatTime } from '../../../utils/dateFormatting';
+import { formatDateCustom, formatTime, localToUTC } from '../../../utils/dateFormatting';
 import DateTimeQuarterHour from '../../ux/DateTimeQuarterHour';
 import { FIELD_ERROR_CLASS, FormField } from '../../ux/FormField';
 import {
@@ -17,7 +17,7 @@ import {
 } from '../eventFormConstants';
 import type { EventFormModel } from '../useEventFormModel';
 import { VolunteerSetupSelect } from '../../staffing/VolunteerSetupSelect';
-import { setupMinutes } from '../../../utils/volunteerSetup';
+import { volunteerArrivalLabel } from '../../../utils/volunteerSetup';
 
 interface ScheduleSectionProps {
   model: Pick<
@@ -67,16 +67,16 @@ const VOLUNTEER_SETUP_HINT_ID = 'volunteer-setup-hint';
  * `start` is the form's own "YYYY-MM-DDTHH:mm" in the department's timezone,
  * so the arithmetic is done on the wall clock and no conversion is needed.
  */
-function volunteerSetupHint(start: string, minutes: number | null | undefined): string {
-  const lead = setupMinutes(minutes);
-  const base = 'The public is told the start time. Volunteers are told to arrive this much earlier to set up.';
-  const match = /T(\d{2}):(\d{2})/.exec(start);
-  if (lead === 0 || !match) return base;
-  const total = (((Number(match[1]) * 60 + Number(match[2]) - lead) % 1440) + 1440) % 1440;
-  const hour = Math.floor(total / 60);
-  const minute = String(total % 60).padStart(2, '0');
-  const clock = `${hour % 12 === 0 ? 12 : hour % 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
-  return `Volunteers arrive at ${clock}. The public is told the start time, and the volunteer signup sheet starts at the arrival time.`;
+function volunteerSetupHint(start: string, minutes: number | null | undefined, tz: string): string {
+  // The form's start is a wall-clock value in the department's zone. It is
+  // turned into the instant it names before the setup time is taken off, as
+  // the server does, so an arrival that falls across a clock change reads the
+  // time the signup sheet will really start at.
+  const arrival = volunteerArrivalLabel(localToUTC(start, tz), minutes, tz);
+  if (!arrival) {
+    return 'The public is told the start time. Volunteers are told to arrive this much earlier to set up.';
+  }
+  return `Volunteers arrive at ${arrival}. The public is told the start time, and the volunteer signup sheet starts at the arrival time.`;
 }
 const CUSTOM_DAYS_ERROR_ID = 'recurrence-custom-days-error';
 
@@ -210,7 +210,7 @@ export const ScheduleSection: React.FC<ScheduleSectionProps> = ({ model, showRec
               aria-describedby={VOLUNTEER_SETUP_HINT_ID}
             />
             <p id={VOLUNTEER_SETUP_HINT_ID} className="text-theme-text-muted mt-1 text-sm">
-              {volunteerSetupHint(formData.start_datetime, formData.volunteer_setup_minutes)}
+              {volunteerSetupHint(formData.start_datetime, formData.volunteer_setup_minutes, tz)}
             </p>
           </div>
         )}

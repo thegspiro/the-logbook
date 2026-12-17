@@ -7,6 +7,8 @@
  * backend/app/utils/volunteer_setup.py, and its limit is the one here.
  */
 
+import { formatDateCustom, formatTime } from './dateFormatting';
+
 /** The schema's upper bound (MAX_VOLUNTEER_SETUP_MINUTES): eight hours. */
 export const MAX_VOLUNTEER_SETUP_MINUTES = 480;
 
@@ -43,4 +45,26 @@ export function volunteerArrival(
   const start = new Date(startIso);
   if (Number.isNaN(start.getTime())) return null;
   return new Date(start.getTime() - lead * 60 * 1000).toISOString();
+}
+
+const LOCAL_DAY: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' };
+const ARRIVAL_DAY: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' };
+
+/**
+ * When volunteers arrive, as a member reads it in the department's zone:
+ * "5:30 PM", or "11:30 PM on Friday, December 18" when setting up starts on a
+ * different day from the event, as it does for one that starts just after
+ * midnight. A bare clock time there would be read as the event's own day.
+ * Null when there is no arrival to show.
+ */
+export function volunteerArrivalLabel(
+  startIso: string | null | undefined,
+  minutes: number | null | undefined,
+  timezone?: string
+): string | null {
+  const arrival = volunteerArrival(startIso, minutes);
+  if (!arrival) return null;
+  const clock = formatTime(arrival, timezone);
+  const sameDay = formatDateCustom(arrival, LOCAL_DAY, timezone) === formatDateCustom(startIso, LOCAL_DAY, timezone);
+  return sameDay ? clock : `${clock} on ${formatDateCustom(arrival, ARRIVAL_DAY, timezone)}`;
 }

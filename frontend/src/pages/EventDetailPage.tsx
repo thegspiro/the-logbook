@@ -9,7 +9,7 @@ import { useParams, useNavigate, Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { eventRequestService, eventService, meetingsService, trainingSessionService } from '../services/api';
 import { eventDurationMinutes, templateStaffingRoles } from '../utils/outreachRoles';
-import { volunteerArrival } from '../utils/volunteerSetup';
+import { setupMinutes, volunteerArrivalLabel } from '../utils/volunteerSetup';
 import type { TrainingSessionResponse } from '../services/api';
 import { electionService } from '../services/electionService';
 import type { ElectionListItem } from '../types/election';
@@ -1056,7 +1056,7 @@ export const EventDetailPage: React.FC = () => {
   const isPastEvent = new Date(event.end_datetime) < new Date();
   const isEventOver = isPastEvent || Boolean(event.actual_end_time);
   const hasStarted = new Date(event.start_datetime) <= new Date();
-  const volunteerArrivesAt = volunteerArrival(event.start_datetime, event.volunteer_setup_minutes);
+  const volunteerArrivesAt = volunteerArrivalLabel(event.start_datetime, event.volunteer_setup_minutes, tz);
   const isOngoing = hasStarted && !isPastEvent && !event.is_cancelled && !event.actual_end_time;
   // The API refuses every attendance write past this point, so the actions
   // that would hit those endpoints are not rendered at all — an enabled button
@@ -1778,7 +1778,7 @@ export const EventDetailPage: React.FC = () => {
                               public's; this is when its volunteers are due. */}
                           {volunteerArrivesAt && (
                             <p className="text-theme-text-secondary mt-1 text-sm">
-                              Volunteers arrive at {formatTime(volunteerArrivesAt, tz)} to set up
+                              Volunteers arrive at {volunteerArrivesAt} to set up
                             </p>
                           )}
                           {event.postponed_from_start && (
@@ -2566,6 +2566,12 @@ export const EventDetailPage: React.FC = () => {
                   // failed read refuses the save rather than dropping the
                   // roles behind "Template saved".
                   if (event.can_staff_event) {
+                    // With the roles goes how early their volunteers arrive,
+                    // so an event made from the template asks for the same
+                    // setup time and not none.
+                    if (setupMinutes(event.volunteer_setup_minutes) > 0) {
+                      templateData.default_volunteer_setup_minutes = setupMinutes(event.volunteer_setup_minutes);
+                    }
                     try {
                       const [staffing, vocabulary] = await Promise.all([
                         eventService.getStaffing(event.id),

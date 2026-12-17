@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_VOLUNTEER_SETUP_MINUTES, setupLabel, setupMinutes, volunteerArrival } from './volunteerSetup';
+import {
+  MAX_VOLUNTEER_SETUP_MINUTES,
+  setupLabel,
+  setupMinutes,
+  volunteerArrival,
+  volunteerArrivalLabel,
+} from './volunteerSetup';
 
 describe('setupMinutes', () => {
   it('reads null, zero, negatives and junk as no setup time', () => {
@@ -41,5 +47,30 @@ describe('volunteerArrival', () => {
     expect(volunteerArrival('2027-03-06T15:00:00Z', 0)).toBeNull();
     expect(volunteerArrival(undefined, 30)).toBeNull();
     expect(volunteerArrival('not a date', 30)).toBeNull();
+  });
+});
+
+describe('volunteerArrivalLabel', () => {
+  const NEW_YORK = 'America/New_York';
+
+  it('gives the clock time when setting up starts on the day of the event', () => {
+    // 6:00 PM Eastern.
+    expect(volunteerArrivalLabel('2026-12-18T23:00:00Z', 30, NEW_YORK)).toBe('5:30 PM');
+  });
+
+  it('names the day when setting up starts the day before', () => {
+    // 12:15 AM Eastern on Saturday the 19th.
+    expect(volunteerArrivalLabel('2026-12-19T05:15:00Z', 45, NEW_YORK)).toBe('11:30 PM on Friday, December 18');
+  });
+
+  it('counts back real minutes across a clock change', () => {
+    // 3:30 AM Eastern on the morning the clocks go forward: an hour earlier
+    // is 1:30 AM, and there was no 2:30 AM.
+    expect(volunteerArrivalLabel('2026-03-08T07:30:00Z', 60, NEW_YORK)).toBe('1:30 AM');
+  });
+
+  it('is null with no setup time or no start', () => {
+    expect(volunteerArrivalLabel('2026-12-18T23:00:00Z', 0, NEW_YORK)).toBeNull();
+    expect(volunteerArrivalLabel('', 30, NEW_YORK)).toBeNull();
   });
 });

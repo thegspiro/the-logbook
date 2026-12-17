@@ -285,6 +285,22 @@ class TestTheReminder:
 
         assert await _notices(db_session, org_id, "shift_reminder") == []
 
+    async def test_a_volunteer_due_early_to_set_up_is_still_reminded_by_the_sheet(
+        self, db_session: AsyncSession
+    ):
+        # The event's reminder gives the public start. A volunteer asked to
+        # arrive earlier hears that time only from the sheet's reminder.
+        org_id = await _insert_org(db_session)
+        shift_id, user_id = await _sheet(db_session, org_id, with_event=True)
+        event = await _sheet_event(db_session, shift_id)
+        event.volunteer_setup_minutes = 30
+        await _event_reminded(db_session, org_id, event, user_id)
+
+        await run_shift_reminders(db_session)
+
+        (notice,) = await _notices(db_session, org_id, "shift_reminder")
+        assert str(notice.recipient_id) == user_id
+
     async def test_a_volunteer_the_event_never_reminded_is_reminded_by_the_sheet(
         self, db_session: AsyncSession
     ):
