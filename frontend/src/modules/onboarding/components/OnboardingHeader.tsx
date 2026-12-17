@@ -40,7 +40,9 @@ const OnboardingHeader: React.FC<OnboardingHeaderProps> = ({
           <div className="mr-4 flex h-12 w-12 items-center justify-center rounded-lg bg-red-800">{icon}</div>
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="text-theme-text-primary text-lg font-semibold">{departmentName}</h1>
+          <h1 className="text-theme-text-primary text-lg font-semibold" data-brand-heading="">
+            {departmentName}
+          </h1>
           <p className="text-theme-text-muted text-sm">{subtitle}</p>
         </div>
         <button

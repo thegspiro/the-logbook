@@ -203,6 +203,9 @@ export const ALL_ROUTES: RouteCheck[] = [
   { path: '/members', maxSmallTargets: 0, maxTinyText: 0 },
   // Every member reaches it; the fixture puts a request to decide on screen.
   { path: '/members/leave-requests', maxSmallTargets: 0, maxTinyText: 0 },
+  // Every member reaches it once the department turns it on; the fixture
+  // board is on, ranked with medals and a leadership-only list.
+  { path: '/members/hours-board', maxSmallTargets: 0, maxTinyText: 0 },
   // `crew` serves the caller's crew opt-in (helpers.ts says why).
   {
     path: '/members/my-crew',
@@ -299,6 +302,10 @@ export const ALL_ROUTES: RouteCheck[] = [
   // Leave of absence settings, with requests on so the approver picker and the
   // rule choice render.
   { path: '/members/admin/settings/leave', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
+  // Suspension: three switches, read from the organization settings fixture.
+  { path: '/members/admin/settings/suspension', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
+  // Hours board settings: one list, so the filter pickers render.
+  { path: '/members/admin/settings/hours-board', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
   // EVOC needs a grant from another module entirely: the levels are served by
   // the apparatus API, so without `apparatus.manage` the page filters the
   // section out and redirects, and the pass would measure Operational Ranks

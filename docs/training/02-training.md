@@ -393,6 +393,9 @@ approved, or counted somewhere else.
   quarterly or every-two-years requirement is graded as of the end of last
   month, and hours logged this month wait until the month closes. Before, they
   counted toward the card's total anyway, so the months did not add up to it.
+  A department that chose **Counts now** under
+  [Training done in an excluded month](#training-done-in-an-excluded-month-2026-12-15)
+  _(2026-12-15)_ counts them through today, in the card and the months alike.
 - **No pace, no pace line** _(2026-12-14)_. A requirement with no monthly
   pace no longer reads "0 hrs/month needed"; the bars are scaled to the
   busiest month instead.
@@ -723,14 +726,15 @@ built-in qualification, or changing a course away from one, also needs the
 **Manage member profiles** permission. Without it the built-in choices are
 greyed out, and the rest of the course can still be edited.
 
-> **Check it yourself (TR2-8, open).** That gate decides what a course
+> **Check it yourself (TR2-8).** That gate decides what a course
 > certifies, not who may record a completion of it. An officer who can manage
 > training can record their own completion of a course that certifies Driver /
 > Operator or Officer in Charge, and is then granted that qualification and
-> cleared for the seat, with no second officer involved. Until the department
-> decides whether self-recorded training needs a second officer, review
-> completions officers record for themselves on certifying courses. See
-> [Known Limitations](../KNOWN_LIMITATIONS.md).
+> cleared for the seat, with no second officer involved. The project owner
+> decided on 2026-12-15 that a training record an officer creates, imports or
+> edits for themselves will need a second officer, qualifications included.
+> Until that is built, review completions officers record for themselves on
+> certifying courses. See [Known Limitations](../KNOWN_LIMITATIONS.md).
 
 ![A training officer's open Certifies list shows the locked built-in choices and the department's Rescue Swimmer qualification](./images/02-208-course-certifies-built-in-locked.png)
 
@@ -1312,19 +1316,22 @@ An inactive program takes no new enrollments _(2026-12-01)_: enrolling into
 one is refused with _"This training program is no longer active."_, and a
 member who has left with _"This member is no longer with the department."_
 
-> **Check it yourself (TR2-24, open):** members on leave or suspended can
-> still be enrolled. Whether they should be is awaiting an owner decision, so
-> check a member's status before enrolling them.
+Members on leave or suspended can be enrolled. The project owner decided on
+2026-12-15 to keep it that way (TR2-24).
 
-> **Check it yourself (TR2-25, open):** program notices (enrolled, phase
+> **Check it yourself (TR2-25):** program notices (enrolled, phase
 > advanced, completed, deadline passed, recertification reset) arrive in the
 > app only, with no email. Tell members to watch their bell, or tell them
-> yourself.
+> yourself. The project owner decided on 2026-12-15 that deadline passed,
+> recertification reset and program completed will also be emailed; that is
+> not built yet.
 
-> **Check it yourself (TR2-26, open):** a member can set a requirement an
+> **Check it yourself (TR2-26):** a member can set a requirement an
 > officer verified or waived back to in progress or not started, which clears
 > the sign-off and reopens a completed enrollment. Only an officer can put it
 > back. If a finished member shows in progress again, check their progress.
+> The project owner decided on 2026-12-15 that a member may not change such a
+> requirement; that is not built yet.
 
 If a program's **Allow members to be enrolled in other programs at the same
 time** box is unticked, nobody becomes ineligible. A member already active in
@@ -2224,9 +2231,9 @@ filled in this year and saved it, so fixing a typo pinned the requirement to
 that year and it kept grading against it after New Year. If you edited a
 yearless requirement before this date, open it and check its **Year**.
 
-> **Check it yourself (TR2-27, open):** the year a new requirement starts with
-> is your device's current year, not an empty "current year". Whether new
-> requirements should start empty is awaiting an owner decision.
+A new requirement starts with your device's current year filled in, not an
+empty "current year". The project owner decided on 2026-12-15 to keep it that
+way (TR2-27), so clear **Year** if the requirement should follow each year.
 
 | Due-date type       | What it means                                          |
 | ------------------- | ------------------------------------------------------ |
@@ -3074,6 +3081,17 @@ _"1 of 1 shifts"_, or for a certification **On file** _"(Expires Mar 14,
   still reads **Due by …**, and every other kind of requirement keeps its
   usual wording. On **By requirement**, the expiry date sits under each
   member's name.
+- **Exempt members have their own group** _(2026-12-15)_. A member marked
+  exempt from compliance is graded and listed under **Exempt** in grey, below
+  the other groups, with their real figures and an **Exempt** badge in place of
+  the open count. They count in no department figure: not in the
+  "_n_ tracked members" line (which adds ", _n_ exempt"), the **By
+  requirement** rollups, or the behind-only list. The printout lists them last
+  as **Exempt · _nn_%** and prints **Exempt: _n_** under **Total Members**,
+  which leaves them out.
+- **A cell is met only when its figure reaches the target** _(2026-12-15)_:
+  _"6 of 6 hours"_ is met, _"5.75 of 6"_ is not, and the **By requirement**
+  rollups count only such cells as met.
 - **By requirement** turns it around: requirements grouped by how many members
   are behind on them.
 - Arriving from the dashboard's non-compliant link filters the list and shows a
@@ -3108,6 +3126,11 @@ requirements that apply to its members; a roster of one class prints a single
 table with every requirement.
 
 ![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 44 of 24 hours, Not recorded, 0 of 1 shifts](./images/02-66-compliance-matrix.png)
+
+> **Screenshot needed** — the Compliance Matrix with an **Exempt** group
+> below the others: an exempt member with real figures and the grey
+> **Exempt** badge, and the summary line reading "… tracked members …, 1
+> exempt". Save as `images/02-251-compliance-matrix-exempt-group.png`.
 
 > **Hint:** Use this view for yearly reporting, and to find members who need
 > attention before compliance deadlines.
@@ -3180,9 +3203,10 @@ the same rules, so their figures agree:
 - **The per-member training report grades like the profile card**
   _(2026-12-08)_. It no longer lists as pending a requirement the member is
   still in a catch-up period for, or a session-attendance requirement with no
-  session held yet; the card counts neither. A former member, or a member
-  marked exempt from compliance, is graded on nothing there, as on the card.
-  Expect fewer pending requirements on some reports.
+  session held yet; the card counts neither. Expect fewer pending
+  requirements on some reports. _(2026-12-15)_ A member marked exempt from
+  compliance is graded there, with the Exempt label, and a former member is
+  graded through their last day of service, as on the card.
 - **Monthly Status says when it could not load** _(2026-12-01)_. On
   **Training Admin → Records → Monthly Status**, a failed load now shows
   _"Failed to load member training status"_ with **Try again**, instead of the
@@ -3451,8 +3475,9 @@ hours, shift and call requirement on every screen above.
 > **One month's share is always left owed.** A requirement is never reduced
 > below one month of its period. A member on leave for the whole of a monthly
 > requirement's month still owes that month's target, and a member on leave
-> for a whole annual period still owes one twelfth of it. Whether to remove
-> this is with the department owner _(noted 2026-11-27)_.
+> for a whole annual period still owes one twelfth of it _(noted 2026-11-27,
+> TR2-5)_. The project owner decided on 2026-12-15 to remove this floor, so
+> that a period excused in full counts as met; that is not built yet.
 
 **Example.** A member's leave covers February through April and May 1–14. The
 requirement is 36 hours a year.
@@ -3495,7 +3520,10 @@ month or stops at the end of last month.
 3. Leave **Count the current (in-progress) month in compliance calculations**
    ticked to measure members against this month's training (the default). Or
    untick it so the count stops at the end of last month.
-4. Select **Save Configuration**.
+4. Under **Training done in an excluded month** _(2026-12-15)_, choose what
+   happens to training dated in a month that is left out (see
+   [Training done in an excluded month](#training-done-in-an-excluded-month-2026-12-15)).
+5. Select **Save Configuration**.
 
 ![Compliance thresholds configuration including the evaluation-period setting](./images/02-66-compliance-thresholds.png)
 
@@ -3517,17 +3545,19 @@ comma-separated addresses under **Recipients** and select **Send**. Since
 2026-12-01, **Send** is greyed out while the email goes, so a second tap
 cannot send it twice.
 
-> **Check it yourself (CS7-10, open).** The report also goes to every address
+> **Check it yourself (CS7-10, decided, not yet built).** The report also goes to every address
 > in **Email Recipients** on the **Auto Reports** tab, not only the ones you
 > typed, and the success message does not say so. The report's "emailed to"
-> list then shows only the addresses you typed. Until the project owner
-> decides, assume the standing list receives every re-send.
+> list then shows only the addresses you typed. The owner decided on
+> 2026-12-16 that **Email this report to** goes only to the addresses typed;
+> until that is built, assume the standing list receives every re-send.
 
-> **Check it yourself (CS8-5, open).** On the **Auto Reports** tab, a
+> **Check it yourself (CS8-5, decided, not yet built).** On the **Auto Reports** tab, a
 > **Quarterly** report is generated in January, April, July and October, but it
 > covers only the last month of the quarter just ended, not the whole quarter.
-> The screen's wording ("each quarter") suggests otherwise. Until the project
-> owner decides, read each one as a report on that single month. For the
+> The screen's wording ("each quarter") suggests otherwise. The owner decided
+> on 2026-12-16 that it will cover the whole quarter; until that is built,
+> read each one as a report on that single month. For the
 > quarter's other two months, generate a **Monthly** report for each by hand.
 
 ### Compliance Emails to Members
@@ -3694,10 +3724,43 @@ requirement (**Training Admin → Curriculum → Requirements**), use the
 > the 3rd reads **Expired** from the 4th, even while compliance stops at the
 > end of last month. Before, it read completed until the month ended.
 
-With the current month left out, training logged this month does not count
-toward an annual, quarterly or every-two-years total until the month closes
-_(2026-12-14)_. Before, it was added to the total anyway, although the
+### Training done in an excluded month _(2026-12-15)_
+
+When the current month is left out, by the department setting or by a single
+requirement, the department chooses whether training dated in that month
+still counts. The choice is under **Training done in an excluded month**, just
+below **Evaluation Period** on the **Thresholds** tab:
+
+| Option                                     | Training, shifts, sessions and tests dated this month                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| **Waits until the month closes (default)** | Nothing dated after the end of last month counts yet. This month's credit starts counting when the month is over        |
+| **Counts now**                             | Counts as soon as it is recorded. Only the deadline moves back to the end of last month, so nobody is flagged mid-month |
+
+Every kind of credit follows the same choice: training records, credited
+hours, shift hours, evaluations, session attendance and knowledge tests, on My
+Training, the matrix and the reports alike. Before 2026-12-15 they did not all
+stop at the same date, so one kind of credit dated this month could count
+while another did not.
+
+- **Anything dated after today never counts**, whichever option you pick, so
+  a record entered with a future date cannot meet a requirement early.
+- With **Counts now**, a rolling requirement ("72 hours in any 12 months")
+  takes this month's training too: its window starts where it did and ends
+  today instead of at the end of last month. A calendar period does not
+  stretch: a monthly requirement graded for November does not take December's
+  training, which belongs to December.
+- A session missed this month is charged only when the month closes, under
+  either option.
+
+With **Waits until the month closes**, training logged this month does not
+count toward an annual, quarterly or every-two-years total until the month
+closes _(2026-12-14)_. Before, it was added to the total anyway, although the
 requirement was graded as of the end of last month.
+
+> **Screenshot needed** — Compliance Settings, Thresholds tab: the
+> **Training done in an excluded month** choice under **Evaluation Period**,
+> with **Waits until the month closes (default)** selected. Save as
+> `images/02-250-training-done-in-excluded-month.png`.
 
 Since 2026-11-21 two more places follow the setting. The member training
 report's requirement progress used to always count the current month; it now
@@ -3990,6 +4053,11 @@ Member withdrew their requests to be excused from 3 sessions of "Ladder
 Drill": November 20, November 27 and December 4, 2026."_ A toast then says
 how many were withdrawn.
 
+> **Screenshot needed** — My Training, **My Waiver Requests**: a series line
+> reading "Ladder Drill series · 3 sessions" with its three waiting requests
+> beneath and the **Withdraw all** button. Save as
+> `images/02-240-my-waiver-requests-series-withdraw-all.png`.
+
 **Supporting documents.** A request can carry up to three documents (PDF,
 JPEG, PNG or HEIC, 10 MB each), filed with the request or added while it is
 waiting. Only the member and the people who decide it can open them, and the
@@ -4143,8 +4211,9 @@ your department's timezone and links to **Waiver Requests**. Left off it:
 
 - a request waiting on the member to confirm a moved date, since nobody can
   decide it until they answer;
-- a request made inside those two days, whose deciders were only just sent
-  it.
+- a request made after the two-days list was due, which is left off that
+  list, and one made on its last open day, which is left off that day's list:
+  its deciders were only just sent it.
 
 Each request is listed at most once two days ahead and once on the day, or
 again for its new day if its session moves. A session that runs over several
@@ -4155,7 +4224,12 @@ reach anyone, is listed a day earlier each time.
 _(2026-12-15)_ **On the last day, the Chief hears about it too.** With the
 second list, the Chief gets one of the requests still undecided that close
 that day, so somebody who can decide any request knows. The Chief is left
-off for a request already sent to them, and for their own.
+off for a request already sent to them, and for their own. _(2026-12-16)_ A
+request made on its last day is included too: the people who decide it were
+only just sent it and get no list, but the Chief is still told. That covers
+one closing by 9:00 in the morning and made that morning too, whose lists
+went out the day before, as long as the 8:00 check still reaches it before
+it closes.
 
 _(2026-12-15)_ **The member is reminded when the request waits on them.** If
 an officer asked you a question, or your session moved and you have not yet
@@ -4230,6 +4304,12 @@ requests approved".
 ![The waiver queue groups Sam Member’s three Company Drill requests with an Approve all button](./images/02-212-waiver-series-approve-all.png)
 
 ![After approving a series, one Company Drill request remains pending because the member reached the waiver cap](./images/02-213-waiver-series-left-waiting.png)
+
+> **Screenshot needed** — the waiver queue with a series that runs past the
+> loaded list: the line reading "… · 2 shown", the note "More sessions of this
+> series are further down the queue. Approve all covers only the sessions
+> shown." and the **Show all sessions** button. Save as
+> `images/02-242-waiver-series-show-all-sessions.png`.
 
 ### Asking a member for more information _(2026-11-13)_
 
@@ -4516,6 +4596,11 @@ either can be medical. Open the request from **Waiver Requests** to read them.
 Each page of the report you view, and each export, is recorded in the audit
 log.
 
+> **Screenshot needed** — Training Admin → Records → **Waiver Report**: the
+> date and **Status** filters, **Export CSV**, and a few rows with members,
+> sessions, statuses and deciders. Save as
+> `images/02-241-waiver-report.png`.
+
 ### Copying Waiver Request Decisions to Positions _(2026-11-13)_
 
 **Who can do this:** training officers (`training.manage`).
@@ -4577,21 +4662,39 @@ nothing is configured):
 | **Red (Non-Compliant)**  | Non-compliant on the matrix: below the at-risk threshold                  |
 | **Not Applicable**       | No requirement grades the member                                          |
 | **Exempt**               | The member is marked exempt from compliance tracking                      |
-| **Not a Current Member** | _(2026-11-23)_ The person has left the department, so nothing grades them |
+| **Not a Current Member** | _(2026-11-23)_ The person has left the department                         |
 
 The same colour shows on **My Crew** and on the member's printed training
 record.
 
-**Former members are not graded** _(2026-11-23)_. For anyone whose account is
-not current — any account status other than active or probationary, including
-the **Leave** and **Suspended** statuses — or whose account was deleted, the
-card reads **Not a Current Member** in grey: _"This person is not a current
-member of the department, so their training is not graded against the
-department's requirements."_ This comes before **Exempt**. On the member's **Training
-History** page, the officer's **Requirements** section says the same in place
-of the requirement list. Their training records are unchanged and still
-listed. Before, the card graded a former member against today's requirements,
-although the Compliance Matrix already left them out.
+**Former members are graded through their last day of service**
+_(2026-12-15)_. For anyone whose account is not current — any account status
+other than active or probationary, including the **Leave** and **Suspended**
+statuses — or whose account was deleted, the card reads **Not a Current
+Member** in grey, and above the figures: _"This person is not a current member
+of the department. Their requirements are graded as of_ (date)_, their last
+day of service."_ The requirements met and the rest of the card are the
+member's standing on that day; nothing they did after it counts. The last day
+is the end of their last service period, or the day their status changed when
+there is none. A member who returns finds the figures they left with. This
+comes before **Exempt**. On the member's **Training History** page, the
+officer's **Requirements** section lists the requirements as of that day and
+says so: _"Not a Current Member: this person has left the department. Their
+requirements are shown as of_ (date)_, their last day of service."_ The live
+Compliance Matrix and the dashboard still list current members only. Between
+2026-11-23 and 2026-12-15 the card graded a former member on nothing.
+
+**Exempt members are graded too** _(2026-12-15)_. A member marked exempt from
+compliance shows their real progress (requirements met, hours) with the grey
+**Exempt** label, and the note _"This member is exempt from compliance
+requirements, so this progress is not held against them or counted in the
+department's figures."_ Before, the card showed the note in place of any
+figures. The figures are there the day the exemption ends.
+
+> **Screenshot needed** — a former member's profile compliance card reading
+> **Not a Current Member** with "Their requirements are graded as of …, their
+> last day of service." above a real requirements met figure. Save as
+> `images/02-252-profile-card-former-member-graded.png`.
 
 The expiring-certificate figure is shown for information and does not set the
 colour. An expired certificate lowers the standing when a requirement grades
@@ -5732,9 +5835,13 @@ Historical Data Import** instead — see
 2. Upload the CSV file.
 3. **Match the course names** in the file to courses in your library, or let
    each one create a new course.
-4. Check the **preview** — how many rows will import, how many members
-   matched, and which did not, with a filter for each.
-5. Confirm the import.
+4. Select **Continue to Preview**. It reads **Checking rows…** while each row
+   is compared with the records already on file _(2026-12-15)_.
+5. Check the **preview** — how many rows will import, how many members
+   matched, and which did not. The filters are **All**, **Ready**, **Needs
+   Review**, **Already Recorded**, **No Match** and **Errors**, each with its
+   count.
+6. Confirm the import.
 
 **Every row needs a completion date.** A row whose date is blank, missing or
 unreadable is listed under **Errors** in the preview and is not imported, and
@@ -5763,6 +5870,39 @@ imported as it stood and subtracted from the member's totals. A course set to
 course whose every row is refused is not left in your library.
 
 ![Historical training import Preview with the Errors filter showing negative and nonnumeric hours and the count that will import](./images/02-215-historical-import-hours-errors.png)
+
+**How hours are read** _(2026-12-15)_. The **hours** column (or a
+**duration** column) can hold a plain number (`2`), hours and minutes
+(`1:30`), or a figure with a unit (`90 min`, `2 hours`, `1 hr 30 min`). A row
+with both a **start_time** and an **end_time** takes its hours from them, even
+when it also has an hours figure. The two times must both be clock times or
+both carry a date; clock times that run past midnight (22:00 to 02:00) are a
+session that ran overnight. A start and end at the same time, or an end before
+the start on dated times, is an error on that row.
+
+**A record already on file is not imported twice** _(2026-12-15)_. Each row is
+compared with the member's records for the same course and date, and with the
+rows above it in the file:
+
+- **Already Recorded** — the same member, course, date and hours are already
+  on file, or repeat an earlier row of the file. The row reads, for example,
+  _"Already recorded for 2025-03-14 (2 hours)"_ or _"Same as row 4 in this
+  file"_, and is never imported.
+- **Needs Review** — the same member, course and date are on file with
+  different hours, or under another course with the same name, or an earlier
+  row of the file has them with different hours. The row reads _"Needs
+  review: Already recorded for 2025-03-14 with 2 hours; this row has 3"_.
+  It is left out unless you tick **Import anyway** on that row.
+
+> **Screenshot needed** — the Import History preview with the **Needs
+> Review** filter selected: a row reading "Needs review: Already recorded for
+> … with 2 hours; this row has 3" and its **Import anyway** box, and the
+> filter row showing **Already Recorded** with a count. Save as
+> `images/02-253-historical-import-needs-review.png`.
+
+After the import, the result lists each row left out under **Skipped**, with
+its reason. Uploading the same file a second time therefore imports nothing
+new: every row reads **Already Recorded**.
 
 **Members see your library's course names.** A row matched to a library course
 keeps the file's own spelling on the record, but the member's **My Training**
@@ -6102,6 +6242,12 @@ There is no screen to set this up or to view the statements. It is configured
 by your system administrator together with the learning platform. Ask them if
 you want a platform connected.
 
+**A completion is credited 48 hours at most** _(2026-12-15)_. A learning
+platform reports how long a course sat open, which can run to days. A
+statement reporting more than 48 hours becomes a training record of 48 hours,
+and the record's notes say so: _"Reported duration of 120 hours was capped at
+48 hours; check the real figure."_ Edit the record to enter the real hours.
+
 ---
 
 ## Compliance Officer Dashboard
@@ -6197,6 +6343,16 @@ A year, or a month in the monthly report, that has ended is graded with its
 last month counted, even when your department leaves the current month out: a
 closed December is not a month in progress. The instructor summary still shows
 today's instructor qualifications, because no history of them is kept.
+
+**Members who left during the year are listed** _(2026-12-15)_. The annual and
+monthly compliance reports list a member who left during the period, with
+"(former member)" after their name, graded on what they did through their
+last day of service. A member who left before the period began is not listed.
+The department figures (member count, compliance percentage, at-risk and
+non-compliant counts, the requirement breakdown) count the members serving at
+the end of the period, or today for one still running. Exempt members are not
+listed. Recorded hours are shown to the quarter hour, and a total is the sum
+of the rows above it.
 
 ![Annual compliance report with department-wide summary statistics](./images/02-74-annual-compliance-report.png)
 
@@ -6333,20 +6489,20 @@ Configuration**).
 
 ### Compliance Calculation
 
-| What happened                                                                           | What it means                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The member's membership tier has **Exempt from training requirements** ticked           | The member's own training report treats them as exempt from all training requirements. **The Compliance Matrix, the dashboard, the profile card, My Training and requirement progress still grade the member as usual** _(found 2026-11-27; whether to apply the exemption everywhere or remove it is with the department owner)_. _(2026-10-29)_ The tier is found from the member's **Membership status**, whatever their class, so an administrative or social Life member gets the Life tier's exemption _(2026-11-01)_. |
-| The membership tier is exempt from some training types                                  | The member's own training report treats them as exempt only from requirements of those types; other requirements still apply. The same limit as the row above holds: the other screens do not read this setting (TR2-6).                                                                                                                                                                                                                                                                                                     |
-| The membership tier's settings cannot be read                                           | The member is treated as **not** exempt and must meet every requirement. Officers may see unexpected non-compliance for senior members; check the tier under **Members Admin → Settings → Membership Tiers**.                                                                                                                                                                                                                                                                                                                |
-| A **Courses** requirement with no courses picked                                        | Nobody can meet it: it reads as not started (0%) until you pick the courses on the requirement.                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| A **Certification** requirement                                                         | Credited through a course linked on the requirement, the training type, or the registry code at the start of the certification number. Older requirements also match by course name, but only for records completed before they were upgraded, and _(2026-11-04)_ only when the name is the same once capitals, spaces and punctuation are ignored. If nothing matches, the member shows non-compliant.                                                                                                                      |
-| A **Skills Evaluation**, **Checklist** or **Knowledge Test** requirement _(2026-11-04)_ | Credited through the requirement's training type. A requirement that existed when the 2026-11-04 upgrade was installed also matches a record completed by that day whose course name is the same as the requirement's (capitals, spaces and punctuation ignored); a newer record, or a newer requirement, never matches by name.                                                                                                                                                                                             |
-| A **Session Attendance** requirement _(2026-11-04)_                                     | Counts finalized, linked sessions the member attended, against the percentage of those held in the period since they joined. See [Session Attendance](#session-attendance--attend-a-share-of-the-linked-drills-2026-11-04).                                                                                                                                                                                                                                                                                                  |
-| An **Every 2 Years** hours or courses requirement with an expired certification         | If the certificate expiring last among the records the requirement counts in its two-year window has lapsed, it reads **Expired** and progress goes back to 0, even with enough hours or courses, until it is renewed. A lapsed certificate on a record outside the window does not count against the member. My Training and the Compliance Matrix apply this the same way _(2026-11-21)_.                                                                                                                                  |
-| The member joined before an **Exempt existing members** cutoff                          | The requirement does not grade that member anywhere. Join date is the hire date, else the date the account was created.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| The same, with a catch-up deadline not yet passed                                       | Shown as catching up, due on the deadline. It counts neither for nor against the member until the deadline passes; then it counts normally.                                                                                                                                                                                                                                                                                                                                                                                  |
-| The department has no requirements                                                      | Department compliance reads **Not set up** / "no requirements set up yet", not 100%.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| A **One Time** requirement                                                              | No date window: every training record the member has ever had counts. (**Every 2 Years** counts the requirement's year and the year before.)                                                                                                                                                                                                                                                                                                                                                                                 |
+| What happened                                                                           | What it means                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The member's membership tier has **Exempt from training requirements** ticked           | The member's own training report treats them as exempt from all training requirements. **The Compliance Matrix, the dashboard, the profile card, My Training and requirement progress still grade the member as usual** _(found 2026-11-27, TR2-6; the project owner decided on 2026-12-15 to apply the exemption everywhere members are graded, not yet built)_. _(2026-10-29)_ The tier is found from the member's **Membership status**, whatever their class, so an administrative or social Life member gets the Life tier's exemption _(2026-11-01)_. |
+| The membership tier is exempt from some training types                                  | The member's own training report treats them as exempt only from requirements of those types; other requirements still apply. The same limit as the row above holds: the other screens do not read this setting (TR2-6).                                                                                                                                                                                                                                                                                                                                    |
+| The membership tier's settings cannot be read                                           | The member is treated as **not** exempt and must meet every requirement. Officers may see unexpected non-compliance for senior members; check the tier under **Members Admin → Settings → Membership Tiers**.                                                                                                                                                                                                                                                                                                                                               |
+| A **Courses** requirement with no courses picked                                        | Nobody can meet it: it reads as not started (0%) until you pick the courses on the requirement.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| A **Certification** requirement                                                         | Credited through a course linked on the requirement, the training type, or the registry code at the start of the certification number. Older requirements also match by course name, but only for records completed before they were upgraded, and _(2026-11-04)_ only when the name is the same once capitals, spaces and punctuation are ignored. If nothing matches, the member shows non-compliant.                                                                                                                                                     |
+| A **Skills Evaluation**, **Checklist** or **Knowledge Test** requirement _(2026-11-04)_ | Credited through the requirement's training type. A requirement that existed when the 2026-11-04 upgrade was installed also matches a record completed by that day whose course name is the same as the requirement's (capitals, spaces and punctuation ignored); a newer record, or a newer requirement, never matches by name.                                                                                                                                                                                                                            |
+| A **Session Attendance** requirement _(2026-11-04)_                                     | Counts finalized, linked sessions the member attended, against the percentage of those held in the period since they joined. See [Session Attendance](#session-attendance--attend-a-share-of-the-linked-drills-2026-11-04).                                                                                                                                                                                                                                                                                                                                 |
+| An **Every 2 Years** hours or courses requirement with an expired certification         | If the certificate expiring last among the records the requirement counts in its two-year window has lapsed, it reads **Expired** and progress goes back to 0, even with enough hours or courses, until it is renewed. A lapsed certificate on a record outside the window does not count against the member. My Training and the Compliance Matrix apply this the same way _(2026-11-21)_.                                                                                                                                                                 |
+| The member joined before an **Exempt existing members** cutoff                          | The requirement does not grade that member anywhere. Join date is the hire date, else the date the account was created.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| The same, with a catch-up deadline not yet passed                                       | Shown as catching up, due on the deadline. It counts neither for nor against the member until the deadline passes; then it counts normally.                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| The department has no requirements                                                      | Department compliance reads **Not set up** / "no requirements set up yet", not 100%.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| A **One Time** requirement                                                              | No date window: every training record the member has ever had counts. (**Every 2 Years** counts the requirement's year and the year before.)                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### Waiver Behavior
 
@@ -7263,7 +7419,8 @@ dialog says so with **Try again**.
 - Refreshing or closing the tab with an unsaved edit on **Details & matching**
   now asks first. Following a link inside the app (the **Templates & periods**
   link or the sidebar) still does not ask about any unsaved change, so save
-  first (RPT2-61 in `docs/KNOWN_LIMITATIONS.md`, awaiting the owner).
+  first. The owner decided on 2026-12-16 that the builder's own links will
+  ask first; that is not built yet (RPT2-61 in `docs/KNOWN_LIMITATIONS.md`).
 
 _(2026-12-05)_ The preview PDF lets a section run on to the next page between
 two items, instead of moving the whole section and leaving most of a page

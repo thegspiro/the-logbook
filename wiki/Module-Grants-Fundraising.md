@@ -110,7 +110,9 @@ not match anonymous donors. Amounts, dates, campaign and payment fields stay
 visible, since the totals are built from them. The logic lives in
 `app/services/donor_privacy.py`.
 
-Not covered (GF2-28, open in `docs/KNOWN_LIMITATIONS.md`):
+Not covered (GF2-28 in `docs/KNOWN_LIMITATIONS.md`; owner decision
+2026-12-16, not yet built: mask payer and receipt on anonymous gifts for
+view-only callers and stop copying the receipt URL into notes):
 `GET /grants/zeffy/payments` is open to `fundraising.view` and returns
 `payer_name`, `receipt_url` and `donation_id` unmasked, so a view-only member
 can name the payer of a Zeffy gift the donation list shows as anonymous. A
@@ -457,7 +459,8 @@ The full column list for each table is in the generated
   points at ("This campaign has … recorded against it, so it cannot be
   removed. Set its status to Completed or Cancelled instead."), because those
   break quietly once the campaign reads as not found.
-- **Money edits are not audit-logged** (GF2-29, open): donation, pledge,
+- **Money edits are not audit-logged** (GF2-29; owner decision 2026-12-16,
+  not yet built: hand edits to all four are audited): donation, pledge,
   budget-line and expenditure writes call no `log_audit_event`; Zeffy's own
   writes are audited. _(2026-12-05, GF2-31)_ A campaign's public-website
   choices are: `campaign_public_website_changed` names the user and each

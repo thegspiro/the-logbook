@@ -35,6 +35,7 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.services.suspension_policy import is_suspended
 
 # The permission that lets anyone decide or reassign any event. The organizer
 # and alternate hold the same rights over their own event without it.
@@ -77,6 +78,10 @@ def organizer_ids(event: Event) -> List[str]:
 
 
 def is_event_organizer(event: Event, user: User) -> bool:
+    # A suspended organizer who may sign in keeps the name on the event but
+    # none of the authority (app/services/suspension_policy.py).
+    if is_suspended(user):
+        return False
     return str(user.id) in organizer_ids(event)
 
 

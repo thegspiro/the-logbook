@@ -57,6 +57,7 @@ def _waiting(guest_count=0):
 
 def _db(results):
     db = MagicMock()
+    db.get = AsyncMock(return_value=None)
     db.execute = AsyncMock(side_effect=results)
     db.add = MagicMock()
     db.flush = AsyncMock()
@@ -87,6 +88,7 @@ class TestAdmitFromWaitlist:
     @staticmethod
     def _service(waiting, promotions):
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             return_value=MagicMock(scalar_one=MagicMock(return_value=waiting))
         )

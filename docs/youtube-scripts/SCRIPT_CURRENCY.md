@@ -1,5 +1,68 @@
 # Script currency
 
+## 2026-12-17 pass
+
+**Edited:**
+
+- **04 Fire chief.** New segment "Year-end awards: the Hours Board" in
+  Chapter 7, before "Using Data for Decisions", with a production note; shoot
+  with `01-112` once captured (#5383).
+- **06 Member.** New segment "The Hours Board" after Member Directory (#5383).
+- **08 Quick tips.** New short **8BW: Who Ran the Most Calls This Year?**
+  (#5383).
+- **12 Elections.** Ch. 4 per-item overrides: shoot the override on an
+  Approve/Deny item; ranked races take no override (#5375). Ch. 15 recording
+  the tally: the ballot count is required for share-bar and multi-seat races
+  (#5391). Ch. 16 ties and short 12o: co-winners now applies to candidate
+  races only, a tied motion fails (#5368). Ch. 11: the ELEC2-21 note says
+  decided, partly built.
+- **Video guide `apparatus-events`** (`docs/training/video-scripts`): scene 9
+  narration adds that attendees without a crew seat are credited by the event
+  type's category (#5395). Voice-over only; the silent recording is unchanged.
+
+**Not edited, needs re-capture:** any tie footage in script 12 (chapter 16,
+short 12o) shot on a motion now shows a result the app no longer gives.
+
+**Checked, nothing needed:** 01 and 03 (the startup migration lock is still
+described correctly; the per-department install is not narrated), 05 and 07
+(no beat on waiver escalation, lead time, hour mapping or public listing).
+
+## 2026-12-16 pass
+
+**Edited:**
+
+- **03 IT manager.** Backup Strategy beat: the restore drill now runs on a
+  scratch MySQL server inside the backup container, never the live database,
+  and a failed drill fails the run. Production note: the on-screen `backup`
+  service shows `BACKUP_VERIFY_LOCAL` and `mem_limit`, not
+  `MYSQL_ROOT_PASSWORD`; Unraid templates unchanged (#5341).
+- **05 Training officer.** Import History editor note: the new filters,
+  **Already Recorded** and **Needs Review**, and the accepted hour formats
+  (#5290).
+- **12 Elections.** Voting Methods and Victory Conditions gain **Two-thirds**
+  (#5276); per-item override names its label; token voting starts with
+  nothing selected; the nomination-deadline claim is cut (no screen sets one);
+  decline after accept; paper counts are votes, not ballots; ranked-choice
+  last-place tie rule; shorts 12j and the nominations short updated (#5223,
+  #5299).
+- **16 Training officer part 2.** Evaluation Period production note: the
+  excluded-month choice, **Waits until the month closes** / **Counts now**;
+  re-shoot with `02-250` (#5335).
+- **Video guide `16-compliance-02-configure`** (`shots.json`): narration
+  mentions the excluded-month choice; shot ids unchanged.
+
+**Not edited, needs re-capture:** video guides `12-elections-02-ballot` (shot
+"override" tells a bylaw item to use a 67% supermajority) and
+`12-elections-01-setup` (shot "other-rules" shows the old menu) should use
+**Two-thirds**; narration and capture spec change together. Script 08's 8AN
+production note is out of date (#5223). `16-compliance-02-configure` says "a
+month leave covers entirely is always excused", which the one-month floor the
+owner decided (TR2-5) will contradict once it is built.
+
+**Checked, nothing needed:** 01 (rc.2 already), 04 (close-out override still
+logged with a reason; RSVP settings), 06 (waitlist and standing-shift beats),
+07, 08 (8AU), 13 (no tax-rate beat), 15.
+
 ## 2026-12-15 pass
 
 **Edited:**

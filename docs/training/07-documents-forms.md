@@ -428,8 +428,9 @@ are:
   characters, so most drawn signatures and any file over about 3.5 KB are
   refused with _"Value for '…' exceeds maximum length of 5000 characters"_,
   though the file box says "Max file size: 10 MB". Do not make either one
-  required. This is open for an owner decision (FORM2-4 in
-  `docs/KNOWN_LIMITATIONS.md`). _(2026-12-05)_ A file over 10 MB is no longer
+  required. The owner decided on 2026-12-16 that uploads and signatures will
+  be stored as documents with a link in the answer; that is not built yet
+  (FORM2-4 in `docs/KNOWN_LIMITATIONS.md`). _(2026-12-05)_ A file over 10 MB is no longer
   dropped without a word: the field says, for example, "scan.pdf is 12.4 MB.
   Files can be up to 10.0 MB."
 
@@ -471,9 +472,10 @@ For each field you can set:
   > long time to check against a long answer, and anyone with the form's link
   > can send one. While it is checked, the server slows for everyone using The
   > Logbook. Nothing yet stops such a pattern being saved or limits how long
-  > the check runs; that is an open owner decision (FORM2-37 in Known
-  > Limitations, raised to medium on 2026-12-04). Keep to the simple syntax
-  > above.
+  > the check runs. The owner decided on 2026-12-16 that each check will get a
+  > time limit, after which the answer is refused with "we couldn't check this
+  > answer"; that is not built yet (FORM2-37 in Known Limitations). Keep to the
+  > simple syntax above.
 
 - the options, for dropdowns, multi-selects, checkboxes and radio buttons.
   Each option has a label, which people see, and a value, which is what is
@@ -644,7 +646,8 @@ Some templates are marked **Public**, and some say where they send responses
 > reference from those steps first." **Known problem:** archiving such a form
 > is not stopped, and an archived form takes no submissions, so the stage
 > stops working. Change the stage first. (FORM2-38 in
-> `docs/KNOWN_LIMITATIONS.md`.)
+> `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that archiving
+> will be refused as deleting is, not built yet.)
 
 ## Publishing and Sharing Forms
 
@@ -792,7 +795,9 @@ whoever runs your server changes it.
 > challenge from appearing on public form pages, and every public submission
 > would then be refused. This has not been confirmed in a browser. If you turn
 > CAPTCHA on, open a public form and send a test answer straight away.
-> (FORM2-36 in `docs/KNOWN_LIMITATIONS.md`.)
+> (FORM2-36 in `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16
+> that the public form pages will allow the configured CAPTCHA provider, not
+> built yet.)
 
 **Event officers do not need the Forms page.** **Manage Events → Settings →
 Public Form** lists only the forms connected to event requests, for officers
@@ -887,7 +892,9 @@ failed one again.
   member of this organization".
 - **Known problem: do not reprocess a successful Equipment Assignment.** If
   the item has since been returned, **Reprocess** assigns it again and sends
-  another notice. (FORM2-39 in `docs/KNOWN_LIMITATIONS.md`.)
+  another notice. (FORM2-39 in `docs/KNOWN_LIMITATIONS.md`; the owner decided
+  on 2026-12-16 that reprocessing a successful assignment will be refused, not
+  built yet.)
 
 > **Known problem: an Event Registration form skips the RSVP rules.** It marks
 > the signed-in member as going whenever attendance has not been finalized. It
@@ -895,7 +902,8 @@ failed one again.
 > RSVP deadline, the attendee limit or the waitlist. Until this is fixed, do
 > not use a registration form for an event with limited places or a deadline;
 > have members RSVP on the event page. (FORM2-3 in
-> `docs/KNOWN_LIMITATIONS.md`.)
+> `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that a
+> registration will go through the RSVP rules, not built yet.)
 
 ---
 
@@ -957,6 +965,8 @@ The trigger list offers only the notifications a rule can actually switch off:
 | **Training Expiry**          | Certification expiration alerts, when the training module has them switched on                                                                |
 | **Suggestion Submitted**     | Notices telling a suggestion box's reviewers, and anyone the box notifies, that a submission arrived. Replies and status updates still go out |
 | **Equipment Request Update** | The notice telling a member the quartermaster approved, declined or issued their equipment request. Its status still shows on My Equipment    |
+| **Medical Screening Expiry** | The emails reminding members that a medical screening falls due                                                                               |
+| **Medical Clearance Digest** | _(2026-12-15)_ The morning email to medical screening viewers listing members in seats that need medical clearance who will not be cleared    |
 
 A rule made earlier for another trigger, such as Schedule Change or Form
 Submitted, is still listed, badged **Not enforced**: switching it does
@@ -1069,7 +1079,8 @@ or a chosen group.
      that can sign in, so **Leave** and **Inactive** reach nobody and
      **Retired** reaches only a retired member whose account is still active.
      The message posts with no warning _(checked 2026-11-28; MSG2-13 in
-     `docs/KNOWN_LIMITATIONS.md`)_.
+     `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to remove
+     those statuses from the list, not built yet)_.
    - **Specific members** — people you pick from a searchable list. The list
      offers current members only _(2026-11-20)_. When you edit a saved message
      whose audience already names someone who has since left, they stay
@@ -1851,8 +1862,9 @@ renamed or work differently.
   that may still hold them; your administrator has a one-off clean-up (see the
   [upgrade notes](../UPGRADING.md)). Records other features already built from
   those submissions keep what they copied.
-- **Notification rules list four triggers.** Rules made earlier for other
-  triggers show **Not enforced**.
+- **Notification rules list only the triggers a rule can switch off** (six
+  since 2026-12-15). Rules made earlier for other triggers show **Not
+  enforced**.
 - **The dashboard has no Clear All button** and no ✕ on each notification.
   Mark them read on **My Notifications**.
 - **"Persistent" is now "Keep in inbox after it is read"** on the message form.

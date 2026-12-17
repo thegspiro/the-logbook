@@ -2220,10 +2220,20 @@ beat if the owner decides to persist each task's last run.]**
 
 **[CALLOUT: "A backup you've never restored is a hope, not a plan"]**
 
-> "Every seventh backup, the service takes the dump it just made, loads it into
-> a scratch database, checks that the tables actually came back, and throws the
-> scratch database away. It proves the backup restores. If that check ever
-> fails, it screams in the logs every single night until somebody fixes it."
+> "Every seventh backup, the service takes the dump it just made, starts a
+> scratch MySQL server inside the backup container — never your live database —
+> loads the dump into it, checks that the tables actually came back, and throws
+> the scratch server away. It proves the backup restores. If that check ever
+> fails, the run fails, and the drill runs again every night until it passes."
+
+**[PRODUCTION NOTE — 2026-12-16 (#5341). The drill used to load the dump into a
+throwaway schema on the live MySQL server, as root, and once ran that server
+out of memory while still reporting success. In the production compose it now
+runs a private MySQL inside the 1 GiB backup container, and a one-off
+`RUN_ONCE=1` run exits nonzero when the drill fails. Narration updated; no new
+footage unless the `backup` service on screen still shows
+`MYSQL_ROOT_PASSWORD` — it now shows `BACKUP_VERIFY_LOCAL: "1"` and
+`mem_limit: 1024M`. The Unraid templates have not changed.]**
 
 **[PRODUCTION NOTE — 2026-12-14 (#5151). A failed run or drill now also shows
 every administrator a red "The last backup failed" banner in the app until a

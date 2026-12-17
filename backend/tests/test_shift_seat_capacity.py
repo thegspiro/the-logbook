@@ -61,6 +61,11 @@ class _ValidationSession:
         self._filled = filled
         self.calls = 0
 
+    async def get(self, _model, _ident):
+        # No organization row in the session: the default suspension policy,
+        # which is what these tests are not about.
+        return None
+
     async def execute(self, _statement):
         self.calls += 1
         if self.calls == 1:  # member is active and in-org
@@ -227,3 +232,56 @@ class TestApprovedTimeOffBlocksTheSeat:
 
         assert error is not None
         assert "time off" in error.lower()
+
+
+class _SuspendedCandidateSession(_ValidationSession):
+    """A suspended candidate: the first read finds them allowed under a stale
+    policy, and the locked re-read answers with ``locked_settings``."""
+
+    def __init__(self, locked_settings):
+        super().__init__(filled=0)
+        self._locked = locked_settings
+        self.locked_reads = 0
+
+    async def get(self, _model, _ident):
+        return SimpleNamespace(
+            id=str(ORG), settings={"suspension": {"may_work_shifts": True}}
+        )
+
+    async def execute(self, statement):
+        if self.calls == 0:
+            self.calls += 1
+            return SimpleNamespace(scalar_one_or_none=lambda: "suspended")
+        return await super().execute(statement)
+
+    async def scalar(self, _statement):
+        self.locked_reads += 1
+        return self._locked
+
+
+class TestSuspendedCandidateUnderAChangingPolicy:
+    """The switches are read again under a share lock for a suspended
+    candidate, so a switch turned off meanwhile is honoured."""
+
+    async def test_refused_when_the_switch_went_off(self):
+        session = _SuspendedCandidateSession({})
+        service = SchedulingService(session)
+        service._check_driver_qualification = AsyncMock(return_value=None)
+        error = await _validate(service, _shift(4))
+        assert error == "Participating member is no longer active in this organization"
+        assert session.locked_reads == 1
+
+    async def test_seated_when_the_switch_is_still_on(self):
+        session = _SuspendedCandidateSession({"suspension": {"may_work_shifts": True}})
+        service = SchedulingService(session)
+        service._check_driver_qualification = AsyncMock(return_value=None)
+        assert await _validate(service, _shift(4)) is None
+        assert session.locked_reads == 1
+
+    async def test_a_current_member_takes_no_lock(self):
+        session = _SuspendedCandidateSession({})
+        session.execute = _ValidationSession.execute.__get__(session)
+        service = SchedulingService(session)
+        service._check_driver_qualification = AsyncMock(return_value=None)
+        assert await _validate(service, _shift(4)) is None
+        assert session.locked_reads == 0

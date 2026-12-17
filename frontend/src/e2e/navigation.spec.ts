@@ -114,6 +114,30 @@ test.describe('Navigation', () => {
     });
   });
 
+  test.describe('Screen reader announcement', () => {
+    // A router navigation swaps the page silently; RouteAnnouncer reads the
+    // new heading into a live region. Run here rather than only in Vitest
+    // because whether the new heading is in the DOM when the announcer looks
+    // depends on how the router commits a navigation, which jsdom does not
+    // reproduce.
+    test('reads the new page heading and keeps focus on the page', async ({ page }) => {
+      await gotoDashboard(page);
+      const announcer = page.getByTestId('route-announcer');
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 10000 });
+      await expect(announcer).toBeEmpty();
+
+      await openNavigation(page);
+      await navItem(page, 'Events').click();
+      await expect(page).toHaveURL(/\/events/, { timeout: 10000 });
+
+      await expect(page.locator('#main-content h1').first()).toHaveText('Events', { timeout: 10000 });
+      await expect(announcer).toHaveText('Events', { timeout: 10000 });
+      // On a phone the drawer closes with the link inside it; focus must not
+      // be left on <body>, where the next swipe starts from the top.
+      expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+    });
+  });
+
   test.describe('Unknown Routes (404 handling)', () => {
     test('should send a signed-out visitor to sign in rather than show the app', async ({ page }) => {
       // The catch-all sits inside the signed-in layout, so an unknown address is

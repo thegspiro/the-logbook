@@ -252,8 +252,10 @@ Recommended additions the backend warns about when missing:
 uploads and audit archives to the `backups` volume as a checksummed
 `logbook_backup_YYYYmmdd_HHMMSS.tar.gz`, and prunes archives older than
 `BACKUP_RETENTION_DAYS`. Every `VERIFY_EVERY_N_BACKUPS` runs it restores the
-fresh dump into a throwaway schema and checks it; a failed drill keeps failing
-loudly every night until fixed.
+fresh dump into a private, temporary MySQL server inside the backup container
+(`BACKUP_VERIFY_LOCAL=1`, held to `mem_limit: 1024M`), never into the live
+database, and checks it. A failed drill fails the run, `RUN_ONCE=1` exits
+nonzero, and the drill is retried every night until it passes _(2026-12-16)_.
 
 | Variable                 | Default | Meaning                             |
 | ------------------------ | ------- | ----------------------------------- |

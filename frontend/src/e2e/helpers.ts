@@ -4675,6 +4675,49 @@ const requestedFrom = (request: Request, path: string): boolean => {
   }
 };
 
+/** A ranked year on the hours board: medals, a tie, a former member. */
+const hoursBoardFixture = () => {
+  const row = (i: number, name: string, rank: string, place: number, shift: number, calls: number) => ({
+    user_id: `board-${i}`,
+    name,
+    rank,
+    former_member: i === 5,
+    place,
+    shift_hours: shift,
+    training_hours: 142.5,
+    admin_hours: 12.25,
+    total_hours: shift + 154.75,
+    calls,
+    events_attended: null,
+    meetings_attended: null,
+    external_hours: null,
+  });
+  const rows = [
+    row(1, 'Alexandria Montgomery-Whitaker', 'Deputy Chief', 1, 1128, 231),
+    row(2, 'Marcus Bell', 'Firefighter', 2, 1044, 204),
+    row(3, 'Priya Nair', 'Lieutenant', 2, 1044, 188),
+    row(4, 'Jordan Price', 'Driver/Operator', 4, 804, 166),
+    row(5, 'Lee Park', 'Firefighter', 5, 96, 4),
+  ];
+  return {
+    enabled: true,
+    period: 'year',
+    period_start: '2026-01-01',
+    period_end: '2026-12-31',
+    previous_start: '2025-01-01',
+    next_start: null,
+    columns: ['shift_hours', 'training_hours', 'admin_hours', 'total_hours', 'calls'],
+    order: 'ranked',
+    rank_by: 'total_hours',
+    ranking_style: 'medals',
+    lists: [
+      { id: 'all', name: 'All Members', visibility: 'members', rows },
+      { id: 'short', name: "Chief's Award Shortlist", visibility: 'leadership', rows: rows.slice(0, 3) },
+    ],
+    can_manage: true,
+  };
+};
+
 /** The member's leave in progress: began a month ago, ends in two. */
 const leaveInProgress = () => ({
   id: 'leave-current',
@@ -5983,6 +6026,48 @@ const routes = ({
   [
     '**/api/v1/users/leaves-of-absence/me',
     (request) => (requestedFrom(request, '/members/leave-requests') ? [leaveInProgress()] : []),
+  ],
+  // The hours board. The status is off so the navigation every other route is
+  // measured with does not gain an entry; the board itself is on, with two
+  // lists and long names, so the medals, the tabs and the table all render.
+  [
+    '**/api/v1/hours-board**',
+    (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith('/hours-board/status')) return { enabled: false };
+      if (path.endsWith('/hours-board/options'))
+        return {
+          member_classes: ['operational', 'administrative', 'social'],
+          ranks: [
+            { code: 'captain', name: 'Captain' },
+            { code: 'firefighter', name: 'Firefighter' },
+          ],
+          positions: [{ id: 'pos-treasurer', name: 'Treasurer' }],
+        };
+      if (path.endsWith('/hours-board/settings'))
+        return {
+          enabled: true,
+          period_start_month: 1,
+          period_start_day: 1,
+          period: 'year',
+          columns: ['shift_hours', 'training_hours', 'admin_hours', 'total_hours', 'calls'],
+          order: 'ranked',
+          rank_by: 'total_hours',
+          ranking_style: 'medals',
+          include_former_members: false,
+          lists: [
+            {
+              id: 'officers',
+              name: 'Officers',
+              visibility: 'members',
+              member_classes: [],
+              ranks: ['captain'],
+              position_ids: [],
+            },
+          ],
+        };
+      return hoursBoardFixture();
+    },
   ],
   // Nothing waiting and requests off, so the navigation every other route is
   // measured with does not gain an entry; the page itself reads the lists.

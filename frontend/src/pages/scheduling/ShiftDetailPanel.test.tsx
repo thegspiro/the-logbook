@@ -121,12 +121,15 @@ const schedulingStoreState = vi.hoisted(() => ({
 // actor-relative — a `scheduling.manage` holder is never bounded by it — so a
 // blanket `() => true` cannot exercise the officer path at all.
 const grantedPermissions = vi.hoisted(() => ({ current: null as string[] | null }));
+// The signed-in account's is_active: false only for a suspended member whose
+// department lets them sign in.
+const viewerActive = vi.hoisted(() => ({ current: true }));
 
 vi.mock('../../stores/authStore', () => {
   // Callable and carrying getState, as the real store is: consumers that read
   // it outside React (the org-scoped scheduling settings cache) use the latter.
   const state = () => ({
-    user: { id: 'user-1' },
+    user: { id: 'user-1', is_active: viewerActive.current },
     checkPermission: (permission: string) =>
       grantedPermissions.current === null || grantedPermissions.current.includes(permission),
   });
@@ -576,6 +579,20 @@ describe('ShiftDetailPanel "Assign someone" and the assign grant', () => {
       <ShiftDetailPanel shift={{ ...upcoming, shift_officer_id: 'user-1' } as never} onClose={vi.fn()} />
     );
     expect(await screen.findByRole('button', { name: /Assign someone/ })).toBeInTheDocument();
+  });
+
+  it('is not offered to a suspended officer, whom the server does not let assign', async () => {
+    grantedPermissions.current = [];
+    viewerActive.current = false;
+    try {
+      renderWithRouter(
+        <ShiftDetailPanel shift={{ ...upcoming, shift_officer_id: 'user-1' } as never} onClose={vi.fn()} />
+      );
+      await screen.findByText('Crew Roster');
+      expect(screen.queryByRole('button', { name: /Assign someone/ })).not.toBeInTheDocument();
+    } finally {
+      viewerActive.current = true;
+    }
   });
 });
 

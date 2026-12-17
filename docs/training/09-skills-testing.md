@@ -437,9 +437,15 @@ allowed.
 
 ### Your scoring saves itself
 
-While a test is in progress, the scoring screen **saves on its own**. A locked
-phone or a closed tab does not lose your marks. The **Save** button still works
-if you want to save by hand.
+While a test is in progress, the scoring screen **saves on its own**, every
+30 seconds. The **Save** button still works if you want to save by hand.
+
+> **Check it yourself (CS6-F4).** The screen does not save on the way out.
+> Marks made in the last 30 seconds before you leave the page, refresh it,
+> lock the phone long enough for the browser to drop it, or close the tab are
+> lost. Select **Save** before you step away. The project owner decided on
+> 2026-12-15 that the screen will save unsaved marks on the way out; that is
+> not built yet.
 
 > **What if two people edit one test?** Neither one's work is silently thrown
 > away. If someone else saved the test after you opened it, your save is
@@ -1505,7 +1511,16 @@ and asks for the reason. The confirm button stays greyed out until the reason
 is at least 10 characters. For a result that was accepted, the dialog says the
 member can read what you write. For a submission still awaiting validation it
 says the opposite: the member is not shown the reason, and the test still reads
-**Awaiting validation** to them _(2026-12-13)_.
+**Awaiting validation** to them _(2026-12-13)_. The project owner decided on
+2026-12-15 that the candidate's screen will read **Voided** and that they will
+get an in-app notice (SKT17-1); until that is built, tell them yourself.
+
+> **Check it yourself (CS6-9).** Voiding a pass gives back the requirement it
+> completed even when the member has another validated pass that also
+> credits it. If you void one of two passes, check the member's requirement
+> and mark it complete again from the other pass. The project owner decided
+> on 2026-12-15 that the requirement will stay met while another validated,
+> non-voided pass still credits it; that is not built yet.
 
 ![The Void test result dialog, saying the record stays in the member's history marked as voided, with an example reason typed in and the amber Void result button enabled](./images/09-28-void-result-dialog.png)
 

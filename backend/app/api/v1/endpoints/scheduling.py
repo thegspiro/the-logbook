@@ -182,6 +182,14 @@ from app.services.shift_completion_service import reports_filed_by_shift_officer
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.standing_shift_service import MAX_SERIES_DAYS, StandingShiftService
+from app.services.suspension_policy import (
+    SUSPENDED_FROM_EVENTS,
+    SUSPENDED_FROM_SHIFTS,
+    SuspensionPolicy,
+    is_suspended,
+    may_attend_events,
+    may_work_shifts,
+)
 from app.utils.delete_outcome import set_delete_outcome
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
@@ -232,7 +240,14 @@ def _safe_detail(prefix: str, error: str | None) -> str:
 
 
 def _is_shift_officer(shift, user: User) -> bool:
-    """True if ``user`` is the named on-duty officer of ``shift``."""
+    """True if ``user`` is the named on-duty officer of ``shift``.
+
+    A suspended member keeps the seat on the record but not the authority it
+    carries: a department that lets suspended members sign in opens their own
+    records, not an officer's powers (app/services/suspension_policy.py).
+    """
+    if is_suspended(user):
+        return False
     return bool(shift.shift_officer_id and str(shift.shift_officer_id) == str(user.id))
 
 
@@ -1338,6 +1353,7 @@ async def finalize_shift(
         ),
         override_missing_reports=body.override_missing_reports,
     )
+    await _reload_actor_if_expired(db, current_user)
     if not shift:
         raise HTTPException(
             status_code=400,
@@ -1558,6 +1574,7 @@ async def reopen_shift(
         service, current_user, shift_id, "scheduling.manage"
     )
     shift, error = await service.reopen_shift(shift_id, current_user.organization_id)
+    await _reload_actor_if_expired(db, current_user)
     if not shift:
         raise HTTPException(
             status_code=400,
@@ -1620,6 +1637,7 @@ async def cancel_shift(
         cancelled_by_user_id=str(current_user.id),
         reason=(body.reason or None) if body else None,
     )
+    await _reload_actor_if_expired(db, current_user)
     if not shift:
         raise HTTPException(
             status_code=400,
@@ -3205,7 +3223,10 @@ async def _reload_actor_if_expired(db: AsyncSession, current_user: User) -> None
     an expired row cannot load lazily under asyncio: reading the member for
     the audit or the advisories turned a saved seat into a 500.
     """
-    if sa_inspect(current_user).expired_attributes:
+    # ``raiseerr=False``: a caller that is not a mapped row (a stub in a
+    # unit test) has nothing a rollback could expire.
+    state = sa_inspect(current_user, raiseerr=False)
+    if state is not None and state.expired_attributes:
         await db.refresh(current_user)
 
 
@@ -3379,6 +3400,7 @@ async def update_assignment(
             clearance_override=clearance_override,
             clearance_withheld_from=_clearance_withheld_from(current_user),
         )
+        await _reload_actor_if_expired(db, current_user)
     except CodedValueError as e:
         raise _curated_refusal(e)
     if error or result is None:
@@ -3678,6 +3700,7 @@ async def pick_up_open_swap(
         result, error = await service.pick_up_open_swap(
             request_id, current_user.organization_id, current_user.id
         )
+        await _reload_actor_if_expired(db, current_user)
     except UnknownSeatError as e:
         raise _curated_refusal(e)
     if error or result is None:
@@ -3746,6 +3769,7 @@ async def review_swap_request(
             review.reviewer_notes,
             override_qualification=review.override_qualification,
         )
+        await _reload_actor_if_expired(db, current_user)
     except CodedValueError as exc:
         # Keeps the curated code: LB-SCHED-001 (EVOC) and LB-SCHED-002
         # (exchange qualification) are what the screen keys its offers off.
@@ -3800,6 +3824,7 @@ async def respond_to_swap_offer(
             accept=answer.accept,
             note=answer.note,
         )
+        await _reload_actor_if_expired(db, current_user)
     except UnknownSeatError as e:
         raise _curated_refusal(e)
     if error or result is None:
@@ -3945,7 +3970,14 @@ async def create_time_off_request(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.swap")),
 ):
-    """Create a time-off request"""
+    """Create a time-off request.
+
+    Requires ``scheduling.swap``. A suspended member holds it so that, where
+    the department lets them work shifts, they can manage their schedule; with
+    shifts off they have no shifts to be away from, so the request is refused.
+    """
+    if not await may_work_shifts(db, current_user):
+        raise HTTPException(status_code=403, detail=SUSPENDED_FROM_SHIFTS)
     service = SchedulingService(db)
     time_off_data = time_off.model_dump(exclude_none=True)
     result, error = await service.create_time_off(
@@ -4019,6 +4051,7 @@ async def review_time_off_request(
         review.reviewer_notes,
         as_supervisor=as_supervisor,
     )
+    await _reload_actor_if_expired(db, current_user)
     if error == NOT_REQUESTERS_SUPERVISOR:
         raise HTTPException(status_code=403, detail=NOT_REQUESTERS_SUPERVISOR)
     if error or result is None:
@@ -4601,6 +4634,10 @@ async def join_shift_waitlist(
     if not shift:
         raise HTTPException(status_code=404, detail="Shift not found")
     if shift.is_outreach:
+        # A sheet's seats are event RSVPs too, so a suspended member also
+        # needs the events switch, as signing up for a seat does.
+        if not await may_attend_events(db, current_user):
+            raise HTTPException(status_code=403, detail=SUSPENDED_FROM_EVENTS)
         eligible = await ShiftEligibilityService(db).get_eligible_positions(
             user=current_user,
             organization_id=current_user.organization_id,
@@ -4766,6 +4803,23 @@ async def list_standing_shifts(
     )
 
 
+async def _suspended_may_claim_series(db: AsyncSession, organization_id) -> bool:
+    """Whether the saved settings let a suspended member claim a series.
+
+    Read under a share lock on the organization row, held until the claim
+    commits: a save turning shifts off waits for it, and the release that
+    follows the save then ends it. Every date it seats is checked again by
+    the ordinary seat validation, so a claim with no shifts yet is covered
+    when they are created.
+    """
+    settings_now = await db.scalar(
+        select(Organization.settings)
+        .where(Organization.id == str(organization_id))
+        .with_for_update(read=True)
+    )
+    return SuspensionPolicy.from_settings(settings_now).may_work_shifts
+
+
 @router.post(
     "/standing-shifts",
     response_model=StandingShiftCreateResult,
@@ -4783,6 +4837,10 @@ async def create_standing_shift(
     single tap on the calendar. Dates it refuses are reported as skipped
     rather than failing the series.
     """
+    if is_suspended(current_user) and not await _suspended_may_claim_series(
+        db, current_user.organization_id
+    ):
+        raise HTTPException(status_code=403, detail=SUSPENDED_FROM_SHIFTS)
     service = SchedulingService(db)
     try:
         position = await service.resolve_department_seat(

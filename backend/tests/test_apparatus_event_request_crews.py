@@ -108,6 +108,10 @@ class TestAttachingToAnExistingEvent:
         await w.service.attach_template(
             event.id, template.id, w.org.id, acknowledge_conflicts=False
         )
+        # Seated on the crew: the template's category is the crew's, not the
+        # whole event's (owner decision, 2026-12-16).
+        seat = await _seat(w, event.id, "Santa")
+        seat.user_id = w.santa.id
         rsvp = EventRSVP(
             id=str(uuid.uuid4()),
             organization_id=w.org.id,

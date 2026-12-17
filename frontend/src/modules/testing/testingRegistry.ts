@@ -24,10 +24,12 @@ import { VIEW_OTHER_MEMBER_ID_CARD_PERMISSIONS } from '../../utils/memberIdCardA
 import {
   MEMBERS_SETTINGS_ANY_PERMISSION,
   MEMBERS_SETTINGS_EVOC_GATE,
+  MEMBERS_SETTINGS_HOURS_BOARD_GATE,
   MEMBERS_SETTINGS_IDS_GATE,
   MEMBERS_SETTINGS_RANKS_GATE,
   MEMBERS_SETTINGS_TIERS_GATE,
   MEMBERS_SETTINGS_LEAVE_GATE,
+  MEMBERS_SETTINGS_SUSPENSION_GATE,
   MEMBERS_SETTINGS_VISIBILITY_GATE,
 } from '../membership/routes';
 
@@ -260,6 +262,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/members/:userId/training', label: 'Member training history', module: 'training' },
       { path: '/members/my-crew', label: 'My crew' },
       { path: '/members/leave-requests', label: 'Leave requests' },
+      { path: '/members/hours-board', label: 'Hours board' },
       { path: '/members/:userId/id-card', label: 'Member ID card' },
       {
         path: '/members/print-labels',
@@ -308,6 +311,16 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         path: '/members/admin/settings/leave',
         label: 'Members settings — leave of absence',
         anyPermission: MEMBERS_SETTINGS_LEAVE_GATE,
+      },
+      {
+        path: '/members/admin/settings/suspension',
+        label: 'Members settings — suspension',
+        anyPermission: MEMBERS_SETTINGS_SUSPENSION_GATE,
+      },
+      {
+        path: '/members/admin/settings/hours-board',
+        label: 'Members settings — hours board',
+        anyPermission: MEMBERS_SETTINGS_HOURS_BOARD_GATE,
       },
       {
         path: '/members/admin/settings/evoc',

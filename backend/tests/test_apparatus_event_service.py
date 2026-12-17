@@ -12,9 +12,11 @@ import json
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from sqlalchemy import func, select, text
+from sqlalchemy.dialects import mysql
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -791,6 +793,11 @@ class TestHours:
             custom_category=None,
         )
 
+    async def _seat_santa(self, db: AsyncSession, w: _World, event_id: str):
+        seat = await _seat(w, event_id, "Santa")
+        seat.user_id = w.santa.id
+        await db.flush()
+
     async def _categories(self, db: AsyncSession, event_id: str):
         return list(
             (
@@ -807,12 +814,26 @@ class TestHours:
     ):
         w = await _world(db_session)
         _t, _s, (event_id,) = await _scheduled(w, db_session)
+        await self._seat_santa(db_session, w, event_id)
 
         assert await self._credit(db_session, w, event_id) == 1
 
         # Once, under Community Outreach — not also under the Public
         # Education mapping the department set up for ordinary events.
         assert await self._categories(db_session, event_id) == [w.outreach.id]
+
+    async def test_an_attendee_without_a_crew_seat_follows_the_mapping(
+        self, db_session: AsyncSession
+    ):
+        # Owner decision, 2026-12-16: the night's category is the crew's. A
+        # signup-sheet volunteer or walk-up at the same event is credited by
+        # the event's own mapping, as at an event with no crew.
+        w = await _world(db_session)
+        _t, _s, (event_id,) = await _scheduled(w, db_session)
+
+        await self._credit(db_session, w, event_id)
+
+        assert await self._categories(db_session, event_id) == [w.public_ed.id]
 
     async def test_an_ordinary_event_still_follows_the_mapping(
         self, db_session: AsyncSession
@@ -850,13 +871,19 @@ class TestHours:
     ):
         w = await _world(db_session)
         _t, _s, (event_id,) = await _scheduled(w, db_session)
+        await self._seat_santa(db_session, w, event_id)
         event = await db_session.get(Event, event_id)
+        service = EventService(db_session)
 
-        hours, label = await EventService(db_session).resolve_credited_hours(
-            event, w.org.id
+        # Per viewer, as the ledger credits per member.
+        assert await service.resolve_credited_hours(event, w.org.id, w.santa.id) == (
+            3.0,
+            "Community Outreach",
         )
-
-        assert (hours, label) == (3.0, "Community Outreach")
+        _hours, label = await service.resolve_credited_hours(
+            event, w.org.id, w.coordinator.id
+        )
+        assert label == "Public Education"
 
 
 # ---------------------------------------------------------------------------
@@ -1391,3 +1418,81 @@ class TestEssentialSeats:
             ("Elf", True),
             ("Elf", False),
         ]
+
+
+class TestCrewSeatReadOnTheCreditPath:
+    """Pitfall #27. Finalize holds the event lock, but a plain read of the
+    seats answers from the snapshot its transaction took first, so a seat
+    assigned and committed while it waited would be missed and the member
+    credited to the event's mapping instead of the crew's category."""
+
+    @staticmethod
+    def _recording_session(seated=()):
+        statements: list[str] = []
+
+        async def execute(statement, *_args, **_kwargs):
+            statements.append(str(statement.compile(dialect=mysql.dialect())))
+            result = MagicMock()
+            result.scalars.return_value.all.return_value = list(seated)
+            result.all.return_value = []
+            return result
+
+        db = MagicMock()
+        db.execute = execute
+        return db, statements
+
+    async def test_the_credit_path_reads_seats_with_a_locking_read(self):
+        db, statements = self._recording_session()
+        await AdminHoursService(db).crew_hour_category_overrides(
+            "org-1", ["event-1"], "member-1", lock=True
+        )
+        (seat_read,) = [s for s in statements if "event_apparatus_seats" in s]
+        assert "LOCK IN SHARE MODE" in seat_read
+
+    async def test_the_credit_path_reads_the_category_current_too(self):
+        # A category retired while finalize waited must not be credited.
+        db, statements = self._recording_session(seated=["event-1"])
+        await AdminHoursService(db).crew_hour_category_overrides(
+            "org-1", ["event-1"], "member-1", lock=True
+        )
+        (category_read,) = [s for s in statements if "admin_hours_categories" in s]
+        # Shared, not FOR UPDATE: two finalizes whose entry inserts already
+        # share-locked this category through the foreign key would deadlock
+        # upgrading to an exclusive lock.
+        assert "LOCK IN SHARE MODE" in category_read
+        assert "FOR UPDATE" not in category_read
+
+    async def test_the_card_estimate_does_not_lock(self):
+        db, statements = self._recording_session(seated=["event-1"])
+        await AdminHoursService(db).crew_hour_category_overrides(
+            "org-1", ["event-1"], "member-1"
+        )
+        assert statements
+        assert not any("FOR UPDATE" in s or "SHARE MODE" in s for s in statements)
+
+    async def test_credit_event_attendance_asks_for_the_lock(self):
+        service = AdminHoursService(MagicMock())
+        service.crew_hour_category_overrides = AsyncMock(return_value={})
+        service.get_mappings_for_event = AsyncMock(return_value=[])
+        service.db.execute = AsyncMock(
+            return_value=MagicMock(
+                scalars=MagicMock(
+                    return_value=MagicMock(all=MagicMock(return_value=[]))
+                )
+            )
+        )
+        await service.credit_event_attendance(
+            organization_id="org-1",
+            user_id="member-1",
+            event_id="event-1",
+            rsvp_id="rsvp-1",
+            event_title="Santamobile",
+            check_in_at=FUTURE,
+            check_out_at=FUTURE + timedelta(hours=1),
+            duration_minutes=60,
+            event_type=EventType.PUBLIC_EDUCATION.value,
+            custom_category=None,
+        )
+        service.crew_hour_category_overrides.assert_awaited_once_with(
+            "org-1", ["event-1"], "member-1", lock=True
+        )

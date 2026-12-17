@@ -24,10 +24,11 @@ from sqlalchemy import (
     TypeDecorator,
     UniqueConstraint,
     event,
-    text,
 )
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import select, text, update
 from sqlalchemy.dialects import mysql
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 from sqlalchemy.sql import false as sa_false
 from sqlalchemy.sql import func
 from sqlalchemy.sql import true as sa_true
@@ -1881,10 +1882,14 @@ class TrainingProgram(Base):
         Integer
     )  # 1-31, optional fixed reset day
 
-    # Status
-    active: Mapped[Optional[bool]] = mapped_column(Boolean, default=True, index=True)
+    # Status. The server defaults are the ones migration 20260122_0015 gave
+    # these columns; without them a database create_all builds stores NULL
+    # for a row inserted outside the ORM, which reads as an inactive program.
+    active: Mapped[Optional[bool]] = mapped_column(
+        Boolean, default=True, server_default="1", index=True
+    )
     is_template: Mapped[Optional[bool]] = mapped_column(
-        Boolean, default=False
+        Boolean, default=False, server_default="0"
     )  # Can be used as template for new programs
 
     # Timestamps
@@ -5003,6 +5008,124 @@ class ShiftAssignment(Base):
 
     def __repr__(self):
         return f"<ShiftAssignment(shift={self.shift_id}, user={self.user_id}, position={self.position})>"
+
+
+@event.listens_for(Session, "before_flush")
+def _clear_officer_whose_seat_went(
+    session: Session, flush_context: Any, instances: Any
+) -> None:
+    """A shift's officer who is no longer on its crew stops being its officer.
+
+    Owner decision 2026-12-16 (SCH2-84): the designation clears whenever the
+    officer's seat stops being active, whatever the cause. Being the officer
+    lets a member manage the shift's crew, close it out and read its records
+    without ``scheduling.assign``, so it must not outlive the seat.
+
+    Done on the row and not in each caller, because a seat goes inactive by
+    a decline, a removal, approved time off, a swap, a released standing
+    claim and a reassignment, and a rule kept in each of them is a rule the
+    next one forgets. A bulk ``UPDATE`` or ``DELETE`` of assignments bypasses
+    this hook; none of the ones in the tree takes an active seat away.
+
+    A shift being cancelled is the exception. That cancels every seat on it,
+    which is the shift ending and not the officer leaving, and the cancelled
+    shift keeps the record of who its officer was.
+    """
+    inactive = (AssignmentStatus.DECLINED, AssignmentStatus.CANCELLED)
+    leaving: set[tuple[str, str]] = set()
+    for obj in session.deleted:
+        if isinstance(obj, ShiftAssignment) and obj.shift_id and obj.user_id:
+            leaving.add((str(obj.shift_id), str(obj.user_id)))
+    for obj in session.dirty:
+        if not isinstance(obj, ShiftAssignment) or obj in session.deleted:
+            continue
+        if not obj.shift_id:
+            continue
+        attrs = sa_inspect(obj).attrs
+        # Where the seat and its holder were before this flush. An approved
+        # one-way move re-points the seat at another shift, and a swap can
+        # hand it to another member; either way the earlier holder has left
+        # the earlier shift.
+        was_on = [sid for sid in attrs.shift_id.history.deleted or () if sid]
+        was_held_by = [uid for uid in attrs.user_id.history.deleted or () if uid]
+        for previous_shift in was_on:
+            for holder in was_held_by or ([obj.user_id] if obj.user_id else []):
+                leaving.add((str(previous_shift), str(holder)))
+        if not was_on:
+            for holder in was_held_by:
+                leaving.add((str(obj.shift_id), str(holder)))
+        if (
+            attrs.assignment_status.history.has_changes()
+            and obj.assignment_status in inactive
+            and obj.user_id
+        ):
+            leaving.add((str(obj.shift_id), str(obj.user_id)))
+    if not leaving:
+        return
+
+    loaded = {
+        str(obj.id): obj
+        for obj in session.identity_map.values()
+        if isinstance(obj, Shift)
+    }
+    for shift_id, user_id in leaving:
+        shift = loaded.get(shift_id)
+        if shift is not None:
+            # The in-session row is the truth here: a cancellation in this
+            # same flush has set its status and not yet written it.
+            if (
+                shift.status != ShiftStatus.CANCELLED
+                and str(shift.shift_officer_id or "") == user_id
+            ):
+                shift.shift_officer_id = None
+            continue
+        session.connection().execute(
+            update(Shift)
+            .where(
+                Shift.id == shift_id,
+                Shift.shift_officer_id == user_id,
+                Shift.status != ShiftStatus.CANCELLED,
+            )
+            .values(shift_officer_id=None)
+        )
+
+
+async def clear_officers_of_seats_about_to_go(
+    db: Any, organization_id: str, assignment_ids: Any
+) -> None:
+    """Clear the officer designation held through seats a bulk DELETE removes.
+
+    A bulk ``DELETE`` of assignments bypasses the flush hook above, so a
+    caller that removes seats that way (the history-import undo) calls this
+    first, while the rows can still be read. Same rule as the hook: an
+    active seat whose member is the shift's officer, on a shift that is not
+    cancelled.
+    """
+    seat_ids = [str(seat_id) for seat_id in assignment_ids]
+    if not seat_ids:
+        return
+    seats = (
+        await db.execute(
+            select(ShiftAssignment.shift_id, ShiftAssignment.user_id).where(
+                ShiftAssignment.organization_id == str(organization_id),
+                ShiftAssignment.id.in_(seat_ids),
+                ShiftAssignment.assignment_status.notin_(
+                    [AssignmentStatus.DECLINED, AssignmentStatus.CANCELLED]
+                ),
+            )
+        )
+    ).all()
+    for shift_id, user_id in seats:
+        await db.execute(
+            update(Shift)
+            .where(
+                Shift.id == str(shift_id),
+                Shift.organization_id == str(organization_id),
+                Shift.shift_officer_id == str(user_id),
+                Shift.status != ShiftStatus.CANCELLED,
+            )
+            .values(shift_officer_id=None)
+        )
 
 
 class ShiftWaitlistEntry(Base):

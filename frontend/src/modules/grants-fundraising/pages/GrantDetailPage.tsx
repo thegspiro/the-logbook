@@ -12,11 +12,16 @@
  * for is said inside the dialog or card rather than only in a toast (F-2).
  * The dialogs ask before Escape, the X or Cancel throws typed values away
  * (F-6). Payloads, amounts and permissions are unchanged by any of this.
+ *
+ * Spending also arrives through Finance: an approved document reserves its
+ * amount on a budget line (the Reserved column) and its payment is recorded
+ * here as a read-only expenditure linked to the document. Hand-entered
+ * expenditures and a line's posting accounts and class take finance.manage.
  */
 
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { isSafeExternalUrl } from '../../../utils/safeUrl';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { DialogPanel } from '@/components/ux/DialogPanel';
@@ -49,8 +54,16 @@ import {
   ChevronRight,
   Pencil,
   Trash2,
+  Landmark,
 } from 'lucide-react';
-import type { ComplianceTaskType, ComplianceTaskStatus, GrantNoteType, GrantPriority } from '../types';
+import type {
+  ComplianceTaskType,
+  ComplianceTaskStatus,
+  GrantBudgetItem,
+  GrantExpenditure,
+  GrantNoteType,
+  GrantPriority,
+} from '../types';
 import {
   APPLICATION_STATUS_COLORS,
   PRIORITY_COLORS,
@@ -74,6 +87,10 @@ import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { StatGrid } from '@/components/ux/StatGrid';
+import { EditAccountsDialog } from '@/modules/finance/components/GrantAccountsSection';
+import { FunctionalClassControl } from '@/modules/finance/components/FunctionalClassControl';
+import { grantAccountsService } from '@/modules/finance/services/api';
+import type { FunctionalClass } from '@/modules/finance/types';
 
 // =============================================================================
 // Constants
@@ -364,6 +381,28 @@ const SurfaceError: React.FC<{ message: string | null }> = ({ message }) =>
 const budgetCategoryLabel = (category: string): string =>
   (BUDGET_ITEM_CATEGORY_LABELS as Record<string, string>)[category] ?? category;
 
+/**
+ * A line's remaining amount as the server settled it (budgeted less spent less
+ * reserved, CLAUDE.md pitfall #29); the same sum for a line it has not yet.
+ */
+const lineRemaining = (item: GrantBudgetItem): number =>
+  item.amountRemaining !== undefined && item.amountRemaining !== null
+    ? Number(item.amountRemaining)
+    : Number(item.amountBudgeted) - Number(item.amountSpent) - Number(item.amountCommitted ?? 0);
+
+/** The Finance routes that show each kind of document a grant expenditure mirrors. */
+const FINANCE_DOCUMENT_PATHS: Record<NonNullable<GrantExpenditure['financeEntityType']>, string> = {
+  purchase_request: '/finance/purchase-requests',
+  check_request: '/finance/check-requests',
+  // An expense line has no page of its own; its report does.
+  expense_line: '/finance/expenses',
+};
+
+const financeDocumentPath = (exp: GrantExpenditure): string | null =>
+  exp.financeEntityType && exp.financeDocumentId
+    ? `${FINANCE_DOCUMENT_PATHS[exp.financeEntityType]}/${exp.financeDocumentId}`
+    : null;
+
 export const GrantDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -385,12 +424,17 @@ export const GrantDetailPage: React.FC = () => {
   // can reach the page. Hide the controls that would 403 rather than let a
   // view-only user discover the gap by clicking.
   const canManage = useAuthStore((s) => s.checkPermission)('fundraising.manage');
+  // Spending entered by hand and a line's posting accounts are the finance
+  // office's books, so the backend takes finance.manage for them, not
+  // fundraising.manage. Spending recorded by Finance is read-only here.
+  const canManageFinance = useAuthStore((s) => s.checkPermission)('finance.manage');
 
   const {
     currentApplication,
     isLoading,
     error,
     fetchApplication,
+    refreshApplication,
     addBudgetItem,
     addExpenditure,
     updateBudgetItem,
@@ -413,6 +457,8 @@ export const GrantDetailPage: React.FC = () => {
   // The budget line or expenditure the open modal edits; null when it adds one.
   const [editingBudgetItemId, setEditingBudgetItemId] = useState<string | null>(null);
   const [editingExpenditureId, setEditingExpenditureId] = useState<string | null>(null);
+  // The budget line whose posting accounts are open.
+  const [postingItem, setPostingItem] = useState<GrantBudgetItem | null>(null);
 
   // Budget item form
   const [budgetCategory, setBudgetCategory] = useState('');
@@ -495,7 +541,19 @@ export const GrantDetailPage: React.FC = () => {
 
   const spentTotal = useMemo(() => budgetItems.reduce((sum, item) => sum + Number(item.amountSpent), 0), [budgetItems]);
 
-  const remainingTotal = budgetTotal - spentTotal;
+  const committedTotal = useMemo(
+    () => budgetItems.reduce((sum, item) => sum + Number(item.amountCommitted ?? 0), 0),
+    [budgetItems]
+  );
+
+  const remainingTotal = useMemo(() => budgetItems.reduce((sum, item) => sum + lineRemaining(item), 0), [budgetItems]);
+
+  // The class saves the moment it is chosen, so it sits in the row rather than
+  // in the posting dialog, whose Cancel could not take it back.
+  const setLineClass = async (item: GrantBudgetItem, next: FunctionalClass | null) => {
+    await grantAccountsService.updatePosting(item.id, { functionalClass: next });
+    if (id) await refreshApplication(id);
+  };
 
   // ---------------------------------------------------------------------------
   // Modal form handlers
@@ -1172,10 +1230,15 @@ export const GrantDetailPage: React.FC = () => {
         {activeTab === 'budget' && (
           <div className="space-y-6">
             {/* Summary bar */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="card p-4 text-center">
                 <p className="text-theme-text-secondary text-sm">Total Budgeted</p>
                 <p className="text-theme-text-primary mt-1 text-xl font-bold">{formatCurrency(budgetTotal)}</p>
+              </div>
+              <div className="card p-4 text-center">
+                <p className="text-theme-text-secondary text-sm">Reserved</p>
+                <p className="text-theme-text-primary mt-1 text-xl font-bold">{formatCurrency(committedTotal)}</p>
+                <p className="text-theme-text-secondary mt-1 text-xs">Approved in Finance, not yet paid</p>
               </div>
               <div className="card p-4 text-center">
                 <p className="text-theme-text-secondary text-sm">Total Spent</p>
@@ -1213,8 +1276,11 @@ export const GrantDetailPage: React.FC = () => {
                   <p className="text-theme-text-secondary">No budget items yet</p>
                 </div>
               ) : (
+                // Measured at ~1053px min-content in Chromium for a finance manager
+                // (four six-digit amounts, the class control and three actions),
+                // past wide's 64rem less the ~8% margin pitfall #39 asks for.
                 <div className="rwd-table-container overflow-x-auto">
-                  <table className="rwd-table rwd-table-wide w-full">
+                  <table className="rwd-table rwd-table-xwide w-full">
                     <thead>
                       <tr className="border-theme-surface-border border-b">
                         <th
@@ -1239,6 +1305,12 @@ export const GrantDetailPage: React.FC = () => {
                           scope="col"
                           className="text-theme-text-secondary px-4 py-3 text-right text-xs font-medium tracking-wider uppercase"
                         >
+                          Reserved
+                        </th>
+                        <th
+                          scope="col"
+                          className="text-theme-text-secondary px-4 py-3 text-right text-xs font-medium tracking-wider uppercase"
+                        >
                           Spent
                         </th>
                         <th
@@ -1253,7 +1325,15 @@ export const GrantDetailPage: React.FC = () => {
                         >
                           Progress
                         </th>
-                        {canManage && (
+                        {canManageFinance && (
+                          <th
+                            scope="col"
+                            className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
+                          >
+                            Class
+                          </th>
+                        )}
+                        {(canManage || canManageFinance) && (
                           <th scope="col" className="px-4 py-3">
                             <span className="sr-only">Actions</span>
                           </th>
@@ -1265,7 +1345,7 @@ export const GrantDetailPage: React.FC = () => {
                         // Strings on the wire: compared bare, "900.00" > "1000.00".
                         const budgeted = Number(item.amountBudgeted);
                         const spent = Number(item.amountSpent);
-                        const remaining = budgeted - spent;
+                        const remaining = lineRemaining(item);
                         const percent = budgeted > 0 ? Math.min((spent / budgeted) * 100, 100) : 0;
                         const isOver = spent > budgeted;
                         return (
@@ -1286,6 +1366,12 @@ export const GrantDetailPage: React.FC = () => {
                               {formatCurrency(item.amountBudgeted)}
                             </td>
                             <td
+                              data-label="Reserved"
+                              className="text-theme-text-primary px-4 py-3 text-right text-sm whitespace-nowrap"
+                            >
+                              {formatCurrency(Number(item.amountCommitted ?? 0))}
+                            </td>
+                            <td
                               data-label="Spent"
                               className="text-theme-text-primary px-4 py-3 text-right text-sm whitespace-nowrap"
                             >
@@ -1293,7 +1379,7 @@ export const GrantDetailPage: React.FC = () => {
                             </td>
                             <td
                               data-label="Remaining"
-                              className={`px-4 py-3 text-right text-sm font-medium whitespace-nowrap ${isOver ? 'text-red-600' : 'text-green-700 dark:text-green-600'}`}
+                              className={`px-4 py-3 text-right text-sm font-medium whitespace-nowrap ${remaining < 0 ? 'text-red-600' : 'text-green-700 dark:text-green-600'}`}
                             >
                               {formatCurrency(remaining)}
                             </td>
@@ -1308,27 +1394,54 @@ export const GrantDetailPage: React.FC = () => {
                                 <span className="text-theme-text-secondary text-xs">{Math.round(percent)}%</span>
                               </div>
                             </td>
-                            {canManage && (
+                            {canManageFinance && (
+                              <td data-label="Class" className="px-4 py-3 text-sm">
+                                <FunctionalClassControl
+                                  compact
+                                  value={item.functionalClass ?? null}
+                                  effective={item.functionalClass ?? null}
+                                  subject={item.description}
+                                  unsetLabel="Not classified"
+                                  onChange={(next) => setLineClass(item, next)}
+                                />
+                              </td>
+                            )}
+                            {(canManage || canManageFinance) && (
                               <td data-label="Actions" className="px-4 py-3 whitespace-nowrap">
                                 <div className="flex items-center justify-end gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => openEditBudgetItem(item)}
-                                    className="text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary touch-target-phone rounded p-1 transition-colors"
-                                    aria-label={`Edit budget line ${item.description}`}
-                                    title="Edit"
-                                  >
-                                    <Pencil className="h-4 w-4" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleDeleteBudgetItem(item)}
-                                    className="text-theme-text-secondary touch-target-phone rounded p-1 transition-colors hover:bg-red-500/10 hover:text-red-700"
-                                    aria-label={`Delete budget line ${item.description}`}
-                                    title="Delete"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </button>
+                                  {canManageFinance && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setPostingItem(item)}
+                                      className="text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary touch-target-phone rounded p-1 transition-colors"
+                                      aria-label={`Posting accounts for ${item.description}`}
+                                      title="Posting accounts"
+                                    >
+                                      <Landmark className="h-4 w-4" />
+                                    </button>
+                                  )}
+                                  {canManage && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => openEditBudgetItem(item)}
+                                        className="text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary touch-target-phone rounded p-1 transition-colors"
+                                        aria-label={`Edit budget line ${item.description}`}
+                                        title="Edit"
+                                      >
+                                        <Pencil className="h-4 w-4" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleDeleteBudgetItem(item)}
+                                        className="text-theme-text-secondary touch-target-phone rounded p-1 transition-colors hover:bg-red-500/10 hover:text-red-700"
+                                        aria-label={`Delete budget line ${item.description}`}
+                                        title="Delete"
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </button>
+                                    </>
+                                  )}
                                 </div>
                               </td>
                             )}
@@ -1354,6 +1467,12 @@ export const GrantDetailPage: React.FC = () => {
                           {formatCurrency(budgetTotal)}
                         </td>
                         <td
+                          data-label="Reserved"
+                          className="text-theme-text-primary px-4 py-3 text-right text-sm whitespace-nowrap"
+                        >
+                          {formatCurrency(committedTotal)}
+                        </td>
+                        <td
                           data-label="Spent"
                           className="text-theme-text-primary px-4 py-3 text-right text-sm whitespace-nowrap"
                         >
@@ -1366,7 +1485,8 @@ export const GrantDetailPage: React.FC = () => {
                           {formatCurrency(remainingTotal)}
                         </td>
                         <td aria-hidden="true" className="px-4 py-3" />
-                        {canManage && <td aria-hidden="true" className="px-4 py-3" />}
+                        {canManageFinance && <td aria-hidden="true" className="px-4 py-3" />}
+                        {(canManage || canManageFinance) && <td aria-hidden="true" className="px-4 py-3" />}
                       </tr>
                     </tfoot>
                   </table>
@@ -1383,7 +1503,7 @@ export const GrantDetailPage: React.FC = () => {
           <div className="space-y-6">
             <div className="split-row gap-3 sm:items-center">
               <h3 className="split-row-main text-theme-text-primary text-lg font-semibold">Expenditures</h3>
-              {canManage && (
+              {canManageFinance && (
                 <button
                   type="button"
                   onClick={() => setShowExpenditureModal(true)}
@@ -1440,9 +1560,15 @@ export const GrantDetailPage: React.FC = () => {
                           scope="col"
                           className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
                         >
+                          Source
+                        </th>
+                        <th
+                          scope="col"
+                          className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
+                        >
                           Receipt
                         </th>
-                        {canManage && (
+                        {canManageFinance && (
                           <th scope="col" className="px-4 py-3">
                             <span className="sr-only">Actions</span>
                           </th>
@@ -1452,6 +1578,8 @@ export const GrantDetailPage: React.FC = () => {
                     <tbody className="divide-theme-surface-border divide-y">
                       {expenditures.map((exp) => {
                         const linkedBudgetItem = budgetItems.find((b) => b.id === exp.budgetItemId);
+                        const fromFinance = exp.source === 'finance';
+                        const documentPath = financeDocumentPath(exp);
                         return (
                           <tr key={exp.id} className="hover:bg-theme-surface-hover transition-colors">
                             <td
@@ -1475,6 +1603,22 @@ export const GrantDetailPage: React.FC = () => {
                             <td data-label="Budget Category" className="text-theme-text-secondary px-4 py-3 text-sm">
                               {linkedBudgetItem ? budgetCategoryLabel(linkedBudgetItem.category) : '--'}
                             </td>
+                            <td data-label="Source" className="text-theme-text-secondary px-4 py-3 text-sm">
+                              {fromFinance ? (
+                                <div className="min-w-0">
+                                  <span className="text-theme-text-primary block">Finance</span>
+                                  {documentPath ? (
+                                    <Link to={documentPath} className="text-red-700 hover:underline dark:text-red-400">
+                                      {exp.financeDocumentNumber ?? 'View document'}
+                                    </Link>
+                                  ) : (
+                                    exp.financeDocumentNumber
+                                  )}
+                                </div>
+                              ) : (
+                                'Recorded outside Finance'
+                              )}
+                            </td>
                             <td data-label="Receipt" className="px-4 py-3 text-sm whitespace-nowrap">
                               {exp.receiptUrl && isSafeExternalUrl(exp.receiptUrl) ? (
                                 <a
@@ -1490,28 +1634,36 @@ export const GrantDetailPage: React.FC = () => {
                                 <span className="text-theme-text-secondary">--</span>
                               )}
                             </td>
-                            {canManage && (
-                              <td data-label="Actions" className="px-4 py-3 whitespace-nowrap">
-                                <div className="flex items-center justify-end gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => openEditExpenditure(exp)}
-                                    className="text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary touch-target-phone rounded p-1 transition-colors"
-                                    aria-label={`Edit expenditure ${exp.description}`}
-                                    title="Edit"
-                                  >
-                                    <Pencil className="h-4 w-4" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleDeleteExpenditure(exp)}
-                                    className="text-theme-text-secondary touch-target-phone rounded p-1 transition-colors hover:bg-red-500/10 hover:text-red-700"
-                                    aria-label={`Delete expenditure ${exp.description}`}
-                                    title="Delete"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </button>
-                                </div>
+                            {/* A Finance row is changed by its document, never here (the
+                                API refuses it), so its cell is empty and goes unlabelled:
+                                the stacked card then hides it rather than show a bare label. */}
+                            {canManageFinance && (
+                              <td
+                                data-label={fromFinance ? undefined : 'Actions'}
+                                className="px-4 py-3 whitespace-nowrap"
+                              >
+                                {!fromFinance && (
+                                  <div className="flex items-center justify-end gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditExpenditure(exp)}
+                                      className="text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary touch-target-phone rounded p-1 transition-colors"
+                                      aria-label={`Edit expenditure ${exp.description}`}
+                                      title="Edit"
+                                    >
+                                      <Pencil className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleDeleteExpenditure(exp)}
+                                      className="text-theme-text-secondary touch-target-phone rounded p-1 transition-colors hover:bg-red-500/10 hover:text-red-700"
+                                      aria-label={`Delete expenditure ${exp.description}`}
+                                      title="Delete"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                )}
                               </td>
                             )}
                           </tr>
@@ -1728,6 +1880,24 @@ export const GrantDetailPage: React.FC = () => {
       {/* ================================================================== */}
       {/* Modals                                                             */}
       {/* ================================================================== */}
+
+      {postingItem && (
+        <EditAccountsDialog
+          line={{
+            id: postingItem.id,
+            name: postingItem.description,
+            category: postingItem.category,
+            qbAccountName: postingItem.qbAccountName ?? null,
+            qbOffsetAccountName: postingItem.qbOffsetAccountName ?? null,
+            functionalClass: postingItem.functionalClass ?? null,
+          }}
+          grantTitle={application.grantProgramName}
+          onClose={() => setPostingItem(null)}
+          onSaved={() => {
+            if (id) void refreshApplication(id);
+          }}
+        />
+      )}
 
       {/* Add Budget Item Modal */}
       <Modal

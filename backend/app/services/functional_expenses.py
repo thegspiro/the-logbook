@@ -1,10 +1,10 @@
 """Which function an expense served: program, management & general, fundraising.
 
 A nonprofit reports its expenses by function (IRS Form 990 Part IX). A payment
-takes, in order: its own ``functional_class`` override, else its budget
-category's, else the nearest ancestor category's, else none — reported as
-unclassified rather than guessed, so a department sees what it has not yet
-set up.
+takes, in order: its own ``functional_class`` override, else its grant line's
+when it is charged to a grant, else its budget category's, else the nearest
+ancestor category's, else none — reported as unclassified rather than
+guessed, so a department sees what it has not yet set up.
 
 The resolver is shared by the functional expenses report and the request
 detail pages, so the class a page shows is the class the report counts
@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.finance import Budget, BudgetCategory, FunctionalClass
+from app.models.grant import GrantApplication, GrantBudgetItem
 
 # A category tree is shallow; this only stops a cycle someone wrote by hand.
 _MAX_DEPTH = 20
@@ -31,13 +32,18 @@ class _Category:
 
 
 class FunctionalClassifier:
-    """The department's categories and budget lines, loaded once per report."""
+    """The department's categories, budget lines and grant lines, loaded once
+    per report."""
 
     def __init__(
-        self, categories: dict[str, _Category], line_categories: dict[str, str]
+        self,
+        categories: dict[str, _Category],
+        line_categories: dict[str, str],
+        grant_line_classes: Optional[dict[str, Optional[FunctionalClass]]] = None,
     ):
         self._categories = categories
         self._line_categories = line_categories
+        self._grant_line_classes = grant_line_classes or {}
 
     @classmethod
     async def load(cls, db: AsyncSession, org_id: str) -> "FunctionalClassifier":
@@ -64,7 +70,20 @@ class FunctionalClassifier:
                 )
             ).all()
         }
-        return cls(categories, lines)
+        grant_lines = {
+            line_id: functional_class
+            for line_id, functional_class in (
+                await db.execute(
+                    select(GrantBudgetItem.id, GrantBudgetItem.functional_class)
+                    .join(
+                        GrantApplication,
+                        GrantBudgetItem.application_id == GrantApplication.id,
+                    )
+                    .where(GrantApplication.organization_id == org_id)
+                )
+            ).all()
+        }
+        return cls(categories, lines, grant_lines)
 
     def category_of(self, budget_id: Optional[str]) -> Optional[str]:
         return self._line_categories.get(budget_id) if budget_id else None
@@ -87,8 +106,18 @@ class FunctionalClassifier:
         return None
 
     def resolve(
-        self, override: Optional[FunctionalClass], budget_id: Optional[str]
+        self,
+        override: Optional[FunctionalClass],
+        budget_id: Optional[str],
+        grant_budget_item_id: Optional[str] = None,
     ) -> Optional[FunctionalClass]:
         if override is not None:
             return override
+        grant_class = (
+            self._grant_line_classes.get(grant_budget_item_id)
+            if grant_budget_item_id
+            else None
+        )
+        if grant_class is not None:
+            return grant_class
         return self.category_class(self.category_of(budget_id))

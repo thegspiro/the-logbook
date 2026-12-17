@@ -305,6 +305,13 @@ groups the Role Management screen shows.
   no default position; only the IT Manager's `*` matches them.
 - **`compliance.view`** is accepted, alongside `training.manage` and
   `reports.view`, by `GET /api/v1/compliance/contributed-hours`.
+- **The Hours Board is a setting, not a permission** _(2026-12-16, #5383)_.
+  Once the department switches it on, every signed-in member may open
+  `/members/hours-board`. A list kept to **Leadership only** is shown to
+  holders of `settings.manage`, `members.manage` or `reports.view`
+  (`LEADERSHIP_PERMISSIONS` in `app/services/hours_board_service.py`); the
+  settings need `settings.manage` or `members.manage`. A suspended member is
+  refused the board outright. See [Hours Board](Module-Hours-Board).
 - **A module wildcard covers the whole module.** `inventory.*` includes the
   three equipment-checklist permissions (`inventory.check_*`). No seeded
   position grants a module wildcard; the onboarding position editor saves one
@@ -400,6 +407,43 @@ Member position can be removed only from an archived member.
 
   Keep at least two people holding `members.manage`: recovering from a
   lock-out needs direct database access.
+
+- **A suspended member holds no position or rank grants** _(2026-12-16,
+  #5328)_. Only a department whose **Suspension** settings let suspended
+  members sign in ever authorizes one, and `_collect_user_permissions` then
+  returns `SUSPENDED_MEMBER_PERMISSIONS` (`organization.view`,
+  `documents.view`, `events.view`, `training.view`, `scheduling.view`,
+  `scheduling.swap`) instead of what their positions and rank carry; `/auth/me`
+  serves the same set. `get_current_user` also refuses every POST, PUT, PATCH
+  and DELETE from them except the auth endpoints and the handlers named in
+  `SUSPENDED_WRITE_ENDPOINTS` (`app/services/suspension_policy.py`), with
+  _"Your membership is suspended. You can view your own records, but not make
+  changes."_ Checks that read positions or a name on a record directly use
+  `authority_positions()` / `is_suspended()`, so they lapse too.
+  `retained_user_permissions()` keeps the full set for the protections that
+  must outlast a suspension: the credential-reset ceiling and the MFA
+  requirement on a privileged account.
+- **Officer email goes to the people who own the duty** _(2026-12-15, #5281)_.
+  Recipient lists for officer notices use `duty_holders(users, *permissions)`
+  (`app/api/dependencies.py`), built on `holds_duty` / `pick_duty_holders` in
+  `app/core/permissions.py`: a permission counts only when held by name or by
+  a module wildcard, and the global `"*"` counts only when nobody else holds
+  it, so the IT Manager is no longer copied on every officer email. Who may
+  _act_ is unchanged; every permission check still honours `"*"`.
+  `ADMIN_NOTIFY_ROLE_SLUGS` is now Quartermaster and Chief. Stock alerts go to
+  the Quartermaster and EMS Supply Officer positions that hold the domain's
+  grant (`STOCK_OWNER_POSITION_SLUGS`), falling back to the domain's owners.
+- **Position grant gaps are shown, not repaired** _(2026-12-16, #5343, issue
+  #2274)_. No migration can tell an unrepaired legacy row from one an
+  administrator edited down, so `RoleManagementPage` shows a **Review position
+  permissions** notice when the system `member` position lacks
+  `storefront.view` / `storefront.order`, or the system
+  `membership_coordinator` lacks those or `training.configure` (checked with
+  the wildcard-aware `grants` helper; custom positions are never flagged), and
+  a **Review two membership positions** notice when a system
+  `membership_committee_chair` sits beside a `membership_coordinator`, with
+  each one's holder count. **Review permissions** opens the ordinary editor;
+  nothing is written until Save, through the usual PATCH path.
 
 ## Backend API
 

@@ -115,12 +115,12 @@ option]**
 
 > "One dropdown, **How is the Winner Determined?**, sets two things at once: how
 > votes are counted, and what it takes to win. Three ways of counting sit behind
-> its six options, and picking the right one matters:"
+> its seven options, and picking the right one matters:"
 
 > "**One mark per voter** — each voter picks one candidate per position. Most
 > Votes Wins is the default and what most officer elections use; Majority
-> Required, Supermajority Required and Custom Threshold count the same way
-> against a higher bar."
+> Required, Two-Thirds Required, Supermajority Required and Custom Threshold
+> count the same way against a higher bar."
 
 > "**Ranked choice** — voters rank candidates in order of preference. If
 > nobody has a majority of first-choice votes, the last-place candidate is
@@ -134,9 +134,16 @@ option]**
 > rankings, all of their selections are recorded together in one atomic
 > transaction — you can never end up with half a ballot."
 
-> "**Supermajority Required (2/3)** is one mark per voter with a two-thirds
-> bar. It adds a **Supermajority Percentage** field — sixty-seven by default —
-> which brings us to victory conditions."
+> "For a two-thirds vote, pick **Two-Thirds Required (exactly 2/3)**. No whole
+> percentage is two-thirds: a sixty-seven percent bar fails a two-to-one vote.
+> **Supermajority Required (set percentage)** is for a bar your bylaws write as
+> a number. It adds a **Supermajority Percentage** field — sixty-seven by
+> default — which brings us to victory conditions."
+
+_Production note (2026-12-16):_ the dropdown gained **Two-Thirds Required
+(exactly 2/3)** on 2026-12-15 (#5276), and the percentage option, formerly
+**Supermajority Required (2/3)**, is now **Supermajority Required (set
+percentage)**. Footage of the old menu must be re-shot.
 
 ### VICTORY CONDITIONS, QUORUM & RUNOFFS (5:45 – 7:30)
 
@@ -146,8 +153,9 @@ sections of the form]**
 > "The victory condition — the second half of that dropdown — defines what
 > winning means. **Most votes** — a
 > plurality, ties flag every tied candidate. **Majority** — more than half of
-> votes cast. **Supermajority** — a configured percentage, sixty-seven for a
-> classic two-thirds bylaw vote. **Threshold** — an absolute vote count."
+> votes cast. **Two-thirds** — at least two votes in three, exactly.
+> **Supermajority** — a configured percentage. **Threshold** — an absolute
+> vote count."
 
 > "**Quorum** is separate from winning: it defines whether the election is
 > valid at all. Percentage quorum — say, fifty-one percent turnout — or a
@@ -271,7 +279,17 @@ changelog, which carried the reverted claim for five days.]**
 
 > "Items can also override the election-level victory condition — so your
 > officer races run majority while the bylaw amendment on the same ballot
-> requires two-thirds. Set it once, per item, and the tally handles the rest."
+> requires two-thirds. Tick **Override election default**, choose
+> **Two-thirds (exactly 2/3)**, and the tally handles the rest."
+
+**[PRODUCTION NOTE — 2026-12-16. Since #5375 a ranked-choice race has no
+override: its card reads "Decided by instant runoff: the candidate holding a
+majority of the ballots still counted wins, so this race cannot set its own
+victory condition." and saving one with a rule is refused. Shoot this beat on
+an Approve / Deny bylaw item (as the narration says), not a ranked race.
+Optional line: "A ranked-choice race can't take an override — instant runoff
+is its rule." Since #5380 a refused ballot save puts the last saved ballot
+back, so footage of an edit still showing after an error toast is dated.]**
 
 ---
 
@@ -483,8 +501,13 @@ public ballot page]**
 > server — and the page removes it from the address bar the moment it loads,
 > so the credential never sits in an access log or a copied URL. The page
 > shows only that voter's eligible items — and in a positional election,
-> only the positions their membership type may vote for. Every item defaults
-> to abstain, so skipping a question is always an explicit choice."
+> only the positions their membership type may vote for. Every item starts
+> unselected, and choosing Abstain records nothing for that item."
+
+_Production note (2026-12-16):_ the filmed guide `12-elections-04-voting`
+(#5223) found the earlier line wrong: items do not default to Abstain. The
+email's subject is "Ballot Available: (title)" unless the department edited
+the template.
 
 **[PRODUCTION NOTE (2026-12-11): no narration change. Until #5117, a good
 link could now and then open on "This link has no voting token. Open the
@@ -667,7 +690,8 @@ turnout bar, quorum banner]**
 
 **[PRODUCTION NOTE — 2026-11-25. The narration promised a round-by-round
 elimination; the results show only the final round, and eliminated candidates
-read 0 (app review ELEC2-21, an open owner decision in KNOWN_LIMITATIONS).
+read 0 (app review ELEC2-21; decided by the owner on 2026-12-16 to show every
+round, not yet built, so the line stands).
 Line changed to match. Since #4681 (2026-11-24) a one-seat race marks one
 winner even when two candidates clear the bar, and a motion on a ranked-choice
 ballot is counted by its own rule; footage showing either older result needs
@@ -692,6 +716,18 @@ and a supermajority or percentage bar is judged on the votes: 136 of 203 reads
 showing a share sitting exactly on a bar it only reached by rounding is
 dated. Optional line: "A two-thirds bar means two-thirds of the votes — the
 percentage on screen is never rounded up onto it."]**
+
+**[PRODUCTION NOTE — 2026-12-16. Since #5299 the rule for a tie for last
+place in an earlier ranked round is the department's choice, under **Election
+Settings → Defaults → Ranked choice: if candidates tie for last in a round**,
+and each ranked-choice election's create form has **If Candidates Tie for
+Last in a Round**: **Look back at earlier rounds** (the default, #5255's
+rule), **Remove all of the tied candidates**, or **Stop the count and hold a
+runoff**, which stops the count with no winner and reads "Tie for last place
+in …". Footage check only; optional 8-second add after the ranked-choice
+explanation: "And if two candidates tie for last in an early round, your
+department decides: look back at earlier rounds, drop them both, or stop and
+hold a runoff."]**
 
 > "If quorum failed, the banner says so, the winner flags are cleared, and
 > the numbers stand as advisory. What your bylaws do next is up to you — the
@@ -874,13 +910,19 @@ accept/decline flow on the nominee's screen]**
 > nominations outstanding per election — nomination-spamming the entire
 > roster isn't a thing."
 
-**[SCREEN: Set a nomination deadline; then Close Nominations]**
+**[SCREEN: Close Nominations]**
 
-> "Close the phase manually, or set a nomination deadline and the system
-> closes it for you — the election returns to draft, you finalize the ballot
+> "Nominations stay open until you select Close Nominations — the election
+> returns to draft, you finalize the ballot
 > from the accepted nominees, and open voting as usual. And if your
 > department doesn't work this way? One toggle in Election Settings turns
 > the whole feature off."
+
+_Production note (2026-12-16):_ no screen sets a nomination deadline (the
+field exists only in the API), so the earlier "set a nomination deadline and
+the system closes it for you" was not filmable and has been cut. A nominee can
+also decline a nomination already accepted for them, or their own
+self-nomination, while nominations are open (#5223, 2026-12-15).
 
 **[CALLOUT: "Nominated ≠ on the ballot — the nominee must accept"]**
 
@@ -888,10 +930,10 @@ accept/decline flow on the nominee's screen]**
 
 ## CHAPTER 15: Paper Ballots, Attestation & the Printable Ballot (43:00 – 49:00)
 
-**[SCREEN: The Download Printable Ballot button; the generated PDF]**
+**[SCREEN: The Print Blank Ballots button; the generated PDF]**
 
 > "Some departments — some votes — still want paper in the room. Fine: the
-> system meets you there. Download Printable Ballot generates the official
+> system meets you there. **Print Blank Ballots** generates the official
 > blank ballot straight from the election setup: positions in ballot order,
 > accepted candidates, write-in lines, and instructions matched to your
 > voting method. Print, distribute, vote, count."
@@ -901,13 +943,28 @@ accept/decline flow on the nominee's screen]**
 **[SCREEN: Record Paper Ballots modal — per-candidate counts, notes field]**
 
 > "Now get the count into the system. Record Paper Ballots takes the
-> per-candidate tallies and stores one vote row per paper ballot — flagged as
-> manual, attributed to the recording officer. These votes carry no voter
+> per-candidate tallies and stores one vote row per mark — flagged as
+> manual, attributed to the recording officer. Those are votes, not sheets:
+> four ballots marked in three races are eleven votes, and the batch card says
+> so — four ballots, eleven votes. These votes carry no voter
 > identity — the officers' count is the source of truth — but they're signed
 > and chained exactly like electronic votes. The integrity check covers the
 > whole mixed ballot box, and a paper vote can't be quietly re-labeled as
-> electronic later. Electronic and paper totals also show separately in the
-> stats, so the mix is always transparent."
+> electronic later. The certified results PDF lists every paper batch, with
+> its ballots and its votes."
+
+_Production note (2026-12-16):_ no screen shows paper and electronic totals
+separately; only the certified PDF lists the batches. The record button reads
+**Record N Votes** and the card **N ballots · N votes** since #5223
+(2026-12-15).
+
+_Production note (2026-12-16):_ since #5391 an approval or multi-seat race
+decided by a majority, two-thirds or percentage bar needs **Physical ballots
+in this stack**; leaving it blank is refused ("… is decided by a share of
+ballots cast: enter the number of physical ballots in this stack"). Fill the
+field in this take if the demo race is one of those. Optional line: "For an
+approval or multi-seat race decided by a share, enter how many sheets were in
+the stack — the system won't guess."
 
 **[SCREEN: Enter an absurd count — the plausibility guard fires]**
 
@@ -999,6 +1056,12 @@ election showing a flagged tie, no winner declared]**
 > declares no winner: it's flagged in the results, audited, and handed to
 > your bylaws process. Arguing about the tie-break rule _after_ seeing the
 > tally is exactly the meeting this prevents."
+
+**[PRODUCTION NOTE — 2026-12-16. Since #5368 a tied Approve / Deny item has
+no co-winners: under co-winners it reads "Tie for … — the motion fails; a
+tied question does not carry." and the report says **Motion failed**.
+Shoot the flagged tie on a candidate race. Optional line after "co-winners":
+"— for candidates. A tied motion simply fails."]**
 
 **[SCREEN: Merge Write-Ins modal — "J. Smith", "John Smith" merged into one
 candidate; results re-tally]**
@@ -1377,14 +1440,16 @@ timeline chart]**
 > "**Approval**: check everyone you'd accept; most approvals wins. Board
 > seats, 'any of these is fine' votes."
 
-> "**Supermajority**: one choice, higher bar — the two-thirds bylaw
-> amendment. Set the percentage; the tally enforces it."
+> "**Two-thirds**: one choice, higher bar — the bylaw amendment. Pick
+> **Two-Thirds Required**, not a percentage: sixty-seven percent fails two
+> votes in three. **Supermajority** is for any other percentage your bylaws
+> name."
 
 > "Whatever you pick, ballots submit atomically, duplicates are blocked at
 > the database, and results show the math — including every ranked-choice
 > elimination round."
 
-**[CALLOUT: "2 candidates → simple. 3+ → ranked. 'Any of these' → approval. Bylaws → supermajority."]**
+**[CALLOUT: "2 candidates → simple. 3+ → ranked. 'Any of these' → approval. Bylaws → two-thirds."]**
 
 ---
 
@@ -1467,8 +1532,9 @@ timeline chart]**
 > feelings, and the audit log keeps the paperwork. Nominate yourself and
 > you've accepted implicitly."
 
-> "Check the deadline in the email — unanswered nominations never reach the
-> ballot."
+> "Answer before nominations close — unanswered nominations never reach the
+> ballot. Changed your mind after accepting? Decline from the Nominations tab
+> while nominations are still open."
 
 **[CALLOUT: "No one gets drafted onto a ballot — accept or it doesn't count"]**
 
@@ -1514,6 +1580,10 @@ timeline chart]**
 > revote, or chair-decides. Anything but co-winners means a tie declares
 > _no_ winner — it's flagged in the results, logged in the audit trail, and
 > routed to the process you chose in advance."
+
+**[PRODUCTION NOTE — 2026-12-16. Since #5368 co-winners applies to candidate
+races only; a tied motion fails. Keep the nineteen-all example a candidate
+race.]**
 
 **[CALLOUT: "Pick the tie-break rule before anyone sees a tally"]**
 

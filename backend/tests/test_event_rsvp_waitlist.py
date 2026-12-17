@@ -45,6 +45,7 @@ def _first(value):
 
 def _db(side_effect):
     db = MagicMock()
+    db.get = AsyncMock(return_value=None)
     db.execute = AsyncMock(side_effect=side_effect)
     db.add = MagicMock()
     db.flush = AsyncMock()
@@ -583,6 +584,7 @@ class TestRsvpToSeries:
         write returns `results` in order."""
         db = MagicMock()
         scalars = MagicMock(all=MagicMock(return_value=events))
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             return_value=MagicMock(scalars=MagicMock(return_value=scalars))
         )

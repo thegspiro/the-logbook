@@ -319,6 +319,16 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
                   </span>
                 </div>
 
+                {positionResult.awaiting_ballot_count && (
+                  <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 p-3" role="status">
+                    <p className="text-sm text-amber-700 dark:text-amber-300">
+                      No winner yet for {name} — the number of paper ballots cast has not been entered for every paper
+                      batch. The bar is graded over ballots, so it cannot be checked until each batch&apos;s count is
+                      recorded.
+                    </p>
+                  </div>
+                )}
+
                 {positionResult.is_tie && (
                   <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 p-3" role="alert">
                     <p className="text-sm text-amber-700 dark:text-amber-300">
@@ -331,7 +341,11 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
                         : positionResult.is_last_place_tie
                           ? lastPlaceTieNotice(name, results.runoff_allowed)
                           : (results.tie_policy ?? 'co_winners') === 'co_winners'
-                            ? `Tie for ${name} — the tied candidates are declared co-winners per the election's tie policy.`
+                            ? positionResult.vote_type === 'approval'
+                              ? // Co-winners fill seats; a tied Yes/No question has
+                                // none, and the tally declares no winner on it.
+                                `Tie for ${name} — the motion fails; a tied question does not carry.`
+                              : `Tie for ${name} — the tied candidates are declared co-winners per the election's tie policy.`
                             : `Unresolved tie for ${name} — no winner is declared. ${TIE_POLICY_LABELS[results.tie_policy ?? 'co_winners'] ?? ''}`}
                     </p>
                   </div>

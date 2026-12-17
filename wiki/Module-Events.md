@@ -126,6 +126,11 @@ Info too _(2026-11-20)_.
   training calendar.
 - **Require RSVP** on a single event requires an **RSVP Deadline**
   (`EventCreate.validate_dates`); the form asks for it before submitting.
+  _(2026-12-16, #5357)_ Changing **Start** on the form moves the RSVP
+  deadline by the same wall-clock amount, as it moves the end, matching the
+  server's `rsvp_deadline_after_move`; a deadline landing in a skipped
+  daylight-saving hour is read on the old offset and never put after a start
+  it was not after before.
 - **Location double-booking is refused** by the server ("Location is already
   booked during this time", naming up to three conflicting events). The
   client-supplied location must belong to the caller's organization.
@@ -229,7 +234,9 @@ recurrence badge.
 **How "This and all future events" applies times.** Times are applied as a
 change, not copied: each occurrence moves by the anchor's own wall-clock shift
 and takes the new length, an RSVP deadline keeps its lead ahead of each
-occurrence's start, and unchanged times leave every occurrence alone. Each
+occurrence's start (_2026-12-15, #5300_: a deadline the clock change would put
+after the start, in the hour skipped or repeated, is the start; the rolling
+extension's inherited lead is still open under EV2-82), and unchanged times leave every occurrence alone. Each
 occurrence keeps its own lifecycle markers in `custom_fields`. Finalized
 occurrences are protected as described in
 [Editing a finalized event](#editing-a-finalized-event). _(2026-11-21, #4478)_
@@ -306,7 +313,10 @@ all read `getEventUrgency`, so they agree.
 - **Missed mandatory events** — `GET /events/missed-mandatory` supplies the
   mandatory events the caller did not attend, for the band's "missed" rows. A
   member who joined after an event ran, or who was not in its audience, is not
-  counted as having missed it. The endpoint is **excluded from the client-side
+  counted as having missed it. An event the member has an approved request
+  to be excused from is left out (`_excused_event_ids`); _(2026-12-16,
+  #5318, EV2-91)_ that now covers business-meeting requests as well as
+  training-session ones. The endpoint is **excluded from the client-side
   API cache**: it is a per-member answer, and a cached copy on a shared station
   device would show one member's misses to the next person who signed in.
 - **Credited hours** read **"up to"**, because what a member is credited
@@ -343,8 +353,12 @@ all read `getEventUrgency`, so they agree.
   (`POST /events/{id}/postpone`, authorized like Edit) moves an event to a new
   start and end with a reason of 10–500 characters. RSVPs are kept; check-ins,
   corrections, guest check-ins and the hours and training credit they produced
-  are cleared; reminders resend for the new time; Going/Maybe members are told
-  in-app and by email when the box is ticked. The first original start is kept
+  are cleared; reminders resend for the new time; Going, Maybe and
+  _(2026-12-15, #5305)_ waitlisted members are told in-app and by email when
+  the box is ticked (`members_to_tell_of_a_change`; the box's label still
+  says "Going or Maybe"). _(2026-12-15, #5284)_ `rsvp_deadline` moves with the
+  start and keeps its wall-clock lead (`rsvp_deadline_after_move`); before, it
+  stayed on the old date. The first original start is kept
   in `postponed_from_start`, and the list card shows a **Postponed** badge.
   Refused for a cancelled or finalized event, a past or unchanged start, a
   booked room, or pending attendance requests. Migration `09f0171ccf5e` adds
@@ -563,9 +577,27 @@ nobody new.
   moves them to the waitlist after an organizer lowered `max_attendees` or
   added attendees by hand. Asking for more is still checked. The member's own
   row is re-read under a lock before its seats are trusted.
-- **Raising or removing `max_attendees` does not promote anyone** (EV2-78,
-  open). With no cap, `promote_from_waitlist` returns at once, so waitlisted
-  members stay waitlisted until they answer Going again.
+- **Raising or removing `max_attendees` admits the waitlist** _(2026-12-15,
+  #5282, EV2-78)_. `update_event` and `update_future_events` call
+  `admit_from_waitlist` after the commit when a save raised or cleared the
+  cap, promoting until the head of the queue no longer fits; with no cap,
+  `promote_from_waitlist` now admits anyone waiting, and **Promote** works.
+  Not on a draft, and not on an event that has ended, judged at the times
+  the save leaves it with (#5301). Lowering the cap promotes nobody.
+- **An officer's change to an answer moves the waitlist** _(2026-12-16,
+  #5317, EV2-90)_. `manager_add_attendee` (add-attendee and bulk add) now
+  puts a member moved to the waitlist at the back of the queue, drops guests
+  from a Not going or Maybe answer, and fills seats a Going member gave up,
+  passing over anyone the same request moved to the waitlist; bulk add fills
+  once after every row and ignores a member listed twice. The app sends only
+  `going` on both routes, so this is reachable by API only.
+- **Being checked in makes the answer Going** _(2026-12-15, #5302, EV2-83)_.
+  `check_in_attendee`, `self_check_in`, `manager_add_attendee` with
+  `checked_in` and an override that sets a check-in time call
+  `_mark_present`, so a Maybe, Not going or waitlisted member who came is
+  counted in the checked-in count and the attendance rate's denominator. A
+  waitlisted member checked in becomes Going even on a full event; the
+  owner's questions on that are open under EV2-83.
 
 ### Who's going
 
@@ -699,7 +731,13 @@ menu — stay with `events.manage`. See
   and `sent_count` is the number delivered; it used to answer "Reminders sent
   successfully" and send nothing. A draft is refused with 400 "Cannot send
   reminders for an unpublished event", and since 2026-12-05 the page does not
-  offer either reminder on a draft (`canSendReminders`).
+  offer either reminder on a draft (`canSendReminders`). _(2026-12-16, #5322,
+  EV2-95)_ The route passes the members `send_event_reminders` worked out to
+  `send_event_notification(recipients=…)`, so **Remind All Members** leaves
+  out members on leave who have not answered Going or Maybe; it used to send
+  to every active member. With nobody due it answers 400 "There is nobody to
+  remind: every member has already responded." (non-respondents) or "There is
+  nobody to remind." instead of a count of 0.
 - **Get Directions** — a map link for events with a location.
 
 ---
@@ -781,7 +819,11 @@ scheduled start it was.
   10-second poll leaves the dashboard up with "Not updating: …" rather than
   replacing it with an error _(2026-11-27)_. The error clears only on a good
   poll, not as the next one starts, so the warning no longer blinks every
-  ten seconds _(2026-12-05, #4950)_.
+  ten seconds _(2026-12-05, #4950)_. _(2026-12-15, #5304, EV2-87)_
+  `avg_check_in_time_minutes` of exactly 0 is returned as 0 (shown "0m before
+  event start") rather than `null` ("N/A"); a roster an officer checks in
+  after the start averages 0 because those check-ins are stored at the
+  scheduled start.
 - **End Event** (`POST /events/{id}/end-event`) ends an in-progress event:
   it records the actual end time as now, bulk-checks-out everyone checked in,
   and finalizes attendance durations. The confirmation's cancel button reads
@@ -795,7 +837,15 @@ scheduled start it was.
   end times; recording the actual end triggers duration finalization. The
   dialog pre-fills the scheduled end even on an event still running, so an
   officer correcting only the start must clear it (EV2-13 in
-  `docs/KNOWN_LIMITATIONS.md`).
+  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to pre-fill
+  the end only once the event is over or has a recorded end, not yet built).
+  _(2026-12-15, #5303)_ An actual start or end in the future is refused
+  ("Actual times cannot be in the future"), and so is an actual end at or
+  before the scheduled start when no actual start is recorded or sent
+  ("Actual end time must be after the event's start. If the event began
+  early, record its actual start time too."). Before, the first finalized
+  attendance up to a time not yet reached, and the second finalized everyone
+  at zero minutes.
 
 ---
 
@@ -1099,7 +1149,12 @@ with the corrected hours.
 event row, and finalize commits the close in the same transaction, so a
 check-in arriving mid-finalize blocks and then finds the event closed. The bulk
 series paths (`update_future_events`, `cancel_series`, `delete_event_series`)
-hold the rows they check.
+hold the rows they check. _(2026-12-15, #5306, EV2-89)_ `cancel_series` and
+`delete_event_series` now remove the admin-hours entries an occurrence's
+attendance credited (`_revoke_series_attendance_credit`,
+`AdminHoursService.delete_event_attendance_entries_for_events`, entry method
+`event_attendance` only, so a hand-edited entry stays), as the single-event
+cancel and delete already did; before, they voided training credit only.
 
 ### Refusals are a 409 with a sentence
 
@@ -1114,6 +1169,19 @@ a long refusal). Routes covered include event update, delete, cancel,
 update-future, delete series, cancel series, bulk add, the legacy
 `POST /training/sessions/{id}/finalize`, the cohort shift/cancel/reschedule
 routes and the event-request schedule and postpone moves.
+
+### A late tap-out is credited to the end _(2026-12-15, #5290)_
+
+`EventService.counted_check_out` caps a member's own check-out at the event's
+effective end (`actual_end_time`, else `end_datetime`). Finalizing re-settles
+every tapped row without an override (`tapped_minutes`) against the end it
+finalizes with, so an end moved later or earlier after the tap is honoured; a
+manager's override stands. A correction to one time stores no minutes and is
+measured from it and the other credited time (`override_span`).
+`measured_minutes` backs the RSVP's `credited_duration_minutes`, which the
+roster's **Duration** shows, and the override dialog pre-fills the credited
+times and sends only a box the manager changed. The outreach sign-up mirror
+(`outreach_sheet_credit.py`) applies the same cap.
 
 ### Editing a finalized event
 
@@ -1295,11 +1363,32 @@ sent; `reminder`, `missed_event` and `check_in_confirmation` follow **Event
 reminders**; `follow_up` follows **Event changes and cancellations**. All the
 recipients' emails go out in one send.
 
+_(2026-12-16, #5319, EV2-92)_ `send_event_notification` narrows two kinds by
+what is true of each member, whatever audience was picked: `missed_event`
+skips anyone checked in and is refused (400 "A missed event notice can be
+sent once the event has ended.") before `effective_end`;
+`check_in_confirmation` goes only to members who checked in. A send that
+would reach nobody is refused with 400 "Nobody in that audience would
+receive this notice." instead of reporting 0 sent. The panel now stays on
+the **Messages** tab after attendance is finalized, offering only
+`follow_up`, `missed_event` and `check_in_confirmation`
+(`eventNotificationTypes.ts`; a kind picked before that is sent as
+`follow_up`). It is still hidden on a cancelled event.
+
 Cancelling an event offers "Notify members who RSVP'd Going or Maybe". With it
 ticked, those members get a bell entry linking to the event and the **Event
-Cancelled** email template (`event_cancellation`). Changing an event's title,
-start or end time, or location tells members who answered Going or Maybe in
-the bell and by an "Event Updated" email showing the new time and place.
+Cancelled** email template (`event_cancellation`). _(2026-12-15, #5305)_
+Waitlisted members are told too (`members_to_tell_of_a_change`), for a
+cancellation and a postponement, though the dialogs' labels still name Going
+and Maybe only. Changing an event's title, start or end time, or location
+tells the same members (Going, Maybe and, since 2026-12-16 #5320, waitlisted)
+in the bell and by an "Event Updated" email showing the new time and place.
+_(2026-12-16, #5320, EV2-93)_ `location_id` is watched as well as the typed
+`location` (`CHANGES_MEMBERS_ARE_TOLD_OF` in `endpoints/events.py`), so a
+move made with the location picker is a change; the changed fields are named
+in a fixed order ("title, start time, end time, location"), and no notice is
+sent while the event is a draft. A series edit (`update-future`) still sends
+nothing (EV2-94, open).
 Cancellation, postponement and change notices reach current members only
 (active or probationary, `EventService.current_member_ids`, 2026-11-30); a
 member who has left gets neither the bell entry nor the email. Both
@@ -1349,6 +1438,16 @@ large messages.
 - **Admin hours** — `event_hour_mappings` map an event type or custom category
   to an admin hours category with a percentage split (e.g. 70% Training, 30%
   Professional Development). Configured in **Event settings → Hour Tracking**.
+  _(2026-12-16, #5381)_ An event whose custom category has a mapping is
+  credited by that mapping in place of its event type's; otherwise its event
+  type's mapping applies (`AdminHoursService.get_mappings_for_event`; the
+  card's estimate, `EventService._resolve_credited_hours`, uses the same
+  order). A second mapping from one source to the same category is refused
+  ("This source already maps to that category. Change the existing mapping's
+  percentage instead."), inactive rows included, since the unique constraint
+  cannot catch it with one source column always NULL. A mapping on a custom
+  category since removed from the settings is listed as "… (removed
+  category)" so it can be deleted.
   Attendance on an event with no mapping is not credited to admin hours.
 
 ---
@@ -1449,7 +1548,11 @@ Administration → Community Outreach → Apparatus Events**
   run are chips coloured by how full each is. The Driver seat uses the same
   EVOC rule and driver exceptions as shift driver assignment.
 - **Hours**: check in as usual, then **Finalize Attendance**. A night's
-  category **replaces** the event type's Admin Hours mapping — never both.
+  category **replaces** the event type's Admin Hours mapping — never both —
+  for members **seated on the crew** only. Anyone else who checked in is
+  credited by the event type's mapping, and a member removed from their seat
+  falls back to it too. The hours estimate on the event card is worked out
+  for the member viewing it (owner decision 2026-12-16, #5395).
 - **Coordinator approves self sign-ups** (per template, copied to each night,
   changeable in Edit this night): **Sign myself up** becomes **Ask for this seat**
   and records an `apparatus_event_seat_requests` row while the seat stays

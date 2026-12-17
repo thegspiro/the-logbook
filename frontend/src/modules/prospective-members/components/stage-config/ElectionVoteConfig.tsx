@@ -65,6 +65,7 @@ const ElectionVoteConfig: React.FC<ElectionVoteConfigProps> = ({ config, setConf
             type="number"
             min={51}
             max={100}
+            step={1}
             value={electionConfig.victory_percentage ?? 67}
             onChange={(e) => setConfig({ ...electionConfig, victory_percentage: Number(e.target.value) })}
             className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary focus:ring-theme-focus-ring w-32 rounded-lg border px-4 py-2 focus:ring-2 focus:outline-hidden"

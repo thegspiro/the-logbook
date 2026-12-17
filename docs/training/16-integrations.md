@@ -279,11 +279,12 @@ Never enter or store the Run As user's password.
 The saved interactive sign-in is thrown away and nothing else changes. The next
 sync signs in with the Connected App's own client ID and secret.
 
-> **Check it yourself (INT2-27, open): leave refresh-token rotation off.** The
+> **Check it yourself (INT2-27): leave refresh-token rotation off.** The
 > Logbook does not keep a new refresh token that Salesforce hands back. If
 > your Connected App has refresh-token rotation turned on, the interactive
 > connection stops working after its first renewal. Keep rotation off, or use
-> the service account.
+> the service account. The owner decided on 2026-12-16 that a new refresh token
+> will be kept, so rotation can be left on; that is not built yet.
 
 **Before the first push**, run the readiness check and preview (below). Also
 create the recommended Logbook ID fields in Salesforce. Contacts can be matched
@@ -345,6 +346,16 @@ Salesforce can also send contact changes to The Logbook as they happen. Your
 Salesforce administrator sets this up with a shared secret. Without a secret,
 every message is refused. Each message received is recorded in the audit log,
 without the contact's details.
+
+_(2026-12-16)_ Each message must also carry the time it was sent, signed
+together with the message. A message sent more than 5 minutes before or after
+The Logbook's own clock is refused, so an old message cannot be sent again to
+put back a member's old name, phone number or address. A message signed the
+earlier way, over its contents only, is refused too: give your Salesforce
+administrator the "Signing a delivery" steps on the wiki's Salesforce page.
+Until the sender is updated, either set **Sync Direction** to **Push**, which
+ignores these messages, or bring changes in with **Contacts → Members**, which
+does not use them.
 
 ### Edge Cases
 
@@ -587,7 +598,7 @@ REST app. Without it the daily check cannot see your payments, and your error
 monitoring reports it. PayPal's search runs a few hours behind, so a missed
 payment appears the next day.
 
-> **Check it yourself (INT2-25, open): a payment message that failed once may
+> **Check it yourself (INT2-25): a payment message that failed once may
 > wait for the daily check.** If The Logbook hit an error while recording a
 > PayPal payment, PayPal sends it again, and a resend within 10 minutes is
 > taken as a duplicate and dropped. The payment then appears only through the
@@ -595,6 +606,8 @@ payment appears the next day.
 > recorded but not applied to its order also stays unapplied. If a member says
 > they paid and the order still reads unpaid, look for the payment on the
 > store console's **Payments** tab (below) and select **Apply to order**.
+> The owner decided on 2026-12-16 that a resend will no longer be dropped,
+> and will apply a payment recorded but not applied; that is not built yet.
 
 ### Getting the Order Number onto the Payment
 
@@ -868,12 +881,17 @@ into the same calendar if it still exists.
 > up their attempts and stay off the calendar. They are not published when the
 > service comes back, when you reconnect, or with **Retry**. After an outage,
 > compare the calendar with the next few days' events. This applies to
-> Microsoft Outlook too. (INT2-13 in `docs/KNOWN_LIMITATIONS.md`.)
+> Microsoft Outlook too. (INT2-13 in `docs/KNOWN_LIMITATIONS.md`.) The owner
+> decided on 2026-12-16 that such events will keep being retried, at most six
+> hours apart, and that **Retry** and reconnecting will publish them; that is
+> not built yet.
 >
 > _(2026-12-06)_ The health page now shows such a sync as failed, naming how
 > many events could not be published. Before, it could read **Healthy** with
 > no errors while they were missing. An event that could not be removed from
-> the calendar is not counted yet.
+> the calendar is not counted yet; the owner decided on 2026-12-16 that it
+> will stay out of that count and the card will show "N removals pending"
+> instead (INT2-41, not built yet).
 >
 > _(2026-12-06)_ Disconnecting, or saving the calendar's settings, while a
 > sync is running now sticks. Before, the sync could write its older copy
@@ -956,6 +974,14 @@ back to the event in The Logbook. It leaves out drafts and cancelled events,
 and never carries an event's description, who is going, RSVP answers or custom
 fields. **Disconnect** stops the link; connecting again makes a new one.
 
+> **Check it yourself (EV2-67): an outreach event shows the requester.** An
+> event scheduled from a public request is in the feed under its own title,
+> such as "Station Tour — _requester's name_", at the address the requester
+> gave. Your public website and public calendar show it only as **Community
+> outreach event**. Do not post the feed's link anywhere public. The owner
+> decided on 2026-12-16 that the feed will hide the requester and address by
+> default, with a switch on this card to show them; that is not built yet.
+
 Only people who can manage integrations see the link or can reset it. Each
 reset is recorded in the audit log.
 
@@ -1026,12 +1052,14 @@ Discord address ending `?wait=true` (which answers 200) were reported failed
 even though the message posted, and each send counted against the card's
 health.
 
-> **Check it yourself (INT2-28, open): webhook addresses reach the system
+> **Check it yourself (INT2-28): webhook addresses reach the system
 > log.** A Slack, Discord, Teams or generic webhook address carries its secret
 > in the address itself, and each send writes the full address into the
 > server's log. Anyone who can read those logs can post to your channel. Ask
 > your IT administrator to restrict who reads the logs, and replace the
-> webhook in Slack, Discord or Teams if the logs were shared.
+> webhook in Slack, Discord or Teams if the logs were shared. The owner
+> decided on 2026-12-16 that the log will leave out the secret part of these
+> addresses; that is not built yet.
 
 ### What gets posted
 
@@ -1057,8 +1085,9 @@ webhook is unchanged: it still sends `start_time` and `end_time` in ISO 8601,
 for a program to read.
 
 The training post names a member and a course in a service outside The
-Logbook. Whether training should be posted at all is open for the owner
-(INT2-15 in `docs/KNOWN_LIMITATIONS.md`).
+Logbook. The owner decided on 2026-12-16 that training will no longer be
+posted to chat or webhooks (INT2-15 in `docs/KNOWN_LIMITATIONS.md`); until
+that is built, it still is.
 
 **You cannot choose which of these post.** A chat integration has one setting,
 the webhook address. Nothing else is posted: not new members, not equipment
@@ -1158,9 +1187,15 @@ dropped without a word.
 to have attended a share of business meetings, and it reads only the meetings
 on record. With none on record it passes every member, so until now it waved
 everyone through for the first year. Step **8. Business meetings** turns the
-old export's meeting attendance into past meetings:
+old export's meeting attendance into past meetings. Select **Set up
+meetings**, settle how meetings are found, check the count, then select
+**Create meetings** and confirm **Create the business meetings?** (**Add new
+meetings** once some exist). Each change to the settings is saved as you make
+it. If the section stays on _"Reading the file…"_, reload the page: it does
+not retry on its own.
 
-- **Finding them.** Choose **A column marks meetings** and pick the yes/no
+- **Finding them.** Under **How meetings are found**, choose **A column marks
+  meetings** and pick the yes/no
   column (a header ending in "meeting", such as `FCVFDCoMeeting`, is chosen for
   you), or **Meetings follow a schedule** and set the week of the month, the
   day and the time window. The schedule starts at the second Monday, 8 to
@@ -1389,11 +1424,14 @@ A generic webhook sends signed messages to a web address that you choose.
 | **Secret**            | Optional. Lets the receiving system check a message is genuine |
 | **Send these events** | Which events to send. Leave all unticked to send every one     |
 
-> **Check it yourself (INT2-43, owner decision open): the Webhook URL is shown
+> **Check it yourself (INT2-43): the Webhook URL is shown
 > back in full.** Unlike a Slack, Discord or Teams address, which is stored
 > encrypted and never shown again, a generic webhook's **Webhook URL** is shown
 > to everyone who can manage integrations. If your receiving system puts a
 > token in the address, treat everyone with that permission as holding it.
+> The owner decided on 2026-12-16 that it will be stored encrypted, and
+> that leaving the box blank on save will keep the saved address; that is not
+> built yet.
 
 The Logbook sends a message when one of these happens. They are the same
 events Slack, Discord and Teams are told about:

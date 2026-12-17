@@ -693,8 +693,9 @@ were on the Support page.
   what each choice was before and after. _(Corrected 2026-12-10: until this
   date the **Donors** choice was the one setting left out of the record; it
   is now written with the rest.)_
-- **An Active campaign is listed even past its end date** (GF2-32, open).
-  Change its status when it ends.
+- **An Active campaign is listed even past its end date** (GF2-32).
+  Change its status when it ends. The owner decided on 2026-12-16 that the
+  Support page will hide a campaign outside its dates; that is not built yet.
 
 ![Campaign website settings show the amount and progress bar without identifying donors](./images/12-22-campaign-public-website.png)
 
@@ -845,12 +846,15 @@ gift is dated the day it was given.
 | Duplicate donors          | The Logbook does not spot duplicates, and they cannot be merged. Search before adding                                                                                                        |
 | The list cannot be loaded | _(2026-12-01)_ The page says _"The donors could not be loaded."_ with **Try again**, instead of "No donors yet"                                                                              |
 
-> **Check it yourself (GF2-28, open): the Zeffy payments list names the
+> **Check it yourself (GF2-28): the Zeffy payments list names the
 > payer.** **Grants & Fundraising → Zeffy → Payments** shows each payer's name
 > to anyone with view access, including the payer of a gift marked anonymous.
 > The donation's note also carries the Zeffy tax-receipt address. If your
 > department promises anonymous donors that no member will see their name,
-> keep view access to fundraising to the people who may.
+> keep view access to fundraising to the people who may. The owner decided on
+> 2026-12-16 that the payer and receipt will be hidden on anonymous gifts from
+> view-only members, and the receipt address no longer copied into the note;
+> that is not built yet.
 
 ---
 
@@ -1231,13 +1235,15 @@ A dispute the department loses is treated like a full refund. A refund made
 more than seven days after the sale reaches The Logbook only if the Zeffy
 webhook is set up; ask your administrator if **Instant updates** reads _Off_.
 
-> **Check it yourself (GF2-27, open): Zeffy puts back a hand edit to its own
+> **Check it yourself (GF2-27): Zeffy puts back a hand edit to its own
 > donations.** If you edit a donation that Zeffy created — marking it
 > **Refunded** for a refund made outside Zeffy or a bounced transfer, or
 > correcting its amount — the next webhook or hourly sync sets it back to
 > Zeffy's figure and **Completed**, for seven days after the sale. It then
 > counts again toward the campaign, the donor and any pledge. Make refunds in
-> Zeffy, and check the donation the next day after any hand correction.
+> Zeffy, and check the donation the next day after any hand correction. The
+> owner decided on 2026-12-16 that the sync will change a donation only when
+> Zeffy's own figure changed; that is not built yet.
 
 ### What a Zeffy Payment Looks Like Elsewhere
 

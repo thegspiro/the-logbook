@@ -301,6 +301,14 @@ app/api/v1/endpoints/finance.py::withdraw_budget_request
 app/api/v1/endpoints/forms.py::member_lookup
 app/api/v1/endpoints/forms.py::submit_form
 
+# Hours board (2026-12-16): the department switches it on for every member
+# (owner decision). Scoped to the caller's organization; names members, ranks
+# and figures only, never contact details; a list kept to leadership is left
+# out unless the caller holds settings.manage, members.manage or reports.view.
+# The status route returns only whether the board is on.
+app/api/v1/endpoints/hours_board.py::get_hours_board
+app/api/v1/endpoints/hours_board.py::get_hours_board_status
+
 app/api/v1/endpoints/integrations.py::list_connected_integration_status
 # Weather banner (2026-10-29): read by every member's dashboard. Filtered to
 # the caller's organization, and returns only the National Weather Service's

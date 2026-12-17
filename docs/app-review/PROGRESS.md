@@ -4524,18 +4524,42 @@ secrets redacted for non-admins. See
 
 ### Pass 9 log
 
-- **B19 scheduling 🔄 (pass 10, out of rotation, in progress).** The owner
+- **B19 scheduling (pass 10, out of rotation, closed 2026-12-17, module not finished).** The owner
   asked on 2026-12-14 for a complete line-by-line review of the shifts
   module. It is read in tranches; the rotation's next feature is unchanged.
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
   the waiting-list and seat-clearance services, and every hunk of
   `scheduling_service.py` since pass 9; tranches 2 to 7 read that file to its
   end, and the standing-shift, eligibility, pre-shift work, member
-  shift-release and signup-sheet waiting-list services in full. **12 fixed,
-  8 flagged, 2 open, 1 with a fix awaiting merge:**
-  - Tranche 8: a fix is open, not yet merged, for SCH2-88 (#5359, a saved
-    swap, time-off, shift or close-out change answered with an error when a
-    follow-up fails). SCH2-86, SCH2-89, SCH2-91, SCH2-92 and SCH2-93 merged.
+  shift-release and signup-sheet waiting-list services in full; tranche 9
+  read the outside-shift service, the scheduling request schemas, the rest
+  of the endpoint file and four of the scheduled tasks that touch shifts.
+  The pass stopped at the 48 hours the owner set. Not read: the frontend,
+  `shift_completion_service.py`, the shift evaluation, history-import,
+  widget and module-configuration services, the scheduling response
+  schemas, and the first 150 lines of the endpoint file; the full list is
+  in `scheduling.md` → Pass 10.
+  **18 fixed, 3 built to owner decisions, 8 with the owner, 2 open:**
+  - Tranche 12: built the owner's decisions on SCH2-90 (#5386, cancelling
+    a shift with attendance is refused), SCH2-99 (#5387, the CC gets one
+    roster summary per shift) and SCH2-84 (#5388, the officer designation
+    clears when the officer's seat goes). SCH2-87 and SCH2-95 are decided
+    and not built.
+  - Tranche 11: fixed SCH2-100 (#5376, a shift finalized late never sent
+    its crew the end-of-shift summary); one part of it is flagged (a shift
+    entered after the fact still sends none). Read the shift models; nothing
+    found.
+  - Tranche 10: fixed SCH2-98 (#5369, a draft end-of-shift check read as
+    done in the officer's prompt). Flagged SCH2-99 (a CC'd address gets one
+    copy of the shift reminder per crew member).
+  - Tranche 9: fixed SCH2-94 (#5361, a saved
+    outside-shift change answered with an error when a follow-up fails),
+    SCH2-96 (#5362, template, pattern and shift fields wider than their
+    columns) and SCH2-97 (#5363, the post-shift prompt counted the whole
+    crew as needing reports). Flagged SCH2-95 (evaluation credit left wrong
+    by a failed re-sync is never retried).
+  - Tranche 8: fixed SCH2-88 (#5359, a saved swap, time-off, shift or
+    close-out change answered with an error when a follow-up fails).
   - Tranche 7: fixed SCH2-91 (#5354, approving time off cancels seats on
     shifts already worked) and SCH2-92 and SCH2-93 (#5355, ending a standing
     series skipped the roster lock, and a refused date left the series
@@ -4568,10 +4592,9 @@ secrets redacted for non-admins. See
     unchecked. Open SCH2-78 (LOW/MED): an attendance-only walk-on cannot
     open the shift from My Shifts.
 
-  Not read yet: the rest of `scheduling_service.py`, the schemas and models,
-  the eligibility, completion, standing, external-shift, pre-shift and
-  history-import services, the scheduled tasks and the frontend. See
-  scheduling.md → Pass 10.
+  Not read yet: the response schemas and the models, the completion,
+  evaluation and history-import services, three of the scheduled tasks that
+  touch shifts, and the frontend. See scheduling.md → Pass 10.
 
 - **B26 public-portal ✅ (pass 9).** Read the delta since pass 8: the
   members' preview of the website (`preview_router`, behind `settings.manage`
@@ -4765,9 +4788,9 @@ secrets redacted for non-admins. See
   department's run, and forecast grading cost. Gate clean. See training.md →
   Pass 9. Next: B19 scheduling.
 
-- **B17 events 🔄 (pass 10, in progress, 2026-12-15).** A line-by-line read
+- **B17 events (pass 10, out of rotation, closed 2026-12-17, module not finished).** A line-by-line read
   of the whole module asked for by the owner, with how events are calculated
-  first; it runs over two days. Six sittings so far (the sixth read parts of the
+  first; it ran over two days. Nine sittings (the sixth read parts of the
   request, attendance-request, leave and signup-sheet services): series date generation,
   credited attendance time, the check-in window, End Event and Record Times,
   RSVP seats and the waitlist, `update_event`, `update_future_events`,
@@ -4776,7 +4799,7 @@ secrets redacted for non-admins. See
   and listing events, the missed-mandatory list, templates, the CSV import,
   reminders and organizer notices, the events endpoint file, and the
   recurrence and check-in controls of the event form.
-  **19 fixed, 1 fix in review, 8 flagged, 4 open:** EV2-70 (an annual by-weekday series ended at
+  **21 fixed, 9 flagged, 5 open:** EV2-70 (an annual by-weekday series ended at
   the first year without its ordinal, #5254), EV2-71 (impossible ordinals and
   skipped dates were accepted and ignored, #5254), EV2-72 ("Minutes after end"
   could not be 0, #5256), EV2-73 (End Event worked before the start, #5261),
@@ -4795,9 +4818,10 @@ secrets redacted for non-admins. See
   the missed list, #5318), EV2-92 (an organizer's notice could tell a member
   something untrue, #5319), EV2-93 (an edit did not tell the waitlist, or tell
   of a picked location, #5320), EV2-95 ("Remind everyone" reminded members
-  on leave, #5322) and EV2-90 (Add a member could free or queue a seat
-  without the waitlist following, #5317). In review: EV2-99 (the edit form
-  left the RSVP deadline behind a moved start, #5357).
+  on leave, #5322), EV2-90 (Add a member could free or queue a seat
+  without the waitlist following, #5317) and EV2-99 (the edit form left the
+  RSVP deadline behind a moved start, #5357) and EV2-101 (the request lead
+  time was saved on every keystroke, #5372).
   Flagged for the owner: EV2-74 (a series' first event is the start date even
   when the pattern does not fall on it); EV2-80 (a waiting party with guests
   is promoted after guests are turned off, and Promote works on a draft);
@@ -4811,7 +4835,15 @@ secrets redacted for non-admins. See
   Open: EV2-81 (two first RSVPs to different capped events can deadlock; not
   reproduced), the rolling extender's part of EV2-82, and EV2-97 and EV2-100
   (small things seen and not changed). The seventh sitting read the frontend's
-  calculations against the backend rules they mirror. See events.md → Pass 10
+  calculations against the backend rules they mirror; the eighth read the
+  arithmetic in the event page, its dialogs and the settings screens; the
+  ninth read the scheduled reminder and rolling-series tasks, ran the
+  clock-shift checks (all passed), and added EV2-102 (open) and EV2-103 (for
+  the owner). Closed 2026-12-17 at the end of the two days given, with part
+  of the module unread (listed in events.md → Pass 10 → Not read yet).
+  Completion gate: typecheck, flake8 and black clean; the whole-tree frontend
+  lint cannot finish in the review environment (out of memory), so the event
+  directories were linted there and CI's lint job is green on `main`. See events.md → Pass 10
   for what is still unread.
 - **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
   follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync

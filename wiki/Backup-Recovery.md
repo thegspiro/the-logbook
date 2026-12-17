@@ -256,7 +256,12 @@ it into the audit archive volume yourself if you need that history.
 The sidecar decrypts the newest archive with the drill key, loads the dump into
 a temporary MySQL instance inside the backup container, and checks that the
 core tables came back. It doesn't import data into the live database, and
-`RUN_ONCE=1` exits nonzero if the drill fails. To drill any archive by hand:
+`RUN_ONCE=1` exits nonzero if the drill fails. That is the production compose
+(`BACKUP_VERIFY_LOCAL=1`, `mem_limit: 1024M`). **The Unraid templates have not
+moved yet** _(2026-12-16)_: their sidecar still has `MYSQL_ROOT_PASSWORD` and
+no `BACKUP_VERIFY_LOCAL`, so its drill still loads the dump into a throwaway
+`restore_verify_*` schema on the live `db` container and drops it afterwards.
+To drill any archive by hand:
 
 ```bash
 docker compose exec backup bash /scripts/verify_backup.sh \

@@ -2,7 +2,7 @@ services:
   # MySQL Database
   mysql:
     image: mysql:8.0
-    container_name: intranet-mysql
+    container_name: ${LOGBOOK_CONTAINER_PREFIX:-intranet}-mysql
     restart: unless-stopped
     # SEC: Harden container — drop all capabilities, re-add only what MySQL needs
     cap_drop:
@@ -67,7 +67,7 @@ services:
   # Redis Cache
   redis:
     image: redis:7-alpine
-    container_name: intranet-redis
+    container_name: ${LOGBOOK_CONTAINER_PREFIX:-intranet}-redis
     restart: unless-stopped
     # SEC: Harden container — Redis needs minimal capabilities
     cap_drop:
@@ -121,7 +121,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
       target: development
-    container_name: intranet-backend
+    container_name: ${LOGBOOK_CONTAINER_PREFIX:-intranet}-backend
     restart: unless-stopped
     # SEC: Harden container — drop all capabilities (backend runs as non-root appuser)
     cap_drop:
@@ -481,7 +481,7 @@ services:
       target: production
       args:
         VITE_API_URL: /api/v1
-    container_name: intranet-frontend
+    container_name: ${LOGBOOK_CONTAINER_PREFIX:-intranet}-frontend
     restart: unless-stopped
     # SEC: Harden container — nginx only needs NET_BIND_SERVICE for port 80
     cap_drop:
@@ -518,7 +518,7 @@ services:
     # match frontend/Dockerfile (tests/test_post_quantum_tls.py); Dependabot
     # proposes the next line there. See docs/POST_QUANTUM_TLS.md.
     image: nginx:1.30-alpine
-    container_name: intranet-nginx
+    container_name: ${LOGBOOK_CONTAINER_PREFIX:-intranet}-nginx
     restart: unless-stopped
     # SEC: Harden container — nginx needs NET_BIND_SERVICE for ports 80/443
     cap_drop:
@@ -556,7 +556,7 @@ services:
   # Elasticsearch (Optional - for advanced search)
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.11.3
-    container_name: intranet-elasticsearch
+    container_name: ${LOGBOOK_CONTAINER_PREFIX:-intranet}-elasticsearch
     restart: unless-stopped
     # SEC: Harden container
     cap_drop:
@@ -589,7 +589,7 @@ services:
   # MinIO (S3-compatible storage for local development)
   minio:
     image: minio/minio:latest
-    container_name: intranet-minio
+    container_name: ${LOGBOOK_CONTAINER_PREFIX:-intranet}-minio
     restart: unless-stopped
     # SEC: Harden container
     cap_drop:
@@ -631,7 +631,7 @@ services:
     # or Graviton host pulls it too. Its entrypoint re-owns /var/lib/clamav on
     # every start, so a volume first written by the Alpine image still works.
     image: clamav/clamav-debian:1.4.3
-    container_name: intranet-clamav
+    container_name: ${LOGBOOK_CONTAINER_PREFIX:-intranet}-clamav
     restart: unless-stopped
     # SEC: Harden container. The image's init starts as root, prepares its
     # run/database directories and drops to its own clamav user for clamd and
@@ -671,7 +671,7 @@ services:
   # Mailhog (Email testing in development)
   mailhog:
     image: mailhog/mailhog:latest
-    container_name: intranet-mailhog
+    container_name: ${LOGBOOK_CONTAINER_PREFIX:-intranet}-mailhog
     restart: unless-stopped
     # SEC: Bind to localhost only — Mailhog has no authentication and may
     # display password reset tokens, PII, etc. in captured emails.

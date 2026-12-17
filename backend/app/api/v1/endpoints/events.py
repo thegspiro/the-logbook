@@ -53,12 +53,7 @@ from app.models.forms import Form as FeedbackFormModel
 from app.models.forms import FormStatus
 from app.models.historical_import import ImportedRecordKind
 from app.models.notification import NotificationChannel
-from app.models.user import (
-    ACTIVE_ACCOUNT_STATUSES,
-    Organization,
-    Position,
-    User,
-)
+from app.models.user import Organization, Position, User
 from app.schemas.base import as_utc
 from app.schemas.documents import DocumentFolderResponse
 from app.schemas.event import (
@@ -197,6 +192,7 @@ from app.services.qr_check_in_analytics import (
     record_qr_scan,
 )
 from app.services.sheet_waitlist_service import waitable_roles, waitlist_board
+from app.services.suspension_policy import load_suspension_policy
 from app.services.training_session_service import (
     SessionDetailsPlan,
     TrainingSessionService,
@@ -1948,7 +1944,7 @@ async def get_event(
     # so the detail screen states the credit and the member's check-in exactly
     # as the card does. The check-in window itself is set by the builder.
     credited_hours, hour_category_label = await service.resolve_credited_hours(
-        event, current_user.organization_id
+        event, current_user.organization_id, current_user.id
     )
     # Present by scan or by an officer's override, the list's rule for the same
     # flag: an override writes override_check_in_at without setting checked_in.
@@ -3140,11 +3136,13 @@ async def get_eligible_members(
             detail="Event not found",
         )
 
-    # Get all active members in the organization
+    # Every member who may attend: current members, and suspended members
+    # where the department allows them at events.
+    attend_policy = await load_suspension_policy(db, current_user.organization_id)
     members_result = await db.execute(
         select(User)
         .where(User.organization_id == str(current_user.organization_id))
-        .where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))
+        .where(User.status.in_(attend_policy.event_statuses()))
         .where(User.deleted_at.is_(None))
         .order_by(User.last_name, User.first_name)
     )

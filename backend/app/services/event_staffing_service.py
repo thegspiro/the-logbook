@@ -376,6 +376,7 @@ async def _withdraw_duplicate_sheet(
                 organization_id,
                 cancelled_by_user_id=actor_id,
                 reason="Opened twice; the other signup sheet is the one in use.",
+                standing_down_for_event=True,
             )
         await db.commit()
     except Exception as e:
@@ -566,6 +567,7 @@ async def stand_down_event_staffing(
             cancelled_by_user_id=actor_id,
             reason=reason,
             told_by_event=told_by_event,
+            standing_down_for_event=True,
         )
         if error and error != "Shift is already cancelled.":
             logger.warning("Could not cancel staffing shift {}: {}", shift_id, error)

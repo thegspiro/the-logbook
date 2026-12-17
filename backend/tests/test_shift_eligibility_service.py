@@ -1302,6 +1302,37 @@ class TestAccountStatusGate:
         )
         assert eligible == ["ems"]
 
+    async def test_a_suspended_member_works_where_the_department_allows_it(self):
+        """The suspension switch for shifts readmits ``suspended`` and nothing else."""
+        org = SimpleNamespace(
+            id="org-1", settings={"suspension": {"may_work_shifts": True}}
+        )
+        db = _db(
+            [
+                _one(org),
+                _one(self._ambulance_shift()),
+                _rank_rows([("emt", ["ems"])]),
+                _held_rows([]),
+                _qual_rows(),
+                _rows([]),
+            ]
+        )
+        eligible = await ShiftEligibilityService(db).get_eligible_positions(
+            _user_with_status("suspended", rank="emt"), "org-1", "s1"
+        )
+        assert eligible == ["ems"]
+
+    @pytest.mark.parametrize("status", ["retired", "leave", "dropped_involuntary"])
+    async def test_the_shift_switch_does_not_readmit_other_statuses(self, status):
+        org = SimpleNamespace(
+            id="org-1", settings={"suspension": {"may_work_shifts": True}}
+        )
+        db = _db([_one(org), _one(self._ambulance_shift())])
+        eligible = await ShiftEligibilityService(db).get_eligible_positions(
+            _user_with_status(status, rank="emt"), "org-1", "s1"
+        )
+        assert eligible == []
+
     async def test_an_enum_status_is_read_the_same_as_a_string(self):
         """The column is a ``(str, Enum)``, so both forms turn up in practice.
 

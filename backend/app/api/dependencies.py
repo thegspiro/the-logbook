@@ -37,6 +37,13 @@ from app.models.user import Organization, User
 from app.services.auth_service import AuthService
 from app.services.mfa_policy import grace_ends_at, grace_expired, is_privileged
 from app.services.passkey_service import has_passkey
+from app.services.suspension_policy import (
+    SUSPENDED_MEMBER_PERMISSIONS,
+    SUSPENDED_READ_ONLY,
+    is_suspended,
+    may_sign_in,
+    suspended_write_allowed,
+)
 from app.utils.db_retry import is_transient_db_error
 from app.utils.password_expiry import is_password_expired, is_past_grace
 
@@ -75,6 +82,25 @@ def _collect_user_permissions(user: User) -> set:
     1. Permissions from every assigned **position**.
     2. Default permissions from the user's operational **rank**.
     3. The current name of any retired permission string found in either.
+    """
+    # Only a department that lets suspended members sign in ever gets here
+    # with one (see app/services/suspension_policy.py). Their positions and
+    # rank stay on the record for when the suspension ends, but grant nothing
+    # meanwhile: the switch reopens their own records, not an officer's powers.
+    if is_suspended(user):
+        return set(SUSPENDED_MEMBER_PERMISSIONS)
+    return retained_user_permissions(user)
+
+
+def retained_user_permissions(user: User) -> set:
+    """The permissions ``user``'s positions and rank carry, suspended or not.
+
+    Never use this to authorize what a member does: that is
+    ``_collect_user_permissions``, which withholds them while suspended. It is
+    for protections that must outlast a suspension because reinstating the
+    member restores these grants: the ceiling that stops a member manager
+    resetting the credentials of someone stronger than themselves, and the
+    MFA requirement on a privileged account.
     """
     perms: set = set()
 
@@ -169,7 +195,9 @@ async def evaluate_mfa_requirement(
         return MfaRequirement(required=True)
 
     now = datetime.now(timezone.utc)
-    privileged = is_privileged(_collect_user_permissions(user))
+    # Retained, not current, grants: a suspended officer's session outlives
+    # the suspension and holds their grants again the moment it ends.
+    privileged = is_privileged(retained_user_permissions(user))
     started = getattr(user, "mfa_grace_started_at", None)
 
     if not privileged:
@@ -525,6 +553,19 @@ async def get_current_user(
                     headers={"X-MFA-Enrollment-Required": "true"},
                 )
 
+    # A suspended member reaches this point only where their department lets
+    # them sign in, and then only to see their own records: every change but
+    # the few the suspension switches govern is refused here, whatever the
+    # route itself would allow (see SUSPENDED_WRITE_ENDPOINTS).
+    if is_suspended(user):
+        endpoint = request.scope.get("endpoint")
+        if not suspended_write_allowed(request.method, endpoint):
+            raise CodedHTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=SUSPENDED_READ_ONLY,
+                error_code=ErrorCode.PERM_INSUFFICIENT,
+            )
+
     # Cached only here, past every rejection above, so a refusal is never
     # short-circuited into an approval on the second resolution.
     request.state.authenticated_user = user
@@ -752,9 +793,15 @@ def require_all_permissions(*permissions: str):
 
 async def get_current_active_user(
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> User:
-    """Get current active user (not deleted, not suspended)"""
-    if not current_user.is_active:
+    """Get the current user if their account may hold a session.
+
+    A suspended member passes only where the department lets suspended
+    members sign in; their permissions are reduced in
+    ``_collect_user_permissions``.
+    """
+    if not await may_sign_in(db, current_user):
         raise CodedHTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User account is inactive",

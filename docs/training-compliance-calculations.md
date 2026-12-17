@@ -160,13 +160,13 @@ and "(1 expired)" either way. Her colour depends on what grades her:
   it does not affect her colour.
 - The ACLS cert is still valid, so it never lowers her standing.
 
-**The tile and the colour can differ for up to a month.** When the
-department (or the requirement) leaves the current month out of compliance,
-the grader judges each requirement as of the end of last month. A
-certificate that lapsed earlier this month is graded completed until the
-month ends, while the tile counts it expired from its expiry date. The same
-gap exists on its last valid day: the tile counts a certificate expiring
-today as expired.
+**The tile and the colour agree on a lapsed certificate.** Since 2026-12-14
+(#5270, §2b) the grader reads a certificate's expiry against the
+department's real date even when the current month is left out of
+compliance, so a certificate that lapsed earlier this month is graded expired
+at once, as the tile counts it. Before, it was graded completed until the
+month ended. One gap remains on its last valid day: the tile counts a
+certificate expiring today as expired.
 
 ### Output Fields
 
@@ -708,6 +708,26 @@ at `min(period_end, as_of)`. Before, with the current month excluded, this
 month's hours still reached the total, so the month-by-month rows, which stop
 at the as-of date, did not add up to it.
 
+**Counting the excluded month** _(2026-12-15, #5335)_. With the current month
+excluded, `compliance_configs.count_excluded_month` decides whether credit
+dated in it counts. Every grader reads one date,
+`counted_through(real_today, as_of, count_excluded_month)`:
+
+| `count_excluded_month` | Last day counted       | Effect                                                                                      |
+| ---------------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
+| `false` (default)      | `min(as_of, today)`    | Records, credited hours, shifts, evaluations, sessions and tests all stop at last month-end |
+| `true`                 | the department's today | This month's credit counts through today; only the deadline (the as-of date) moves back     |
+
+The cut-off for windowed records and the month rows is
+`min(period_end, counted_through)`, so the rows still add up to the total.
+A rolling window's end moves to the counted-through date (`credit_window`);
+its start, the months it spans and waiver proration are still measured from
+`as_of`. A calendar period is not stretched. A session held after the
+cut-off is in the tally only once attended, so a missed one is charged only
+when the month closes. Nothing dated after today counts under either value.
+The setting is the **Training done in an excluded month** choice on
+Compliance Settings → Thresholds; its column has migration `952e0f6eb47e`.
+
 > This is _distinct_ from the rolling-window concept above. Rolling windows
 > change how far **back** the period reaches; `include_current_month` only moves
 > the **end** of the period between today and the end of last month.
@@ -748,7 +768,10 @@ Now contrast a member who **only** trains mid-current-month. Jake logged a
 
 So `include_current_month = false` protects members who train end-of-month from
 premature at-risk flags, at the cost of not yet crediting brand-new
-current-month training until the month closes.
+current-month training until the month closes. With
+`count_excluded_month = true` (**Counts now**), Jake's October 3 session
+counts on October 15 as well; the as-of date, and so the deadline, is still
+September 30.
 
 **Edge case:** an organization with **no** `compliance_configs` row is treated as
 `include_current_month = true` (the current month is included), preserving the

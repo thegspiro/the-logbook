@@ -78,7 +78,9 @@ const ContactVisibilitySection: React.FC<Props> = ({ save }) => {
     const next = { ...ref.current, ...patch };
     ref.current = next;
     setSettings(next);
-    void save(() => organizationService.updateContactInfoSettings(next));
+    // `ref.current`, not `next`: the page's retry re-runs every failed saver,
+    // and one holding this change's values would undo any later change.
+    void save(() => organizationService.updateContactInfoSettings(ref.current));
   };
 
   if (failed) {

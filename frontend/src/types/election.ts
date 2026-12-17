@@ -592,6 +592,8 @@ export interface PositionResults {
   // The tie is for last place in a ranked-choice round, not for the seat:
   // the tie policy does not apply, and the remaining field goes to a runoff.
   is_last_place_tie?: boolean;
+  /** A share bar waits for the paper ballot count of every batch; no winner yet. */
+  awaiting_ballot_count?: boolean;
 }
 
 export interface ElectionResults {

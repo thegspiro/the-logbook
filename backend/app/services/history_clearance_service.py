@@ -44,7 +44,7 @@ from app.models.history import (
     HistoryStation,
     RevisionKind,
 )
-from app.models.user import Position, User, user_positions
+from app.models.user import Position, User, UserStatus, user_positions
 
 RECORD_PATHS = {
     "member": "/history/people/{id}",
@@ -146,12 +146,21 @@ class HistoryClearanceService:
         }
 
     async def held_position_ids(self, organization_id: str, user_id: str) -> set[str]:
+        """The positions ``user_id`` holds that carry clearance authority.
+
+        None while they are suspended: the positions stay on the record for
+        their return but decide nothing, and show them no queue or draft
+        meanwhile (app/services/suspension_policy.py).
+        """
         result = await self.db.execute(
             select(user_positions.c.position_id)
             .join(Position, Position.id == user_positions.c.position_id)
+            .join(User, User.id == user_positions.c.user_id)
             .where(
                 user_positions.c.user_id == str(user_id),
                 Position.organization_id == str(organization_id),
+                User.organization_id == str(organization_id),
+                User.status != UserStatus.SUSPENDED,
             )
         )
         return {str(pid) for (pid,) in result.all()}

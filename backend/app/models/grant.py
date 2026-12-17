@@ -35,6 +35,7 @@ from sqlalchemy.sql import func
 from app.core.database import Base
 from app.core.encrypted_types import EncryptedText, keep_email_fingerprint
 from app.core.utils import generate_uuid
+from app.models.finance import FunctionalClass
 
 #: The longest address a campaign may have on the public website.
 CAMPAIGN_SLUG_MAX_LENGTH = 100
@@ -666,6 +667,21 @@ class GrantApplication(Base):
     )
 
 
+class GrantExpenditureSource(str, Enum):
+    """Who wrote a grant expenditure."""
+
+    MANUAL = "manual"
+    FINANCE = "finance"
+
+
+class FinanceEntityType(str, Enum):
+    """The Finance document a finance-sourced expenditure was paid from."""
+
+    PURCHASE_REQUEST = "purchase_request"
+    CHECK_REQUEST = "check_request"
+    EXPENSE_LINE = "expense_line"
+
+
 class GrantBudgetItem(Base):
     """
     Budget line item for a grant application.
@@ -695,6 +711,11 @@ class GrantBudgetItem(Base):
     amount_spent: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0, server_default="0"
     )
+    # Approved Finance documents not yet paid; amount_remaining is
+    # budgeted - spent - committed (app/services/grant_charges.py).
+    amount_committed: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0, server_default="0"
+    )
     amount_remaining: Mapped[Optional[Decimal]] = mapped_column(
         Numeric(12, 2), nullable=True
     )
@@ -703,6 +724,17 @@ class GrantBudgetItem(Base):
     )
     local_match: Mapped[Optional[Decimal]] = mapped_column(
         Numeric(12, 2), nullable=True
+    )
+
+    # How Finance posts spending against this line in the accounting export
+    # and the functional-expense report; null falls back to the usual defaults.
+    qb_account_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    qb_offset_account_name: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True
+    )
+    functional_class: Mapped[Optional[FunctionalClass]] = mapped_column(
+        SQLEnum(FunctionalClass, values_callable=lambda x: [e.value for e in x]),
+        nullable=True,
     )
 
     # Notes and ordering
@@ -764,10 +796,26 @@ class GrantExpenditure(Base):
     expenditure_date: Mapped[date] = mapped_column(Date, nullable=False)
 
     # Vendor / payment info
-    vendor: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # 300 is the width of Finance's vendor / payee_name, so a copied vendor fits.
+    vendor: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
     invoice_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     receipt_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     payment_method: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+
+    # Where the row came from. A finance row is written by the treasurer's
+    # payment and is read-only here; the unique pair below is what makes a
+    # retried payment record one expenditure, not two.
+    source: Mapped[GrantExpenditureSource] = mapped_column(
+        SQLEnum(GrantExpenditureSource, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+        default=GrantExpenditureSource.MANUAL,
+        server_default="manual",
+    )
+    finance_entity_type: Mapped[Optional[FinanceEntityType]] = mapped_column(
+        SQLEnum(FinanceEntityType, values_callable=lambda x: [e.value for e in x]),
+        nullable=True,
+    )
+    finance_entity_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
 
     # Approval
     approved_by: Mapped[Optional[str]] = mapped_column(
@@ -804,6 +852,11 @@ class GrantExpenditure(Base):
         Index("ix_grant_expenditures_application_id", "application_id"),
         Index("ix_grant_expenditures_budget_item_id", "budget_item_id"),
         Index("ix_grant_expenditures_expenditure_date", "expenditure_date"),
+        UniqueConstraint(
+            "finance_entity_type",
+            "finance_entity_id",
+            name="uq_grant_expenditures_finance_entity",
+        ),
     )
 
 

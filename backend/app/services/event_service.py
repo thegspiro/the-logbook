@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import and_, case, func, or_, select, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -98,6 +99,11 @@ from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
 from app.services.notifications_service import NotificationsService
 from app.services.public_events import PUBLIC_OUTREACH_TITLE, private_outreach_event
+from app.services.suspension_policy import (
+    SUSPENDED_FROM_EVENTS,
+    load_suspension_policy,
+    may_attend_events,
+)
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
@@ -1004,7 +1010,7 @@ class EventService:
                 }
             )
 
-        await self._annotate_list_items(items, organization_id)
+        await self._annotate_list_items(items, organization_id, user_id)
 
         return items
 
@@ -1259,7 +1265,10 @@ class EventService:
         return True
 
     async def _annotate_list_items(
-        self, items: List[Dict[str, Any]], organization_id: UUID | str
+        self,
+        items: List[Dict[str, Any]],
+        organization_id: UUID | str,
+        user_id: UUID | str | None = None,
     ) -> None:
         """Attach the derived fields the member-facing list renders.
 
@@ -1272,8 +1281,11 @@ class EventService:
 
         admin_hours = AdminHoursService(self.db)
         mappings = await admin_hours.get_active_mappings_by_source(str(organization_id))
+        # Per viewer: a crew's own category is credited only to its seats.
         crew_categories = await admin_hours.crew_hour_category_overrides(
-            str(organization_id), [str(item["event"].id) for item in items]
+            str(organization_id),
+            [str(item["event"].id) for item in items],
+            str(user_id) if user_id else None,
         )
 
         for item in items:
@@ -1289,7 +1301,10 @@ class EventService:
             item["hour_category_label"] = hour_category_label
 
     async def resolve_credited_hours(
-        self, event: Event, organization_id: UUID | str
+        self,
+        event: Event,
+        organization_id: UUID | str,
+        user_id: UUID | str | None = None,
     ) -> Tuple[Optional[float], Optional[str]]:
         """One event's credited hours, for the detail screen.
 
@@ -1301,7 +1316,9 @@ class EventService:
         mappings = await admin_hours.get_active_mappings_by_source(str(organization_id))
         crew_category = (
             await admin_hours.crew_hour_category_overrides(
-                str(organization_id), [str(event.id)]
+                str(organization_id),
+                [str(event.id)],
+                str(user_id) if user_id else None,
             )
         ).get(str(event.id))
         return self._resolve_credited_hours(event, mappings, crew_category)
@@ -1315,8 +1332,8 @@ class EventService:
         """Hours this event's scheduled duration would credit, and to what.
 
         Resolution order mirrors ``AdminHoursService.get_mappings_for_event``
-        exactly — event_type wins, custom_category applies only when the event
-        has no type — so the number on the card is the number
+        exactly — a mapped custom_category wins, then event_type — so the
+        number on the card is the number
         ``credit_event_attendance`` will award. It is an estimate in one
         respect the card must not overstate: the real credit is the *attended*
         duration settled at check-out, not the scheduled one.
@@ -1335,12 +1352,12 @@ class EventService:
             # An apparatus night credits its own category in place of the
             # event-type mapping — AdminHoursService.crew_hour_category_overrides.
             matched = [(100, crew_category.name)]
-        elif event_type:
-            matched = mappings.get(("event_type", event_type))
-        elif event.custom_category:
-            matched = mappings.get(("custom_category", event.custom_category))
         else:
-            matched = None
+            matched = (
+                mappings.get(("custom_category", event.custom_category))
+                if event.custom_category
+                else None
+            ) or (mappings.get(("event_type", event_type)) if event_type else None)
 
         if not matched:
             return None, None
@@ -2501,7 +2518,14 @@ class EventService:
                     select(User.id)
                     .where(User.organization_id == str(organization_id))
                     .where(User.id.in_(ordered))
-                    .where(User.is_active)
+                    .where(User.deleted_at.is_(None))
+                    .where(
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).event_statuses()
+                        )
+                    )
                 )
             )
             .scalars()
@@ -2538,7 +2562,14 @@ class EventService:
                     .where(User.id.in_(ids))
                     # Current members only (pitfall #32): leaving never removes
                     # an RSVP, so a retired member's id still arrives here.
-                    .where(User.is_active)
+                    .where(User.deleted_at.is_(None))
+                    .where(
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).event_statuses()
+                        )
+                    )
                 )
             )
             .scalars()
@@ -3612,6 +3643,18 @@ class EventService:
         if event.is_draft:
             return None, "Cannot RSVP to an unpublished event"
 
+        # A suspended member may still say they are not coming; anything that
+        # holds or asks for a place waits on the department's switch.
+        rsvp_status = getattr(rsvp_data.status, "value", rsvp_data.status)
+        if rsvp_status != RSVPStatus.NOT_GOING.value:
+            member = await self.db.get(User, str(user_id))
+            if (
+                member is not None
+                and str(member.organization_id) == str(organization_id)
+                and not await may_attend_events(self.db, member)
+            ):
+                return None, SUSPENDED_FROM_EVENTS
+
         rsvp_data = self._without_unasked_needs(event, rsvp_data)
 
         # No requires_rsvp gate here, deliberately. That flag means "a response
@@ -4230,6 +4273,23 @@ class EventService:
             .where(EventRSVP.event_id == str(event_id))
             .where(EventRSVP.organization_id == str(organization_id))
             .where(EventRSVP.status == RSVPStatus.WAITLISTED)
+            # Only a member who may attend is handed the seat: a suspended
+            # member waits until the department allows it, rather than taking
+            # a place they cannot use from somebody behind them (and a member
+            # who has left never gets one, pitfall #32).
+            .where(
+                EventRSVP.user_id.in_(
+                    select(User.id).where(
+                        User.organization_id == str(organization_id),
+                        User.deleted_at.is_(None),
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).event_statuses()
+                        ),
+                    )
+                )
+            )
         )
         if cap is not None:
             head_of_queue = head_of_queue.where(
@@ -4643,6 +4703,9 @@ class EventService:
 
         if not user:
             return None, "User not found in organization"
+
+        if not await may_attend_events(self.db, user):
+            return None, SUSPENDED_FROM_EVENTS
 
         # Check if RSVP already exists
         existing_result = await self.db.execute(
@@ -5182,6 +5245,9 @@ class EventService:
         if not user:
             return None, "User not found in organization"
 
+        if not await may_attend_events(self.db, user):
+            return None, SUSPENDED_FROM_EVENTS
+
         # Get or create RSVP
         rsvp_result = await self.db.execute(
             select(EventRSVP)
@@ -5708,6 +5774,11 @@ class EventService:
         for rsvp in admin_credited:
             try:
                 await self.credit_admin_hours_for_rsvp(event, rsvp, effective_end)
+            except DBAPIError:
+                # A deadlock rolls back the whole transaction, taking the
+                # credits already written and the close stamp with it.
+                # Finalize must fail rather than go on and report success.
+                raise
             except Exception:
                 logger.exception("Failed to credit admin hours for RSVP {}", rsvp.id)
 
@@ -6911,6 +6982,13 @@ class EventService:
         if not user:
             return None, "User not found in organization", None
 
+        # Checking in is attendance; checking out only records when a member
+        # who is already there left, so a suspension that lands mid-event (or
+        # a switch turned off since) must not stop their departure being
+        # recorded and their hours being measured from it.
+        if not is_checkout and not await may_attend_events(self.db, user):
+            return None, SUSPENDED_FROM_EVENTS, None
+
         # Soft pipeline phase gate — warn (overridable) when checking in to a
         # session ahead of the member's current phase. Not applied on checkout.
         if not is_checkout and not override:
@@ -7162,7 +7240,14 @@ class EventService:
         eligible_members_result = await self.db.execute(
             select(func.count(User.id))
             .where(User.organization_id == str(organization_id))
-            .where(User.is_active)
+            .where(User.deleted_at.is_(None))
+            .where(
+                User.status.in_(
+                    (
+                        await load_suspension_policy(self.db, organization_id)
+                    ).event_statuses()
+                )
+            )
         )
         total_eligible_members = eligible_members_result.scalar() or 0
 
@@ -8143,7 +8228,12 @@ class EventService:
         members_result = await self.db.execute(
             select(User.id).where(
                 User.organization_id == str(organization_id),
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(
+                    (
+                        await load_suspension_policy(self.db, organization_id)
+                    ).event_statuses()
+                ),
             )
         )
         all_member_ids = [str(row[0]) for row in members_result.all()]
@@ -8467,7 +8557,12 @@ class EventService:
         members_result = await self.db.execute(
             select(User.id).where(
                 User.organization_id == str(organization_id),
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(
+                    (
+                        await load_suspension_policy(self.db, organization_id)
+                    ).event_statuses()
+                ),
             )
         )
         all_member_ids = {str(row[0]) for row in members_result.all()}

@@ -65,6 +65,7 @@ from app.models.user import (
     MemberLeaveOfAbsence,
     Organization,
     User,
+    UserStatus,
 )
 from app.schemas.organization import SchedulingNotificationSettings
 from app.services.call_tracking_service import CallTrackingService
@@ -88,6 +89,12 @@ from app.services.shift_eligibility_service import (
     DEFAULT_SIGNUP_CLOSES_MINUTES_BEFORE,
 )
 from app.services.shift_wording import shift_wording
+from app.services.suspension_policy import (
+    SUSPENDED_FROM_SHIFTS,
+    SuspensionPolicy,
+    is_suspended,
+    load_suspension_policy,
+)
 from app.services.training_compliance import (
     ComplianceGrading,
     CreditedHours,
@@ -1562,7 +1569,10 @@ class SchedulingService:
         cannot load lazily under asyncio, so reading or serializing it turns
         a change that was saved into an error.
         """
-        if sa_inspect(obj).expired_attributes:
+        # ``raiseerr=False``: an object that is not a mapped row has nothing
+        # a rollback could expire.
+        state = sa_inspect(obj, raiseerr=False)
+        if state is not None and state.expired_attributes:
             await self.db.refresh(obj)
 
     async def get_shifts(
@@ -3128,7 +3138,14 @@ class SchedulingService:
                         select(User.id).where(
                             User.id == str(new_officer),
                             User.organization_id == str(organization_id),
-                            User.is_active,
+                            User.deleted_at.is_(None),
+                            User.status.in_(
+                                (
+                                    await load_suspension_policy(
+                                        self.db, organization_id
+                                    )
+                                ).shift_statuses()
+                            ),
                         )
                     )
                 ).scalar_one_or_none()
@@ -3462,6 +3479,7 @@ class SchedulingService:
         reason: Optional[str] = None,
         *,
         told_by_event: Collection[str] = (),
+        standing_down_for_event: bool = False,
     ) -> Tuple[Optional[Shift], Optional[str]]:
         """Cancel a shift without deleting it.
 
@@ -3473,9 +3491,21 @@ class SchedulingService:
         ``told_by_event`` is the members an event's own cancellation notice
         is telling in the same operation; they are not told a second time
         here. Only the event cancellation that sends that notice passes it.
+
+        A shift that has attendance is refused (owner decision 2026-12-16,
+        SCH2-90). ``standing_down_for_event`` is the exception, for a signup
+        sheet whose event or request was cancelled: the event is already
+        gone, so a sheet left open would go on taking signups for it, and an
+        outreach volunteer's time is credited through the event, not the
+        sheet.
         """
         try:
-            shift = await self.get_shift_by_id(shift_id, organization_id)
+            # Locked, in the order check-in and close-out take it, so a
+            # check-in arriving with the cancellation is either seen by the
+            # attendance read below or refused by the cancelled status.
+            shift = await self.get_shift_by_id(
+                shift_id, organization_id, for_update=True
+            )
             if not shift:
                 return None, "Shift not found"
 
@@ -3484,6 +3514,56 @@ class SchedulingService:
 
             if shift.status == ShiftStatus.CANCELLED:
                 return None, "Shift is already cancelled."
+
+            # Attendance cannot be recorded on a cancelled shift and a
+            # cancelled shift cannot be closed out, so hours already recorded
+            # would show as pending for good (owner decision 2026-12-16,
+            # SCH2-90).
+            # A locking read: the route's authorization read has already
+            # fixed this transaction's snapshot, so a plain read here would
+            # miss a check-in committed since, even with the shift locked.
+            #
+            # A row with no times and no minutes is the close-out wizard's
+            # placeholder for a member who never checked in. It is not
+            # attendance, and a shift nobody turned up for can be cancelled.
+            attended_ids = (
+                (
+                    await self.db.execute(
+                        select(ShiftAttendance.user_id)
+                        .where(
+                            ShiftAttendance.shift_id == str(shift_id),
+                            or_(
+                                ShiftAttendance.checked_in_at.isnot(None),
+                                ShiftAttendance.checked_out_at.isnot(None),
+                                func.coalesce(ShiftAttendance.duration_minutes, 0) > 0,
+                            ),
+                        )
+                        .with_for_update()
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if attended_ids and not standing_down_for_event:
+                members = (
+                    await self.db.execute(
+                        select(User.first_name, User.last_name)
+                        .where(User.id.in_([str(uid) for uid in attended_ids]))
+                        .order_by(User.last_name, User.first_name)
+                    )
+                ).all()
+                names = [
+                    " ".join(part for part in (first, last) if part) or "A member"
+                    for first, last in members
+                ] or ["a member"]
+                # Cut to the length the route's sanitizer passes; past it the
+                # whole refusal is replaced with a general error.
+                return None, list_within_detail_limit(
+                    "This shift has attendance recorded for ",
+                    names,
+                    ". Remove their attendance to cancel it, or close the "
+                    "shift out so their hours count.",
+                )
 
             # Collect currently-active assignees so we can notify them and
             # mark their assignments cancelled.
@@ -3569,6 +3649,7 @@ class SchedulingService:
             # through the per-seat sync: a member in line elsewhere whom this
             # shift was in the way of can now be seated.
             await self._promote_nearby_waitlists(shift_id, organization_id)
+            await self._reload_if_expired(shift)
             return shift, None
         except Exception as e:
             await self.db.rollback()
@@ -4004,6 +4085,20 @@ class SchedulingService:
             )
         ).scalar_one_or_none()
         settings = (org.settings or {}) if org else {}
+
+        # Checking in is working the shift, so a suspended member needs the
+        # department's shifts switch -- and on an outreach sheet, which is an
+        # event as well, the events switch too (as for a seat on one).
+        # Check-out stays open: leaving is recorded whatever the switches say.
+        member = await self.db.get(User, str(user_id))
+        if is_suspended(member):
+            policy = SuspensionPolicy.for_org(org)
+            allowed = policy.may_work_shifts and (
+                policy.may_attend_events
+                or getattr(shift, "is_outreach", False) is not True
+            )
+            if not allowed:
+                return None, SUSPENDED_FROM_SHIFTS
 
         window_error = self._checkin_window_error(shift, settings)
         if window_error:
@@ -5163,7 +5258,16 @@ class SchedulingService:
                         select(User.id)
                         .where(User.id.in_(member_ids))
                         .where(User.organization_id == str(organization_id))
-                        .where(User.is_active)
+                        .where(User.deleted_at.is_(None))
+                        .where(
+                            User.status.in_(
+                                (
+                                    await load_suspension_policy(
+                                        self.db, organization_id
+                                    )
+                                ).shift_statuses()
+                            )
+                        )
                     )
                     valid_ids = {row[0] for row in valid_result.all()}
                     assigned_members = [
@@ -5225,7 +5329,12 @@ class SchedulingService:
                     select(User.id, User.platoon).where(
                         User.organization_id == str(organization_id),
                         User.platoon.isnot(None),
-                        User.is_active,
+                        User.deleted_at.is_(None),
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).shift_statuses()
+                        ),
                     )
                 )
                 for uid, platoon_name in live_result.all():
@@ -5832,15 +5941,47 @@ class SchedulingService:
                 or _as_utc(getattr(shift, "start_time", None)) is None
             ):
                 return "Cannot sign up for a past shift"
+        # A suspended member is seated only where the department allows it. A
+        # community outreach signup sheet is an event as well as a shift --
+        # its seats become Going RSVPs (sync_volunteer_rsvps) -- so it needs
+        # both switches, not either.
+        shift_policy = await load_suspension_policy(self.db, organization_id)
+        seat_statuses = set(shift_policy.shift_statuses())
+        if getattr(shift, "is_outreach", False) is True:
+            seat_statuses &= set(shift_policy.event_statuses())
         active_user_result = await self.db.execute(
-            select(User.id).where(
+            select(User.status).where(
                 User.id == str(user_id),
                 User.organization_id == str(organization_id),
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(sorted(seat_statuses, key=lambda st: st.value)),
             )
         )
-        if not user_id or active_user_result.scalar_one_or_none() is None:
+        seated_status = active_user_result.scalar_one_or_none()
+        if not user_id or seated_status is None:
             return "Participating member is no longer active in this organization"
+        if str(getattr(seated_status, "value", seated_status)) == (
+            UserStatus.SUSPENDED.value
+        ):
+            # Read the switches again under a share lock on the organization
+            # row and hold it to this transaction's commit. Turning a switch
+            # off updates that row, so it waits for this seat to commit, and
+            # the seat release that follows the save then sees it; a seat
+            # validated after the save reads the new switches. Only a
+            # suspended candidate pays for the lock.
+            locked = SuspensionPolicy.from_settings(
+                await self.db.scalar(
+                    select(Organization.settings)
+                    .where(Organization.id == str(organization_id))
+                    .with_for_update(read=True)
+                )
+            )
+            allowed = locked.may_work_shifts and (
+                locked.may_attend_events
+                or getattr(shift, "is_outreach", False) is not True
+            )
+            if not allowed:
+                return "Participating member is no longer active in this organization"
 
         active = ShiftAssignment.assignment_status.notin_(
             self.INACTIVE_ASSIGNMENT_STATUSES
@@ -6722,6 +6863,7 @@ class SchedulingService:
             await self.db.refresh(assignment)
             if seat_vacated:
                 await self._cancel_swaps_for_vacated_seats(organization_id, [old_seat])
+                await self._reload_if_expired(assignment)
             new_seat = (str(assignment.shift_id), str(assignment.user_id))
             if old_status != assignment.assignment_status or new_seat != old_seat:
                 if not await self._resync_evaluation_credit(
@@ -7304,6 +7446,30 @@ class SchedulingService:
         if existing and str(existing).strip():
             parts.append(str(existing).strip())
         return " ".join(parts)
+
+    async def _resync_shift_evaluation_credit(
+        self, shift_id: UUID | str, organization_id: UUID | str
+    ) -> None:
+        """Re-sync evaluation credit for a whole shift after its close-out
+        state changed, without failing the change.
+
+        Runs after ``finalize_shift`` and ``reopen_shift`` have committed. An
+        error here used to reach their ``except`` and be returned as the
+        close-out or the reopen failing, although it was saved (the shape
+        ``_resync_evaluation_credit`` guards for one seat). Rolled back and
+        logged instead; the caller refreshes the shift it holds.
+        """
+        from app.services.shift_evaluation_service import ShiftEvaluationService
+
+        try:
+            await ShiftEvaluationService(self.db).sync_credit_for_shift(
+                shift_id, organization_id
+            )
+        except Exception as e:
+            await self.db.rollback()
+            logger.warning(
+                "Could not re-sync evaluation credit for shift {}: {}", shift_id, e
+            )
 
     async def _resync_evaluation_credit(
         self, organization_id: UUID | str, seats: set
@@ -9206,10 +9372,14 @@ class SchedulingService:
                 status=status,
             )
             await self.db.commit()
+            # Read before the follow-ups: each guards its own failure by
+            # rolling back, which expires the request (SCH2-88).
+            reviewed_id = swap_request.id
+            joined_shift_id = swap_request.requesting_shift_id
             # The members who just moved no longer hold the seats any of their
             # other pending requests offer.
             await self._cancel_swaps_for_vacated_seats(
-                organization_id, vacated, exclude_request_id=swap_request.id
+                organization_id, vacated, exclude_request_id=reviewed_id
             )
             # A one-way move also lands the member on the requested shift,
             # which ``vacated`` (seats given up) does not name.
@@ -9217,11 +9387,10 @@ class SchedulingService:
                 organization_id,
                 vacated,
                 joined_shift_ids=(
-                    [swap_request.requesting_shift_id]
-                    if status == SwapRequestStatus.APPROVED
-                    else []
+                    [joined_shift_id] if status == SwapRequestStatus.APPROVED else []
                 ),
             )
+            await self._reload_if_expired(swap_request)
 
             return swap_request, None
         except CodedValueError:
@@ -9403,6 +9572,7 @@ class SchedulingService:
                 organization_id, handed_over, exclude_request_id=swap_request.id
             )
             await self._sync_outreach_after_swap(organization_id, handed_over)
+            await self._reload_if_expired(swap_request)
             return swap_request, None
         except UnknownSeatError:
             # Not flattened like the other curated refusals: the endpoint
@@ -9583,7 +9753,6 @@ class SchedulingService:
         from sqlalchemy.exc import IntegrityError
 
         from app.models.shift_swap_notice import OpenSwapNotice
-        from app.models.user import ACTIVE_ACCOUNT_STATUSES
         from app.services.shift_eligibility_service import ShiftEligibilityService
 
         listed = await self._listable_open_swaps(organization_id)
@@ -9614,7 +9783,16 @@ class SchedulingService:
                 await self.db.execute(
                     select(User).where(
                         User.organization_id == str(organization_id),
-                        User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                        # The pickup list's statuses: a suspended member the
+                        # department lets work shifts may pick one up, so is
+                        # told of it too -- on an outreach sheet only where
+                        # they may attend events as well.
+                        User.status.in_(
+                            self._swap_statuses(
+                                await load_suspension_policy(self.db, organization_id),
+                                bool(shift.is_outreach),
+                            )
+                        ),
                         User.deleted_at.is_(None),
                         User.id != offerer_id,
                         User.id.notin_(on_shift),
@@ -9710,6 +9888,17 @@ class SchedulingService:
             await self.db.commit()
         return len(recipients)
 
+    @staticmethod
+    def _swap_statuses(
+        policy: SuspensionPolicy, outreach: bool
+    ) -> Tuple[UserStatus, ...]:
+        """Who may pick up an open swap, by account status. An outreach seat is
+        an event RSVP too, so a suspended member needs both switches for it,
+        as assignment validation requires."""
+        if outreach and not policy.may_attend_events:
+            return SuspensionPolicy().shift_statuses()
+        return policy.shift_statuses()
+
     async def get_open_swaps_for_member(
         self, organization_id: UUID | str, user_id: UUID | str
     ) -> List[Dict[str, Any]]:
@@ -9774,9 +9963,18 @@ class SchedulingService:
                 {str(shift.apparatus_id) for _, shift, _ in rows if shift.apparatus_id}
             ),
         )
+        policy = (
+            await load_suspension_policy(self.db, organization_id)
+            if is_suspended(member)
+            else None
+        )
         results: List[Dict[str, Any]] = []
         for req, shift, seat in rows:
             if not self._seat_in(eligible.get(str(shift.id), []), seat.position):
+                continue
+            if policy is not None and member.status not in self._swap_statuses(
+                policy, bool(shift.is_outreach)
+            ):
                 continue
             unit = (
                 apparatus.get(str(shift.apparatus_id)) if shift.apparatus_id else None
@@ -9939,6 +10137,7 @@ class SchedulingService:
                 organization_id, handed_over, exclude_request_id=swap_request.id
             )
             await self._sync_outreach_after_swap(organization_id, handed_over)
+            await self._reload_if_expired(swap_request)
             return swap_request, None
         except UnknownSeatError:
             # Not flattened like the other curated refusals: the endpoint
@@ -10388,6 +10587,7 @@ class SchedulingService:
         # After the commit and outside its try: the request stands whether or
         # not the notice goes out (``_send_notification`` never raises).
         await self._notify_supervisor_of_time_off(time_off, organization_id)
+        await self._reload_if_expired(time_off)
         return time_off, None
 
     async def _notify_supervisor_of_time_off(
@@ -10639,6 +10839,7 @@ class SchedulingService:
             # other: the member is no longer going, and whoever is waiting for
             # the role is next (2026-12-12).
             await self._sync_outreach_after_swap(organization_id, vacated_seats)
+            await self._reload_if_expired(time_off)
 
             return time_off, None
         except Exception as e:
@@ -10838,7 +11039,10 @@ class SchedulingService:
             ).where(
                 User.organization_id == str(org_id),
                 User.platoon == shift.platoon,
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(
+                    (await load_suspension_policy(self.db, org_id)).shift_statuses()
+                ),
             )
         )
         members = member_result.all()
@@ -11312,7 +11516,12 @@ class SchedulingService:
                     select(User).where(
                         User.organization_id == str(organization_id),
                         User.deleted_at.is_(None),
-                        User.is_active,
+                        User.deleted_at.is_(None),
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).shift_statuses()
+                        ),
                     )
                 )
             )
@@ -13655,13 +13864,7 @@ class SchedulingService:
 
             # Under report review, an evaluation of a member with no report of
             # their own becomes visible, and credits, at close-out.
-            from app.services.shift_evaluation_service import (
-                ShiftEvaluationService,
-            )
-
-            await ShiftEvaluationService(self.db).sync_credit_for_shift(
-                shift_id, organization_id
-            )
+            await self._resync_shift_evaluation_credit(shift_id, organization_id)
             await self.db.refresh(shift)
 
             # Finalizing is the action the post-shift validation prompt asks
@@ -13865,6 +14068,8 @@ class SchedulingService:
         shift = await self.get_shift_by_id(shift_id, organization_id, for_update=True)
         if not shift:
             return None, "Shift not found"
+        if shift.status == ShiftStatus.CANCELLED:
+            return None, "Cannot close out a cancelled shift."
         if shift.is_finalized:
             return None, "Shift is already finalized — reopen it to make changes"
 
@@ -13985,6 +14190,8 @@ class SchedulingService:
         shift = await self.get_shift_by_id(shift_id, organization_id, for_update=True)
         if not shift:
             return None, "Shift not found"
+        if shift.status == ShiftStatus.CANCELLED:
+            return None, "Cannot close out a cancelled shift."
         if shift.is_finalized:
             return None, "Shift is already finalized — reopen it to make changes"
 
@@ -14085,13 +14292,7 @@ class SchedulingService:
             await self.db.commit()
             # Reopened, an evaluation that waited for close-out is hidden
             # again until the shift is re-finalized.
-            from app.services.shift_evaluation_service import (
-                ShiftEvaluationService,
-            )
-
-            await ShiftEvaluationService(self.db).sync_credit_for_shift(
-                shift_id, organization_id
-            )
+            await self._resync_shift_evaluation_credit(shift_id, organization_id)
             await self.db.refresh(shift)
             return shift, None
         except Exception as e:

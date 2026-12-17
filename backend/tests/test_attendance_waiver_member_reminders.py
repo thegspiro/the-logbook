@@ -31,6 +31,7 @@ from app.services.attendance_waiver_closing_reminders import (
     CLOSING_REMINDER_CATEGORY,
     ESCALATION_CATEGORY,
     MEMBER_REMINDER_CATEGORY,
+    STAGE_ESCALATION,
     STAGE_MEMBER_TODAY,
     STAGE_MEMBER_TWO_DAYS,
     AttendanceWaiverClosingReminders,
@@ -498,3 +499,92 @@ class TestTheLastDayEscalation:
         result = await _sweep(db_session, dept, ON_THE_DAY)
 
         assert result["officers_escalated"] == 0
+
+    async def test_a_request_made_on_its_last_day_is_still_escalated(
+        self, db_session, dept, outbox, clock
+    ):
+        # Owner decision 2026-12-16: the deciders were just sent the request
+        # and get no list, but the Chief is still told, once.
+        clock["now"] = ON_THE_DAY - timedelta(hours=1)
+        await _submit(db_session, dept, dept.sam)
+        outbox.clear()
+
+        first = await _sweep(db_session, dept, ON_THE_DAY)
+        again = await _sweep(db_session, dept, ON_THE_DAY + timedelta(hours=1))
+
+        assert first["officers_escalated"] == 1
+        assert first["deciders_warned"] == 0
+        assert again["officers_escalated"] == 0
+        (notice,) = await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
+        assert notice.subject == "A waiver request closes today undecided"
+        assert len(_to(outbox, dept.chief)) == 1
+        assert (
+            await _notices(db_session, dept, dept.tina, CLOSING_REMINDER_CATEGORY) == []
+        )
+        stages = (
+            (
+                await db_session.execute(
+                    select(AttendanceWaiverClosingReminder.stage).where(
+                        AttendanceWaiverClosingReminder.organization_id == dept.org
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert stages == [STAGE_ESCALATION]
+
+    async def test_a_meeting_request_made_on_its_last_day_reaches_both(
+        self, db_session, dept, outbox, clock
+    ):
+        clock["now"] = ON_THE_DAY - timedelta(hours=1)
+        service = AttendanceWaiverService(db_session, MEETING_WORKFLOW)
+        await service.submit(dept.org, dept.sam, dept.meeting, None, None)
+
+        result = await _sweep(db_session, dept, ON_THE_DAY)
+
+        assert result["officers_escalated"] == 2
+        assert (
+            await _notices(db_session, dept, dept.sec, CLOSING_REMINDER_CATEGORY) == []
+        )
+
+    async def test_a_request_made_two_days_out_is_not_escalated_early(
+        self, db_session, dept, outbox, clock
+    ):
+        clock["now"] = TWO_DAYS_BEFORE - timedelta(hours=1)
+        await _submit(db_session, dept, dept.sam)
+
+        result = await _sweep(db_session, dept, TWO_DAYS_BEFORE)
+
+        assert result["officers_escalated"] == 0
+        assert result["requests_listed"] == 0
+
+    async def test_an_early_closing_request_made_that_morning_is_escalated(
+        self, db_session, dept, outbox, clock
+    ):
+        # An overnight drill ending 09:00 on 21 November in New York closes
+        # at 09:00 on the 28th, so its warnings move to the 27th. A request
+        # first made at 07:00 on the 28th was not there then; the 08:40
+        # sweep, still before it closes, escalates it.
+        overnight = await make_session(
+            db_session,
+            dept.org,
+            DRILL,
+            hours=15,
+            link=[dept.requirement],
+            title="Night Drill",
+        )
+        await db_session.flush()
+        clock["now"] = utc(2026, 11, 28, 12)
+        await AttendanceWaiverService(db_session).submit(
+            dept.org, dept.sam, overnight, None, "Knee surgery"
+        )
+
+        first = await _sweep(db_session, dept, utc(2026, 11, 28, 13, 40))
+        again = await _sweep(db_session, dept, utc(2026, 11, 28, 13, 50))
+
+        assert first["officers_escalated"] == 1
+        assert first["deciders_warned"] == 0
+        assert again["officers_escalated"] == 0
+        (notice,) = await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
+        assert '"Night Drill"' in notice.message
