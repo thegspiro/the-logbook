@@ -99,7 +99,10 @@ import type {
   FunctionalExpensesReport,
   FundBalancesReport,
   FundOption,
+  GrantAccountsGrant,
+  GrantAccountsLine,
   GrantChargeOption,
+  GrantLinePostingPayload,
   ExportRunPayload,
   DuesDefaultAccountsPayload,
   DuesExportReadiness,
@@ -569,6 +572,19 @@ export const grantLinesService = {
   async list(): Promise<GrantChargeOption[]> {
     const response = await api.get<GrantChargeOption[]>('/finance/grant-lines');
     return asArray(response.data);
+  },
+};
+
+/** The QuickBooks accounts and class each grant line's payments post with (finance.manage). */
+export const grantAccountsService = {
+  async list(): Promise<GrantAccountsGrant[]> {
+    const response = await api.get<GrantAccountsGrant[]>('/finance/grant-accounts');
+    return asArray(response.data);
+  },
+
+  async updatePosting(lineId: string, data: GrantLinePostingPayload): Promise<GrantAccountsLine> {
+    const response = await api.put<GrantAccountsLine>(`/finance/grant-lines/${lineId}/posting`, data);
+    return response.data;
   },
 };
 

@@ -10,6 +10,9 @@
  * is one the export accepts. This page does not decide readiness, which
  * account wins, or which mappings match a category (CLAUDE.md pitfall #29).
  *
+ * Grant accounts gives each grant line the accounts and class its payments
+ * post with; the export names that section when it refuses a grant payment.
+ *
  * Below the mappings, the Run an export panel produces the import file, and
  * the export history (`GET /finance/export/logs`) lists
  * every export run, so a Treasurer can see what was exported and whether it
@@ -31,6 +34,7 @@ import { RunExportSection } from '../components/RunExportSection';
 import { DuesExportSection } from '../components/DuesExportSection';
 import { AdvanceExportSection } from '../components/AdvanceExportSection';
 import { ChartOfAccountsSection } from '../components/ChartOfAccountsSection';
+import { GrantAccountsSection } from '../components/GrantAccountsSection';
 import { QuickBooksOnlineSection } from '../components/QuickBooksOnlineSection';
 import { notInChartHint, UNSAFE_ACCOUNT_NAME_HINT } from '../utils/qbAccountIssues';
 import { ExportReadinessStatus } from '../types';
@@ -412,6 +416,9 @@ const QuickBooksExportSettingsPage: React.FC = () => {
           )}
         </section>
       )}
+
+      {/* A grant line's payments post to its own accounts, not a category's */}
+      <GrantAccountsSection />
 
       <ChartOfAccountsSection onChanged={() => void load()} />
 

@@ -1992,6 +1992,36 @@ export interface GrantChargeOption {
   lines: GrantChargeLineOption[];
 }
 
+/**
+ * A grant line's posting settings (`GET /finance/grant-accounts`), for the
+ * Grant accounts section of QuickBooks settings. No amounts: a treasurer may
+ * hold no fundraising permission.
+ */
+export interface GrantAccountsLine {
+  id: string;
+  name: string;
+  /** The line's budget category, e.g. `equipment`. */
+  category: string;
+  qbAccountName: string | null;
+  qbOffsetAccountName: string | null;
+  functionalClass: FunctionalClass | null;
+}
+
+/** A grant whose payments the export may carry, and its lines. */
+export interface GrantAccountsGrant {
+  grantId: string;
+  grantTitle: string;
+  status: string;
+  lines: GrantAccountsLine[];
+}
+
+/** `PUT /finance/grant-lines/{id}/posting`: an omitted key is left alone, null clears it. */
+export interface GrantLinePostingPayload {
+  qbAccountName?: string | null;
+  qbOffsetAccountName?: string | null;
+  functionalClass?: FunctionalClass | null;
+}
+
 /** The grant budget line a payment is charged to; mutually exclusive with a budget line and a restricted fund. */
 export interface GrantFields {
   grantBudgetItemId?: string | null | undefined;

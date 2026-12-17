@@ -26,6 +26,11 @@ interface FunctionalClassControlProps {
   onChange: (next: FunctionalClass | null) => Promise<void>;
   /** Drop the visible label, for a table cell whose header already says it. */
   compact?: boolean;
+  /**
+   * The empty option's wording, for a subject with no category to fall back
+   * on: a grant line with no class leaves its payments unclassified.
+   */
+  unsetLabel?: string | undefined;
 }
 
 const label = (fc: FunctionalClass | null | undefined) => (fc ? FUNCTIONAL_CLASS_LABELS[fc] : 'Not classified');
@@ -36,6 +41,7 @@ export const FunctionalClassControl: React.FC<FunctionalClassControlProps> = ({
   subject,
   onChange,
   compact = false,
+  unsetLabel,
 }) => {
   const canEdit = useAuthStore((s) => s.checkPermission('finance.manage'));
   const canSee = useAuthStore((s) => s.checkPermission('finance.view') || s.checkPermission('finance.manage'));
@@ -89,7 +95,7 @@ export const FunctionalClassControl: React.FC<FunctionalClassControlProps> = ({
       onChange={(e) => void change(e.target.value)}
     >
       <option value="">
-        {fromCategory ? `Category's class (${label(categoryClass)})` : "Use the category's class"}
+        {unsetLabel ?? (fromCategory ? `Category's class (${label(categoryClass)})` : "Use the category's class")}
       </option>
       {Object.values(FunctionalClass).map((fc) => (
         <option key={fc} value={fc}>
