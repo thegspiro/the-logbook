@@ -1683,13 +1683,16 @@ class MedicalScreeningService:
             visit_on = _visit_day(record, start, held_since)
             if visit_on is None:
                 continue
+            # Only a booking needs its subject to still be here: a visit
+            # already held is billed whether or not the member has left or
+            # the applicant withdrawn since.
+            booking = record.status == ScreeningStatus.SCHEDULED.value
+            positions: Optional[Set[str]]
             if record.user_id:
-                if str(record.user_id) not in members:
+                if booking and str(record.user_id) not in members:
                     continue
-                positions: Optional[Set[str]] = ids_by_member.get(
-                    str(record.user_id), set()
-                )
-            elif str(record.prospect_id or "") in prospects:
+                positions = ids_by_member.get(str(record.user_id), set())
+            elif not booking or str(record.prospect_id or "") in prospects:
                 positions = None
             else:
                 continue
@@ -1707,13 +1710,25 @@ class MedicalScreeningService:
                         True,
                     )
                 )
-            if (
-                requirement is not None
-                and record.user_id
-                and record.status == ScreeningStatus.SCHEDULED.value
-            ):
+            if requirement is not None and record.user_id and booking:
                 key = (str(record.user_id), str(requirement.id))
                 booked_on.setdefault(key, []).append(visit_on)
+
+        # A visit held and awaiting review has been paid for, but grades
+        # nothing yet (``deciding_records`` skips it, as compliance must).
+        # When it is the member's latest visit it stands in for the next due
+        # one, as a booking does; a later failure projects a repeat again.
+        awaiting: Dict[Tuple[str, str], date] = {}
+        for record in records:
+            if (
+                record.status == ScreeningStatus.PENDING_REVIEW.value
+                and record.user_id
+                and record.requirement_id
+                and record.completed_date is not None
+            ):
+                key = (str(record.user_id), str(record.requirement_id))
+                if key not in awaiting or record.completed_date > awaiting[key]:
+                    awaiting[key] = record.completed_date
 
         deciding = deciding_records(
             (r for r in records if r.user_id and str(r.user_id) in members),
@@ -1733,6 +1748,13 @@ class MedicalScreeningService:
                     due = max(deadline, start)
                 months = _positive_months(requirement.frequency_months)
                 bookings = sorted(booked_on.get((member_id, str(requirement.id)), []))
+                reviewed_on = awaiting.get((member_id, str(requirement.id)))
+                if reviewed_on is not None and (
+                    latest is None
+                    or latest.completed_date is None
+                    or reviewed_on > latest.completed_date
+                ):
+                    bookings.insert(0, reviewed_on)
                 while due <= end:
                     # A booking stands in for this due visit, and the next
                     # renewal falls due a cycle after the booked day, not
@@ -1745,7 +1767,9 @@ class MedicalScreeningService:
                     if months is None:
                         break
                     try:
-                        due = anchor + relativedelta(months=months)
+                        # An old visit awaiting review can leave the next
+                        # one already overdue: due now, never in the past.
+                        due = max(anchor + relativedelta(months=months), start)
                     except (OverflowError, ValueError):
                         break
         return visits

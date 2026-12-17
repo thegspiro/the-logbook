@@ -536,6 +536,75 @@ class TestTheForecast:
             (m["month"], m["booked_count"], m["due_count"]) for m in report["months"]
         ] == [(_next_month(_today()), 1, 0)]
 
+    async def test_a_visit_held_before_the_member_left_is_still_billed(
+        self, db_session
+    ):
+        # Leaving does not cancel the clinic's bill for a visit already held.
+        org = await _org(db_session)
+        former = await _member(db_session, org, status="retired")
+        requirement = await _requirement(
+            db_session, org, billing_cadence=ScreeningBillingCadence.MONTHLY
+        )
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=former,
+            status=ScreeningStatus.PASSED,
+            completed_date=_today(),
+        )
+        year = await _year(db_session, org, _today(), days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert [(m["booked_count"], m["due_count"]) for m in report["months"]] == [
+            (1, 0)
+        ]
+
+    async def test_a_visit_awaiting_review_stands_in_for_the_due_one(self, db_session):
+        # Seen today, result pending: one visit to pay for, not a second one.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(
+            db_session, org, billing_cadence=ScreeningBillingCadence.MONTHLY
+        )
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.PENDING_REVIEW,
+            completed_date=_today(),
+        )
+        year = await _year(db_session, org, _today(), days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert report["booked_total"] == Decimal("150.00")
+        assert report["due_total"] == Decimal("0.00")
+
+    async def test_a_renewal_after_an_old_unreviewed_visit_is_due_now(self, db_session):
+        # Seen fourteen months ago and never reviewed: the annual renewal is
+        # overdue, so it is due today, not in a month already past.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.PENDING_REVIEW,
+            completed_date=_today() - relativedelta(months=14),
+        )
+        year = await _year(db_session, org, _today(), days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert [(m["month"], m["due_count"]) for m in report["months"]] == [
+            (_month(_today()), 1)
+        ]
+
     async def test_a_visit_billed_in_a_past_month_is_not_counted(self, db_session):
         # Seen and billed last month: paid already.
         org = await _org(db_session)
