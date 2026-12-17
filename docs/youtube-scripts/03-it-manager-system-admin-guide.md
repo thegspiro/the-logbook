@@ -1585,6 +1585,14 @@ bottom of the page]**
 > **Card Check-ins** page for taps against events. A tap from a card nobody
 > registered is logged as Unknown card, without the card's number."
 
+**[PRODUCTION NOTE — 2026-12-17. Filmed as `03-admin-15-id-cards`, with three
+corrections checked against the code. The Members Admin button reads "Member ID
+cards" but the page it opens is titled **ID Cards**. Coverage has a third list,
+"Active cards not used in N days" (180 by default), each with Revoke. And Card
+Check-ins is a tab in Events Admin's Check-ins area, beside QR Code Analytics,
+not a page of its own. An Unknown card row shows an eight-character key from
+the card's peppered hash, never the serial.]**
+
 **[PRODUCTION NOTE — 2026-10-06. New beat, about 50 seconds; new footage for
 Print ID Cards and the Accept old badges switch (0549b7e0, 5273c49a). Never film
 a real badge code; reissue one first. Nothing stops scanning on upgrade: every
