@@ -426,11 +426,12 @@ describe('the type settings page', () => {
     const user = userEvent.setup();
     renderPage();
 
-    const alert = await screen.findByText(/approval chains and budget categories could not be loaded/i);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/approval chains and budget categories could not be loaded/i);
     expect(screen.getByRole('button', { name: 'Add type' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Edit EMT school' })).toBeDisabled();
 
-    await user.click(within(alert.closest('[role="alert"]') as HTMLElement).getByRole('button', { name: 'Retry' }));
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add type' })).toBeEnabled());
     expect(screen.queryByText(/could not be loaded/i)).not.toBeInTheDocument();
   });
