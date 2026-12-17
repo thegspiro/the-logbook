@@ -158,6 +158,8 @@ An explicit **Passing score %** applies to the test result and to the linked req
 
 Once grading is final, the score is recorded against eligible linked requirements for active program enrollments. A passing result counts on the department's date of submission and can complete a linked department requirement in My Training, the compliance matrix, reports and programs that link it. A failing or unfinished attempt can still show **In progress** there, even after the attempt allowance runs out. Check the officer's results list to tell whether the member failed or has not finished.
 
+If the current month is excluded from compliance, **Compliance Settings → Thresholds → Training done in an excluded month** controls whether a pass submitted this month counts now or is held back until the month closes. The test result itself does not change.
+
 The test grade stands even when the score is not recorded on a linked requirement (for example, there is no active enrollment, the requirement is already satisfied or the attempt allowance is exhausted). Members can see whether credit was recorded on the final result page.
 
 ## Take a test
