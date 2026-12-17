@@ -212,8 +212,11 @@ the caller verbatim, bypassing `safe_error_detail()`. Unchanged in kind since
 pass 17.
 **Where:** `backend/app/services/scheduled_tasks.py` (10 sites: lines 1234,
 1954, 2582, 3694, 3704, 4762, 4845, 7534, 7807, 8154, re-counted by `grep -c
-'"error": str(e)'`) and `backend/app/api/v1/endpoints/scheduled.py` (returns
-the runner's result unmodified).
+'"error": str(e)'`), `backend/app/services/attendance_waiver_closing_reminders.py`
+(2 sites: lines 416, 440, same shape, reached via the runner that delegates
+to it rather than through `_for_each_org` — see the count correction below),
+and `backend/app/api/v1/endpoints/scheduled.py` (returns the runner's result
+unmodified either way).
 **Correction to pass 18's own write-up:** CRON18 reported "15 this pass, up
 from 12 at pass 17". Checked out against the actual commits: pass 17's merge
 (`da7e190cc`) has 12 sites (matching), but pass 18's own merge (`2802c2e31`) —
@@ -222,13 +225,25 @@ the identical `grep -c '"error": str(e)'` against both. The true trend across
 pass 17 → 18 → 19 is 12 → 10 → 10: a _decrease_, from the per-item commit
 hardening pass 18 itself describes (several runners moved from an end-of-loop
 exception handler that built this dict to per-item savepoints that raise or
-`continue` instead, which is why the count fell rather than rose). This
-pass's own diff adds zero new sites of this shape — the four new runners all
-return an int or a dict through `_for_each_org`'s own (pre-existing, included
-in the 10) per-org handler, not a bespoke one. Recorded here as a documentation
-correction per the onboarding pass 19 precedent for doc-drift found while
-re-verifying a carried-forward item, not as a new security finding — the
-underlying issue and its severity are unchanged.
+`continue` instead, which is why the count fell rather than rose). This pass's
+own diff adds zero new sites to the `scheduled_tasks.py`-scoped count above,
+but not zero overall: three of the four new runners
+(`run_medical_clearance_digest`, `run_outreach_unfilled_roles_reminders`,
+`run_monthly_training_emails`) do return through `_for_each_org`'s own
+(pre-existing, included in the 10) per-org handler, but
+`run_attendance_waiver_closing_reminders` (`scheduled_tasks.py:5513`) bypasses
+`_for_each_org` entirely and returns `AttendanceWaiverClosingReminders.sweep()`'s
+own dict directly — and `sweep()` has its own two `str(exc)` appends
+(`attendance_waiver_closing_reminders.py:416`, `440`), neither counted by a
+`grep` scoped to `scheduled_tasks.py` alone and neither passed through
+`_for_each_org`'s handler. Including the delegated service, the true current
+count is 12 (10 in `scheduled_tasks.py` + 2 in
+`attendance_waiver_closing_reminders.py`), and CRON-4's scope is every runner
+reachable from `POST /run-task`, including one it delegates to, not just the
+dispatch file. Recorded here as a documentation correction per the onboarding
+pass 19 precedent for doc-drift found while re-verifying a carried-forward
+item, not as a new security finding — the underlying issue and its severity
+are unchanged.
 **Impact:** low — gated to `system.run_tasks`, the single most-privileged
 platform principal.
 **Why still open:** unchanged reasoning — these strings are the operator's
@@ -271,8 +286,11 @@ changed _when_ a restart's catch-up run fires, not _whether_ one can.
 per-category/per-period marker row, written after the send, which is its own
 change and its own test per runner rather than a rider on an unrelated
 feature's pass. The pattern that would fix it (claim-before-send, with a real
-unique constraint) is now demonstrated by all four of this pass's own new
-runners above, a clearer template than pass 18 had to point to.
+unique constraint) is now demonstrated by three of this pass's own four new
+runners above — `run_outreach_unfilled_roles_reminders` is the fourth and
+uses the opposite, send-then-stamp order instead, deliberately, since a
+duplicate reminder is a nuisance rather than harm — a clearer template than
+pass 18 had to point to.
 
 ## Schema & migration notes
 
@@ -324,10 +342,16 @@ moment any of these fixes eventually lands, same reasoning pass 18 gave.
 file in this feature's declared scope that changed since pass 18 was
 independently landed by other work, read in full against its security
 properties this pass, and found sound — four new runners, each org-scoped at
-every query and idempotent on a real unique constraint rather than a
-pre-check, plus a new scheduler timetable module with no tenant-isolation
-surface at all. This pass's own contribution is independent re-verification
-(fresh route/registry enumeration, fresh diff against the real baseline
-commit, fresh completion gate) and a correction to a miscounted figure in
-pass 18's own findings file, caught by re-deriving the count rather than
-citing it.
+every query. Three (`run_medical_clearance_digest`,
+`run_attendance_waiver_closing_reminders`, `run_monthly_training_emails`) are
+idempotent on a real unique constraint claimed before send, not merely a
+pre-check; the fourth (`run_outreach_unfilled_roles_reminders`) deliberately
+sends, then stamps a JSON marker and commits — pitfall #36's other,
+at-least-once order, correct for a reminder, not a unique constraint, by the
+code's own stated choice — so "idempotent on a real unique constraint" does
+not hold uniformly across all four. A new scheduler timetable module carries
+no tenant-isolation surface at all. This pass's own contribution is
+independent re-verification (fresh route/registry enumeration, fresh diff
+against the real baseline commit, fresh completion gate) and a correction to
+a miscounted figure in pass 18's own findings file, caught by re-deriving the
+count rather than citing it.
