@@ -29,6 +29,7 @@ from app.schemas.medical_screening import (
     DutyClearanceState,
     ExpiringScreening,
     MyComplianceSummary,
+    ScreeningPositionCost,
     ScreeningRecordCreate,
     ScreeningRecordUpdate,
     ScreeningRequirementCreate,
@@ -36,6 +37,7 @@ from app.schemas.medical_screening import (
     ScreeningSubject,
     ScreeningSubjects,
 )
+from app.services.screening_costs import position_costs_for_storage
 from app.services.screening_member_view import get_member_view
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -455,12 +457,57 @@ class MedicalScreeningService:
         )
         return screening_requirement
 
+    async def _settle_position_costs(
+        self,
+        organization_id: str,
+        entries: Optional[List[ScreeningPositionCost]],
+    ) -> Optional[List[dict]]:
+        """The stored form of a requirement's position prices, or ``ValueError``.
+
+        Each position must be one the department has, by name or slug, and may
+        be priced once. A price on a position nobody can hold would never
+        apply, and the member it was meant for would be charged the standard
+        price instead, with nothing on any screen saying why.
+        """
+        if not entries:
+            return None
+        rows = await self.db.execute(
+            select(Position.id, Position.name, Position.slug).where(
+                Position.organization_id == organization_id
+            )
+        )
+        # Name and slug both lead to the position, so "Interior Firefighter"
+        # and "interior_ff" are one position priced twice, not two.
+        known: Dict[str, str] = {}
+        for row_id, name, slug in rows.all():
+            for key in (_role_key(name or ""), _role_key(slug or "")):
+                if key:
+                    known[key] = str(row_id)
+        seen: Set[str] = set()
+        for entry in entries:
+            position_id = known.get(_role_key(entry.position))
+            if position_id is None:
+                raise ValueError(
+                    f"No position named {entry.position!r}; price a position "
+                    "the department has."
+                )
+            if position_id in seen:
+                raise ValueError(f"{entry.position!r} is priced more than once.")
+            seen.add(position_id)
+        return position_costs_for_storage((e.position, e.cost) for e in entries)
+
     async def create_requirement(
         self,
         organization_id: str,
         data: ScreeningRequirementCreate,
     ) -> ScreeningRequirement:
-        """Create a new screening requirement."""
+        """Create a new screening requirement.
+
+        Raises ``ValueError`` for a position price the department cannot use.
+        """
+        position_costs = await self._settle_position_costs(
+            organization_id, data.position_costs
+        )
         requirement = ScreeningRequirement(
             id=generate_uuid(),
             organization_id=organization_id,
@@ -473,6 +520,9 @@ class MedicalScreeningService:
             grace_period_days=data.grace_period_days,
             required_for_duty=data.required_for_duty,
             standard_reference=data.standard_reference,
+            standard_cost=data.standard_cost,
+            position_costs=position_costs,
+            billing_cadence=data.billing_cadence,
         )
         self.db.add(requirement)
         await self.db.flush()
@@ -493,10 +543,16 @@ class MedicalScreeningService:
         requirement = await self.get_requirement(requirement_id, organization_id)
         if not requirement:
             return None
+        updates = data.model_dump(exclude_unset=True)
+        if "position_costs" in updates:
+            # Replaced whole, through the same check a create gets.
+            updates["position_costs"] = await self._settle_position_costs(
+                organization_id, data.position_costs
+            )
         # name and screening_type are NOT NULL columns; an explicit null on
         # either used to reach db.flush() unguarded and 500 as a raw
         # IntegrityError instead of the clean 400 apply_updates raises.
-        apply_updates(requirement, data.model_dump(exclude_unset=True))
+        apply_updates(requirement, updates)
         await self.db.flush()
         # W71: as on create — `onupdate` expires updated_at at the flush, and the
         # response model's lazy read raised MissingGreenlet. The endpoint has
@@ -823,8 +879,6 @@ class MedicalScreeningService:
         if record.scheduled_time is not None and record.scheduled_date is None:
             raise ValueError("Add the scheduled date for this appointment time.")
         if reviewed_by and data.status in ("passed", "failed", "waived"):
-            from datetime import datetime, timezone
-
             record.reviewed_by = reviewed_by
             record.reviewed_at = datetime.now(timezone.utc)
         # MS-7: whoever submits the status owns it. The edit form always sends

@@ -430,6 +430,7 @@ from app.models.mcp_service_key import McpServiceKey
 from app.models.medical_screening import (
     MedicalClearanceDigestSend,
     ScreeningAppointmentReminderSend,
+    ScreeningBillingCadence,
     ScreeningInfoPage,
     ScreeningRecord,
     ScreeningReminderSend,
@@ -1097,6 +1098,7 @@ __all__ = [
     "ScreeningInfoPage",
     "ScreeningScheduleNotice",
     "ScreeningType",
+    "ScreeningBillingCadence",
     "ScreeningStatus",
     # Membership pipeline models
     "MembershipPipeline",

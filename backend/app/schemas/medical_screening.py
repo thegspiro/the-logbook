@@ -5,17 +5,29 @@ Request and response schemas for the medical screening endpoints.
 """
 
 from datetime import date, datetime, time
+from decimal import Decimal
 from typing import Any, Dict, List, Literal, Optional, overload
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.medical_screening import ScreeningStatus, ScreeningType
+from app.models.medical_screening import (
+    ScreeningBillingCadence,
+    ScreeningStatus,
+    ScreeningType,
+)
 from app.schemas.base import UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.services.screening_costs import stored_position_costs
 from app.utils.rich_text import FORMAT_HTML, html_to_text, sanitize_html
 
 _SCREENING_TYPES = {e.value for e in ScreeningType}
 _SCREENING_STATUSES = {e.value for e in ScreeningStatus}
+_BILLING_CADENCES = {e.value for e in ScreeningBillingCadence}
+
+#: The largest price a ``Numeric(10, 2)`` column holds.
+MAX_SCREENING_COST = Decimal("99999999.99")
+#: More rows than any department has positions; a bound, not a target.
+MAX_POSITION_COSTS = 50
 
 
 @overload
@@ -50,6 +62,30 @@ def _validate_enum(value: Optional[str], valid: set[str], field: str) -> Optiona
 
 
 # --- Screening Requirement Schemas ---
+
+
+class ScreeningPositionCost(BaseModel):
+    """What one visit costs for a member holding ``position``.
+
+    ``position`` is a position's name or slug, matched as ``applies_to_roles``
+    is. The service refuses one the department does not have, so a typo cannot
+    quietly price a member at the standard cost instead.
+    """
+
+    position: str = Field(..., min_length=1, max_length=100)
+    cost: Decimal = Field(..., ge=0, le=MAX_SCREENING_COST, decimal_places=2)
+
+    @field_validator("position")
+    @classmethod
+    def _strip_position(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("Position is required")
+        return stripped
+
+
+def _cadence(value: Optional[str]) -> Optional[str]:
+    return _validate_enum(value, _BILLING_CADENCES, "billing_cadence")
 
 
 class ScreeningRequirementBase(BaseModel):
@@ -89,6 +125,24 @@ class ScreeningRequirementBase(BaseModel):
         description='Where the requirement comes from, e.g. "NFPA 1582" or a '
         "state code section.",
     )
+    standard_cost: Optional[Decimal] = Field(
+        None,
+        ge=0,
+        le=MAX_SCREENING_COST,
+        decimal_places=2,
+        description="What one visit costs, for a member no position price "
+        "applies to. Null: not priced.",
+    )
+    position_costs: Optional[List[ScreeningPositionCost]] = Field(
+        None,
+        max_length=MAX_POSITION_COSTS,
+        description="Prices for members holding particular positions; a "
+        "member holding several is charged the highest.",
+    )
+    billing_cadence: str = Field(
+        default=ScreeningBillingCadence.PER_VISIT.value,
+        description="How often the clinic bills: per_visit, monthly, quarterly",
+    )
 
     @field_validator("standard_reference")
     @classmethod
@@ -104,6 +158,11 @@ class ScreeningRequirementCreate(ScreeningRequirementBase):
     def _valid_screening_type(cls, v: str) -> str:
         return _validate_enum(v, _SCREENING_TYPES, "screening_type")
 
+    @field_validator("billing_cadence")
+    @classmethod
+    def _valid_cadence(cls, v: str) -> str:
+        return _validate_enum(v, _BILLING_CADENCES, "billing_cadence")
+
 
 class ScreeningRequirementUpdate(BaseModel):
     """Schema for updating a screening requirement."""
@@ -117,11 +176,24 @@ class ScreeningRequirementUpdate(BaseModel):
     grace_period_days: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     required_for_duty: Optional[bool] = None
     standard_reference: Optional[str] = Field(None, max_length=120)
+    standard_cost: Optional[Decimal] = Field(
+        None, ge=0, le=MAX_SCREENING_COST, decimal_places=2
+    )
+    # Replaces the whole list; null or [] clears it.
+    position_costs: Optional[List[ScreeningPositionCost]] = Field(
+        None, max_length=MAX_POSITION_COSTS
+    )
+    billing_cadence: Optional[str] = None
 
     @field_validator("screening_type")
     @classmethod
     def _valid_screening_type(cls, v: Optional[str]) -> Optional[str]:
         return _validate_enum(v, _SCREENING_TYPES, "screening_type")
+
+    @field_validator("billing_cadence")
+    @classmethod
+    def _valid_cadence(cls, v: Optional[str]) -> Optional[str]:
+        return _cadence(v)
 
     @field_validator("standard_reference")
     @classmethod
@@ -143,6 +215,16 @@ class ScreeningRequirementResponse(ScreeningRequirementBase, UTCResponseBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("position_costs", mode="before")
+    @classmethod
+    def _stored_position_costs(cls, v: Any) -> List[Dict[str, Any]]:
+        # Untyped JSON: a row written some other way reads as the entries it
+        # holds in the canonical shape, never as a 500 on the whole list.
+        return [
+            {"position": position, "cost": cost}
+            for position, cost in stored_position_costs(v)
+        ]
 
 
 #: A member's duty clearance: every duty requirement that applies to them is
