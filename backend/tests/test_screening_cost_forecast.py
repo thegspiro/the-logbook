@@ -662,6 +662,38 @@ class TestTheForecast:
             (_month(renewal), 1)
         ]
 
+    async def test_a_same_day_repeat_awaiting_review_stands_in(self, db_session):
+        # Failed this morning, repeated this afternoon and awaiting review:
+        # two visits to pay for, and no third one due.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org)
+        now = datetime.now(timezone.utc)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.FAILED,
+            completed_date=_today(),
+            created_at=now - timedelta(hours=1),
+        )
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.PENDING_REVIEW,
+            completed_date=_today(),
+            created_at=now,
+        )
+        year = await _year(db_session, org, _today(), days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert report["booked_total"] == Decimal("300.00")
+        assert report["due_total"] == Decimal("0.00")
+
     async def test_a_visit_billed_in_a_past_month_is_not_counted(self, db_session):
         # Seen and billed last month: paid already.
         org = await _org(db_session)

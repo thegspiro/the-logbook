@@ -1719,7 +1719,7 @@ class MedicalScreeningService:
         # visit the member has had. When it is newer than their latest result
         # the next renewal counts from it, as from a booking; a later failure
         # projects a repeat again. One dated ahead has not happened.
-        awaiting: Dict[Tuple[str, str], date] = {}
+        awaiting: Dict[Tuple[str, str], ScreeningRecord] = {}
         for record in records:
             if (
                 record.status == ScreeningStatus.PENDING_REVIEW.value
@@ -1729,8 +1729,8 @@ class MedicalScreeningService:
                 and record.completed_date <= today
             ):
                 key = (str(record.user_id), str(record.requirement_id))
-                if key not in awaiting or record.completed_date > awaiting[key]:
-                    awaiting[key] = record.completed_date
+                if key not in awaiting or _recency(record) > _recency(awaiting[key]):
+                    awaiting[key] = record
 
         deciding = deciding_records(
             (r for r in records if r.user_id and str(r.user_id) in members),
@@ -1742,13 +1742,14 @@ class MedicalScreeningService:
                 cost = visit_cost(requirement, ids_by_member.get(member_id, set()))
                 latest = deciding.get((("user", member_id), str(requirement.id)))
                 months = _positive_months(requirement.frequency_months)
-                reviewed_on = awaiting.get((member_id, str(requirement.id)))
+                pending = awaiting.get((member_id, str(requirement.id)))
                 due = start
-                if reviewed_on is not None and (
-                    latest is None
-                    or latest.completed_date is None
-                    or reviewed_on > latest.completed_date
+                # Ranked as ``deciding_records`` ranks, so a repeat entered
+                # later the same day is the newer visit.
+                if pending is not None and (
+                    latest is None or _recency(pending) > _recency(latest)
                 ):
+                    reviewed_on = pending.completed_date or start
                     if months is None:
                         # A one-time screening already had: nothing more.
                         continue
