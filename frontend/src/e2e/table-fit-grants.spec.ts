@@ -156,6 +156,11 @@ const grantApplication = {
     description: 'Self-contained breathing apparatus packs, spare cylinders and RIT bags for all front-line engines',
     amountBudgeted: '284500.00',
     amountSpent: '173250.75',
+    amountCommitted: '108420.50',
+    amountRemaining: '2828.75',
+    qbAccountName: 'Grant Expense:Self-Contained Breathing Apparatus',
+    qbOffsetAccountName: 'Operating Checking',
+    functionalClass: 'management_general',
     federalShare: null,
     localMatch: null,
     notes: null,
@@ -169,8 +174,9 @@ const grantApplication = {
   grantNotes: [],
 };
 
-// A grant's Budget tab: category, a long line description, three six-digit
-// amounts, a progress bar, edit/delete actions and a totals footer.
+// A grant's Budget tab: category, a long line description, four six-digit
+// amounts, a progress bar, and for a finance manager the line's class control
+// and posting, edit and delete actions, over a totals footer.
 test.describe('Grant budget table fits its card', () => {
   for (const viewport of [{ name: 'iPhone 390x844', width: 390, height: 844 }, ...TABLE_FIT_VIEWPORTS]) {
     test(`/grants/applications/:id Budget tab — ${viewport.name}`, async ({ page }) => {
@@ -182,6 +188,8 @@ test.describe('Grant budget table fits its card', () => {
           'fundraising.manage',
           'grants.view',
           'grants.manage',
+          'finance.view',
+          'finance.manage',
         ],
       });
       await page.route('**/api/v1/grants/applications/grant-1', (route) => void route.fulfill(json(grantApplication)));

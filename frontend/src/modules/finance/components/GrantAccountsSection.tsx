@@ -86,13 +86,17 @@ const ACCOUNT_KEYS: Partial<Record<AccountField, readonly (keyof GrantLinePostin
 };
 
 interface EditAccountsDialogProps {
-  row: LineRow;
+  line: GrantAccountsLine;
+  grantTitle: string;
   onClose: () => void;
   onSaved: (line: GrantAccountsLine) => void;
 }
 
-const EditAccountsDialog: React.FC<EditAccountsDialogProps> = ({ row, onClose, onSaved }) => {
-  const { line } = row;
+/**
+ * Also opened from a line on the grant's own Budget tab, so both screens write
+ * a line's accounts through the one endpoint and the one set of checks.
+ */
+export const EditAccountsDialog: React.FC<EditAccountsDialogProps> = ({ line, grantTitle, onClose, onSaved }) => {
   const [account, setAccount] = useState(line.qbAccountName ?? '');
   const [offset, setOffset] = useState(line.qbOffsetAccountName ?? '');
   const [saving, setSaving] = useState(false);
@@ -175,7 +179,7 @@ const EditAccountsDialog: React.FC<EditAccountsDialogProps> = ({ row, onClose, o
       }
     >
       <div className="space-y-4">
-        <p className="text-theme-text-secondary text-sm">{row.grant.grantTitle}</p>
+        <p className="text-theme-text-secondary text-sm">{grantTitle}</p>
         <FormField
           id={ACCOUNT_IDS.account}
           label="Posts to"
@@ -631,7 +635,12 @@ export const GrantAccountsSection: React.FC = () => {
       )}
 
       {dialog?.kind === 'accounts' && (
-        <EditAccountsDialog row={dialog.row} onClose={() => setDialog(null)} onSaved={replaceLine} />
+        <EditAccountsDialog
+          line={dialog.row.line}
+          grantTitle={dialog.row.grant.grantTitle}
+          onClose={() => setDialog(null)}
+          onSaved={replaceLine}
+        />
       )}
       {dialog?.kind === 'spending' && <RecordSpendingDialog row={dialog.row} onClose={() => setDialog(null)} />}
     </section>
