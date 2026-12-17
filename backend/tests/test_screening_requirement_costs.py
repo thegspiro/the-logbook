@@ -303,6 +303,37 @@ class TestUpdatingPrices:
 
         assert shown.position_costs[0].position == "Paramedic"
 
+    async def test_a_name_wins_over_a_renamed_positions_old_slug(self, db_session):
+        # Driver (slug "driver") is renamed, and a new Driver is made with
+        # another slug. "Driver" means the new one.
+        org, service, requirement = await self._priced(db_session)
+        (await db_session.get(Position, self.driver)).name = "Apparatus Operator"
+        new_driver = await _position(db_session, org, "Driver", "driver_2")
+
+        updated = await service.update_requirement(
+            requirement.id,
+            org,
+            ScreeningRequirementUpdate(
+                position_costs=[{"position": "Driver", "cost": "95"}]
+            ),
+        )
+
+        assert updated.position_costs[0]["position_id"] == new_driver
+
+    async def test_two_positions_answering_to_one_name_are_refused(self, db_session):
+        org, service, requirement = await self._priced(db_session)
+        await _position(db_session, org, "Engineer", "eng_a")
+        await _position(db_session, org, "Engineer", "eng_b")
+
+        with pytest.raises(PositionCostError, match="More than one position"):
+            await service.update_requirement(
+                requirement.id,
+                org,
+                ScreeningRequirementUpdate(
+                    position_costs=[{"position": "Engineer", "cost": "95"}]
+                ),
+            )
+
     async def test_another_departments_position_id_is_not_taken(self, db_session):
         org, service, requirement = await self._priced(db_session)
         other = await _org(db_session)
