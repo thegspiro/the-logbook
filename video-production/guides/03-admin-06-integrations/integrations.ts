@@ -813,6 +813,7 @@ export async function mockIntegrations(page: Page) {
   // The shell's own reads: no notices, the shipped session limits, and
   // scheduling as setup left it.
   await page.route('**/api/v1/system-notices', (route) => json(route, []));
+  await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   await page.route('**/api/v1/auth/session-settings', (route) =>
     json(route, {
       session_timeout_minutes: 15,
