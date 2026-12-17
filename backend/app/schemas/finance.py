@@ -1443,6 +1443,32 @@ class GrantChargeOptionResponse(BaseModel):
     lines: list[GrantChargeLineOptionResponse]
 
 
+class GrantAccountsLineResponse(BaseModel):
+    """A grant line's posting settings, for Finance's QuickBooks settings."""
+
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    name: str
+    category: str
+    qb_account_name: Optional[str] = None
+    qb_offset_account_name: Optional[str] = None
+    functional_class: Optional[str] = None
+
+
+class GrantAccountsGrantResponse(BaseModel):
+    """A grant whose payments the export may carry, and its lines' posting
+    settings. A treasurer may hold no fundraising permission, so this carries
+    no amounts, funder or application details."""
+
+    model_config = _RESPONSE_CONFIG
+
+    grant_id: str
+    grant_title: str
+    status: str
+    lines: list[GrantAccountsLineResponse]
+
+
 class LateSubstantiationRowResponse(BaseModel):
     """One expense line reimbursed outside the accountable plan."""
 

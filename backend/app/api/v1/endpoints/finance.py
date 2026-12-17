@@ -124,6 +124,7 @@ from app.schemas.finance import (
     FunctionalExpensesReportResponse,
     FundBalancesReportResponse,
     FundOptionResponse,
+    GrantAccountsGrantResponse,
     GrantChargeOptionResponse,
     LateSubstantiationReportResponse,
     ManualDenyRequest,
@@ -149,6 +150,7 @@ from app.schemas.finance import (
     StartFromLastYearResponse,
     UnroutedApprovalResponse,
 )
+from app.schemas.grant import GrantBudgetItemPostingUpdate, GrantBudgetItemResponse
 from app.services import module_documents
 from app.services.documents_service import DocumentsService
 from app.services.dues_terms import membership_type_options
@@ -199,7 +201,11 @@ from app.services.finance_service import (
     approval_email_delivery,
 )
 from app.services.functional_expenses import FunctionalClassifier
-from app.services.grant_charges import chargeable_grant_lines, grant_line_names
+from app.services.grant_charges import (
+    chargeable_grant_lines,
+    grant_accounts,
+    grant_line_names,
+)
 from app.services.my_dues import list_my_dues, recorder_names
 from app.services.restricted_funds import (
     KIND_CHECK,
@@ -2924,6 +2930,64 @@ async def list_chargeable_grant_lines(
     return await chargeable_grant_lines(db, str(current_user.organization_id))
 
 
+@router.get("/grant-accounts", response_model=list[GrantAccountsGrantResponse])
+async def list_grant_accounts(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Each awarded, active, reporting or closed grant's lines with the
+    QuickBooks accounts and functional class Finance posts their payments
+    with, for the Grant accounts section of Finance's QuickBooks settings.
+
+    **Requires permission: finance.manage**
+
+    A treasurer may hold finance.manage and no fundraising permission, so no
+    amounts, funder or application details are sent. A closed grant is
+    listed because its earlier payments can still be exported.
+    """
+    return await grant_accounts(db, str(current_user.organization_id))
+
+
+@router.put("/grant-lines/{line_id}/posting", response_model=GrantBudgetItemResponse)
+async def set_grant_line_posting(
+    line_id: str,
+    data: GrantBudgetItemPostingUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Set a grant line's QuickBooks account, offset account and functional
+    class, which payments charged to it are exported and reported with.
+
+    **Requires permission: finance.manage**
+
+    Omitted fields are left alone; an explicit null clears one. The line is
+    found only through a grant in the caller's department.
+    """
+    org_id = str(current_user.organization_id)
+    updates = data.model_dump(exclude_unset=True)
+    try:
+        line = await FinanceService(db).update_grant_line_posting(
+            org_id, line_id, updates
+        )
+    except FinanceEntityNotFoundError:
+        raise HTTPException(status_code=404, detail="Grant line not found")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await log_audit_event(
+        db=db,
+        event_type="finance.grant_line_posting_set",
+        event_category="finance",
+        severity="info",
+        event_data={
+            "grant_line_id": line.id,
+            "fields": sorted(updates),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    return GrantBudgetItemResponse.model_validate(line)
+
+
 async def _set_functional_class(db, entity, value, current_user, kind: str):
     entity.functional_class = value
     await log_audit_event(
@@ -3655,20 +3719,26 @@ async def _with_approval_steps(
     )
     classifier = await FunctionalClassifier.load(service.db, org_id)
 
-    def effective(override: Optional[str], budget_id: Optional[str]):
+    def effective(
+        override: Optional[str],
+        budget_id: Optional[str],
+        grant_line_id: Optional[str],
+    ):
         fc = classifier.resolve(
-            FunctionalClass(override) if override else None, budget_id
+            FunctionalClass(override) if override else None, budget_id, grant_line_id
         )
         return fc.value if fc else None
 
     if entity_type == ApprovalEntityType.EXPENSE_REPORT:
         for item in payload.line_items:
             item.effective_functional_class = effective(
-                item.functional_class, item.budget_id
+                item.functional_class, item.budget_id, item.grant_budget_item_id
             )
     else:
         payload.effective_functional_class = effective(
-            payload.functional_class, payload.budget_id
+            payload.functional_class,
+            payload.budget_id,
+            payload.grant_budget_item_id,
         )
     charged = (
         list(payload.line_items)

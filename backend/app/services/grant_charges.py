@@ -30,7 +30,12 @@ from app.models.grant import (
     GrantExpenditure,
     GrantExpenditureSource,
 )
-from app.schemas.finance import GrantChargeLineOptionResponse, GrantChargeOptionResponse
+from app.schemas.finance import (
+    GrantAccountsGrantResponse,
+    GrantAccountsLineResponse,
+    GrantChargeLineOptionResponse,
+    GrantChargeOptionResponse,
+)
 from app.utils.grant_spending import charge_warnings
 
 OPEN_GRANT_STATUSES: frozenset[ApplicationStatus] = frozenset(
@@ -68,6 +73,11 @@ def _line_name(line: GrantBudgetItem) -> str:
     if line.description and line.description.strip():
         return line.description.strip()
     return _status_value(line.category).replace("_", " ").capitalize()
+
+
+def line_label(application: GrantApplication, line: GrantBudgetItem) -> tuple[str, str]:
+    """(grant title, line name), as every screen and message names a line."""
+    return _title(application), _line_name(line)
 
 
 def _status_value(status: ApplicationStatus | BudgetItemCategory) -> str:
@@ -426,6 +436,62 @@ async def chargeable_grant_lines(
     )
 
 
+# A closed grant takes no new charges, but its earlier payments can still be
+# in an export, so its lines' accounts are still set and shown.
+EXPORTED_GRANT_STATUSES: frozenset[ApplicationStatus] = OPEN_GRANT_STATUSES | {
+    ApplicationStatus.CLOSED
+}
+
+
+async def grant_accounts(
+    db: AsyncSession, org_id: str
+) -> list[GrantAccountsGrantResponse]:
+    """Each grant Finance may post, with its lines' accounts and class.
+
+    For Finance's QuickBooks settings: a treasurer may hold ``finance.manage``
+    and no fundraising permission (owner decision 2026-12-16), so this
+    carries no amounts, funder or application details.
+    """
+    result = await db.execute(
+        select(GrantApplication, GrantBudgetItem)
+        .join(GrantBudgetItem, GrantBudgetItem.application_id == GrantApplication.id)
+        .where(
+            GrantApplication.organization_id == org_id,
+            GrantApplication.application_status.in_(EXPORTED_GRANT_STATUSES),
+        )
+    )
+    grants: dict[str, GrantAccountsGrantResponse] = {}
+    lines: dict[str, list[GrantBudgetItem]] = defaultdict(list)
+    for application, line in result.all():
+        if application.id not in grants:
+            grants[application.id] = GrantAccountsGrantResponse(
+                grant_id=application.id,
+                grant_title=_title(application),
+                status=_status_value(application.application_status),
+                lines=[],
+            )
+        lines[application.id].append(line)
+    for application_id, grant in grants.items():
+        grant.lines = [
+            GrantAccountsLineResponse(
+                id=line.id,
+                name=_line_name(line),
+                category=_status_value(line.category),
+                qb_account_name=line.qb_account_name,
+                qb_offset_account_name=line.qb_offset_account_name,
+                functional_class=(
+                    line.functional_class.value if line.functional_class else None
+                ),
+            )
+            for line in sorted(
+                lines[application_id], key=lambda item: (item.sort_order, item.id)
+            )
+        ]
+    return sorted(
+        grants.values(), key=lambda grant: (grant.grant_title.lower(), grant.grant_id)
+    )
+
+
 async def grant_line_names(
     db: AsyncSession, org_id: str, line_ids: Iterable[Optional[str]]
 ) -> dict[str, tuple[str, str]]:
@@ -442,8 +508,7 @@ async def grant_line_names(
         )
     )
     return {
-        line.id: (_title(application), _line_name(line))
-        for application, line in result.all()
+        line.id: line_label(application, line) for application, line in result.all()
     }
 
 

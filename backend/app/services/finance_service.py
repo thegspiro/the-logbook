@@ -82,7 +82,7 @@ from app.models.finance import (
     QuickBooksPosting,
     check_request_needs_receipt,
 )
-from app.models.grant import FinanceEntityType
+from app.models.grant import FinanceEntityType, GrantApplication, GrantBudgetItem
 from app.models.user import Organization, Position, User
 from app.services.cash_advances import (
     AdvanceNotSettleableError,
@@ -152,6 +152,8 @@ from app.services.grant_charges import (
     adjust_reserved,
     assert_grant_line_chargeable,
     expenditure_description,
+    get_line_in_org,
+    line_label,
     lock_lines,
     preview_warnings,
     record_finance_spend,
@@ -643,6 +645,22 @@ def _refuse_name_required(*accounts: Optional[str]) -> None:
                 "which the export doesn't carry. Use the bank or card account "
                 "the money is paid from, and an expense account for the category."
             )
+
+
+# Where a grant line's posting accounts are set, named in every refusal that
+# a grant line's accounts cause.
+_GRANT_ACCOUNTS_HINT = (
+    "Set grant line accounts under Grant accounts in Finance's QuickBooks settings"
+)
+
+
+def grant_line_key(line_id: str) -> str:
+    """The resolved-accounts key for a grant line.
+
+    Prefixed so a grant line's id can never be read as a budget line's in the
+    same mapping, whatever the two tables' ids happen to be.
+    """
+    return f"grant:{line_id}"
 
 
 def _unsafe_account_name(account: Optional[str]) -> bool:
@@ -1569,6 +1587,27 @@ class FinanceService:
             await self._replace_charge_positions(org_id, cat.id, charge_position_ids)
         await self.db.refresh(cat, ["updated_at"])
         return cat
+
+    async def update_grant_line_posting(
+        self, org_id: str, line_id: str, updates: dict
+    ) -> GrantBudgetItem:
+        """Set how Finance posts a grant line's spending: its QuickBooks
+        account and offset, and its functional class.
+
+        Set from Finance because a treasurer may hold ``finance.manage``
+        without any fundraising permission (owner decision 2026-12-16).
+        ``updates`` is the payload's set fields: an explicit null clears.
+        """
+        _refuse_unusable_accounts(
+            updates.get("qb_account_name"), updates.get("qb_offset_account_name")
+        )
+        line = await get_line_in_org(self.db, org_id, line_id, for_update=True)
+        if line is None:
+            raise FinanceEntityNotFoundError("Grant line not found")
+        apply_updates(line, updates)
+        await self.db.flush()
+        await self.db.refresh(line, ["updated_at"])
+        return line
 
     async def set_category_charge_access(
         self,
@@ -8772,12 +8811,16 @@ class FinanceService:
     ) -> dict[str, tuple[str, str]]:
         """Map each exported budget line to its (account, offset) QuickBooks pair.
 
-        ``sources`` are selects of ``(document number, budget_id)``. The
-        account comes from the category's own ``qb_account_name`` and falls
-        back to the export mapping named after the category; the offset only
-        exists on the mapping. Any transaction that cannot be given both
-        refuses the whole export: an import missing a row is a ledger that
-        silently disagrees with this one, which is worse than no import.
+        ``sources`` are selects of ``(document number, budget_id,
+        grant_budget_item_id)``. A budget line's account comes from the
+        category's own ``qb_account_name`` and falls back to the export
+        mapping named after the category; the offset only exists on the
+        mapping. A grant line posts to its own account and offset, keyed by
+        ``grant_line_key``: grant money is usually kept apart in the books,
+        and a grant-charged payment has no budget line to borrow them from.
+        Any transaction that cannot be given both refuses the whole export:
+        an import missing a row is a ledger that silently disagrees with this
+        one, which is worse than no import.
         """
         rows: list = []
         for statement in sources:
@@ -8789,7 +8832,28 @@ class FinanceService:
         if not rows and not extra_issues:
             return {}
 
-        budget_ids = {budget_id for _, budget_id in rows if budget_id is not None}
+        grant_line_ids = {line_id for _, _, line_id in rows if line_id is not None}
+        grant_lines: dict[str, tuple[GrantApplication, GrantBudgetItem]] = {}
+        if grant_line_ids:
+            grant_result = await self.db.execute(
+                select(GrantApplication, GrantBudgetItem)
+                .join(
+                    GrantBudgetItem,
+                    GrantBudgetItem.application_id == GrantApplication.id,
+                )
+                .where(
+                    GrantBudgetItem.id.in_(grant_line_ids),
+                    GrantApplication.organization_id == org_id,
+                )
+            )
+            grant_lines = {
+                line.id: (application, line) for application, line in grant_result.all()
+            }
+        budget_ids = {
+            budget_id
+            for _, budget_id, line_id in rows
+            if budget_id is not None and line_id is None
+        }
         line_categories: dict[str, str] = {}
         if budget_ids:
             result = await self.db.execute(
@@ -8802,8 +8866,20 @@ class FinanceService:
                 )
             )
             line_categories = {row[0]: row[1] for row in result.all()}
+
+        def charged(budget_id: Optional[str], line_id: Optional[str]) -> bool:
+            # A grant line from another department resolves to nothing, and
+            # is counted like a budget line that does not exist.
+            if line_id is not None:
+                return line_id in grant_lines
+            return budget_id in line_categories
+
         unbudgeted = sorted(
-            {number for number, budget_id in rows if budget_id not in line_categories}
+            {
+                number
+                for number, budget_id, line_id in rows
+                if not charged(budget_id, line_id)
+            }
         )
 
         # Every category, not only the exported ones: a subcategory's accounts
@@ -8814,9 +8890,8 @@ class FinanceService:
         all_categories = list(category_rows.scalars())
         names = {c.id: c.name for c in all_categories}
         mappings = await self._export_mappings_by_category(org_id)
-        accounts = _resolve_category_accounts(
-            all_categories, mappings, await self._chart(org_id)
-        )
+        chart = await self._chart(org_id)
+        accounts = _resolve_category_accounts(all_categories, mappings, chart)
 
         resolved: dict[str, tuple[str, str]] = {}
         problems: dict[str, str] = {}
@@ -8848,7 +8923,41 @@ class FinanceService:
             else:
                 resolved[budget_id] = (account, offset)
 
-        issues = [problems[name] for name in sorted(problems)] + extra_issues
+        grant_problems: list[str] = []
+        for line_id, (application, line) in sorted(
+            grant_lines.items(), key=lambda item: (*line_label(*item[1]), item[0])
+        ):
+            title, line_name = line_label(application, line)
+            label = f"grant '{_short_label(title)}' line '{_short_label(line_name)}'"
+            account = (line.qb_account_name or "").strip()
+            offset = (line.qb_offset_account_name or "").strip()
+            if not account:
+                grant_problems.append(f"{label} has no account")
+            elif not offset:
+                grant_problems.append(f"{label} has no offset account")
+            elif _needs_qb_name(account) or _needs_qb_name(offset):
+                grant_problems.append(
+                    f"{label} posts to Accounts Payable or Receivable"
+                )
+            else:
+                problem, not_in_chart = _account_issue(chart, account, offset)
+                if problem == "unsafe_account_name":
+                    grant_problems.append(
+                        f"{label} has an account starting with =, +, - or @"
+                    )
+                elif problem == "not_in_chart":
+                    grant_problems.append(
+                        f"{label} posts to {_quoted(not_in_chart)}, not in the "
+                        "uploaded chart of accounts"
+                    )
+                else:
+                    resolved[grant_line_key(line_id)] = (account, offset)
+
+        issues = (
+            [problems[name] for name in sorted(problems)]
+            + grant_problems
+            + extra_issues
+        )
         if unbudgeted:
             shown = ", ".join(unbudgeted[:3]) + (", ..." if len(unbudgeted) > 3 else "")
             issues.insert(
@@ -8860,16 +8969,22 @@ class FinanceService:
             )
             if len(issues) > 3:
                 message += f"; and {len(issues) - 3} more"
+            if grant_problems:
+                # The grant page is not where a treasurer without a
+                # fundraising permission can set them (owner, 2026-12-16).
+                message += f". {_GRANT_ACCOUNTS_HINT}"
             # safe_error_detail replaces anything longer with a generic error,
             # which would hide what needs fixing.
             if len(message) > 300:
                 message = (
                     f"Set QuickBooks accounts before exporting: {len(problems)} "
-                    f"budget categories, {len(extra_issues)} dues or advance "
-                    "settings and "
+                    f"budget categories, {len(grant_problems)} grant lines, "
+                    f"{len(extra_issues)} dues or advance settings and "
                     f"{len(unbudgeted)} transactions without a budget line need "
                     "accounts"
                 )
+                if grant_problems:
+                    message += f". {_GRANT_ACCOUNTS_HINT}"
             raise ValueError(message)
         return resolved
 
@@ -9172,21 +9287,35 @@ class FinanceService:
         accounts = await self._resolve_export_accounts(
             org_id,
             [
-                select(PurchaseRequest.request_number, PurchaseRequest.budget_id).where(
-                    *pr_filters
-                ),
-                select(CheckRequest.request_number, CheckRequest.budget_id).where(
+                select(
+                    PurchaseRequest.request_number,
+                    PurchaseRequest.budget_id,
+                    PurchaseRequest.grant_budget_item_id,
+                ).where(*pr_filters),
+                select(
+                    CheckRequest.request_number,
+                    CheckRequest.budget_id,
+                    CheckRequest.grant_budget_item_id,
+                ).where(
                     *cr_filters,
                     plain_check,
                     CheckRequest.qb_export_account.is_(None),
                     CheckRequest.is_advance.is_(False),
                 ),
-                select(ExpenseReport.report_number, ExpenseLineItem.budget_id)
+                select(
+                    ExpenseReport.report_number,
+                    ExpenseLineItem.budget_id,
+                    ExpenseLineItem.grant_budget_item_id,
+                )
                 .select_from(ExpenseLineItem)
                 .join(ExpenseReport)
                 .where(*er_filters),
                 # A reimbursement check posts to its report's lines' accounts.
-                select(CheckRequest.request_number, ExpenseLineItem.budget_id)
+                select(
+                    CheckRequest.request_number,
+                    ExpenseLineItem.budget_id,
+                    ExpenseLineItem.grant_budget_item_id,
+                )
                 .select_from(CheckRequest)
                 .join(
                     ExpenseLineItem,
@@ -9197,7 +9326,11 @@ class FinanceService:
                     CheckRequest.expense_report_id.is_not(None),
                     CheckRequest.qb_export_entry.is_(None),
                 ),
-                select(CheckRequest.request_number, CheckRequest.budget_id).where(
+                select(
+                    CheckRequest.request_number,
+                    CheckRequest.budget_id,
+                    CheckRequest.grant_budget_item_id,
+                ).where(
                     *void_filters,
                     plain_check,
                     CheckRequest.qb_export_account.is_(None),
@@ -9211,9 +9344,14 @@ class FinanceService:
             org_id, exported_by, date_start, date_end, file_format
         )
 
-        def line_accounts(budget_id: Optional[str]) -> tuple[str, str]:
+        def line_accounts(
+            budget_id: Optional[str], grant_line_id: Optional[str]
+        ) -> tuple[str, str]:
             # _resolve_export_accounts refused the export if any payment had
-            # no budget line, or one it could not map, so every id is a key.
+            # neither a budget line nor a grant line, or one it could not map,
+            # so every id is a key. A document charges one or the other.
+            if grant_line_id is not None:
+                return accounts[grant_line_key(grant_line_id)]
             if budget_id is None:
                 raise KeyError(budget_id)
             return accounts[budget_id]
@@ -9224,7 +9362,7 @@ class FinanceService:
             if cr.is_advance:
                 # Money owed back to the department until it is accounted for.
                 return advance_account, advance_cash
-            return line_accounts(cr.budget_id)
+            return line_accounts(cr.budget_id, cr.grant_budget_item_id)
 
         def journal_lines(
             number: str,
@@ -9292,7 +9430,9 @@ class FinanceService:
             left = _qb_amount(report.advance_applied or Decimal("0"))
             entry: list[list] = []
             for item in sorted(report.line_items, key=lambda i: i.id):
-                account, paid_from = line_accounts(item.budget_id)
+                account, paid_from = line_accounts(
+                    item.budget_id, item.grant_budget_item_id
+                )
                 rows, left = line_entry(
                     account, paid_from, item.amount, line_description(item), left
                 )
@@ -9370,7 +9510,9 @@ class FinanceService:
                 ):
                     lines = []
                     for pr in purchases:
-                        account, paid_from = line_accounts(pr.budget_id)
+                        account, paid_from = line_accounts(
+                            pr.budget_id, pr.grant_budget_item_id
+                        )
                         lines += journal_lines(
                             pr.request_number,
                             local_day(pr.paid_at),
@@ -9441,7 +9583,9 @@ class FinanceService:
                         break
                     lines = []
                     for item, er in records:
-                        account, paid_from = line_accounts(item.budget_id)
+                        account, paid_from = line_accounts(
+                            item.budget_id, item.grant_budget_item_id
+                        )
                         if er.id not in advance_left:
                             advance_left[er.id] = _qb_amount(
                                 er.advance_applied or Decimal("0")
