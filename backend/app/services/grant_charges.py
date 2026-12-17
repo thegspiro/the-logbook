@@ -125,7 +125,13 @@ async def get_line_in_org(
         )
     )
     if for_update:
-        query = query.with_for_update(of=GrantBudgetItem)
+        # populate_existing: a session that already holds this line in its
+        # identity map would otherwise get that instance back with the
+        # attributes it loaded before the lock, and a recompute would write
+        # remaining from a reservation another transaction has since moved.
+        query = query.with_for_update(of=GrantBudgetItem).execution_options(
+            populate_existing=True
+        )
     result = await db.execute(query)
     return result.scalar_one_or_none()
 

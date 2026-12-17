@@ -540,6 +540,57 @@ async def test_budget_edit_counts_a_reservation_committed_after_its_snapshot():
     assert tuple(row) == (D("80"), D("620"))
 
 
+@pytest.mark.integration
+@pytest.mark.usefixtures("_race_orgs")
+async def test_manual_expenditure_counts_a_reservation_on_an_already_loaded_line():
+    """The session already holds the line in its identity map, so a plain
+    locking SELECT hands back that instance with its old attributes; the
+    recompute must see the reservation another transaction committed."""
+    org_id, line_id = await _committed_grant()
+    editor = database_manager.session_factory()
+    try:
+        line = await editor.get(GrantBudgetItem, line_id)
+        assert line is not None
+        assert line.amount_committed == D("0")
+        application_id = line.application_id
+
+        approval = database_manager.session_factory()
+        try:
+            await grant_charges.adjust_reserved(approval, org_id, line_id, D("80"))
+            await approval.commit()
+        finally:
+            await approval.close()
+
+        await GrantService(editor).create_expenditure(
+            application_id,
+            org_id,
+            {
+                "budget_item_id": line_id,
+                "description": "Hand-entered receipt",
+                "amount": D("10"),
+                "expenditure_date": TODAY,
+            },
+            None,
+        )
+        await editor.commit()
+    finally:
+        await editor.close()
+
+    reader = database_manager.session_factory()
+    try:
+        row = (
+            await reader.execute(
+                select(
+                    GrantBudgetItem.amount_committed,
+                    GrantBudgetItem.amount_remaining,
+                ).where(GrantBudgetItem.id == line_id)
+            )
+        ).one()
+    finally:
+        await reader.close()
+    assert tuple(row) == (D("80"), D("510"))
+
+
 # ============================================
 # Charging a grant from Finance documents
 # ============================================
