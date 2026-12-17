@@ -60,8 +60,12 @@ reported), rather than trusting the prior write-up's number. Full write-up:
 
 **Next feature:** 32 (Locations & kiosk) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19):** recorded here once opened, per Step 8 — a
-second commit on this same branch, never a PR of its own.
+**PR (this pass, pass 19):** [#5406](https://github.com/thegspiro/the-logbook/pull/5406)
+(`claude/security-review-scheduled-tasks-p19`). The race guard (`gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 30, Onboarding, pass 19,
