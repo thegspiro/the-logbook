@@ -511,6 +511,31 @@ class TestTheForecast:
             (m["month"], m["booked_count"], m["due_count"]) for m in report["months"]
         ] == [(_month(starts), 1, 0)]
 
+    async def test_a_visit_held_today_is_counted(self, db_session):
+        # Marked passed today: its renewal moves a year on, so only the visit
+        # itself carries today's cost.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(
+            db_session, org, billing_cadence=ScreeningBillingCadence.MONTHLY
+        )
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.PASSED,
+            completed_date=_today(),
+            expiration_date=_today() + relativedelta(years=1),
+        )
+        year = await _year(db_session, org, _today(), days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert [
+            (m["month"], m["booked_count"], m["due_count"]) for m in report["months"]
+        ] == [(_next_month(_today()), 1, 0)]
+
     async def test_a_visit_billed_in_a_past_month_is_not_counted(self, db_session):
         # Seen and billed last month: paid already.
         org = await _org(db_session)

@@ -452,7 +452,8 @@ def _visit_day(
     """The day a record stands for a paid visit in the forecast, or None.
 
     A booking on or after ``start``; or, with ``held_since``, a visit that
-    took place from then until ``start``. A waiver is no visit, and a
+    took place from then through ``start`` -- a visit marked done today
+    is still to be paid, and its renewal has moved on. A waiver is no visit, and a
     booking left in the past was never kept or never updated.
     """
     if record.status == ScreeningStatus.SCHEDULED.value:
@@ -461,7 +462,7 @@ def _visit_day(
     if held_since is None or record.status == ScreeningStatus.WAIVED.value:
         return None
     day = record.completed_date
-    return day if day is not None and held_since <= day < start else None
+    return day if day is not None and held_since <= day <= start else None
 
 
 class ExpectedVisit(NamedTuple):
@@ -1653,7 +1654,7 @@ class MedicalScreeningService:
         returned.
 
         With ``held_since``, visits that already took place from that day to
-        the day before ``start`` are returned too, as booked: a clinic billing
+        ``start`` itself are returned too, as booked: a clinic billing
         monthly or quarterly has not been paid for them yet. They change no
         renewal, which already counts from the latest result.
 
