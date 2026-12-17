@@ -4524,7 +4524,7 @@ secrets redacted for non-admins. See
 
 ### Pass 9 log
 
-- **B19 scheduling 🔄 (pass 10, out of rotation, in progress).** The owner
+- **B19 scheduling (pass 10, out of rotation, closed 2026-12-17, module not finished).** The owner
   asked on 2026-12-14 for a complete line-by-line review of the shifts
   module. It is read in tranches; the rotation's next feature is unchanged.
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
@@ -4534,7 +4534,17 @@ secrets redacted for non-admins. See
   shift-release and signup-sheet waiting-list services in full; tranche 9
   read the outside-shift service, the scheduling request schemas, the rest
   of the endpoint file and four of the scheduled tasks that touch shifts.
-  **18 fixed, 10 flagged, 2 open:**
+  The pass stopped at the 48 hours the owner set. Not read: the frontend,
+  `shift_completion_service.py`, the shift evaluation, history-import,
+  widget and module-configuration services, the scheduling response
+  schemas, and the first 150 lines of the endpoint file; the full list is
+  in `scheduling.md` → Pass 10.
+  **18 fixed, 3 built to owner decisions, 8 with the owner, 2 open:**
+  - Tranche 12: built the owner's decisions on SCH2-90 (#5386, cancelling
+    a shift with attendance is refused), SCH2-99 (#5387, the CC gets one
+    roster summary per shift) and SCH2-84 (#5388, the officer designation
+    clears when the officer's seat goes). SCH2-87 and SCH2-95 are decided
+    and not built.
   - Tranche 11: fixed SCH2-100 (#5376, a shift finalized late never sent
     its crew the end-of-shift summary); one part of it is flagged (a shift
     entered after the fact still sends none). Read the shift models; nothing
