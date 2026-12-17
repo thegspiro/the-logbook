@@ -159,7 +159,7 @@ describe('GrantDetailPage — spending through Finance', () => {
     it('shows the amount Finance has reserved and the server-computed remaining', async () => {
       const user = userEvent.setup();
       renderPage();
-      await user.click(screen.getByRole('button', { name: 'Budget', exact: true }));
+      await user.click(screen.getByRole('button', { name: 'Budget' }));
 
       const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
       const row = screen.getByRole('row', { name: /SCBA packs/ });
@@ -173,7 +173,7 @@ describe('GrantDetailPage — spending through Finance', () => {
     it('offers no posting controls without finance.manage', async () => {
       const user = userEvent.setup();
       renderPage();
-      await user.click(screen.getByRole('button', { name: 'Budget', exact: true }));
+      await user.click(screen.getByRole('button', { name: 'Budget' }));
 
       expect(screen.queryByRole('button', { name: /Posting accounts for/ })).not.toBeInTheDocument();
       expect(screen.queryByRole('combobox', { name: /Expense classification/ })).not.toBeInTheDocument();
@@ -183,7 +183,7 @@ describe('GrantDetailPage — spending through Finance', () => {
       granted = new Set(TREASURER);
       const user = userEvent.setup();
       renderPage();
-      await user.click(screen.getByRole('button', { name: 'Budget', exact: true }));
+      await user.click(screen.getByRole('button', { name: 'Budget' }));
       await user.click(screen.getByRole('button', { name: 'Posting accounts for SCBA packs' }));
 
       const dialog = screen.getByRole('dialog');
@@ -205,7 +205,7 @@ describe('GrantDetailPage — spending through Finance', () => {
       granted = new Set(TREASURER);
       const user = userEvent.setup();
       renderPage();
-      await user.click(screen.getByRole('button', { name: 'Budget', exact: true }));
+      await user.click(screen.getByRole('button', { name: 'Budget' }));
 
       const select = screen.getByRole('combobox', { name: 'Expense classification for SCBA packs' });
       expect(select).toHaveDisplayValue('Not classified');
@@ -220,7 +220,7 @@ describe('GrantDetailPage — spending through Finance', () => {
     it('gives a fundraising-only manager no way to enter or change spending by hand', async () => {
       const user = userEvent.setup();
       renderPage();
-      await user.click(screen.getByRole('button', { name: 'Expenditures', exact: true }));
+      await user.click(screen.getByRole('button', { name: 'Expenditures' }));
 
       expect(screen.queryByRole('button', { name: /Record Expenditure/ })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Edit expenditure/ })).not.toBeInTheDocument();
@@ -231,7 +231,7 @@ describe('GrantDetailPage — spending through Finance', () => {
       granted = new Set(TREASURER);
       const user = userEvent.setup();
       renderPage();
-      await user.click(screen.getByRole('button', { name: 'Expenditures', exact: true }));
+      await user.click(screen.getByRole('button', { name: 'Expenditures' }));
 
       expect(screen.getByRole('button', { name: /Record Expenditure/ })).toBeInTheDocument();
 
