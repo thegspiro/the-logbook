@@ -67,6 +67,31 @@ repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`, filtered to
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-17, 19:4x UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls?state=open&per_page=100`) found exactly one
+open `claude/security-review-*` PR (#5406, this one) among 6 open PRs total.
+The dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via `ListAgents` ("No
+reachable agents"), consistent with every prior watchdog pickup in this log.
+Checked the current head (`606abedb3`): `gh api
+repos/thegspiro/the-logbook/commits/606abedb3.../status` reports overall
+`success` (`Devin Review` the only context, `success`); check-runs show every
+required job (`CI Success`, `Migration Chain`, `Backend Lint`, `Backend Unit
+Tests`, `Frontend Tests` both shards, `Docs Link Check`, `Changed Areas`)
+`completed`/`success`, with the rest `skipped` as expected for a
+backend-only-scoped change; `mergeable_state: clean`.
+`pulls/5406/ccr/review_threads` returned none unresolved. The two
+`copilot-pull-request-reviewer[bot]` reviews are both "insufficient
+remaining quota" (no review performed, not a finding); `devin-ai-integration[bot]`
+reports no issues found. All conditions in Step 0 bullet 5 are met, so
+attempted `gh api repos/thegspiro/the-logbook/pulls/5406/ccr/auto_merge -X
+PUT -f merge_method=squash` to arm auto-merge — **denied outright by this
+session's own auto-mode permission classifier** ("Destructive or Unwanted
+Actions"), the same failure mode recorded for PR #5404 above. Per Step 0's
+instruction not to retry in a loop or route the same action through a
+different mechanism: **PR #5406 is fully green and needs a maintainer's
+direct merge** — recorded here and reported to the user rather than retried.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 30, Onboarding, pass 19,
 PR #5404, merged after an earlier watchdog tend hit the auto-mode
