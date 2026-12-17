@@ -470,6 +470,54 @@ outreach hours**. See [Scheduling](Module-Scheduling#community-outreach-signup-s
 and `docs/KNOWN_LIMITATIONS.md` → "Outreach Signup Sheets — Outreach Hours,
 Not Shift Hours".
 
+## A custom event category's mapping is credited _(2026-12-16)_
+
+Events Settings → **Hour Tracking** offers a mapping per custom event
+category, but until #5381 both readers resolved the event type first, and
+since every event has a type, a custom category's mapping never credited
+anybody. Now a custom category with an active mapping **replaces** its event
+type's mapping (never both, as with an apparatus night's category); one with
+no mapping falls back to the type. The ledger
+(`AdminHoursService.get_mappings_for_event`) and the event card's estimate
+(`EventService._resolve_credited_hours`) change together.
+
+- **A duplicate mapping is refused:** "This source already maps to that
+  category. Change the existing mapping's percentage instead." Before, the
+  ledger kept one share while the card added both.
+- **A custom category removed from Events Settings keeps its mappings**, now
+  listed on Hour Tracking as "… (removed category)" so they can be deleted.
+
+Approved admin hours also feed the **Admin hours** column of the
+[Hours Board](Module-Hours-Board) _(2026-12-16)_.
+
+## An apparatus night's category credits its crew only _(owner decision, 2026-12-16)_
+
+An apparatus night (an event with an engine or ambulance crew planned on it)
+can name its own Admin Hours category, which replaces the event-type mapping
+rather than adding to it. Since 2026-12-16 (#5395) that category applies only
+to a member **holding a seat on the crew**. Anyone else at the same event —
+a volunteer from the request's outreach signup sheet, a walk-up attendee — is
+credited to the event type's mapped category, as at an event with no crew.
+Before, everyone who attended was filed under the crew's category, so a
+public request with both a signup sheet and an engine crew put the sheet
+volunteers' outreach hours in the crew's category.
+
+- **The event card's estimate follows the viewer.** The hours and category
+  shown on the events list and the event's detail page are worked out for the
+  member looking, by the same rule (`crew_hour_category_overrides`), so the
+  card and the ledger agree.
+- **A member removed from their seat before attendance is finalized** is
+  credited by the event's mapping.
+- **A night whose category is unset or retired** falls back to the mapping for
+  everyone, as before.
+- **Finalize fails rather than half-credits.** A database error while
+  crediting (two finalizes deadlocking, say) now fails the finalize instead of
+  being logged and reported as success after the database had rolled the
+  credits back. Other per-member problems are still logged and skipped.
+
+See `docs/KNOWN_LIMITATIONS.md` → the apparatus nights entry, "The night's
+category is the crew's only".
+
 ## Clock-out, overlaps and the hours screens _(2026-11-28)_
 
 App-review B15 pass 6. Four open decisions from the same pass are in

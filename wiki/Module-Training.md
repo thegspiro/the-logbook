@@ -135,7 +135,15 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   reminders). With the policy off, the event page says the department does
   not take requests instead of showing nothing; a request's history names the
   officer whose move or cancellation reopened or voided it _(2026-12-02,
-  #4869)_. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
+  #4869)_. Deciders get a list of their pending requests two days before a
+  request's last open day and on that day, from 08:00 department time, and
+  on the last day the Chief (and, for a meeting, the President) is told of
+  any still undecided (`attendance_waiver_closing_reminders`, hourly;
+  2026-12-15). _(2026-12-16, #5379, #5389)_ A request made on its last open
+  day gets no list but is still escalated, once, under the claim stage
+  `escalation`; so is one closing by 09:00 and made that morning, whose
+  `warning_day` was the day before, while a sweep still runs before it
+  closes. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
   Requests"
 - **Bulk Record Creation** — Up to 500 records per request with duplicate
   detection (same member + course name + completion date within ±1 day)
@@ -1636,7 +1644,8 @@ full-screen, with an `sr-only` heading on each screen.
   templates found", "isn't one of yours" or "No reports generated yet"; four
   compliance officer dashboard sections gain **Try again** (CS8-F1 to F5).
 - **Flagged** (CS8-5): a **Quarterly** auto report covers the last month of
-  the quarter, not the quarter.
+  the quarter, not the quarter. Owner decision 2026-12-16: it will cover the
+  whole quarter; not yet built.
 
 ---
 
@@ -1682,8 +1691,9 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
   is trimmed to fit "(Copy)"; a racing offline create answers as a replay.
 - **Admin hours in the compliance officer's reports** use the department's
   day with a half-open end, as `admin_hours_service` does, not UTC.
-- **Open, check it yourself:** CS7-10, "Email this report to…" also sends to
-  `report_email_recipients`; CS7-11, `POST /training/skills-testing/tests`
+- **Check it yourself:** CS7-10, "Email this report to…" also sends to
+  `report_email_recipients` (owner decision 2026-12-16: only the addresses
+  typed; not yet built); CS7-11, `POST /training/skills-testing/tests`
   accepts a candidate who is not a current member.
 
 ---

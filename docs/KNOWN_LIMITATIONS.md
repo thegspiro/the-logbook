@@ -16041,7 +16041,7 @@ meeting rules a tied motion fails.
 the election's tie policy. That changes the outcome of every tied motion, so
 it is not made here.
 
-✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Partly built 2026-12-16 (#5368): under the default co-winners policy a tied Yes/No item now has no winner, and the results screen, close email and certified PDF read it as failed. Whether every other tie policy also fails a tied motion has not been checked against this decision (documentation pass of 2026-12-17).
 
 ### ELEC2-41 — What a motion reads when quorum was not met
 
@@ -16415,7 +16415,7 @@ too few ballots, and a majority bar is easier to clear than it should be.
 **The decision:** whether recording `ballots_cast` becomes mandatory for these
 races, or the race is reported as unverifiable without it.
 
-✅ **Owner decision 2026-12-16: the number of ballots cast is required for paper-only and multi-seat races.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the number of ballots cast is required for paper-only and multi-seat races.** Built 2026-12-16 (#5391): Record Paper Ballots refuses a batch with no ballot count where a share bar (majority, two-thirds or supermajority) applies to an approval or multi-seat contest.
 
 ### ELEC2-20 — When does a runoff happen?
 
@@ -16441,7 +16441,7 @@ last candidate standing wins). `total_votes` counts ranking rows, not ballots.
 **The decision:** whether to show the rounds, and whether a ranked-choice
 election may carry a majority or supermajority bar at all.
 
-✅ **Owner decision 2026-12-16: show every ranked-choice round; a ranked-choice item cannot carry a majority or supermajority bar; the total counts ballots.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: show every ranked-choice round; a ranked-choice item cannot carry a majority or supermajority bar; the total counts ballots.** Partly built 2026-12-16 (#5375): a ballot item's own victory condition on a ranked-choice race is refused. Not built: an election-level ranked-choice method paired with a majority or supermajority bar is still accepted, the rounds are not shown, and the total still counts ranking rows (documentation pass of 2026-12-17).
 
 ### ELEC2-22 — When does a ballot-builder edit save?
 
@@ -16453,7 +16453,7 @@ if it had saved.
 rollback on failure. This changes when edits take effect, so it is a UX choice
 rather than a bug fix.
 
-✅ **Owner decision 2026-12-16: the ballot builder saves on blur or a pause in typing, shows an unsaved marker, sends saves in order, and rolls back on a failure.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the ballot builder saves on blur or a pause in typing, shows an unsaved marker, sends saves in order, and rolls back on a failure.** Partly built 2026-12-16 (#5380, #5382, #5384): saves run in order, a refused save puts the saved ballot back, Replace waits, and a card is read-only while its add is saving. Not built: save on blur or a pause, and the unsaved marker.
 
 ## Facilities — Four Decisions From App Review B4 Pass 6 (2026-11-23)
 

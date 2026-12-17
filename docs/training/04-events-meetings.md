@@ -998,6 +998,8 @@ weak connection it blinked every ten seconds.
 > targets.
 
 An officer-edited time is marked "(times edited)" on the attendance list.
+The mark appears only when the check-in time was edited; changing just the
+check-out time does not add it.
 
 _Added 2026-11-10._ **Recording one member after check-in has closed.** On an
 event whose check-in window is over (and that is neither finalized nor
@@ -1026,8 +1028,10 @@ list, so an excused meeting stayed in the member's **Needs You** band as
 missed.
 
 **Edit Times** shows the exact minutes it will save: a member who tapped in at
-9:07 shows as 9:07. Pick the quarter hour you mean, and the duration under the
-pickers shows what will be credited.
+9:07 shows as 9:07. Pick the quarter hour you mean. The **Duration** under
+the pickers is only the difference between the two times as typed: it is not
+the figure that will be credited, and it can show a negative number for a
+check-out before the check-in, which the save then refuses.
 
 #### Members who check in early
 
@@ -1338,6 +1342,14 @@ of **Manage Events**.
 > its own start — a deadline two days before the first drill closes RSVPs two
 > days before each drill.
 
+> **Changing the start moves the RSVP deadline** _(2026-12-16)_. When you
+> change **Start** on the form, the **RSVP Deadline** moves by the same amount,
+> as the end time does, so it keeps its place ahead of the new start: a
+> deadline two days before at 5:00 PM is still two days before at 5:00 PM,
+> across a daylight-saving change too. Before, it stayed where it was, so an
+> event moved a month later closed RSVPs a month early. Check the deadline
+> after moving the start if you want it somewhere else.
+
 > **Attaching files** _(2026-10-31)_. Files are attached from the event's own
 > page, not this form. If you can manage events, its **Overview** has an
 > **Attachments** line reading "None yet" until the first file _(2026-11-27)_;
@@ -1514,7 +1526,9 @@ carries the saved value in, like every other template setting.
 > leaves out inactive members. **No reminders** stops reminders even if
 > reminder times are still set; to turn them back on, choose an audience and
 > a time. Choosing an audience does not guarantee an email: each member's own
-> preferences still apply.
+> preferences still apply. **All active members** also reaches members who
+> answered **Not Going**; whether it should is a question with the owner
+> (EV2-103).
 
 ### Markdown Descriptions
 
@@ -1877,6 +1891,27 @@ credited automatically.
 
 > **What if no mapping is set for an event type?** Its attendance is not
 > credited to admin hours.
+
+> **An event in a custom category with its own mapping** _(2026-12-16)_ is
+> credited by that category's mapping **instead of** its event type's, so one
+> hour is never credited twice. An event whose custom category has no mapping
+> is credited by its event type's, as before. Until this date a custom
+> category's mapping was offered here but never used: every event has a type,
+> and the type's mapping always won. The hours estimate on the event's card
+> follows the same rule.
+>
+> **Adding a second mapping from one source to the same category is
+> refused:** _"This source already maps to that category. Change the existing
+> mapping's percentage instead."_ A mapping you switched off counts too.
+>
+> **A category removed from Custom Event Categories keeps its mappings**, and
+> they still credit events already in it. Its card is listed as, for example,
+> **parade (removed category)** so you can remove the mapping here.
+
+> **Screenshot needed** — **Event settings → Hour Tracking** with a mapping
+> on a custom category that has since been removed, its card titled
+> **… (removed category)** with its remove button. Save as
+> `images/04-194-hour-tracking-removed-category.png`.
 
 > **Volunteers on an outreach signup sheet are credited here too**
 > _(2026-11-24)_. When a member checks in and out on the sheet in Scheduling,
@@ -2409,7 +2444,11 @@ After the night, it appears under **Needs confirmation**. Open it and finish
 the way you finish any event: correct any times, add anyone who helped
 without signing up, then **Finalize Attendance**. The crew's hours post to the
 template's **Admin Hours** category **instead of** the category the event type
-normally maps to — never both. Whether an entry is approved straight away or
+normally maps to — never both. That applies to members **seated on the
+crew** only: anyone else who checked in, such as a helper you added who held
+no seat, is credited by the event type's usual category, as on any other
+event. A member removed from their seat before you finalize falls back to the
+event type's category too _(2026-12-16)_. Whether an entry is approved straight away or
 waits for review follows that category's own approval setting.
 
 ### Staffing a public request with an apparatus
@@ -2981,6 +3020,11 @@ nobody is assigned to waits until someone notices it. The Events hub's Settings
 card is named for public requests.
 
 ![Event settings, Public Requests, Overview: the Accept Public Requests switch, Minimum Lead Time, and the four numbered steps, each with its status](./images/04-98-public-requests-overview.png)
+
+> **Screenshot needed** — **Public Requests → Overview** with `400` typed in
+> **Minimum Lead Time**, showing _"Enter a whole number from 0 to 365."_
+> under the box and no weeks count beside it. Save as
+> `images/04-193-public-requests-lead-time-error.png`.
 
 On a phone the sections become a scrollable strip of tabs, and every control
 is a full-size touch target.
@@ -3961,7 +4005,8 @@ list was due is left off that list. The same list covers training sessions; see 
 On the last day, the Chief and the President also get a list of the meeting
 requests still undecided that close that day, unless they were already sent
 them or the request is their own. _(2026-12-16)_ That includes a request made
-on its last day. A member whose request waits on them, to
+on its last day, even one closing by 9:00 in the morning and made that
+morning, if the 8:00 check still reaches it before it closes. A member whose request waits on them, to
 answer a question or confirm a moved meeting, gets the same two reminders and
 a link to the meeting's page.
 
@@ -4062,6 +4107,10 @@ scheduling and communication.
    creating requests. Publishing such a form from the Forms screen while it
    is off asks **Publish this form?** and says so. Choose **Not yet**, turn
    this on, and publish again. Set **Minimum Lead Time** here too.
+   _(2026-12-16)_ It saves when you leave the box or press Enter, not on
+   every keystroke, and the box is locked for the moment a save is under way.
+   Anything but a whole number from 0 to 365 shows _"Enter a whole number
+   from 0 to 365."_ under the box and is not saved.
 3. Under **Types & roles**, add the kinds of outreach you offer. Select **Add
    Type** and enter a short key (for example `fire_safety_demo`) and a label
    (for example "Fire Safety Demonstration"). These are the choices on the
@@ -4231,7 +4280,13 @@ On the request's page you can also:
    start, as on the event form. They are greyed out until a start is set.
 
    **What the public sees** _(2026-12-07)_. A **Public Education** event is
-   listed on your public website's Events page. For an event scheduled from a
+   listed on your public website's Events page, as are **Fundraiser**,
+   **Ceremony** and **Social** events. _(2026-12-16)_ The Public Portal feed
+   for a website you host elsewhere now follows the same rules; before, it
+   listed Public Education events only and published a request's details in
+   full. An event held at one of your department's locations now shows that
+   location's name to the public; before, only a place typed in **Other**
+   was shown. For an event scheduled from a
    request, that listing reads only **Community outreach event** with its
    date and time: no description, location or room. The event's own title
    and description name the requester and repeat what they wrote on the

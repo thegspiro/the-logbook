@@ -402,7 +402,10 @@ Confirm with **Commit import**, or choose **Keep reviewing**.
 
 **What a commit deliberately does _not_ do:**
 
-- Send notifications or emails of any kind.
+- Send notifications or emails of any kind — including the end-of-shift
+  summary. _(2026-12-16)_ Imported shifts arrive already closed out, and the
+  summary now also follows shifts closed out late; it is limited to shifts
+  that were on the schedule before they ended, so an import still sends none.
 - Ask for shift close-out reports, end-of-shift equipment checks or trainee
   evaluations. Those are for shifts that just happened, not ones from 2019.
 
@@ -413,7 +416,10 @@ Confirm with **Commit import**, or choose **Keep reviewing**.
 - **There is no batch undo for a file uploaded here.** To correct an imported
   shift, open it on the schedule and fix it like any other. Batches sent here
   by a **Historical Data Import** are the exception: undo them together from
-  that import's page (Shift hours, **Undo this step**).
+  that import's page (Shift hours, **Undo this step**). _(2026-12-16)_ If
+  undoing removes the imported seat of a member who is named as the shift's
+  officer, on a shift that stays (one edited since the import), the shift is
+  left with no officer rather than one who is no longer on its crew.
 
 ![A committed import's summary: 3 shifts created, 6 attendance records, 1 outside-agency entry, 1 former member created and 1 row skipped](images/history-import-committed.png)
 
