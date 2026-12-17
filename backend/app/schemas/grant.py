@@ -22,6 +22,7 @@ from pydantic import (
 from pydantic.alias_generators import to_camel
 
 from app.models.finance import FunctionalClass
+from app.models.grant import FinanceEntityType, GrantExpenditureSource
 from app.models.grant import allowed_next_statuses as _allowed_next_statuses
 from app.schemas.base import UTCDateTime, UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN, MONEY_MAX, decimal_max
@@ -642,6 +643,13 @@ class GrantExpenditureResponse(GrantExpenditureBase):
     created_by: Optional[UUID] = None
     created_at: datetime
     updated_at: datetime
+    # "finance" rows mirror a paid Finance document and are read-only here;
+    # the document fields are filled by the endpoints, not read off the row.
+    source: GrantExpenditureSource = GrantExpenditureSource.MANUAL
+    finance_entity_type: Optional[FinanceEntityType] = None
+    finance_entity_id: Optional[str] = None
+    finance_document_number: Optional[str] = None
+    finance_document_id: Optional[str] = None
     # Set on the response to a create or update when the write leaves the
     # grant or its budget line overspent (GF-7: warn, never block).
     warnings: List[str] = []

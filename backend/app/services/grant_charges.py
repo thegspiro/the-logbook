@@ -13,14 +13,19 @@ or a grant is over.
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
-from typing import Iterable, Optional
+from typing import Iterable, NamedTuple, Optional
 
 from loguru import logger
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
-from app.models.finance import CheckRequest, ExpenseLineItem, PurchaseRequest
+from app.models.finance import (
+    CheckRequest,
+    ExpenseLineItem,
+    ExpenseReport,
+    PurchaseRequest,
+)
 from app.models.grant import (
     ApplicationStatus,
     BudgetItemCategory,
@@ -62,6 +67,28 @@ class GrantLineChargedError(ValueError):
             "Finance documents are charged to this grant line; "
             "cancel or move them first."
         )
+
+
+class FinanceExpenditureReadOnlyError(ValueError):
+    """A grant expenditure that Finance recorded; it changes in Finance only.
+
+    The row mirrors a paid document. Editing or deleting it on the grant would
+    leave the grant and the books disagreeing about what was paid.
+    """
+
+    def __init__(self, document: Optional["FinanceDocumentRef"]) -> None:
+        recorded_by = f"{document.label} {document.number}" if document else "Finance"
+        super().__init__(
+            f"This spending was recorded by {recorded_by}; change it there."
+        )
+
+
+class FinanceDocumentRef(NamedTuple):
+    """The Finance document an expenditure was recorded from."""
+
+    label: str
+    number: str
+    id: str
 
 
 def _title(application: GrantApplication) -> str:
@@ -539,3 +566,94 @@ async def assert_lines_uncharged(db: AsyncSession, line_ids: Iterable[str]) -> N
         )
         if found is not None:
             raise GrantLineChargedError()
+
+
+async def finance_document_refs(
+    db: AsyncSession,
+    organization_id: str,
+    expenditures: Iterable[GrantExpenditure],
+) -> dict[str, FinanceDocumentRef]:
+    """Expenditure id -> its Finance document, one query per entity type.
+
+    An expense line resolves to its report, since that is the document a
+    person opens. Org-scoped, so a link id never reaches another department's
+    document; an expenditure whose document cannot be found is left out.
+    """
+    wanted: dict[FinanceEntityType, dict[str, list[str]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+    for row in expenditures:
+        if row.finance_entity_type is not None and row.finance_entity_id:
+            wanted[FinanceEntityType(row.finance_entity_type)][
+                row.finance_entity_id
+            ].append(row.id)
+
+    found: dict[str, FinanceDocumentRef] = {}
+
+    def _link(
+        entity_type: FinanceEntityType,
+        entity_id: str,
+        label: str,
+        number: str,
+        document_id: str,
+    ) -> None:
+        for expenditure_id in wanted[entity_type].get(entity_id, []):
+            found[expenditure_id] = FinanceDocumentRef(label, number, document_id)
+
+    pr_ids = list(wanted.get(FinanceEntityType.PURCHASE_REQUEST, {}))
+    if pr_ids:
+        rows = await db.execute(
+            select(PurchaseRequest.id, PurchaseRequest.request_number).where(
+                PurchaseRequest.id.in_(pr_ids),
+                PurchaseRequest.organization_id == organization_id,
+            )
+        )
+        for doc_id, number in rows.all():
+            _link(
+                FinanceEntityType.PURCHASE_REQUEST,
+                doc_id,
+                "Purchase request",
+                number,
+                doc_id,
+            )
+
+    check_ids = list(wanted.get(FinanceEntityType.CHECK_REQUEST, {}))
+    if check_ids:
+        rows = await db.execute(
+            select(CheckRequest.id, CheckRequest.request_number).where(
+                CheckRequest.id.in_(check_ids),
+                CheckRequest.organization_id == organization_id,
+            )
+        )
+        for doc_id, number in rows.all():
+            _link(
+                FinanceEntityType.CHECK_REQUEST,
+                doc_id,
+                "Check request",
+                number,
+                doc_id,
+            )
+
+    line_ids = list(wanted.get(FinanceEntityType.EXPENSE_LINE, {}))
+    if line_ids:
+        rows = await db.execute(
+            select(
+                ExpenseLineItem.id.label("line_id"),
+                ExpenseReport.id.label("report_id"),
+                ExpenseReport.report_number.label("number"),
+            )
+            .join(ExpenseReport, ExpenseLineItem.expense_report_id == ExpenseReport.id)
+            .where(
+                ExpenseLineItem.id.in_(line_ids),
+                ExpenseReport.organization_id == organization_id,
+            )
+        )
+        for found_line in rows.all():
+            _link(
+                FinanceEntityType.EXPENSE_LINE,
+                found_line.line_id,
+                "Expense report",
+                found_line.number,
+                found_line.report_id,
+            )
+    return found

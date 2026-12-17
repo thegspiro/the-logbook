@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from app.models.grant import GrantExpenditureSource
 from app.services.grant_service import GrantService
 
 
@@ -212,7 +213,11 @@ class TestExpenditureBudgetItemLockOrdering:
 
     async def test_update_locks_old_and_new_budget_items_before_flush(self):
         expenditure = SimpleNamespace(
-            id="e1", application_id="app-1", budget_item_id="bOLD", amount=50
+            id="e1",
+            application_id="app-1",
+            budget_item_id="bOLD",
+            amount=50,
+            source=GrantExpenditureSource.MANUAL,
         )
         order = []
 

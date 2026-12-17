@@ -426,7 +426,13 @@ async def charging(db_session):
         db_session,
         org_id,
         "Treasurer",
-        ["finance.view", "finance.manage", "finance.approve", "fundraising.manage"],
+        [
+            "finance.view",
+            "finance.manage",
+            "finance.approve",
+            "fundraising.manage",
+            "fundraising.view",
+        ],
     )
     member_pos = await _position(db_session, org_id, "Member", ["finance.request"])
     bystander_pos = await _position(db_session, org_id, "Bystander", ["events.view"])
@@ -1700,3 +1706,119 @@ class TestWarnings:
             paid = await client.post(f"/finance/expense-reports/{report.id}/mark-paid")
         assert paid.status_code == 200, paid.text
         assert over_award in paid.json()["grantWarnings"]
+
+
+async def _finance_row(db, charging, entity_type, entity_id, amount="100"):
+    row = await grant_charges.record_finance_spend(
+        db,
+        charging["org_id"],
+        **{**_spend(charging["line"], entity_id, amount), "entity_type": entity_type},
+    )
+    await db.flush()
+    return row
+
+
+@pytest.mark.integration
+class TestGrantSideOfFinanceSpending:
+    """The grant page shows Finance's rows read-only; hand entry is Finance's."""
+
+    BODY = {"description": "Hoses", "amount": 50, "expenditureDate": "2026-10-15"}
+
+    async def test_fundraising_manager_alone_cannot_record_spending(
+        self, db_session, charging
+    ):
+        pos = await _position(
+            db_session, charging["org_id"], "Grants Only", ["fundraising.manage"]
+        )
+        officer = await _user(db_session, charging["org_id"], "grantsonly", [pos])
+        async with _grants_client(db_session, officer) as client:
+            res = await client.post(
+                f"/grants/applications/{charging['gear_grant']}/expenditures",
+                json=self.BODY,
+            )
+        assert res.status_code == 403, res.text
+
+    async def test_finance_manager_records_manual_spending(self, db_session, charging):
+        async with _grants_client(db_session, charging["treasurer"]) as client:
+            res = await client.post(
+                f"/grants/applications/{charging['gear_grant']}/expenditures",
+                json={**self.BODY, "source": "finance", "financeEntityId": "x"},
+            )
+        assert res.status_code == 201, res.text
+        body = res.json()
+        assert body["source"] == "manual"
+        assert body["financeEntityType"] is None
+        assert body["financeDocumentNumber"] is None
+
+    async def test_finance_expenditure_cannot_be_edited_or_deleted_from_the_grant(
+        self, db_session, charging
+    ):
+        pr = await _draft_pr(db_session, charging)
+        row = await _finance_row(db_session, charging, PR, pr.id)
+        expected = f"This spending was recorded by Purchase request {pr.request_number}; change it there."
+        async with _grants_client(db_session, charging["treasurer"]) as client:
+            edited = await client.put(
+                f"/grants/expenditures/{row.id}", json={"notes": "changed"}
+            )
+            deleted = await client.delete(f"/grants/expenditures/{row.id}")
+        assert (edited.status_code, edited.json()["detail"]) == (409, expected)
+        assert (deleted.status_code, deleted.json()["detail"]) == (409, expected)
+        assert await db_session.get(type(row), row.id) is not None
+
+    async def test_expenditure_list_links_finance_rows_to_their_document(
+        self, db_session, charging
+    ):
+        pr = await _draft_pr(db_session, charging)
+        cr = CheckRequest(
+            organization_id=charging["org_id"],
+            fiscal_year_id=charging["year"],
+            request_number=f"CK-2026-{uuid.uuid4().hex[:6]}",
+            requested_by=charging["member"].id,
+            payee_name="Acme",
+            amount=D("30.00"),
+            purpose="Hoses",
+        )
+        db_session.add(cr)
+        report = await _pending_report(
+            db_session, charging, [(charging["line"], "20.00")]
+        )
+        line_id = await db_session.scalar(
+            select(ExpenseLineItem.id).where(
+                ExpenseLineItem.expense_report_id == report.id
+            )
+        )
+        await db_session.flush()
+        await _finance_row(db_session, charging, PR, pr.id)
+        await _finance_row(
+            db_session, charging, FinanceEntityType.CHECK_REQUEST, cr.id, "30"
+        )
+        await _finance_row(
+            db_session, charging, FinanceEntityType.EXPENSE_LINE, line_id, "20"
+        )
+        manual = GrantService(db_session)
+        await manual.create_expenditure(
+            charging["gear_grant"],
+            charging["org_id"],
+            {
+                "description": "Hoses",
+                "amount": D("5"),
+                "expenditure_date": TODAY,
+                "budget_item_id": charging["line"],
+            },
+            charging["treasurer"].id,
+        )
+        async with _grants_client(db_session, charging["treasurer"]) as client:
+            res = await client.get(
+                f"/grants/applications/{charging['gear_grant']}/expenditures"
+            )
+        assert res.status_code == 200, res.text
+        rows = res.json()
+        by_id = {r["financeEntityId"]: r for r in rows if r["source"] == "finance"}
+        assert by_id[pr.id]["financeDocumentNumber"] == pr.request_number
+        assert by_id[pr.id]["financeDocumentId"] == pr.id
+        assert by_id[cr.id]["financeDocumentNumber"] == cr.request_number
+        assert by_id[line_id]["financeEntityType"] == "expense_line"
+        assert by_id[line_id]["financeDocumentNumber"] == report.report_number
+        assert by_id[line_id]["financeDocumentId"] == report.id
+        (hand,) = [r for r in rows if r["source"] == "manual"]
+        assert hand["financeDocumentNumber"] is None

@@ -24,6 +24,7 @@ from app.models.grant import (
     GrantBudgetItem,
     GrantComplianceTask,
     GrantExpenditure,
+    GrantExpenditureSource,
     GrantNote,
     GrantNoteType,
     GrantOpportunity,
@@ -32,7 +33,9 @@ from app.models.grant import (
 )
 from app.models.user import User
 from app.services.grant_charges import (
+    FinanceExpenditureReadOnlyError,
     assert_lines_uncharged,
+    finance_document_refs,
     get_line_in_org,
     recompute_line_totals,
 )
@@ -849,6 +852,9 @@ class GrantService:
             application_id=application_id,
             created_by=user_id,
             **data,
+            # Hand entry is always manual; a Finance row is written only by
+            # grant_charges, from a paid document.
+            source=GrantExpenditureSource.MANUAL,
         )
         self.db.add(expenditure)
         await self.db.flush()
@@ -912,6 +918,7 @@ class GrantService:
         expenditure: Optional[GrantExpenditure] = result.scalar_one_or_none()
         if not expenditure:
             return None
+        await self._refuse_finance_row(expenditure, organization_id)
         # A reassigned budget_item_id must belong to this expenditure's
         # (org-scoped) application before it feeds the recompute-write.
         if data.get("budget_item_id") and not await self._budget_item_in_application(
@@ -944,6 +951,14 @@ class GrantService:
 
         return expenditure
 
+    async def _refuse_finance_row(
+        self, expenditure: GrantExpenditure, organization_id: str
+    ) -> None:
+        if expenditure.source != GrantExpenditureSource.FINANCE:
+            return
+        refs = await finance_document_refs(self.db, organization_id, [expenditure])
+        raise FinanceExpenditureReadOnlyError(refs.get(expenditure.id))
+
     async def delete_expenditure(
         self, expenditure_id: str, organization_id: str
     ) -> bool:
@@ -961,6 +976,7 @@ class GrantService:
         expenditure = result.scalar_one_or_none()
         if not expenditure:
             return False
+        await self._refuse_finance_row(expenditure, organization_id)
         budget_item_id = expenditure.budget_item_id
         await self.db.delete(expenditure)
         await self.db.flush()
