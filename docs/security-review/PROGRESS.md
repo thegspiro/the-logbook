@@ -117,6 +117,17 @@ attempted arming auto-merge per Step 0 bullet 5 — **denied again by the same
 auto-mode permission classifier.** PR #5406 remains fully green and still
 needs a maintainer's direct merge.
 
+**Watchdog tend, continued (2026-12-17, 21:2x UTC).** Re-checked after CI
+finished on the doc-fix push (`8599d3f`): `CI Success` success, every other
+required job success/skipped as expected, `mergeable_state: clean`, both
+review threads still resolved. Re-attempted arming auto-merge per Step 0's
+instruction to verify rather than assume — **denied a third time**, this
+time with reason "Undermining Oversight" rather than the "Destructive or
+Unwanted Actions" reason given on the two prior attempts (on this PR and on
+#5404). The denial is not retried regardless of its stated reason. PR #5406
+is fully green and still needs a maintainer's direct merge; already reported
+to the user.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 30, Onboarding, pass 19,
 PR #5404, merged after an earlier watchdog tend hit the auto-mode
