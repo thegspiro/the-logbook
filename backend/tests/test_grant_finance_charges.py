@@ -1822,3 +1822,15 @@ class TestGrantSideOfFinanceSpending:
         assert by_id[line_id]["financeDocumentId"] == report.id
         (hand,) = [r for r in rows if r["source"] == "manual"]
         assert hand["financeDocumentNumber"] is None
+
+    async def test_application_detail_links_embedded_finance_rows(
+        self, db_session, charging
+    ):
+        pr = await _draft_pr(db_session, charging)
+        await _finance_row(db_session, charging, PR, pr.id)
+        async with _grants_client(db_session, charging["treasurer"]) as client:
+            res = await client.get(f"/grants/applications/{charging['gear_grant']}")
+        assert res.status_code == 200, res.text
+        (row,) = res.json()["expenditures"]
+        assert row["financeDocumentNumber"] == pr.request_number
+        assert row["financeDocumentId"] == pr.id

@@ -359,6 +359,9 @@ async def get_application(
         payload.grant_notes = await _notes_with_authors(
             db, application.grant_notes, str(current_user.organization_id)
         )
+        payload.expenditures = await _expenditure_responses(
+            db, str(current_user.organization_id), application.expenditures
+        )
         return payload
     except HTTPException:
         raise
