@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import and_, case, func, or_, select, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -1009,7 +1010,7 @@ class EventService:
                 }
             )
 
-        await self._annotate_list_items(items, organization_id)
+        await self._annotate_list_items(items, organization_id, user_id)
 
         return items
 
@@ -1264,7 +1265,10 @@ class EventService:
         return True
 
     async def _annotate_list_items(
-        self, items: List[Dict[str, Any]], organization_id: UUID | str
+        self,
+        items: List[Dict[str, Any]],
+        organization_id: UUID | str,
+        user_id: UUID | str | None = None,
     ) -> None:
         """Attach the derived fields the member-facing list renders.
 
@@ -1277,8 +1281,11 @@ class EventService:
 
         admin_hours = AdminHoursService(self.db)
         mappings = await admin_hours.get_active_mappings_by_source(str(organization_id))
+        # Per viewer: a crew's own category is credited only to its seats.
         crew_categories = await admin_hours.crew_hour_category_overrides(
-            str(organization_id), [str(item["event"].id) for item in items]
+            str(organization_id),
+            [str(item["event"].id) for item in items],
+            str(user_id) if user_id else None,
         )
 
         for item in items:
@@ -1294,7 +1301,10 @@ class EventService:
             item["hour_category_label"] = hour_category_label
 
     async def resolve_credited_hours(
-        self, event: Event, organization_id: UUID | str
+        self,
+        event: Event,
+        organization_id: UUID | str,
+        user_id: UUID | str | None = None,
     ) -> Tuple[Optional[float], Optional[str]]:
         """One event's credited hours, for the detail screen.
 
@@ -1306,7 +1316,9 @@ class EventService:
         mappings = await admin_hours.get_active_mappings_by_source(str(organization_id))
         crew_category = (
             await admin_hours.crew_hour_category_overrides(
-                str(organization_id), [str(event.id)]
+                str(organization_id),
+                [str(event.id)],
+                str(user_id) if user_id else None,
             )
         ).get(str(event.id))
         return self._resolve_credited_hours(event, mappings, crew_category)
@@ -1320,8 +1332,8 @@ class EventService:
         """Hours this event's scheduled duration would credit, and to what.
 
         Resolution order mirrors ``AdminHoursService.get_mappings_for_event``
-        exactly — event_type wins, custom_category applies only when the event
-        has no type — so the number on the card is the number
+        exactly — a mapped custom_category wins, then event_type — so the
+        number on the card is the number
         ``credit_event_attendance`` will award. It is an estimate in one
         respect the card must not overstate: the real credit is the *attended*
         duration settled at check-out, not the scheduled one.
@@ -1340,12 +1352,12 @@ class EventService:
             # An apparatus night credits its own category in place of the
             # event-type mapping — AdminHoursService.crew_hour_category_overrides.
             matched = [(100, crew_category.name)]
-        elif event_type:
-            matched = mappings.get(("event_type", event_type))
-        elif event.custom_category:
-            matched = mappings.get(("custom_category", event.custom_category))
         else:
-            matched = None
+            matched = (
+                mappings.get(("custom_category", event.custom_category))
+                if event.custom_category
+                else None
+            ) or (mappings.get(("event_type", event_type)) if event_type else None)
 
         if not matched:
             return None, None
@@ -5762,6 +5774,11 @@ class EventService:
         for rsvp in admin_credited:
             try:
                 await self.credit_admin_hours_for_rsvp(event, rsvp, effective_end)
+            except DBAPIError:
+                # A deadlock rolls back the whole transaction, taking the
+                # credits already written and the close stamp with it.
+                # Finalize must fail rather than go on and report success.
+                raise
             except Exception:
                 logger.exception("Failed to credit admin hours for RSVP {}", rsvp.id)
 

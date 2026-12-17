@@ -550,3 +550,46 @@ class TestTheOfficerRunCatchUp:
         # The event is still open: its own finalize will credit the hours.
         assert summary.sheets_awaiting_finalize == 1
         assert summary.entries_credited == 0
+
+
+class TestADatabaseErrorStopsFinalize:
+    """A deadlock rolls the whole MySQL transaction back. Carrying on would
+    finalize on top of credits, and a close stamp, the database no longer
+    holds, and report success. Any other failure crediting one member is
+    logged and the rest of the roster is still credited."""
+
+    async def test_a_database_error_is_raised_not_swallowed(self, db_session):
+        from sqlalchemy.exc import OperationalError
+
+        org, officer, volunteer = await _dept(db_session)
+        event, sheet_id = await _event_with_sheet(db_session, org, officer)
+        await _worked(
+            db_session, sheet_id, volunteer, START, START + timedelta(hours=2)
+        )
+        deadlock = OperationalError(
+            "SELECT ... LOCK IN SHARE MODE", {}, Exception(1213, "Deadlock found")
+        )
+        with (
+            patch.object(
+                EventService,
+                "credit_admin_hours_for_rsvp",
+                AsyncMock(side_effect=deadlock),
+            ),
+            pytest.raises(OperationalError),
+        ):
+            await EventService(db_session).finalize_event_attendance_detailed(
+                event.id, org.id, finalized_by=officer.id
+            )
+
+    async def test_any_other_error_is_logged_and_finalize_goes_on(self, db_session):
+        org, officer, volunteer = await _dept(db_session)
+        event, sheet_id = await _event_with_sheet(db_session, org, officer)
+        await _worked(
+            db_session, sheet_id, volunteer, START, START + timedelta(hours=2)
+        )
+        with patch.object(
+            EventService,
+            "credit_admin_hours_for_rsvp",
+            AsyncMock(side_effect=ValueError("no mapping")),
+        ):
+            await _finalize(db_session, event, org, officer)

@@ -39,6 +39,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # by other tooling (Create React App among them).
 PUBLIC_URL="${LOGBOOK_PUBLIC_URL:-}"
 
+# One install per department (docs/DEPARTMENT_INSTALLS.md): a short name for
+# the department, which names its containers, volumes and network, and the
+# loopback port its frontend listens on for the host's nginx. The public
+# website takes the next port up.
+DEPARTMENT="${LOGBOOK_DEPARTMENT:-}"
+DEPARTMENT_PORT="${LOGBOOK_PORT:-}"
+
 # ============================================
 # Helper Functions
 # ============================================
@@ -187,6 +194,157 @@ reconcile_frontend_url() {
     return 1
 }
 
+# The origin (scheme://host[:port]) of a URL: what CORS and the browser
+# compare, and what the backend derives its Host allowlist from.
+url_origin() {
+    local url="$1" scheme rest hostport
+    scheme="${url%%://*}"
+    rest="${url#*://}"
+    hostport="${rest%%/*}"
+    hostport="${hostport##*@}"
+    printf '%s://%s' "$scheme" "$hostport"
+}
+
+# In production the backend builds its Host allowlist from ALLOWED_ORIGINS'
+# hostnames (Settings.get_trusted_hosts), plus localhost for health checks.
+# Left at the localhost defaults, every request that arrives under the public
+# hostname is refused with 400, so a finished install answers nothing. A
+# preserved .env that already lists a public origin is the operator's and is
+# kept; one with no public origin gets the public site's origin appended, taken
+# from FRONTEND_URL, which reconcile_frontend_url has already settled. Existing
+# entries are kept: only an addition, never a rewrite.
+reconcile_allowed_origins() {
+    local env_file="$1" current frontend entry origin tmp
+    current=$(env_value "$env_file" ALLOWED_ORIGINS)
+    local IFS=','
+    for entry in $current; do
+        entry="${entry#"${entry%%[![:space:]]*}"}"
+        entry="${entry%"${entry##*[![:space:]]}"}"
+        if [[ -n "$entry" ]] && ! frontend_url_is_loopback "$entry"; then
+            return 0
+        fi
+    done
+    unset IFS
+    frontend=$(env_value "$env_file" FRONTEND_URL)
+    if [[ -z "$frontend" ]] || frontend_url_is_loopback "$frontend"; then
+        print_error "Cannot set ALLOWED_ORIGINS: your .env has no public FRONTEND_URL."
+        return 1
+    fi
+    origin=$(url_origin "$frontend")
+    tmp=$(mktemp)
+    grep -vE '^[[:space:]]*ALLOWED_ORIGINS=' "$env_file" > "$tmp" || true
+    printf 'ALLOWED_ORIGINS=%s\n' "${current:+$current,}$origin" >> "$tmp"
+    cat "$tmp" > "$env_file"
+    rm -f "$tmp"
+    print_info "Added $origin to ALLOWED_ORIGINS in your .env"
+}
+
+# The value Compose would read for $2 from the .env at $1: the last
+# assignment wins, and quotes and an inline comment are stripped.
+env_value() {
+    local value
+    value=$(sed -n "s/^[[:space:]]*$2=//p" "$1" | tail -n 1)
+    value="${value%$'\r'}"
+    value="${value%%[[:space:]]#*}"
+    value="${value#\"}"; value="${value%\"}"
+    value="${value#\'}"; value="${value%\'}"
+    printf '%s' "$value"
+}
+
+set_env_value() {
+    local env_file="$1" key="$2" value="$3" tmp
+    tmp=$(mktemp)
+    grep -vE "^[[:space:]]*$key=" "$env_file" > "$tmp" || true
+    printf '%s=%s\n' "$key" "$value" >> "$tmp"
+    cat "$tmp" > "$env_file"
+    rm -f "$tmp"
+}
+
+port_in_use() {
+    ss -Hltn "( sport = :$1 )" 2>/dev/null | grep -q .
+}
+
+# Checked before anything is installed. The name becomes part of Docker
+# container, volume and network names, so it is kept to what all three accept.
+validate_department_args() {
+    if [[ -z "$DEPARTMENT" && -z "$DEPARTMENT_PORT" ]]; then
+        return 0
+    fi
+    if [[ ! "$DEPARTMENT" =~ ^[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?$ ]]; then
+        print_error "--department needs a short name: lowercase letters, digits and hyphens,"
+        print_error "at most 30 characters, for example --department station12"
+        return 1
+    fi
+    if [[ ! "$DEPARTMENT_PORT" =~ ^[0-9]+$ ]] || (( DEPARTMENT_PORT < 1024 || DEPARTMENT_PORT > 65534 )); then
+        print_error "--department needs --port: a free port from 1024 to 65534 that no other"
+        print_error "install on this host uses (the next port up is taken as well)."
+        return 1
+    fi
+    return 0
+}
+
+# Gives this directory's install its own Compose project, container names,
+# loopback ports and the department override. The project name is what the
+# database, uploads and backup volumes are named after, so an install that
+# already has one is never moved to another: it would come up empty beside its
+# own data. Two directories with the same name would share those volumes, and
+# that is refused too.
+configure_department() {
+    local env_file="$1" name="logbook-$DEPARTMENT" current_name current_port owner port
+    current_name=$(env_value "$env_file" COMPOSE_PROJECT_NAME)
+    current_port=$(env_value "$env_file" FRONTEND_PORT)
+    if [[ -n "$current_name" && "$current_name" != "$name" ]]; then
+        print_error "This directory's .env belongs to the install named $current_name, not $name."
+        print_error "Its data volumes are named after it. Re-run with its own --department, or"
+        print_error "install the new department in a directory of its own."
+        return 1
+    fi
+    if command -v docker >/dev/null 2>&1; then
+        owner=$(docker ps -a --filter "label=com.docker.compose.project=$name" \
+            --format '{{.Label "com.docker.compose.project.working_dir"}}' 2>/dev/null | head -n 1)
+        if [[ -n "$owner" && "$owner" != "$SCRIPT_DIR" ]]; then
+            print_error "Another install on this host, in $owner, is already named $name."
+            print_error "Pick a different --department for this one."
+            return 1
+        fi
+        if [[ -z "$owner" && "$current_name" != "$name" ]] &&
+           [[ -n "$(docker volume ls -q --filter "label=com.docker.compose.project=$name" 2>/dev/null)" ]]; then
+            print_error "Data volumes named $name already exist on this host, kept from an"
+            print_error "install that was removed. This install would mount that data. Pick a"
+            print_error "different --department, or remove those volumes first."
+            return 1
+        fi
+    fi
+    if [[ "$current_name" != "$name" || "$current_port" != "$DEPARTMENT_PORT" ]]; then
+        for port in "$DEPARTMENT_PORT" "$((DEPARTMENT_PORT + 1))"; do
+            if port_in_use "$port"; then
+                print_error "Port $port is already in use on this host. Each department needs"
+                print_error "two free ports, --port and the one above it."
+                return 1
+            fi
+        done
+    fi
+    set_env_value "$env_file" COMPOSE_PROJECT_NAME "$name"
+    set_env_value "$env_file" LOGBOOK_CONTAINER_PREFIX "$name"
+    set_env_value "$env_file" FRONTEND_PORT "$DEPARTMENT_PORT"
+    set_env_value "$env_file" PUBLIC_SITE_PORT "$((DEPARTMENT_PORT + 1))"
+    set_env_value "$env_file" COMPOSE_FILE "docker-compose.yml:docker-compose.prod.yml:docker-compose.department.yml"
+    print_success "Configured as department install $name on 127.0.0.1:$DEPARTMENT_PORT"
+}
+
+# Whether the .env at $1 lists the Compose file $2 in COMPOSE_FILE.
+env_compose_file_has() {
+    local entry value
+    [[ -f "$1" ]] || return 1
+    value=$(env_value "$1" COMPOSE_FILE)
+    local IFS=':'
+    for entry in $value; do
+        entry="${entry//[[:space:]]/}"
+        [[ "${entry##*/}" == "$2" ]] && return 0
+    done
+    return 1
+}
+
 check_root() {
     if [[ $EUID -eq 0 ]]; then
         print_error "This script should NOT be run as root"
@@ -325,12 +483,19 @@ EOF
             fi
             prompt_public_url
             reconcile_frontend_url "$SCRIPT_DIR/.env" || exit 1
+            if [[ -n "$DEPARTMENT" ]]; then
+                reconcile_allowed_origins "$SCRIPT_DIR/.env" || exit 1
+                configure_department "$SCRIPT_DIR/.env" || exit 1
+            fi
             return
         fi
     fi
 
     print_info "Copying .env.example to .env..."
     cp "$SCRIPT_DIR/.env.example" "$SCRIPT_DIR/.env"
+    # Restricted before any secret is written, so an install that stops
+    # part-way never leaves them readable.
+    chmod 600 "$SCRIPT_DIR/.env"
 
     print_info "Generating secure secrets..."
 
@@ -408,6 +573,10 @@ EOF
     # it as localhost, which production refuses to start with.
     prompt_public_url
     reconcile_frontend_url "$SCRIPT_DIR/.env" || exit 1
+    reconcile_allowed_origins "$SCRIPT_DIR/.env" || exit 1
+    if [[ -n "$DEPARTMENT" ]]; then
+        configure_department "$SCRIPT_DIR/.env" || exit 1
+    fi
 
     # The file holds every secret the installation has, the encryption key
     # among them: readable by its owner only.
@@ -492,6 +661,19 @@ docker_deployment() {
         proxy_mode=true
     fi
 
+    # A department install is reached through the host's nginx on its own
+    # loopback port; the bundled nginx would claim 80 and 443 for itself.
+    local department_mode=false
+    if env_compose_file_has "$SCRIPT_DIR/.env" docker-compose.department.yml; then
+        if [[ "$proxy_mode" == "true" ]]; then
+            print_error "Your .env pins both docker-compose.proxy.yml and docker-compose.department.yml."
+            print_error "A department install is served by the host's nginx; remove the proxy file from COMPOSE_FILE."
+            exit 1
+        fi
+        COMPOSE_FILES="$COMPOSE_FILES -f docker-compose.department.yml"
+        department_mode=true
+    fi
+
     # Build images
     docker compose $COMPOSE_FILES build
 
@@ -512,6 +694,15 @@ docker_deployment() {
     if [[ "$proxy_mode" == "true" ]]; then
         print_info "Access the application at your HTTPS address, through the bundled"
         print_info "nginx (port 3000 is not published)."
+    elif [[ "$department_mode" == "true" ]]; then
+        local port host
+        port=$(env_value "$SCRIPT_DIR/.env" FRONTEND_PORT)
+        host=$(env_value "$SCRIPT_DIR/.env" FRONTEND_URL)
+        host="${host#*://}"; host="${host%%/*}"; host="${host%%:*}"
+        print_info "This department's install listens on 127.0.0.1:$port only. Put it on"
+        print_info "the public address with the host's nginx and a certificate:"
+        print_info "  sudo ./scripts/setup-ssl.sh $host <admin-email> --docker --port $port"
+        print_info "Then open https://$host to run the onboarding wizard (docs/DEPARTMENT_INSTALLS.md)."
     else
         print_info "Access the application at: http://localhost:3000"
     fi
@@ -663,6 +854,13 @@ Options:
                         at this machine. Also read from LOGBOOK_PUBLIC_URL;
                         asked for interactively when neither is given, and
                         required when there is no terminal to ask from.
+    --department <name> One install per department, several on one host
+                        (docs/DEPARTMENT_INSTALLS.md): names this install's
+                        containers, volumes and network logbook-<name>. Docker
+                        only; needs --port. Also read from LOGBOOK_DEPARTMENT.
+    --port <port>       With --department: the loopback port the host's nginx
+                        reaches this install on. The next port up is taken
+                        for the public website. Also read from LOGBOOK_PORT.
     --help              Show this help message
 
 Interactive Mode:
@@ -673,6 +871,8 @@ Examples:
     ./install.sh --docker           # Docker installation
     ./install.sh --traditional      # Traditional installation
     ./install.sh --docker --public-url https://logbook.example.org
+    ./install.sh --docker --department station12 --port 3100 \\
+        --public-url https://station12.logbook.example.org
 
 For more information, see docs/DEPLOYMENT.md
 EOF
@@ -696,6 +896,14 @@ extract_public_url_arg() {
                 PUBLIC_URL="$2"
                 shift 2
                 ;;
+            --department|--port)
+                if [[ $# -lt 2 || -z "$2" ]]; then
+                    print_error "$1 needs a value, for example --department station12 --port 3100"
+                    exit 1
+                fi
+                if [[ "$1" == "--department" ]]; then DEPARTMENT="$2"; else DEPARTMENT_PORT="$2"; fi
+                shift 2
+                ;;
             *)
                 MODE_ARGS+=("$1")
                 shift
@@ -717,6 +925,11 @@ main() {
         --help|-h) ;;
         *) require_public_url || exit 1 ;;
     esac
+    validate_department_args || exit 1
+    if [[ -n "$DEPARTMENT" && "${1:-}" != "--docker" ]]; then
+        print_error "--department installs run the Compose stack: use ./install.sh --docker --department ..."
+        exit 1
+    fi
 
     print_header "THE LOGBOOK - INSTALLATION"
 
@@ -769,5 +982,7 @@ main() {
     fi
 }
 
-# Run main function
-main "$@"
+# Tests source this file for its functions with LOGBOOK_INSTALL_SOURCE_ONLY=1.
+if [[ "${LOGBOOK_INSTALL_SOURCE_ONLY:-}" != "1" ]]; then
+    main "$@"
+fi

@@ -4090,6 +4090,43 @@ DEFAULT_SHIFT_REMINDER_SUBJECT = (
     "{{shift_noun_title}} Reminder — {{shift_date}} at {{shift_start}}"
 )
 
+# The one roster sent to the addresses a department copies on shift
+# reminders (Scheduling Settings > Shift Reminders). It is not a stored
+# template: the copy used to be a CC on every member's own reminder, so a
+# copied chief received one email per crew member for each shift (owner
+# decision 2026-12-16, SCH2-99).
+DEFAULT_SHIFT_REMINDER_COPY_HTML = build_shell(
+    "{{shift_noun_title}} Roster",
+    """        <p>The crew for the upcoming {{shift_noun}} is below.</p>
+        {{event_html}}
+"""
+    + facts([[fact("Date", "{{shift_date}}"), fact("Time", "{{time_range}}")]])
+    + """        {{apparatus_html}}
+        {{roster_html}}
+        {{checklist_html}}
+""",
+    accent=ACCENT_GREEN,
+    chip="Shift briefing",
+    subtitle="{{shift_date}} at {{shift_start}}",
+)
+
+DEFAULT_SHIFT_REMINDER_COPY_TEXT = """{{shift_noun_title}} Roster
+
+The crew for the upcoming {{shift_noun}} is below.
+
+{{event_text}}
+Date: {{shift_date}}
+Time: {{time_range}}
+{{apparatus_text}}
+{{roster_text}}
+{{checklist_text}}
+
+{{footer_text}}"""
+
+DEFAULT_SHIFT_REMINDER_COPY_SUBJECT = (
+    "{{shift_noun_title}} Roster — {{shift_date}} at {{shift_start}}"
+)
+
 
 def build_items_list_html(
     items: List[Dict[str, Any]],

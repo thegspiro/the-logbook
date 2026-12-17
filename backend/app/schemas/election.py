@@ -163,6 +163,41 @@ def seat_rule_error(
     return None
 
 
+def ranked_item_override_error(
+    voting_method: Optional[str], ballot_items: Optional[List[Any]] = None
+) -> Optional[str]:
+    """Why a candidate ballot item's victory condition cannot apply.
+
+    Shared by create (schema) and update (endpoint, against the stored half
+    of a partial update), like ``seat_rule_error``. A candidate race counted
+    by instant runoff elects whoever holds a majority of the ballots still in
+    the count; ``_calculate_ranked_choice_results`` reads no victory
+    condition, so a bar set on such an item was printed on the ballot and
+    then ignored. An Approve/Deny item is never ranked, whatever the method,
+    so it may keep one.
+    """
+    for item in ballot_items or []:
+
+        def field(name: str, _item: Any = item) -> Any:
+            if isinstance(_item, dict):
+                return _item.get(name)
+            return getattr(_item, name, None)
+
+        if field("vote_type") != "candidate_selection":
+            continue
+        method = field("voting_method") or voting_method or "simple_majority"
+        if method == "ranked_choice" and field("victory_condition"):
+            title = field("title") or field("id") or "A ranked-choice race"
+            return (
+                f"{title}: a ranked-choice race is decided by instant runoff, "
+                "which elects the candidate holding a majority of the ballots "
+                "still counted, so it cannot also set its own victory "
+                "condition. Remove the item's victory condition or give it "
+                "another voting method."
+            )
+    return None
+
+
 def clean_voter_types(values: List[str]) -> List[str]:
     """Keep eligibility rules deterministic and safe to persist as JSON.
 
@@ -971,6 +1006,9 @@ class ElectionBase(BaseModel):
         )
         if seat_error:
             raise ValueError(seat_error)
+        ranked_error = ranked_item_override_error(self.voting_method, self.ballot_items)
+        if ranked_error:
+            raise ValueError(ranked_error)
         return self
 
 
@@ -1666,6 +1704,14 @@ class CandidateResult(BaseModel):
     tied_for_last: bool = False
 
 
+# Shared by the close report and the certified PDF so the two records say the
+# same thing about a contest whose bar waits for a paper ballot count.
+AWAITING_BALLOT_COUNT_LINE = (
+    "No winner yet \u2014 the number of paper ballots cast has not been "
+    "entered for every paper batch, and the bar is graded over ballots"
+)
+
+
 class PositionResults(BaseModel):
     """Results for a specific position"""
 
@@ -1686,6 +1732,10 @@ class PositionResults(BaseModel):
     # the count stopped and the remaining field goes to a runoff, whatever
     # the election's tie_policy says about a tie for the seat.
     is_last_place_tie: bool = False
+    # An approval or multi-seat contest graded on a share bar has paper
+    # batches with no ballot count entered, so nobody can clear the bar yet
+    # (ElectionService._contest_awaits_ballot_count).
+    awaiting_ballot_count: bool = False
 
 
 class VoterRuleException(BaseModel):

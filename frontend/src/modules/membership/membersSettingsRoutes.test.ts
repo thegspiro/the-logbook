@@ -20,6 +20,7 @@ import { describe, it, expect } from 'vitest';
 import {
   MEMBERS_SETTINGS_ANY_PERMISSION,
   MEMBERS_SETTINGS_EVOC_GATE,
+  MEMBERS_SETTINGS_HOURS_BOARD_GATE,
   MEMBERS_SETTINGS_IDS_GATE,
   MEMBERS_SETTINGS_LEAVE_GATE,
   MEMBERS_SETTINGS_RANKS_GATE,
@@ -47,6 +48,7 @@ describe('Members settings route gates', () => {
     ['tiers', MEMBERS_SETTINGS_TIERS_GATE],
     ['leave', MEMBERS_SETTINGS_LEAVE_GATE],
     ['suspension', MEMBERS_SETTINGS_SUSPENSION_GATE],
+    ['hours-board', MEMBERS_SETTINGS_HOURS_BOARD_GATE],
     ['evoc', MEMBERS_SETTINGS_EVOC_GATE],
   ] as [MembersSettingsTab, string[]][])('the %s route admits exactly what its section declares', (tab, gate) => {
     expect([...gate].sort()).toEqual(expectedGate(tab).sort());
@@ -56,7 +58,7 @@ describe('Members settings route gates', () => {
     // The list above is hand-written. Without this, a fifth section would ship
     // with no route gate asserted at all and the suite would still be green.
     expect(MEMBERS_SETTINGS_SECTIONS.map((entry) => entry.key).sort()).toEqual(
-      ['evoc', 'ids', 'leave', 'ranks', 'suspension', 'tiers', 'visibility'].sort()
+      ['evoc', 'hours-board', 'ids', 'leave', 'ranks', 'suspension', 'tiers', 'visibility'].sort()
     );
   });
 
@@ -76,6 +78,7 @@ describe('Members settings route gates', () => {
       MEMBERS_SETTINGS_TIERS_GATE,
       MEMBERS_SETTINGS_LEAVE_GATE,
       MEMBERS_SETTINGS_SUSPENSION_GATE,
+      MEMBERS_SETTINGS_HOURS_BOARD_GATE,
       MEMBERS_SETTINGS_EVOC_GATE,
       MEMBERS_SETTINGS_ANY_PERMISSION,
     ]) {

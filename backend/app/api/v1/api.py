@@ -53,6 +53,7 @@ from app.api.v1.endpoints import (
     history_media,
     history_public,
     history_stations,
+    hours_board,
     integrations,
     inventory,
     inventory_kiosk,
@@ -335,6 +336,9 @@ api_router.include_router(
 )
 api_router.include_router(
     member_badges.router, prefix="/member-badges", tags=["member-badges"]
+)
+api_router.include_router(
+    hours_board.router, prefix="/hours-board", tags=["hours-board"]
 )
 api_router.include_router(station_documents.router, tags=["station-documents"])
 api_router.include_router(forms.router, prefix="/forms", tags=["forms"])

@@ -4524,7 +4524,7 @@ secrets redacted for non-admins. See
 
 ### Pass 9 log
 
-- **B19 scheduling 🔄 (pass 10, out of rotation, in progress).** The owner
+- **B19 scheduling (pass 10, out of rotation, closed 2026-12-17, module not finished).** The owner
   asked on 2026-12-14 for a complete line-by-line review of the shifts
   module. It is read in tranches; the rotation's next feature is unchanged.
   Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
@@ -4534,7 +4534,21 @@ secrets redacted for non-admins. See
   shift-release and signup-sheet waiting-list services in full; tranche 9
   read the outside-shift service, the scheduling request schemas, the rest
   of the endpoint file and four of the scheduled tasks that touch shifts.
-  **17 fixed, 10 flagged, 2 open:**
+  The pass stopped at the 48 hours the owner set. Not read: the frontend,
+  `shift_completion_service.py`, the shift evaluation, history-import,
+  widget and module-configuration services, the scheduling response
+  schemas, and the first 150 lines of the endpoint file; the full list is
+  in `scheduling.md` → Pass 10.
+  **18 fixed, 3 built to owner decisions, 8 with the owner, 2 open:**
+  - Tranche 12: built the owner's decisions on SCH2-90 (#5386, cancelling
+    a shift with attendance is refused), SCH2-99 (#5387, the CC gets one
+    roster summary per shift) and SCH2-84 (#5388, the officer designation
+    clears when the officer's seat goes). SCH2-87 and SCH2-95 are decided
+    and not built.
+  - Tranche 11: fixed SCH2-100 (#5376, a shift finalized late never sent
+    its crew the end-of-shift summary); one part of it is flagged (a shift
+    entered after the fact still sends none). Read the shift models; nothing
+    found.
   - Tranche 10: fixed SCH2-98 (#5369, a draft end-of-shift check read as
     done in the officer's prompt). Flagged SCH2-99 (a CC'd address gets one
     copy of the shift reminder per crew member).
@@ -4785,7 +4799,7 @@ secrets redacted for non-admins. See
   and listing events, the missed-mandatory list, templates, the CSV import,
   reminders and organizer notices, the events endpoint file, and the
   recurrence and check-in controls of the event form.
-  **20 fixed, 1 fix in review, 8 flagged, 4 open:** EV2-70 (an annual by-weekday series ended at
+  **21 fixed, 9 flagged, 5 open:** EV2-70 (an annual by-weekday series ended at
   the first year without its ordinal, #5254), EV2-71 (impossible ordinals and
   skipped dates were accepted and ignored, #5254), EV2-72 ("Minutes after end"
   could not be 0, #5256), EV2-73 (End Event worked before the start, #5261),
@@ -4806,8 +4820,8 @@ secrets redacted for non-admins. See
   of a picked location, #5320), EV2-95 ("Remind everyone" reminded members
   on leave, #5322), EV2-90 (Add a member could free or queue a seat
   without the waitlist following, #5317) and EV2-99 (the edit form left the
-  RSVP deadline behind a moved start, #5357). In review: EV2-101 (the request
-  lead time was saved on every keystroke, #5372).
+  RSVP deadline behind a moved start, #5357) and EV2-101 (the request lead
+  time was saved on every keystroke, #5372).
   Flagged for the owner: EV2-74 (a series' first event is the start date even
   when the pattern does not fall on it); EV2-80 (a waiting party with guests
   is promoted after guests are turned off, and Promote works on a draft);
@@ -4822,7 +4836,10 @@ secrets redacted for non-admins. See
   reproduced), the rolling extender's part of EV2-82, and EV2-97 and EV2-100
   (small things seen and not changed). The seventh sitting read the frontend's
   calculations against the backend rules they mirror; the eighth read the
-  arithmetic in the event page, its dialogs and the settings screens. See events.md → Pass 10
+  arithmetic in the event page, its dialogs and the settings screens; the
+  ninth read the scheduled reminder and rolling-series tasks, ran the
+  clock-shift checks (all passed), and added EV2-102 (open) and EV2-103 (for
+  the owner). See events.md → Pass 10
   for what is still unread.
 - **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
   follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync

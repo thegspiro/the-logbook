@@ -53,6 +53,7 @@ from app.models.membership_pipeline import ProspectElectionPackage
 from app.models.notification import NotificationChannel, NotificationLog
 from app.models.user import Organization, User
 from app.schemas.election import (
+    AWAITING_BALLOT_COUNT_LINE,
     CandidateResult,
     ElectionResults,
     ElectionStats,
@@ -465,6 +466,16 @@ def _effective_voting_method(
             return override
     text: Optional[str] = election.voting_method
     return text
+
+
+def _contest_victory_rule(
+    election: "Election", item: Optional[Dict]
+) -> Tuple[str, Optional[int]]:
+    """The victory condition and percentage a contest is graded on: the
+    ballot item's override when it sets one (W50 S04), else the election's."""
+    if item and item.get("victory_condition"):
+        return str(item["victory_condition"]), item.get("victory_percentage")
+    return election.victory_condition, election.victory_percentage
 
 
 def _vote_method_for_item(
@@ -3797,6 +3808,17 @@ class ElectionService:
         )
         manual_counts = manual_by_position if is_single_choice else manual_by_candidate
         paper_ballots = max(manual_counts.values()) if manual_counts else 0
+        # An Approve/Deny item takes one answer per sheet under any method, so
+        # its answers are distinct voters and their sum is a safe lower bound
+        # even in a multi-vote election. Not added across items: one sheet
+        # can answer several motions.
+        if not is_single_choice:
+            for position, answers in manual_by_position.items():
+                item = ballot_item_for_position(
+                    getattr(election, "ballot_items", None), position
+                )
+                if item is not None and item.get("vote_type") == "approval":
+                    paper_ballots = max(paper_ballots, answers)
         # Ranked paper ballots keep their grouping, so within one race their
         # number is exact rather than estimated: two distinct ballots for the
         # same race cannot be the same sheet of paper.
@@ -3863,6 +3885,64 @@ class ElectionService:
                 )
 
         return len(identified) + paper_ballots
+
+    @staticmethod
+    def _contest_grades_share_of_ballots(
+        election: Election, item: Optional[Dict]
+    ) -> bool:
+        """Whether a contest's bar is a share of ballots, which a paper batch
+        can only supply with the officer's count of sheets: a majority,
+        two-thirds, supermajority or percentage bar in an approval or
+        multi-seat contest. Read by the tally (_contest_awaits_ballot_count)
+        and by paper-ballot entry, which requires the count for such a
+        contest, so the two agree on which contests need it."""
+        condition, percentage = _contest_victory_rule(election, item)
+        if condition not in ("majority", "supermajority", "two_thirds", "threshold"):
+            return False
+        if condition == "threshold" and (
+            getattr(election, "victory_threshold", None) or not percentage
+        ):
+            return False
+        is_approval_item = item is not None and item.get("vote_type") == "approval"
+        seats = (
+            1 if is_approval_item else (getattr(election, "seats_per_position", 1) or 1)
+        )
+        multi_select = (
+            _effective_voting_method(election, item) == "approval"
+            and not is_approval_item
+        )
+        return multi_select or seats > 1
+
+    @staticmethod
+    def _contest_awaits_ballot_count(
+        election: Election,
+        item: Optional[Dict],
+        votes: List[Vote],
+        recorded_ballots: Optional[Dict[str, int]] = None,
+    ) -> bool:
+        """Whether a contest's share bar must wait for paper ballot counts.
+
+        An approval or multi-seat contest grades a candidate's share over
+        ballots (``_count_ballots_cast``), and a paper batch with no attested
+        ``ballots_cast`` contributes only an estimate: the largest candidate
+        tally, a lower bound that overstates every share. A majority,
+        two-thirds, supermajority or percentage-threshold bar graded over it
+        could be awarded that the box did not give, so it waits for every
+        paper batch in the contest to carry its count (owner decision
+        2026-12-14). most_votes and a vote-count threshold read no share, and
+        a single-choice single-seat race counts marks, which are its ballots.
+
+        One definition for the tally and the results it reports
+        (CLAUDE.md Pitfall #29).
+        """
+        if not ElectionService._contest_grades_share_of_ballots(election, item):
+            return False
+        counted = recorded_ballots or {}
+        return any(
+            getattr(v, "is_manual", False)
+            and getattr(v, "manual_batch_id", None) not in counted
+            for v in votes
+        )
 
     async def _recorded_paper_ballot_counts(self, election_id: UUID) -> Dict[str, int]:
         """ballots_cast by batch id, for batches where the officer recorded
@@ -4190,6 +4270,9 @@ class ElectionService:
                         is_last_place_tie=any(
                             c.tied_for_last for c in candidate_results
                         ),
+                        awaiting_ballot_count=self._contest_awaits_ballot_count(
+                            election, position_item, position_votes, recorded_ballots
+                        ),
                     )
                 )
 
@@ -4242,6 +4325,9 @@ class ElectionService:
                     candidates=item_results,
                     is_tie=any(c.is_tied for c in item_results),
                     is_last_place_tie=any(c.tied_for_last for c in item_results),
+                    awaiting_ballot_count=self._contest_awaits_ballot_count(
+                        election, item, item_votes, recorded_ballots
+                    ),
                 )
             )
 
@@ -4361,12 +4447,7 @@ class ElectionService:
             List of CandidateResult objects with winner flags set
         """
         voting_method = _effective_voting_method(election, item)
-        if item and item.get("victory_condition"):
-            victory_condition = item["victory_condition"]
-            victory_percentage = item.get("victory_percentage")
-        else:
-            victory_condition = election.victory_condition
-            victory_percentage = election.victory_percentage
+        victory_condition, victory_percentage = _contest_victory_rule(election, item)
 
         # An Approve/Deny item decides one question and is never ranked,
         # whatever the election's method — the rule contest_is_ranked states
@@ -4402,7 +4483,11 @@ class ElectionService:
         # candidate per seat, so dividing by vote rows would cap a candidate
         # every voter chose at 1/seats of the total and no one could reach a
         # majority (W50-11).
-        if voting_method == "approval" or seats > 1:
+        # An Approve/Deny item takes one answer per voter whatever the
+        # election's method, so its answers are its votes cast: a sheet count
+        # would put the voters who left the question blank in the denominator.
+        multi_select = voting_method == "approval" and not is_approval_item
+        if multi_select or seats > 1:
             total_votes = self._count_ballots_cast(election, votes, recorded_ballots)
             # If no voter tracking is possible at all, fall back to total votes
             if total_votes == 0:
@@ -4426,6 +4511,12 @@ class ElectionService:
             )
 
         results.sort(key=lambda x: x.vote_count, reverse=True)
+
+        # A share bar graded over an estimated ballot count could be awarded
+        # that the box did not give; nobody clears it until the officer
+        # enters each paper batch's count (owner decision 2026-12-14).
+        if self._contest_awaits_ballot_count(election, item, votes, recorded_ballots):
+            return results
 
         if seats > 1:
             self._declare_seat_winners(
@@ -6099,6 +6190,50 @@ class ElectionService:
                     "enter its paper votes as totals per candidate",
                 )
 
+        # An Approve/Deny item takes one answer per sheet, so its answers
+        # together cannot exceed the sheets in the stack. Checked per item:
+        # one sheet can answer several motions.
+        if ballots_cast is not None:
+            answers_by_position: Dict[str, int] = {}
+            for entry in entries:
+                position = candidates[str(entry["candidate_id"])].position or ""
+                answers_by_position[position] = answers_by_position.get(
+                    position, 0
+                ) + int(entry.get("count", 0))
+            for position, answers in sorted(answers_by_position.items()):
+                item = ballot_item_for_position(election.ballot_items, position)
+                if (
+                    item is not None
+                    and item.get("vote_type") == "approval"
+                    and answers > ballots_cast
+                ):
+                    return (
+                        0,
+                        None,
+                        f"{item.get('title') or position or 'This question'} "
+                        f"has {answers} answers in this batch, which cannot "
+                        f"come from {ballots_cast} physical ballot(s). "
+                        "Double-check the tally.",
+                    )
+
+        # A contest graded on a share of ballots cannot be decided from marks
+        # alone, and a batch can only be recorded while voting is open: an
+        # anonymous election is never reopened once it holds votes, so a
+        # batch accepted without its count would leave the contest unable to
+        # finish after close. Require the count now (owner decision
+        # 2026-12-14: require the ballot count).
+        if ballots_cast is None:
+            for position in sorted({c.position or "" for c in candidates.values()}):
+                item = ballot_item_for_position(election.ballot_items, position)
+                if self._contest_grades_share_of_ballots(election, item):
+                    return (
+                        0,
+                        None,
+                        f"{position or 'This race'} is decided by a share of "
+                        "ballots cast: enter the number of physical ballots "
+                        "in this stack",
+                    )
+
         # ── Sanity guard: per-position plausibility ──────────────────
         # cap = eligible voters × votes each voter may legitimately cast
         # for the position (approval: one per accepted candidate; else
@@ -7708,13 +7843,42 @@ class ElectionService:
         # Ballot order breaks a tie at the cut line: a stable sort by vote
         # count keeps it, where an unordered row scan would pick whichever
         # tied candidate MySQL happened to return first.
+        #
+        # The field is the tally's: accepted candidates, plus any candidate
+        # the results credit with votes. An officer can merge write-ins into
+        # a nomination that was never accepted, and the results pass counts
+        # those ballots for it, so a tie it is part of can be what sends the
+        # race to a runoff; loading accepted rows only dropped it from the
+        # slate its own tie created. A pending nomination nobody voted for
+        # stays off, as it is off the ballot.
+        # A ranked count can tie a candidate for last at zero first-round
+        # votes (its ballots rank it lower); the tie is the tally's field too.
+        counted_ids = {
+            str(c.candidate_id)
+            for pr in results.results_by_position
+            for c in pr.candidates
+            if c.vote_count > 0 or c.is_tied
+        } | {
+            str(c.candidate_id)
+            for c in results.overall_results
+            if c.vote_count > 0 or c.is_tied
+        }
+        # A merged variant is off the slate only while its merge is in
+        # effect: the tally ignores a merge whose target no longer exists and
+        # counts the variant as itself (get_election_results), so it does too.
         candidates_result = await self.db.execute(
             select(Candidate)
             .where(Candidate.election_id == election.id)
-            .where(Candidate.accepted.is_(True))
             .order_by(Candidate.position, Candidate.display_order, Candidate.name)
         )
-        all_candidates = list(candidates_result.scalars().all())
+        election_candidates = list(candidates_result.scalars().all())
+        present_ids = {c.id for c in election_candidates}
+        all_candidates = [
+            c
+            for c in election_candidates
+            if c.merged_into_candidate_id not in present_ids
+            and (c.accepted or str(c.id) in counted_ids)
+        ]
 
         seats = getattr(election, "seats_per_position", 1) or 1
 
@@ -11135,6 +11299,9 @@ class ElectionService:
             ),
             None,
         )
+        if getattr(pos_result, "awaiting_ballot_count", False):
+            # No outcome yet: the bar waits for the paper ballot count.
+            return None
         if approve is not None and approve.is_winner:
             return "Motion passed"
         if (
@@ -11224,6 +11391,13 @@ class ElectionService:
                     f"<strong>{html.escape(outcome)}</strong></td></tr>"
                 )
                 text_parts.append(f"  {outcome}")
+            if getattr(pos_result, "awaiting_ballot_count", False):
+                rows.append(
+                    f'<tr><td style="{TD_STYLE}" colspan="3">'
+                    f"<strong>{html.escape(AWAITING_BALLOT_COUNT_LINE)}</strong>"
+                    "</td></tr>"
+                )
+                text_parts.append(f"  {AWAITING_BALLOT_COUNT_LINE}")
             verdict = (
                 self._motion_verdict(
                     pos_result,

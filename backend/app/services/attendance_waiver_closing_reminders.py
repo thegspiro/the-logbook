@@ -17,6 +17,8 @@ Left out:
   something they cannot do;
 * a request made inside the window it would be listed in: its deciders were
   just sent the request itself, so a warning hours later says nothing new.
+  One made on its last open day is still escalated (below), under the stage
+  ``escalation``, since the officers it is escalated to were not sent it.
 
 Two more notices ride the same sweep, schedule and claims (owner decisions
 of 2026-12-15):
@@ -29,7 +31,8 @@ of 2026-12-15):
 * **The last day is escalated**: when a request's "today" warning goes out,
   the Chief (training) or the Chief and the President (business meetings) are
   told as well, unless the request is one of theirs or it already reaches
-  them as a decider. Either may decide it, so the notice asks something they
+  them as a decider; also for a request made on its last day (owner decision
+  2026-12-16). Either may decide it, so the notice asks something they
   can do.
 
 Driven hourly by ``scheduled_tasks.run_attendance_waiver_closing_reminders``,
@@ -84,6 +87,11 @@ TWO_DAYS = 2
 STAGE_MEMBER_TWO_DAYS = "member_two_days"
 STAGE_MEMBER_TODAY = "member_today"
 MEMBER_STAGES = {STAGE_TWO_DAYS: STAGE_MEMBER_TWO_DAYS, STAGE_TODAY: STAGE_MEMBER_TODAY}
+
+# The last day's escalation alone, for a request made on that day: its
+# deciders were just sent it and get no list, but the Chief (and President)
+# are still told (owner decision 2026-12-16).
+STAGE_ESCALATION = "escalation"
 
 # The hour, on the department's clock, from which a day's warnings go out:
 # the morning, so the list reaches a decider at the start of their day and
@@ -516,9 +524,15 @@ class AttendanceWaiverClosingReminders:
                 # The expiry sweep closes it within the hour.
                 continue
             last_day = closing_day(expires, tz)
-            stage = stage_for(
-                today, warning_day(expires, tz), local_date(row.submitted_at, tz)
-            )
+            warn_on = warning_day(expires, tz)
+            submitted_on = local_date(row.submitted_at, tz)
+            stage = stage_for(today, warn_on, submitted_on)
+            # Made on or after its warning day, so its deciders were just sent
+            # it and get no list, but the escalation is still owed. "After"
+            # covers a request closing early in the morning, whose warning day
+            # is the day before it was made.
+            if stage is None and warn_on <= submitted_on and warn_on <= today:
+                stage = STAGE_ESCALATION
             if stage is None or (str(row.id), stage, last_day) in claimed:
                 continue
             due.append(_Due(str(row.id), stage, last_day, closing_time(expires, tz)))
@@ -620,7 +634,10 @@ class AttendanceWaiverClosingReminders:
                 continue
             member_id = str(request.user_id)
             routed = await service.recipients(org_id, request, policy)
-            for decider in routed:
+            # Made today (STAGE_ESCALATION): its deciders were just sent the
+            # request, so only the escalation below goes out.
+            listed = routed if item.stage != STAGE_ESCALATION else []
+            for decider in listed:
                 if str(decider.id) == member_id or not decider.is_active:
                     continue
                 add(
@@ -628,7 +645,7 @@ class AttendanceWaiverClosingReminders:
                     item,
                     request,
                 )
-            if item.stage != STAGE_TODAY or member_id in officers:
+            if item.stage == STAGE_TWO_DAYS or member_id in officers:
                 continue
             # The last day: the officers it is escalated to, but never twice
             # to one who already has it as a decider.

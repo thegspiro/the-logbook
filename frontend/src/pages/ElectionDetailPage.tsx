@@ -110,6 +110,8 @@ export const ElectionDetailPage: React.FC = () => {
   const [election, setElection] = useState<Election | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // True while the Ballot Builder is still writing changes (see handleOpenElection).
+  const [ballotSavesPending, setBallotSavesPending] = useState(false);
   // Modal visibility state
   const [showExtendModal, setShowExtendModal] = useState(false);
   const [showEditDatesModal, setShowEditDatesModal] = useState(false);
@@ -486,6 +488,12 @@ export const ElectionDetailPage: React.FC = () => {
 
   const handleOpenElection = async () => {
     if (!electionId || !election) return;
+    // Opening locks the ballot; a change still being written would be
+    // refused once voting is open, and voters would get the older ballot.
+    if (ballotSavesPending) {
+      toast.error('Ballot changes are still saving. Open the election once they are saved.');
+      return;
+    }
 
     // Opening freezes the voter roll and, when the scheduled start is still
     // ahead, moves it to now (W50-56) — say so before the click, and say
@@ -1932,6 +1940,7 @@ export const ElectionDetailPage: React.FC = () => {
                     electionId={electionId}
                     election={election}
                     onUpdate={setElection}
+                    onPendingSavesChange={setBallotSavesPending}
                     eligibilityDefaults={
                       eligibilitySettings &&
                       defaultsForKind(eligibilitySettings, election.meeting_kind ?? MeetingKind.REGULAR)

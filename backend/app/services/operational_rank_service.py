@@ -21,6 +21,7 @@ from app.models.operational_rank import OperationalRank
 from app.models.org_chart import OrgChartNode
 from app.models.training import TrainingRequirement
 from app.models.user import Organization, User, UserStatus
+from app.schemas.hours_board import SETTINGS_KEY as HOURS_BOARD_KEY
 from app.schemas.operational_rank import RankCreate, RankUpdate
 from app.utils.member_names import format_display_name
 
@@ -293,6 +294,14 @@ class OperationalRankService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def _lock_organization(self, organization_id: str) -> None:
+        """Lock the organization row ahead of rank rows (see update_rank)."""
+        await self.db.execute(
+            select(Organization.id)
+            .where(Organization.id == organization_id)
+            .with_for_update()
+        )
+
     async def get_rank(
         self,
         rank_id: UUID,
@@ -346,6 +355,12 @@ class OperationalRankService:
         # two renames of the same rank (or a rename racing a delete) deciding
         # from the same snapshot would move the references to whichever code
         # lost the race.
+        if data.rank_code is not None:
+            # A code change rewrites the hours board's lists, which live in
+            # the organization's settings. Take that row before the rank, the
+            # order the board's own settings save takes them in, so the two
+            # cannot deadlock and the save sees this rename once it gets in.
+            await self._lock_organization(organization_id)
         rank = await self.get_rank(rank_id, organization_id, for_update=True)
         if not rank:
             return None
@@ -500,6 +515,31 @@ class OperationalRankService:
                 flag_modified(plan, "filters")
                 moved["impact_plans"] += 1
 
+        # The hours board's lists filter by rank code inside the organization's
+        # settings JSON. Locked and deep-copied: the whole column is written
+        # back, so an unlocked read would revert another writer's keys.
+        org = (
+            await self.db.execute(
+                select(Organization)
+                .where(Organization.id == organization_id)
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        moved["hours_board_lists"] = 0
+        board = (org.settings or {}).get(HOURS_BOARD_KEY) if org else None
+        if org is not None and isinstance(board, dict):
+            settings = copy.deepcopy(org.settings or {})
+            for entry in settings[HOURS_BOARD_KEY].get("lists") or []:
+                if not isinstance(entry, dict):
+                    continue
+                renamed = _renamed_code_list(entry.get("ranks"), old_code, new_code)
+                if renamed is not None:
+                    entry["ranks"] = renamed
+                    moved["hours_board_lists"] += 1
+            if moved["hours_board_lists"]:
+                org.settings = settings
+                flag_modified(org, "settings")
+
         await self.db.flush()
         return moved
 
@@ -568,6 +608,12 @@ class OperationalRankService:
         items: List[dict],
     ) -> List[OperationalRank]:
         """Batch-update sort_order for multiple ranks."""
+        # This writes several rank rows, one after another. The hours board's
+        # settings save locks the organization row and then reads every rank
+        # with a shared lock, so without the organization lock here first the
+        # two could each hold a rank the other needs and one would be rolled
+        # back as a deadlock.
+        await self._lock_organization(organization_id)
         for item in items:
             rank = await self.get_rank(item["id"], organization_id)
             if rank:

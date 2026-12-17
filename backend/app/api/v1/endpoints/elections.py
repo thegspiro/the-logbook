@@ -140,6 +140,7 @@ from app.schemas.election import (
     VoteResponse,
     VoterOverrideListResponse,
     VoterOverrideRecord,
+    ranked_item_override_error,
     seat_rule_error,
 )
 from app.services.ballot_send_jobs import (
@@ -2375,6 +2376,15 @@ async def update_election(
         if seat_error:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=seat_error
+            )
+    if {"voting_method", "ballot_items"} & set(update_data):
+        ranked_error = ranked_item_override_error(
+            update_data.get("voting_method", election.voting_method),
+            update_data.get("ballot_items", election.ballot_items),
+        )
+        if ranked_error:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=ranked_error
             )
 
     # A nominee keeps a position string the election no longer lists: the
