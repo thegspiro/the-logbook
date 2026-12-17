@@ -177,6 +177,30 @@ describe('TemplatePreviewPanel', () => {
     expect(screen.getByText("the form's rating for 24 h to under 40 h")).toBeInTheDocument();
   });
 
+  it('lists every range of the scoring rule and marks the one the figure fell in', async () => {
+    preview.mockResolvedValue(
+      result({
+        scoring_bands: {
+          training: [
+            { score: 2, range: 'under 24 h', matched: false },
+            { score: 4, range: '24 h to under 40 h', matched: true },
+            { score: 5, range: '40 h or more', matched: false },
+          ],
+        },
+      })
+    );
+    renderWithRouter(panel);
+
+    await screen.findByText('Suggested: Level 4');
+    const rows = within(screen.getByRole('list', { name: /^How .* is scored$/ })).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Level 2: under 24 h',
+      'Level 4: 24 h to under 40 h',
+      'Level 5: 40 h or more',
+    ]);
+    expect(rows.map((row) => row.getAttribute('aria-current'))).toEqual([null, 'true', null]);
+  });
+
   it('measures a chosen member for a builder who may read their figures', async () => {
     previewOptions.mockResolvedValue({
       ...OPTIONS,

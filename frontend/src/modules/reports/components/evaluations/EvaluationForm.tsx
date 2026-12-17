@@ -16,6 +16,7 @@ import type {
   DataEntry,
   EvaluationDataSource,
   EvaluationPartKind,
+  ScoringBandLine,
   GoalEntry,
   GoalRating,
   GoalResult,
@@ -49,6 +50,8 @@ interface EvaluationFormProps {
   suggested: Record<string, number>;
   /** The scoring range behind each suggestion, in the server's words. */
   suggestedRanges?: Record<string, string> | undefined;
+  /** Every range of an item's scoring rule, as the server worded them. */
+  scoringBands?: Record<string, ScoringBandLine[]> | undefined;
   overallLevels: ScaleLevel[];
   /** Evaluator items the calibrator flagged to revisit. */
   flagged?: string[] | undefined;
@@ -92,6 +95,7 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
   sources,
   suggested,
   suggestedRanges = {},
+  scoringBands = {},
   overallLevels,
   flagged = [],
   grades = null,
@@ -331,6 +335,19 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
                 </span>
               )}
             </p>
+          )}
+          {source && suggestion !== undefined && (scoringBands[item.key]?.length ?? 0) > 0 && (
+            <ul aria-label={`How ${item.label} is scored`} className="text-theme-text-secondary mt-1 text-sm">
+              {(scoringBands[item.key] ?? []).map((band) => (
+                <li
+                  key={band.range}
+                  aria-current={band.matched ? 'true' : undefined}
+                  className={band.matched ? 'text-theme-text-primary font-medium' : undefined}
+                >
+                  {levels.find((l) => l.value === band.score)?.label ?? band.score}: {band.range}
+                </li>
+              ))}
+            </ul>
           )}
 
           {scored &&

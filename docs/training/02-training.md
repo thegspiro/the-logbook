@@ -7077,7 +7077,11 @@ heading.
    form's rating for 40 h or more". The words come from the form's scoring
    rule, so you no longer need to open the form builder to see why a figure
    earns its rating. An evaluation whose figures were taken before 2026-12-07
-   shows the range once someone selects **Update figures**. _Updated 2026-11-10:_ the **Training session attendance** figure
+   shows the range once someone selects **Update figures**. _Updated
+   2026-12-17:_ under the suggestion the form now lists every range of that
+   rule with the rating each gives, lowest first, and shows the member's own
+   range in bold. An evaluation whose figures were taken before 2026-12-17
+   shows the list once someone selects **Update figures**. _Updated 2026-11-10:_ the **Training session attendance** figure
    now counts only the sessions linked to the member's session-attendance
    requirement, uses finalized attendance, and leaves out every session a
    waiver or leave excuses (a member who came anyway is credited). It is a
