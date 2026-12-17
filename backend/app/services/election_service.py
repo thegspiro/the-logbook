@@ -7843,13 +7843,42 @@ class ElectionService:
         # Ballot order breaks a tie at the cut line: a stable sort by vote
         # count keeps it, where an unordered row scan would pick whichever
         # tied candidate MySQL happened to return first.
+        #
+        # The field is the tally's: accepted candidates, plus any candidate
+        # the results credit with votes. An officer can merge write-ins into
+        # a nomination that was never accepted, and the results pass counts
+        # those ballots for it, so a tie it is part of can be what sends the
+        # race to a runoff; loading accepted rows only dropped it from the
+        # slate its own tie created. A pending nomination nobody voted for
+        # stays off, as it is off the ballot.
+        # A ranked count can tie a candidate for last at zero first-round
+        # votes (its ballots rank it lower); the tie is the tally's field too.
+        counted_ids = {
+            str(c.candidate_id)
+            for pr in results.results_by_position
+            for c in pr.candidates
+            if c.vote_count > 0 or c.is_tied
+        } | {
+            str(c.candidate_id)
+            for c in results.overall_results
+            if c.vote_count > 0 or c.is_tied
+        }
+        # A merged variant is off the slate only while its merge is in
+        # effect: the tally ignores a merge whose target no longer exists and
+        # counts the variant as itself (get_election_results), so it does too.
         candidates_result = await self.db.execute(
             select(Candidate)
             .where(Candidate.election_id == election.id)
-            .where(Candidate.accepted.is_(True))
             .order_by(Candidate.position, Candidate.display_order, Candidate.name)
         )
-        all_candidates = list(candidates_result.scalars().all())
+        election_candidates = list(candidates_result.scalars().all())
+        present_ids = {c.id for c in election_candidates}
+        all_candidates = [
+            c
+            for c in election_candidates
+            if c.merged_into_candidate_id not in present_ids
+            and (c.accepted or str(c.id) in counted_ids)
+        ]
 
         seats = getattr(election, "seats_per_position", 1) or 1
 
