@@ -1,8 +1,9 @@
-# Security Review — Feature 30: Onboarding (passes 7–18)
+# Security Review — Feature 30: Onboarding (passes 7–19)
 
-**Prefix:** `ONB5` · **Rotation pass:** 18 (prior: module-audit iteration 25,
-app-review B25 (now 7 passes — pass 6 landed real fixes in this feature's own
-files between passes 15 and 16, see below), security-review pass 1 — PR #1913
+**Prefix:** `ONB5` · **Rotation pass:** 19 (prior: module-audit iteration 25,
+app-review B25 (now 9 passes — pass 6 landed real fixes in this feature's own
+files between passes 15 and 16, pass 9 landed the fixes this pass re-verifies,
+see below), security-review pass 1 — PR #1913
 
 - follow-up (`docs/security-review/ONB2-30-onboarding.md`), pass 2 — PR #2093
   (`docs/security-review/ONB-30-onboarding.md`), passes 3–5 — PRs #2358, #2521,
@@ -11,13 +12,14 @@ files between passes 15 and 16, see below), security-review pass 1 — PR #1913
   and this file), pass 9 — PR #3658 + recovery PR #3686 (ONB6-30-1/2/3, both this
   file), pass 10 — PR #3785, pass 11 — PR #3856, pass 12 — PR #4003, pass 13 —
   PR #4240, pass 14 — PR #4558, pass 15 — PR #4707, pass 16 — PR #4825,
-  pass 17 — PR #4908, pass 18 — PR #5064) ·
+  pass 17 — PR #4908, pass 18 — PR #5064, pass 19 — see below) ·
   **Reviewed:** 2026-10-17 (pass 7), 2026-10-21 (pass 8), 2026-10-24 (pass 9,
   watchdog pickup), 2026-10-25 (pass 9 recovery), 2026-10-27 (pass 10, watchdog
   pickup), 2026-10-30 (pass 11, watchdog pickup), 2026-11-04 (pass 12, watchdog
   pickup), 2026-11-11 (pass 13), 2026-11-22 (pass 14, watchdog pickup), 2026-11-25
   (pass 15, watchdog pickup), 2026-11-30 (pass 16), 2026-12-04 (pass 17),
-  2026-12-07 (pass 18, watchdog pickup)
+  2026-12-07 (pass 18, watchdog pickup), 2026-12-17 (pass 19, watchdog pickup,
+  background fork)
 
 **Backend (pass 13):** `backend/app/api/v1/onboarding.py` (3,295 L, **26**
 unauthenticated bootstrap routes — unchanged count and auth posture from
@@ -85,9 +87,167 @@ flag added to the settings-only module list). **Frontend (pass 18):**
 screen reflecting that richer response) plus three new test files, all
 read in full below.
 
+**Backend (pass 19):** same declared file list as pass 18, re-diffed in full
+against pass 18's merge (`a1a29abcd`, PR #5064) rather than carried forward.
+Real deltas, both landed by **app-review B25 pass 9** (2026-12-11, merged to
+`main` between this feature's pass 18 and this pickup, not by this
+rotation): `onboarding.py` (+399/−17 across `save_session_stations`,
+`save_session_apparatus`, `get_or_create_session`, `reset_onboarding`, and
+four new module-level helpers — `_carry_row_step_ids`, `_plan_row_step`,
+`_refuse_taken_station_numbers`, `_saved_record_ids` — plus the
+`_RowConflict`/`_ResetRefusedAfterCompletion` exception types and the
+`_RowPlan` NamedTuple) and `services/onboarding.py` (+39/−42: two new shared
+column-mapping functions, `onboarding_station_columns` and
+`onboarding_apparatus_columns`, extracted so the create path and the new
+replay-comparison path agree on what a row is stored as; and the removal of
+an unused `create_admin_user` backward-compat alias, confirmed by `grep -rn
+create_admin_user app/ tests/` returning nothing). **Frontend (pass 19):**
+`StationSetup.tsx`, `ApparatusSetup.tsx` (both carrying a resave's record id
+back to the draft via a new `withRecordIds` util, and a `lastAction` ref so
+the error banner's Retry repeats Skip rather than always re-running
+Continue), plus `README.md` and `SECURITY_BEST_PRACTICES.md` (doc-only
+corrections — the logo allowlist text now matches what
+`utils/validation.ts` and the server's `image_validator.py` already both
+enforced; `image/webp` was never actually accepted, confirmed by
+`validation.test.ts`'s own existing webp-rejection case). **Migrations:**
+none.
+
 ---
 
-## Pass 18 (2026-12-07) — watchdog pickup, 0 fixed, 0 new findings; six independently-landed changes reviewed in full and verified good
+## Pass 19 (2026-12-17) — watchdog pickup (background fork), 0 fixed, 0 new findings; two independently-landed fixes (app-review B25 pass 9) re-verified sound
+
+**Step 0.** PR #5390 (Feature 29, Reports & analytics) had merged
+(`baaf7da3109106a`); a fresh `gh api repos/thegspiro/the-logbook/pulls -f
+state=open -f per_page=100` returned zero `claude/security-review-*` heads
+(7 open PRs total). Row 30 (Onboarding) was the next `⬜` row.
+
+**Route inventory (26/26, unchanged from pass 18).** Re-enumerated by AST
+walk over `onboarding.py`'s decorators (not carried forward from the
+app-review table, though it agrees): 26 unauthenticated-by-default
+bootstrap routes. No route added or removed; the full per-route gate table
+in `docs/app-review/onboarding.md` pass 9 was independently spot-checked
+against the route file and found accurate, so it is not reproduced again
+here.
+
+### Re-verification of the two fixes landed since pass 18
+
+**ONB2-13 (reset-vs-Finish race) — re-confirmed FIXED, mechanism checked
+independently.** `reset_onboarding` now ends its transaction
+(`await db.commit()`) and re-reads `OnboardingStatus.is_completed` with
+`.with_for_update()` immediately before the first delete, raising
+`_ResetRefusedAfterCompletion` (→ 400, durable audit
+`onboarding.reset_failed`) if a Finish committed in the window between the
+handler's opening check and this one. Checked against checklist dimension 6
+(abuse resistance / fail-closed vs fail-open) specifically: the re-read is a
+locking `SELECT ... FOR UPDATE` against the status table's own row, ordered
+before the session-row deletes (lock order now matches completion's own:
+status row, then session rows — previously reset deleted session rows
+first, which is what let the race exist at all). The flag is read off the
+locking statement's own result column, not through the stale
+`expire_on_commit=False` object from arrival and not through
+`get_onboarding_status()` (which answers a DB error with `None`, which
+would have reopened Devin's originally-caught failure mode of a dropped
+connection reading as "not completed"). Confirmed by reading
+`tests/test_onboarding_reset_completion_race.py` end to end: a unit test
+pins the 400/no-`DELETE`/commit-then-lock ordering, a second unit test fails
+the re-read with `OperationalError` and asserts no `DELETE` runs, and an
+integration test runs the real handler against a second connection
+committing `is_completed = 1` mid-handler and asserts a 400 — none of the
+three can be satisfied by the pre-fix code (confirmed FIXED, not merely
+present).
+
+**ONB2-12 (lapsed-session resave duplicating rows) — re-confirmed FIXED,
+tenant isolation checked independently (checklist dimension 3).**
+`_carry_row_step_ids` matches a candidate earlier session's `organization_id`
+(read out of that session's own JSON `data` column) against the current
+session's before adopting its `stations`/`apparatus` ids — never a bare id
+lookup across organizations. `_plan_row_step`'s `carried` dict is itself
+built from `select(model.id, ...).where(model.organization_id ==
+organization_id, model.id.in_(carried_ids))` — an id from another
+organization's session cannot appear in it, so a `record_id` naming such a
+row fails the `str(record_id) in carried` check and the row is treated as
+new (Pitfall #14c: an unresolved client-supplied FK id is ignored rather
+than trusted, not silently accepted). `_refuse_taken_station_numbers`'
+uniqueness query is likewise `Facility.organization_id == organization_id`.
+No cross-tenant read, write, or 409-message disclosure is possible through
+either path. The station-number and unit-number conflict messages
+(`_RowConflict`) are composed from the caller's own organization's saved
+row names — not run through `safe_error_detail()` on purpose, per the
+in-code comment, since that would log them at ERROR for data the caller
+already owns and already sent — which is correct, not a new finding.
+
+### Verified good ✅ (independently-landed, re-confirmed against current code)
+
+- **Injection/abuse sweeps, scoped to the two changed files:** no raw SQL, no
+  `.ilike()`/`.like()`, no `csv.writer` in either file (`grep -n` returned
+  nothing for all three in `onboarding.py` and `services/onboarding.py`).
+- **Log call shape (Pitfall #33):** the new code's own exception handler
+  (`_ResetRefusedAfterCompletion`'s `except Exception as audit_error`) logs
+  `type(audit_error).__name__` through a two-argument Loguru call, not raw
+  text — an improvement over the adjacent pre-existing generic handler a few
+  lines below it (`logger.error(f"Could not record the failed onboarding
+reset: {audit_error}")`), which is unchanged, pre-existing, and already
+  the subject of ONB2-15 (flagged, owner decision) rather than a new defect
+  introduced by this pass's diff.
+- **No new `== UserStatus.ACTIVE` literal** introduced by the diff; the one
+  pre-existing instance (`onboarding.py:1888`,
+  `(user.status or UserStatus.ACTIVE).value`) is a default-value expression
+  for a brand-new user, not a roster-membership gate, and is untouched by
+  this delta.
+- **Schema & migration integrity:** no new model, column, or migration; the
+  refactored column-mapping helpers (`onboarding_station_columns`/
+  `onboarding_apparatus_columns`) write the same `Facility`/`BasicApparatus`
+  columns the pre-pass-19 code wrote, confirmed by diffing the field lists
+  the two helpers produce against the pre-refactor inline dict literals —
+  identical.
+- **Frontend record-id plumbing:** `withRecordIds` returns every row with
+  `recordId: undefined` (not a stale or mismatched id) whenever the server's
+  `record_ids` count disagrees with the rows sent — the one case that would
+  make a later resave edit the wrong station or unit is the one case the
+  util explicitly refuses to pair. `record_id`/`station_number`/etc. use
+  `|| undefined`, not `??`, matching Pitfall #1's create-path rule.
+
+### Re-verification of prior findings (all hold, no regressions)
+
+ONB2-14 (four onboarding routes with no caller), ONB2-15 (failure paths log
+raw exception text — see above, not widened by this pass), ONB2-25 (Retry
+after a failed owner creation cannot succeed), ONB2-9 (five read routes
+still answer after completion), ONB2-10 (Going Back to File Storage shows an
+empty form), and ONB-7 (role editor accepts client-supplied
+permissions/priority/system-flag, product decision) are all re-confirmed
+open/flagged exactly as `docs/app-review/onboarding.md` pass 9 left them —
+none of this pass's diff touches `/status`, the role editor, or the File
+Storage back-navigation path these describe.
+
+### Findings
+
+None. This pass found no new defect; its contribution is independent
+re-verification of two already-fixed races against the full checklist
+(dimensions 3 and 6 specifically), not a fix of its own.
+
+### Schema & migration notes
+
+n/a — no model, column, or migration change in this pass's window.
+
+### Guard tests added
+
+None by this pass — `test_onboarding_reset_completion_race.py` and
+`test_onboarding_session_step_carryover.py` (both added by app-review B25
+pass 9) already cover the invariants this pass verified, read end to end
+above rather than re-derived.
+
+### Completion gate
+
+| Check                                                                          | Result                                         |
+| ------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `cd backend && flake8 app/ tests/ alembic/`                                    | clean                                          |
+| `cd backend && black --check app/ tests/ alembic/`                             | clean (4043 files unchanged)                   |
+| `cd backend && isort --check-only app/ tests/ alembic/`                        | clean                                          |
+| `cd backend && python3 scripts/validate_migrations.py --strict`                | PASSED — single head, 916 migrations           |
+| `pytest tests/ -k onboarding -m "not integration and not slow and not docker"` | 268 passed, 1 skipped (unrelated optional dep) |
+| `pytest tests/ -k onboarding -m integration`                                   | 102 passed, 1 skipped (unrelated optional dep) |
+| `cd frontend && npm run typecheck`                                             | clean                                          |
+| `cd frontend && npm run lint`                                                  | clean                                          |
 
 **Step 0.** `gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=100`
 returned zero PRs with a `claude/security-review-` head branch, re-checked

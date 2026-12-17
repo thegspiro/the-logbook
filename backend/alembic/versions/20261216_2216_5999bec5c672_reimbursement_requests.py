@@ -1,7 +1,7 @@
 """Reimbursement requests: request types, requests and their files.
 
 Revision ID: 5999bec5c672
-Revises: 91eceb9010d2
+Revises: 7523f55d879b
 Create Date: 2026-12-16 22:16:00.000000
 
 A member asks the department to approve paying them back before they spend,
@@ -42,7 +42,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "5999bec5c672"
-down_revision: Union[str, None] = "91eceb9010d2"
+down_revision: Union[str, None] = "7523f55d879b"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

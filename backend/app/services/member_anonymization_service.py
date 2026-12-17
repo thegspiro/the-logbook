@@ -125,6 +125,7 @@ from app.services.attendance_waiver_attachments import remove_member_attachments
 from app.services.attendance_waiver_service import MEETING_WAIVER_TEXT
 from app.services.file_storage_service import StorageArea
 from app.services.instructor_erasure import replace_instructor_name
+from app.services.knowledge_test_evidence import remove_member_evidence
 from app.services.member_documents import erase_member_documents
 from app.services.member_files import (
     collect_member_files,
@@ -392,6 +393,13 @@ class MemberAnonymizationService:
             await remove_member_attachments(self.db, user, queued=waiver_queued)
         )
         counts["attendance_waiver_files_queued"] = len(waiver_queued)
+        # Practical evidence uploaded to knowledge tests (donning videos,
+        # knot photos): files and rows go, the graded attempts stay.
+        evidence_queued: list[str] = []
+        counts["knowledge_test_evidence_deleted"] = await remove_member_evidence(
+            self.db, user, queued=evidence_queued
+        )
+        counts["knowledge_test_evidence_files_queued"] = len(evidence_queued)
 
         # --- RSVP quasi-health fields ----------------------------------
         result = await self.db.execute(

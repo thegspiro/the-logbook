@@ -51,6 +51,7 @@ from app.api.v1.endpoints import (
     events,
     facilities,
     finance,
+    knowledge_tests,
     membership_pipeline,
     reimbursement_requests,
     training_enhancements,
@@ -638,6 +639,32 @@ async def _reimbursement_document(monkeypatch, upload):
     )
 
 
+async def _knowledge_test_evidence(monkeypatch, upload):
+    question = {
+        "id": "q-1",
+        "question_type": "file_upload",
+        "config": {"accepted_kinds": ["image", "document"], "max_files": 1},
+    }
+    attempt = SimpleNamespace(id="att-1", questions_snapshot=[question], answers={})
+    monkeypatch.setattr(
+        knowledge_tests,
+        "_load_attempt",
+        AsyncMock(return_value=(attempt, SimpleNamespace())),
+    )
+    monkeypatch.setattr(knowledge_tests, "_open_for_answers", AsyncMock())
+    monkeypatch.setattr(
+        knowledge_tests, "reserve_evidence_bytes", AsyncMock(return_value="r-1")
+    )
+    monkeypatch.setattr(knowledge_tests, "_release_reservation", AsyncMock())
+    await knowledge_tests.upload_evidence(
+        uuid4(),
+        "q-1",
+        file=upload,
+        db=SimpleNamespace(commit=AsyncMock()),
+        current_user=_user(),
+    )
+
+
 PATHS = {
     "training self-report": _self_report,
     "training record attachment": _training_record,
@@ -651,6 +678,7 @@ PATHS = {
     "facility file": _facility_file,
     "finance receipt": _finance_receipt,
     "reimbursement request file": _reimbursement_document,
+    "knowledge test evidence": _knowledge_test_evidence,
 }
 
 # Paths whose allowlist has no PDF: the apparatus photo takes JPEG, PNG,
@@ -672,6 +700,7 @@ WEBP_GIF = {
     "facility file": {"webp", "gif"},
     "finance receipt": {"webp", "gif"},
     "reimbursement request file": {"webp", "gif"},
+    "knowledge test evidence": {"webp"},
 }
 WEBP_GIF_UPLOADS = {
     "webp": (WEBP, "IMG_0104.webp", "image/webp"),
@@ -1178,6 +1207,9 @@ def test_the_paths_under_test_are_the_store_upload_callers():
             "api/v1/endpoints/reimbursement_requests.py",
             "upload_reimbursement_document",
         ),
+        # Not for a lock: its stored size is reserved against the evidence
+        # budgets before it is written.
+        ("api/v1/endpoints/knowledge_tests.py", "upload_evidence"),
     }
 
 

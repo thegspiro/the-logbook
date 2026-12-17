@@ -50,6 +50,7 @@ from app.models.history import (
     HistoryMedia,
     HistoryMediaFile,
 )
+from app.models.knowledge_test import KnowledgeTestEvidence
 from app.models.membership_pipeline import ProspectDocument, ProspectiveMember
 from app.models.minute import MinutesAttachment
 from app.models.suggestion import SuggestionAttachment
@@ -513,6 +514,32 @@ async def collect_references(
                     row.file_path,
                 )
             )
+    # Files members uploaded as answers to knowledge-test questions, one
+    # directory per attempt.
+    if wanted(StorageArea.TRAINING_RECORDS):
+        for row in (
+            await db.execute(
+                scoped(
+                    select(
+                        KnowledgeTestEvidence.id,
+                        KnowledgeTestEvidence.organization_id,
+                        KnowledgeTestEvidence.attempt_id,
+                        KnowledgeTestEvidence.file_path,
+                    ),
+                    KnowledgeTestEvidence.organization_id,
+                )
+            )
+        ).all():
+            refs.append(
+                Reference(
+                    "knowledge_test_evidence",
+                    str(row.id),
+                    str(row.organization_id),
+                    StorageArea.TRAINING_RECORDS,
+                    str(row.attempt_id),
+                    row.file_path,
+                )
+            )
     return refs
 
 
@@ -609,6 +636,7 @@ _SCALAR_TABLES: dict[str, tuple[type[Any], str]] = {
     "attendance_waiver_attachments": (AttendanceWaiverAttachment, "file_path"),
     "history_media_files": (HistoryMediaFile, "file_path"),
     "history_document_files": (HistoryDocumentFile, "file_path"),
+    "knowledge_test_evidence": (KnowledgeTestEvidence, "file_path"),
 }
 
 
