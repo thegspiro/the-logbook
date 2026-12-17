@@ -581,6 +581,16 @@ the browser console for CSP, not the server log."]**
 > your CORS configuration or the preflight rejects it and the challenge can
 > never be submitted."
 
+**[PRODUCTION NOTE — 2026-12-17. Filmed as `03-admin-14-brute-force`, with
+four corrections checked against the code. The sign-in rate limits (5 a
+minute per account at an address, 30 for the address) are constants in
+`rate_limit_login`, not settings. CAPTCHA guards password-reset requests,
+public forms and public event requests, not sign-in. A new provider needs a
+third entry, `_CAPTCHA_PROVIDERS` in `config.py`, or the startup warning still
+calls it unsupported. And the app's own CORS already allows `X-Captcha-Token`,
+so only a proxy in front of it can strip the header.
+`ACCOUNT_LOCKOUT_REVEAL=true` makes the lockout message specific.]**
+
 > "Last thing — **lockout messages are generic by default**. The sign-in form
 > won't say 'this account is locked,' because that confirms the account exists
 > and tells an attacker their spray is landing. The specific reason is in your
@@ -1774,6 +1784,14 @@ boxes, and the wildcard becomes the other Inventory permissions".]**
 > call, issue and revocation is audit-logged."
 
 > "If you do not want it, do nothing. It is already off."
+
+**[PRODUCTION NOTE — 2026-12-17. Filmed as `03-admin-13-claude`, following the
+connect form as it now stands: four data switches, not three (medical supply
+inventory was added); an Access setting, Read-only or Read and write, in
+place of a separate write switch; and a fifth switch, off, for members
+connecting with their own account. The form also says that a personal detail
+typed into a published document or note is not detectable, which the
+narration repeats.]**
 
 ### THE SEPTEMBER 12 UPGRADE: NOTHING MOVED, THREE THINGS CHANGED HANDS (ADDED 2026-09-12)
 
