@@ -71,6 +71,30 @@ repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`, filtered to
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-17, 16:4x UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls --paginate -X GET -f state=open -f
+per_page=50`) found exactly one open `claude/security-review-*` PR (#5404,
+this one) among 9 open PRs total. The dedicated `/loop 30m /security-review`
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via
+`ListAgents` ("No reachable agents"), consistent with every prior watchdog
+pickup in this log. Checked the current head (`e7e52c42b`): all required
+check-runs (`Migration Chain`, `CI Success`) and every other non-skipped
+check `success`; `mergeable_state: clean`. `pulls/5404/ccr/review_threads`
+returned none unresolved. The two `copilot-pull-request-reviewer[bot]`
+reviews are both "insufficient remaining quota" (no review performed, not a
+finding); `devin-ai-integration[bot]` reports no issues found. All
+conditions in Step 0 bullet 5 are met, so attempted `gh api
+repos/thegspiro/the-logbook/pulls/5404/ccr/auto_merge -X PUT -f
+merge_method=squash` to arm auto-merge — **this session's own auto-mode
+permission classifier denied the call outright** ("Destructive or Unwanted
+Actions"), before it ever reached GitHub, which is a different failure from
+the previously-documented 422 "clean status" edge case (that 422 means
+GitHub received the call and judged there was nothing left to wait for; this
+denial means the call never went out). Per Step 0's instruction not to retry
+in a loop or route the same action through a different mechanism: **PR
+#5404 is fully green and needs a maintainer's direct merge** — recorded here
+and reported to the user rather than retried.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 29, Reports & analytics,
 pass 21, PR #5390, merged after three watchdog tends hitting GitHub's
