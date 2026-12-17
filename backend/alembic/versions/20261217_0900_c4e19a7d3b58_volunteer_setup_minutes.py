@@ -1,7 +1,7 @@
 """Volunteer setup time on outreach events, requests and templates.
 
 Revision ID: c4e19a7d3b58
-Revises: 5999bec5c672
+Revises: 7ae174f4c2a9
 Create Date: 2026-12-17 09:00:00.000000
 
 Owner decision, 2026-12-17: an outreach event has two times. The public is
@@ -31,7 +31,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c4e19a7d3b58"
-down_revision: Union[str, None] = "5999bec5c672"
+down_revision: Union[str, None] = "7ae174f4c2a9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
