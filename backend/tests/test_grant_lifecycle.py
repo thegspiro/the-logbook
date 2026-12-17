@@ -233,6 +233,9 @@ class TestExpenditureEndpointWarns:
             approved_by=None,
             approval_date=None,
             created_by=None,
+            source="manual",
+            finance_entity_type=None,
+            finance_entity_id=None,
             created_at=NOW,
             updated_at=NOW,
         )

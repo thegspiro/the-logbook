@@ -430,7 +430,12 @@ Track applications through a pipeline with kanban and table views:
 Once awarded, track compliance obligations:
 
 - **Reporting schedule** — Auto-generated task list for required reports (e.g., AFG requires semi-annual performance reports)
-- **Spending tracker** — Log expenditures against grant budget categories
+- **Spending tracker** — Log expenditures against grant budget categories. Spending charged through Finance (see [Grant spending](./FINANCE_MODULE.md#grant-spending-2026-12-16)) arrives on its own:
+  - **Reserved.** Approval of a purchase request, check request or expense line charged to a grant line reserves the amount (the **Reserved** column; `amount_committed`). Remaining is budgeted − spent − reserved.
+  - **Spent.** When the treasurer pays, the amount becomes a `GrantExpenditure` with source `finance`, linked to the Finance document. It is read-only here: edit or delete it and you get 409, "This spending was recorded by {label} {number}; change it there."
+  - **Hand entry.** Creating, editing or deleting a manual expenditure needs `finance.manage`.
+  - **Posting.** Each line carries its QuickBooks account, offset account and functional class (dialog on the detail page; `finance.manage`).
+  - **Deleting** a budget line that has Finance charges returns 409.
 - **Document repository** — Store receipts, invoices, bid documents, progress reports
 - **NFIRS/NERIS compliance** — Status indicator showing whether incident reporting requirements are being met (links to future Incidents module)
 - **Audit preparation** — One-click export of all grant documentation

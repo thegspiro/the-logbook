@@ -967,6 +967,49 @@ then by budget category, with subtotals. The three classes are always listed;
 unclassified only when there is some, and the screen says how much. Payments
 with no budget line appear under no category. CSV via `SafeCsvWriter`.
 
+## Grant spending _(2026-12-16)_
+
+A purchase request, check request or expense line can be charged to a grant
+budget line ("Paid from grant" on each form) instead of a department budget
+line or a fund. All writes to a grant line caused by Finance live in
+`backend/app/services/grant_charges.py`, inside the same transaction as the
+lifecycle change.
+
+- **Reserve at approval, spend at payment.** Approval reserves the amount in
+  the line's `amount_committed`. Payment (purchase request marked paid, check
+  issued, expense report paid) moves it to `amount_spent` by writing one
+  `GrantExpenditure` with `source = finance`, unique on the Finance document it
+  came from, so a payment retried writes one row. A void, cancel, denial or
+  unsettle reverses whichever stage the document had reached.
+- **Overspending warns; it never blocks.** The form shows what the line
+  has left and the payment response carries the warnings.
+- **Open grants only.** A line is chargeable while its grant is `awarded`,
+  `active` or `reporting`. A grant closed between approval and payment still
+  settles: closing stops new charges, not old ones.
+- **Exclusive with the other two targets.** `grant_budget_item_id` cannot be
+  combined with `budget_id` or `fund_campaign_id`, on a document or an
+  expense line; an update that would combine them is refused (400).
+- **Not for advances or reimbursements.** Both are refused a grant line.
+- **The payment day** is taken in the organization's timezone.
+- **The picker** is `GET /finance/grant-lines`, open to `finance.request`,
+  `finance.view`, `finance.approve` and `finance.manage`. It returns line and
+  grant names only, no amounts.
+- **Posting accounts sit on the grant line.** `GET /finance/grant-accounts`
+  lists the lines and `PUT /finance/grant-lines/{id}/posting` (`finance.manage`)
+  sets `qb_account_name`, `qb_offset_account_name` and `functional_class`. The
+  screen is **Finance › QuickBooks export › Grant accounts**; the grant detail
+  page has a posting dialog for the same fields.
+- **QuickBooks export** groups grant-charged spending by grant line, using
+  each line's own account, offset account and class.
+- **Functional class.** A payment's class is its own override, else its grant
+  line's class, else its budget category's. A grant charge carries no budget
+  line, so a grant payment is reported **Unclassified** in the functional
+  expense report unless the line has a functional class (or the document has
+  its own override).
+- **Deleting.** A grant line that has charges cannot be deleted (409). A
+  grant application cannot be deleted at all, so there is no application-level
+  guard.
+
 ## Restricted funds _(2026-10-13)_
 
 A gift given for a stated purpose is restricted to it: spending it on anything
@@ -2236,9 +2279,12 @@ Already tracks:
 
 ### Grants-Fundraising (`backend/app/models/grant.py`)
 
-- Dashboard pulls grant fund balances (`amount_awarded - amount_spent`)
-- Grant expenditures can optionally link to budget categories via shared `BudgetItemCategory`
-- Grant budget items already track `amount_budgeted`, `amount_spent`, `federal_share`, `local_match`
+- Grant spending runs through Finance: see
+  [Grant spending](#grant-spending-2026-12-16). The Finance dashboard carries
+  no grant figures; a grant's balance is read on the grant's own page.
+- Grant budget items track `amount_budgeted`, `amount_spent`,
+  `amount_committed`, `federal_share` and `local_match`;
+  `amount_remaining = amount_budgeted − amount_spent − amount_committed`.
 
 ### Other Modules
 
