@@ -728,30 +728,17 @@ class GrantService:
     async def update_budget_item(
         self, item_id: str, data: Dict[str, Any], organization_id: str
     ) -> Optional[GrantBudgetItem]:
-        # Scope by org via the parent application: a budget item is only
-        # reachable if its application belongs to the caller's organization,
-        # otherwise this is a cross-org IDOR (fundraising.manage is not
-        # org-specific).
-        result = await self.db.execute(
-            select(GrantBudgetItem)
-            .join(
-                GrantApplication,
-                GrantBudgetItem.application_id == GrantApplication.id,
-            )
-            .where(
-                GrantBudgetItem.id == item_id,
-                GrantApplication.organization_id == organization_id,
-            )
-        )
-        item: Optional[GrantBudgetItem] = result.scalar_one_or_none()
+        # Scoped by org through the parent application (a cross-org id is not
+        # found), and locked: Finance approvals and payments write this line's
+        # committed and spent amounts concurrently, so remaining is computed
+        # from the locked row, not a snapshot from before they committed
+        # (Pitfall #27).
+        item = await get_line_in_org(self.db, organization_id, item_id, for_update=True)
         if not item:
             return None
         apply_updates(item, data, skip={"application_id", "id"})
-        item.amount_remaining = (
-            Decimal(item.amount_budgeted)
-            - Decimal(item.amount_spent or 0)
-            - Decimal(item.amount_committed or 0)
-        )
+        await self.db.flush()
+        await recompute_line_totals(self.db, organization_id, item.id)
         await self.db.flush()
         await reload_updated_at(self.db, item)
         return item

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select, text
+from sqlalchemy import event, func, select, text
 
 from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import grants as grant_endpoints
@@ -256,6 +256,37 @@ class TestGrantCharges:
             db_session, org.id, PR, entity_id
         )
 
+    async def test_remove_finance_spend_reads_the_row_org_scoped_and_locked(
+        self, db_session
+    ):
+        """The row deleted is fetched with a locking read inside the caller's
+        organization, the same as every other grant-line write here."""
+        org = await _org(db_session)
+        _, (line,) = await _grant(db_session, org.id)
+        entity_id = str(uuid.uuid4())
+        await grant_charges.record_finance_spend(
+            db_session, org.id, **_spend(line.id, entity_id)
+        )
+        statements: list[str] = []
+
+        def capture(conn, cursor, statement, *args):
+            statements.append(" ".join(statement.split()))
+
+        engine = (await db_session.connection()).sync_engine
+        event.listen(engine, "before_cursor_execute", capture)
+        try:
+            await grant_charges.remove_finance_spend(db_session, org.id, PR, entity_id)
+        finally:
+            event.remove(engine, "before_cursor_execute", capture)
+
+        reads = [
+            sql for sql in statements if sql.startswith("SELECT grant_expenditures.id")
+        ]
+        assert reads, statements
+        for sql in reads:
+            assert "grant_applications.organization_id" in sql, sql
+            assert sql.endswith("FOR UPDATE"), sql
+
     async def test_assert_grant_line_chargeable_refuses_closed_and_other_org(
         self, db_session
     ):
@@ -301,10 +332,22 @@ class TestGrantCharges:
         assert line.amount_remaining == Decimal("450")
 
 
+# Committed-session tests write real rows, and a run killed mid-test skips its
+# ``finally``. Their organizations share this slug prefix so the next run sweeps
+# them before it starts, not only after it ends.
+RACE_SLUG_PREFIX = "grant-race-"
+
+
 async def _committed_grant() -> tuple[str, str]:
     setup = database_manager.session_factory()
     try:
-        org = await _org(setup)
+        org = Organization(
+            id=str(uuid.uuid4()),
+            name="Grant Race Dept",
+            slug=f"{RACE_SLUG_PREFIX}{uuid.uuid4().hex[:8]}",
+        )
+        setup.add(org)
+        await setup.flush()
         _, (line,) = await _grant(setup, org.id)
         ids = (org.id, line.id)
         await setup.commit()
@@ -338,8 +381,31 @@ async def _remove_committed(org_id: str) -> None:
         await cleanup.close()
 
 
+async def _sweep_race_orgs() -> None:
+    """Remove every organization a committed-session test here left behind."""
+    reader = database_manager.session_factory()
+    try:
+        leftover = (
+            await reader.scalars(
+                text("SELECT id FROM organizations WHERE slug LIKE :prefix"),
+                {"prefix": f"{RACE_SLUG_PREFIX}%"},
+            )
+        ).all()
+    finally:
+        await reader.close()
+    for org_id in leftover:
+        await _remove_committed_reports(org_id)
+
+
+@pytest.fixture
+async def _race_orgs(_initialize_database):
+    await _sweep_race_orgs()
+    yield
+    await _sweep_race_orgs()
+
+
 @pytest.mark.integration
-@pytest.mark.usefixtures("_initialize_database")
+@pytest.mark.usefixtures("_race_orgs")
 async def test_concurrent_spends_on_one_line_do_not_deadlock():
     """Real, independently committing sessions: the savepoint ``db_session``
     never commits, so two of its transactions cannot contend for a lock."""
@@ -372,7 +438,7 @@ async def test_concurrent_spends_on_one_line_do_not_deadlock():
 
 
 @pytest.mark.integration
-@pytest.mark.usefixtures("_initialize_database")
+@pytest.mark.usefixtures("_race_orgs")
 async def test_retry_with_an_older_snapshot_gets_the_existing_row():
     """A retried payment whose transaction had already read something holds a
     snapshot from before the first payment committed (Pitfall #27). The lookup
@@ -403,6 +469,49 @@ async def test_retry_with_an_older_snapshot_gets_the_existing_row():
     finally:
         await retry.close()
         await _remove_committed(org_id)
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("_race_orgs")
+async def test_budget_edit_counts_a_reservation_committed_after_its_snapshot():
+    """A grant manager's edit and a Finance approval write the same line. The
+    edit's transaction already holds a snapshot from before the approval
+    committed (Pitfall #27): a plain read computes remaining from the stale
+    ``amount_committed``, and the page then shows money that is reserved."""
+    org_id, line_id = await _committed_grant()
+    editor = database_manager.session_factory()
+    try:
+        await editor.scalar(
+            select(GrantBudgetItem.id).where(GrantBudgetItem.id == line_id)
+        )
+
+        approval = database_manager.session_factory()
+        try:
+            await grant_charges.adjust_reserved(approval, org_id, line_id, D("80"))
+            await approval.commit()
+        finally:
+            await approval.close()
+
+        await GrantService(editor).update_budget_item(
+            line_id, {"amount_budgeted": D("700")}, org_id
+        )
+        await editor.commit()
+    finally:
+        await editor.close()
+
+    reader = database_manager.session_factory()
+    try:
+        row = (
+            await reader.execute(
+                select(
+                    GrantBudgetItem.amount_committed,
+                    GrantBudgetItem.amount_remaining,
+                ).where(GrantBudgetItem.id == line_id)
+            )
+        ).one()
+    finally:
+        await reader.close()
+    assert tuple(row) == (D("80"), D("620"))
 
 
 # ============================================
@@ -708,6 +817,65 @@ class TestChargingAGrant:
         assert updated.title == "Gloves, size L"
         assert updated.grant_budget_item_id == charging["line"]
 
+    async def test_submitting_a_draft_after_its_grant_closed_is_refused(
+        self, db_session, charging
+    ):
+        """Submitting a draft is new spending (the rule department budgets
+        follow), so a draft saved while the grant was open cannot go into
+        approval once the grant is closed."""
+        line = charging["line"]
+        pr = await _draft_pr(db_session, charging, grant_budget_item_id=line)
+        cr = CheckRequest(
+            organization_id=charging["org_id"],
+            fiscal_year_id=charging["year"],
+            request_number=f"CK-2026-{uuid.uuid4().hex[:6]}",
+            requested_by=charging["member"].id,
+            payee_name="Vendor",
+            amount=D("50.00"),
+            status=CheckRequestStatus.DRAFT,
+            grant_budget_item_id=line,
+        )
+        er = ExpenseReport(
+            organization_id=charging["org_id"],
+            fiscal_year_id=charging["year"],
+            report_number=f"ER-2026-{uuid.uuid4().hex[:6]}",
+            submitted_by=charging["member"].id,
+            title="Parts run",
+            total_amount=D("30.00"),
+            status=ExpenseReportStatus.DRAFT,
+        )
+        db_session.add_all([cr, er])
+        await db_session.flush()
+        db_session.add_all(
+            [
+                ExpenseLineItem(
+                    expense_report_id=er.id,
+                    description="Fuel",
+                    amount=D("10.00"),
+                    date_incurred=datetime.now(timezone.utc),
+                ),
+                ExpenseLineItem(
+                    expense_report_id=er.id,
+                    grant_budget_item_id=line,
+                    description="Parts",
+                    amount=D("20.00"),
+                    date_incurred=datetime.now(timezone.utc),
+                ),
+            ]
+        )
+        grant = await db_session.get(GrantApplication, charging["gear_grant"])
+        grant.application_status = ApplicationStatus.CLOSED
+        await db_session.flush()
+
+        service = FinanceService(db_session)
+        refusal = "Turnout Gear Grant is closed and cannot take new charges"
+        with pytest.raises(ValueError, match=refusal):
+            await service.submit_purchase_request(pr.id, charging["org_id"])
+        with pytest.raises(ValueError, match=refusal):
+            await service.submit_check_request(cr.id, charging["org_id"])
+        with pytest.raises(ValueError, match=refusal):
+            await service.submit_expense_report(er.id, charging["org_id"])
+
     async def test_check_request_and_expense_line_can_charge_a_grant_line(
         self, db_session, charging
     ):
@@ -853,9 +1021,11 @@ class TestChargingAGrant:
                 f"/grants/budget-items/{charging['alpha_line']}"
             )
         assert refused.status_code == 409, refused.text
+        # Cancelled, denied and withdrawn documents keep their line, so the
+        # message must not send the manager off to cancel them.
         assert refused.json()["detail"] == (
-            "Finance documents are charged to this grant line; "
-            "cancel or move them first."
+            "Finance documents, including closed ones, are charged to this "
+            "grant line, so it cannot be deleted."
         )
         assert await db_session.get(GrantBudgetItem, charging["line"]) is not None
         assert allowed.status_code == 200, allowed.text
@@ -1391,7 +1561,7 @@ async def _committed_reports_in_reversed_order() -> dict[str, Any]:
     the other B first, committed so separate sessions can contend for them."""
     setup = database_manager.session_factory()
     try:
-        org_id = await _dept_org(setup, "grantsettle")
+        org_id = await _dept_org(setup, f"{RACE_SLUG_PREFIX}settle")
         member = await _user(setup, org_id, "settler", [])
         year = _year(org_id, "FY2026", FiscalYearStatus.ACTIVE, member.id, 2026)
         setup.add(year)
@@ -1456,7 +1626,7 @@ async def _remove_committed_reports(org_id: str) -> None:
 
 
 @pytest.mark.integration
-@pytest.mark.usefixtures("_initialize_database")
+@pytest.mark.usefixtures("_race_orgs")
 async def test_concurrent_settlements_in_reversed_line_order_do_not_deadlock():
     """Each report writes its lines in creation order, A then B for one and B
     then A for the other; without locking both lines up front in id order,

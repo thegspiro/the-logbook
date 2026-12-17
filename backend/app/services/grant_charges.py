@@ -59,13 +59,15 @@ class GrantLineChargedError(ValueError):
     """A grant line, or a grant, that Finance documents still charge.
 
     ``ondelete="RESTRICT"`` would refuse the delete anyway, as an
-    IntegrityError the caller can only report as a 500; this says why.
+    IntegrityError the caller can only report as a 500; this says why. A
+    cancelled, denied or withdrawn document keeps its line and cannot be
+    edited, so the message does not suggest cancelling: that frees nothing.
     """
 
     def __init__(self) -> None:
         super().__init__(
-            "Finance documents are charged to this grant line; "
-            "cancel or move them first."
+            "Finance documents, including closed ones, are charged to this "
+            "grant line, so it cannot be deleted."
         )
 
 
@@ -392,11 +394,17 @@ async def remove_finance_spend(
     line_id = located[0]
     if line_id is not None:
         await get_line_in_org(db, org_id, line_id, for_update=True)
+    # Re-read under the line lock, as a locking read: the lookup above answered
+    # from the transaction's snapshot (Pitfall #27).
     result = await db.execute(
-        select(GrantExpenditure).where(
+        select(GrantExpenditure)
+        .join(GrantApplication, GrantExpenditure.application_id == GrantApplication.id)
+        .where(
             GrantExpenditure.finance_entity_type == entity_type,
             GrantExpenditure.finance_entity_id == str(entity_id),
+            GrantApplication.organization_id == org_id,
         )
+        .with_for_update(of=GrantExpenditure)
     )
     row = result.scalar_one_or_none()
     if row is None:

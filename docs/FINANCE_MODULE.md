@@ -985,7 +985,10 @@ lifecycle change.
   has left and the payment response carries the warnings.
 - **Open grants only.** A line is chargeable while its grant is `awarded`,
   `active` or `reporting`. A grant closed between approval and payment still
-  settles: closing stops new charges, not old ones.
+  settles: closing stops new charges, not old ones. Submitting a draft counts
+  as a new charge, as it does for a department budget line, so a draft saved
+  while the grant was open can still be edited but is refused at submission
+  once the grant closes.
 - **Exclusive with the other two targets.** `grant_budget_item_id` cannot be
   combined with `budget_id` or `fund_campaign_id`, on a document or an
   expense line; an update that would combine them is refused (400).

@@ -5926,6 +5926,9 @@ class FinanceService:
         if pr.status != PurchaseRequestStatus.DRAFT:
             raise ValueError("Only draft requests can be submitted")
         await self._assert_budget_open_for_new_charges(org_id, [pr.budget_id])
+        await self._assert_grant_lines_open_for_new_charges(
+            org_id, [pr.grant_budget_item_id]
+        )
 
         pr.status = PurchaseRequestStatus.SUBMITTED
 
@@ -6056,7 +6059,8 @@ class FinanceService:
             )
 
         pr.status = PurchaseRequestStatus.PAID
-        pr.paid_at = datetime.now(timezone.utc)
+        paid_at = datetime.now(timezone.utc)
+        pr.paid_at = paid_at
         pr.actual_amount = paid
 
         # The budget line's actuals are what was paid, not what was approved:
@@ -6089,7 +6093,7 @@ class FinanceService:
                 entity_id=pr.id,
                 amount=paid,
                 description=pr.title,
-                expenditure_date=await self._payment_day(pr.paid_at, org_id),
+                expenditure_date=await self._payment_day(paid_at, org_id),
                 vendor=pr.vendor,
                 invoice_number=None,
                 payment_method="purchase request",
@@ -6701,6 +6705,9 @@ class FinanceService:
         await self._assert_budget_open_for_new_charges(
             org_id, [item.budget_id for item in er.line_items]
         )
+        await self._assert_grant_lines_open_for_new_charges(
+            org_id, [item.grant_budget_item_id for item in er.line_items]
+        )
         # A mileage line's trip log stands in for its receipt (owner decision
         # 2026-11-01; app/services/expense_mileage.py).
         missing = [
@@ -7234,12 +7241,12 @@ class FinanceService:
         await lock_lines(self.db, org_id, ordered)
         return ordered
 
-    async def _payment_day(self, paid_at: Optional[datetime], org_id: str) -> date:
+    async def _payment_day(self, paid_at: datetime, org_id: str) -> date:
         """The department's calendar day of a payment, the day the accounting
         export books it on, so the grant ledger and the books agree on the
         period. A backdated check is dated by its own date, never today."""
         tz = await resolve_scheduling_timezone(self.db, org_id)
-        return local_date(paid_at or datetime.now(timezone.utc), tz)
+        return local_date(paid_at, tz)
 
     async def _grant_warnings(self, line_ids: list[str], org_id: str) -> list[str]:
         """Overspend warnings for the grant lines a payment just wrote, as
@@ -7546,6 +7553,9 @@ class FinanceService:
         if cr.status != CheckRequestStatus.DRAFT:
             raise ValueError("Only draft requests can be submitted")
         await self._assert_budget_open_for_new_charges(org_id, [cr.budget_id])
+        await self._assert_grant_lines_open_for_new_charges(
+            org_id, [cr.grant_budget_item_id]
+        )
         if cr.is_advance:
             await assert_no_overdue(self.db, org_id, cr.requested_by)
 
@@ -7665,7 +7675,8 @@ class FinanceService:
 
         cr.status = CheckRequestStatus.ISSUED
         cr.check_number = check_number
-        cr.check_date = check_date or datetime.now(timezone.utc)
+        issued_on = check_date or datetime.now(timezone.utc)
+        cr.check_date = issued_on
         if cr.is_advance:
             # The method in force now is the advance's for good, so a later
             # change of setting cannot move a deadline already running.
@@ -7684,7 +7695,7 @@ class FinanceService:
                 report.fiscal_year_id, org_id, action="finish"
             )
             warnings = await self._settle_report(
-                report, org_id, cr.check_date, "check", paid_by=acted_by
+                report, org_id, issued_on, "check", paid_by=acted_by
             )
         else:
             warnings = []
@@ -7707,7 +7718,7 @@ class FinanceService:
                     cr.purpose, f"Check to {cr.payee_name}"
                 ),
                 # The check's own date, which may be backdated.
-                expenditure_date=await self._payment_day(cr.check_date, org_id),
+                expenditure_date=await self._payment_day(issued_on, org_id),
                 vendor=cr.payee_name,
                 invoice_number=cr.check_number,
                 payment_method="check",
@@ -10770,6 +10781,21 @@ class FinanceService:
             or str(grant_line_id) != str(current.grant_budget_item_id or "")
         ):
             await assert_grant_line_chargeable(self.db, org_id, grant_line_id)
+
+    async def _assert_grant_lines_open_for_new_charges(
+        self, org_id: str, line_ids: Iterable[Optional[str]]
+    ) -> None:
+        """Refuse to submit a draft charged to a grant that is no longer open.
+
+        The grant counterpart of ``_assert_budget_open_for_new_charges``, with
+        the same meaning of "new": submitting a draft into approval is new
+        spending, so a draft saved while its grant was open is refused once the
+        grant closes. Editing that draft stays allowed (``_validate_finance_fks``
+        checks only a newly chosen line), and approving or paying a document
+        already in flight is not checked.
+        """
+        for line_id in sorted({str(line_id) for line_id in line_ids if line_id}):
+            await assert_grant_line_chargeable(self.db, org_id, line_id)
 
     async def _assert_budget_open_for_new_charges(
         self, org_id: str, budget_ids: Iterable[Optional[str]]
