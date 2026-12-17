@@ -406,8 +406,11 @@ there is no interval in which a newly written archive is world-readable. This
 protects exported audit payloads independently of the surrounding deployment's
 umask.
 
-This is forward-looking: the application does not silently chmod historical
-archives. During upgrade, inspect the configured archive path and repair older
-files/directories according to department ownership and retention policy. Do
-not broaden permissions merely to make a backup sidecar work; grant that process
-access through the owning account/group and test restore separately.
+Existing archive files are not changed: the application never chmods an
+archive it did not just write. The archive directory is the exception — every
+purge run sets it back to `0700`, including a directory that existed before
+this release, because the purge re-applies the mode rather than only creating
+with it. During upgrade, inspect the configured archive path and repair older
+files according to department ownership and retention policy. Do not broaden
+permissions merely to make a backup sidecar work; grant that process access
+through the owning account/group and test restore separately.

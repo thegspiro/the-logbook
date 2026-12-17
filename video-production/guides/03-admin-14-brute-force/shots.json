@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — BRUTE-FORCE PROTECTION, AND WHICH WAY EACH CONTROL FAILS",
+  "series": "IT Manager & System Admin",
+  "chapter": "Chapter 5",
+  "title": "Brute-Force Protection",
+  "callout": "Breached-password checks fail open. CAPTCHA fails closed. On purpose.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Brute-force protection",
+      "say": "Several brute-force controls are stacked on top of each other, and they cover different gaps. If you tune one down thinking it's redundant, it usually isn't."
+    },
+    {
+      "id": "rate",
+      "say": "Rate limiting counts every sign-in attempt over a minute: five for one account from one address, and thirty for the address as a whole, so a station signing in together at shift change isn't turned away. Those numbers are fixed in the code."
+    },
+    {
+      "id": "lockout",
+      "say": "Account lockout counts failures against one member: five, then fifteen minutes, both settings. Wrong two-factor codes count too, and typing the right password again does not reset the count. Only a full sign-in does."
+    },
+    {
+      "id": "gap",
+      "say": "That pair sounds complete, and it isn't. One password tried against your whole roster never reaches five failures on anybody."
+    },
+    {
+      "id": "throttle",
+      "say": "So a per-address throttle counts failed attempts across all accounts. Fifty in an hour blocks the address for fifteen minutes. Only a full sign-in clears its count, and that never lifts a block already in force."
+    },
+    {
+      "id": "breached",
+      "section": "Which way each fails",
+      "say": "Two controls fail in opposite directions, on purpose. The breached-password check is off by default. Turned on, it sends only the first five characters of the password's hash. If the lookup fails, the password change goes through anyway. Your other password rules still apply."
+    },
+    {
+      "id": "captcha",
+      "say": "CAPTCHA is the opposite. If the provider can't be reached, the submission is rejected. It guards password reset requests, public forms and public event requests. It is not on the sign-in form."
+    },
+    {
+      "id": "captcha-gotcha",
+      "say": "Turning it on widens the content security policy for the provider's widget. A provider the app doesn't know needs three entries in the code. Miss the widget origin, and the challenge simply never appears, so check the browser console. A proxy in front of the app must also pass the X Captcha Token header."
+    },
+    {
+      "id": "generic",
+      "section": "Generic messages",
+      "say": "And by default, a locked account is told only that the username or password is incorrect, so a spray can't tell it is landing. The real reason goes in the audit log."
+    }
+  ]
+}
