@@ -215,3 +215,56 @@ async def test_a_pending_nomination_without_votes_stays_off_the_runoff(
         .all()
     )
     assert sorted(names) == ["A", "B"]
+
+
+async def test_a_write_in_whose_merge_target_is_gone_stays_in_the_runoff(
+    db_session: AsyncSession, chief_race
+):
+    # The tally ignores a merge whose target no longer exists and counts the
+    # write-in as itself, so the runoff field must too.
+    data = chief_race
+    svc = ElectionService(db_session)
+    org = uuid.UUID(data["org_id"])
+    election = uuid.UUID(data["election_id"])
+
+    for user, name in zip(
+        data["users"], ["A", "A", "A", "B", "Chris R", "Chris R", "Chris R"]
+    ):
+        _, err = await svc.cast_vote(
+            user_id=uuid.UUID(user),
+            election_id=election,
+            candidate_id=uuid.UUID(data["ids"][name]),
+            position="Chief",
+            organization_id=org,
+        )
+        assert err is None, err
+
+    await db_session.execute(
+        text("UPDATE candidates SET merged_into_candidate_id = :t WHERE id = :s"),
+        {"t": _uid(), "s": data["ids"]["Chris R"]},
+    )
+    await db_session.flush()
+
+    closed, err = await svc.close_election(election, org)
+    assert err is None
+
+    runoff_id = (
+        await db_session.execute(
+            text(
+                "SELECT id FROM elections WHERE parent_election_id = :id "
+                "AND is_runoff = 1"
+            ),
+            {"id": data["election_id"]},
+        )
+    ).scalar_one()
+    names = (
+        (
+            await db_session.execute(
+                text("SELECT name FROM candidates WHERE election_id = :id"),
+                {"id": runoff_id},
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert sorted(names) == ["A", "Chris R"]

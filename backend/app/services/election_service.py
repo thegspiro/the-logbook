@@ -7857,16 +7857,21 @@ class ElectionService:
             for c in pr.candidates
             if c.vote_count > 0
         } | {str(c.candidate_id) for c in results.overall_results if c.vote_count > 0}
+        # A merged variant is off the slate only while its merge is in
+        # effect: the tally ignores a merge whose target no longer exists and
+        # counts the variant as itself (get_election_results), so it does too.
         candidates_result = await self.db.execute(
             select(Candidate)
             .where(Candidate.election_id == election.id)
-            .where(Candidate.merged_into_candidate_id.is_(None))
             .order_by(Candidate.position, Candidate.display_order, Candidate.name)
         )
+        election_candidates = list(candidates_result.scalars().all())
+        present_ids = {c.id for c in election_candidates}
         all_candidates = [
             c
-            for c in candidates_result.scalars().all()
-            if c.accepted or str(c.id) in counted_ids
+            for c in election_candidates
+            if c.merged_into_candidate_id not in present_ids
+            and (c.accepted or str(c.id) in counted_ids)
         ]
 
         seats = getattr(election, "seats_per_position", 1) or 1
