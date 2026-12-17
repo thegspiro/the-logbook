@@ -453,6 +453,8 @@ class TestFiling:
             ],
         )
         filed = await _file(db_session, dept, request_type["id"])
+        detail = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert detail["missingCostLines"] == ["Books"]
         resp = await _submit(db_session, dept["alice"], filed["id"])
         assert resp.status_code == 400
         assert "Books" in resp.json()["detail"]
@@ -555,6 +557,7 @@ class TestFiling:
 
         detail = (await _get(db_session, dept["alice"], filed["id"])).json()
         assert detail["retiredCostLines"] == ["Books"]
+        assert detail["missingCostLines"] == []
         refused = await _submit(db_session, dept["alice"], filed["id"])
         assert refused.status_code == 400
         assert "Books" in refused.json()["detail"]
@@ -819,6 +822,15 @@ class TestApproval:
             await _status(db_session, filed["id"])
             == ReimbursementRequestStatus.APPROVED
         )
+
+    async def test_the_dashboard_counts_one_waiting(self, db_session, dept):
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        await _file(db_session, dept, request_type["id"])
+        await _submit(db_session, dept["alice"], filed["id"])
+        dashboard = await FinanceService(db_session).get_dashboard(dept["org_id"])
+        assert dashboard["pending_reimbursement_requests"] == 1
+        assert dashboard["pending_approvals_count"] == 1
 
     async def test_a_cancelled_request_leaves_the_queue(self, db_session, dept):
         await _chain(db_session, dept, steps=1)

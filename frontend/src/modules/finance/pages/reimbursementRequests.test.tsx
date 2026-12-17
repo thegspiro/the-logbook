@@ -125,6 +125,7 @@ const request = (over: Partial<ReimbursementRequestRecord> = {}): ReimbursementR
   attachments: [],
   missingDocuments: [],
   retiredCostLines: [],
+  missingCostLines: [],
   gateResults: [],
   otherRequestsThisYear: [],
   approvalSteps: [],
@@ -272,6 +273,14 @@ describe("the request's page", () => {
     expect(screen.getByText('Attach Price comparison.')).toBeInTheDocument();
     expect(screen.getByText('One request may ask for up to $1,000.00.')).toBeInTheDocument();
     expect(screen.getByText('This type is open to active members only.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit for Approval' })).toBeDisabled();
+  });
+
+  it('names a required cost with no amount', async () => {
+    api.getRequest.mockResolvedValue(request({ missingCostLines: ['Tuition'] }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('Edit the request to enter an amount for Tuition.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit for Approval' })).toBeDisabled();
   });
 

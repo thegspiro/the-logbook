@@ -1738,6 +1738,7 @@ export interface FinanceDashboard {
   pendingPurchaseRequests: number;
   pendingExpenseReports: number;
   pendingCheckRequests: number;
+  pendingReimbursementRequests: number;
   duesCollectionRate: number;
   recentTransactions: Record<string, unknown>[];
 }
@@ -2284,6 +2285,8 @@ export interface ReimbursementRequestRecord {
   missingDocuments: string[];
   /** A draft's costs its type no longer lists; submitting refuses them. */
   retiredCostLines: string[];
+  /** A draft's required costs with no amount; submitting refuses them. */
+  missingCostLines: string[];
   /** A draft's gates as they stand now. */
   gateResults: ReimbursementGateResult[];
   otherRequestsThisYear: MemberYearRequest[];

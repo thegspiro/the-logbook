@@ -10068,15 +10068,31 @@ class FinanceService:
         pending_pr = pr_count.scalar() or 0
         pending_er = er_count.scalar() or 0
         pending_cr = cr_count.scalar() or 0
+        pending_rr = (
+            await self.db.scalar(
+                select(func.count())
+                .select_from(ReimbursementRequest)
+                .where(
+                    ReimbursementRequest.organization_id == org_id,
+                    ReimbursementRequest.status
+                    == ReimbursementRequestStatus.PENDING_APPROVAL,
+                )
+            )
+            or 0
+        )
 
         dues_summary = await self.get_dues_summary(org_id)
 
         return {
             "budget_health": budget_health,
-            "pending_approvals_count": pending_pr + pending_er + pending_cr,
+            "pending_approvals_count": pending_pr
+            + pending_er
+            + pending_cr
+            + pending_rr,
             "pending_purchase_requests": pending_pr,
             "pending_expense_reports": pending_er,
             "pending_check_requests": pending_cr,
+            "pending_reimbursement_requests": pending_rr,
             "dues_collection_rate": dues_summary.get("collection_rate", 0),
             "recent_transactions": [],
         }

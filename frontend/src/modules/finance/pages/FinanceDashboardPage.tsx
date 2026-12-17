@@ -221,7 +221,7 @@ const FinanceDashboardPage: React.FC = () => {
       </div>
 
       {/* Pending Items Summary */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Link
           to="/finance/purchase-requests"
           className="card flex items-center justify-between p-4 transition-shadow hover:shadow-md"
@@ -251,6 +251,18 @@ const FinanceDashboardPage: React.FC = () => {
             <span className="text-theme-text-secondary text-sm">Pending Check Requests</span>
           </div>
           <span className="text-theme-text-primary text-lg font-bold">{dashboard?.pendingCheckRequests ?? 0}</span>
+        </Link>
+        <Link
+          to="/finance/reimbursement-requests"
+          className="card flex items-center justify-between p-4 transition-shadow hover:shadow-md"
+        >
+          <div className="flex items-center gap-3">
+            <GraduationCap className="h-5 w-5 text-sky-500" />
+            <span className="text-theme-text-secondary text-sm">Pending Reimbursement Requests</span>
+          </div>
+          <span className="text-theme-text-primary text-lg font-bold">
+            {dashboard?.pendingReimbursementRequests ?? 0}
+          </span>
         </Link>
       </div>
 

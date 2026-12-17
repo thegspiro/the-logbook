@@ -58,6 +58,7 @@ from app.services.reimbursement_request_service import (
     OPEN_STATUSES,
     ReimbursementRequestService,
     ReimbursementTypeInUseError,
+    missing_cost_lines,
     missing_documents,
     retired_cost_lines,
     vendor_is_preferred_now,
@@ -198,6 +199,9 @@ async def _detail(
     if is_draft:
         payload.missing_documents = missing_documents(request.request_type, request)
         payload.retired_cost_lines = retired_cost_lines(
+            request.request_type, list(request.cost_lines or [])
+        )
+        payload.missing_cost_lines = missing_cost_lines(
             request.request_type, list(request.cost_lines or [])
         )
         payload.gate_results = [

@@ -2794,6 +2794,7 @@ class FinanceDashboardResponse(BaseModel):
     pending_purchase_requests: int
     pending_expense_reports: int
     pending_check_requests: int
+    pending_reimbursement_requests: int = 0
     dues_collection_rate: float
     recent_transactions: list[dict] = []
 

@@ -157,7 +157,11 @@ const ReimbursementRequestDetailPage: React.FC = () => {
     (access.canManage && OPEN.includes(r.status));
   const blocking = r.gateResults.filter((g) => g.mode === ReimbursementGateMode.BLOCK);
   const warnings = isDraft ? r.gateResults.filter((g) => g.mode === ReimbursementGateMode.WARN) : r.gateWarnings;
-  const submitBlocked = r.missingDocuments.length > 0 || r.retiredCostLines.length > 0 || blocking.length > 0;
+  const submitBlocked =
+    r.missingDocuments.length > 0 ||
+    r.missingCostLines.length > 0 ||
+    r.retiredCostLines.length > 0 ||
+    blocking.length > 0;
   const subject = `${r.title} (${r.requestNumber})`;
 
   const handleSubmit = () =>
@@ -353,6 +357,9 @@ const ReimbursementRequestDetailPage: React.FC = () => {
             <ul className="mt-1 list-disc pl-5">
               {r.missingDocuments.map((label) => (
                 <li key={`doc-${label}`}>Attach {label}.</li>
+              ))}
+              {r.missingCostLines.map((label) => (
+                <li key={`need-${label}`}>Edit the request to enter an amount for {label}.</li>
               ))}
               {r.retiredCostLines.map((label) => (
                 <li key={`line-${label}`}>Edit the request to remove {label}: this request type no longer lists it.</li>
