@@ -148,6 +148,57 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### One install per department, several on one host (2026-12-16)
+
+No migration, and nothing blocks a restart. An existing install is unchanged.
+
+- **Compose.** Every `container_name` in `docker-compose.yml` is now
+  `${LOGBOOK_CONTAINER_PREFIX:-intranet}-<service>`, so with the variable
+  unset the names stay `intranet-mysql`, `intranet-backend` and so on. A new
+  `docker-compose.department.yml` publishes the frontend and public website on
+  `127.0.0.1` only; nothing uses it unless `COMPOSE_FILE` names it.
+- **`install.sh`.** New `--department <name>` and `--port <port>` options
+  (also `LOGBOOK_DEPARTMENT`, `LOGBOOK_PORT`) write `COMPOSE_PROJECT_NAME` and
+  `LOGBOOK_CONTAINER_PREFIX` (`logbook-<name>`), `FRONTEND_PORT`,
+  `PUBLIC_SITE_PORT` (`<port>` + 1) and the three-file `COMPOSE_FILE`. A fresh
+  `.env` also gets the `--public-url` origin appended to `ALLOWED_ORIGINS`, and
+  is `chmod 600` before any secret is written. Re-running `install.sh` without
+  `--department` on an existing `.env` changes neither.
+- **Do not add `--department` to an existing single install.** Its data
+  volumes are named after its current project (by default the directory name);
+  a new `COMPOSE_PROJECT_NAME` would bring it up on new, empty volumes beside
+  its data. Moving a single install onto a department layout is a backup and
+  restore into a new install, not a re-run.
+- **`scripts/setup-ssl.sh --port <port>`** writes a per-hostname site,
+  `/etc/nginx/sites-available/logbook-<hostname>`, plus the shared
+  `/etc/nginx/conf.d/logbook-shared.conf`, and refuses while the single-install
+  site `/etc/nginx/sites-enabled/logbook` is enabled. Without `--port` it
+  behaves as before.
+- See [DEPARTMENT_INSTALLS.md](DEPARTMENT_INSTALLS.md).
+
+### Hand-run migrations wait for the startup migration lock (2026-12-16)
+
+No migration, and nothing blocks a restart.
+
+- **What changed.** The backend already took the MySQL named lock
+  `the_logbook_migrations` (`GET_LOCK`, 300-second wait) while it migrated at
+  startup. `alembic upgrade head` run by hand (or by `install.sh`, which still
+  runs it after `docker compose up -d`) now takes the same lock, so it waits
+  for a startup migration to finish and then finds nothing to do, instead of
+  running the same DDL alongside it. Alembic no longer imports the whole model
+  registry for an upgrade (only for `alembic revision --autogenerate`). Two
+  runs at once, each with the full registry loaded, could push the backend
+  container past its memory limit and get it OOM-killed.
+- **`scripts/universal-install.sh`** no longer runs `alembic upgrade head`
+  after starting the stack; it waits for the backend's health check, and the
+  backend migrates itself.
+- **If a hand-run upgrade fails with** `Could not acquire migration lock
+within 300s`, another process held the lock that long: check
+  `docker compose logs backend` for a migration still running, and
+  `SHOW PROCESSLIST` for long-running DDL, before retrying. A Docker upgrade
+  needs no hand-run Alembic at all.
+- **Rolling back.** The previous image's Alembic takes no lock.
+
 ### MySQL is healthy only once the application user can query over TCP (2026-12-16)
 
 No migration. **This can stop the stack from starting:** every service that

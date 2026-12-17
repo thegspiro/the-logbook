@@ -319,6 +319,16 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
                   </span>
                 </div>
 
+                {positionResult.awaiting_ballot_count && (
+                  <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 p-3" role="status">
+                    <p className="text-sm text-amber-700 dark:text-amber-300">
+                      No winner yet for {name} — the number of paper ballots cast has not been entered for every paper
+                      batch. The bar is graded over ballots, so it cannot be checked until each batch&apos;s count is
+                      recorded.
+                    </p>
+                  </div>
+                )}
+
                 {positionResult.is_tie && (
                   <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 p-3" role="alert">
                     <p className="text-sm text-amber-700 dark:text-amber-300">

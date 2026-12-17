@@ -1088,6 +1088,8 @@ apparatus, minimum staffing, colour, notes, shift officer and positions. Edit
 is offered only on a shift that is today or later and is not finalized or
 cancelled.
 
+_(2026-12-16)_ A negative minimum staffing is refused. Before, it was saved.
+
 ---
 
 ## Printing Station Documents
@@ -1284,6 +1286,10 @@ are used for compliance reports.
   report anyone has filed for them, the same rule close-out uses. Before, it
   counted every crew member the officer had not personally written up, so an
   officer with no trainee aboard was told four reports were still needed.
+- It names any end-of-shift checklists still outstanding. _(2026-12-16)_ A
+  check saved as a draft but not submitted counts as outstanding, as it does
+  at close-out and in the crew's own end-of-shift reminder. Before, a draft
+  dropped the checklist from the officer's notice.
 - Administrators can turn it off, or change the window, under **Administration
   → Scheduling Admin → Shift Report Options** (**Enable post-shift
   validation** and **Validation window (hours after shift end)**).
@@ -1756,6 +1762,19 @@ scheduling permission. They can assign and adjust the crew, record attendance,
 log calls, close the shift out and cancel it. Editing or deleting the shift
 itself still needs an officer who can manage schedules.
 
+**A Shift Officer who leaves the crew stops being its Shift Officer**
+_(2026-12-16)_. The moment their seat on the shift ends, the shift has no
+Shift Officer, whatever ended it: they declined or gave up the seat, were
+removed, had time off approved, swapped the seat to someone else, had it moved
+to another shift, or released a standing claim. They lose the powers above for
+that shift with it, and nobody is named in their place: name a new Shift
+Officer from **Edit**. Moving the officer to another seat by removing them and
+adding them back counts as leaving, so name them again afterwards. Moving the
+officer into a training seat on the same shift does not end their seat, so
+they stay named. Cancelling the whole shift is the other exception: a cancelled shift
+keeps the name, as a record of who was running it. Before, a member who had
+left the crew stayed named and could still run the shift.
+
 **A Shift Officer does not record their own hours** _(2026-11-20)_. When you
 run a shift only because you are its Shift Officer (you do not hold
 `scheduling.manage`), the close-out takes **your own** times from your own
@@ -1888,7 +1907,7 @@ shift.
 | You try to reopen a shift that was never closed   | Refused: "Shift is not finalized"                                                                                 |
 | Anyone, a scheduling administrator included, assigns, removes or edits a crew member, or a member confirms, declines or withdraws, on a closed-out shift | Refused _(2026-12-07)_: "Shift was finalized". The crew stays listed, without the controls. Reopen the shift to correct it |
 | Someone adds, edits or removes attendance, or adds or edits a call, on a closed-out shift | Refused _(2026-10-24)_. Close-out has already credited the hours. Reopen the shift to correct it |
-| Someone tries to close out, or check in to, a cancelled shift | Refused. A cancelled shift did not run, so it credits no hours                                     |
+| Someone tries to close out, or check in to, a cancelled shift | Refused. A cancelled shift did not run, so it credits no hours. Close-out answers "Unable to finalize shift. Cannot close out a cancelled shift." _(2026-12-16)_ |
 | An officer adds attendance for a member who already checked in | Refused, instead of creating a second row. A check-out earlier than the check-in is refused too   |
 | A Shift Officer without `scheduling.manage` adds attendance or hours for themselves | Refused _(2026-11-20)_: "You cannot record your own hours on a shift you run. Check in and out yourself, or ask a scheduling admin." |
 | A trainee's draft report fails to create          | The other trainees still get theirs                                                                               |
@@ -2058,6 +2077,35 @@ Cancelling:
   cancelled** banner.
 
 A closed-out shift cannot be cancelled. Reopen it first.
+
+**A shift with attendance cannot be cancelled** _(2026-12-16)_. Once anyone
+has checked in, or an officer has recorded times or hours for them, the
+cancel is refused:
+
+> "Unable to cancel shift. This shift has attendance recorded for Pat Lee.
+> Remove their attendance to cancel it, or close the shift out so their hours
+> count."
+
+The message names the members with attendance (a long list ends "and 4
+more"). A cancelled shift cannot be
+closed out, so those hours would never be credited. Remove the attendance
+first if the shift really did not run, or close it out so the crew's hours
+count. A close-out row left blank for a member who never checked in is not
+attendance and does not stop the cancel. Before, the shift was cancelled and
+the recorded hours showed as awaiting close-out for good.
+
+A volunteer signup sheet is the exception: when its event or event request is
+cancelled, the sheet is still cancelled with it, attendance or not, so it does
+not go on taking signups for an event that is not happening. A volunteer's
+outreach time is credited through the event, not the sheet.
+
+A cancelled shift keeps its **Shift Officer**, as a record of who was running
+it.
+
+> **Screenshot needed** — Shift Details on a shift one member has checked in
+> to, after **Cancel shift**: the confirmation still open and the error toast
+> "Unable to cancel shift. This shift has attendance recorded for …". Save as
+> `images/03-650-cancel-shift-attendance-refused.png`.
 
 #### Pass-down notes for the next crew
 
@@ -2282,6 +2330,7 @@ Open a shift that has started and you see a **Readiness** line at the top:
 | Close out with end-of-shift checks not done, rule **off**         | Allowed. A tip appears                                                                           |
 | Close out with checks not done, rule **on**                       | Blocked unless the officer overrides with a reason                                               |
 | Cancel a closed-out shift                                         | Not allowed. Reopen it first                                                                     |
+| Cancel a shift someone has checked in to, or has hours on        | Refused _(2026-12-16)_: "Unable to cancel shift. This shift has attendance recorded for …". Remove the attendance, or close it out |
 | A member who is not rostered checks in, restriction **on**        | Refused: "You are not assigned to this shift." Open shifts are the exception                    |
 | Reopen a shift that was never closed out                          | Refused: "Shift is not finalized"                                                                |
 | Your calendar link was shared or leaked                           | Select **Reset link**. The old link stops working immediately                                    |
@@ -2299,6 +2348,21 @@ check, and the in-app notice is repeated each time. A member who can't be
 emailed (no address, shift notices turned off, or the department can't send
 email) gets the in-app notice once. A run that fails for your department shows
 in [Error Monitoring](./08-admin-reports.md#error-monitoring).
+
+**A shift closed out late still sends its summary** _(2026-12-16)_. The 4-hour
+window is also measured from when the shift was closed out, so a shift that
+ended in the evening and was closed out the next morning sends its crew their
+summaries then. Before, such a shift sent no summary at all. Each member still
+gets one summary per shift: a shift reopened and closed out again does not
+send a second one.
+
+**Imported history sends no summaries.** Shifts brought in through a history
+import are already closed out, for dates long past. They never send a summary,
+so a large import does not email every member about shifts from years ago.
+The same rule means a shift an administrator adds by hand after it has ended
+(Monday's shift entered on Tuesday) sends no summary either. That was already
+so, and the owner has not yet decided whether to change it (SCH2-100 in
+[Known Limitations](../KNOWN_LIMITATIONS.md)).
 
 ## Shift Reports and Compliance
 
@@ -4201,6 +4265,10 @@ only bounds when automatic generation begins.
 
 Select **Create Pattern** to save it.
 
+_(2026-12-16)_ A pattern's name can be up to 200 characters, as a template's
+can. A longer one is flagged under **Name** and the pattern is not saved.
+Before, it failed with a general error that named no field.
+
 **To change a pattern later,** select **Edit** on its card. The form is the
 same one **New Pattern** uses, titled **Edit Pattern**.
 
@@ -4563,6 +4631,19 @@ to complete.
 - A shift that has already started is skipped.
 - A shift with nobody on it yet is not counted as reminded. A member added
   later, still before the start, gets the reminder.
+- **The CC addresses get one roster per shift** _(2026-12-16)_. Each address
+  in **CC additional email addresses** gets a single email for the shift,
+  titled "Shift Roster" (or your department's own word for a shift), with the
+  date, time, vehicle, the crew by position and the checklists. Before, the
+  address was copied on every member's own reminder, so a chief copied on an
+  eight-person shift got eight emails. The roster lists the crew on the
+  schedule; it does not say which of them were emailed. An address saved
+  twice in different capitals gets one roster, not two. It goes only when
+  reminder emails are on. The roster's wording is fixed: your edits to the
+  shift reminder email template change the members' reminders, not the
+  roster. A CC set on the reminder template itself, under **Communications →
+  Email Templates**, still copies every member's reminder, as a template CC
+  does for any email.
 
 ![Scheduling notification settings showing the start-of-shift reminder options](./images/03-39-notifications-reminders.png)
 

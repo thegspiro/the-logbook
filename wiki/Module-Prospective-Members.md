@@ -126,6 +126,17 @@ recorded, screenings not passed. Two are worth knowing in detail:
 - **Election / Vote stages** cannot be passed while the applicant's election
   package reads _Added to Ballot_ or _Not Elected_ — the vote is the
   department's decision — nor when there is no package at all.
+  _(2026-12-16, #5368)_ The stage's **Victory Condition** now reaches the
+  ballot: when the package is added to an election, its Approve/Deny item
+  takes the stage's rule (and the **Required Percentage** for
+  **Supermajority**, 67 when none was typed); before, it always fell back to
+  the election's rule, so a two-thirds stage could pass an applicant on a
+  plurality. The stage's **Voting Method** is not copied. The percentage must
+  be a whole number from 1 to 100: the editor says "Victory percentage must
+  be a whole number", the stage API refuses "A vote stage's required
+  percentage must be a whole number from 1 to 100", and a leftover percentage
+  under another rule is ignored. A tied vote under the default co-winners
+  tie rule now fails, so the package reads _Not Elected_.
 
 Four more rules, as of 2026-11-28 (app-review B9 pass 6):
 

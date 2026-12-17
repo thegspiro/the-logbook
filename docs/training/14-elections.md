@@ -271,6 +271,13 @@ The emailed results report prints the same two-decimal figure (for example
 "7 votes (70%)" or "136 votes (66.99%)"); it used to print one decimal, which
 turned 66.99 back into 67.0.
 
+**A motion on an approval ballot is judged on its answers** _(2026-12-16)_.
+An Approve or Deny item takes one answer from each voter, even on an
+**Approval Voting** ballot, so its bar is measured over the Approve and Deny
+answers it received. A member who left the motion blank is not counted
+against it. Before, it was measured over every ballot handed in, so 4 Approve
+to 2 Deny on 8 sheets failed a two-thirds bar it had met.
+
 On approval and ranked-choice ballots, all of a voter's choices for a race are
 saved together, or none are.
 
@@ -304,7 +311,7 @@ in the **Ballot** section of a draft election.
 | **Title** (required)                   | The question or race, as voters will see it                                                |
 | **Description**                        | More detail for voters                                                                     |
 | **Item Type**                          | **General Vote**, **Membership Approval** or **Officer Election**                          |
-| **Vote Type**                          | **Approval (Yes/No)** or **Candidate Selection**                                           |
+| **Vote Type**                          | **Approve / Deny** or **Candidate Selection**                                              |
 | **Position**                           | For candidate selection: the position whose candidates appear on this item                 |
 | **Who Can Vote**                       | All members, or a membership group. See [Voter Eligibility](#voter-eligibility--overrides) |
 | **Require meeting attendance to vote** | Only members checked in at the linked meeting may vote on this item                        |
@@ -341,6 +348,63 @@ change it), **Two-thirds (exactly 2/3)** _(2026-12-15)_ or **Threshold**. Use
 it for a bylaws question on a ballot whose races are decided by a majority.
 Two-thirds needs no percentage; switching an item to it clears any percentage
 the item had, so none prints beside it on the pre-meeting package.
+
+**A ranked-choice race has no winning rule of its own** _(2026-12-16)_. A
+**Candidate Selection** item counted by ranked choice (the election's method,
+or the item's own) is decided by the round-by-round count: the candidate
+holding a majority of the ballots still counted wins. Its card says so in
+place of **Override election default**: "Decided by instant runoff: the
+candidate holding a majority of the ballots still counted wins, so this race
+cannot set its own victory condition." Saving a ranked race that carries its
+own rule is refused: "(item): a ranked-choice race is decided by instant
+runoff, which elects the candidate holding a majority of the ballots still
+counted, so it cannot also set its own victory condition. Remove the item's
+victory condition or give it another voting method." If a ranked race still
+has a rule from earlier, its **Override election default** box still shows,
+ticked, so you can untick it. Before, the ballot printed the rule (say 67%)
+and the count ignored it. Approve / Deny items are never ranked and keep
+their own rule.
+
+Changing an Approve / Deny item that has its own rule to **Candidate
+Selection** on a ranked-choice ballot asks first: **Remove this item's
+victory condition?** "A ranked candidate race is decided by instant runoff,
+so the item's own rule (…) will be removed." **Switch and remove it**
+changes the type and clears the rule in one save; **Keep Approve / Deny**
+leaves the item as it was.
+
+> **Screenshot needed** — A ranked-choice election's **Ballot** section, one
+> **Candidate Selection** card expanded: the note "Decided by instant runoff:
+> the candidate holding a majority of the ballots still counted wins, so this
+> race cannot set its own victory condition." where **Override election
+> default** would be. Save as `images/14-41-ranked-race-no-override.png`.
+
+**A question turned into a race needs a position** _(2026-12-16)_. On an
+election with positions, a **Candidate Selection** card has a **Position**
+picker. Until one is chosen, and unless the item's title already names a
+position, it reads "Candidates are nominated for a position. Pick the one
+this race fills." The picker leaves out positions another item already
+takes: by its **Position**, or by its title when it is a race with no
+position.
+
+> **Screenshot needed** — A draft election with positions, **Ballot**
+> section: a **Candidate Selection** card expanded with its **Position**
+> picker on **Select position...** and the hint "Candidates are nominated for
+> a position. Pick the one this race fills." beneath it. Save as
+> `images/14-42-race-position-picker.png`.
+
+**How the ballot saves** _(2026-12-16)_. Each change on the **Ballot**
+section is saved as you make it, one save at a time and in the order you made
+them:
+
+- A new item shows at once and holds its place, so no other card's
+  **Position** picker offers its position. Its card cannot be edited until the
+  save lands.
+- If a save is refused, the error shows and the ballot goes back to what was
+  last saved: only the refused change is undone, and a refused new item
+  disappears. Before, the screen kept showing a change that was never stored.
+- While a saved template is replacing the ballot, the cards cannot be edited
+  and **Replace** is greyed out, so a second click cannot start a second
+  replacement.
 
 You can drag items to change their order. Select **Preview Ballot** to see the
 ballot as a voter will. An office on the election that no ballot item covers
@@ -1304,6 +1368,36 @@ _"Physical ballots in this stack must be at least 1, or left blank."_ The
 **Identical ballots** count on a ranked race works the same way: **Add
 ballot** stays greyed out until it is a whole number of at least 1.
 
+**When the ballot count is required** _(2026-12-16)_. In an **Approval
+Voting** race, or a race with more than one seat, a voter can mark several
+names, so the votes do not tell you how many sheets there were. If that race
+is won by **Majority**, **Two-thirds**, **Supermajority** or a **Percentage
+Threshold**, the bar is a share of the sheets, and **Physical ballots in this
+stack** must be filled in. Leaving it blank is refused: "(race) is decided by
+a share of ballots cast: enter the number of physical ballots in this stack".
+The note under the field says so. Races won by **Most Votes** or a vote-count
+threshold, and one-choice, one-seat races, still work without it. Before, a
+missing count was estimated from the largest tally, which made a bar easier
+to clear than the room had made it.
+
+> **Screenshot needed** — **Record Paper Ballots** on an **Approval Voting**
+> election whose race is decided by **Majority Required (>50%)**: counts
+> entered, **Physical ballots in this stack** blank, and the refusal "(race)
+> is decided by a share of ballots cast: enter the number of physical
+> ballots in this stack" shown in the dialog. Save as
+> `images/14-43-paper-ballot-count-required.png`.
+
+**An Approve / Deny item's answers must fit the stack** _(2026-12-16)_. One
+sheet answers a motion once, so a motion's Approve and Deny together cannot be
+more than **Physical ballots in this stack**: "(item) has 6 answers in this
+batch, which cannot come from 5 physical ballot(s). Double-check the tally."
+Each motion is checked on its own, since one sheet can answer several. On a
+ballot where voters can mark more than one name, when turnout or quorum is
+worked out from paper sheets with no count, a motion's
+Approve and Deny are added together (4 Approve and 2 Deny are at least six
+voters); before, only the larger of the two was taken, which could fail a
+quorum the room had met.
+
 While the button reads **Recording…**, Escape does not close the dialog. If
 the record fails, the message lands where you can see it, rather than in a
 closed dialog that leaves you guessing whether the batch went in.
@@ -1397,16 +1491,17 @@ can confirm it any more.
 
 ### What if …?
 
-| What happened                                        | What it means                                                                                                                        |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 40 votes typed for a 4-voter race                    | Refused by the "too many votes" check. The override tick box appears only then                                                       |
-| The recorder selects Attest Count on their own batch | Refused. A _different_ officer must confirm                                                                                          |
-| The setting changes from 2 to 0 after batches exist  | Pending batches still need the 2 confirmations they started with                                                                     |
-| The election closes with a batch still pending       | The batch is left out of the results, of who goes to a **runoff**, and of any **membership-approval** outcome. A warning is recorded |
-| A batch is confirmed before close                    | Its votes count everywhere: results, runoffs and membership outcomes                                                                 |
-| A pending over-count batch exists                    | It does not count toward the "too many votes" limit for later batches                                                                |
-| A confirmed batch was mistyped                       | Void it (reason required) and record it again                                                                                        |
-| Confirmations required is set to 0                   | Batches count as soon as they are recorded (not recommended)                                                                         |
+| What happened                                         | What it means                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 40 votes typed for a 4-voter race                     | Refused by the "too many votes" check. The override tick box appears only then                                                                                                                                                                                                                                                      |
+| The recorder selects Attest Count on their own batch  | Refused. A _different_ officer must confirm                                                                                                                                                                                                                                                                                         |
+| The setting changes from 2 to 0 after batches exist   | Pending batches still need the 2 confirmations they started with                                                                                                                                                                                                                                                                    |
+| The election closes with a batch still pending        | The batch is left out of the results, of who goes to a **runoff**, and of any **membership-approval** outcome. A warning is recorded                                                                                                                                                                                                |
+| A batch is confirmed before close                     | Its votes count everywhere: results, runoffs and membership outcomes                                                                                                                                                                                                                                                                |
+| A pending over-count batch exists                     | It does not count toward the "too many votes" limit for later batches                                                                                                                                                                                                                                                               |
+| A confirmed batch was mistyped                        | Void it (reason required) and record it again                                                                                                                                                                                                                                                                                       |
+| A share-bar race shows "No winner yet" _(2026-12-16)_ | A confirmed batch in an approval or multi-seat race has no ballot count. Nobody can clear a majority, two-thirds or percentage bar until every batch has one, and the results, emailed report and certified PDF say so. New batches cannot be recorded without the count, so only a batch recorded before 2026-12-16 can cause this |
+| Confirmations required is set to 0                    | Batches count as soon as they are recorded (not recommended)                                                                                                                                                                                                                                                                        |
 
 ---
 
@@ -1581,14 +1676,26 @@ This panel appears once the election is open:
   reads **Results by Ballot Item**. One motion's votes never compete with
   another's.
 - **Ties are named**: "Tie — co-winners per policy" or "Tie — runoff round
-  created".
+  created". A tied motion reads "Tie — the motion fails; a tied question does
+  not carry" _(2026-12-16)_. When quorum was not met and closing still drafted
+  a runoff of a tied race, the emailed report reads "Tie — quorum was not met,
+  so no winner is declared; runoff round created" _(2026-12-16)_; before, it
+  left out that a runoff had been created.
 - **Motions read as motions in the emailed report** _(2026-12-05)_. An
   Approve or Deny item's leading row reads **Winner**, as on the screen,
   rather than **Elected**, and a line under it says **Motion passed** or
   **Motion failed**: passed exactly when Approve won, the same rule that sets
-  a membership applicant's pipeline status. A tie with no winner declared
-  gets no verdict line; the tie line says how it will be decided. When
-  quorum was not met the line reads **Motion failed**.
+  a membership applicant's pipeline status. A tie under **Declare all tied
+  candidates winners** reads **Motion failed** _(2026-12-16)_. A tie under
+  the other tie rules gets no verdict line; the tie line says how it will be
+  decided. When quorum was not met the line reads **Motion failed**, except
+  on a tie, which gets no verdict line.
+- **No winner yet** _(2026-12-16)_. A race waiting for a paper ballot count
+  (see [When the ballot count is required](#recording-a-paper-tally)) reads
+  "No winner yet — the number of paper ballots cast has not been entered for
+  every paper batch, and the bar is graded over ballots" in the emailed report
+  and the certified PDF, with no motion verdict. The **Results** section says
+  the same in its own words.
 - **An item saved without a title** reads **Untitled item** _(2026-12-05)_
   on the ballot, its confirmation, the results and the results table filed
   in minutes, rather than a blank or a string of letters and numbers.
@@ -1692,16 +1799,30 @@ beside the notice that the results were not valid.
 
 ![Election results show that quorum was not met, so the tie is not resolved and no winner is declared](./images/14-36-tie-quorum-not-met.png)
 
-> **Check it yourself (ELEC2-40, open): a tied motion carries under the
-> default rule.** With **Declare all tied candidates winners**, a single-seat
-> Approve or Deny item that ties (5 to 5, say) marks both Approve and Deny
-> as winners. The emailed report then says **Motion passed**, and a
-> membership vote marks the applicant elected. Under ordinary meeting rules a
-> tied motion fails. The owner decided on 2026-12-16 that a tie on an Approve
-> or Deny item will always fail, whatever the tie rule, and that a motion
-> decided with no quorum will read "No valid vote (quorum not met)". Until
-> that is built, choose another tie rule on an election whose motions could
-> tie, or check a tied motion by hand.
+**A tied motion fails** _(2026-12-16)_. Under **Declare all tied candidates
+winners**, an Approve or Deny item that ties (5 to 5, say) has no winner: the
+results read _"Tie for (item) — the motion fails; a tied question does not
+carry."_, the emailed report and certified PDF print **Motion failed**, and a
+membership vote marks the applicant not elected. The same goes for a motion
+whose own bar is 50% or less, where Approve and Deny could both clear it on an
+even split. Candidate races still seat co-winners. Before, both Approve and
+Deny were marked winners, the report said **Motion passed** and the applicant
+was marked elected.
+
+> **Screenshot needed** — A closed election's **Results** with a motion tied
+> 5 to 5 under **Declare all tied candidates winners**: the banner "Tie for
+> (item) — the motion fails; a tied question does not carry." and neither
+> Approve nor Deny marked as winner. Save as
+> `images/14-44-tied-motion-fails.png`.
+
+> **Check it yourself (ELEC2-40, partly built):** under **Hold a runoff
+> round**, **Revote at the meeting** or **Chair decides per bylaws**, a tied
+> motion still reads as a tie to be decided by that rule, not as failed. The
+> owner decided on 2026-12-16 that a tie on an Approve or Deny item always
+> fails whatever the tie rule, and that a motion decided with no quorum will
+> read "No valid vote (quorum not met)"; neither part is built yet. Until it
+> is, treat a tied motion as failed under your meeting rules, whatever the
+> results say.
 
 > **Important.** Set the tie rule to match your bylaws **before** opening.
 > Choosing a tie-breaking rule after seeing the totals is exactly the argument
@@ -1790,12 +1911,13 @@ close (including an early close):
 
 ### What if …?
 
-| What happened                               | What it means                                                                                                                                                                                                                                                                       |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The runoff ties too                         | Another runoff is created, up to the maximum rounds                                                                                                                                                                                                                                 |
-| Every candidate is below the rule           | **Top Two** takes the two with the most votes; **Eliminate Lowest** drops only the last, and only while that leaves more candidates than seats: a two-way 3–3 under a majority rule runs off between both _(2026-12-15; before, one candidate was left on the runoff ballot alone)_ |
-| The race was left without a winner by a tie | The runoff is between the tied candidates and anyone who finished above them, whatever the **Runoff Type**                                                                                                                                                                          |
-| Runoffs are off                             | The election closes with no winner. The secretary handles it                                                                                                                                                                                                                        |
+| What happened                                                                  | What it means                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The runoff ties too                                                            | Another runoff is created, up to the maximum rounds                                                                                                                                                                                                                                                                                                                                 |
+| Every candidate is below the rule                                              | **Top Two** takes the two with the most votes; **Eliminate Lowest** drops only the last, and only while that leaves more candidates than seats: a two-way 3–3 under a majority rule runs off between both _(2026-12-15; before, one candidate was left on the runoff ballot alone)_                                                                                                 |
+| The race was left without a winner by a tie                                    | The runoff is between the tied candidates and anyone who finished above them, whatever the **Runoff Type**                                                                                                                                                                                                                                                                          |
+| Runoffs are off                                                                | The election closes with no winner. The secretary handles it                                                                                                                                                                                                                                                                                                                        |
+| Write-ins were merged into a nomination that was never accepted _(2026-12-16)_ | That candidate's merged votes count in the results, so if they tie for the lead they go to the runoff too. The runoff takes every accepted candidate and every candidate the results credit with votes or mark tied, and leaves out a merged-away spelling. Before, only accepted candidates were taken, and the candidate whose tie caused the runoff could be left off its ballot |
 
 ---
 
@@ -2165,6 +2287,17 @@ pipeline, an **election package** is created automatically. It contains:
 4. Members vote to approve or deny.
 5. The result goes back to the pipeline as elected or not elected.
 
+**The item carries the stage's winning rule** _(2026-12-16)_. When the
+package is added to an election, its ballot item takes the **Victory
+Condition** set on the pipeline's **Election Vote** stage: **Most Votes**,
+**Majority (>50%)**, **Two-thirds (exactly 2/3)**, or **Supermajority** with
+its **Required Percentage** (67 if none was typed). A stage with no rule set leaves the item
+on the election's own rule. The stage's **Voting Method** is not copied, because a
+membership item is always one Approve or Deny per voter. Before, every
+membership item used the election's rule, so a stage set to two-thirds could
+pass an applicant on a plurality. A tied membership vote fails: see
+[Tie Handling](#tie-handling).
+
 ![The ballot preview's membership approval item — the applicant named in the title, the coordinator's supporting statement, and the Approve and Deny options](./images/14-23-membership-ballot-item.png)
 
 **Preview Ballot** shows the item as a voter will see it: Approve, Deny, and
@@ -2343,6 +2476,16 @@ differently.
   Authorized** and **Pre-Meeting Package** are templates under
   **Communications → Email Templates → Elections & Voting**. See
   [Email Templates](./08-admin-reports.md#email-templates).
+- **A tied motion fails** _(2026-12-16)_. Under **Declare all tied candidates
+  winners**, a tied Approve or Deny item once marked both answers winners and
+  read **Motion passed**. See [Tie Handling](#tie-handling).
+- **A ranked-choice race cannot carry its own winning rule** _(2026-12-16)_,
+  and a paper stack for an approval or multi-seat race decided by a share of
+  ballots needs **Physical ballots in this stack**.
+- **A membership vote follows its pipeline stage's rule** _(2026-12-16)_. The
+  item added from an applicant's package now carries the **Victory Condition**
+  set on the **Election Vote** stage. Before, it fell back to the election's
+  rule. See [Prospective Member Election Packages](#prospective-member-election-packages).
 
 ---
 

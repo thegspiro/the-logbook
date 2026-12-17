@@ -63,6 +63,7 @@ export const MEMBERS_OWNED_ELSEWHERE = [
   '/members/check-in-station',
   '/members/my-crew',
   '/members/leave-requests',
+  '/members/hours-board',
 ];
 
 /** Pages under `/events` that have their own navigation entry. */

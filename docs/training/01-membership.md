@@ -48,10 +48,11 @@ _member class_, _membership status_, _position_, _rank_ and _waiver_.
 16. [Member Lifecycle Management](#member-lifecycle-management)
 17. [EVOC Certification](#evoc-certification)
 18. [Member ID Cards and the Check-In Station](#member-id-cards-and-the-check-in-station)
-19. [History](#history-2026-11-03)
-20. [Troubleshooting](#troubleshooting)
-21. [Realistic Example: New Member Onboarding](#realistic-example-new-member-onboarding-end-to-end)
-22. [If You Learned an Older Version](#if-you-learned-an-older-version)
+19. [Hours Board](#hours-board-2026-12-16)
+20. [History](#history-2026-11-03)
+21. [Troubleshooting](#troubleshooting)
+22. [Realistic Example: New Member Onboarding](#realistic-example-new-member-onboarding-end-to-end)
+23. [If You Learned an Older Version](#if-you-learned-an-older-version)
 
 ---
 
@@ -3212,6 +3213,7 @@ count the **Needs attention** list is about. See
 | **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                             |
 | **Chase property a former member still has** | Inventory → Member Equipment, or Members Admin → Member Management. Use **Send due reminders** to email everyone who is due     |
 | **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                         |
+| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                             |
 
 > **Tip.** A leave of absence lives on the Waivers page, not on the member's
 > profile. The profile only shows it, and an approved leave request is
@@ -3487,6 +3489,171 @@ Inactive, Suspended, Dropped or Archived suspends their active cards, because
 those members' taps are refused anyway. If the member comes back, only the
 cards suspended this way are reactivated. A card an officer suspended, reported
 lost or revoked stays as it is.
+
+## Hours Board _(2026-12-16)_
+
+The Hours Board shows each member's hours and calls for the year, side by side.
+Departments use it to pick year-end awards: top responder, most training
+hours, and so on. It is **off until your department turns it on**.
+
+**Who this is for:** every member can open the board once it is on. Officers
+who can manage members or the department's settings set it up.
+
+### Turning the Board On
+
+**Who can do this:** officers with **members.manage** or **settings.manage**.
+
+Open **Members Admin → Settings → Hours Board**
+(`/members/admin/settings/hours-board`). The section is described as "Each
+member's hours and calls, for awards". Every change saves as you make it.
+
+1. Turn on **Show the board**. This adds **Hours Board** to the menu for every
+   member.
+2. Under **Time frame**, choose when your award year starts (**Year starts
+   in** and **On day**; the day goes up to the 28th) and how much of it one
+   board shows (**Each board covers**: **A year**, **Half a year**, **A
+   quarter** or **A month**). Members can step back through earlier periods.
+3. Under **Columns**, tick the figures to show. At least one must stay ticked.
+   The first five are ticked to start with.
+4. Under **Order**, choose **List members**: **Highest first** or
+   **Alphabetically**. For **Highest first**, choose what to rank by under
+   **Ranked by**, and how places look under **Places**: **Medals for the top
+   three**, **Numbers only** or **No places, just the table**.
+5. Turn on **Include members who have left** if you want former members on
+   the board too (see [Who Is on the Board](#who-is-on-the-board)).
+6. Set up your lists (next section).
+
+To turn the board off again, turn off **Show the board**. The menu item goes
+away for everyone. Nothing about members' hours changes.
+
+> **Screenshot needed** — Members Admin → Settings, **Hours Board** section:
+> **Show the board** turned on, **Time frame** set to a year starting January
+> 1, **Columns** with the first five ticked, and **Order** set to **Highest
+> first**, ranked by **Total hours** with **Medals for the top three**. Save as
+> `images/01-110-hours-board-settings.png`.
+
+### Setting Up Lists
+
+Each list is a tab on the board, so you can rank officers, firefighters and
+administrative members separately. A new board has one list, **All
+Members**, open to every member.
+
+- **Add list** adds a list. You can have up to 20. Type its name in **List
+  name** (for example, "Officers"). A list with no name is saved as
+  "Untitled list" until you give it one, and the screen says so.
+- **Who can see it**: **Every member** or **Leadership only**. A new list
+  starts as **Leadership only**, so nobody sees it until you are ready.
+  _Leadership_ means members who can manage settings or the roster, or who
+  can run reports.
+- **Member class**, **Rank** and **Position** narrow the list. Leave a filter
+  empty ("· any") to include everyone. A member must match every filter you
+  narrow, and any one of the choices you tick within a filter. Only offices
+  and committees are offered as positions; ranks have their own filter.
+- The up and down arrows change the order of the tabs. The bin icon removes a
+  list. It asks first: "Remove this list?", with **Remove list** and **Keep
+  it**. Removing a list does not affect anyone's hours.
+- Remove every list and the board shows one list of all members, open to
+  everyone.
+
+If a rank or position a list uses is later deleted, it stays ticked on the
+list, marked "(no longer offered)" for a rank or "A position that was removed",
+so you can untick it. Renaming a rank's code carries the lists along with it.
+
+> **Screenshot needed** — Members Admin → Settings → Hours Board, the
+> **Lists** part: **All Members** and an "Officers" list set to **Leadership
+> only**, with two ranks ticked under **Rank**, and the **Add list** button.
+> Save as `images/01-111-hours-board-lists.png`.
+
+### Reading the Board
+
+Open **Hours Board** in the menu (`/members/hours-board`). The page says
+"Credited hours and calls for each member", followed by the dates of the
+period.
+
+- **Earlier** and **Later** step through periods. **Later** is greyed out on
+  the current period. A board for a past period has its own web address, so
+  you can link to last year's board from the awards announcement.
+- When there is more than one list, each is a tab. A list kept to leadership
+  shows a **Leadership only** badge.
+- Cards at the top give the list's total for each column.
+- The table lists each member, with their rank under their name. Your own row
+  is highlighted and marked **You**.
+- With **Highest first**, members are placed by the column the department
+  chose (shown in red at the top of the table). Members with the same figure
+  share a place (1, 2, 2, 4). With medals, places 1 to 3 are gold, silver and
+  bronze.
+- Officers who can change the board see a **Board settings** button.
+
+On a phone, each member's row becomes a card.
+
+> **Screenshot needed** — Hours Board page as an ordinary member, with the
+> board on: two list tabs, the totals cards, and the table ranked by **Total
+> hours** with gold, silver and bronze places and the member's own row marked
+> **You**. Save as `images/01-112-hours-board-page.png`.
+
+> **Screenshot needed** — Hours Board page on a phone (390px): the same list
+> shown as cards, one per member. Save as
+> `images/01-113-hours-board-phone.png`.
+
+### What Counts
+
+The figures are the same ones a member's own hours page and their
+[performance evaluations](./02-training.md#member-performance-evaluations)
+show for the same dates, so the board never disagrees with them.
+
+| Column                 | What it counts                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Shift hours**        | Hours on shifts an officer has finalized                                                              |
+| **Training hours**     | Hours from completed training records                                                                 |
+| **Admin hours**        | Approved administrative hours entries                                                                 |
+| **Total hours**        | Shift, training and admin hours added together — only the ones of those three columns the board shows |
+| **Calls run**          | Calls on finalized shifts. A member who responds while on call is credited through the on-call shift  |
+| **Events attended**    | Department events the member attended                                                                 |
+| **Meetings attended**  | Meetings the member attended                                                                          |
+| **Other-agency hours** | Hours worked for other agencies. Shown on their own and **never added to the total**                  |
+
+Hours are rounded to the nearest quarter hour. A leave of absence does not
+take days out of the period: the board shows what a member did, not a rate.
+
+**New credit can take up to five minutes to appear.** The board is worked out
+once and kept for five minutes, so that a whole department opening it when
+the awards are announced does not slow the app down. A settings change shows
+straight away.
+
+### Who Is on the Board
+
+- **Current members** are on it: active, probationary, inactive, on leave and
+  suspended members alike.
+- **Former members** (resigned, retired or dropped) appear only when
+  **Include members who have left** is on, and only if they have hours or
+  calls in that period. They are marked "Former member".
+- **Archived** accounts are never on it.
+
+### Who Sees What
+
+- **Every member** sees the lists set to **Every member**, including every
+  other member's figures on them. The board shows names, ranks and figures
+  only, never contact details.
+- **Leadership** (members with **settings.manage**, **members.manage** or
+  **reports.view**) also sees the lists set to **Leadership only**.
+- **A suspended member** cannot open the board. They see "The hours board is
+  not available while your membership is suspended." and it is not in their
+  menu.
+
+### When the Board Says Something Else
+
+| Message                                                                                     | What it means                                                                                                  |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **The hours board is off** — "Your department has not turned the hours board on."           | Nobody has turned on **Show the board**. An officer who can turn it on is told to do so under Members Settings |
+| **No lists to show** — "Your department keeps its lists to leadership."                     | Every list is **Leadership only** and you are not leadership                                                   |
+| **Nobody on this list yet** — "No current member matches it."                               | No member matches the list's filters. Check its **Member class**, **Rank** and **Position** choices            |
+| "The hours board could not be loaded." with **Try again**                                   | The page could not reach the server. Try again; if it keeps happening, tell your administrator                 |
+| "These settings did not load. Retry to see what your department has chosen." with **Retry** | The settings section could not reach the server. Select **Retry**                                              |
+
+> **No export yet.** The board has no download button. For a spreadsheet of
+> hours, use the reports under **Administration > Reports** (see
+> [Reports](./08-admin-reports.md#reports)), such as the Annual Training Report
+> or Hours by Position.
 
 ## History _(2026-11-03)_
 

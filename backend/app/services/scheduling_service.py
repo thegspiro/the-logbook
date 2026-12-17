@@ -3479,6 +3479,7 @@ class SchedulingService:
         reason: Optional[str] = None,
         *,
         told_by_event: Collection[str] = (),
+        standing_down_for_event: bool = False,
     ) -> Tuple[Optional[Shift], Optional[str]]:
         """Cancel a shift without deleting it.
 
@@ -3490,9 +3491,21 @@ class SchedulingService:
         ``told_by_event`` is the members an event's own cancellation notice
         is telling in the same operation; they are not told a second time
         here. Only the event cancellation that sends that notice passes it.
+
+        A shift that has attendance is refused (owner decision 2026-12-16,
+        SCH2-90). ``standing_down_for_event`` is the exception, for a signup
+        sheet whose event or request was cancelled: the event is already
+        gone, so a sheet left open would go on taking signups for it, and an
+        outreach volunteer's time is credited through the event, not the
+        sheet.
         """
         try:
-            shift = await self.get_shift_by_id(shift_id, organization_id)
+            # Locked, in the order check-in and close-out take it, so a
+            # check-in arriving with the cancellation is either seen by the
+            # attendance read below or refused by the cancelled status.
+            shift = await self.get_shift_by_id(
+                shift_id, organization_id, for_update=True
+            )
             if not shift:
                 return None, "Shift not found"
 
@@ -3501,6 +3514,56 @@ class SchedulingService:
 
             if shift.status == ShiftStatus.CANCELLED:
                 return None, "Shift is already cancelled."
+
+            # Attendance cannot be recorded on a cancelled shift and a
+            # cancelled shift cannot be closed out, so hours already recorded
+            # would show as pending for good (owner decision 2026-12-16,
+            # SCH2-90).
+            # A locking read: the route's authorization read has already
+            # fixed this transaction's snapshot, so a plain read here would
+            # miss a check-in committed since, even with the shift locked.
+            #
+            # A row with no times and no minutes is the close-out wizard's
+            # placeholder for a member who never checked in. It is not
+            # attendance, and a shift nobody turned up for can be cancelled.
+            attended_ids = (
+                (
+                    await self.db.execute(
+                        select(ShiftAttendance.user_id)
+                        .where(
+                            ShiftAttendance.shift_id == str(shift_id),
+                            or_(
+                                ShiftAttendance.checked_in_at.isnot(None),
+                                ShiftAttendance.checked_out_at.isnot(None),
+                                func.coalesce(ShiftAttendance.duration_minutes, 0) > 0,
+                            ),
+                        )
+                        .with_for_update()
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if attended_ids and not standing_down_for_event:
+                members = (
+                    await self.db.execute(
+                        select(User.first_name, User.last_name)
+                        .where(User.id.in_([str(uid) for uid in attended_ids]))
+                        .order_by(User.last_name, User.first_name)
+                    )
+                ).all()
+                names = [
+                    " ".join(part for part in (first, last) if part) or "A member"
+                    for first, last in members
+                ] or ["a member"]
+                # Cut to the length the route's sanitizer passes; past it the
+                # whole refusal is replaced with a general error.
+                return None, list_within_detail_limit(
+                    "This shift has attendance recorded for ",
+                    names,
+                    ". Remove their attendance to cancel it, or close the "
+                    "shift out so their hours count.",
+                )
 
             # Collect currently-active assignees so we can notify them and
             # mark their assignments cancelled.
@@ -14005,6 +14068,8 @@ class SchedulingService:
         shift = await self.get_shift_by_id(shift_id, organization_id, for_update=True)
         if not shift:
             return None, "Shift not found"
+        if shift.status == ShiftStatus.CANCELLED:
+            return None, "Cannot close out a cancelled shift."
         if shift.is_finalized:
             return None, "Shift is already finalized — reopen it to make changes"
 
@@ -14125,6 +14190,8 @@ class SchedulingService:
         shift = await self.get_shift_by_id(shift_id, organization_id, for_update=True)
         if not shift:
             return None, "Shift not found"
+        if shift.status == ShiftStatus.CANCELLED:
+            return None, "Cannot close out a cancelled shift."
         if shift.is_finalized:
             return None, "Shift is already finalized — reopen it to make changes"
 

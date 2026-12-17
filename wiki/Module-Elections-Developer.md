@@ -360,6 +360,20 @@ Shared components (`components/`): `BallotBuilder`, `CandidateManagement`,
 `VoterOverrideManagement`, `VerifyReceipt`, and `ballot/` (`BallotItemCard`,
 `ballotChoices`, `useBallotChoices`, shared by the in-app and token ballots).
 
+`BallotBuilder` writes through `saveEdit` _(2026-12-16, #5380/#5382/#5384)_.
+`PUT` replaces the whole `ballot_items` list and typing writes per keystroke,
+so each change is queued as an edit function, applied to the last
+server-accepted ballot when its write is sent, and the writes run one at a
+time; the screen renders the accepted ballot with the queued edits on top. A
+refused write drops only its own edits, so the screen falls back to the
+accepted ballot. `optimistic: true` adds (template and custom items) show at
+once so `usedPositions` reserves their position, while `pendingAddIds` keeps
+their cards locked until the add lands; a saved-template replace runs with
+`optimistic: false` under `replacingBallot`, which locks every card and
+disables **Replace**. Overlapping writes had lost edits and items, and a
+refused write left its edit on screen (ELEC2-22; save-on-blur and an unsaved
+marker are not built).
+
 `BallotBuilder`'s **Use Template** picker is placed by `placePopover` in
 `utils/popoverPlacement.ts` _(2026-11-21)_, measured from its button on open
 and on resize: it opens on the side with more room (below when neither has

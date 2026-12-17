@@ -8,6 +8,7 @@
  *   /members - Member directory
  *   /members/scan - Scan a member ID (QR or barcode)
  *   /members/check-in-station - Tap ID cards to check members into a shift, event or admin hours
+ *   /members/hours-board - Each member's hours and calls for the period, when the department turns it on
  *   /members/:userId - Member profile
  *   /members/:userId/training - Member training history
  *   /members/:userId/id-card - Digital member ID card with QR code
@@ -78,6 +79,7 @@ export const MEMBERS_SETTINGS_RANKS_GATE = ['settings.manage', 'members.manage']
 export const MEMBERS_SETTINGS_TIERS_GATE = ['members.manage'];
 export const MEMBERS_SETTINGS_LEAVE_GATE = ['members.manage'];
 export const MEMBERS_SETTINGS_SUSPENSION_GATE = ['settings.manage', 'organization.update_settings', 'members.manage'];
+export const MEMBERS_SETTINGS_HOURS_BOARD_GATE = ['settings.manage', 'members.manage'];
 export const MEMBERS_SETTINGS_EVOC_GATE = ['apparatus.manage', 'members.manage'];
 
 /**
@@ -109,6 +111,7 @@ const MemberLabelPrintPage = lazyWithRetry(() => import('../../pages/MemberLabel
 const MemberIdCardPrintPage = lazyWithRetry(() => import('../../pages/MemberIdCardPrintPage'));
 const MyCrewPage = lazyWithRetry(() => import('../../pages/MyCrewPage'));
 const ReportingLinesPage = lazyWithRetry(() => import('./pages/ReportingLinesPage'));
+const HoursBoardPage = lazyWithRetry(() => import('../../pages/members/HoursBoardPage'));
 
 export const getMembershipRoutes = () => {
   return (
@@ -192,6 +195,17 @@ export const getMembershipRoutes = () => {
         element={
           <Suspense fallback={null}>
             <LeaveRequestsPage />
+          </Suspense>
+        }
+      />
+      {/* No permission: the department switches the board on for every
+          member, and the server leaves out a list kept to leadership for a
+          member who holds none of its grants (GET /hours-board). */}
+      <Route
+        path="/members/hours-board"
+        element={
+          <Suspense fallback={null}>
+            <HoursBoardPage />
           </Suspense>
         }
       />
@@ -317,6 +331,16 @@ export const getMembershipRoutes = () => {
           <ProtectedRoute requiredAnyPermission={MEMBERS_SETTINGS_SUSPENSION_GATE}>
             <Suspense fallback={null}>
               <MembersSettingsPage section="suspension" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/members/admin/settings/hours-board"
+        element={
+          <ProtectedRoute requiredAnyPermission={MEMBERS_SETTINGS_HOURS_BOARD_GATE}>
+            <Suspense fallback={null}>
+              <MembersSettingsPage section="hours-board" />
             </Suspense>
           </ProtectedRoute>
         }

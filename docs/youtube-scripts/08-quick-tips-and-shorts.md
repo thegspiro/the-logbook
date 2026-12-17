@@ -2757,3 +2757,30 @@ checkboxes, "2 of 5 items done".]**
 > finishing the last stage makes them a member."
 
 **Production:** new footage; drag-advancing a card on the board sends no ticks.
+
+---
+
+## SHORT 8BW: Who Ran the Most Calls This Year?
+
+**Length:** 40 seconds
+**Extracted From:** Script 4, Year-End Awards: The Hours Board
+**Audience:** Chiefs and membership officers
+**Added:** 2026-12-16
+
+**[0:00 — SCREEN: Members Admin → Settings → **Hours Board**, **Show the
+board** turned on.]**
+
+> "Year-end awards? Turn on the Hours Board. Every member gets it in their
+> menu."
+
+**[0:12 — SCREEN: **Order** → **Ranked by** set to **Calls run**, **Places**
+set to **Medals for the top three**.]**
+
+> "Rank by calls, total hours or training hours — medals for the top three."
+
+**[0:25 — SCREEN: The Hours Board page, the gold, silver and bronze places at
+the top.]**
+
+> "And there's your top responder. Same numbers as their evaluations."
+
+**Production:** new footage (#5383); see guide 01, "Hours Board".

@@ -21,9 +21,12 @@ from pydantic import (
 )
 from pydantic.alias_generators import to_camel
 
+from app.models.finance import FunctionalClass
+from app.models.grant import FinanceEntityType, GrantExpenditureSource
 from app.models.grant import allowed_next_statuses as _allowed_next_statuses
 from app.schemas.base import UTCDateTime, UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN, MONEY_MAX, decimal_max
+from app.utils.csv_export import FORMULA_PREFIXES
 from app.utils.external_url import validate_external_http_url
 from app.utils.grant_spending import application_overspend, budget_item_overspend
 from app.utils.grant_spending import total_expended as _total_expended
@@ -522,13 +525,49 @@ class GrantBudgetItemUpdate(BaseModel):
     sort_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
 
 
+class GrantBudgetItemPostingUpdate(BaseModel):
+    """How Finance posts a grant line's spending (finance.manage).
+
+    Update semantics: an omitted key leaves the field alone, an explicit null
+    clears it (CLAUDE.md pitfall #1).
+    """
+
+    model_config = _request_config
+
+    qb_account_name: Optional[str] = Field(None, max_length=200)
+    qb_offset_account_name: Optional[str] = Field(None, max_length=200)
+    # Null takes no class: the payment is reported unclassified.
+    functional_class: Optional[FunctionalClass] = None
+
+    @field_validator("qb_account_name", "qb_offset_account_name")
+    @classmethod
+    def _usable_account_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        name = value.strip()
+        # The export escapes a cell starting with one of these so a
+        # spreadsheet does not run it, and QuickBooks would then read the
+        # escape as part of the name and match no account.
+        if name.startswith(FORMULA_PREFIXES):
+            raise ValueError(
+                "An account name can't start with =, +, - or @: QuickBooks "
+                "would not recognize it in the export"
+            )
+        return name or None
+
+
 class GrantBudgetItemResponse(GrantBudgetItemBase):
     """Schema for grant budget item response"""
 
     id: UUID
     application_id: UUID
     amount_spent: Decimal = Decimal("0")
+    # Approved Finance documents not yet paid.
+    amount_committed: Decimal = Decimal("0")
     amount_remaining: Optional[Decimal] = None
+    qb_account_name: Optional[str] = None
+    qb_offset_account_name: Optional[str] = None
+    functional_class: Optional[FunctionalClass] = None
     created_at: datetime
     updated_at: datetime
 
@@ -604,6 +643,16 @@ class GrantExpenditureResponse(GrantExpenditureBase):
     created_by: Optional[UUID] = None
     created_at: datetime
     updated_at: datetime
+    # "finance" rows mirror a paid Finance document and are read-only here;
+    # the document fields are filled by the endpoints, not read off the row.
+    source: GrantExpenditureSource = GrantExpenditureSource.MANUAL
+    finance_entity_type: Optional[FinanceEntityType] = None
+    finance_entity_id: Optional[str] = None
+    finance_document_number: Optional[str] = None
+    finance_document_id: Optional[str] = None
+    # A Finance row copies the payee, which a check request allows to 300
+    # characters (the column's width); hand entry stays at 255.
+    vendor: Optional[str] = Field(None, max_length=300)
     # Set on the response to a create or update when the write leaves the
     # grant or its budget line overspent (GF-7: warn, never block).
     warnings: List[str] = []

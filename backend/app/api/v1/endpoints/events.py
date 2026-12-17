@@ -1944,7 +1944,7 @@ async def get_event(
     # so the detail screen states the credit and the member's check-in exactly
     # as the card does. The check-in window itself is set by the builder.
     credited_hours, hour_category_label = await service.resolve_credited_hours(
-        event, current_user.organization_id
+        event, current_user.organization_id, current_user.id
     )
     # Present by scan or by an officer's override, the list's rule for the same
     # flag: an override writes override_check_in_at without setting checked_in.

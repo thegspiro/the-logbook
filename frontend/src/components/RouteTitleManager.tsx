@@ -1,6 +1,8 @@
 import { useLayoutEffect } from 'react';
 import { useLocation } from 'react-router';
 
+import { findPageHeading, pageHeadingText } from '../utils/pageHeading';
+
 const APPLICATION_NAME = 'The Logbook';
 
 /**
@@ -50,14 +52,7 @@ export function RouteTitleManager(): null {
     document.title = APPLICATION_NAME;
 
     const updateTitle = () => {
-      // A comma-separated selector returns the first match in document order,
-      // not the first selector's match. Query in priority order so an
-      // onboarding/header brand h1 cannot outrank the actual page heading.
-      const heading =
-        document.querySelector<HTMLElement>('[role="main"] h1') ??
-        document.querySelector<HTMLElement>('main h1') ??
-        document.querySelector<HTMLElement>('h1');
-      const headingText = heading?.textContent?.replace(/\s+/g, ' ').trim();
+      const headingText = pageHeadingText(findPageHeading());
       document.title = headingText ? `${headingText} | ${APPLICATION_NAME}` : APPLICATION_NAME;
     };
 

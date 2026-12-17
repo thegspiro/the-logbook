@@ -3545,17 +3545,19 @@ comma-separated addresses under **Recipients** and select **Send**. Since
 2026-12-01, **Send** is greyed out while the email goes, so a second tap
 cannot send it twice.
 
-> **Check it yourself (CS7-10, open).** The report also goes to every address
+> **Check it yourself (CS7-10, decided, not yet built).** The report also goes to every address
 > in **Email Recipients** on the **Auto Reports** tab, not only the ones you
 > typed, and the success message does not say so. The report's "emailed to"
-> list then shows only the addresses you typed. Until the project owner
-> decides, assume the standing list receives every re-send.
+> list then shows only the addresses you typed. The owner decided on
+> 2026-12-16 that **Email this report to** goes only to the addresses typed;
+> until that is built, assume the standing list receives every re-send.
 
-> **Check it yourself (CS8-5, open).** On the **Auto Reports** tab, a
+> **Check it yourself (CS8-5, decided, not yet built).** On the **Auto Reports** tab, a
 > **Quarterly** report is generated in January, April, July and October, but it
 > covers only the last month of the quarter just ended, not the whole quarter.
-> The screen's wording ("each quarter") suggests otherwise. Until the project
-> owner decides, read each one as a report on that single month. For the
+> The screen's wording ("each quarter") suggests otherwise. The owner decided
+> on 2026-12-16 that it will cover the whole quarter; until that is built,
+> read each one as a report on that single month. For the
 > quarter's other two months, generate a **Monthly** report for each by hand.
 
 ### Compliance Emails to Members
@@ -7414,7 +7416,8 @@ dialog says so with **Try again**.
 - Refreshing or closing the tab with an unsaved edit on **Details & matching**
   now asks first. Following a link inside the app (the **Templates & periods**
   link or the sidebar) still does not ask about any unsaved change, so save
-  first (RPT2-61 in `docs/KNOWN_LIMITATIONS.md`, awaiting the owner).
+  first. The owner decided on 2026-12-16 that the builder's own links will
+  ask first; that is not built yet (RPT2-61 in `docs/KNOWN_LIMITATIONS.md`).
 
 _(2026-12-05)_ The preview PDF lets a section run on to the next page between
 two items, instead of moving the whole section and leaving most of a page

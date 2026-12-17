@@ -974,6 +974,27 @@ appear.]**
 
 **[SCREEN: Show the directory with search and filtering]**
 
+### THE HOURS BOARD (added 2026-12-16)
+
+**[SCREEN: Side menu → **Hours Board**. The page "Credited hours and calls for
+each member", two list tabs, the totals cards, and a table ranked by **Total
+hours** with gold, silver and bronze places; the viewer's own row is
+highlighted and marked **You**.]**
+
+> "If your department has turned it on, there's an Hours Board in your menu.
+> It shows everyone's shift, training and admin hours and calls for the year —
+> it's how a lot of departments pick their year-end awards. Your own row is
+> marked You. Use Earlier to look back at last year."
+
+> "The numbers are the same ones on your own hours page, so if something looks
+> low, check that the shift was finalized or the training was approved. New
+> hours can take a few minutes to show up."
+
+**[PRODUCTION NOTE — 2026-12-16. New, about 30 seconds (#5383). Record with the
+board switched on under Members Settings → Hours Board and at least one list
+open to **Every member**; an ordinary member does not see **Leadership only**
+lists. See guide 01, "Hours Board".]**
+
 ### VOTING IN ELECTIONS (18:30 – 19:30)
 
 **[SCREEN: Navigate to Elections. Show an active election.]**

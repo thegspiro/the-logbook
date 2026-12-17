@@ -226,6 +226,24 @@ outside them: the search box (the _command palette_), the equipment-check
 "jump to" lists, the checklist picker and the "before publishing" panel. Menus
 and drop-down lists also close when you click away.
 
+### Using a screen reader _(2026-12-16)_
+
+When you follow a link to another page, a screen reader (NVDA, JAWS,
+VoiceOver or TalkBack) now reads out the new page's heading, so you know the
+page has changed and where you are. It waits until the page has finished
+loading, so you hear the page's name rather than "Loading". A page with no
+heading is read as "Page loaded".
+
+- If you used a link in the side menu, you stay on that link, so you can
+  carry on through the menu. Use **Skip to main content** (the first thing on
+  every page) to jump to the page itself.
+- If the link you used disappears with the old page (for example, a link in
+  the phone menu, which closes as you leave), your place moves to the start
+  of the new page's content, not the top of the whole screen.
+- Switching tabs within a page, or anything else that changes only part of a
+  page, is not announced as a new page. The tab itself tells you which one is
+  selected.
+
 ---
 
 ## Navigation Sidebar
@@ -260,6 +278,11 @@ its list of pages.
 
 If your department doesn't use a part of the app, its link is not shown. For
 example, a department that doesn't hold elections has no **Elections** link.
+
+Some links appear only when your department turns the page on. **Hours Board**
+_(2026-12-16)_, which shows every member's hours and calls for the year, is
+one of them; see
+[Hours Board](./01-membership.md#hours-board-2026-12-16).
 
 ![The navigation sidebar with the member-facing sections expanded](./images/00-15-sidebar-member.png)
 

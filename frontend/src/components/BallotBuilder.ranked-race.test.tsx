@@ -447,4 +447,35 @@ describe('ballot writes', () => {
       .map((o) => (o as HTMLOptionElement).value);
     expect(offered).toEqual(['', 'Secretary']);
   });
+
+  it('keeps a card read-only while its add is saving', async () => {
+    const user = userEvent.setup();
+    let finishAdd: (value: unknown) => void = () => undefined;
+    updateElection.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishAdd = resolve;
+        })
+    );
+    renderWithRouter(
+      <BallotBuilder
+        electionId="elec-1"
+        election={electionWith('simple_majority', race({ vote_type: 'approval', title: 'Bylaw change' }))}
+        onUpdate={vi.fn()}
+      />
+    );
+    await user.click(await screen.findByRole('button', { name: /custom item/i }));
+    await user.type(screen.getByLabelText(/^title/i, { selector: '#ballot-custom-title' }), 'Budget');
+    await user.click(screen.getByRole('button', { name: 'Add to Ballot' }));
+
+    const expanders = await screen.findAllByRole('button', { name: 'Expand' });
+    await user.click(expanders[1] as HTMLElement);
+    const added = screen
+      .getAllByRole('textbox', { name: 'Title' })
+      .find((el) => (el as HTMLInputElement).value === 'Budget');
+    expect(added).toBeDisabled();
+
+    finishAdd(electionWith('simple_majority', race()));
+    await waitFor(() => expect(added).toBeEnabled());
+  });
 });

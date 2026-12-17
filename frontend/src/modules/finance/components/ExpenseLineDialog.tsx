@@ -9,7 +9,9 @@
  * The member picks the budget line the expense charges (owner decision
  * 2026-11-01); approving the report commits it there. A line copied from a
  * purchase request keeps the request's, which stays selectable even under an
- * inactive category, as the server accepts it unchanged.
+ * inactive category, as the server accepts it unchanged. A line may charge a
+ * grant budget line instead, which is then its only charge: the budget line
+ * and restricted fund are hidden and cleared while one is chosen.
  *
  * A mileage line may carry a trip log instead of an amount and a receipt
  * (owner decision 2026-11-01). While it has trips the server prices and
@@ -35,6 +37,9 @@ import { EXPENSE_TYPE_OPTIONS, expenseLineSchema } from '../utils/expenseLines';
 import { firstErrorField, refusalsOnFields, updateExceptRefused, useDialogFieldErrors } from '../utils/fieldRefusals';
 import { MAX_MONEY_AMOUNT, MIN_MONEY_AMOUNT } from '../utils/moneyLimits';
 import { FundSelect } from './FundSelect';
+import { GrantLineSelect } from './GrantLineSelect';
+import { GRANT_LINE_REQUIRED, grantLineFieldId, grantLineMissing } from '../utils/grantLinePick';
+import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
 import { MileageTripLog } from './MileageTripLog';
 import { useMileageRate } from '../hooks/useMileageRate';
 import { fromStoredTrips, priceTrips, toTripPayload, tripLogError, type TripEntry } from '../utils/mileage';
@@ -48,6 +53,7 @@ type LineField =
   | 'merchant'
   | 'budgetId'
   | 'fundCampaignId'
+  | 'grantBudgetItemId'
   | 'mileageTrips';
 
 /** `ExpenseLineItemCreate` / `ExpenseLineItemUpdate` (schemas/finance.py). */
@@ -59,6 +65,7 @@ const SERVER_FIELDS: Record<LineField, ServerFieldSpec> = {
   merchant: { label: 'Merchant', maxLength: 300 },
   budgetId: { label: 'Budget line' },
   fundCampaignId: { label: 'Restricted fund' },
+  grantBudgetItemId: { label: 'Grant line' },
   mileageTrips: { label: 'Trip log' },
 };
 const FIELD_ORDER = Object.keys(SERVER_FIELDS) as LineField[];
@@ -70,6 +77,7 @@ const UPDATE_KEYS: Partial<Record<LineField, readonly (keyof ExpenseLineItemUpda
   merchant: ['merchant'],
   budgetId: ['budgetId'],
   fundCampaignId: ['fundCampaignId'],
+  grantBudgetItemId: ['grantBudgetItemId'],
   mileageTrips: ['mileageTrips'],
 };
 const FIELD_IDS: Record<LineField, string> = {
@@ -80,6 +88,7 @@ const FIELD_IDS: Record<LineField, string> = {
   merchant: 'expense-line-merchant',
   budgetId: 'expense-line-budget',
   fundCampaignId: 'expense-line-fund',
+  grantBudgetItemId: 'expense-line-grant',
   mileageTrips: 'expense-line-trips',
 };
 
@@ -103,6 +112,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
   const tz = useTimezone();
   const lateWarning = useLateLineWarning();
   const { funds, mode: fundMode } = useFundOptions();
+  const grantLines = useGrantLineOptions();
   const { budgetOptions } = useRequestFormOptions(fiscalYearId);
   const initialDate = line ? toLocalISODate(line.dateIncurred, tz) : getTodayLocalDate(tz);
   const [description, setDescription] = useState(line?.description ?? '');
@@ -112,6 +122,10 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
   const [merchant, setMerchant] = useState(line?.merchant ?? '');
   const [fundCampaignId, setFundCampaignId] = useState(line?.fundCampaignId ?? '');
   const [budgetId, setBudgetId] = useState(line?.budgetId ?? '');
+  const [grantBudgetItemId, setGrantBudgetItemId] = useState(line?.grantBudgetItemId ?? '');
+  // A grant picked before any of its lines; the value holds only a line.
+  const [pendingGrant, setPendingGrant] = useState('');
+  const [grantLineError, setGrantLineError] = useState<string | undefined>(undefined);
   const [trips, setTrips] = useState<TripEntry[]>(fromStoredTrips(line?.mileageTrips));
   const { errors, setErrors, clearError } = useDialogFieldErrors<LineField>();
   const [saving, setSaving] = useState(false);
@@ -120,7 +134,17 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
   // closing then still tells the page to reload the line.
   const partlySaved = useRef(false);
 
-  const initial = useRef({ description, amount, dateIncurred, expenseType, merchant, fundCampaignId, budgetId, trips });
+  const initial = useRef({
+    description,
+    amount,
+    dateIncurred,
+    expenseType,
+    merchant,
+    fundCampaignId,
+    budgetId,
+    grantBudgetItemId,
+    trips,
+  });
   const isDirty =
     description !== initial.current.description ||
     amount !== initial.current.amount ||
@@ -129,6 +153,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
     merchant !== initial.current.merchant ||
     fundCampaignId !== initial.current.fundCampaignId ||
     budgetId !== initial.current.budgetId ||
+    grantBudgetItemId !== initial.current.grantBudgetItemId ||
     trips !== initial.current.trips;
   const close = () => (partlySaved.current ? onSaved() : onClose());
   // Escape, the X and Cancel all ask before throwing away a changed line.
@@ -169,7 +194,16 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
         }
       }
     }
+    // A grant with no line would save as no grant at all, and its spending
+    // would never reach the grant's ledger, so the save is refused on the
+    // line select. The fields above it take focus first.
+    const grantIncomplete = grantLineMissing(pendingGrant, grantBudgetItemId);
+    setGrantLineError(grantIncomplete ? GRANT_LINE_REQUIRED : undefined);
     if (!flag(next)) return;
+    if (grantIncomplete) {
+      document.getElementById(grantLineFieldId(FIELD_IDS.grantBudgetItemId))?.focus();
+      return;
+    }
     void save();
   };
 
@@ -191,6 +225,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
           merchant: blankToNull(merchant),
           fundCampaignId: blankToNull(fundCampaignId),
           budgetId: blankToNull(budgetId),
+          grantBudgetItemId: blankToNull(grantBudgetItemId),
           mileageTrips: null,
           ...priced,
         };
@@ -220,6 +255,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
           ...(merchant.trim() ? { merchant: merchant.trim() } : {}),
           ...(fundCampaignId ? { fundCampaignId } : {}),
           ...(budgetId ? { budgetId } : {}),
+          ...(grantBudgetItemId ? { grantBudgetItemId } : {}),
         });
         toast.success('Line added');
       }
@@ -390,43 +426,72 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
             />
           </div>
         )}
-        <FormField
-          id={FIELD_IDS.budgetId}
-          label="Budget line"
-          error={errors.budgetId}
-          hint="Approving the report commits this amount to the line you choose."
-        >
-          {(field) => (
-            <select
-              {...field}
-              className="form-input"
-              value={budgetId}
-              onChange={(e) => {
-                setBudgetId(e.target.value);
-                clearError('budgetId');
-              }}
-            >
-              <option value="">No budget line</option>
-              {selectableBudgetOptions(budgetOptions, line?.budgetId).map((option) => (
-                <option key={option.id} value={option.id}>
-                  {budgetOptionLabel(option)}
-                </option>
-              ))}
-            </select>
-          )}
-        </FormField>
-        <FundSelect
-          id={FIELD_IDS.fundCampaignId}
-          value={fundCampaignId}
+        <GrantLineSelect
+          id={FIELD_IDS.grantBudgetItemId}
+          value={grantBudgetItemId}
           onChange={(next) => {
-            setFundCampaignId(next);
-            clearError('fundCampaignId');
+            setGrantBudgetItemId(next);
+            clearError('grantBudgetItemId');
+            if (next) setGrantLineError(undefined);
+            // A grant line is the line's only charge: the server refuses it
+            // beside a budget line or a fund, so choosing one clears both.
+            if (next) {
+              setBudgetId('');
+              setFundCampaignId('');
+            }
           }}
-          amount={Number(previewAmount ?? amount) || 0}
-          funds={funds}
-          mode={fundMode}
-          error={errors.fundCampaignId}
+          pendingGrant={pendingGrant}
+          onPendingGrantChange={(grantId) => {
+            setPendingGrant(grantId);
+            setGrantLineError(undefined);
+          }}
+          options={grantLines.grants}
+          loadFailed={grantLines.loadFailed}
+          onRetry={grantLines.retry}
+          error={errors.grantBudgetItemId}
+          lineError={grantLineError}
         />
+        {!grantBudgetItemId && (
+          <>
+            <FormField
+              id={FIELD_IDS.budgetId}
+              label="Budget line"
+              error={errors.budgetId}
+              hint="Approving the report commits this amount to the line you choose."
+            >
+              {(field) => (
+                <select
+                  {...field}
+                  className="form-input"
+                  value={budgetId}
+                  onChange={(e) => {
+                    setBudgetId(e.target.value);
+                    clearError('budgetId');
+                  }}
+                >
+                  <option value="">No budget line</option>
+                  {selectableBudgetOptions(budgetOptions, line?.budgetId).map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {budgetOptionLabel(option)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
+            <FundSelect
+              id={FIELD_IDS.fundCampaignId}
+              value={fundCampaignId}
+              onChange={(next) => {
+                setFundCampaignId(next);
+                clearError('fundCampaignId');
+              }}
+              amount={Number(previewAmount ?? amount) || 0}
+              funds={funds}
+              mode={fundMode}
+              error={errors.fundCampaignId}
+            />
+          </>
+        )}
       </div>
     </Modal>
   );

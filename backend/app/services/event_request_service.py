@@ -1963,6 +1963,7 @@ async def sync_staffing_shift_cancelled(
             cancelled_by_user_id=actor_id,
             reason=reason or "The outreach event this covered was cancelled.",
             told_by_event=told_by_event,
+            standing_down_for_event=True,
         )
         if error:
             logger.warning(

@@ -45,6 +45,8 @@ vi.mock('../hooks/useRequestFormOptions', async (importOriginal) => ({
 
 const mockGetSettings = vi.fn();
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   financeSettingsService: { get: (...args: unknown[]) => mockGetSettings(...args) as unknown },
   fundService: { list: () => Promise.resolve([]) },
   advanceService: { list: () => Promise.resolve([]) },

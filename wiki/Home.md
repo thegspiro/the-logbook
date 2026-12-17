@@ -87,6 +87,7 @@ members will use, follow the [production setup](Deployment-Production).
 - **[Communications](Module-Communications)** - Department messages with acknowledgment tracking, email/SMS escalation, and scheduled send
 - **[Scheduling](Module-Scheduling)** - Shift scheduling, signup, swaps, templates, pattern presets & reports
 - **[Admin Hours](Module-Admin-Hours)** - Administrative hours tracking with QR code clock-in/clock-out, bulk approve, CSV export
+- **[Hours Board](Module-Hours-Board)** - Each member's yearly hours and calls in department-defined lists, for year-end awards _(2026-12-16)_
 - **[Member ID Card](Member-ID-Cards)** - Digital member identification with QR code, barcode, and print support
 - **[Apparatus](Module-Apparatus)** - Vehicle management (full module or lightweight basic)
 - **[Inventory](Module-Inventory)** - Gear, uniforms and EMS supplies: tracking, assignments, pool items, thermal labels
