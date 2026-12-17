@@ -485,6 +485,73 @@ class TestTheForecast:
         assert after["months"] == []
         assert after["total"] == Decimal("0.00")
 
+    async def test_a_visit_held_but_not_yet_billed_is_counted(self, db_session):
+        # Seen last month, billed monthly: the bill is this month's.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(
+            db_session, org, billing_cadence=ScreeningBillingCadence.MONTHLY
+        )
+        held_on = _today().replace(day=1) - timedelta(days=1)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.PASSED,
+            completed_date=held_on,
+            expiration_date=held_on + relativedelta(years=1),
+        )
+        starts = _today().replace(day=1)
+        year = await _year(db_session, org, starts, days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert [
+            (m["month"], m["booked_count"], m["due_count"]) for m in report["months"]
+        ] == [(_month(starts), 1, 0)]
+
+    async def test_a_visit_billed_in_a_past_month_is_not_counted(self, db_session):
+        # Seen and billed last month: paid already.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org)
+        held_on = _today().replace(day=1) - timedelta(days=1)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.PASSED,
+            completed_date=held_on,
+            expiration_date=held_on + relativedelta(years=1),
+        )
+        year = await _year(db_session, org, _today().replace(day=1), days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert report["months"] == []
+
+    async def test_a_booking_after_the_year_replaces_the_due_visit(self, db_session):
+        # Due now, but booked for after the year ends: the department pays
+        # for it then, from next year, and nothing is due this year.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org)
+        year = await _year(db_session, org, _today(), days=30)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.SCHEDULED,
+            scheduled_date=_today() + timedelta(days=45),
+        )
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert report["months"] == []
+
     async def test_a_visit_billed_before_the_year_starts_is_left_to_that_year(
         self, db_session
     ):

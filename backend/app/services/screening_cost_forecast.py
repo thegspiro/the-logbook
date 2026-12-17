@@ -21,6 +21,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Dict, Optional, Tuple
 
+from dateutil.relativedelta import relativedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -152,7 +153,8 @@ async def screening_cost_forecast(
     still to be paid. A year already over has an empty window and no visits.
 
     A visit is placed by the month it is billed in, not the month it happens
-    in, so visits are projected from today even for a year that starts later:
+    in. So a visit already held whose bill is still to come is counted, and
+    visits are projected from today even for a year that starts later:
     a physical booked in June and billed monthly is paid in July, from a year
     that starts July 1, and it is also the visit the member's next renewal
     counts from. A visit billed before the year starts is paid from the year
@@ -165,8 +167,16 @@ async def screening_cost_forecast(
     year_start = stored_calendar_day(year.start_date) or today
     year_end = stored_calendar_day(year.end_date) or year_start
     window_start = max(year_start, today)
+    this_month = today.replace(day=1)
 
-    visits = await MedicalScreeningService(db).expected_visits(org_id, today, year_end)
+    # A quarterly bill falls at most three months after the visit's month,
+    # so a visit from that far back can still be unpaid today.
+    visits = await MedicalScreeningService(db).expected_visits(
+        org_id,
+        today,
+        year_end,
+        held_since=today.replace(day=1) - relativedelta(months=3),
+    )
 
     # Keyed by (first of the billing month, billed after the year ends): a
     # year ending mid-month splits that month into two rows.
@@ -185,7 +195,10 @@ async def screening_cost_forecast(
         billed = billing_date(
             visit.visit_on, requirement.billing_cadence if requirement else None
         )
-        if billed < year_start:
+        if billed < year_start or billed < this_month:
+            # From the year before, or from a month already past and paid.
+            # This month's bills count in full: nothing yet records which
+            # of them are paid.
             continue
         this_year = billed <= year_end
         if requirement is None or cost is None:

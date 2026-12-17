@@ -446,6 +446,24 @@ def visit_cost(
     return Decimal(standard).quantize(Decimal("0.01")) if standard is not None else None
 
 
+def _visit_day(
+    record: ScreeningRecord, start: date, held_since: Optional[date]
+) -> Optional[date]:
+    """The day a record stands for a paid visit in the forecast, or None.
+
+    A booking on or after ``start``; or, with ``held_since``, a visit that
+    took place from then until ``start``. A waiver is no visit, and a
+    booking left in the past was never kept or never updated.
+    """
+    if record.status == ScreeningStatus.SCHEDULED.value:
+        day = record.scheduled_date
+        return day if day is not None and day >= start else None
+    if held_since is None or record.status == ScreeningStatus.WAIVED.value:
+        return None
+    day = record.completed_date
+    return day if day is not None and held_since <= day < start else None
+
+
 class ExpectedVisit(NamedTuple):
     """One screening visit expected on a day, for the cost forecast.
 
@@ -1607,7 +1625,12 @@ class MedicalScreeningService:
         return due
 
     async def expected_visits(
-        self, organization_id: str, start: date, end: date
+        self,
+        organization_id: str,
+        start: date,
+        end: date,
+        *,
+        held_since: Optional[date] = None,
     ) -> List[ExpectedVisit]:
         """Every screening visit expected from ``start`` through ``end``.
 
@@ -1624,6 +1647,15 @@ class MedicalScreeningService:
           failure, or who is overdue, is due on ``start``. Each booking for the
           same member and requirement stands in for the earliest due visit, so
           a booked renewal is not counted twice.
+
+        A booking after ``end`` still stands in for a due visit it covers --
+        the member is screened then, not at the due date -- but is not itself
+        returned.
+
+        With ``held_since``, visits that already took place from that day to
+        the day before ``start`` are returned too, as booked: a clinic billing
+        monthly or quarterly has not been paid for them yet. They change no
+        renewal, which already counts from the latest result.
 
         Applicants are counted only when booked: whether they join is not
         known, and the pipeline books their screening when it is needed.
@@ -1647,11 +1679,8 @@ class MedicalScreeningService:
         visits: List[ExpectedVisit] = []
         booked_on: Dict[Tuple[str, str], List[date]] = {}
         for record in records:
-            if (
-                record.status != ScreeningStatus.SCHEDULED.value
-                or record.scheduled_date is None
-                or not start <= record.scheduled_date <= end
-            ):
+            visit_on = _visit_day(record, start, held_since)
+            if visit_on is None:
                 continue
             if record.user_id:
                 if str(record.user_id) not in members:
@@ -1668,17 +1697,22 @@ class MedicalScreeningService:
                 if record.requirement_id is not None
                 else None
             )
-            visits.append(
-                ExpectedVisit(
-                    requirement,
-                    visit_cost(requirement, positions) if requirement else None,
-                    record.scheduled_date,
-                    True,
+            if visit_on <= end:
+                visits.append(
+                    ExpectedVisit(
+                        requirement,
+                        visit_cost(requirement, positions) if requirement else None,
+                        visit_on,
+                        True,
+                    )
                 )
-            )
-            if requirement is not None and record.user_id:
+            if (
+                requirement is not None
+                and record.user_id
+                and record.status == ScreeningStatus.SCHEDULED.value
+            ):
                 key = (str(record.user_id), str(requirement.id))
-                booked_on.setdefault(key, []).append(record.scheduled_date)
+                booked_on.setdefault(key, []).append(visit_on)
 
         deciding = deciding_records(
             (r for r in records if r.user_id and str(r.user_id) in members),
