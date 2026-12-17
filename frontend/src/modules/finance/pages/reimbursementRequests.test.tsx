@@ -11,6 +11,9 @@
  * - The reviewer sees the member's other requests in the budget year.
  * - The type dialog sends each gate on as `{value, mode}` and each gate off as
  *   null, so turning one off clears it.
+ * - The type settings page says when the dialog's chain and category lists
+ *   failed to load, and holds editing until a retry loads them; a refusal
+ *   (no finance.view) is the intended "None"/"Default" and says nothing.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -25,6 +28,8 @@ const api = vi.hoisted(() => ({
   createType: vi.fn(),
   updateType: vi.fn(),
   yearOptions: vi.fn(),
+  listCategories: vi.fn(),
+  listChains: vi.fn(),
   getRequest: vi.fn(),
   createRequest: vi.fn(),
   updateRequest: vi.fn(),
@@ -55,7 +60,8 @@ vi.mock('../services/reimbursementApi', () => ({
 
 vi.mock('../services/api', () => ({
   fiscalYearService: { options: (...args: unknown[]) => api.yearOptions(...args) as unknown },
-  approvalChainService: { routePreview: vi.fn() },
+  budgetCategoryService: { list: (...args: unknown[]) => api.listCategories(...args) as unknown },
+  approvalChainService: { routePreview: vi.fn(), list: (...args: unknown[]) => api.listChains(...args) as unknown },
   approvalService: { manualApprove: vi.fn(), manualDeny: vi.fn() },
 }));
 
@@ -79,6 +85,7 @@ vi.mock('@/stores/authStore', () => ({
 
 import ReimbursementRequestFormPage from './ReimbursementRequestFormPage';
 import ReimbursementRequestDetailPage from './ReimbursementRequestDetailPage';
+import ReimbursementTypesSettingsPage from './ReimbursementTypesSettingsPage';
 import { ReimbursementTypeDialog } from '../components/ReimbursementTypeDialog';
 
 const EMT: ReimbursementRequestTypeRecord = {
@@ -392,5 +399,54 @@ describe('the type dialog', () => {
 
     expect(await screen.findByText('Enter a whole number from 1 to 100.')).toBeInTheDocument();
     expect(api.createType).not.toHaveBeenCalled();
+  });
+});
+
+describe('the type settings page', () => {
+  const renderPage = () =>
+    render(
+      <ConfirmProvider>
+        <MemoryRouter>
+          <ReimbursementTypesSettingsPage />
+        </MemoryRouter>
+      </ConfirmProvider>
+    );
+
+  beforeEach(() => {
+    api.listTypes.mockReset();
+    api.listTypes.mockResolvedValue([EMT]);
+    api.listCategories.mockReset();
+    api.listCategories.mockResolvedValue([]);
+    api.listChains.mockReset();
+    api.listChains.mockResolvedValue([]);
+  });
+
+  it("says when the dialog's choices could not be loaded, and holds editing until a retry loads them", async () => {
+    api.listChains.mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
+    const user = userEvent.setup();
+    renderPage();
+
+    const alert = await screen.findByText(/approval chains and budget categories could not be loaded/i);
+    expect(screen.getByRole('button', { name: 'Add type' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit EMT school' })).toBeDisabled();
+
+    await user.click(within(alert.closest('[role="alert"]') as HTMLElement).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add type' })).toBeEnabled());
+    expect(screen.queryByText(/could not be loaded/i)).not.toBeInTheDocument();
+  });
+
+  it('offers None and Default without a warning when the manager may not read the lists', async () => {
+    const forbidden = Object.assign(new Error('Forbidden'), {
+      isAxiosError: true,
+      response: { status: 403, data: { detail: 'Forbidden' } },
+    });
+    api.listCategories.mockRejectedValueOnce(forbidden);
+    api.listChains.mockRejectedValueOnce(forbidden);
+    renderPage();
+
+    await screen.findByText('EMT school');
+    await waitFor(() => expect(api.listChains).toHaveBeenCalled());
+    expect(screen.queryByText(/could not be loaded/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add type' })).toBeEnabled();
   });
 });

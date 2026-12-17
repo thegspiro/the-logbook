@@ -16,7 +16,7 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { useConfirm } from '@/contexts/ConfirmContext';
-import { getErrorMessage } from '@/utils/errorHandling';
+import { getErrorMessage, toAppError } from '@/utils/errorHandling';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { approvalChainService, budgetCategoryService } from '../services/api';
 import { reimbursementTypeService } from '../services/reimbursementApi';
@@ -60,6 +60,7 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
   const [chains, setChains] = useState<ApprovalChain[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pickerError, setPickerError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>({ mode: 'closed' });
 
   const load = useCallback(async () => {
@@ -73,19 +74,42 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
     }
   }, []);
 
+  // The pickers in the dialog. Both lists need finance.view, which a
+  // finance.manage holder may lack: refused (403), the dialog offers "None"
+  // and "Default", which save as they say. Any other failure would leave the
+  // same two choices looking like the department's whole list, and a type
+  // saved from them routes by default, so editing waits for a retry.
+  const loadPickers = useCallback(async () => {
+    setPickerError(null);
+    const [categoryList, chainList] = await Promise.allSettled([
+      budgetCategoryService.list(),
+      approvalChainService.list(),
+    ]);
+    const refused = (reason: unknown) => toAppError(reason).status === 403;
+    let failed: unknown;
+    if (categoryList.status === 'fulfilled') {
+      setCategories(categoryList.value);
+    } else {
+      setCategories([]);
+      if (!refused(categoryList.reason)) failed = categoryList.reason;
+    }
+    if (chainList.status === 'fulfilled') {
+      setChains(chainList.value);
+    } else {
+      setChains([]);
+      if (!refused(chainList.reason)) failed = failed ?? chainList.reason;
+    }
+    if (failed !== undefined) {
+      setPickerError(
+        `The approval chains and budget categories could not be loaded, so types cannot be added or edited yet (${getErrorMessage(failed, 'request failed')}).`
+      );
+    }
+  }, []);
+
   useEffect(() => {
     void load();
-    // The pickers in the dialog. Both lists need finance.view; without it the
-    // dialog offers "None" and "Default", which save as they say.
-    void budgetCategoryService
-      .list()
-      .then(setCategories)
-      .catch(() => setCategories([]));
-    void approvalChainService
-      .list()
-      .then(setChains)
-      .catch(() => setChains([]));
-  }, [load]);
+    void loadPickers();
+  }, [load, loadPickers]);
 
   const handleDelete = async (type: ReimbursementRequestTypeRecord) => {
     const ok = await confirm({
@@ -113,6 +137,7 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setDialog({ mode: 'create' })}
+          disabled={pickerError !== null}
           className="btn-primary inline-flex items-center gap-2"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -144,12 +169,21 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
         </div>
       )}
 
+      {pickerError && (
+        <div role="alert" className="alert-danger flex flex-wrap items-center justify-between gap-3">
+          <span>{pickerError}</span>
+          <button type="button" onClick={() => void loadPickers()} className="btn-secondary">
+            Retry
+          </button>
+        </div>
+      )}
+
       {types.length === 0 && !error ? (
         <EmptyState
           icon={GraduationCap}
           title="No reimbursement types yet"
           description="Add one, such as EMT school, so members can ask for approval before they spend."
-          actions={[{ label: 'Add type', onClick: () => setDialog({ mode: 'create' }), icon: Plus }]}
+          actions={pickerError ? [] : [{ label: 'Add type', onClick: () => setDialog({ mode: 'create' }), icon: Plus }]}
         />
       ) : (
         <ul className="card-grid gap-3" aria-label="Reimbursement types">
@@ -207,6 +241,7 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setDialog({ mode: 'edit', type })}
+                      disabled={pickerError !== null}
                       className="btn-icon text-theme-text-secondary hover:text-theme-text-primary"
                       aria-label={`Edit ${type.name}`}
                     >
