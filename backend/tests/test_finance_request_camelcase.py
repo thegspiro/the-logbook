@@ -70,6 +70,7 @@ from app.schemas.finance import (
     QuickBooksPostFromUpdate,
     ReimbursementCheckCreate,
     ReimbursementReportCreate,
+    ScreeningCostSettingsUpdate,
     ShareLineReceiptRequest,
 )
 
@@ -372,6 +373,7 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
         "offsets_days": [7, 1],
         "bell_notices": True,
     },
+    ScreeningCostSettingsUpdate: {"budget_category_id": "cat-1"},
 }
 
 REQUEST_SCHEMAS = list(SNAKE_BODIES)
