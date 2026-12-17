@@ -334,6 +334,24 @@ class TestUpdatingPrices:
                 ),
             )
 
+    async def test_names_differing_only_by_separator_resolve_as_typed(self, db_session):
+        org, service, requirement = await self._priced(db_session)
+        hyphen = await _position(db_session, org, "EMT-B", "emt_b_1")
+        space = await _position(db_session, org, "EMT B", "emt_b_2")
+
+        updated = await service.update_requirement(
+            requirement.id,
+            org,
+            ScreeningRequirementUpdate(
+                position_costs=[
+                    {"position": "emt-b", "cost": "1"},
+                    {"position": "EMT B", "cost": "2"},
+                ]
+            ),
+        )
+
+        assert [p["position_id"] for p in updated.position_costs] == [hyphen, space]
+
     async def test_another_departments_position_id_is_not_taken(self, db_session):
         org, service, requirement = await self._priced(db_session)
         other = await _org(db_session)

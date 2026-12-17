@@ -492,7 +492,7 @@ class MedicalScreeningService:
         """
         if not entries:
             return None
-        names, by_name, by_slug = await self._position_lookup(organization_id)
+        names, by_exact, by_name, by_slug = await self._position_lookup(organization_id)
         seen: Set[str] = set()
         prices: List[PositionCost] = []
         for index, entry in enumerate(entries):
@@ -510,10 +510,15 @@ class MedicalScreeningService:
                     )
             else:
                 key = _role_key(entry.position)
-                # A name beats a slug: a renamed position keeps its old slug,
+                # The name as typed beats the name with separators folded
+                # ("EMT-B" and "EMT B" can both exist), and a name beats a
+                # slug: a renamed position keeps its old slug,
                 # and a new position may since have taken its old name. Two
                 # positions on the same tier are a guess this refuses to make.
-                matches = by_name.get(key) or by_slug.get(key) or set()
+                exact = entry.position.strip().casefold()
+                matches = (
+                    by_exact.get(exact) or by_name.get(key) or by_slug.get(key) or set()
+                )
                 if len(matches) > 1:
                     raise PositionCostError(
                         index,
@@ -541,9 +546,12 @@ class MedicalScreeningService:
 
     async def _position_lookup(
         self, organization_id: str
-    ) -> Tuple[Dict[str, str], Dict[str, Set[str]], Dict[str, Set[str]]]:
-        """This department's positions: id to name, then name key and slug
-        key to the ids answering to it."""
+    ) -> Tuple[
+        Dict[str, str], Dict[str, Set[str]], Dict[str, Set[str]], Dict[str, Set[str]]
+    ]:
+        """This department's positions: id to name, then the exact name
+        (case-folded), the name key and the slug key to the ids answering to
+        each."""
         rows = await self.db.execute(
             select(Position.id, Position.name, Position.slug).where(
                 Position.organization_id == organization_id
@@ -552,15 +560,20 @@ class MedicalScreeningService:
         # Name and slug both lead to the position, so "Interior Firefighter"
         # and "interior_ff" are one position priced twice, not two.
         names: Dict[str, str] = {}
+        by_exact: Dict[str, Set[str]] = {}
         by_name: Dict[str, Set[str]] = {}
         by_slug: Dict[str, Set[str]] = {}
         for row_id, name, slug in rows.all():
             names[str(row_id)] = name or slug or ""
+            if (name or "").strip():
+                by_exact.setdefault((name or "").strip().casefold(), set()).add(
+                    str(row_id)
+                )
             if _role_key(name or ""):
                 by_name.setdefault(_role_key(name or ""), set()).add(str(row_id))
             if _role_key(slug or ""):
                 by_slug.setdefault(_role_key(slug or ""), set()).add(str(row_id))
-        return names, by_name, by_slug
+        return names, by_exact, by_name, by_slug
 
     async def present_requirements(
         self,
@@ -574,7 +587,7 @@ class MedicalScreeningService:
         id, and a form editing that row would be editing a different position
         from the one it shows. A price whose position is gone is flagged.
         """
-        names, _, _ = await self._position_lookup(organization_id)
+        names, _, _, _ = await self._position_lookup(organization_id)
         presented: List[ScreeningRequirementResponse] = []
         for requirement in requirements:
             response = ScreeningRequirementResponse.model_validate(requirement)
