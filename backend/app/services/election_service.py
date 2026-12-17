@@ -3808,6 +3808,17 @@ class ElectionService:
         )
         manual_counts = manual_by_position if is_single_choice else manual_by_candidate
         paper_ballots = max(manual_counts.values()) if manual_counts else 0
+        # An Approve/Deny item takes one answer per sheet under any method, so
+        # its answers are distinct voters and their sum is a safe lower bound
+        # even in a multi-vote election. Not added across items: one sheet
+        # can answer several motions.
+        if not is_single_choice:
+            for position, answers in manual_by_position.items():
+                item = ballot_item_for_position(
+                    getattr(election, "ballot_items", None), position
+                )
+                if item is not None and item.get("vote_type") == "approval":
+                    paper_ballots = max(paper_ballots, answers)
         # Ranked paper ballots keep their grouping, so within one race their
         # number is exact rather than estimated: two distinct ballots for the
         # same race cannot be the same sheet of paper.
@@ -3896,7 +3907,11 @@ class ElectionService:
         seats = (
             1 if is_approval_item else (getattr(election, "seats_per_position", 1) or 1)
         )
-        return _effective_voting_method(election, item) == "approval" or seats > 1
+        multi_select = (
+            _effective_voting_method(election, item) == "approval"
+            and not is_approval_item
+        )
+        return multi_select or seats > 1
 
     @staticmethod
     def _contest_awaits_ballot_count(
@@ -4468,7 +4483,11 @@ class ElectionService:
         # candidate per seat, so dividing by vote rows would cap a candidate
         # every voter chose at 1/seats of the total and no one could reach a
         # majority (W50-11).
-        if voting_method == "approval" or seats > 1:
+        # An Approve/Deny item takes one answer per voter whatever the
+        # election's method, so its answers are its votes cast: a sheet count
+        # would put the voters who left the question blank in the denominator.
+        multi_select = voting_method == "approval" and not is_approval_item
+        if multi_select or seats > 1:
             total_votes = self._count_ballots_cast(election, votes, recorded_ballots)
             # If no voter tracking is possible at all, fall back to total votes
             if total_votes == 0:
@@ -6170,6 +6189,32 @@ class ElectionService:
                     f"{position or 'This race'} is not a ranked-choice race: "
                     "enter its paper votes as totals per candidate",
                 )
+
+        # An Approve/Deny item takes one answer per sheet, so its answers
+        # together cannot exceed the sheets in the stack. Checked per item:
+        # one sheet can answer several motions.
+        if ballots_cast is not None:
+            answers_by_position: Dict[str, int] = {}
+            for entry in entries:
+                position = candidates[str(entry["candidate_id"])].position or ""
+                answers_by_position[position] = answers_by_position.get(
+                    position, 0
+                ) + int(entry.get("count", 0))
+            for position, answers in sorted(answers_by_position.items()):
+                item = ballot_item_for_position(election.ballot_items, position)
+                if (
+                    item is not None
+                    and item.get("vote_type") == "approval"
+                    and answers > ballots_cast
+                ):
+                    return (
+                        0,
+                        None,
+                        f"{item.get('title') or position or 'This question'} "
+                        f"has {answers} answers in this batch, which cannot "
+                        f"come from {ballots_cast} physical ballot(s). "
+                        "Double-check the tally.",
+                    )
 
         # A contest graded on a share of ballots cannot be decided from marks
         # alone, and a batch can only be recorded while voting is open: an
