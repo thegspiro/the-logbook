@@ -217,6 +217,32 @@ class TestGrantCharges:
         assert len(warnings) == 1
         assert "$20.00 over the $100.00 awarded" in warnings[0]
 
+    async def test_grant_warning_counts_spending_on_no_line(self, db_session):
+        org = await _org(db_session)
+        application, (line,) = await _grant(
+            db_session, org.id, awarded="100", budgets=("100",)
+        )
+        db_session.add(
+            GrantExpenditure(
+                application_id=application.id,
+                budget_item_id=None,
+                description="Hand-entered, no budget line",
+                amount=Decimal("80"),
+                expenditure_date=TODAY,
+            )
+        )
+        await db_session.flush()
+
+        previewed = await grant_charges.preview_warnings(
+            db_session, org.id, {line.id: Decimal("30")}
+        )
+        reserved = await grant_charges.adjust_reserved(
+            db_session, org.id, line.id, Decimal("30")
+        )
+
+        for warnings in (previewed, reserved):
+            assert any("$10.00 over the $100.00 awarded" in w for w in warnings)
+
     async def test_preview_warnings_with_no_charges_is_the_current_state(
         self, db_session
     ):

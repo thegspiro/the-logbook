@@ -213,7 +213,12 @@ async def recompute_line_totals(
 async def _grant_totals(
     db: AsyncSession, application_id: str
 ) -> tuple[Decimal, dict[str, Decimal]]:
-    """Spent + committed for a grant and for each of its lines."""
+    """Spent + committed for a grant and for each of its lines.
+
+    The grant total is summed from every expenditure, not from the lines: a
+    hand-entered expenditure may carry no budget line, and it still spends
+    the award.
+    """
     result = await db.execute(
         select(
             GrantBudgetItem.id,
@@ -221,11 +226,20 @@ async def _grant_totals(
             GrantBudgetItem.amount_committed,
         ).where(GrantBudgetItem.application_id == application_id)
     )
-    per_line = {
-        row.id: Decimal(row.amount_spent or 0) + Decimal(row.amount_committed or 0)
-        for row in result
-    }
-    return sum(per_line.values(), Decimal("0")), per_line
+    per_line: dict[str, Decimal] = {}
+    committed = Decimal("0")
+    for row in result:
+        line_committed = Decimal(row.amount_committed or 0)
+        per_line[row.id] = Decimal(row.amount_spent or 0) + line_committed
+        committed += line_committed
+    spent = (
+        await db.execute(
+            select(func.coalesce(func.sum(GrantExpenditure.amount), 0)).where(
+                GrantExpenditure.application_id == application_id
+            )
+        )
+    ).scalar()
+    return Decimal(spent or 0) + committed, per_line
 
 
 async def adjust_reserved(
