@@ -7851,12 +7851,18 @@ class ElectionService:
         # race to a runoff; loading accepted rows only dropped it from the
         # slate its own tie created. A pending nomination nobody voted for
         # stays off, as it is off the ballot.
+        # A ranked count can tie a candidate for last at zero first-round
+        # votes (its ballots rank it lower); the tie is the tally's field too.
         counted_ids = {
             str(c.candidate_id)
             for pr in results.results_by_position
             for c in pr.candidates
-            if c.vote_count > 0
-        } | {str(c.candidate_id) for c in results.overall_results if c.vote_count > 0}
+            if c.vote_count > 0 or c.is_tied
+        } | {
+            str(c.candidate_id)
+            for c in results.overall_results
+            if c.vote_count > 0 or c.is_tied
+        }
         # A merged variant is off the slate only while its merge is in
         # effect: the tally ignores a merge whose target no longer exists and
         # counts the variant as itself (get_election_results), so it does too.

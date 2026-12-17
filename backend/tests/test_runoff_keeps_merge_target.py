@@ -268,3 +268,76 @@ async def test_a_write_in_whose_merge_target_is_gone_stays_in_the_runoff(
         .all()
     )
     assert sorted(names) == ["A", "Chris R"]
+
+
+async def test_a_merge_target_tied_for_last_in_a_ranked_count_stays_on(
+    db_session: AsyncSession, chief_race
+):
+    # Ranked choice with the department's "runoff" rule for a last-place
+    # tie: Chris holds a ballot only as a merged second choice, so the count
+    # credits Chris no first-round vote, yet Chris is in the field and ties
+    # Dana for last at zero. The count stops there, and the runoff it sends
+    # the race to carries every candidate the tie involves.
+    data = chief_race
+    svc = ElectionService(db_session)
+    org = uuid.UUID(data["org_id"])
+    election = uuid.UUID(data["election_id"])
+    await db_session.execute(
+        text(
+            "UPDATE elections SET voting_method = 'ranked_choice', "
+            "rcv_last_place_tie = 'runoff' WHERE id = :id"
+        ),
+        {"id": data["election_id"]},
+    )
+    data["ids"]["Dana"] = await _insert_candidate(
+        db_session, data["election_id"], "Dana", accepted=True
+    )
+    await db_session.flush()
+
+    ballots = [
+        [("A", 1), ("Chris R", 2)],
+        [("A", 1)],
+        [("B", 1)],
+        [("B", 1)],
+    ]
+    for user, ballot in zip(data["users"], ballots):
+        for name, rank in ballot:
+            _, err = await svc.cast_vote(
+                user_id=uuid.UUID(user),
+                election_id=election,
+                candidate_id=uuid.UUID(data["ids"][name]),
+                position="Chief",
+                organization_id=org,
+                vote_rank=rank,
+            )
+            assert err is None, err
+
+    await db_session.execute(
+        text("UPDATE candidates SET merged_into_candidate_id = :t WHERE id = :s"),
+        {"t": data["ids"]["Chris"], "s": data["ids"]["Chris R"]},
+    )
+    await db_session.flush()
+
+    closed, err = await svc.close_election(election, org)
+    assert err is None
+
+    runoff_id = (
+        await db_session.execute(
+            text(
+                "SELECT id FROM elections WHERE parent_election_id = :id "
+                "AND is_runoff = 1"
+            ),
+            {"id": data["election_id"]},
+        )
+    ).scalar_one()
+    names = (
+        (
+            await db_session.execute(
+                text("SELECT name FROM candidates WHERE election_id = :id"),
+                {"id": runoff_id},
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert sorted(names) == ["A", "B", "Chris", "Dana"]
