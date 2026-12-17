@@ -85,6 +85,25 @@ Reviews: Devin found no issues; Codex completed both its code and security
 review with no findings; Copilot's two review attempts both failed on
 reviewer quota, not a finding. No unresolved review threads.
 
+**Watchdog tend (2026-12-17, 06:42 UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls --paginate -X GET -f state=open -f
+per_page=50`) found exactly one open `claude/security-review-*` PR (#5390,
+this one) among 9 open PRs total. The dedicated `/loop 30m /security-review`
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable via
+`ListAgents` ("No reachable agents"), consistent with every prior watchdog
+pickup in this log. Re-checked the current head (`f7c4817a7`): all
+check-runs `success` or correctly `skipped` for a docs-only diff, including
+the `Docs Site` `Build and publish image` job the previous tend had fixed by
+re-running — still green, no regression. `pulls/5390/ccr/review_threads`
+returned none. `mergeable_state` reads `clean`. Re-attempted
+`pulls/5390/ccr/auto_merge -X PUT -f merge_method=squash` to confirm the
+edge case still holds rather than assume it; GitHub returned the same 422
+`"Pull request is in clean status"`. **PR #5390 is unchanged since the last
+tend — still fully green and still needs a maintainer's direct merge; no CI
+failure or conflict for this watchdog to fix.** No feature work started
+this iteration, per "never start a new feature while a security-review PR
+is open."
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 28, Security, audit & IP,
 pass 19, PR #5374), preserved for history</summary>
