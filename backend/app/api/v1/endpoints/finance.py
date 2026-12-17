@@ -3306,7 +3306,8 @@ async def screening_cost_report(
 
     Booked screenings and every current member's renewal, priced from the
     screening requirements and placed in the month the clinic bills them.
-    Totals by month and by requirement only: no member, result or record
+    The totals count bills paid within the year; a bill after it ends is
+    listed and totalled apart. Totals by month and by requirement only: no member, result or record
     (owner decision 2026-12-16). ``format=csv`` downloads the months.
     """
     org_id = str(current_user.organization_id)
@@ -3350,6 +3351,19 @@ async def screening_cost_report(
             _amount_cell(report["total"]),
         ]
     )
+    if report["after_year_end_total"]:
+        # Kept apart from the year's total, which next year's report repeats.
+        rows.append(
+            [
+                "Billed after year end",
+                "",
+                "",
+                "",
+                "",
+                "",
+                _amount_cell(report["after_year_end_total"]),
+            ]
+        )
     return _csv_download(
         rows,
         download_names.descriptive_filename(

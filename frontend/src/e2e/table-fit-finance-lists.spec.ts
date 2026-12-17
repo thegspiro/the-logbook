@@ -150,6 +150,7 @@ const screeningCosts = {
   bookedTotal: '128475.50',
   dueTotal: '96320.75',
   total: '224796.25',
+  afterYearEndTotal: '110635.75',
   unpricedVisits: 0,
   months: [0, 1, 2, 3].map((i) => ({
     month: `2027-0${i + 3}`,

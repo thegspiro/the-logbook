@@ -423,6 +423,84 @@ class TestTheForecast:
 
         assert [m["after_year_end"] for m in report["months"]] == [True]
 
+    async def test_a_booking_before_the_year_that_bills_in_it_is_counted(
+        self, db_session
+    ):
+        # Planning next year: a physical booked now, billed monthly, is paid
+        # in the new year's first month and stands in for the member's due one.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(
+            db_session, org, billing_cadence=ScreeningBillingCadence.MONTHLY
+        )
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.SCHEDULED,
+            scheduled_date=_today(),
+        )
+        starts = _today().replace(day=1) + relativedelta(months=1)
+        year = await _year(db_session, org, starts, days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert report["window_start"] == starts
+        assert [
+            (m["month"], m["booked_count"], m["due_count"]) for m in report["months"]
+        ] == [(_month(starts), 1, 0)]
+        assert report["total"] == Decimal("150.00")
+
+    async def test_a_visit_billed_before_the_year_starts_is_left_to_that_year(
+        self, db_session
+    ):
+        # Due now and billed now: paid from this year's budget, not the next.
+        org = await _org(db_session)
+        await _member(db_session, org)
+        await _requirement(db_session, org)
+        starts = _today().replace(day=1) + relativedelta(months=2)
+        year = await _year(db_session, org, starts, days=30)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert report["months"] == []
+        assert report["total"] == Decimal("0.00")
+
+    async def test_a_bill_after_the_year_ends_is_not_in_its_total(self, db_session):
+        org = await _org(db_session)
+        await _member(db_session, org)
+        await _requirement(
+            db_session, org, billing_cadence=ScreeningBillingCadence.QUARTERLY
+        )
+        year = await _year(db_session, org, _today(), days=0)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        # Shown for planning, but paid from next year's budget.
+        assert [m["total"] for m in report["months"]] == [Decimal("150.00")]
+        assert report["total"] == Decimal("0.00")
+        assert report["due_total"] == Decimal("0.00")
+        assert report["after_year_end_total"] == Decimal("150.00")
+        assert report["requirements"] == []
+
+    async def test_the_csv_totals_a_bill_after_the_year_ends_apart(self, db_session):
+        org = await _org(db_session)
+        await _member(db_session, org)
+        await _requirement(
+            db_session, org, billing_cadence=ScreeningBillingCadence.QUARTERLY
+        )
+        year = await _year(db_session, org, _today(), days=0)
+        caller = SimpleNamespace(id=_uid(), organization_id=org, username="t")
+
+        response = await finance_ep.screening_cost_report(
+            fiscal_year_id=year.id, format="csv", db=db_session, current_user=caller
+        )
+
+        lines = response.body.decode().splitlines()
+        assert lines[-2] == "Total,,,0.00,,0.00,0.00"
+        assert lines[-1] == "Billed after year end,,,,,,150.00"
+
     async def test_nothing_identifies_a_member(self, db_session):
         org = await _org(db_session)
         member = await _member(db_session, org)
@@ -591,6 +669,17 @@ class TestTheBudgetCategory:
         for category in (theirs, retired):
             with pytest.raises(ValueError, match="active budget categories"):
                 await set_chosen_category(db_session, org, category.id)
+        assert await chosen_category(db_session, org) is None
+
+    async def test_a_category_closed_by_its_parent_is_refused(self, db_session):
+        org = await _org(db_session)
+        parent = await self._category(db_session, org, name="Equipment", active=False)
+        child = await self._category(db_session, org, name="Medical equipment")
+        child.parent_category_id = parent.id
+        await db_session.flush()
+
+        with pytest.raises(ValueError, match="active budget categories"):
+            await set_chosen_category(db_session, org, child.id)
         assert await chosen_category(db_session, org) is None
 
     async def test_the_endpoint_answers_a_refusal_with_400(self, db_session):

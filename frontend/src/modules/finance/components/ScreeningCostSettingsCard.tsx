@@ -20,7 +20,7 @@ import { screeningCostSettingsService } from '../services/api';
 import type { BudgetCategory, ScreeningCostSettings } from '../types';
 
 interface ScreeningCostSettingsCardProps {
-  /** The department's categories; only active ones can be chosen. */
+  /** The department's categories; only open ones can be chosen. */
   categories: BudgetCategory[];
 }
 
@@ -67,7 +67,15 @@ export const ScreeningCostSettingsCard: React.FC<ScreeningCostSettingsCardProps>
     }
   };
 
-  const active = categories.filter((c) => c.isActive);
+  // A category is closed when it or a category above it is inactive
+  // (`inactiveThrough`), the rule the server refuses a save by.
+  const active = categories.filter((c) => c.isActive && !c.inactiveThrough);
+  // A saved category that has closed since stays in the list, disabled, so
+  // the select shows what is stored and moving to None is a real change.
+  const savedClosed =
+    current?.budgetCategoryId && !active.some((c) => c.id === current.budgetCategoryId)
+      ? current.budgetCategoryId
+      : null;
 
   return (
     <section className="card p-6" aria-labelledby="screening-cost-settings-title">
@@ -82,9 +90,11 @@ export const ScreeningCostSettingsCard: React.FC<ScreeningCostSettingsCardProps>
         <p className="text-theme-text-secondary mt-2 text-sm">Loading…</p>
       ) : (
         <p className="text-theme-text-primary mt-2 text-sm">
-          {current.budgetCategoryName
-            ? `Physicals and other screenings are charged to ${current.budgetCategoryName}.`
-            : 'No budget category is chosen for physicals and other screenings yet.'}
+          {!current.budgetCategoryName
+            ? 'No budget category is chosen for physicals and other screenings yet.'
+            : savedClosed
+              ? `Physicals and other screenings are set to ${current.budgetCategoryName}, but ${current.budgetCategoryName} is closed. Choose another category, or None.`
+              : `Physicals and other screenings are charged to ${current.budgetCategoryName}.`}
         </p>
       )}
 
@@ -106,6 +116,11 @@ export const ScreeningCostSettingsCard: React.FC<ScreeningCostSettingsCardProps>
                 }}
               >
                 <option value="">None</option>
+                {savedClosed && (
+                  <option value={savedClosed} disabled>
+                    {current.budgetCategoryName ?? 'Current category'} (closed)
+                  </option>
+                )}
                 {active.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}

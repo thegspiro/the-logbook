@@ -834,6 +834,13 @@ const ScreeningCosts: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYe
               </div>
             </dl>
 
+            {Number(data.afterYearEndTotal) > 0 && (
+              <p className="text-theme-text-secondary text-sm">
+                {formatCurrency(data.afterYearEndTotal)} is billed after the year ends. It is listed below but not
+                counted here: next year&apos;s report counts it.
+              </p>
+            )}
+
             {data.unpricedVisits > 0 && (
               <p className="alert-warning text-theme-alert-warning-text text-sm">
                 {visitCount(data.unpricedVisits)} expected with no price, so not counted. Give their screening
@@ -872,7 +879,9 @@ const ScreeningCosts: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYe
                             <div className="min-w-0">
                               {formatCalendarDate(`${month.month}-01`, { year: 'numeric', month: 'long' })}
                               {month.afterYearEnd && (
-                                <span className="text-theme-text-secondary block text-xs">After the year ends</span>
+                                <span className="text-theme-text-secondary block text-xs">
+                                  After the year ends, not in this year&apos;s total
+                                </span>
                               )}
                             </div>
                           </td>
@@ -901,7 +910,7 @@ const ScreeningCosts: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYe
                     <tfoot className="border-theme-surface-border border-t-2 font-semibold">
                       <tr>
                         <td data-label="Total" className={`rwd-table-lead ${tdClass}`}>
-                          Total
+                          Total for the year
                         </td>
                         <td data-label="Booked" className={numClass}>
                           {formatCurrency(data.bookedTotal)}

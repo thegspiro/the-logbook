@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.finance import Budget, BudgetCategory, FiscalYear
 from app.models.medical_screening import ScreeningBillingCadence
 from app.models.user import Organization
+from app.services.finance_budget_access import load_category_tree
 from app.services.finance_report_service import ReportNotFoundError
 from app.services.medical_screening_service import MedicalScreeningService
 from app.utils.finance_settings import (
@@ -94,8 +95,10 @@ async def set_chosen_category(
 ) -> Optional[BudgetCategory]:
     """Store the screening-cost category; None clears it.
 
-    The category must be one of this department's active categories (pitfall
-    #14c). The organization row is locked and the section deep-copied, as for
+    The category must be one of this department's categories (pitfall #14c)
+    and open to new use: neither it nor any category above it inactive, the
+    rule every other finance picker follows
+    (``CategoryTree.inactive_source``). The organization row is locked and the section deep-copied, as for
     every finance setting (pitfall #12).
     """
     category: Optional[BudgetCategory] = None
@@ -108,7 +111,9 @@ async def set_chosen_category(
                 )
             )
         ).scalar_one_or_none()
-        if category is None or not category.is_active:
+        if category is None or not (
+            await load_category_tree(db, org_id)
+        ).is_effectively_active(str(category.id)):
             raise ValueError("Choose one of the department's active budget categories.")
     org = (
         await db.execute(
@@ -142,16 +147,24 @@ async def screening_cost_forecast(
 
     The window is the fiscal year, starting no earlier than today: what is
     still to be paid. A year already over has an empty window and no visits.
+
+    A visit is placed by the month it is billed in, not the month it happens
+    in, so visits are projected from today even for a year that starts later:
+    a physical booked in June and billed monthly is paid in July, from a year
+    that starts July 1, and it is also the visit the member's next renewal
+    counts from. A visit billed before the year starts is paid from the year
+    before and is left out. A bill after the year ends is listed, marked, for
+    planning, but is not in this year's totals: the next year's report counts
+    it, and a sum compared with this year's budget must not.
     """
     year = await _year(db, org_id, fiscal_year_id)
     today = await resolve_org_today(db, org_id)
     year_start = stored_calendar_day(year.start_date) or today
     year_end = stored_calendar_day(year.end_date) or year_start
     window_start = max(year_start, today)
+    first_billing_month = window_start.replace(day=1)
 
-    visits = await MedicalScreeningService(db).expected_visits(
-        org_id, window_start, year_end
-    )
+    visits = await MedicalScreeningService(db).expected_visits(org_id, today, year_end)
 
     months: Dict[date, Dict[str, Any]] = defaultdict(
         lambda: {
@@ -165,13 +178,23 @@ async def screening_cost_forecast(
     unpriced = 0
     for visit in visits:
         requirement, cost = visit.requirement, visit.cost
-        if requirement is None or cost is None:
-            unpriced += 1
+        billed = billing_date(
+            visit.visit_on, requirement.billing_cadence if requirement else None
+        )
+        if billed < first_billing_month:
             continue
-        bucket = months[billing_date(visit.visit_on, requirement.billing_cadence)]
+        this_year = billed <= year_end
+        if requirement is None or cost is None:
+            unpriced += int(this_year)
+            continue
+        bucket = months[billed]
         kind = "booked" if visit.booked else "due"
         bucket[f"{kind}_count"] += 1
         bucket[f"{kind}_amount"] += cost
+        if not this_year:
+            # Listed by month for planning; next year's money, so not in the
+            # requirement totals that add up to this year's.
+            continue
         row = by_requirement.setdefault(
             str(requirement.id),
             {
@@ -216,8 +239,12 @@ async def screening_cost_forecast(
         ).scalar_one_or_none()
         budgeted = _money(Decimal(total_budgeted or 0))
 
-    booked_total = sum((m["booked_amount"] for m in month_rows), ZERO)
-    due_total = sum((m["due_amount"] for m in month_rows), ZERO)
+    in_year = [m for m in month_rows if not m["after_year_end"]]
+    booked_total = sum((m["booked_amount"] for m in in_year), ZERO)
+    due_total = sum((m["due_amount"] for m in in_year), ZERO)
+    after_year_end_total = sum(
+        (m["total"] for m in month_rows if m["after_year_end"]), ZERO
+    )
     return {
         "fiscal_year_id": str(year.id),
         "fiscal_year_name": year.name,
@@ -229,6 +256,7 @@ async def screening_cost_forecast(
         "booked_total": _money(booked_total),
         "due_total": _money(due_total),
         "total": _money(booked_total + due_total),
+        "after_year_end_total": _money(after_year_end_total),
         "unpriced_visits": unpriced,
         "months": month_rows,
         "requirements": sorted(

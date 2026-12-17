@@ -1689,9 +1689,13 @@ class ScreeningCostForecastResponse(BaseModel):
     # The chosen category's budget lines in this year, summed; null when no
     # category is chosen.
     budgeted: Optional[Decimal] = None
+    # Bills paid within the year; these are what the budget is set beside.
     booked_total: Decimal
     due_total: Decimal
     total: Decimal
+    # Bills from visits late in the year that fall after it ends: listed in
+    # the month rows, paid from (and counted in) the next year's report.
+    after_year_end_total: Decimal
     # Expected visits nothing prices: an unpriced requirement, or a booking
     # linked to no requirement.
     unpriced_visits: int

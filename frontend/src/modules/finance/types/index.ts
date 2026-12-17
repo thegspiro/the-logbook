@@ -2090,7 +2090,13 @@ export interface ScreeningCostForecastReport {
   budgeted: MonetaryAmount | null;
   bookedTotal: MonetaryAmount;
   dueTotal: MonetaryAmount;
+  /** Bills paid within the year: the figure the budget is set beside. */
   total: MonetaryAmount;
+  /**
+   * Bills that fall after the year ends: listed in `months`, but paid from
+   * (and counted in) the next year's report.
+   */
+  afterYearEndTotal: MonetaryAmount;
   /** Expected visits nothing prices. */
   unpricedVisits: number;
   months: ScreeningCostMonth[];

@@ -46,10 +46,11 @@ const report: ScreeningCostForecastReport = {
   windowEnd: '2027-12-31',
   budgetCategoryId: 'cat-med',
   budgetCategoryName: 'Medical',
-  budgeted: '500.00',
+  budgeted: '250.00',
   bookedTotal: '150.00',
-  dueTotal: '575.50',
-  total: '725.50',
+  dueTotal: '150.00',
+  total: '300.00',
+  afterYearEndTotal: '425.50',
   unpricedVisits: 2,
   months: [
     {
@@ -72,7 +73,7 @@ const report: ScreeningCostForecastReport = {
     },
   ],
   requirements: [
-    { requirementId: 'r-1', name: 'Annual physical', billingCadence: 'quarterly', visits: 3, amount: '725.50' },
+    { requirementId: 'r-1', name: 'Annual physical', billingCadence: 'quarterly', visits: 2, amount: '300.00' },
   ],
 };
 
@@ -100,9 +101,9 @@ describe('Screening costs report', () => {
     openReport();
 
     const [expected] = await screen.findAllByRole('definition');
-    expect(expected).toHaveTextContent('$725.50');
+    expect(expected).toHaveTextContent('$300.00');
     expect(mockScreeningCosts).toHaveBeenCalledWith('fy-27');
-    expect(screen.getByText(/\$500\.00 in Medical/)).toBeInTheDocument();
+    expect(screen.getByText(/\$250\.00 in Medical/)).toBeInTheDocument();
     expect(screen.getByText('Expected costs exceed the budget')).toBeInTheDocument();
   });
 
@@ -114,7 +115,24 @@ describe('Screening costs report', () => {
     expect(rows[1]).toHaveTextContent('March 2027');
     expect(rows[1]).toHaveTextContent('1 visit');
     expect(rows[2]).toHaveTextContent('January 2028');
-    expect(rows[2]).toHaveTextContent('After the year ends');
+    expect(rows[2]).toHaveTextContent("After the year ends, not in this year's total");
+    expect(rows[3]).toHaveTextContent('Total for the year');
+  });
+
+  it('says what is billed after the year ends is left to next year', async () => {
+    openReport();
+
+    expect(
+      await screen.findByText(/\$425\.50 is billed after the year ends\. It is listed below but not counted here/)
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing about next year when every bill falls within this one', async () => {
+    mockScreeningCosts.mockResolvedValue({ ...report, afterYearEndTotal: '0.00' });
+    openReport();
+
+    await screen.findByText('Expected');
+    expect(screen.queryByText(/billed after the year ends/)).not.toBeInTheDocument();
   });
 
   it('totals each requirement with its billing', async () => {

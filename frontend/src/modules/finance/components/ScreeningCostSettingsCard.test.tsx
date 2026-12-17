@@ -41,6 +41,32 @@ beforeEach(() => {
 });
 
 describe('ScreeningCostSettingsCard', () => {
+  it('leaves out a category its inactive parent closes', async () => {
+    const closed = { ...category('cat-eq', 'Medical equipment'), inactiveThrough: 'Equipment' };
+    renderWithRouter(<ScreeningCostSettingsCard categories={[...categories, closed]} />);
+
+    await screen.findByText(/No budget category is chosen/);
+    const options = screen.getAllByRole('option').map((o) => o.textContent);
+    expect(options).toEqual(['None', 'Medical']);
+  });
+
+  it('shows a saved category that has closed, and lets it be cleared', async () => {
+    const user = userEvent.setup();
+    mockGet.mockResolvedValue({ budgetCategoryId: 'cat-old', budgetCategoryName: 'Old line' });
+    mockUpdate.mockResolvedValue({ budgetCategoryId: null, budgetCategoryName: null });
+    renderWithRouter(<ScreeningCostSettingsCard categories={[category('cat-old', 'Old line', false)]} />);
+
+    expect(await screen.findByText(/Old line is closed/)).toBeInTheDocument();
+    const select = screen.getByLabelText(/^Budget category/);
+    expect(select).toHaveValue('cat-old');
+    expect(screen.getByRole('option', { name: 'Old line (closed)' })).toBeDisabled();
+
+    await user.selectOptions(select, '');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(mockUpdate).toHaveBeenCalledWith(null);
+  });
+
   it('says when no category is chosen and offers only active ones', async () => {
     renderWithRouter(<ScreeningCostSettingsCard categories={categories} />);
 
