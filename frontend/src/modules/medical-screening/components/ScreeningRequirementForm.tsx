@@ -538,11 +538,10 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               how it came out. */}
           <fieldset className="border-theme-surface-border space-y-3 rounded-lg border p-3">
             <legend className="text-theme-text-primary px-1 text-sm font-medium">Cost</legend>
-            {/* Pitfall #19: nothing reads these prices until the finance
-                forecast lands, so the form says so rather than implying a
-                charge is made. */}
+            {/* Pitfall #19: the finance forecast reads these prices, but nothing
+                charges from them yet, so the form says which. */}
             <p className="text-theme-text-muted text-xs">
-              Not in effect yet: these prices are saved with the requirement, but Finance does not use them yet.
+              Finance uses these prices to forecast screening costs. Nothing is charged from them yet.
             </p>
             <FormField
               label="Cost per visit"
