@@ -507,6 +507,7 @@ const EvaluationDetailPage: React.FC = () => {
                   sources={detail.sources}
                   suggested={detail.suggested_scores}
                   suggestedRanges={detail.suggested_ranges}
+                  scoringBands={detail.scoring_bands}
                   overallLevels={detail.overall_levels}
                   flagged={detail.calibration_flags}
                   grades={live.grades}
@@ -554,6 +555,7 @@ const EvaluationDetailPage: React.FC = () => {
                   sources={detail.sources}
                   suggested={detail.suggested_scores}
                   suggestedRanges={detail.suggested_ranges}
+                  scoringBands={detail.scoring_bands}
                   overallLevels={detail.overall_levels}
                   flagged={detail.calibration_flags}
                   grades={part.kind === 'evaluator' ? detail.grades : null}

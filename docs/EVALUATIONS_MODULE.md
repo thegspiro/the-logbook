@@ -152,6 +152,15 @@ comment, be left out of the self-evaluation, carry a weight, and carry a
 that turn the figure into a suggested rating. An evaluator whose rating
 departs from the suggestion must say why (`justification`).
 
+_(2026-12-17)_ The snapshot also stores `scoring_bands`: item key to every
+band of the item's rule, lowest `min` first, each `{score, range, matched}`
+(`scoring_bands` in `evaluation_data_service.py`). `range` is the same
+`describe_band` wording and `matched` marks the band the figure fell in. The
+evaluation detail and the template preview return it, the form lists it under
+the suggestion, and the preview PDF prints it as "The form's scoring". It is
+kept only for an item with a suggested score, is outside `content_hash`, and
+is empty for a snapshot taken before this date.
+
 _(2026-12-07)_ `build_snapshot` stores, beside `suggested_scores`,
 `suggested_ranges`: item key to the matched band in words
 (`describe_band` in `evaluation_data_service.py`: "40 h or more", "24 h to
