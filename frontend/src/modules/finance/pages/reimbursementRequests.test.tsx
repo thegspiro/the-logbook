@@ -33,7 +33,7 @@ const api = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 
-vi.mock('../services/api', () => ({
+vi.mock('../services/reimbursementApi', () => ({
   reimbursementTypeService: {
     list: (...args: unknown[]) => api.listTypes(...args) as unknown,
     create: (...args: unknown[]) => api.createType(...args) as unknown,
@@ -51,6 +51,9 @@ vi.mock('../services/api', () => ({
     removeAttachment: vi.fn(),
     downloadAttachment: vi.fn(),
   },
+}));
+
+vi.mock('../services/api', () => ({
   fiscalYearService: { options: (...args: unknown[]) => api.yearOptions(...args) as unknown },
   approvalChainService: { routePreview: vi.fn() },
   approvalService: { manualApprove: vi.fn(), manualDeny: vi.fn() },

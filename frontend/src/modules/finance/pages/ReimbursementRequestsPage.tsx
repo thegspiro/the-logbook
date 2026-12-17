@@ -11,7 +11,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { AlertTriangle, GraduationCap, Plus, Search, X } from 'lucide-react';
 import { useFinanceRequestAccess } from '../hooks/useFinanceRequestAccess';
-import { reimbursementRequestService } from '../services/api';
+import { reimbursementRequestService } from '../services/reimbursementApi';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';

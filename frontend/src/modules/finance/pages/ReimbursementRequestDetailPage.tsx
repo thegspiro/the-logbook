@@ -29,7 +29,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { reimbursementRequestService } from '../services/api';
+import { reimbursementRequestService } from '../services/reimbursementApi';
 import { useFinanceRequestAccess } from '../hooks/useFinanceRequestAccess';
 import { ManualApprovalPanel } from '../components/ManualApprovalPanel';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';

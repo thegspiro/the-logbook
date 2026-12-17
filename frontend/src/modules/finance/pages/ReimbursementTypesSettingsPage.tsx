@@ -18,7 +18,8 @@ import { SkeletonPage } from '@/components/ux/Skeleton';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { formatCurrency } from '@/utils/currencyFormatting';
-import { approvalChainService, budgetCategoryService, reimbursementTypeService } from '../services/api';
+import { approvalChainService, budgetCategoryService } from '../services/api';
+import { reimbursementTypeService } from '../services/reimbursementApi';
 import { ReimbursementTypeDialog } from '../components/ReimbursementTypeDialog';
 import type { ApprovalChain, BudgetCategory, ReimbursementRequestTypeRecord, ReimbursementStoredGates } from '../types';
 

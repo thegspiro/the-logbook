@@ -22,7 +22,7 @@ import { FormField } from '../../../components/ux/FormField';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
-import { reimbursementTypeService } from '../services/api';
+import { reimbursementTypeService } from '../services/reimbursementApi';
 import {
   REIMBURSEMENT_GATEABLE_STATUSES,
   ReimbursementGateMode,
