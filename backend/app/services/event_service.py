@@ -2067,9 +2067,11 @@ class EventService:
                 start_wall = _wall_time(event.start_datetime, tz) + shift
                 event.start_datetime = _stored_time(start_wall, tz)
                 event.end_datetime = _stored_time(start_wall + length, tz)
-                # Each occurrence's own signup sheet moves with it, as it
-                # does when one event is edited; left behind, its volunteers
-                # stayed booked for the old time.
+            # Each occurrence's own signup sheet moves with it, as it does
+            # when one event is edited; left behind, its volunteers stayed
+            # booked for the old time. A new volunteer setup time moves the
+            # sheet too, with the public start and end where they were.
+            if times_change or "volunteer_setup_minutes" in update_data:
                 await self._move_own_staffing(event, organization_id)
             # After the move: whether an occurrence has ended is judged at
             # the times this save leaves it with, not the ones it had.

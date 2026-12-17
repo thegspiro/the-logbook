@@ -44,7 +44,11 @@ from app.models.event_request import (
 from app.models.training import Shift
 from app.schemas.event import EventCreate, EventTemplateCreate, EventUpdate
 from app.schemas.event_request import EventRequestSchedule
-from app.services.event_request_service import open_staffing_shift
+from app.services.event_request_service import (
+    RequestBusyError,
+    open_staffing_shift,
+    sync_calendar_event_date,
+)
 from app.services.event_service import EventService
 from app.services.event_staffing_service import send_event_volunteer_call
 from app.services.event_template_starters import (
@@ -435,6 +439,173 @@ class TestACalendarEditOfARequestsEvent:
         await db_session.refresh(foreign)
         assert _utc(foreign.event_date) == _start()
         assert await _activity(db_session, foreign, "rescheduled_from_calendar") == []
+
+
+@pytest.mark.integration
+class TestASetupOnlySeriesEdit:
+    async def test_every_occurrences_sheet_moves(self, db_session):
+        # "This and all future events" with only the setup time changed: the
+        # public start and end stay put, so the sheets were left behind.
+        org, officer = await _dept(db_session)
+        first = await _event(db_session, org, officer)
+        second = await _event(db_session, org, officer)
+        second.start_datetime = _start() + timedelta(days=7)
+        second.end_datetime = _start() + timedelta(days=7, hours=2)
+        second.recurrence_parent_id = first.id
+        first.is_recurring = True
+        await db_session.flush()
+        await _open(db_session, officer, first, ("educator", 1))
+        await _open(db_session, officer, second, ("educator", 1))
+
+        updated = await EventService(db_session).update_future_events(
+            first.id,
+            org.id,
+            EventUpdate(volunteer_setup_minutes=30),
+            updated_by=officer.id,
+        )
+
+        assert updated == 2
+        for event in (first, second):
+            await db_session.refresh(event)
+            shift = await _sheet(db_session, event)
+            assert _utc(shift.start_time) == _utc(event.start_datetime) - timedelta(
+                minutes=30
+            )
+            assert _utc(shift.end_time) == _utc(event.end_datetime)
+
+
+@pytest.mark.integration
+class TestTheRequestMovesItsEntry:
+    async def test_a_setup_time_set_on_the_request_reaches_the_entry(self, db_session):
+        # Rescheduling with no new calendar entry asked for goes through
+        # sync_calendar_event_date, which sent the dates and the room only:
+        # the entry kept its old setup time and copied it back over the
+        # request's new one.
+        org, officer = await _dept(db_session)
+        event = await _event(db_session, org, officer)
+        request = await _request_for(db_session, org, event)
+        shift, error = await open_staffing_shift(
+            db_session, request, org, [{"role": "educator", "count": 1}], officer.id
+        )
+        assert error is None
+        later = _start() + timedelta(days=4)
+        request.event_date = later
+        request.event_end_date = later + timedelta(hours=2)
+        request.volunteer_setup_minutes = 45
+
+        refusal = await sync_calendar_event_date(db_session, request, officer.id)
+
+        assert refusal is None
+        await db_session.refresh(event)
+        assert _utc(event.start_datetime) == later
+        assert event.volunteer_setup_minutes == 45
+        assert request.volunteer_setup_minutes == 45
+        sheet = await _request_sheet(db_session, request)
+        assert _utc(sheet.start_time) == later - timedelta(minutes=45)
+
+    async def test_a_setup_time_alone_reaches_the_entry(self, db_session):
+        org, officer = await _dept(db_session)
+        event = await _event(db_session, org, officer)
+        request = await _request_for(db_session, org, event)
+        request.volunteer_setup_minutes = 20
+
+        refusal = await sync_calendar_event_date(db_session, request, officer.id)
+
+        assert refusal is None
+        await db_session.refresh(event)
+        assert event.volunteer_setup_minutes == 20
+        assert _utc(event.start_datetime) == _start()
+
+
+@pytest.fixture
+async def two_sessions(_initialize_database):
+    """Two sessions on their own connections, for a real row lock."""
+    from app.core.database import database_manager
+
+    factory = database_manager.session_factory
+    sessions = [factory(), factory()]
+    try:
+        yield sessions
+    finally:
+        for session in sessions:
+            await session.rollback()
+            await session.close()
+
+
+@pytest.mark.integration
+class TestARequestLockedByAnotherTransaction:
+    async def test_the_calendar_edit_is_refused_and_writes_nothing(self, two_sessions):
+        # Another transaction holds the request (opening its signup sheet
+        # from the dates this edit would change). Skipping the request left
+        # the entry on the new time and the request and its sheet on the
+        # old; waiting could deadlock, since that path locks the event next.
+        from app.core.database import database_manager
+        from app.models.event import Event
+        from app.models.user import Organization
+
+        holder, editor = two_sessions
+        org, officer = await _dept(holder)
+        event = await _event(holder, org, officer)
+        request = await _request_for(holder, org, event)
+        await holder.commit()
+        org_id, officer_id, event_id, request_id = (
+            org.id,
+            officer.id,
+            event.id,
+            request.id,
+        )
+        start = _start()
+        try:
+            await holder.execute(
+                select(EventRequest)
+                .where(EventRequest.id == request_id)
+                .with_for_update()
+            )
+
+            later = start + timedelta(days=2)
+            with pytest.raises(RequestBusyError, match="being changed right now"):
+                await EventService(editor).update_event(
+                    event_id,
+                    org_id,
+                    EventUpdate(
+                        start_datetime=later, end_datetime=later + timedelta(hours=2)
+                    ),
+                    updated_by=officer_id,
+                )
+            # The endpoint's session rolls back on the refusal, as here.
+            await editor.rollback()
+            await holder.rollback()
+
+            verifier = database_manager.session_factory()
+            try:
+                stored = await verifier.scalar(
+                    select(Event).where(Event.id == event_id)
+                )
+                assert _utc(stored.start_datetime) == start
+            finally:
+                await verifier.close()
+        finally:
+            for session in (holder, editor):
+                await session.rollback()
+            cleanup = database_manager.session_factory()
+            try:
+                await cleanup.execute(
+                    EventRequest.__table__.delete().where(EventRequest.id == request_id)
+                )
+                await cleanup.execute(
+                    Event.__table__.delete().where(Event.id == event_id)
+                )
+                await cleanup.execute(
+                    staffing_support.User.__table__.delete().where(
+                        staffing_support.User.id == officer_id
+                    )
+                )
+                await cleanup.execute(
+                    Organization.__table__.delete().where(Organization.id == org_id)
+                )
+                await cleanup.commit()
+            finally:
+                await cleanup.close()
 
 
 class TestStarterTemplates:

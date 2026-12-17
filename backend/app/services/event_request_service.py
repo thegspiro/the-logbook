@@ -2229,6 +2229,14 @@ async def sync_staffing_shift_date(
         )
 
 
+class RequestBusyError(ValueError):
+    """A calendar edit met its request locked by another transaction.
+
+    A ``ValueError`` so the event endpoints report it as they report every
+    other refused edit.
+    """
+
+
 async def follow_calendar_event(
     db: AsyncSession,
     event: Event,
@@ -2249,29 +2257,45 @@ async def follow_calendar_event(
     The requester is not emailed from here: a calendar edit is an internal
     correction, and the coordinator tells the requester from the request.
 
-    The request is read with SKIP LOCKED. The request's own endpoints lock
-    the request first and the event second; this path holds the event and
-    wants the request, the opposite order. Waiting here could leave the two
-    waiting on each other. When the request is locked, its own transaction is
-    scheduling or postponing it right now and is about to write the entry's
-    time and move the sheet itself, so there is nothing for this edit to do.
+    The request is locked with SKIP LOCKED, never waited for. The request's
+    own endpoints lock the request first and the event second; this path
+    holds the event and wants the request, the opposite order, so waiting
+    here could leave the two waiting on each other. A request another
+    transaction holds is being scheduled, postponed or having its signup
+    sheet opened right now, from dates this edit is about to change, so the
+    edit is refused with ``RequestBusyError`` and nothing it wrote is kept
+    (the caller's transaction rolls back). A lock this transaction already
+    holds, as when the request's own endpoint moves its entry, is not skipped.
 
-    Never raises into the caller, as ``move_event_staffing`` does not: the
-    event edit itself must not fail over the request it came from.
+    Apart from that refusal it never raises into the caller, as
+    ``move_event_staffing`` does not: the event edit itself must not fail
+    over the request it came from.
     """
-    try:
-        request = await db.scalar(
-            select(EventRequest)
-            .where(
-                EventRequest.event_id == str(event.id),
-                EventRequest.organization_id == str(event.organization_id),
-            )
-            .order_by(EventRequest.created_at, EventRequest.id)
-            .limit(1)
-            .with_for_update(skip_locked=True)
+    request_id = await db.scalar(
+        select(EventRequest.id)
+        .where(
+            EventRequest.event_id == str(event.id),
+            EventRequest.organization_id == str(event.organization_id),
         )
-        if request is None:
-            return
+        .order_by(EventRequest.created_at, EventRequest.id)
+        .limit(1)
+    )
+    if request_id is None:
+        return
+    request = await db.scalar(
+        select(EventRequest)
+        .where(
+            EventRequest.id == request_id,
+            EventRequest.organization_id == str(event.organization_id),
+        )
+        .with_for_update(skip_locked=True)
+    )
+    if request is None:
+        raise RequestBusyError(
+            "The request this event came from is being changed right now. "
+            "Try again in a moment."
+        )
+    try:
 
         def _aware(value: Optional[datetime]) -> Optional[datetime]:
             if value is not None and value.tzinfo is None:
@@ -2456,10 +2480,17 @@ async def sync_calendar_event_date(
         room_move = bool(location_id) and str(
             getattr(event, "location_id", None) or ""
         ) != str(location_id)
+        # The volunteer setup time goes with the date (owner decision,
+        # 2026-12-17): the request and its entry say the same arrival time.
+        # Left out, a setup time set while rescheduling stayed on the request
+        # alone, and the entry's old one was then copied back over it.
+        setup = owner_setup_minutes(event_request) or None
+        setup_change = owner_setup_minutes(event) != (setup or 0)
         if (
             event.start_datetime == start
             and event.end_datetime == end
             and not room_move
+            and not setup_change
         ):
             return None
 
@@ -2477,6 +2508,8 @@ async def sync_calendar_event_date(
         # already had.
         if location_id:
             update_fields["location_id"] = str(location_id)
+        if setup_change:
+            update_fields["volunteer_setup_minutes"] = setup
         try:
             await EventService(db).update_event(
                 event_id=event_uuid,
