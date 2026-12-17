@@ -312,7 +312,9 @@ class TestGrantCharges:
         assert reads, statements
         for sql in reads:
             assert "grant_applications.organization_id" in sql, sql
-            assert sql.endswith("FOR UPDATE"), sql
+            # MySQL 8 renders the lock as FOR UPDATE OF grant_expenditures;
+            # MariaDB has no OF clause, so its dialect drops it.
+            assert sql.endswith(("FOR UPDATE", "FOR UPDATE OF grant_expenditures")), sql
 
     async def test_assert_grant_line_chargeable_refuses_closed_and_other_org(
         self, db_session
