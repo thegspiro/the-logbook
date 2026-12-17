@@ -314,13 +314,16 @@ const PurchaseRequestFormPage: React.FC = () => {
   // Leaving keeps whatever the server can hold. Only entries it cannot hold
   // yet (no title or amount) would be lost, so only those ask first.
   const leave = async () => {
-    if (refuseGrantWithoutLine(true)) return;
-    if (autosave.hasUnsaved) {
-      if (!canSaveDraft(formValues)) {
+    // A grant with no line cannot be saved, so leaving offers to discard what
+    // has not been saved rather than refusing the way out.
+    const grantIncomplete = grantLineMissing(pendingGrant, getValues('grantBudgetItemId'));
+    if (autosave.hasUnsaved || grantIncomplete) {
+      if (grantIncomplete || !canSaveDraft(formValues)) {
         const discard = await confirm({
           title: 'Leave without saving?',
-          message:
-            'A draft is saved once the request has a title and an amount. What you have entered so far will be lost.',
+          message: grantIncomplete
+            ? 'The grant you picked has no budget line yet, so this request cannot be saved. What you have entered since the last save will be lost.'
+            : 'A draft is saved once the request has a title and an amount. What you have entered so far will be lost.',
           confirmLabel: 'Leave',
           cancelLabel: 'Keep editing',
           variant: 'warning',

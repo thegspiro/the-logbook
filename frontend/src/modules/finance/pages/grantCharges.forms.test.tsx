@@ -184,6 +184,29 @@ describe('the purchase request form', () => {
     expect(updatePurchaseRequest).not.toHaveBeenCalled();
   });
 
+  it('lets the member leave, after confirming, with a grant picked and no line', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/finance/purchase-requests/new']}>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/finance/purchase-requests/new" element={<PurchaseRequestFormPage />} />
+            <Route path="/finance/purchase-requests" element={<p>Purchase request list</p>} />
+          </Routes>
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+
+    await chooseGrantOnly(user);
+    await user.type(screen.getByPlaceholderText('Brief title for the purchase'), 'SCBA packs');
+    await user.click(screen.getAllByRole('button', { name: /Back to Purchase Requests/ })[0] ?? document.body);
+    await user.click(await screen.findByRole('button', { name: 'Leave' }));
+
+    expect(await screen.findByText('Purchase request list')).toBeInTheDocument();
+    expect(createPurchaseRequest).not.toHaveBeenCalled();
+    expect(updatePurchaseRequest).not.toHaveBeenCalled();
+  });
+
   it("puts the server's refusal of the grant line on the picker", async () => {
     createPurchaseRequest.mockRejectedValue({
       response: {
