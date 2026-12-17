@@ -43,6 +43,7 @@ from app.models.finance import (
     ApprovalStepType,
     ApproverType,
     BudgetCategory,
+    FiscalYear,
     FiscalYearStatus,
 )
 from app.models.reimbursement_request import (
@@ -610,6 +611,32 @@ class TestFiling:
                 json={"title": "Paramedic course"},
             )
         assert resp.status_code == 400
+
+    @pytest.mark.parametrize("year_state", ["closing", "locked"])
+    async def test_a_draft_in_a_year_that_no_longer_takes_requests_cannot_be_edited(
+        self, db_session, dept, year_state
+    ):
+        """An edit that leaves the year as it is still answers to that year:
+        a closing or locked year takes no new or edited requests, as the
+        other request editors already refuse."""
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        year = await db_session.get(FiscalYear, dept["fy_id"])
+        if year_state == "closing":
+            year.status = FiscalYearStatus.CLOSED
+        else:
+            year.is_locked = True
+        await db_session.flush()
+
+        async with _client(db_session, dept["alice"]) as client:
+            resp = await client.put(
+                f"/finance/reimbursement-requests/{filed['id']}",
+                json={"title": "Paramedic course"},
+            )
+        assert resp.status_code == 400, resp.text
+        assert (await _get(db_session, dept["alice"], filed["id"])).json()[
+            "title"
+        ] == filed["title"]
 
     async def test_an_update_clears_an_optional_field_with_null(self, db_session, dept):
         request_type = await _type(db_session, dept)

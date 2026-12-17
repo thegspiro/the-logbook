@@ -555,6 +555,12 @@ class ReimbursementRequestService:
             _raise_not_found("Reimbursement request", requester_scope)
         if request.status != ReimbursementRequestStatus.DRAFT:
             raise ValueError("Only a draft request can be edited")
+        # The year it is filed under, whether or not this edit replaces it: a
+        # closing or locked year takes no edited requests, as the other
+        # request editors refuse. A replacement year is checked below.
+        await self.finance.require_year_accepts(
+            request.fiscal_year_id, org_id, action="new"
+        )
         for required in ("title", "fiscal_year_id", "cost_lines"):
             if required in changes and changes[required] is None:
                 raise ValueError(
