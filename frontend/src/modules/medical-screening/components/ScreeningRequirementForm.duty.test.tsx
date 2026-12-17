@@ -22,6 +22,8 @@ const requirement: ScreeningRequirement = {
   standard_reference: 'NFPA 1582',
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
+  position_costs: [],
+  billing_cadence: 'per_visit',
 };
 
 describe('ScreeningRequirementForm — duty and standard', () => {

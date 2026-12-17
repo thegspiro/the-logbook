@@ -54,6 +54,37 @@ export const SCREENING_STATUS_COLORS: Record<ScreeningStatus, string> = {
 
 // --- Screening Requirement ---
 
+/** How often the clinic bills for a requirement's visits (owner, 2026-12-16). */
+export const ScreeningBillingCadence = {
+  PER_VISIT: 'per_visit',
+  MONTHLY: 'monthly',
+  QUARTERLY: 'quarterly',
+} as const;
+export type ScreeningBillingCadence = (typeof ScreeningBillingCadence)[keyof typeof ScreeningBillingCadence];
+
+export const BILLING_CADENCE_LABELS: Record<ScreeningBillingCadence, string> = {
+  per_visit: 'Per visit',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+};
+
+/** What one visit costs for a member holding `position` (a name or slug). */
+export interface ScreeningPositionCost {
+  /**
+   * The position the price belongs to. Sent back on an edit so the price
+   * keeps its position after a rename; left out when the officer retypes it.
+   */
+  position_id?: string | null | undefined;
+  position: string;
+  /** Two-place decimal string, e.g. "125.00". */
+  cost: string;
+  /**
+   * Response only: the position no longer exists, and `position` is the name
+   * it had. Saving with the row still there is refused for that row.
+   */
+  position_removed?: boolean | undefined;
+}
+
 export interface ScreeningRequirement {
   id: string;
   organization_id: string;
@@ -70,6 +101,11 @@ export interface ScreeningRequirement {
   standard_reference?: string | null | undefined;
   /** The standard-library component it was adopted from, if any. */
   standard_component_key?: string | null | undefined;
+  /** What one visit costs for a member no position price applies to; null when unpriced. */
+  standard_cost?: string | null | undefined;
+  /** Position prices; a member holding several listed positions is charged the highest. */
+  position_costs: ScreeningPositionCost[];
+  billing_cadence: ScreeningBillingCadence;
   created_at: string;
   updated_at: string;
 }
@@ -84,6 +120,9 @@ export interface ScreeningRequirementCreate {
   grace_period_days?: number | undefined;
   required_for_duty?: boolean | undefined;
   standard_reference?: string | undefined;
+  standard_cost?: string | undefined;
+  position_costs?: ScreeningPositionCost[] | undefined;
+  billing_cadence?: ScreeningBillingCadence | undefined;
 }
 
 export interface ScreeningRequirementUpdate {
@@ -99,6 +138,10 @@ export interface ScreeningRequirementUpdate {
   grace_period_days?: number | undefined;
   required_for_duty?: boolean | undefined;
   standard_reference?: string | null | undefined;
+  standard_cost?: string | null | undefined;
+  /** Replaces the whole list; null or [] clears it. */
+  position_costs?: ScreeningPositionCost[] | null | undefined;
+  billing_cadence?: ScreeningBillingCadence | undefined;
 }
 
 // --- Screening Record ---

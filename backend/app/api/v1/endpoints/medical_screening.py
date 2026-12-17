@@ -9,6 +9,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,7 +51,10 @@ from app.schemas.medical_screening import (
     StandardAdoptionResult,
     StandardComponentResponse,
 )
-from app.services.medical_screening_service import MedicalScreeningService
+from app.services.medical_screening_service import (
+    MedicalScreeningService,
+    PositionCostError,
+)
 from app.services.screening_info_page_service import ScreeningInfoPageService
 from app.services.screening_member_view import get_member_view, set_member_view
 from app.services.screening_schedule_notice_service import (
@@ -68,6 +72,20 @@ from app.services.seat_clearance_service import shift_seat_clearance
 from app.utils.org_scoping import is_in_org
 
 router = APIRouter()
+
+
+def _position_cost_refusal(exc: PositionCostError) -> RequestValidationError:
+    # A 422 on the refused row, in the shape of any other validation failure,
+    # so the requirement form flags that row and an edit saves the rest.
+    return RequestValidationError(
+        [
+            {
+                "loc": ("body", "position_costs", exc.index, "position"),
+                "msg": str(exc),
+                "type": "value_error",
+            }
+        ]
+    )
 
 
 async def _audit_phi_read(
@@ -152,7 +170,9 @@ async def list_requirements(
         skip=pagination.skip,
         limit=pagination.limit,
     )
-    return requirements
+    return await service.present_requirements(
+        current_user.organization_id, requirements
+    )
 
 
 @router.get(
@@ -174,7 +194,10 @@ async def get_requirement(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Screening requirement not found",
         )
-    return requirement
+    (presented,) = await service.present_requirements(
+        current_user.organization_id, [requirement]
+    )
+    return presented
 
 
 @router.post(
@@ -189,10 +212,18 @@ async def create_requirement(
 ):
     """Create a new screening requirement."""
     service = MedicalScreeningService(db)
-    requirement = await service.create_requirement(
-        organization_id=current_user.organization_id,
-        data=data,
-    )
+    try:
+        requirement = await service.create_requirement(
+            organization_id=current_user.organization_id,
+            data=data,
+        )
+    except PositionCostError as exc:
+        raise _position_cost_refusal(exc) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_error_detail(exc),
+        )
     await log_audit_event(
         db=db,
         event_type="medical_screening.requirement_created",
@@ -203,7 +234,10 @@ async def create_requirement(
         username=current_user.username,
     )
     await db.commit()
-    return requirement
+    (presented,) = await service.present_requirements(
+        current_user.organization_id, [requirement]
+    )
+    return presented
 
 
 @router.put(
@@ -222,6 +256,8 @@ async def update_requirement(
         requirement = await service.update_requirement(
             requirement_id, current_user.organization_id, data
         )
+    except PositionCostError as exc:
+        raise _position_cost_refusal(exc) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -242,7 +278,10 @@ async def update_requirement(
         username=current_user.username,
     )
     await db.commit()
-    return requirement
+    (presented,) = await service.present_requirements(
+        current_user.organization_id, [requirement]
+    )
+    return presented
 
 
 @router.delete(
@@ -950,7 +989,9 @@ async def adopt_standard(
     )
     await db.commit()
     return StandardAdoptionResult(
-        created=[ScreeningRequirementResponse.model_validate(r) for r in created],
+        created=await MedicalScreeningService(db).present_requirements(
+            current_user.organization_id, created
+        ),
         skipped=skipped,
     )
 
