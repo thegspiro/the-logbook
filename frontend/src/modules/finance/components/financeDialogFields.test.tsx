@@ -67,6 +67,8 @@ const { api, call } = vi.hoisted(() => {
   return { api, call };
 });
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   expenseReportService: {
     addLineItem: call(api.addLineItem),
     updateLineItem: call(api.updateLineItem),

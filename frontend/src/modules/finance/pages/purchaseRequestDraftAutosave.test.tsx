@@ -25,6 +25,8 @@ vi.mock('@/hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 const updateRequest = vi.fn();
 const cancelRequest = vi.fn();
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   fiscalYearService: {
     options: () => Promise.resolve([{ id: 'fy-1', name: 'FY2026', status: 'active' }]),
   },

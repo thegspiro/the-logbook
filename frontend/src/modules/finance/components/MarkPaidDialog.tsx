@@ -4,7 +4,9 @@
  * Owner decision 2026-11-01: "Mark Paid" asks for the amount rather than
  * assuming the estimate. The budget line spends what is entered here, and the
  * request then shows the difference from the approved amount — the server's
- * `paidDifference`, never a figure worked out on this screen. A refusal (no
+ * `paidDifference`, never a figure worked out on this screen. A request
+ * charged to a grant shows the server's overspend warnings before payment,
+ * and the payment's own once it is made; neither stops it (GF-7). A refusal (no
  * receipt on file, an overspent fund) is shown as the server words it.
  */
 
@@ -19,6 +21,8 @@ import type { ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import { refusalsOnFields } from '../utils/fieldRefusals';
 import { MAX_MONEY_AMOUNT, MIN_MONEY_AMOUNT } from '../utils/moneyLimits';
 import { purchaseRequestService } from '../services/api';
+import { toastGrantWarnings } from '../utils/grantWarnings';
+import { GrantWarningsNotice } from './GrantWarningsNotice';
 import type { PurchaseRequest } from '../types';
 
 /** The amount travels as the `actual_amount` query parameter. */
@@ -63,6 +67,7 @@ export const MarkPaidDialog: React.FC<MarkPaidDialogProps> = ({ purchase, onClos
     try {
       const paid = await purchaseRequestService.markPaid(purchase.id, parsed.toFixed(2));
       toast.success(`${purchase.requestNumber} marked paid`);
+      toastGrantWarnings(paid.grantWarnings);
       onPaid(paid);
     } catch (err: unknown) {
       // Nothing is marked paid while the amount is refused, and the refusal
@@ -105,6 +110,7 @@ export const MarkPaidDialog: React.FC<MarkPaidDialogProps> = ({ purchase, onClos
           or receipt actually came to: the budget line is charged that amount, and the request shows any difference from
           what was approved.
         </p>
+        <GrantWarningsNotice warnings={purchase.grantWarnings} />
         {refusal && (
           <p role="alert" className="text-sm text-red-800 dark:text-red-300">
             {refusal}

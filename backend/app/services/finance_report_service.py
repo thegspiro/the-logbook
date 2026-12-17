@@ -866,8 +866,13 @@ class FinanceReportService:
 
         sums: dict[tuple[Optional[str], Optional[str]], Decimal] = {}
 
-        def add(override, budget_id: Optional[str], amount) -> None:
-            fc = classifier.resolve(override, budget_id)
+        def add(
+            override,
+            budget_id: Optional[str],
+            grant_line_id: Optional[str],
+            amount,
+        ) -> None:
+            fc = classifier.resolve(override, budget_id, grant_line_id)
             key = (fc.value if fc else None, classifier.category_of(budget_id))
             sums[key] = sums.get(key, ZERO) + _money(amount)
 
@@ -875,6 +880,7 @@ class FinanceReportService:
             select(
                 PurchaseRequest.functional_class,
                 PurchaseRequest.budget_id,
+                PurchaseRequest.grant_budget_item_id,
                 func.coalesce(
                     PurchaseRequest.actual_amount, PurchaseRequest.estimated_amount
                 ),
@@ -885,8 +891,8 @@ class FinanceReportService:
                 PurchaseRequest.paid_at < window.end,
             )
         )
-        for override, budget_id, amount in purchases.all():
-            add(override, budget_id, amount)
+        for override, budget_id, grant_line_id, amount in purchases.all():
+            add(override, budget_id, grant_line_id, amount)
 
         checks = await self.db.execute(
             select(CheckRequest).where(
@@ -918,13 +924,23 @@ class FinanceReportService:
                 cr.check_date is not None
                 and window.start <= _aware(cr.check_date) < window.end
             ):
-                add(cr.functional_class, cr.budget_id, cr.amount)
+                add(
+                    cr.functional_class,
+                    cr.budget_id,
+                    cr.grant_budget_item_id,
+                    cr.amount,
+                )
             if (
                 cr.status == CheckRequestStatus.VOIDED
                 and cr.voided_at is not None
                 and window.start <= _aware(cr.voided_at) < window.end
             ):
-                add(cr.functional_class, cr.budget_id, -_money(cr.amount))
+                add(
+                    cr.functional_class,
+                    cr.budget_id,
+                    cr.grant_budget_item_id,
+                    -_money(cr.amount),
+                )
 
         # A report a reimbursement check paid is counted whole when the check
         # is issued, and taken back when it is voided, as a check would be.
@@ -950,12 +966,18 @@ class FinanceReportService:
             if not sign:
                 continue
             for item in reimbursed_items.get(cr.expense_report_id or "", []):
-                add(item.functional_class, item.budget_id, sign * _money(item.amount))
+                add(
+                    item.functional_class,
+                    item.budget_id,
+                    item.grant_budget_item_id,
+                    sign * _money(item.amount),
+                )
 
         lines = await self.db.execute(
             select(
                 ExpenseLineItem.functional_class,
                 ExpenseLineItem.budget_id,
+                ExpenseLineItem.grant_budget_item_id,
                 ExpenseLineItem.amount,
             )
             .join(ExpenseReport, ExpenseReport.id == ExpenseLineItem.expense_report_id)
@@ -967,8 +989,8 @@ class FinanceReportService:
                 ~_paid_by_check(org_id),
             )
         )
-        for override, budget_id, amount in lines.all():
-            add(override, budget_id, amount)
+        for override, budget_id, grant_line_id, amount in lines.all():
+            add(override, budget_id, grant_line_id, amount)
 
         classes: list[dict[str, Any]] = []
         for fc_value in [fc.value for fc in FunctionalClass] + [None]:

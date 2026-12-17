@@ -92,4 +92,23 @@ describe('FunctionalClassControl', () => {
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Purchase request not found'));
   });
+
+  it('names the empty choice as told, for a subject with no category to fall back on', async () => {
+    signIn(['finance.manage']);
+    const user = userEvent.setup();
+    renderWithRouter(
+      <FunctionalClassControl
+        value="program"
+        effective="program"
+        subject="Turnout gear"
+        unsetLabel="Not classified"
+        onChange={onChange}
+      />
+    );
+
+    expect(screen.queryByRole('option', { name: "Use the category's class" })).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByRole('combobox'), 'Not classified');
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(null));
+  });
 });

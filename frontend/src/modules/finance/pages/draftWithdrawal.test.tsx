@@ -179,6 +179,7 @@ describe('a draft expense report', () => {
       merchant: null,
       fundCampaignId: null,
       budgetId: null,
+      grantBudgetItemId: null,
       // The dialog owns the trip log too, and sends it on every save.
       mileageTrips: null,
     });

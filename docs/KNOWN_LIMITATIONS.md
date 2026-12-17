@@ -2,6 +2,71 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Owner Decisions of 2026-12-16 — Grant Spending Goes Through Finance
+
+Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#grant-spending-2026-12-16).
+
+### Decided
+
+- **Reserved at approval, spent at payment.** Grant spend is reserved on the
+  line when a document is approved and counted as spent only when the
+  treasurer pays. A reimbursement is keyed to the expense line it repays.
+- **The posting account sits on each grant line.** Its QuickBooks account,
+  offset account and functional class are per line, not per grant or per
+  department.
+- **Any requester may charge a grant line, and sees line names only.** The
+  picker is open to everyone who can request, approve, view or manage Finance,
+  and shows no amounts.
+- **Grant accounts are managed on a Finance-side screen** (Finance ›
+  QuickBooks export › Grant accounts, `finance.manage`).
+- **Hand entry is for `finance.manage` only.** Creating, editing or deleting a
+  manual grant expenditure needs it.
+- **Local match is out of scope.** Finance charges the grant line; matching
+  funds are not tracked by this flow.
+- **Overspending warns and never blocks.**
+- **Submitting a draft is a new charge.** A draft charged to a grant line that
+  closes after the draft was saved can still be edited, but is refused when it
+  is submitted, as a draft on a closed department budget line is.
+
+### Accepted
+
+- **Grant payments are unclassified in the functional expense report unless
+  the line has a functional class.** A grant charge carries no budget line,
+  so the budget category's class cannot apply; the report lists the payment
+  as Unclassified until the line (or the document) is given a class.
+- **Grant applications cannot be deleted**, so there is no application-level
+  charge guard. A budget line that has charges cannot be deleted (409).
+- **Deleting a grant line can deadlock with a final approval on the same
+  line.** The delete locks the line and then reads the documents charging it;
+  final approval locks its document and then reserves on the line. The two
+  take their locks in opposite orders, so a delete racing an approval of a
+  document on that very line can meet MySQL's deadlock detector (error 1213).
+  InnoDB rolls one side back and that side gets an error; a retry succeeds.
+  It needs a grant manager deleting a line at the moment an approver approves
+  a document charged to it. That document already charges the line, so the
+  delete would have been refused (409) either way; the deadlock changes only
+  which error is seen, or rolls back the approval for the approver to retry.
+  The lock order has not been reversed for that reason.
+
+## Tests — The Onboarding Integration Test Assumes an Empty Organizations Table (2026-12-17)
+
+`tests/test_onboarding_integration.py` creates the first organization and
+expects onboarding to accept it, so it fails with "An organization has already
+been created" if any organization row exists. Tests that need real,
+independently committing sessions (the race tests, such as
+`test_apparatus_fuel_log_race.py` and the committed-session tests in
+`test_grant_finance_charges.py`) commit organizations and remove them in a
+`finally`, which a killed run (SIGKILL, a torn-down event loop) skips. A run
+interrupted in any of them therefore leaves an organization behind and turns
+the onboarding test red on the next local run against the same database.
+
+CI is unaffected: every job builds a fresh database and the database jobs run
+serially. Locally, drop the leftover organizations or recreate the test
+database. `test_grant_finance_charges.py` gives its committed organizations
+the slug prefix `grant-race-` and sweeps that prefix before and after each such
+test, so its own leftovers clear on the next run; the other race files do not,
+and the onboarding test itself still assumes the table is empty.
+
 ## Signup Sheets — The Seat Email Limit Can Be Passed by Simultaneous Promotions (Owner Decision, 2026-12-15)
 
 A member moved off a signup sheet's waiting list is emailed about a given
@@ -5540,9 +5605,10 @@ on purpose:
 - **Pledges are not money in until paid.** A department cannot spend a pledge
   it has not received; it shows in the fund's balance once the donation is
   recorded as completed.
-- **Grants are not funds here.** A grant's own budget items and overspend
-  check (the Grants module) are separate; a restricted grant is tracked there,
-  not as a campaign.
+- **Grants are not funds here.** A grant is not a campaign: spending a grant
+  goes through its own budget lines, charged from the Finance forms (see
+  [Grant spending](./FINANCE_MODULE.md#grant-spending-2026-12-16) and "Owner
+  Decisions of 2026-12-16" above).
 - **No release of restrictions or transfers between funds.** When a purpose is
   met and donors agree to redirect the remainder, that is recorded by the
   treasurer outside the module; there is no "release" entry.
