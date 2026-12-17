@@ -4788,9 +4788,9 @@ secrets redacted for non-admins. See
   department's run, and forecast grading cost. Gate clean. See training.md →
   Pass 9. Next: B19 scheduling.
 
-- **B17 events 🔄 (pass 10, in progress, 2026-12-15).** A line-by-line read
+- **B17 events (pass 10, out of rotation, closed 2026-12-17, module not finished).** A line-by-line read
   of the whole module asked for by the owner, with how events are calculated
-  first; it runs over two days. Six sittings so far (the sixth read parts of the
+  first; it ran over two days. Nine sittings (the sixth read parts of the
   request, attendance-request, leave and signup-sheet services): series date generation,
   credited attendance time, the check-in window, End Event and Record Times,
   RSVP seats and the waitlist, `update_event`, `update_future_events`,
@@ -4839,7 +4839,11 @@ secrets redacted for non-admins. See
   arithmetic in the event page, its dialogs and the settings screens; the
   ninth read the scheduled reminder and rolling-series tasks, ran the
   clock-shift checks (all passed), and added EV2-102 (open) and EV2-103 (for
-  the owner). See events.md → Pass 10
+  the owner). Closed 2026-12-17 at the end of the two days given, with part
+  of the module unread (listed in events.md → Pass 10 → Not read yet).
+  Completion gate: typecheck, flake8 and black clean; the whole-tree frontend
+  lint cannot finish in the review environment (out of memory), so the event
+  directories were linted there and CI's lint job is green on `main`. See events.md → Pass 10
   for what is still unread.
 - **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
   follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync

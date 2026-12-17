@@ -16,7 +16,7 @@ TypeError) left open.
 
 ---
 
-## Pass 10 (2026-12-15, in progress) — how events are calculated: 21 fixed, 9 flagged, 5 open so far (and EV2-83's live defects)
+## Pass 10 (2026-12-15 to 2026-12-17, closed, module not finished) — how events are calculated: 21 fixed, 9 flagged, 5 open (and EV2-83's live defects)
 
 A line-by-line read of the whole module, backend and frontend, asked for by
 the owner with the arithmetic first. It runs over two days in several
@@ -604,8 +604,43 @@ In the frontend:
 `services/eventServices.ts`, the event form's sections and `EventComposer`,
 the training-event form and `trainingDetailsModel.ts`, the monitoring, QR,
 self check-in, analytics and public request pages, and everything in the
-eighth sitting's files that is not arithmetic. No completion gate is recorded until the pass is
-finished.
+eighth sitting's files that is not arithmetic.
+
+The pass closed at the end of the two days it was given with the list above
+unread. It is not a finished line-by-line read of the module: the backend
+service's calculations, the routes named under the sixth sitting, the
+scheduled tasks and the frontend's arithmetic were read; the rest was not.
+A later pass should start from this list.
+
+### Completion gate (2026-12-17, at `0209d281`)
+
+- `cd frontend && npm run typecheck`: clean.
+- `cd backend && flake8 app/ tests/`: clean.
+- `cd backend && black --check app/ tests/`: clean, 3,121 files unchanged.
+- `cd frontend && npm run lint`: **not completed in the review environment.**
+  The whole-tree run is killed for lack of memory there, twice. In its place:
+  ESLint with `--max-warnings 0` over `components/event-form`,
+  `components/event-detail`, `components/events`, `pages/events-settings`,
+  `utils` and the five event pages and hooks this pass changed, all clean;
+  and CI's "Frontend Lint, Typecheck & Build" job, which runs the whole-tree
+  lint, is green on `main` at this commit.
+- Tests for what the pass touched: every code PR's own tests were red before
+  its change and green after, and each merged with CI green. The
+  clock-shift runs above re-ran 1,285 backend unit tests and 1,193 frontend
+  tests on 2026-12-16, all passing. Integration tests run only in CI; the
+  last code PRs' integration jobs passed there.
+
+### Pull requests of this pass
+
+Code: #5254, #5256, #5261, #5271, #5272, #5282, #5284, #5300, #5301, #5302,
+#5303, #5304, #5305, #5306, #5317, #5318, #5319, #5320, #5322, #5357, #5372.
+Docs: one for each sitting; from the fourth sitting on these are #5307,
+#5323, #5348, #5358, #5373 and #5399, then the one that carries this section.
+Outside the review, to unblock `main`: #5344 (one Alembic head and the schema
+docs' column count). All are merged.
+
+#5302 merged while its review findings were open; the three defects it left
+are EV2-83, which is with the owner.
 
 ## Pass 9 (2026-12-11) — RSVP needs after the RSVP, the TBD re-schedule crew, outreach privacy and pass 8's open list: 5 fixed, 2 flagged
 
