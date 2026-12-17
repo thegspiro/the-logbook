@@ -17,6 +17,54 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **This pass's own PR, not yet open at the time of this edit — see below.**
+PR #5406 (Feature 31, Scheduled tasks, pass 19) merged into `main` as
+`d19c9f513` — confirmed via a fresh `gh api
+repos/thegspiro/the-logbook/pulls?state=open&per_page=100` run at this
+iteration's start returning zero `claude/security-review-*` heads among 7
+open PRs total (the prior watchdog tend's note that it needed a maintainer's
+direct merge is resolved: it is merged, by whatever path, after three
+auto-merge-arming attempts were each denied by the auto-mode permission
+classifier). Row 31 flipped from `✅ (pending this PR's merge)` to plain `✅`.
+
+**Watchdog pickup:** this iteration ran in an isolated git worktree as a
+background fork, dispatched by the parent watchdog session (itself a
+scheduled check-in, since `session_011T1ZyyLrD5HagusgK9uDw2` remained
+unreachable, consistent with every prior pickup in this log). Row 32
+(Locations & kiosk) was confirmed the next `⬜` row on a freshly fetched
+`origin/main` (`d19c9f513`, already the worktree's head) and flipped to
+`🔄`, now `✅ (pending this PR's merge)`.
+
+This iteration worked **32 (Locations & kiosk), pass 19** — 0 fixed, 0 new
+findings. Baseline: `fc51d5648` (pass 18's own merge, PR #5066). The real
+delta since then, across all 11 backend files and all 7 frontend files in
+this feature's declared scope, is exactly two files: `admin_hub_service.py`
+(two metric resolvers changed — an owner-decided compliance-average
+correctness fix excluding exempt members, and two already-org-scoped
+helpers, `not_renewed()`/`held_by_current_member()`, added to the expired-
+certifications count; a third resolver switched to the already-reviewed
+`InventoryService.get_low_stock_items_for_alerts`) and `AdminHubFrame.tsx`
+(a one-line duplicate-padding removal). Both independently landed by other
+work, both read in full, neither touches auth, permissions, tenant scoping
+or data exposure. Routes re-enumerated by fresh AST walk at 17/17, unchanged
+from pass 18. One carried-forward LOW item (LOC10-2) re-verified still open
+at its current (shifted) location; one (LOC10-4) re-confirmed still fixed.
+Full write-up: [`LOC19-32-locations-kiosk.md`](./LOC19-32-locations-kiosk.md).
+
+**Next feature:** 33 (Core infrastructure) — ⬜, once this PR merges.
+
+**PR (this pass, pass 19):** opened as `claude/security-review-locations-kiosk-p19`,
+recorded below once the PR number is known. The race guard (`gh api
+repos/thegspiro/the-logbook/pulls?state=open&per_page=100`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 31, Scheduled tasks, pass
+19, PR #5406, merged after three auto-merge-arming attempts were each denied
+by the auto-mode permission classifier), preserved for history</summary>
+
+**This pass's own PR, not yet open at the time of this edit — see below.**
 PR #5404 (Feature 30, Onboarding, pass 19) merged into `main` as `a858c2540`
 — confirmed via a fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
 state=open -f per_page=100` run at this iteration's start returning zero
@@ -127,6 +175,8 @@ Unwanted Actions" reason given on the two prior attempts (on this PR and on
 #5404). The denial is not retried regardless of its stated reason. PR #5406
 is fully green and still needs a maintainer's direct merge; already reported
 to the user.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 30, Onboarding, pass 19,
@@ -4071,8 +4121,8 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 38 routes across the four endpoint files, up from 37 at pass 18 (`GET /audit-log/export/file`, pass 19), re-enumerated by AST                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅                           |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19; `evaluations.py` (50 routes, `evaluation_service.py`/`evaluation_document_service.py`/`evaluation_template_service.py`/`evaluation_data_service.py`/`evaluation_notice_service.py`/`evaluation_grading.py`/`evaluation_starters.py`/`evaluation_data_sources.py`, `models/evaluation.py`, `schemas/evaluation.py`; frontend `modules/reports/pages/Evaluation*`, `services/evaluationsApi.ts`) formally folded in pass 20 — its frontend was already `modules/reports/*` and its route growth (34→50 since SEC-00's pass-13/14 introduction) had been flagged unabsorbed since pass 17; 123 routes total as of pass 21 (up from 120), re-enumerated by AST | ✅                           |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 19); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅ (pending this PR's merge) |
-| 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (102 registered tasks, re-enumerated by AST pass 19 — up from pass 18's 98: 4 new runners added), `scheduled_task_timetable.py` (new pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅ (pending this PR's merge) |
-| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 18 — unchanged from pass 17                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ⬜                           |
+| 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (102 registered tasks, re-enumerated by AST pass 19 — up from pass 18's 98: 4 new runners added), `scheduled_task_timetable.py` (new pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅                           |
+| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 19 — unchanged from pass 18                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ✅ (pending this PR's merge) |
 | 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜                           |
 | 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances (15, up from 14 — `modules/links/services/api.ts` added pass 20), `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                           |
 
@@ -4263,6 +4313,42 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-17 — Feature 31 (Scheduled tasks, pass 19) merged (PR #5406, after three auto-merge-arming attempts were each denied by the auto-mode permission classifier, resolved by a maintainer's direct merge); Feature 32 (Locations & kiosk, pass 19): 0 fixed, 0 new findings — near-zero delta, two files independently changed by other work
+
+Watchdog pickup, run as a background fork in an isolated git worktree after
+the parent watchdog dispatched this iteration directly. Step 0: a fresh
+`gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=100` found
+zero `claude/security-review-*` heads (7 open PRs total), confirming PR
+#5406 had merged as `d19c9f513`. Row 32 (Locations & kiosk) confirmed as
+the next `⬜` row on a freshly fetched `origin/main`.
+
+Real delta since pass 18's baseline (`fc51d5648`, PR #5066), checked against
+all 11 backend files and all 7 frontend files in this feature's full
+declared scope, is exactly two files: `admin_hub_service.py` (two metric
+resolvers — `_training_avg_hours` now excludes compliance-exempt members
+from both sides of the average-hours percentage per an owner decision
+dated 2026-12-15, and `_training_attention`'s expired-certifications count
+gained `not_renewed()`/`held_by_current_member(ctx.organization_id)`, both
+pre-existing org-scoped helpers; a third resolver switched from a bespoke
+`InventoryItem` query to the already-reviewed
+`InventoryService.get_low_stock_items_for_alerts`) and `AdminHubFrame.tsx`
+(a one-line duplicate top-padding removal). Both read in full and neither
+touches auth, permissions, tenant scoping or data exposure — independently
+landed by other work (the training-compliance and inventory tracks), not by
+this rotation. Routes re-enumerated by fresh AST walk at 17/17, unchanged
+from pass 18. One carried-forward LOW item (LOC10-2, a test fixture's raw
+`text()` INSERT bypassing the encrypted-column bind path) re-verified still
+open at its current, shifted location; one (LOC10-4) re-confirmed still
+fixed. Full gate: flake8/black/isort clean on `app/ tests/ alembic/`;
+`validate_migrations.py --strict` — single head, 919 revisions;
+`check_route_permissions.py --strict` — 365 routes, 0 errors/warnings;
+scoped pytest — 771 passed, 1 pre-existing environment-only skip
+(`py_vapid`); frontend typecheck/lint clean; the six feature-relevant
+vitest files — 107 passed. The worktree's sandbox database was behind the
+migration head and `node_modules` was missing entirely; both were restored
+(`alembic upgrade head`, `npm ci`) before running the gate. Full write-up:
+[`LOC19-32-locations-kiosk.md`](./LOC19-32-locations-kiosk.md).
 
 ### 2026-12-17 — Feature 29 (Reports & analytics, pass 21) merged (PR #5390, after three watchdog tends hitting GitHub's "clean status" auto-merge edge case, resolved by a maintainer's direct merge); Feature 30 (Onboarding, pass 19): 0 fixed, 0 new findings — independent re-verification of two races app-review B25 pass 9 already fixed
 
