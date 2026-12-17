@@ -3717,6 +3717,7 @@ class TrainingProgramService:
         enforce_prerequisites: bool = True,
         test_attempt_source: Optional[dict] = None,
         keep_enrollment_completion: bool = False,
+        test_passing_score: Optional[float] = None,
     ) -> Tuple[Optional[RequirementProgress], Optional[str]]:
         """
         Update progress on a specific requirement
@@ -3728,6 +3729,8 @@ class TrainingProgramService:
         ``test_attempt_source`` is merged into the attempt a ``test_score``
         records, so an online knowledge test's attempt can be told apart from
         an officer-entered one (``{"source": "online_test", ...}``).
+        ``test_passing_score`` is the mark that attempt froze when it started,
+        judged instead of the requirement's current one.
 
         Authorization: when ``acting_user_id`` is supplied (a member-initiated
         request), the member may only update progress on their own enrollment
@@ -3940,11 +3943,12 @@ class TrainingProgramService:
                     f"Maximum attempts ({max_attempts}) reached for this test",
                 )
 
-            threshold = (
-                requirement.passing_score
-                if requirement is not None and requirement.passing_score is not None
-                else 70.0
-            )
+            if test_passing_score is not None:
+                threshold = test_passing_score
+            elif requirement is not None and requirement.passing_score is not None:
+                threshold = requirement.passing_score
+            else:
+                threshold = 70.0
             passed = updates.test_score >= threshold
 
             notes = copy.deepcopy(progress.progress_notes or {})

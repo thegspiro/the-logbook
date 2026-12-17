@@ -2507,13 +2507,18 @@ async def load_knowledge_test_attempts(
     linked department requirements and compliance views reflect online passes
     and in-progress attempts consistently.
     """
-    from app.models.knowledge_test import KnowledgeAttemptStatus, KnowledgeTestAttempt
+    from app.models.knowledge_test import (
+        KnowledgeAttemptStatus,
+        KnowledgeTestAttempt,
+        KnowledgeTestAttemptRequirement,
+    )
     from app.utils.org_timezone import (
         local_date,
         resolve_scheduling_timezone,
         today_in,
     )
 
+    requirements = list(requirements)
     kt_req_ids = [
         str(r.id)
         for r in requirements
@@ -2530,26 +2535,37 @@ async def load_knowledge_test_attempts(
     org = str(org_id)
     ids = [str(m) for m in member_ids]
     rows = (
-        (
-            await db.execute(
-                select(KnowledgeTestAttempt).where(
-                    KnowledgeTestAttempt.organization_id == org,
-                    KnowledgeTestAttempt.user_id.in_(ids),
-                    KnowledgeTestAttempt.requirement_id.in_(kt_req_ids),
-                )
+        await db.execute(
+            select(
+                KnowledgeTestAttempt,
+                KnowledgeTestAttemptRequirement.requirement_id,
+                KnowledgeTestAttemptRequirement.passing_score,
+            )
+            .join(
+                KnowledgeTestAttemptRequirement,
+                KnowledgeTestAttemptRequirement.attempt_id == KnowledgeTestAttempt.id,
+            )
+            .where(
+                KnowledgeTestAttempt.organization_id == org,
+                KnowledgeTestAttemptRequirement.organization_id == org,
+                KnowledgeTestAttempt.user_id.in_(ids),
+                KnowledgeTestAttemptRequirement.requirement_id.in_(kt_req_ids),
             )
         )
-        .scalars()
-        .all()
-    )
+    ).all()
     if not rows:
         return {}
 
     org_tz = await resolve_scheduling_timezone(db, org)
     by_user: Dict[str, Dict[str, List[Tuple[date, bool, bool]]]] = {}
-    for attempt in rows:
-        if not attempt.requirement_id:
-            continue
+    # One test can credit requirements with different pass marks: each link
+    # froze its own when the attempt started.
+    for attempt, requirement_id, mark in rows:
+        passed = bool(attempt.passed)
+        if mark is not None and attempt.score is not None:
+            passed = attempt.score >= mark
+        # An attempt awaiting an officer's review is not yet a result: it
+        # counts like one still being sat.
         is_submitted = attempt.status == KnowledgeAttemptStatus.SUBMITTED.value
         ts = (
             attempt.submitted_at
@@ -2558,8 +2574,8 @@ async def load_knowledge_test_attempts(
         )
         attempt_date = local_date(ts, org_tz) if ts is not None else today_in(org_tz)
         by_user.setdefault(str(attempt.user_id), {}).setdefault(
-            str(attempt.requirement_id), []
-        ).append((attempt_date, is_submitted, bool(attempt.passed)))
+            str(requirement_id), []
+        ).append((attempt_date, is_submitted, passed))
     return by_user
 
 
