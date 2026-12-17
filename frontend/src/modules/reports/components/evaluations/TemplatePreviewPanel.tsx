@@ -334,6 +334,7 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({
           sources={preview.sources}
           suggested={preview.suggested_scores}
           suggestedRanges={preview.suggested_ranges}
+          scoringBands={preview.scoring_bands}
           overallLevels={preview.overall_levels}
           grades={live.grades}
           gradesError={live.error}

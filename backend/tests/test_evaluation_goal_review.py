@@ -253,6 +253,22 @@ class TestThePdf:
         )
         assert ranged["The figure suggests"] == "L4, the form's rating for 10 h or more"
 
+    def test_a_preview_prints_every_range_of_the_scoring_rule(self):
+        item = ITEMS["skills"]
+        bands = [
+            {"score": 2, "range": "under 10 h", "matched": False},
+            {"score": 4, "range": "10 h or more", "matched": True},
+        ]
+        notes = dict(
+            _preview_answer(item, None, 4, True, None, "10 h or more", bands)["notes"]
+        )
+        assert notes["The form's scoring"] == "L2: under 10 h · L4: 10 h or more"
+        # The member's own form shows no suggestion, so no rule either.
+        own = dict(
+            _preview_answer(item, None, 4, False, None, "10 h or more", bands)["notes"]
+        )
+        assert "The form's scoring" not in own
+
     def test_a_preview_for_a_member_lists_their_goals_or_says_there_are_none(self):
         item = ITEMS["last_goals"]
         asked = _preview_answer(item, None, None, True)["notes"]

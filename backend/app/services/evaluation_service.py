@@ -1159,6 +1159,9 @@ class EvaluationService:
                 "suggested_ranges": (
                     (snapshot.get("suggested_ranges") or {}) if show_data else {}
                 ),
+                "scoring_bands": (
+                    (snapshot.get("scoring_bands") or {}) if show_data else {}
+                ),
                 "data_taken_at": evaluation.snapshot_taken_at if show_data else None,
                 "parts": visible_parts,
                 # Signatures are part of the record: shown to whoever may read
@@ -1853,6 +1856,7 @@ class EvaluationService:
                 "data": values,
                 "suggested_scores": snapshot["suggested_scores"],
                 "suggested_ranges": snapshot["suggested_ranges"],
+                "scoring_bands": snapshot["scoring_bands"],
                 "note": "Sample figures. Choose a member to see real ones.",
             }
 
@@ -1890,6 +1894,7 @@ class EvaluationService:
                 "data": {},
                 "suggested_scores": {},
                 "suggested_ranges": {},
+                "scoring_bands": {},
                 "note": "This review period has not started yet.",
             }
         data_service = EvaluationDataService(self.db)
@@ -1904,6 +1909,7 @@ class EvaluationService:
                 "data": {},
                 "suggested_scores": {},
                 "suggested_ranges": {},
+                "scoring_bands": {},
                 "note": f"{member.full_name} has no full month of service in "
                 "this period.",
             }
@@ -1916,6 +1922,7 @@ class EvaluationService:
             "data": values,
             "suggested_scores": snapshot["suggested_scores"],
             "suggested_ranges": snapshot["suggested_ranges"],
+            "scoring_bands": snapshot["scoring_bands"],
             "note": None,
         }
 
