@@ -1,0 +1,244 @@
+{
+  "sections": [
+    {
+      "name": "Donning",
+      "sort_order": 0,
+      "criteria": [
+        {
+          "label": "Checks cylinder pressure",
+          "type": "pass_fail",
+          "required": false,
+          "sort_order": 0,
+          "score_mode": "points"
+        },
+        {
+          "label": "Dons facepiece and checks the seal",
+          "type": "pass_fail",
+          "required": true,
+          "sort_order": 1,
+          "score_mode": "points"
+        },
+        {
+          "label": "Secures all straps",
+          "type": "pass_fail",
+          "required": false,
+          "sort_order": 2,
+          "score_mode": "points"
+        },
+        {
+          "label": "Completes donning within 60 seconds",
+          "type": "time_limit",
+          "required": true,
+          "sort_order": 3,
+          "time_limit_seconds": 60,
+          "score_mode": "points"
+        }
+      ]
+    },
+    {
+      "name": "Air Management",
+      "sort_order": 1,
+      "criteria": [
+        {
+          "label": "Connects the regulator only when entering",
+          "type": "pass_fail",
+          "required": false,
+          "sort_order": 0,
+          "score_mode": "deduct",
+          "deduction_points": 1
+        },
+        {
+          "label": "Activates the PASS device",
+          "type": "pass_fail",
+          "required": false,
+          "sort_order": 1,
+          "score_mode": "points"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "deducted": {
+      "section_results": [
+        {
+          "section_id": "section-0",
+          "section_name": "Donning",
+          "criteria_results": [
+            {
+              "criterion_id": "criterion-0-0",
+              "passed": true
+            },
+            {
+              "criterion_id": "criterion-0-1",
+              "passed": true
+            },
+            {
+              "criterion_id": "criterion-0-2",
+              "passed": true
+            },
+            {
+              "criterion_id": "criterion-0-3",
+              "passed": true,
+              "time_seconds": 48
+            }
+          ]
+        },
+        {
+          "section_id": "section-1",
+          "section_name": "Air Management",
+          "criteria_results": [
+            {
+              "criterion_id": "criterion-1-0",
+              "passed": false
+            },
+            {
+              "criterion_id": "criterion-1-1",
+              "passed": true
+            }
+          ]
+        }
+      ],
+      "overall_score": 80.0,
+      "result": "pass",
+      "score_breakdown": {
+        "method": "points",
+        "score_pass_fail_criteria": false,
+        "earned": 5.0,
+        "available": 5.0,
+        "deducted": 1.0,
+        "deductions": [
+          {
+            "section_name": "Air Management",
+            "criterion_label": "Connects the regulator only when entering",
+            "points": 1.0
+          }
+        ],
+        "deductions_unapplied": false,
+        "percentage": 80.0,
+        "passing_percentage": 70,
+        "meets_threshold": true,
+        "require_all_critical": true,
+        "critical_failures": [],
+        "sections": [
+          {
+            "section_id": "section-0",
+            "section_name": "Donning",
+            "counts_toward_score": true,
+            "earned": 4.0,
+            "available": 4.0,
+            "deducted": 0.0,
+            "passed": 4,
+            "failed": 0,
+            "not_scored": 0,
+            "statements": 0,
+            "waived": 0
+          },
+          {
+            "section_id": "section-1",
+            "section_name": "Air Management",
+            "counts_toward_score": true,
+            "earned": 1.0,
+            "available": 1.0,
+            "deducted": 1.0,
+            "passed": 1,
+            "failed": 1,
+            "not_scored": 0,
+            "statements": 0,
+            "waived": 0
+          }
+        ]
+      }
+    },
+    "critical": {
+      "section_results": [
+        {
+          "section_id": "section-0",
+          "section_name": "Donning",
+          "criteria_results": [
+            {
+              "criterion_id": "criterion-0-0",
+              "passed": true
+            },
+            {
+              "criterion_id": "criterion-0-1",
+              "passed": false
+            },
+            {
+              "criterion_id": "criterion-0-2",
+              "passed": true
+            },
+            {
+              "criterion_id": "criterion-0-3",
+              "passed": true,
+              "time_seconds": 48
+            }
+          ]
+        },
+        {
+          "section_id": "section-1",
+          "section_name": "Air Management",
+          "criteria_results": [
+            {
+              "criterion_id": "criterion-1-0",
+              "passed": true
+            },
+            {
+              "criterion_id": "criterion-1-1",
+              "passed": true
+            }
+          ]
+        }
+      ],
+      "overall_score": 80.0,
+      "result": "fail",
+      "score_breakdown": {
+        "method": "points",
+        "score_pass_fail_criteria": false,
+        "earned": 4.0,
+        "available": 5.0,
+        "deducted": 0.0,
+        "deductions": [],
+        "deductions_unapplied": false,
+        "percentage": 80.0,
+        "passing_percentage": 70,
+        "meets_threshold": true,
+        "require_all_critical": true,
+        "critical_failures": [
+          {
+            "section_name": "Donning",
+            "criterion_label": "Dons facepiece and checks the seal",
+            "reason": "failed"
+          }
+        ],
+        "sections": [
+          {
+            "section_id": "section-0",
+            "section_name": "Donning",
+            "counts_toward_score": true,
+            "earned": 3.0,
+            "available": 4.0,
+            "deducted": 0.0,
+            "passed": 3,
+            "failed": 1,
+            "not_scored": 0,
+            "statements": 0,
+            "waived": 0
+          },
+          {
+            "section_id": "section-1",
+            "section_name": "Air Management",
+            "counts_toward_score": true,
+            "earned": 1.0,
+            "available": 1.0,
+            "deducted": 0.0,
+            "passed": 2,
+            "failed": 0,
+            "not_scored": 0,
+            "statements": 0,
+            "waived": 0
+          }
+        ]
+      }
+    }
+  }
+}
