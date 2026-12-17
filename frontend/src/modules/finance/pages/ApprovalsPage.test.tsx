@@ -570,3 +570,43 @@ describe('ApprovalsPage — emailed approval links', () => {
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('The new link could not be emailed.'));
   });
 });
+
+describe('ApprovalsPage — grant overspend warnings', () => {
+  const LINE_OVER = 'Budget line “SCBA packs” would be $20.00 over its $400.00 budget.';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetPending.mockReset();
+    mockGetPending.mockResolvedValue([{ ...hosePurchase, grantWarnings: [LINE_OVER] }, mileageClaim]);
+    mockGetUnrouted.mockReset();
+    mockGetUnrouted.mockResolvedValue([
+      {
+        entityType: 'check_request',
+        entityId: 'cr-9',
+        entityTitle: 'Check to Hose Supply Co',
+        entityAmount: '1500.00',
+        requesterName: 'Alice Member',
+        submittedAt: '2026-10-01T15:00:00Z',
+        grantWarnings: [LINE_OVER],
+      },
+    ]);
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockImplementation((p: string) => p === 'finance.approve');
+    useFinanceStore.setState({ pendingApprovals: [], error: null, isLoading: false });
+  });
+
+  it('shows a row’s warnings on that row only', async () => {
+    renderPage();
+
+    await screen.findByRole('link', { name: hosePurchase.entityTitle });
+    expect(rowFor(hosePurchase.entityTitle).getByText(LINE_OVER)).toBeInTheDocument();
+    expect(rowFor(mileageClaim.entityTitle).queryByText(LINE_OVER)).not.toBeInTheDocument();
+  });
+
+  it('shows the warnings on a request decided on its own page', async () => {
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: 'Waiting for a decision on their own page' });
+    expect(within(section).getByText(LINE_OVER)).toBeInTheDocument();
+  });
+});

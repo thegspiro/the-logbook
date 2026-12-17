@@ -39,6 +39,8 @@ vi.mock('../hooks/useRequestFormOptions', () => ({
 const fundOptions = { funds: [], mode: 'warn' };
 vi.mock('../hooks/useFundOptions', () => ({ useFundOptions: () => fundOptions }));
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   advanceService: { list: () => Promise.resolve([]), holders: () => Promise.resolve([]) },
   financeSettingsService: { get: () => Promise.reject(new Error('not needed')) },
   approvalChainService: { routePreview: () => Promise.reject(new Error('not needed')) },

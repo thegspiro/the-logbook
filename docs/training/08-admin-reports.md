@@ -1164,7 +1164,9 @@ run again for an earlier period can read differently from a copy you kept.
   on-hand count a second time (6 on hand with 4 issued read as 2 available),
   and an item with none on hand read as a total of one. Retired items are no
   longer listed. The report's low-stock count and total value still use their
-  own rules and can differ from the Inventory module's.
+  own rules and can differ from the Inventory module's. The owner decided on
+  2026-12-16 that they will be taken from the Inventory module (RPT2-31); that
+  is not built yet.
 - **Member Roster**: **Joined** is the member's hire date, or the day the
   account was created when no hire date is recorded. It used to be the
   account's creation date always, so an imported roster showed the import day
@@ -1175,7 +1177,7 @@ status beside it (expired, expiring soon), which uses the department's
 expiring-soon window. It used to turn amber at a fixed 30 days whatever the
 department's setting.
 
-**Two figures to read with care** _(owner decisions pending, 2026-12-03)_:
+**Two figures to read with care** _(2026-12-03)_:
 
 - **Certification Expiration** lists every completed record, not just each
   member's latest. A member who renewed CPR has the old record listed as
@@ -1183,7 +1185,9 @@ department's setting.
   current. **Total Certifications** also counts every completed course that
   has no expiry date, not only certificates. The Training dashboard and
   compliance read only the latest record. (RPT2-59 in
-  `docs/KNOWN_LIMITATIONS.md`.)
+  `docs/KNOWN_LIMITATIONS.md`.) The owner decided on 2026-12-16 that the
+  report and member stats will count only the latest record per member and
+  course, certificates only; that is not built yet.
 - ~~**Department Overview**'s **Avg Hrs/Member** adds the hours of members who
   have since left and divides by current members only, so it reads high when
   people have left during the period. (RPT2-60.)~~ _(Fixed 2026-12-15.)_
@@ -1217,7 +1221,9 @@ department's setting.
      report. It
      is not offered on a report opened with **Run** from Saved reports
      _(2026-11-28)_: there it compared against the page's own dates, not the
-     saved report's period.
+     saved report's period. The owner decided on 2026-12-16 that **Compare**
+     will be offered on a saved run too, using the period the server reports
+     for it (RPT2-36); that is not built yet.
      _(2026-12-05)_ Compare uses the period the open report was run for. A
      report run with the start or end date left blank has no previous period
      of the same length, so **Compare** is greyed out with the note "Compare
@@ -1447,14 +1453,16 @@ out, the dialog now says why (nobody reached, or no recipient) instead of a
 generic "Failed to email report".
 
 > **Check it yourself — a partly failed send is not retried** (RPT2-62 in
-> `docs/KNOWN_LIMITATIONS.md`, awaiting the owner's decision). "If an email
+> `docs/KNOWN_LIMITATIONS.md`). "If an email
 > fails" above means the whole send. When the mail goes out to some recipients
 > but the email service reports others failed, the schedule still moves on to
 > its next date, and those recipients get nothing until the next period. If a
 > recipient says a scheduled report never arrived, this may be why: it will not
 > be sent again.
 > Also, the **Last 30 days** period of a scheduled report covers 31 days
-> (today and the 30 before it).
+> (today and the 30 before it). The owner decided on 2026-12-16 that failed
+> recipients will be retried hourly, up to three times, and that **Last 30
+> days** will cover 30 whole days; neither is built yet.
 
 **What the email contains:** a summary — the report's totals and figures and an
 **Open saved reports** link. It never contains a list of members. The full
@@ -1497,6 +1505,22 @@ pool. The bin icon beside a group's name removes the whole group.
 
 Groups with no applicants still appear in the report. Ungrouped stages appear on
 their own.
+
+### Hours for Year-End Awards: the Hours Board _(2026-12-16)_
+
+For awards, a department can turn on the **Hours Board** instead of running a
+report. It is a page every member can open, ranking each member's shift,
+training and admin hours, calls, events and meetings for the year (or a half,
+quarter or month), in lists you set up, such as officers and firefighters. A
+list can be kept to **Leadership only**: members with **settings.manage**,
+**members.manage** or **reports.view**.
+
+Officers with **members.manage** or **settings.manage** set it up under
+**Members Admin → Settings → Hours Board**. Its figures are the ones an
+evaluation shows for the same dates. The board has no download; for a file,
+use the **Annual Training Report** or **Hours by Position** above. The full
+walkthrough is in
+[Membership — Hours Board](./01-membership.md#hours-board-2026-12-16).
 
 ---
 
@@ -1625,7 +1649,9 @@ _(2026-11-28)_ If the figures cannot be loaded, or you do not hold
 **analytics.view**, the page says why (or _"Could not load analytics."_) with
 **Retry**. It used to show zeros, which read as "no scans". An officer who
 manages events but lacks **analytics.view** still sees the **QR Code
-Analytics** tab in Events administration, and gets this message there.
+Analytics** tab in Events administration, and gets this message there. The
+owner decided on 2026-12-16 that the tab will be hidden without
+**analytics.view** (RPT2-35); that is not built yet.
 
 The figures refresh every ten seconds. _(2026-12-03)_ If a refresh fails
 after the figures have loaded, they stay on screen with a note: _"The figures
@@ -3901,7 +3927,10 @@ hours from that moment, so a restart at 15:00 moved the morning reminders to
 > _(2026-12-06)_. A failed run for your department appears on the
 > [Error Monitor](#error-monitoring) as **Scheduled task**.
 
-> **Check it yourself (CI2-11, open).** The server does not remember that a
+> **Check it yourself (CI2-11, decided, not yet built).** The owner decided
+> on 2026-12-16 that each daily task's last-run day will be recorded beside
+> the scheduler claim, so a restart does not repeat it. Until then, the
+> server does not remember that a
 > daily task already ran today, so a restart (an update, for example) runs
 > again every daily task whose time has passed, even those that ran on time
 > that morning. Most notices record what they sent and are not sent twice, but

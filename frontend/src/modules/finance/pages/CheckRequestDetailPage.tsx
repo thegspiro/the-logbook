@@ -14,6 +14,8 @@ import { useFinanceRequestAccess } from '../hooks/useFinanceRequestAccess';
 import { checkRequestService, functionalClassService } from '../services/api';
 import { FunctionalClassControl } from '../components/FunctionalClassControl';
 import { FundNameItem, FundShortfallNotice } from '../components/FundShortfallNotice';
+import { GrantLineItem, GrantWarningsNotice } from '../components/GrantWarningsNotice';
+import { toastGrantWarnings } from '../utils/grantWarnings';
 import { ManualApprovalPanel } from '../components/ManualApprovalPanel';
 import { AdvancePanel } from '../components/AdvancePanel';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
@@ -118,8 +120,9 @@ const CheckRequestDetailPage: React.FC = () => {
     if (!id || !cr) return;
     setIssuing(true);
     try {
-      await checkRequestService.issue(id, checkNumber);
+      const issued = await checkRequestService.issue(id, checkNumber);
       toast.success('Check issued');
+      toastGrantWarnings(issued.grantWarnings);
       setShowIssueDialog(false);
       void fetchCheckRequest(id);
     } catch (err: unknown) {
@@ -406,6 +409,7 @@ const CheckRequestDetailPage: React.FC = () => {
             />
           )}
           <FundNameItem name={cr.fundName} />
+          <GrantLineItem title={cr.grantTitle} line={cr.grantLineName} />
           {cr.qbExportedAt && (
             <div>
               <p className="text-theme-text-secondary text-xs">Sent to QuickBooks</p>
@@ -472,6 +476,11 @@ const CheckRequestDetailPage: React.FC = () => {
         )}
 
         <FundShortfallNotice shortfall={cr.fundShortfall} />
+        {(cr.grantWarnings ?? []).length > 0 && (
+          <div className="mt-4">
+            <GrantWarningsNotice warnings={cr.grantWarnings} />
+          </div>
+        )}
 
         {cr.denialReason && (
           <div className="alert-danger mt-4">
@@ -576,6 +585,11 @@ const CheckRequestDetailPage: React.FC = () => {
             <span className="text-theme-text-primary font-medium">{cr.payeeName}</span>
             {/* A payee such as "Valley Fuel Co." already ends the sentence. */}
             {cr.payeeName.trim().endsWith('.') ? '' : '.'} {cr.requestNumber} will be marked as issued.
+            {(cr.grantWarnings ?? []).length > 0 && (
+              <div className="mt-3">
+                <GrantWarningsNotice warnings={cr.grantWarnings} />
+              </div>
+            )}
           </>
         }
         label="Check number"

@@ -3,7 +3,7 @@
 **Prefix:** `SCH2` · **Iteration:** B19 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
 2026-10-24 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
-2026-12-05 (pass 8), 2026-12-11 (pass 9), 2026-12-15 (pass 10, in progress)
+2026-12-05 (pass 8), 2026-12-11 (pass 9), 2026-12-15 (pass 10, closed 2026-12-17)
 
 **Backend:** `endpoints/scheduling.py` (~1,900 L), `services/scheduling_service.py`
 (~5,000 L)
@@ -15,12 +15,85 @@ left open.
 
 ---
 
-## Pass 10 (2026-12-15) — a line-by-line read, out of rotation: 18 fixed, 10 flagged, 2 open (in progress)
+## Pass 10 (2026-12-15 to 2026-12-17) — a line-by-line read, out of rotation: 18 fixed, 3 built to owner decisions, 8 with the owner, 2 open (closed, not complete)
 
 The owner asked for a complete line-by-line review of the shifts module. It
 is read in tranches, and this section is added to as each one is finished.
 **A file not listed under Scope has not been read in this pass.** Nothing
 here says those files are clean.
+
+### How the pass ended (2026-12-17)
+
+The pass ran for the 48 hours the owner set and stopped there. **It did not
+finish the module.** Read in this pass: all of `scheduling_service.py`; the
+standing-shift, shift-eligibility, pre-shift work, member shift-release,
+signup-sheet waiting-list, seat-clearance and outside-shift services;
+`endpoints/scheduling.py` from line 150 and the outside-shift routes; the
+request classes in `schemas/scheduling.py`; seven scheduled tasks
+(`run_shift_pattern_generation`, `run_swap_offer_expiry`,
+`run_shift_auto_checkout`, `run_shift_reminders`,
+`run_end_of_shift_checklist_reminders`, `run_end_of_shift_summary`, and
+the query and message half of `run_post_shift_validation`); and the shift
+models as tranche 11 lists them.
+
+**Not read in this pass:**
+
+- every frontend file of the scheduling module;
+- `shift_completion_service.py` and the shift evaluation services;
+- the history-import services, apart from the two undo functions changed
+  for SCH2-84;
+- the scheduling widget and module-configuration services;
+- the response classes in `schemas/scheduling.py`;
+- `endpoints/scheduling.py` lines 1 to 150;
+- the sending half of `run_post_shift_validation`;
+- the comments and relationships of the models tranche 11 read by column.
+
+Where the findings stand:
+
+- **Fixed and merged (18):** SCH2-71, 72, 75, 76, 80, 82, 85, 86, 88, 89,
+  91, 92, 93, 94, 96, 97, 98 and 100.
+- **Built to an owner decision and merged (3):** SCH2-84 (#5388), SCH2-90
+  (#5386), SCH2-99 (#5387). Each left choices the owner may want
+  otherwise; they are listed under the finding in
+  `docs/KNOWN_LIMITATIONS.md` → Pass 10.
+- **Decided by the owner, not built (7):** SCH2-73, 74, 79, 81, 83, 87
+  and 95.
+- **Waiting on the owner (1):** the part of SCH2-100 that was not fixed.
+- **Open (2):** SCH2-77 and SCH2-78.
+
+The next finding id is SCH2-101.
+
+### Tranche 12 — three owner decisions built
+
+No new code was read. On 2026-12-16 the owner's decisions on SCH2-84,
+SCH2-87, SCH2-90, SCH2-95 and SCH2-99 were recorded (#5377). Three were
+built:
+
+- **SCH2-90 (#5386).** `cancel_shift` locks the shift, reads its
+  attendance with a locking read and refuses when any member has a
+  check-in, a check-out or minutes, naming them within the 300-character
+  limit. The close-out attendance and call saves refuse a cancelled shift.
+  The three event stand-down callers pass `standing_down_for_event` and
+  still cancel. Tests in `test_scheduling.py` and
+  `test_shift_closeout_attendance_snapshot_staleness.py`, each red first;
+  the stale-snapshot case uses two sessions.
+- **SCH2-99 (#5387).** `run_shift_reminders` no longer copies the CC on
+  members' emails and sends each copied address one roster summary per
+  shift, with duplicate addresses removed. Tests in
+  `test_shift_reminder_apparatus_and_stamps.py`.
+- **SCH2-84 (#5388).** A `before_flush` hook in `models/training.py`
+  clears `Shift.shift_officer_id` when the officer's seat is deleted,
+  declined, cancelled, given to another member or moved to another shift.
+  The history-import undo deletes seats in bulk, which the hook does not
+  see, so both of its paths call `clear_officers_of_seats_about_to_go`
+  first. Tests in `test_shift_officer_leaves_crew.py`. The undo suite
+  could not be run in the review workspace; it passed in the pull
+  request's CI.
+
+SCH2-87 (the named colleague accepts a two-way exchange first) and SCH2-95
+(a scheduled task retries a failed evaluation-credit re-sync) were not
+built. The first changes a public route's flow and the second adds a
+background task.
 
 ### Scope — tranche 1
 
@@ -40,7 +113,7 @@ Read in full, at `6c9b759`:
   `_roster_locked_error`, `StandingShiftService.end_claim` and
   `ShiftEligibilityService.get_eligible_positions`.
 
-### Scope — tranche 2 (in progress)
+### Scope — tranche 2
 
 `backend/app/services/scheduling_service.py`, lines 494 to 1760, read in
 full: the shared helpers, notification backbone, seat and position helpers,
@@ -48,7 +121,7 @@ the enrichment helpers, `create_shift`, standing-claim application, the
 shift lists and the member-visible filter. No defect confirmed in that
 stretch.
 
-### Scope — tranche 3 (in progress)
+### Scope — tranche 3
 
 `backend/app/services/scheduling_service.py`, lines 1760 to 3763, read in
 full: the open-shift filters and claimable shifts, the calendar-feed token,
@@ -84,7 +157,7 @@ two overlapping shifts), so it went to the owner. Its one unambiguous part,
 the seat recording the officer as their own assigner, is fixed in #5311
 (`test_the_roster_records_who_named_the_shift_officer`, red first).
 
-### Scope — tranche 4 (in progress)
+### Scope — tranche 4
 
 `backend/app/services/scheduling_service.py`, lines 3763 to 5700, read in
 full: the check-in and signup windows, member check-in and check-out,
@@ -121,7 +194,7 @@ Noted and not yet confirmed as a finding: `cancel_shift`, `update_shift`,
 inside the same `try`. `apply_standing_claims` guards its own errors; the
 others are to be read.
 
-### Scope — tranche 5 (in progress)
+### Scope — tranche 5
 
 `backend/app/services/scheduling_service.py`, lines 5700 to 7947, read in
 full: the rest of `_validate_assignment_candidate`, `create_assignment`,
@@ -169,7 +242,7 @@ member, whom the same rollback expires (found by the automated review of
 Still to follow through from the earlier note: the same pattern in
 `cancel_shift`, `update_shift` and `delete_shift`.
 
-### Scope — tranche 6 (in progress)
+### Scope — tranche 6
 
 `backend/app/services/scheduling_service.py`, lines 7947 to 13230, read in
 full: the assignment, swap, confirmation and time-off notices,
@@ -227,7 +300,7 @@ Noted, not findings: `get_availability` has no caller. The coverage report
 counts community outreach signup sheets as shifts owed coverage, where the
 hours figures leave them out; whether that is wanted was not established.
 
-### Scope — tranche 7 (in progress)
+### Scope — tranche 7
 
 Read in full: `backend/app/services/scheduling_service.py` from line 13230
 to its end (the close-out state and saves, `reopen_shift`, the pass-down
@@ -278,7 +351,7 @@ Noted, not findings: `shift_eligibility_service.py` and
 pre-shift minutes than the session ran (up to 24 hours); whether that is
 wanted was not established.
 
-### Scope — tranche 8 (in progress)
+### Scope — tranche 8
 
 Read in full, with nothing found: `member_shift_release_service.py` and
 `sheet_waitlist_service.py`.
@@ -295,7 +368,7 @@ returns counts, not rows, and needed no change. Tests: three in
 and update-assignment reloads share the tested helper and have no test of
 their own.
 
-### Scope — tranche 9 (in progress)
+### Scope — tranche 9
 
 Read in full:
 
@@ -353,7 +426,7 @@ An officer with four firefighters and no trainee was told four reports
 were still needed. In the fix the task's batch queries follow that rule.
 Tests: two in `test_shift_scheduled_tasks.py`, red first.
 
-### Scope — tranche 10 (in progress)
+### Scope — tranche 10
 
 Read in full, in `backend/app/services/scheduled_tasks.py`:
 `run_shift_reminders` and `run_end_of_shift_checklist_reminders`.
@@ -372,7 +445,7 @@ outstanding ones. The prompt's query now leaves drafts out. Test: one in
 `run_shift_reminders` passes `cc_emails` on every recipient's email. In
 `docs/KNOWN_LIMITATIONS.md` → Pass 10.
 
-### Scope — tranche 11 (in progress)
+### Scope — tranche 11
 
 Read in full:
 

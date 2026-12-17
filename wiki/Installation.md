@@ -20,6 +20,13 @@ each platform's full procedure lives on its own page.
 | Synology NAS, Proxmox                   | Docker Compose                     | [Production → Cloud Platforms](Deployment-Production#cloud-platforms)                                                                                                                                                                                                                                                                                                                                                                                            |
 | Local development                       | `npm run dev`                      | [Development Setup](#development-setup)                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
+**Several departments on one host** _(2026-12-16)_: each department gets its
+own install — its own clone, `.env`, database, backups and hostname — set up
+with `./install.sh --docker --department <name> --port <port>` behind the
+host's nginx. Follow
+[DEPARTMENT_INSTALLS.md](https://github.com/thegspiro/the-logbook/blob/main/docs/DEPARTMENT_INSTALLS.md)
+once per department.
+
 **Versions** _(2026-12-15)_. The first published release is **1.0.0-rc.2**, a
 release candidate meant for a pilot in one department (1.0.0-rc.1 was named
 but never published). Each install serves one

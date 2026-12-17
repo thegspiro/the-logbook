@@ -1285,6 +1285,36 @@ Budget requests and IP exceptions have no new screen; the refusal appears as a
 message on **Record decision**. Reimbursement approvals already refuse the
 requester in the same way.]**
 
+### YEAR-END AWARDS: THE HOURS BOARD (added 2026-12-16)
+
+**[SCREEN: Members Admin → Settings → **Hours Board**. Turn on **Show the
+board**, set **Year starts in** January, **On day** 1, **Each board covers** A
+year; then **Add list**, name it "Officers", leave **Who can see it** on
+**Leadership only** and tick the officer ranks under **Rank**.]**
+
+> "Picking the top responder used to mean a weekend with spreadsheets. Turn on
+> the Hours Board and every member gets a page with each member's shift,
+> training and admin hours and calls for your award year — ranked, with medals
+> for the top three if you want them."
+
+> "Set up a list for each award — officers, firefighters, administrative
+> members — by member class, rank or position. A new list starts as
+> Leadership only, so nobody sees it until you switch it to Every member.
+> Leadership means anyone who manages settings or the roster or can run
+> reports."
+
+**[SCREEN: The Hours Board page with the Officers tab open, ranked by **Total
+hours**.]**
+
+> "The figures are the same ones your evaluations use, so the board and a
+> member's evaluation never disagree. Other-agency hours can be shown, but
+> they're never added to the total. There's no export yet — for a file, run the
+> Annual Training Report or Hours by Position."
+
+**[PRODUCTION NOTE — 2026-12-16. New, about 50 seconds (#5383). Needs officers
+with **members.manage** or **settings.manage** to set up; see guide 01, "Hours
+Board".]**
+
 ### USING DATA FOR DECISIONS (24:15 – 25:15)
 
 > "Here's the bigger picture on reports. The Logbook replaces the filing cabinet,

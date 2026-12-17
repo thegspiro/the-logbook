@@ -68,6 +68,8 @@ const mockDeleteReturn = vi.fn();
 const mockHolders = vi.fn();
 const mockFinanceSettings = vi.fn();
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   advanceService: {
     list: (...args: unknown[]) => mockListAdvances(...args) as unknown,
     get: (...args: unknown[]) => mockGetAdvance(...args) as unknown,

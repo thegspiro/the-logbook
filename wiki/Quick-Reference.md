@@ -261,6 +261,12 @@ curl -X POST http://localhost:3001/api/v1/training/cohorts \
 curl -X POST http://localhost:3001/api/v1/training/certifications/process-alerts/all-orgs
 ```
 
+### Hours Board (Year-End Awards)
+
+- **Turn on / set up**: Members > Admin > Settings > Hours Board (`members.manage` or `settings.manage`)
+- **View**: Hours Board in the menu (`/members/hours-board`), once switched on; `?start=YYYY-MM-DD` opens a past period
+- Figures are cached for 5 minutes. No export; use the Annual Training Report or Hours by Position. See [Hours Board](Module-Hours-Board)
+
 ### Check Rank Validation
 
 ```bash

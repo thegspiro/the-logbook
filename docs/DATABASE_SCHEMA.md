@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**455 tables · 6928 columns · 1499 foreign keys**
+**455 tables · 6938 columns · 1502 foreign keys**
 
 ---
 
@@ -332,17 +332,17 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`budget_category_charge_positions`](#budget_category_charge_positions) | `BudgetCategoryChargePosition` | 5 | A position named as able to charge a restricted category's lines. |
 | [`budget_requests`](#budget_requests) | `BudgetRequest` | 22 | A line owner's proposed amount for a budget line in a draft year. |
 | [`budgets`](#budgets) | `Budget` | 13 | Budget line for a category within a fiscal year |
-| [`check_requests`](#check_requests) | `CheckRequest` | 38 | Request to cut a check for payment |
+| [`check_requests`](#check_requests) | `CheckRequest` | 39 | Request to cut a check for payment |
 | [`dues_payments`](#dues_payments) | `DuesPayment` | 13 | A single payment received against a member's dues (FIN-6). |
 | [`dues_schedules`](#dues_schedules) | `DuesSchedule` | 18 | Schedule for dues collection |
-| [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 16 | Individual line item within an expense report |
+| [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 17 | Individual line item within an expense report |
 | [`expense_reports`](#expense_reports) | `ExpenseReport` | 29 | Expense report submitted by a member for reimbursement |
 | [`finance_export_logs`](#finance_export_logs) | `ExportLog` | 14 | Log of an export attempt, including interrupted streams. |
 | [`finance_export_mappings`](#finance_export_mappings) | `ExportMapping` | 9 | Mapping between internal budget categories and QuickBooks accounts |
 | [`finance_qb_chart_accounts`](#finance_qb_chart_accounts) | `QuickBooksChartAccount` | 6 | One account of the department's QuickBooks chart of accounts, as the |
 | [`fiscal_years`](#fiscal_years) | `FiscalYear` | 21 | Fiscal year definition for the organization |
 | [`member_dues`](#member_dues) | `MemberDues` | 20 | Individual member dues payment record |
-| [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 33 | Purchase request submitted by a member |
+| [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 34 | Purchase request submitted by a member |
 | [`quickbooks_connections`](#quickbooks_connections) | `QuickBooksConnection` | 18 | A department's connection to its QuickBooks Online company. |
 | [`quickbooks_postings`](#quickbooks_postings) | `QuickBooksPosting` | 18 | One payment's journey to QuickBooks Online as a Purchase. |
 
@@ -368,9 +368,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 29 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
 | [`fundraising_events`](#fundraising_events) | `FundraisingEvent` | 22 | Fundraising event model mapping to the existing fundraising_events table. |
 | [`grant_applications`](#grant_applications) | `GrantApplication` | 33 | Individual grant application tracked through the pipeline. |
-| [`grant_budget_items`](#grant_budget_items) | `GrantBudgetItem` | 13 | Budget line item for a grant application. |
+| [`grant_budget_items`](#grant_budget_items) | `GrantBudgetItem` | 17 | Budget line item for a grant application. |
 | [`grant_compliance_tasks`](#grant_compliance_tasks) | `GrantComplianceTask` | 19 | Follow-up task, report, or compliance obligation for a grant. |
-| [`grant_expenditures`](#grant_expenditures) | `GrantExpenditure` | 16 | Individual spending record against a grant budget. |
+| [`grant_expenditures`](#grant_expenditures) | `GrantExpenditure` | 19 | Individual spending record against a grant budget. |
 | [`grant_notes`](#grant_notes) | `GrantNote` | 7 | Activity log / note for a grant application. |
 | [`grant_opportunities`](#grant_opportunities) | `GrantOpportunity` | 26 | Library of available grant programs. |
 | [`pledges`](#pledges) | `Pledge` | 16 | Pledge model mapping to the existing pledges table. |
@@ -5280,6 +5280,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `budget_id` | VARCHAR(36) | yes | FK |  | → `budgets.id` ON DELETE SET NULL |
 | `functional_class` | ENUM(`program`, `management_general`, `fundraising`) | yes |  |  |  |
 | `fund_campaign_id` | VARCHAR(36) | yes | FK, IDX |  | → `fundraising_campaigns.id` ON DELETE SET NULL |
+| `grant_budget_item_id` | VARCHAR(36) | yes | FK, IDX |  | → `grant_budget_items.id` ON DELETE RESTRICT |
 | `is_advance` | BOOL | no |  | `0` |  |
 | `raised_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `advance_return_method` | VARCHAR(20) | yes |  |  |  |
@@ -5315,6 +5316,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `ix_check_requests_expense_report_id` (`expense_report_id`)
 - `ix_check_requests_fund_campaign_id` (`fund_campaign_id`)
+- `ix_check_requests_grant_budget_item_id` (`grant_budget_item_id`)
 - `ix_check_requests_org_status` (`organization_id`, `status`)
 - `ix_check_requests_receipt_document_id` (`receipt_document_id`)
 
@@ -5397,6 +5399,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `budget_id` | VARCHAR(36) | yes | FK |  | → `budgets.id` ON DELETE SET NULL |
 | `functional_class` | ENUM(`program`, `management_general`, `fundraising`) | yes |  |  |  |
 | `fund_campaign_id` | VARCHAR(36) | yes | FK, IDX |  | → `fundraising_campaigns.id` ON DELETE SET NULL |
+| `grant_budget_item_id` | VARCHAR(36) | yes | FK, IDX |  | → `grant_budget_items.id` ON DELETE RESTRICT |
 | `description` | VARCHAR(500) | no |  |  |  |
 | `amount` | NUMERIC(12, 2) | no |  |  |  |
 | `date_incurred` | DATETIME | no |  |  |  |
@@ -5412,6 +5415,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Indexes**
 
 - `ix_expense_line_items_fund_campaign_id` (`fund_campaign_id`)
+- `ix_expense_line_items_grant_budget_item_id` (`grant_budget_item_id`)
 - `ix_expense_line_items_report` (`expense_report_id`)
 
 ### `expense_reports`
@@ -5614,6 +5618,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `budget_id` | VARCHAR(36) | yes | FK |  | → `budgets.id` ON DELETE SET NULL |
 | `functional_class` | ENUM(`program`, `management_general`, `fundraising`) | yes |  |  |  |
 | `fund_campaign_id` | VARCHAR(36) | yes | FK, IDX |  | → `fundraising_campaigns.id` ON DELETE SET NULL |
+| `grant_budget_item_id` | VARCHAR(36) | yes | FK, IDX |  | → `grant_budget_items.id` ON DELETE RESTRICT |
 | `requested_by` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE RESTRICT |
 | `title` | VARCHAR(300) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
@@ -5644,6 +5649,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Indexes**
 
 - `ix_purchase_requests_fund_campaign_id` (`fund_campaign_id`)
+- `ix_purchase_requests_grant_budget_item_id` (`grant_budget_item_id`)
 - `ix_purchase_requests_org_fy` (`organization_id`, `fiscal_year_id`)
 - `ix_purchase_requests_org_status` (`organization_id`, `status`)
 
@@ -6099,9 +6105,13 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `description` | VARCHAR(500) | yes |  |  |  |
 | `amount_budgeted` | NUMERIC(12, 2) | no |  |  |  |
 | `amount_spent` | NUMERIC(12, 2) | no |  | `0` |  |
+| `amount_committed` | NUMERIC(12, 2) | no |  | `0` |  |
 | `amount_remaining` | NUMERIC(12, 2) | yes |  |  |  |
 | `federal_share` | NUMERIC(12, 2) | yes |  |  |  |
 | `local_match` | NUMERIC(12, 2) | yes |  |  |  |
+| `qb_account_name` | VARCHAR(200) | yes |  |  |  |
+| `qb_offset_account_name` | VARCHAR(200) | yes |  |  |  |
+| `functional_class` | ENUM(`program`, `management_general`, `fundraising`) | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
 | `sort_order` | INTEGER | no |  | `0` |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
@@ -6161,10 +6171,13 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `description` | VARCHAR(500) | no |  |  |  |
 | `amount` | NUMERIC(12, 2) | no |  |  |  |
 | `expenditure_date` | DATE | no | IDX |  |  |
-| `vendor` | VARCHAR(255) | yes |  |  |  |
+| `vendor` | VARCHAR(300) | yes |  |  |  |
 | `invoice_number` | VARCHAR(100) | yes |  |  |  |
 | `receipt_url` | VARCHAR(500) | yes |  |  |  |
 | `payment_method` | VARCHAR(100) | yes |  |  |  |
+| `source` | ENUM(`manual`, `finance`) | no |  | `manual` |  |
+| `finance_entity_type` | ENUM(`purchase_request`, `check_request`, `expense_line`) | yes |  |  |  |
+| `finance_entity_id` | VARCHAR(36) | yes |  |  |  |
 | `approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `approval_date` | DATE | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
@@ -6177,6 +6190,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_grant_expenditures_application_id` (`application_id`)
 - `ix_grant_expenditures_budget_item_id` (`budget_item_id`)
 - `ix_grant_expenditures_expenditure_date` (`expenditure_date`)
+
+**Constraints**
+
+- UNIQUE `uq_grant_expenditures_finance_entity` (`finance_entity_type`, `finance_entity_id`)
 
 ### `grant_notes`
 
@@ -16736,6 +16753,15 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `grant_expenditures` | `application_id` | CASCADE | no |
 | `grant_notes` | `application_id` | CASCADE | no |
 
+### → `grant_budget_items` (4 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `check_requests` | `grant_budget_item_id` | RESTRICT | yes |
+| `expense_line_items` | `grant_budget_item_id` | RESTRICT | yes |
+| `grant_expenditures` | `budget_item_id` | SET NULL | yes |
+| `purchase_requests` | `grant_budget_item_id` | RESTRICT | yes |
+
 ### → `historical_imports` (4 references)
 
 | From table | Column | On delete | Nullable |
@@ -17299,12 +17325,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `facility_utility_readings` | `utility_account_id` | CASCADE | no |
 
-### → `grant_budget_items` (1 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `grant_expenditures` | `budget_item_id` | SET NULL | yes |
-
 ### → `grant_opportunities` (1 references)
 
 | From table | Column | On delete | Nullable |
@@ -17590,7 +17610,7 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `encryption_key_custody` | `users` |
 | `equipment_kit_items` | `equipment_kits`, `inventory_categories`, `inventory_items` |
 | `event_request_activity` | `event_requests`, `users` |
-| `expense_line_items` | `budgets`, `documents`, `expense_reports`, `fundraising_campaigns` |
+| `expense_line_items` | `budgets`, `documents`, `expense_reports`, `fundraising_campaigns`, `grant_budget_items` |
 | `form_fields` | `forms` |
 | `grant_budget_items` | `grant_applications` |
 | `grant_compliance_tasks` | `grant_applications`, `users` |

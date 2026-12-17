@@ -927,6 +927,11 @@ export interface PendingApproval {
   lateLineCount?: number;
   /** How far it would take its restricted funds past what they have left; null when it fits. */
   fundShortfall?: MonetaryAmount | null;
+  /**
+   * How far approving or paying it would take a grant or a grant line past
+   * what it has; advice only, never a refusal (GF-7). Empty when it fits.
+   */
+  grantWarnings?: string[];
   /** An "email" approver step's link, as the backend reads it; null for every other step. */
   emailDelivery?: ApprovalEmailDelivery | null;
   /** When the last send was attempted; null when none was recorded. */
@@ -1000,6 +1005,11 @@ export interface UnroutedApproval {
   awaitingLateAcknowledgement?: boolean;
   /** How far it would take its restricted funds past what they have left; null when it fits. */
   fundShortfall?: MonetaryAmount | null;
+  /**
+   * How far approving or paying it would take a grant or a grant line past
+   * what it has; advice only, never a refusal (GF-7). Empty when it fits.
+   */
+  grantWarnings?: string[];
 }
 
 export const SubstantiationMode = {
@@ -1065,7 +1075,7 @@ export const FundOverspendMode = {
 } as const;
 export type FundOverspendMode = (typeof FundOverspendMode)[keyof typeof FundOverspendMode];
 
-export interface PurchaseRequest extends FunctionalClassFields, FundFields {
+export interface PurchaseRequest extends FunctionalClassFields, FundFields, GrantFields {
   id: string;
   organizationId: string;
   requestNumber: string;
@@ -1112,6 +1122,11 @@ export interface PurchaseRequest extends FunctionalClassFields, FundFields {
   reimbursementReportId?: string | null;
   reimbursementReportNumber?: string | null;
   reimbursementReportStatus?: ExpenseReportStatus | null;
+  /**
+   * How far approving or paying it would take a grant or a grant line past
+   * what it has; advice only, never a refusal (GF-7). Empty when it fits.
+   */
+  grantWarnings?: string[];
   createdAt: string;
   updatedAt: string;
   approvalSteps: ApprovalStepRecord[];
@@ -1130,7 +1145,7 @@ export interface ReimbursementCheckPayload {
   memo?: string | undefined;
 }
 
-export interface ExpenseLineItem extends FunctionalClassFields, FundFields {
+export interface ExpenseLineItem extends FunctionalClassFields, FundFields, GrantFields {
   id: string;
   expenseReportId: string;
   budgetId?: string | null;
@@ -1176,6 +1191,7 @@ export interface ExpenseLineItemUpdatePayload {
   merchant?: string | null | undefined;
   fundCampaignId?: string | null | undefined;
   budgetId?: string | null | undefined;
+  grantBudgetItemId?: string | null | undefined;
   /** The whole log, replacing the stored one; null removes it. */
   mileageTrips?: MileageTrip[] | null | undefined;
 }
@@ -1236,13 +1252,18 @@ export interface ExpenseReport {
   reimbursementCheckStatus?: CheckRequestStatus | null;
   /** What a check would pay: the total less what a cash advance covered (detail responses only). */
   amountOwed?: MonetaryAmount | null;
+  /**
+   * How far approving or paying it would take a grant or a grant line past
+   * what it has; advice only, never a refusal (GF-7). Empty when it fits.
+   */
+  grantWarnings?: string[];
   createdAt: string;
   updatedAt: string;
   lineItems: ExpenseLineItem[];
   approvalSteps: ApprovalStepRecord[];
 }
 
-export interface CheckRequest extends FunctionalClassFields, FundFields {
+export interface CheckRequest extends FunctionalClassFields, FundFields, GrantFields {
   id: string;
   organizationId: string;
   requestNumber: string;
@@ -1291,6 +1312,11 @@ export interface CheckRequest extends FunctionalClassFields, FundFields {
   receiptFileUrl?: string | null;
   /** Whether issuing the check waits on a receipt (not for an advance or a reimbursement check). */
   receiptRequired?: boolean;
+  /**
+   * How far approving or paying it would take a grant or a grant line past
+   * what it has; advice only, never a refusal (GF-7). Empty when it fits.
+   */
+  grantWarnings?: string[];
   createdAt: string;
   updatedAt: string;
   approvalSteps: ApprovalStepRecord[];
@@ -1951,6 +1977,59 @@ export interface FundOption {
   name: string;
   purpose?: string | null;
   available: MonetaryAmount;
+}
+
+/** A grant budget line a payment may be charged to (`GET /finance/grant-lines`): its name only. */
+export interface GrantChargeLineOption {
+  id: string;
+  name: string;
+  /** The line's budget category, e.g. `equipment`. */
+  category: string;
+}
+
+/** An open grant and its lines, for the "Paid from grant" picker. No amounts: a requester holds no grant permission. */
+export interface GrantChargeOption {
+  grantId: string;
+  grantTitle: string;
+  lines: GrantChargeLineOption[];
+}
+
+/**
+ * A grant line's posting settings (`GET /finance/grant-accounts`), for the
+ * Grant accounts section of QuickBooks settings. No amounts: a treasurer may
+ * hold no fundraising permission.
+ */
+export interface GrantAccountsLine {
+  id: string;
+  name: string;
+  /** The line's budget category, e.g. `equipment`. */
+  category: string;
+  qbAccountName: string | null;
+  qbOffsetAccountName: string | null;
+  functionalClass: FunctionalClass | null;
+}
+
+/** A grant whose payments the export may carry, and its lines. */
+export interface GrantAccountsGrant {
+  grantId: string;
+  grantTitle: string;
+  status: string;
+  lines: GrantAccountsLine[];
+}
+
+/** `PUT /finance/grant-lines/{id}/posting`: an omitted key is left alone, null clears it. */
+export interface GrantLinePostingPayload {
+  qbAccountName?: string | null;
+  qbOffsetAccountName?: string | null;
+  functionalClass?: FunctionalClass | null;
+}
+
+/** The grant budget line a payment is charged to; mutually exclusive with a budget line and a restricted fund. */
+export interface GrantFields {
+  grantBudgetItemId?: string | null | undefined;
+  /** Detail responses only. */
+  grantTitle?: string | null;
+  grantLineName?: string | null;
 }
 
 /** One restricted fund's balance today (`GET /finance/reports/fund-balances`). */

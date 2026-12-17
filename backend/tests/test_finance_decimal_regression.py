@@ -112,6 +112,7 @@ async def test_csv_export_preserves_two_decimal_money_strings() -> None:
         paid_at=paid_at,
         request_number="PR-1",
         budget_id="b",
+        grant_budget_item_id=None,
         vendor="Vendor",
         title="Exact decimal",
         actual_amount=Decimal("0.30"),

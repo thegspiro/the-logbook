@@ -14,6 +14,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    ValidationInfo,
     field_serializer,
     field_validator,
     model_validator,
@@ -83,6 +84,21 @@ _REQUEST_CONFIG = ConfigDict(
     populate_by_name=True,
     loc_by_alias=False,
 )
+
+
+def _one_charge_target(value: Optional[str], info: ValidationInfo) -> Optional[str]:
+    """A grant line is the whole charge: never beside a department budget
+    line or a restricted fund (app/services/grant_charges.py). Declared after
+    both, so ``info.data`` holds them; FinanceService checks the same rule
+    against the stored row on an update."""
+    if value:
+        if info.data.get("budget_id"):
+            raise ValueError(
+                "Charge a grant line or a department budget line, not both"
+            )
+        if info.data.get("fund_campaign_id"):
+            raise ValueError("Charge a grant line or a restricted fund, not both")
+    return value
 
 
 # ============================================
@@ -1133,6 +1149,10 @@ class PendingApprovalResponse(UTCResponseBase):
     # How far it would take its restricted funds past what they have left;
     # null when it fits or charges no fund.
     fund_shortfall: Optional[Decimal] = None
+    # Grant overspend warnings while it is undecided or awaiting payment, and
+    # after a payment writes the spend; never a refusal (GF-7,
+    # app/services/grant_charges.py). Empty when it fits or charges no grant.
+    grant_warnings: list[str] = Field(default_factory=list)
     # An "email" approver step's link: "sent" | "failed" | "expired" |
     # "not_sent" | "unknown" (emailed before send status was recorded); null
     # for every other step. The link itself is never returned.
@@ -1209,6 +1229,10 @@ class UnroutedApprovalResponse(UTCResponseBase):
     # How far it would take its restricted funds past what they have left;
     # null when it fits or charges no fund.
     fund_shortfall: Optional[Decimal] = None
+    # Grant overspend warnings while it is undecided or awaiting payment, and
+    # after a payment writes the spend; never a refusal (GF-7,
+    # app/services/grant_charges.py). Empty when it fits or charges no grant.
+    grant_warnings: list[str] = Field(default_factory=list)
 
 
 # ============================================
@@ -1396,6 +1420,53 @@ class FundOptionResponse(BaseModel):
     name: str
     purpose: Optional[str] = None
     available: Decimal
+
+
+class GrantChargeLineOptionResponse(BaseModel):
+    """A grant budget line a payment may be charged to: its name only."""
+
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    name: str
+    category: str
+
+
+class GrantChargeOptionResponse(BaseModel):
+    """An open grant and its lines, for the request forms' picker. Names
+    only: a requester has no grant permission, so no amounts or funder."""
+
+    model_config = _RESPONSE_CONFIG
+
+    grant_id: str
+    grant_title: str
+    lines: list[GrantChargeLineOptionResponse]
+
+
+class GrantAccountsLineResponse(BaseModel):
+    """A grant line's posting settings, for Finance's QuickBooks settings."""
+
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    name: str
+    category: str
+    qb_account_name: Optional[str] = None
+    qb_offset_account_name: Optional[str] = None
+    functional_class: Optional[str] = None
+
+
+class GrantAccountsGrantResponse(BaseModel):
+    """A grant whose payments the export may carry, and its lines' posting
+    settings. A treasurer may hold no fundraising permission, so this carries
+    no amounts, funder or application details."""
+
+    model_config = _RESPONSE_CONFIG
+
+    grant_id: str
+    grant_title: str
+    status: str
+    lines: list[GrantAccountsLineResponse]
 
 
 class LateSubstantiationRowResponse(BaseModel):
@@ -1619,6 +1690,10 @@ class PurchaseRequestCreate(BaseModel):
     # A restricted fund (a fundraising campaign marked restricted) this
     # payment spends; app/services/restricted_funds.py.
     fund_campaign_id: Optional[str] = None
+    # A grant budget line this payment spends, in place of a budget line or
+    # fund (app/services/grant_charges.py).
+    grant_budget_item_id: Optional[str] = None
+    _check_charge_target = field_validator("grant_budget_item_id")(_one_charge_target)
     title: str = Field(..., min_length=1, max_length=300)
     description: Optional[str] = None
     vendor: Optional[str] = None
@@ -1640,6 +1715,10 @@ class PurchaseRequestUpdate(BaseModel):
     # A restricted fund (a fundraising campaign marked restricted) this
     # payment spends; app/services/restricted_funds.py.
     fund_campaign_id: Optional[str] = None
+    # A grant budget line this payment spends, in place of a budget line or
+    # fund (app/services/grant_charges.py).
+    grant_budget_item_id: Optional[str] = None
+    _check_charge_target = field_validator("grant_budget_item_id")(_one_charge_target)
     title: Optional[str] = Field(None, min_length=1, max_length=300)
     description: Optional[str] = None
     vendor: Optional[str] = None
@@ -1679,10 +1758,19 @@ class PurchaseRequestResponse(UTCResponseBase):
     # responses; app/services/restricted_funds.py).
     fund_campaign_id: Optional[str] = None
     fund_name: Optional[str] = None
+    # The grant line this payment spends, the grant's name and the line's
+    # (detail responses; app/services/grant_charges.py).
+    grant_budget_item_id: Optional[str] = None
+    grant_title: Optional[str] = None
+    grant_line_name: Optional[str] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
     # no fund (detail responses).
     fund_shortfall: Optional[Decimal] = None
+    # Grant overspend warnings while it is undecided or awaiting payment, and
+    # after a payment writes the spend; never a refusal (GF-7,
+    # app/services/grant_charges.py). Empty when it fits or charges no grant.
+    grant_warnings: list[str] = Field(default_factory=list)
     requested_by: str
     title: str
     description: Optional[str] = None
@@ -1804,6 +1892,10 @@ class ExpenseLineItemCreate(BaseModel):
     # A restricted fund (a fundraising campaign marked restricted) this
     # payment spends; app/services/restricted_funds.py.
     fund_campaign_id: Optional[str] = None
+    # A grant budget line this payment spends, in place of a budget line or
+    # fund (app/services/grant_charges.py).
+    grant_budget_item_id: Optional[str] = None
+    _check_charge_target = field_validator("grant_budget_item_id")(_one_charge_target)
     description: str = Field(..., min_length=1, max_length=500)
     # Required unless the line carries a trip log, whose amount and date the
     # server works out from the trips (app/services/expense_mileage.py); a
@@ -1851,6 +1943,10 @@ class ExpenseLineItemUpdate(BaseModel):
 
     budget_id: Optional[str] = None
     fund_campaign_id: Optional[str] = None
+    # A grant budget line this payment spends, in place of a budget line or
+    # fund (app/services/grant_charges.py).
+    grant_budget_item_id: Optional[str] = None
+    _check_charge_target = field_validator("grant_budget_item_id")(_one_charge_target)
     description: Optional[str] = Field(None, min_length=1, max_length=500)
     amount: Optional[Decimal] = Field(None, gt=0, max_digits=12, decimal_places=2)
     date_incurred: Optional[datetime] = None
@@ -1914,6 +2010,11 @@ class ExpenseLineItemResponse(UTCResponseBase):
     # responses; app/services/restricted_funds.py).
     fund_campaign_id: Optional[str] = None
     fund_name: Optional[str] = None
+    # The grant line this payment spends, the grant's name and the line's
+    # (detail responses; app/services/grant_charges.py).
+    grant_budget_item_id: Optional[str] = None
+    grant_title: Optional[str] = None
+    grant_line_name: Optional[str] = None
     # A mileage line's trip log, the rate it was priced at and its miles
     # (app/services/expense_mileage.py). A line with a log needs no receipt.
     mileage_trips: Optional[list[MileageTripResponse]] = None
@@ -2017,6 +2118,10 @@ class ExpenseReportResponse(UTCResponseBase):
     # have left, while it is not yet approved; null when it fits or charges
     # no fund (detail responses).
     fund_shortfall: Optional[Decimal] = None
+    # Grant overspend warnings while it is undecided or awaiting payment, and
+    # after a payment writes the spend; never a refusal (GF-7,
+    # app/services/grant_charges.py). Empty when it fits or charges no grant.
+    grant_warnings: list[str] = Field(default_factory=list)
     # The purchase request this report claims back, and the check paying the
     # member, while one does (app/services/finance_reimbursement.py; detail
     # responses). ``amount_owed`` is what a check would pay: the total less
@@ -2055,6 +2160,10 @@ class CheckRequestCreate(BaseModel):
     # A restricted fund (a fundraising campaign marked restricted) this
     # payment spends; app/services/restricted_funds.py.
     fund_campaign_id: Optional[str] = None
+    # A grant budget line this payment spends, in place of a budget line or
+    # fund (app/services/grant_charges.py).
+    grant_budget_item_id: Optional[str] = None
+    _check_charge_target = field_validator("grant_budget_item_id")(_one_charge_target)
     # Cash advanced to the requester ahead of an expense; charges no budget
     # line or fund (app/services/cash_advances.py). Fixed at creation.
     is_advance: bool = False
@@ -2079,6 +2188,10 @@ class CheckRequestUpdate(BaseModel):
     # A restricted fund (a fundraising campaign marked restricted) this
     # payment spends; app/services/restricted_funds.py.
     fund_campaign_id: Optional[str] = None
+    # A grant budget line this payment spends, in place of a budget line or
+    # fund (app/services/grant_charges.py).
+    grant_budget_item_id: Optional[str] = None
+    _check_charge_target = field_validator("grant_budget_item_id")(_one_charge_target)
     payee_name: Optional[str] = Field(None, min_length=1, max_length=300)
     payee_address: Optional[str] = None
     amount: Optional[Decimal] = Field(None, gt=0, max_digits=12, decimal_places=2)
@@ -2108,10 +2221,19 @@ class CheckRequestResponse(UTCResponseBase):
     # responses; app/services/restricted_funds.py).
     fund_campaign_id: Optional[str] = None
     fund_name: Optional[str] = None
+    # The grant line this payment spends, the grant's name and the line's
+    # (detail responses; app/services/grant_charges.py).
+    grant_budget_item_id: Optional[str] = None
+    grant_title: Optional[str] = None
+    grant_line_name: Optional[str] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
     # no fund (detail responses).
     fund_shortfall: Optional[Decimal] = None
+    # Grant overspend warnings while it is undecided or awaiting payment, and
+    # after a payment writes the spend; never a refusal (GF-7,
+    # app/services/grant_charges.py). Empty when it fits or charges no grant.
+    grant_warnings: list[str] = Field(default_factory=list)
     is_advance: bool = False
     # The finance officer who raised this advance on behalf of the member in
     # requested_by; null when the member raised it.

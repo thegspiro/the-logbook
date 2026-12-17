@@ -305,6 +305,13 @@ groups the Role Management screen shows.
   no default position; only the IT Manager's `*` matches them.
 - **`compliance.view`** is accepted, alongside `training.manage` and
   `reports.view`, by `GET /api/v1/compliance/contributed-hours`.
+- **The Hours Board is a setting, not a permission** _(2026-12-16, #5383)_.
+  Once the department switches it on, every signed-in member may open
+  `/members/hours-board`. A list kept to **Leadership only** is shown to
+  holders of `settings.manage`, `members.manage` or `reports.view`
+  (`LEADERSHIP_PERMISSIONS` in `app/services/hours_board_service.py`); the
+  settings need `settings.manage` or `members.manage`. A suspended member is
+  refused the board outright. See [Hours Board](Module-Hours-Board).
 - **A module wildcard covers the whole module.** `inventory.*` includes the
   three equipment-checklist permissions (`inventory.check_*`). No seeded
   position grants a module wildcard; the onboarding position editor saves one
