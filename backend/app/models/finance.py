@@ -223,6 +223,8 @@ class ApprovalEntityType(str, enum.Enum):
     PURCHASE_REQUEST = "purchase_request"
     EXPENSE_REPORT = "expense_report"
     CHECK_REQUEST = "check_request"
+    # app/models/reimbursement_request.py: approval before the member spends.
+    REIMBURSEMENT_REQUEST = "reimbursement_request"
 
 
 class ApprovalStepType(str, enum.Enum):

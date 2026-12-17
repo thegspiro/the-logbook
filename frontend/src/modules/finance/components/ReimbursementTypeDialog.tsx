@@ -1,0 +1,640 @@
+/**
+ * Set up or edit a reimbursement request type: what members may ask to be
+ * paid back for, and the rules a request of it follows (owner decision,
+ * 2026-12-16).
+ *
+ * - Cost lines are what a request is broken into (Tuition, Books). A type
+ *   with none lets the member name their own.
+ * - Preferred vendors, and documents asked only of a request naming another
+ *   vendor, carry the department's "extra paperwork off the list" rule.
+ * - Each gate is off unless ticked, and either blocks submission or only
+ *   tells the approvers (`app/services/reimbursement_request_gates.py`).
+ * - The approval chain is optional: without one, the request goes to the
+ *   department's chain for reimbursement requests at its amount, or to a
+ *   finance approver by hand.
+ */
+
+import React, { useId, useMemo, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Modal } from '../../../components/Modal';
+import { FormField } from '../../../components/ux/FormField';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
+import { getErrorMessage } from '../../../utils/errorHandling';
+import { blankToNull } from '../../../utils/formValues';
+import { reimbursementTypeService } from '../services/reimbursementApi';
+import {
+  REIMBURSEMENT_GATEABLE_STATUSES,
+  ReimbursementGateMode,
+  type ApprovalChain,
+  type BudgetCategory,
+  type ReimbursementGatesPayload,
+  type ReimbursementRequestTypeRecord,
+  type ReimbursementStoredGates,
+  type ReimbursementTypePayload,
+} from '../types';
+
+const NAME_MAX = 200;
+const LINE_MAX = 100;
+const DOC_MAX = 200;
+const VENDOR_MAX = 300;
+const MAX_LINES = 20;
+const MAX_DOCS = 20;
+const MAX_VENDORS = 50;
+const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
+
+interface LineDraft {
+  label: string;
+  required: boolean;
+}
+interface DocDraft {
+  label: string;
+  required: boolean;
+  nonPreferredOnly: boolean;
+}
+interface GateDraft {
+  on: boolean;
+  mode: ReimbursementGateMode;
+  value: string;
+}
+interface StatusGateDraft {
+  on: boolean;
+  mode: ReimbursementGateMode;
+  value: string[];
+}
+
+type NumberGate = 'minMembershipMonths' | 'maxPerRequest' | 'maxPerMemberPerYear' | 'maxRequestsPerYear';
+
+const NUMBER_GATES: {
+  key: NumberGate;
+  stored: Exclude<keyof ReimbursementStoredGates, 'allowed_statuses'>;
+  label: string;
+  unit: string;
+  money: boolean;
+  max: number;
+}[] = [
+  {
+    key: 'minMembershipMonths',
+    stored: 'min_membership_months',
+    label: 'Months of membership before a member may ask',
+    unit: 'months',
+    money: false,
+    max: 600,
+  },
+  {
+    key: 'maxPerRequest',
+    stored: 'max_per_request',
+    label: 'Most one request may ask for',
+    unit: 'dollars',
+    money: true,
+    max: 9_999_999_999.99,
+  },
+  {
+    key: 'maxPerMemberPerYear',
+    stored: 'max_per_member_per_year',
+    label: 'Most one member may ask for in a budget year',
+    unit: 'dollars',
+    money: true,
+    max: 9_999_999_999.99,
+  },
+  {
+    key: 'maxRequestsPerYear',
+    stored: 'max_requests_per_year',
+    label: 'Most requests one member may file in a budget year',
+    unit: 'requests',
+    money: false,
+    max: 100,
+  },
+];
+
+function modeOf(value: unknown): ReimbursementGateMode {
+  return value === ReimbursementGateMode.WARN ? ReimbursementGateMode.WARN : ReimbursementGateMode.BLOCK;
+}
+
+interface Props {
+  existing?: ReimbursementRequestTypeRecord | undefined;
+  categories: BudgetCategory[];
+  chains: ApprovalChain[];
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories, chains, onClose, onSaved }) => {
+  const uid = useId();
+  const isEdit = Boolean(existing);
+  const storedGates: ReimbursementStoredGates = existing?.gates ?? {};
+
+  const [name, setName] = useState(existing?.name ?? '');
+  const [description, setDescription] = useState(existing?.description ?? '');
+  const [isActive, setIsActive] = useState(existing?.isActive ?? true);
+  const [categoryId, setCategoryId] = useState(existing?.budgetCategoryId ?? '');
+  const [chainId, setChainId] = useState(existing?.approvalChainId ?? '');
+  const [lines, setLines] = useState<LineDraft[]>(
+    (existing?.costLines ?? []).map((line) => ({ label: line.label, required: Boolean(line.required) }))
+  );
+  const [vendors, setVendors] = useState((existing?.preferredVendors ?? []).join('\n'));
+  const [docs, setDocs] = useState<DocDraft[]>(
+    (existing?.documents ?? []).map((doc) => ({
+      label: doc.label,
+      required: doc.required !== false,
+      nonPreferredOnly: Boolean(doc.non_preferred_only),
+    }))
+  );
+  const statusStored = storedGates.allowed_statuses;
+  const [statusGate, setStatusGate] = useState<StatusGateDraft>({
+    on: Boolean(statusStored),
+    mode: modeOf(statusStored?.mode),
+    value: Array.isArray(statusStored?.value) ? statusStored.value.map(String) : ['active'],
+  });
+  const [numberGates, setNumberGates] = useState<Record<NumberGate, GateDraft>>(() => {
+    const out = {} as Record<NumberGate, GateDraft>;
+    for (const gate of NUMBER_GATES) {
+      const stored = storedGates[gate.stored];
+      out[gate.key] = {
+        on: Boolean(stored),
+        mode: modeOf(stored?.mode),
+        value: stored ? String(stored.value) : '',
+      };
+    }
+    return out;
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+
+  const touch = () => setDirty(true);
+  const requestClose = useDiscardGuard({ isDirty: dirty, onClose });
+
+  const reimbursementChains = useMemo(
+    () => chains.filter((chain) => chain.appliesTo === 'reimbursement_request' && chain.isActive),
+    [chains]
+  );
+
+  const vendorList = vendors
+    .split('\n')
+    .map((v) => v.trim())
+    .filter(Boolean);
+
+  const validate = (): boolean => {
+    const next: Record<string, string> = {};
+    if (!name.trim()) next.name = 'Name the type, such as EMT school.';
+    const seen = (labels: string[]) => new Set(labels.map((l) => l.toLowerCase())).size !== labels.length;
+    const lineLabels = lines.map((l) => l.label.trim());
+    if (lineLabels.some((l) => !l)) next.lines = 'Name every cost line, or remove the empty one.';
+    else if (seen(lineLabels)) next.lines = 'A cost line is listed twice.';
+    const docLabels = docs.map((d) => d.label.trim());
+    if (docLabels.some((l) => !l)) next.docs = 'Name every document, or remove the empty one.';
+    else if (seen(docLabels)) next.docs = 'A document is listed twice.';
+    if (vendorList.length > MAX_VENDORS) next.vendors = `List up to ${String(MAX_VENDORS)} vendors.`;
+    else if (vendorList.some((v) => v.length > VENDOR_MAX)) next.vendors = 'Keep each vendor to 300 characters.';
+    else if (seen(vendorList)) next.vendors = 'A vendor is listed twice.';
+    if (statusGate.on && statusGate.value.length === 0) next.allowedStatuses = 'Tick at least one status.';
+    for (const gate of NUMBER_GATES) {
+      const draft = numberGates[gate.key];
+      if (!draft.on) continue;
+      const value = draft.value.trim();
+      const valid = gate.money ? AMOUNT_PATTERN.test(value) : /^\d+$/.test(value);
+      const n = Number(value);
+      if (!valid || n <= 0 || n > gate.max) {
+        next[gate.key] = gate.money
+          ? 'Enter an amount such as 1500.00.'
+          : `Enter a whole number from 1 to ${String(gate.max)}.`;
+      }
+    }
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const gatesPayload = (): ReimbursementGatesPayload => {
+    const gates: ReimbursementGatesPayload = {
+      allowedStatuses: statusGate.on ? { value: statusGate.value, mode: statusGate.mode } : null,
+    };
+    for (const gate of NUMBER_GATES) {
+      const draft = numberGates[gate.key];
+      if (!draft.on) {
+        gates[gate.key] = null;
+      } else if (gate.money) {
+        gates[gate.key as 'maxPerRequest' | 'maxPerMemberPerYear'] = {
+          value: Number(draft.value).toFixed(2),
+          mode: draft.mode,
+        };
+      } else {
+        gates[gate.key as 'minMembershipMonths' | 'maxRequestsPerYear'] = {
+          value: Number(draft.value),
+          mode: draft.mode,
+        };
+      }
+    }
+    return gates;
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!validate()) return;
+    // Every field the dialog owns, a cleared one as null (CLAUDE.md pitfall #1).
+    const payload: ReimbursementTypePayload = {
+      name: name.trim(),
+      description: blankToNull(description),
+      isActive,
+      budgetCategoryId: categoryId || null,
+      approvalChainId: chainId || null,
+      costLines: lines.map((l) => ({ label: l.label.trim(), required: l.required })),
+      preferredVendors: vendorList,
+      documents: docs.map((d) => ({
+        label: d.label.trim(),
+        required: d.required,
+        nonPreferredOnly: d.nonPreferredOnly,
+      })),
+      gates: gatesPayload(),
+    };
+    setSaving(true);
+    try {
+      if (existing) await reimbursementTypeService.update(existing.id, payload);
+      else await reimbursementTypeService.create(payload);
+      toast.success(isEdit ? 'Request type saved' : 'Request type added');
+      onSaved();
+    } catch (err: unknown) {
+      setErrors({ form: getErrorMessage(err, 'Could not save the request type') });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fieldError = (key: string) =>
+    errors[key] ? (
+      <p role="alert" className="mt-1 text-sm text-red-800 dark:text-red-300">
+        {errors[key]}
+      </p>
+    ) : null;
+
+  return (
+    <Modal
+      isOpen
+      onClose={requestClose}
+      title={isEdit ? `Edit ${existing?.name ?? 'request type'}` : 'Add a reimbursement type'}
+      size="lg"
+      onSubmit={(e) => void handleSubmit(e)}
+      noValidate
+      footer={
+        <>
+          <button type="submit" disabled={saving} className="btn-primary">
+            {saving ? 'Saving...' : isEdit ? 'Save type' : 'Add type'}
+          </button>
+          <button type="button" onClick={requestClose} className="btn-secondary">
+            Cancel
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-5" onChange={touch}>
+        <FormField
+          id={`${uid}-name`}
+          label="Name"
+          required
+          error={errors.name}
+          maxLength={NAME_MAX}
+          count={name.length}
+        >
+          {(field) => (
+            <input
+              {...field}
+              type="text"
+              value={name}
+              maxLength={NAME_MAX}
+              onChange={(e) => setName(e.target.value)}
+              className="form-input"
+            />
+          )}
+        </FormField>
+
+        <FormField id={`${uid}-description`} label="What it covers" hint="Shown to members on the request form.">
+          {(field) => (
+            <textarea
+              {...field}
+              rows={2}
+              value={description}
+              maxLength={5000}
+              onChange={(e) => setDescription(e.target.value)}
+              className="form-input"
+            />
+          )}
+        </FormField>
+
+        <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-3 text-sm font-medium">
+          <input
+            type="checkbox"
+            className="form-checkbox"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+          />
+          Offered to members
+        </label>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField id={`${uid}-category`} label="Budget category" hint="The category it is paid from.">
+            {(field) => (
+              <select
+                {...field}
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="form-input"
+              >
+                <option value="">None</option>
+                {categories
+                  .filter((c) => c.isActive || c.id === categoryId)
+                  .map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+              </select>
+            )}
+          </FormField>
+          <FormField
+            id={`${uid}-chain`}
+            label="Approval chain"
+            hint="Leave as Default to use the chain for reimbursement requests at the request's amount."
+          >
+            {(field) => (
+              <select {...field} value={chainId} onChange={(e) => setChainId(e.target.value)} className="form-input">
+                <option value="">Default</option>
+                {reimbursementChains.map((chain) => (
+                  <option key={chain.id} value={chain.id}>
+                    {chain.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+        </div>
+
+        <fieldset className="space-y-2">
+          <legend className="form-label">Cost lines</legend>
+          <p className="text-theme-text-secondary text-xs">
+            What a request is broken into, such as Tuition and Books. Leave empty to let members name their own.
+          </p>
+          {lines.map((line, index) => (
+            <div key={`line-${String(index)}`} className="flex flex-wrap items-center gap-3">
+              <label htmlFor={`${uid}-line-${String(index)}`} className="sr-only">
+                Cost line {index + 1}
+              </label>
+              <input
+                id={`${uid}-line-${String(index)}`}
+                type="text"
+                value={line.label}
+                maxLength={LINE_MAX}
+                onChange={(e) =>
+                  setLines((prev) => prev.map((l, i) => (i === index ? { ...l, label: e.target.value } : l)))
+                }
+                className="form-input min-w-0 flex-1 basis-48"
+              />
+              <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="form-checkbox"
+                  checked={line.required}
+                  onChange={(e) =>
+                    setLines((prev) => prev.map((l, i) => (i === index ? { ...l, required: e.target.checked } : l)))
+                  }
+                />
+                Required
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  touch();
+                  setLines((prev) => prev.filter((_, i) => i !== index));
+                }}
+                className="btn-icon text-theme-text-secondary hover:text-theme-text-primary"
+                aria-label={`Remove cost line ${line.label || String(index + 1)}`}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+          {lines.length < MAX_LINES && (
+            <button
+              type="button"
+              onClick={() => {
+                touch();
+                setLines((prev) => [...prev, { label: '', required: false }]);
+              }}
+              className="btn-secondary inline-flex items-center gap-1.5 text-sm"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add a cost line
+            </button>
+          )}
+          {fieldError('lines')}
+        </fieldset>
+
+        <FormField
+          id={`${uid}-vendors`}
+          label="Preferred vendors"
+          hint="One per line. A request naming another vendor is asked for the documents marked below."
+          error={errors.vendors}
+        >
+          {(field) => (
+            <textarea
+              {...field}
+              rows={3}
+              value={vendors}
+              onChange={(e) => setVendors(e.target.value)}
+              className="form-input"
+            />
+          )}
+        </FormField>
+
+        <fieldset className="space-y-2">
+          <legend className="form-label">Documents</legend>
+          <p className="text-theme-text-secondary text-xs">
+            What a member attaches before submitting, such as a course syllabus or a price quote.
+          </p>
+          {docs.map((doc, index) => (
+            <div key={`doc-${String(index)}`} className="flex flex-wrap items-center gap-3">
+              <label htmlFor={`${uid}-doc-${String(index)}`} className="sr-only">
+                Document {index + 1}
+              </label>
+              <input
+                id={`${uid}-doc-${String(index)}`}
+                type="text"
+                value={doc.label}
+                maxLength={DOC_MAX}
+                onChange={(e) =>
+                  setDocs((prev) => prev.map((d, i) => (i === index ? { ...d, label: e.target.value } : d)))
+                }
+                className="form-input min-w-0 flex-1 basis-48"
+              />
+              <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="form-checkbox"
+                  checked={doc.required}
+                  onChange={(e) =>
+                    setDocs((prev) => prev.map((d, i) => (i === index ? { ...d, required: e.target.checked } : d)))
+                  }
+                />
+                Required
+              </label>
+              <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="form-checkbox"
+                  checked={doc.nonPreferredOnly}
+                  onChange={(e) =>
+                    setDocs((prev) =>
+                      prev.map((d, i) => (i === index ? { ...d, nonPreferredOnly: e.target.checked } : d))
+                    )
+                  }
+                />
+                Only for other vendors
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  touch();
+                  setDocs((prev) => prev.filter((_, i) => i !== index));
+                }}
+                className="btn-icon text-theme-text-secondary hover:text-theme-text-primary"
+                aria-label={`Remove document ${doc.label || String(index + 1)}`}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+          {docs.length < MAX_DOCS && (
+            <button
+              type="button"
+              onClick={() => {
+                touch();
+                setDocs((prev) => [...prev, { label: '', required: true, nonPreferredOnly: false }]);
+              }}
+              className="btn-secondary inline-flex items-center gap-1.5 text-sm"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add a document
+            </button>
+          )}
+          {fieldError('docs')}
+        </fieldset>
+
+        <fieldset className="space-y-3">
+          <legend className="form-label">Eligibility</legend>
+          <p className="text-theme-text-secondary text-xs">
+            Each limit either stops the request being submitted, or lets it through and tells its approvers.
+          </p>
+
+          <div className="border-theme-surface-border space-y-2 rounded-lg border p-3">
+            <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="form-checkbox"
+                checked={statusGate.on}
+                onChange={(e) => setStatusGate((g) => ({ ...g, on: e.target.checked }))}
+              />
+              Only members with these statuses
+            </label>
+            {statusGate.on && (
+              <>
+                <div className="flex flex-wrap gap-3 pl-7">
+                  {REIMBURSEMENT_GATEABLE_STATUSES.map((status) => (
+                    <label
+                      key={status.value}
+                      className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        className="form-checkbox"
+                        checked={statusGate.value.includes(status.value)}
+                        onChange={(e) =>
+                          setStatusGate((g) => ({
+                            ...g,
+                            value: e.target.checked
+                              ? [...g.value, status.value]
+                              : g.value.filter((v) => v !== status.value),
+                          }))
+                        }
+                      />
+                      {status.label}
+                    </label>
+                  ))}
+                </div>
+                <GateModeSelect
+                  id={`${uid}-status-mode`}
+                  value={statusGate.mode}
+                  onChange={(mode) => setStatusGate((g) => ({ ...g, mode }))}
+                />
+                {fieldError('allowedStatuses')}
+              </>
+            )}
+          </div>
+
+          {NUMBER_GATES.map((gate) => {
+            const draft = numberGates[gate.key];
+            const set = (next: Partial<GateDraft>) =>
+              setNumberGates((prev) => ({ ...prev, [gate.key]: { ...prev[gate.key], ...next } }));
+            return (
+              <div key={gate.key} className="border-theme-surface-border space-y-2 rounded-lg border p-3">
+                <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-3 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    className="form-checkbox"
+                    checked={draft.on}
+                    onChange={(e) => set({ on: e.target.checked })}
+                  />
+                  {gate.label}
+                </label>
+                {draft.on && (
+                  <div className="flex flex-wrap items-end gap-3 pl-7">
+                    <div>
+                      <label htmlFor={`${uid}-${gate.key}`} className="form-label">
+                        {gate.money ? 'Amount' : 'Number'} ({gate.unit})
+                      </label>
+                      <input
+                        id={`${uid}-${gate.key}`}
+                        type="text"
+                        inputMode={gate.money ? 'decimal' : 'numeric'}
+                        value={draft.value}
+                        onChange={(e) => set({ value: e.target.value })}
+                        aria-invalid={errors[gate.key] ? true : undefined}
+                        className="form-input w-40"
+                      />
+                    </div>
+                    <GateModeSelect
+                      id={`${uid}-${gate.key}-mode`}
+                      value={draft.mode}
+                      onChange={(mode) => set({ mode })}
+                    />
+                    <div className="basis-full">{fieldError(gate.key)}</div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </fieldset>
+
+        {errors.form && (
+          <p role="alert" className="text-sm text-red-800 dark:text-red-300">
+            {errors.form}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+};
+
+const GateModeSelect: React.FC<{
+  id: string;
+  value: ReimbursementGateMode;
+  onChange: (mode: ReimbursementGateMode) => void;
+}> = ({ id, value, onChange }) => (
+  <div className="pl-7 sm:pl-0">
+    <label htmlFor={id} className="form-label">
+      When a request is over it
+    </label>
+    <select id={id} value={value} onChange={(e) => onChange(modeOf(e.target.value))} className="form-input">
+      <option value={ReimbursementGateMode.BLOCK}>Stop it being submitted</option>
+      <option value={ReimbursementGateMode.WARN}>Let it through and tell the approvers</option>
+    </select>
+  </div>
+);

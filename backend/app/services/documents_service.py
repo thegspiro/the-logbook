@@ -54,6 +54,11 @@ from app.models.finance import (
 )
 from app.models.minute import MeetingMinutes
 from app.models.pending_file_deletion import PendingDeletionReason
+from app.models.reimbursement_request import (
+    ReimbursementRequest,
+    ReimbursementRequestDocument,
+    ReimbursementRequestStatus,
+)
 from app.models.user import Organization, Position, User
 from app.services import file_storage_service as file_storage
 from app.services import pending_file_deletions
@@ -138,7 +143,8 @@ FACILITY_SENSITIVE_PERMISSIONS = FACILITY_FOLDER_PERMISSIONS
 #   1. DocumentFolder
 #   2. Document
 #   3. the referencing record -- FacilityDocument / FacilityPhoto; Finance's
-#      PurchaseRequest -> ExpenseReport -> ExpenseLineItem -> CheckRequest,
+#      PurchaseRequest -> ExpenseReport -> ExpenseLineItem -> CheckRequest
+#      -> ReimbursementRequest (then its ReimbursementRequestDocument rows),
 #      in that order among themselves; MeetingMinutes (``published_document_id``)
 #
 # * Finance follows it when it is about to point a record at a document: the
@@ -1643,7 +1649,9 @@ class DocumentsService:
         silently strip the receipt from the record; once the request or
         report has left draft,
         the delete is refused instead, naming the record. A draft may still
-        lose it: nobody has relied on it yet.
+        lose it: nobody has relied on it yet. A file attached to a
+        reimbursement request is held the same way once the request is
+        submitted.
 
         Minutes keep the library copy they were published as in
         ``published_document_id``, a plain column with no foreign key. Left
@@ -1757,6 +1765,50 @@ class DocumentsService:
                 list_within_detail_limit(
                     "This document is the receipt on check request ",
                     check_numbers,
+                    ", which is past draft; the request keeps it as its record, "
+                    "so it cannot be deleted",
+                )
+            )
+
+        # A reimbursement request's files (2026-12-16), after the check
+        # requests in the canonical lock order. The file rows go with the
+        # document by cascade, so they are locked exclusively; the requests
+        # only shared, as nothing here writes them. A draft may lose a file,
+        # as above; a submitted request keeps the files it was decided on.
+        attachments = await read_referencing_rows_nowait(
+            self.db,
+            select(ReimbursementRequestDocument.request_id)
+            .where(ReimbursementRequestDocument.document_id.in_(ids))
+            .order_by(ReimbursementRequestDocument.id),
+            _RECEIPT_HOLDER_BUSY,
+            exclusive=True,
+        )
+        reimbursement_ids = sorted({request_id for (request_id,) in attachments})
+        reimbursements = (
+            await read_referencing_rows_nowait(
+                self.db,
+                select(ReimbursementRequest.request_number, ReimbursementRequest.status)
+                .where(
+                    ReimbursementRequest.organization_id == org_id,
+                    ReimbursementRequest.id.in_(reimbursement_ids),
+                )
+                .order_by(ReimbursementRequest.id),
+                _RECEIPT_HOLDER_BUSY,
+                exclusive=False,
+            )
+            if reimbursement_ids
+            else []
+        )
+        reimbursement_numbers = sorted(
+            number
+            for number, status in reimbursements
+            if status != ReimbursementRequestStatus.DRAFT
+        )
+        if reimbursement_numbers:
+            raise ValueError(
+                list_within_detail_limit(
+                    "This document is attached to reimbursement request ",
+                    reimbursement_numbers,
                     ", which is past draft; the request keeps it as its record, "
                     "so it cannot be deleted",
                 )
