@@ -650,6 +650,9 @@ class GrantExpenditureResponse(GrantExpenditureBase):
     finance_entity_id: Optional[str] = None
     finance_document_number: Optional[str] = None
     finance_document_id: Optional[str] = None
+    # A Finance row copies the payee, which a check request allows to 300
+    # characters (the column's width); hand entry stays at 255.
+    vendor: Optional[str] = Field(None, max_length=300)
     # Set on the response to a create or update when the write leaves the
     # grant or its budget line overspent (GF-7: warn, never block).
     warnings: List[str] = []

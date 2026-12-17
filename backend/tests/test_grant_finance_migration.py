@@ -207,6 +207,26 @@ class TestAgainstARealDatabase:
         assert row[0] == 255
         assert row[1] == 200
 
+    def test_downgrade_releases_reservations_from_the_stored_remaining(self, database):
+        engine, ids = database
+        _run(engine, MIGRATION.upgrade)
+        _insert_rows(engine, ids)
+        with engine.connect() as conn:
+            conn.exec_driver_sql(
+                "UPDATE grant_budget_items SET amount_committed = 80, "
+                f"amount_remaining = 720 WHERE id = '{ids['item']}'"
+            )
+            conn.commit()
+
+        _run(engine, MIGRATION.downgrade)
+
+        with engine.connect() as conn:
+            remaining = conn.exec_driver_sql(
+                "SELECT amount_remaining FROM grant_budget_items "
+                f"WHERE id = '{ids['item']}'"
+            ).scalar()
+        assert remaining == 800
+
     def test_one_expenditure_per_finance_document(self, database):
         engine, ids = database
         _run(engine, MIGRATION.upgrade)

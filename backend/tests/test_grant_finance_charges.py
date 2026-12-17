@@ -39,6 +39,7 @@ from app.models.grant import (
     GrantExpenditure,
 )
 from app.models.user import Organization
+from app.schemas.grant import GrantExpenditureResponse
 from app.services import grant_charges
 from app.services.finance_service import FinanceService
 from app.services.grant_service import GrantService
@@ -1623,6 +1624,7 @@ class TestPayment:
         (row,) = await _expenditures(db_session, charging["line"])
         assert len(row.description) == 500
         assert row.vendor == payee
+        assert GrantExpenditureResponse.model_validate(row).vendor == payee
 
     async def test_overspending_payment_returns_warnings(self, db_session, charging):
         pr = await _approved_pr(db_session, charging, "650.00")

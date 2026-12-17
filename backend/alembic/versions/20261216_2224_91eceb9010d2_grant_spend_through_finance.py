@@ -199,6 +199,15 @@ def downgrade() -> None:
         )
 
     if _has_table("grant_budget_items"):
+        if "amount_committed" in _columns("grant_budget_items"):
+            # The stored remaining has the reservations taken out; the older
+            # schema has no reservations, so give them back before the column
+            # that records them goes.
+            op.execute(
+                "UPDATE grant_budget_items "
+                "SET amount_remaining = amount_budgeted - amount_spent "
+                "WHERE amount_committed <> 0"
+            )
         for column in (
             "functional_class",
             "qb_offset_account_name",
