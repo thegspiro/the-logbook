@@ -126,6 +126,11 @@ Info too _(2026-11-20)_.
   training calendar.
 - **Require RSVP** on a single event requires an **RSVP Deadline**
   (`EventCreate.validate_dates`); the form asks for it before submitting.
+  _(2026-12-16, #5357)_ Changing **Start** on the form moves the RSVP
+  deadline by the same wall-clock amount, as it moves the end, matching the
+  server's `rsvp_deadline_after_move`; a deadline landing in a skipped
+  daylight-saving hour is read on the old offset and never put after a start
+  it was not after before.
 - **Location double-booking is refused** by the server ("Location is already
   booked during this time", naming up to three conflicting events). The
   client-supplied location must belong to the caller's organization.
@@ -1433,8 +1438,16 @@ large messages.
 - **Admin hours** — `event_hour_mappings` map an event type or custom category
   to an admin hours category with a percentage split (e.g. 70% Training, 30%
   Professional Development). Configured in **Event settings → Hour Tracking**.
-  An event whose custom category has a mapping is credited by that mapping in
-  place of its event type's; otherwise its event type's mapping applies.
+  _(2026-12-16, #5381)_ An event whose custom category has a mapping is
+  credited by that mapping in place of its event type's; otherwise its event
+  type's mapping applies (`AdminHoursService.get_mappings_for_event`; the
+  card's estimate, `EventService._resolve_credited_hours`, uses the same
+  order). A second mapping from one source to the same category is refused
+  ("This source already maps to that category. Change the existing mapping's
+  percentage instead."), inactive rows included, since the unique constraint
+  cannot catch it with one source column always NULL. A mapping on a custom
+  category since removed from the settings is listed as "… (removed
+  category)" so it can be deleted.
   Attendance on an event with no mapping is not credited to admin hours.
 
 ---
@@ -1535,7 +1548,11 @@ Administration → Community Outreach → Apparatus Events**
   run are chips coloured by how full each is. The Driver seat uses the same
   EVOC rule and driver exceptions as shift driver assignment.
 - **Hours**: check in as usual, then **Finalize Attendance**. A night's
-  category **replaces** the event type's Admin Hours mapping — never both.
+  category **replaces** the event type's Admin Hours mapping — never both —
+  for members **seated on the crew** only. Anyone else who checked in is
+  credited by the event type's mapping, and a member removed from their seat
+  falls back to it too. The hours estimate on the event card is worked out
+  for the member viewing it (owner decision 2026-12-16, #5395).
 - **Coordinator approves self sign-ups** (per template, copied to each night,
   changeable in Edit this night): **Sign myself up** becomes **Ask for this seat**
   and records an `apparatus_event_seat_requests` row while the seat stays

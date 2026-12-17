@@ -43,7 +43,7 @@ arrives in the morning wherever the department is. Both workflows.
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from zoneinfo import ZoneInfo
 
 from loguru import logger
@@ -447,6 +447,33 @@ class AttendanceWaiverClosingReminders:
                     await self.db.rollback()
         return results
 
+    async def escalate_new(
+        self,
+        organization_id: str,
+        workflow: AttendanceWaiverWorkflow,
+        request_ids: Sequence[str],
+        now: Optional[datetime] = None,
+    ) -> int:
+        """Escalate requests just filed on or after their warning day, at
+        once and at any hour; the number of officers told.
+
+        Owner decision 2026-12-16: the sweep runs hourly, so a request made
+        after its last run before the request closes would never be
+        escalated. Filing sends it instead. The sweep's ``escalation`` claim
+        is the same one, so whichever runs first sends it and the other finds
+        it claimed. A request made earlier is left to the sweep.
+        """
+        org_id = str(organization_id)
+        tz = await resolve_scheduling_timezone(self.db, org_id)
+        _, _, escalated = await self._warn(
+            org_id,
+            workflow,
+            tz,
+            now or engine._now(),
+            only={str(i) for i in request_ids},
+        )
+        return escalated
+
     async def _due(
         self,
         org_id: str,
@@ -527,7 +554,11 @@ class AttendanceWaiverClosingReminders:
             warn_on = warning_day(expires, tz)
             submitted_on = local_date(row.submitted_at, tz)
             stage = stage_for(today, warn_on, submitted_on)
-            if stage is None and today == warn_on == submitted_on:
+            # Made on or after its warning day, so its deciders were just sent
+            # it and get no list, but the escalation is still owed. "After"
+            # covers a request closing early in the morning, whose warning day
+            # is the day before it was made.
+            if stage is None and warn_on <= submitted_on and warn_on <= today:
                 stage = STAGE_ESCALATION
             if stage is None or (str(row.id), stage, last_day) in claimed:
                 continue
@@ -560,11 +591,20 @@ class AttendanceWaiverClosingReminders:
         workflow: AttendanceWaiverWorkflow,
         tz: ZoneInfo,
         now: datetime,
+        only: Optional[Set[str]] = None,
     ) -> Tuple[int, int, int]:
         """Claim the workflow's due requests, then send each decider their
         list, and on a request's last day each officer it is escalated to
-        theirs. Returns (requests listed, deciders warned, officers told)."""
+        theirs. Returns (requests listed, deciders warned, officers told).
+
+        ``only`` limits it to the escalation of those requests, for
+        ``escalate_new``: no decider list goes out from a filing.
+        """
         due = await self._due(org_id, workflow, tz, now)
+        if only is not None:
+            due = [
+                d for d in due if d.request_id in only and d.stage == STAGE_ESCALATION
+            ]
         # End the read-only transaction before claiming.
         await self.db.commit()
         if not due:

@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from app.models.grant import GrantExpenditureSource
 from app.services.grant_service import GrantService
 
 
@@ -151,14 +152,18 @@ class TestComplianceTaskGeneration:
 class TestUpdateBudgetItemSpent:
     async def test_sets_spent_and_remaining(self):
         item = SimpleNamespace(
-            id="b1", amount_budgeted=1000, amount_spent=0, amount_remaining=0
+            id="b1",
+            amount_budgeted=1000,
+            amount_spent=0,
+            amount_committed=100,
+            amount_remaining=0,
         )
         db = MagicMock()
         # Item lock happens first, then the (also locking) SUM read.
         db.execute = AsyncMock(side_effect=[_one(item), _scalar(300)])
         await GrantService(db)._update_budget_item_spent("b1", "org-1")
         assert item.amount_spent == 300
-        assert item.amount_remaining == 700
+        assert item.amount_remaining == 600
 
     async def test_missing_or_out_of_org_item_is_noop(self):
         db = MagicMock()
@@ -208,7 +213,11 @@ class TestExpenditureBudgetItemLockOrdering:
 
     async def test_update_locks_old_and_new_budget_items_before_flush(self):
         expenditure = SimpleNamespace(
-            id="e1", application_id="app-1", budget_item_id="bOLD", amount=50
+            id="e1",
+            application_id="app-1",
+            budget_item_id="bOLD",
+            amount=50,
+            source=GrantExpenditureSource.MANUAL,
         )
         order = []
 

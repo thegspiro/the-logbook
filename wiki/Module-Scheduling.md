@@ -308,6 +308,18 @@ hours: without `scheduling.manage` they cannot change their own times at
 close-out, enter manual hours for themselves, or add their own attendance
 (2026-11-20). Self-signup needs no permission beyond membership.
 
+**The designation ends with the seat** _(owner decision 2026-12-16, SCH2-84,
+#5388)_. When the officer's seat on the shift stops being active — declined,
+removed, cancelled by approved time off, swapped to another member, moved to
+another shift, or a released standing claim — `shift_officer_id` is cleared
+and the per-shift authority goes with it. It is done by a `before_flush` hook
+on the session (`_clear_officer_whose_seat_went` in `models/training.py`), not
+in each caller. A bulk `DELETE` bypasses that hook, so the history-import undo
+calls `clear_officers_of_seats_about_to_go` before deleting imported seats.
+Cancelling the whole shift is the exception: a cancelled shift keeps its
+officer on record. A move into a training seat on the same shift leaves the
+seat active and the designation in place.
+
 ---
 
 ## Community Outreach Signup Sheets
@@ -525,7 +537,17 @@ _(2026-11-21, #4531)_.
   the panel.
 - **Cancel a shift** — cancels instead of deleting: the record is kept, the crew
   is notified, and the shift drops out of open-shift signup. Finalized shifts
-  cannot be cancelled.
+  cannot be cancelled. _(owner decision 2026-12-16, SCH2-90, #5386)_ Nor can a
+  shift with attendance: any row with a check-in, a check-out or minutes
+  recorded refuses the cancel with "This shift has attendance recorded for
+  {names}. Remove their attendance to cancel it, or close the shift out so
+  their hours count." The close-out wizard's blank placeholder row for a
+  no-show is not attendance. The shift row and the attendance are read under
+  lock, so a check-in arriving at the same moment is either seen or refused.
+  A signup sheet stood down because its event or request was cancelled (or
+  withdrawn as a duplicate) is still cancelled, attendance or not
+  (`standing_down_for_event`). Close-out of a cancelled shift is refused:
+  "Cannot close out a cancelled shift."
 - **Reopen a finalized shift** — a permissioned, audit-logged correction path;
   re-finalize when done. Until it is reopened, a finalized shift's crew is
   locked for everyone, scheduling administrators included: assigning,
@@ -949,6 +971,12 @@ deep-merges, so `checklist_timing` (edited in Inventory) is left untouched.
 | `post_shift_validation.require_officer_report`  | `false` | Close-out is refused while a member in a training seat has no shift completion report (`trainee_reports_required`, `missing_trainee_reports`); a scheduling admin may override with an audited reason. Read only while `enabled` is on. The post-shift reminder also says a report is required |
 | `post_shift_validation.validation_window_hours` | `2`     | Hours after shift end for validation reminders                                                                                                                                                                                                                                                 |
 
+The validation reminder names the shift's end-of-shift checklists that have no
+submitted check. _(2026-12-16, SCH2-98, #5369)_ A check saved as a draft
+(`overall_status = "incomplete"`) no longer satisfies its template there, the
+same rule as `is_check_completed`, close-out and the crew's end-of-shift
+reminder.
+
 **Form section toggles** (on `training_module_configs`, all default `true`)
 decide which optional sections appear on the report form:
 `form_show_performance_rating`, `form_show_areas_of_strength`,
@@ -1070,6 +1098,14 @@ it too (before, a by-id `BasicApparatus` lookup left it out for them and
 could name another department's unit). Each shift is sent and stamped in its
 own savepoint and commit, still send-then-stamp, so one shift's error no
 longer rolls back earlier shifts' stamps and re-sends their reminders.
+_(owner decision 2026-12-16, SCH2-99, #5387)_ `cc_emails` are no longer a CC
+on each member's reminder (one email per crew member). Each address, deduped
+case-insensitively, gets one "Shift Roster" email per shift — date, time,
+apparatus, roster and checklists — rendered from the code default
+(`DEFAULT_SHIFT_REMINDER_COPY_*`), not the department's stored reminder
+template, and sent with `apply_template_copies=False`. It makes no claim about
+which members were emailed. It goes only when the reminder email does
+(`send_email` on, template not switched off, a non-empty roster).
 
 **End-of-shift summary** (`org.settings["shift_reports"]["member_summary"]`:
 `enabled` default `true`, `lookback_hours` default `4`, `require_finalized`
@@ -1079,6 +1115,12 @@ stamped as sent only once their email was sent (or when no email can go: no
 address, opted out of shift notices, or email off for the department); a failed
 send is retried on the next run inside the lookback window and repeats the
 in-app notice.
+_(2026-12-16, SCH2-100, #5376)_ With `require_finalized` on, a shift is also
+picked up when its `finalized_at` falls inside the lookback, so a shift closed
+out the next morning still sends its crew the summary;
+`member_summaries_sent` keeps a re-finalize from repeating it. That second
+path requires `created_at <= end_time`, so history-import shifts (written
+finalized, for past dates) send nothing.
 
 **Trainee follow-up** (`org.settings["shift_reports"]["follow_up"]`: `enabled`
 default `true`, `acknowledgment_days` default `7`, `max_reminders` default `3`,

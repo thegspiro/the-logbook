@@ -501,6 +501,27 @@ Ballot item types are `membership_approval`, `officer_election` and
 `general_vote`; vote types are `approval` (Approve/Deny) and
 `candidate_selection`.
 
+**Saving** _(2026-12-16, #5380/#5382/#5384; ELEC2-22 in part)_. Every ballot
+write replaces the whole list, and typing still writes per keystroke, so
+changes are queued as edits and applied to the last accepted ballot when
+sent, one write at a time. A refused write drops only its own edits and puts
+the last accepted ballot back on screen; it used to leave the refused edit
+showing. An add is shown as soon as it is queued, so its position is reserved
+in every **Position** picker, but its card is read-only until the add lands
+(an edit queued against an add that is then refused would match nothing). A
+saved template's **Replace** is disabled while a replacement is saving, and
+the cards are locked meanwhile. Not built from the ELEC2-22 decision: saving
+on blur or a pause, and an unsaved marker.
+
+A `candidate_selection` card on an election with positions has a
+**Position** picker ("Candidates are nominated for a position. Pick the one
+this race fills." until one is set). It leaves out positions already claimed,
+including by a position-less race's title or id, which is how its nominees
+are matched. Switching an Approve/Deny item that carries its own victory
+condition into a ranked race asks first (**Remove this item's victory
+condition?**, **Switch and remove it** / **Keep Approve / Deny**) and clears
+the condition in the same save.
+
 ### Ballot Definition Rules
 
 Enforced on create and update:
@@ -509,6 +530,14 @@ Enforced on create and update:
 - voting methods and victory conditions must be known values;
 - `victory_percentage` is required for supermajority items, and not for
   `two_thirds` _(2026-12-15, #5276)_;
+- a `candidate_selection` item counted by ranked choice (its own method, or
+  the election's) cannot carry its own `victory_condition`
+  (`ranked_item_override_error`, on create and on update against the stored
+  half, like `seat_rule_error`) _(2026-12-16, #5375; ELEC2-21 in part)_:
+  instant runoff reads none, so the bar was printed and ignored. Approve/Deny
+  items keep theirs. `BallotBuilder` shows "Decided by instant runoff…" in
+  place of the override, and still shows a leftover one so it can be
+  unticked;
 - voter-type lists are de-duplicated and `'all'` cannot be combined with
   other types;
 - position names are unique case-insensitively;
@@ -585,13 +614,33 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   motion or membership item is never counted by instant runoff, whatever the
   election's method: it takes the plurality/threshold path with one seat and
   its own victory condition.
+- **Approve/Deny items on an approval ballot** _(2026-12-16, #5397)_ — a
+  motion is single-choice under any method, so its bar is graded over its
+  answers (its votes cast), not the ballot count: 4 of 6 answers clears
+  two-thirds though 8 sheets were cast. The share-bar count rule below does
+  not apply to it. For turnout from uncounted paper batches in a multi-vote
+  election, a motion's Approve and Deny add (they are distinct sheets); the
+  bound is the largest motion, never a sum across motions.
+- **Yes/No ties** _(2026-12-16, #5368; ELEC2-40 in part)_ — a single-seat
+  Approve/Deny item never has two winners: tied under `most_votes` with
+  `co_winners`, or both clearing a bar of 50% or less, it declares none, so
+  the motion fails and the package sync marks the applicant not elected. The
+  results screen reads "Tie for … — the motion fails; a tied question does
+  not carry.", the close report's tie line "Tie — the motion fails; a tied
+  question does not carry" with **Motion failed**, and the certified PDF the
+  same. Candidate races keep co-winners. Under `runoff` / `revote` /
+  `chair_decides` a tied motion still reads as a tie for that policy, and
+  "No valid vote (quorum not met)" (ELEC2-41) is not built.
 - **Tie policy** — Under `co_winners` tied candidates all win and the result
   is still flagged `is_tie`. The other policies declare no winner on a tie,
   flag it in results and the UI, and audit `election_tie_detected` at close.
   _(2026-12-05, ELEC2-39)_ When `quorum_met` is false the tally has cleared
   every winner, so the results banner reads "Tie for … — quorum was not met,
   so no winner is declared and the tie is not resolved" instead of naming
-  co-winners or the tie policy.
+  co-winners or the tie policy. _(2026-12-16, #5371)_ When close drafted a
+  runoff of a tied candidate race anyway, the close report's line reads
+  "Tie — quorum was not met, so no winner is declared; runoff round
+  created"; a tied question under a failed quorum is unchanged.
 - **Write-ins** — Stored as typed. Spelling variants are consolidated under
   one candidate via an audited alias (`merged_into_candidate_id`,
   `POST /elections/{id}/write-ins/merge`); signed vote rows are never
@@ -920,6 +969,22 @@ With **paper ballots** enabled, officers record in-room paper tallies
 ballots each, with an optional physical `ballots_cast` count (1–2,000) that
 makes quorum math exact. Entries are plausibility-guarded.
 
+_(2026-12-16, #5391/#5397; ELEC2-19)_ `ballots_cast` is **required** for a
+batch touching any contest whose bar is a share of ballots
+(`_contest_grades_share_of_ballots`): `majority`, `two_thirds`,
+`supermajority` or a percentage `threshold`, in an approval (multi-select) or
+multi-seat contest. Refused with "(position) is decided by a share of ballots
+cast: enter the number of physical ballots in this stack". The tally reads
+the same helper: such a contest with a counted paper vote from a batch with
+no `ballots_cast` sets `awaiting_ballot_count` on its `PositionResults` and
+seats nobody; the results screen, close report and certified PDF print
+`AWAITING_BALLOT_COUNT_LINE` ("No winner yet — …"), and no motion verdict.
+Only a batch confirmed before the check can cause it. With `ballots_cast`
+given, each Approve/Deny item's answers in the batch must not exceed it:
+"(item) has N answers in this batch, which cannot come from M physical
+ballot(s). Double-check the tally." (checked per item, since one sheet can
+answer several).
+
 With attestations required (default **2**, configurable 0–3 — e.g. the
 secretary records, the President and Chief or their designees validate), a
 recorded batch starts **pending**: its votes are signed and chained
@@ -999,6 +1064,14 @@ thirds); **Eliminate Lowest** now drops the last candidate only while more
 candidates than seats would remain, and otherwise keeps the top-two field
 (`max(2, seats + 1)`). It used to drop one of two and draft a runoff with a
 single candidate.
+
+_(2026-12-16, #5401)_ The field is the tally's: accepted candidates plus any
+candidate the results credit with votes or mark tied (`vote_count > 0 or
+is_tied`), less any variant whose merge is in effect. A pending nomination
+that write-ins were merged into used to be left off the runoff its own tie
+created; a write-in whose merge target is gone counts as itself, as
+`get_election_results` does; and a ranked count's zero-vote candidate tied
+for last under the `runoff` last-place rule stays in.
 
 ### Results
 
@@ -1378,12 +1451,13 @@ no meeting, and prints the time zone. An edited template keeps its own text.
   attendance-required item by link, and one removed from attendance after it
   still can. Owner decision 2026-12-16, not yet built: links re-check
   eligibility live.
-- **A tied motion carries under `co_winners`** (ELEC2-40). A single-seat
-  Approve/Deny item that ties marks both rows winners under the default
-  policy, so the report says "Motion passed" and the package sync marks the
-  applicant elected. Owner decisions of 2026-12-16, not yet built: a tie on
-  an Approve/Deny item always fails whatever the tie policy, and a motion
-  under a failed quorum reads "No valid vote (quorum not met)" (ELEC2-41).
+- **A tied motion under `runoff`, `revote` or `chair_decides`** (ELEC2-40,
+  partly built). Since #5368 (2026-12-16) a tied Approve/Deny item fails
+  under the default `co_winners` policy, but under the other three it still
+  reads as a tie for that policy to settle. Owner decisions of 2026-12-16,
+  not yet built: a tie on an Approve/Deny item always fails whatever the tie
+  policy, and a motion under a failed quorum reads "No valid vote (quorum not
+  met)" (ELEC2-41).
   Both are in
   `docs/KNOWN_LIMITATIONS.md` under "Elections — Decisions From App Review B5
   Pass 9 (2026-12-05)".
@@ -1414,7 +1488,13 @@ no meeting, and prints the time zone. An edited template keeps its own text.
   stages. They bundle interview and coordinator material (applicant PII), so
   they require `prospective_members.view`, `prospective_members.manage` or
   `elections.manage` — not `elections.view`. Membership-approval votes sync
-  each package to `elected` / `not_elected` at close. Electing or
+  each package to `elected` / `not_elected` at close. _(2026-12-16, #5368)_
+  `assign_package_to_election` gives the item the vote stage's
+  `victory_condition` (and a supermajority's percentage, 67 when none was
+  typed) unless the package carries a `recommended_ballot_item` rule; a stage
+  with no rule, or `threshold`, leaves the election's. The stage's voting
+  method is not copied. A stored fractional percentage is refused at
+  assignment. Electing or
   transferring a prospect can auto-generate a department email address, with
   a numeric suffix on collision (e.g. `john.smith2@dept.org`).
 - **Meetings and Minutes** — Elections link to meeting records, import their

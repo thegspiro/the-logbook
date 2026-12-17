@@ -19,6 +19,7 @@ QUICKBOOKS_EXPORT = "quickbooks_export"
 EVALUATION_TEMPLATE_MATCHING = "evaluation_template_matching"
 INVENTORY_CATEGORY_NAMES = "inventory_category_names"
 CERT_ALERT_RUN = "cert_alert_run"
+KNOWLEDGE_TEST_EVIDENCE = "knowledge_test_evidence"
 
 
 async def lock_organization_scope(

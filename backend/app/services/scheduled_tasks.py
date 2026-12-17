@@ -682,7 +682,7 @@ SCHEDULE = {
         "cron": "35 * * * *",
     },
     "attendance_waiver_closing_reminders": {
-        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. On the last day the Chief (and, for a meeting, the President) is told of any request still undecided, even one made that day, unless it is their own or they were already sent it. The member whose request waits on them (an officer's question, or a moved session to confirm) gets the same two reminders, in-app and by email. Once per request per warning.",
+        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. On the last day the Chief (and, for a meeting, the President) is told of any request still undecided (one made that day is told at filing instead), unless it is their own or they were already sent it. The member whose request waits on them (an officer's question, or a moved session to confirm) gets the same two reminders, in-app and by email. Once per request per warning.",
         "frequency": "hourly",
         "recommended_time": "every hour",
         "cron": "40 * * * *",
@@ -3469,6 +3469,9 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         ):
                             try:
                                 from app.services.email_template_service import (
+                                    DEFAULT_SHIFT_REMINDER_COPY_HTML,
+                                    DEFAULT_SHIFT_REMINDER_COPY_SUBJECT,
+                                    DEFAULT_SHIFT_REMINDER_COPY_TEXT,
                                     DEFAULT_SHIFT_REMINDER_HTML,
                                     DEFAULT_SHIFT_REMINDER_SUBJECT,
                                     DEFAULT_SHIFT_REMINDER_TEXT,
@@ -3477,8 +3480,16 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                     TABLE_STYLE,
                                     TD_STYLE,
                                 )
+                                from app.utils.external_recipients import (
+                                    dedupe_addresses,
+                                )
 
-                                cc_emails = reminder_cfg.get("cc_emails", [])
+                                # One roster per mailbox: the settings
+                                # screen refuses an exact repeat only, so
+                                # the same address can be saved in two cases.
+                                copy_emails = dedupe_addresses(
+                                    reminder_cfg.get("cc_emails")
+                                )
                                 email_svc = EmailService(organization=org)
 
                                 checklist_html = ""
@@ -3596,7 +3607,6 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                             subject=r_subject,
                                             html_body=r_html,
                                             text_body=r_text,
-                                            cc_emails=cc_emails or None,
                                             db=db,
                                             template_type="shift_reminder",
                                         )
@@ -3608,6 +3618,53 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                             _redact_email(email),
                                             email_err,
                                         )
+
+                                # The copied addresses get one roster for the
+                                # shift. They used to be a CC on every member's
+                                # reminder: one email per crew member (owner
+                                # decision 2026-12-16, SCH2-99). Rendered from
+                                # the code default, with no db, because the
+                                # department's stored reminder template speaks
+                                # to one member about their own seat.
+                                if copy_emails:
+                                    (
+                                        c_subject,
+                                        c_html,
+                                        c_text,
+                                    ) = await email_svc._render_with_fallback(
+                                        template_type=EmailTemplateType.SHIFT_REMINDER,
+                                        context={
+                                            "shift_date": shift_date_str,
+                                            "shift_start": start_str,
+                                            "time_range": time_range,
+                                            "apparatus_html": apparatus_html,
+                                            "apparatus_text": apparatus_text,
+                                            "roster_html": roster_html,
+                                            "roster_text": roster_text,
+                                            "checklist_html": checklist_html,
+                                            "checklist_text": checklist_text,
+                                            **wording.template_context(),
+                                        },
+                                        default_subject=DEFAULT_SHIFT_REMINDER_COPY_SUBJECT,
+                                        default_html=DEFAULT_SHIFT_REMINDER_COPY_HTML,
+                                        default_text=DEFAULT_SHIFT_REMINDER_COPY_TEXT,
+                                    )
+                                    for address in copy_emails:
+                                        try:
+                                            await email_svc.send_email(
+                                                to_emails=[address],
+                                                subject=c_subject,
+                                                html_body=c_html,
+                                                text_body=c_text,
+                                                db=db,
+                                                apply_template_copies=False,
+                                            )
+                                        except Exception as email_err:
+                                            logger.error(
+                                                "Shift roster copy failed for {}: {}",
+                                                _redact_email(address),
+                                                email_err,
+                                            )
                             except Exception as e:
                                 logger.error(
                                     "Failed to send shift reminder emails for shift {}: {}",

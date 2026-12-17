@@ -170,7 +170,10 @@ members to a different PayPal account marks those orders paid by hand.
 - **The order number has to reach the payment.** PayPal invoices with the
   order number in the reference are the most reliable route; a plain "send
   money" depends on the member typing it in the note.
-- **A webhook that fails partway is dropped on retry** (INT2-25, open).
+- **A webhook that fails partway is dropped on retry** (INT2-25; owner
+  decision 2026-12-16, not yet built: drop the Redis replay check, since the
+  unique key on the provider id already guards, and let a redelivery apply a
+  row that was recorded but not applied).
   `is_duplicate_webhook` records the body in Redis before the payment is
   recorded, so if the record or the apply fails and PayPal resends within 10
   minutes, the resend is answered 200 "duplicate" with nothing written. The

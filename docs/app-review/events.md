@@ -16,7 +16,7 @@ TypeError) left open.
 
 ---
 
-## Pass 10 (2026-12-15, in progress) — how events are calculated: 20 fixed, 1 fix in review, 8 flagged, 4 open so far (and EV2-83's live defects)
+## Pass 10 (2026-12-15 to 2026-12-17, closed, module not finished) — how events are calculated: 21 fixed, 9 flagged, 5 open (and EV2-83's live defects)
 
 A line-by-line read of the whole module, backend and frontend, asked for by
 the owner with the arithmetic first. It runs over two days in several
@@ -93,6 +93,9 @@ names; the pull request number is the place to check.
   `components/events/`, `pages/events-settings/`, `hooks/useOverrideAttendance.ts`
   and `pages/EventRequestsTab.tsx`. The markup, the handlers that only pass a
   value through, and `services/eventServices.ts` were not read.
+- Ninth sitting (at `c7fcf00d`): in `scheduled_tasks.py`,
+  `run_event_reminders` and `run_rolling_recurrence_extend`, line by line;
+  and the clock-shift runs below.
 
 ### Fixed
 
@@ -367,12 +370,28 @@ to the list worked out; with nobody due the route says so.
   sends only the new start and end), leave the deadline on the old date.
   `update_event` also accepts a deadline after the start; only the form
   refuses one.
-- **EV2-101 (LOW) — fix in review (#5372).** Events settings, Public
+- **EV2-101 (LOW) — fixed (#5372).** Events settings, Public
   Requests: the Minimum Lead Time box called its save on every keystroke.
   Typing 30 over 21 sent 3 and then 30 as two requests that could land in
   either order, and an empty box was ignored, so the field could not be
-  cleared on the way to a new number. With the fix it holds a draft and saves
-  on blur or Enter, as the mandatory RSVP window on the same screen does.
+  cleared on the way to a new number. It now holds a draft and saves on blur
+  or Enter, as the mandatory RSVP window on the same screen does. From review
+  of the fix: the box is locked while a save is in flight, so the answer
+  cannot overwrite newer typing.
+- **EV2-102 (LOW) — open.** An event's `reminder_schedule` accepts a lead of
+  up to 720 hours (`MAX_REMINDER_LEAD_HOURS`, 30 days), and
+  `run_event_reminders` loads only events starting within the next 168. A
+  reminder set more than a week out is first looked at when the event is a
+  week away, is already past due, and goes out then with any other due
+  interval as one reminder. The form offers nothing over a week, and a
+  department's reminder rule is capped at 168 hours, so only an API call
+  reaches it.
+- **EV2-103 — for the owner.** With the audience "All active members", the
+  scheduled reminder goes to every current member except those on leave, and
+  that includes a member who answered Not Going. Their in-app notice reads
+  'Your event "…" starts tomorrow.' The manual "Remind everyone" on the event
+  page goes only to members who have not answered. Whether a member who
+  declined should get the scheduled reminder is a rule to choose.
 - **EV2-100 (LOW) — small things seen in the frontend and not changed.**
   `validate()` in the form model orders the start, end and deadline by
   `new Date(<datetime-local value>)`, which reads them in the browser's zone
@@ -528,6 +547,31 @@ to the list worked out; with nobody due the route says so.
 - **Guests:** the RSVP dialog's limit of 10 is the schema's.
 - **Hour mappings:** the settings screen leaves the 100% total per source to
   the server, which checks it under a lock.
+- **Scheduled reminders:** a day-level reminder goes out at the department's
+  reminder time on the right calendar day in its zone; a draft or cancelled
+  event is skipped; several intervals falling due together send one
+  reminder; each event's stamp is committed before the next event can fail;
+  a member on leave is left out unless they answered Going or Maybe.
+- **Rolling series:** new occurrences copy the latest live occurrence and not
+  the parent, keep the series' own day of the month and its deadline lead,
+  and never recreate a date a cancelled occurrence holds.
+
+### Clock-shift runs (ninth sitting)
+
+The clock-sensitive event tests were run with the clock moved to the hours
+this class of defect fails at (pitfall #40). All passed.
+
+- Backend, `CLOCK_SHIFT_AT=00:30` (just past UTC midnight), `-p
+tests.clock_shift`: `tests/test_event*.py`, 1,039 unit tests passed;
+  `tests/test_attendance*.py` and `tests/test_rsvp*.py`, 246 passed.
+- Backend, `CLOCK_SHIFT_AT=05:30` (just past midnight US Eastern): the same
+  three sets together, 1,285 passed.
+- Frontend, `TZ=America/New_York CLOCK_SHIFT_AT=19:30`, with
+  `vitest.clock-shift.config.ts`: the event utilities, form, detail page,
+  list, settings and hooks, 90 files, 1,193 tests passed.
+
+Integration tests were not part of these runs: there is no database in the
+review environment, and the nightly Clock Shift workflow covers them.
 
 ### Owner decisions of 2026-12-16 that touch this pass
 
@@ -556,12 +600,47 @@ staffing, attachment, event-folder and guest-link routes. All of
 `endpoints/event_requests.py`, and `event_request_service.py`,
 `event_attendance_petition_service.py` and `event_staffing_service.py` apart
 from the functions named under the sixth sitting. `event_organizer_service.py`.
-The scheduled reminder and rolling-extension tasks. In the frontend:
+In the frontend:
 `services/eventServices.ts`, the event form's sections and `EventComposer`,
 the training-event form and `trainingDetailsModel.ts`, the monitoring, QR,
 self check-in, analytics and public request pages, and everything in the
-eighth sitting's files that is not arithmetic. No completion gate is recorded until the pass is
-finished.
+eighth sitting's files that is not arithmetic.
+
+The pass closed at the end of the two days it was given with the list above
+unread. It is not a finished line-by-line read of the module: the backend
+service's calculations, the routes named under the sixth sitting, the
+scheduled tasks and the frontend's arithmetic were read; the rest was not.
+A later pass should start from this list.
+
+### Completion gate (2026-12-17, at `0209d281`)
+
+- `cd frontend && npm run typecheck`: clean.
+- `cd backend && flake8 app/ tests/`: clean.
+- `cd backend && black --check app/ tests/`: clean, 3,121 files unchanged.
+- `cd frontend && npm run lint`: **not completed in the review environment.**
+  The whole-tree run is killed for lack of memory there, twice. In its place:
+  ESLint with `--max-warnings 0` over `components/event-form`,
+  `components/event-detail`, `components/events`, `pages/events-settings`,
+  `utils` and the five event pages and hooks this pass changed, all clean;
+  and CI's "Frontend Lint, Typecheck & Build" job, which runs the whole-tree
+  lint, is green on `main` at this commit.
+- Tests for what the pass touched: every code PR's own tests were red before
+  its change and green after, and each merged with CI green. The
+  clock-shift runs above re-ran 1,285 backend unit tests and 1,193 frontend
+  tests on 2026-12-16, all passing. Integration tests run only in CI; the
+  last code PRs' integration jobs passed there.
+
+### Pull requests of this pass
+
+Code: #5254, #5256, #5261, #5271, #5272, #5282, #5284, #5300, #5301, #5302,
+#5303, #5304, #5305, #5306, #5317, #5318, #5319, #5320, #5322, #5357, #5372.
+Docs: one for each sitting; from the fourth sitting on these are #5307,
+#5323, #5348, #5358, #5373 and #5399, then the one that carries this section.
+Outside the review, to unblock `main`: #5344 (one Alembic head and the schema
+docs' column count). All are merged.
+
+#5302 merged while its review findings were open; the three defects it left
+are EV2-83, which is with the owner.
 
 ## Pass 9 (2026-12-11) — RSVP needs after the RSVP, the TBD re-schedule crew, outreach privacy and pass 8's open list: 5 fixed, 2 flagged
 

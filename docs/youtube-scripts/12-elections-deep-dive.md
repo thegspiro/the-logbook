@@ -282,6 +282,15 @@ changelog, which carried the reverted claim for five days.]**
 > requires two-thirds. Tick **Override election default**, choose
 > **Two-thirds (exactly 2/3)**, and the tally handles the rest."
 
+**[PRODUCTION NOTE — 2026-12-16. Since #5375 a ranked-choice race has no
+override: its card reads "Decided by instant runoff: the candidate holding a
+majority of the ballots still counted wins, so this race cannot set its own
+victory condition." and saving one with a rule is refused. Shoot this beat on
+an Approve / Deny bylaw item (as the narration says), not a ranked race.
+Optional line: "A ranked-choice race can't take an override — instant runoff
+is its rule." Since #5380 a refused ballot save puts the last saved ballot
+back, so footage of an edit still showing after an error toast is dated.]**
+
 ---
 
 ## CHAPTER 5: Candidates & Nominations (11:00 – 13:00)
@@ -681,7 +690,8 @@ turnout bar, quorum banner]**
 
 **[PRODUCTION NOTE — 2026-11-25. The narration promised a round-by-round
 elimination; the results show only the final round, and eliminated candidates
-read 0 (app review ELEC2-21, an open owner decision in KNOWN_LIMITATIONS).
+read 0 (app review ELEC2-21; decided by the owner on 2026-12-16 to show every
+round, not yet built, so the line stands).
 Line changed to match. Since #4681 (2026-11-24) a one-seat race marks one
 winner even when two candidates clear the bar, and a motion on a ranked-choice
 ballot is counted by its own rule; footage showing either older result needs
@@ -948,6 +958,14 @@ separately; only the certified PDF lists the batches. The record button reads
 **Record N Votes** and the card **N ballots · N votes** since #5223
 (2026-12-15).
 
+_Production note (2026-12-16):_ since #5391 an approval or multi-seat race
+decided by a majority, two-thirds or percentage bar needs **Physical ballots
+in this stack**; leaving it blank is refused ("… is decided by a share of
+ballots cast: enter the number of physical ballots in this stack"). Fill the
+field in this take if the demo race is one of those. Optional line: "For an
+approval or multi-seat race decided by a share, enter how many sheets were in
+the stack — the system won't guess."
+
 **[SCREEN: Enter an absurd count — the plausibility guard fires]**
 
 > "Typo protection: a count that exceeds what's mathematically possible —
@@ -1038,6 +1056,12 @@ election showing a flagged tie, no winner declared]**
 > declares no winner: it's flagged in the results, audited, and handed to
 > your bylaws process. Arguing about the tie-break rule _after_ seeing the
 > tally is exactly the meeting this prevents."
+
+**[PRODUCTION NOTE — 2026-12-16. Since #5368 a tied Approve / Deny item has
+no co-winners: under co-winners it reads "Tie for … — the motion fails; a
+tied question does not carry." and the report says **Motion failed**.
+Shoot the flagged tie on a candidate race. Optional line after "co-winners":
+"— for candidates. A tied motion simply fails."]**
 
 **[SCREEN: Merge Write-Ins modal — "J. Smith", "John Smith" merged into one
 candidate; results re-tally]**
@@ -1556,6 +1580,10 @@ timeline chart]**
 > revote, or chair-decides. Anything but co-winners means a tie declares
 > _no_ winner — it's flagged in the results, logged in the audit trail, and
 > routed to the process you chose in advance."
+
+**[PRODUCTION NOTE — 2026-12-16. Since #5368 co-winners applies to candidate
+races only; a tied motion fails. Keep the nineteen-all example a candidate
+race.]**
 
 **[CALLOUT: "Pick the tie-break rule before anyone sees a tally"]**
 

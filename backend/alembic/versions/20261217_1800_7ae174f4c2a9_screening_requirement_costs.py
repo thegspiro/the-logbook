@@ -15,7 +15,7 @@ hold particular positions, and how often the clinic bills for it.
 when this runs; each step is still guarded so a re-run is a no-op.
 
 Revision ID: 7ae174f4c2a9
-Revises: 952e0f6eb47e
+Revises: 7523f55d879b
 Create Date: 2026-12-17 18:00:00.000000
 """
 
@@ -23,7 +23,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "7ae174f4c2a9"
-down_revision = "952e0f6eb47e"
+down_revision = "7523f55d879b"
 branch_labels = None
 depends_on = None
 

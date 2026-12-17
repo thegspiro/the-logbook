@@ -2,6 +2,71 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Owner Decisions of 2026-12-16 — Grant Spending Goes Through Finance
+
+Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#grant-spending-2026-12-16).
+
+### Decided
+
+- **Reserved at approval, spent at payment.** Grant spend is reserved on the
+  line when a document is approved and counted as spent only when the
+  treasurer pays. A reimbursement is keyed to the expense line it repays.
+- **The posting account sits on each grant line.** Its QuickBooks account,
+  offset account and functional class are per line, not per grant or per
+  department.
+- **Any requester may charge a grant line, and sees line names only.** The
+  picker is open to everyone who can request, approve, view or manage Finance,
+  and shows no amounts.
+- **Grant accounts are managed on a Finance-side screen** (Finance ›
+  QuickBooks export › Grant accounts, `finance.manage`).
+- **Hand entry is for `finance.manage` only.** Creating, editing or deleting a
+  manual grant expenditure needs it.
+- **Local match is out of scope.** Finance charges the grant line; matching
+  funds are not tracked by this flow.
+- **Overspending warns and never blocks.**
+- **Submitting a draft is a new charge.** A draft charged to a grant line that
+  closes after the draft was saved can still be edited, but is refused when it
+  is submitted, as a draft on a closed department budget line is.
+
+### Accepted
+
+- **Grant payments are unclassified in the functional expense report unless
+  the line has a functional class.** A grant charge carries no budget line,
+  so the budget category's class cannot apply; the report lists the payment
+  as Unclassified until the line (or the document) is given a class.
+- **Grant applications cannot be deleted**, so there is no application-level
+  charge guard. A budget line that has charges cannot be deleted (409).
+- **Deleting a grant line can deadlock with a final approval on the same
+  line.** The delete locks the line and then reads the documents charging it;
+  final approval locks its document and then reserves on the line. The two
+  take their locks in opposite orders, so a delete racing an approval of a
+  document on that very line can meet MySQL's deadlock detector (error 1213).
+  InnoDB rolls one side back and that side gets an error; a retry succeeds.
+  It needs a grant manager deleting a line at the moment an approver approves
+  a document charged to it. That document already charges the line, so the
+  delete would have been refused (409) either way; the deadlock changes only
+  which error is seen, or rolls back the approval for the approver to retry.
+  The lock order has not been reversed for that reason.
+
+## Tests — The Onboarding Integration Test Assumes an Empty Organizations Table (2026-12-17)
+
+`tests/test_onboarding_integration.py` creates the first organization and
+expects onboarding to accept it, so it fails with "An organization has already
+been created" if any organization row exists. Tests that need real,
+independently committing sessions (the race tests, such as
+`test_apparatus_fuel_log_race.py` and the committed-session tests in
+`test_grant_finance_charges.py`) commit organizations and remove them in a
+`finally`, which a killed run (SIGKILL, a torn-down event loop) skips. A run
+interrupted in any of them therefore leaves an organization behind and turns
+the onboarding test red on the next local run against the same database.
+
+CI is unaffected: every job builds a fresh database and the database jobs run
+serially. Locally, drop the leftover organizations or recreate the test
+database. `test_grant_finance_charges.py` gives its committed organizations
+the slug prefix `grant-race-` and sweeps that prefix before and after each such
+test, so its own leftovers clear on the next run; the other race files do not,
+and the onboarding test itself still assumes the table is empty.
+
 ## Signup Sheets — The Seat Email Limit Can Be Passed by Simultaneous Promotions (Owner Decision, 2026-12-15)
 
 A member moved off a signup sheet's waiting list is emailed about a given
@@ -1481,6 +1546,13 @@ without a ruling:
   added to it.** A department that maps Public Education to an Admin Hours
   category would otherwise pay a Santamobile crew twice. A night with no
   category set falls back to the mapping.
+- **The night's category is the crew's only** _(owner decision,
+  2026-12-16)_. It credits members holding a seat on the crew. Anyone else
+  at the same event, such as a volunteer from the request's signup sheet or
+  a walk-up attendee, is credited by the event's own mapping, as at an event
+  with no crew. The event card's estimate follows the viewer the same way. A
+  member removed from their seat before attendance is finalized is credited
+  by the event's mapping.
 - **Conflict checks consider other apparatus nights and the apparatus's
   status, not shifts.** The in-service engine is on a shift every day, so
   checking shifts would flag every night ever planned. A conflict is a
@@ -5533,9 +5605,10 @@ on purpose:
 - **Pledges are not money in until paid.** A department cannot spend a pledge
   it has not received; it shows in the fund's balance once the donation is
   recorded as completed.
-- **Grants are not funds here.** A grant's own budget items and overspend
-  check (the Grants module) are separate; a restricted grant is tracked there,
-  not as a campaign.
+- **Grants are not funds here.** A grant is not a campaign: spending a grant
+  goes through its own budget lines, charged from the Finance forms (see
+  [Grant spending](./FINANCE_MODULE.md#grant-spending-2026-12-16) and "Owner
+  Decisions of 2026-12-16" above).
 - **No release of restrictions or transfers between funds.** When a purpose is
   met and donors agree to redirect the remainder, that is recorded by the
   treasurer outside the module; there is no "release" entry.
@@ -14191,11 +14264,26 @@ API also accepts a deadline after the start; only the form refuses one.
 
 ### EV2-101 (LOW) — The request lead time was saved on every keystroke
 
-**Fix in review, #5372 (not merged when this was written).** In Events
-settings, Public Requests, the Minimum Lead Time box saved as each digit was
-typed. Typing 30 over 21 stored 3 and then 30 as two requests that could land
-in either order, and the box could not be emptied on the way to a new number.
-With the fix it saves once, on leaving the box or on Enter.
+✅ **Fixed 2026-12-16 (#5372).** In Events settings, Public Requests, the
+Minimum Lead Time box saved as each digit was typed. Typing 30 over 21 stored 3
+and then 30 as two requests that could land in either order, and the box could
+not be emptied on the way to a new number. It now saves once, on leaving the
+box or on Enter, and is locked while that save is in flight.
+
+### EV2-102 (LOW) — A reminder set more than a week ahead goes out a week ahead
+
+The API accepts an event reminder up to 30 days before the start. The nightly
+reminder job looks only at events starting within the next 7 days, so a
+reminder set further out is sent when the event is a week away. The event form
+offers nothing over one week, and a department's reminder rule is capped at
+one week, so this is reached only through the API.
+
+### EV2-103 — Should a member who answered Not Going get the scheduled reminder?
+
+**For the owner.** With the reminder audience "All active members", the
+scheduled reminder goes to every current member who is not on leave, including
+members who answered Not Going. The "Remind everyone" button on the event page
+goes only to members who have not answered. The two could follow one rule.
 
 ### EV2-100 (LOW) — Small things seen in the events screens and not changed
 
@@ -15402,7 +15490,18 @@ seats the scheduled generation run left empty went only to members who hold
 `scheduling.manage` through a position, and missed those who hold it through
 their rank (SCH2-80).
 
-✅ **Owner decision 2026-12-16: the officer designation clears whenever the officer's seat stops being active, whatever the cause.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the officer designation clears whenever the officer's seat stops being active, whatever the cause.** Built in #5388.
+
+As built, and for the owner if any of it should be otherwise:
+
+- A cancelled shift keeps the record of who its officer was. Cancelling a
+  shift cancels every seat on it, and the designation is left as history.
+- Nobody is promoted. A shift whose officer left has no officer until
+  somebody names one.
+- The clearing runs when a seat is saved through the application's models.
+  A bulk database statement does not pass through it. The two that exist,
+  both in the history-import undo, clear the officer themselves first, and
+  a test fails any new undo path that deletes seats without doing so.
 
 ### SCH2-87 (MEDIUM) — A two-way exchange never asks the colleague it names
 
@@ -15439,7 +15538,21 @@ screen and in their shift history with no way to become credit or to clear.
 - allow it, and let an officer close out a cancelled shift that has
   attendance.
 
-✅ **Owner decision 2026-12-16: cancelling a shift that has attendance is refused, naming the members checked in.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: cancelling a shift that has attendance is refused, naming the members checked in.** Built in #5386.
+
+As built, and for the owner if any of it should be otherwise:
+
+- A member's own check-in counts. One member who checks in to a shift
+  stops an officer cancelling it until that attendance is removed or the
+  shift is closed out.
+- A shift stood down because its event was cancelled or its staffing
+  request withdrawn is still cancelled, attendance or not. Refusing there
+  would leave a live signup sheet for an event that is not happening. The
+  hours on such a shift stay pending, as before.
+- The refusal names the members, and that text is written to the server
+  log with the request, as every refused request's reason is.
+- A row with no check-in, no check-out and no minutes does not count as
+  attendance.
 
 ### SCH2-95 (LOW/MEDIUM) — Evaluation credit left wrong by a failed re-sync is never retried
 
@@ -15490,6 +15603,16 @@ choice.
 - send the CC a separate summary of the shift and its roster;
 - leave it as it is.
 
+✅ **Owner decision 2026-12-16: the CC gets one separate summary of the shift and its roster per shift; members' reminders carry no CC.** Built in #5387.
+
+As built, and for the owner if any of it should be otherwise:
+
+- The summary's wording is fixed in code. The department's own edits to
+  the shift reminder template shape the members' email and not the summary.
+- A CC set on the reminder email template itself, as opposed to the
+  scheduling setting, still copies each member's reminder. That is how
+  every template's CC works.
+
 ### SCH2-100, the part not fixed (LOW) — A shift entered after it ended, and closed out late, sends no summary
 
 The end-of-shift summary waits for the officer to finalize the shift. Since
@@ -15515,7 +15638,8 @@ is a new column and a change to the importer.
 Fixed and merged, and not repeated here: SCH2-85 (#5321), SCH2-86 (#5330),
 SCH2-88 (#5359), SCH2-89 (#5350), SCH2-91 (#5354), SCH2-92 and SCH2-93
 (#5355), SCH2-94 (#5361), SCH2-96 (#5362), SCH2-97 (#5363), SCH2-98
-(#5369) and SCH2-100 (#5376, except the part above).
+(#5369) and SCH2-100 (#5376, except the part above). Built to the owner's
+decisions: SCH2-84 (#5388), SCH2-90 (#5386) and SCH2-99 (#5387).
 
 Not changed, and for the owner if wanted: the free-text fields on a swap,
 a time-off request, an assignment and a shift (`reason`, `notes`,
@@ -15523,12 +15647,10 @@ a time-off request, an assignment and a shift (`reason`, `notes`,
 schema. The database column limits them, and an over-long value is refused
 with a general error, not one that names the field.
 
-Seen alongside SCH2-90 and part of the same decision: the close-out
-attendance and call saves accept a cancelled shift where the roster's
-own attendance form refuses one, and pre-shift work can be approved
+Seen alongside SCH2-90: the close-out attendance and call saves accepted a
+cancelled shift where the roster's own attendance form refuses one. They
+refuse it since #5386. Not changed: pre-shift work can still be approved
 against a cancelled shift.
-
-✅ **Owner decision 2026-12-16: the CC gets one separate summary of the shift and its roster per shift; members' reminders carry no CC.** Recorded, not yet built.
 
 ### Outside the shifts module — two inventory notices choose recipients by position only
 
@@ -15985,7 +16107,7 @@ meeting rules a tied motion fails.
 the election's tie policy. That changes the outcome of every tied motion, so
 it is not made here.
 
-✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Partly built 2026-12-16 (#5368): under the default co-winners policy a tied Yes/No item now has no winner, and the results screen, close email and certified PDF read it as failed. Whether every other tie policy also fails a tied motion has not been checked against this decision (documentation pass of 2026-12-17).
 
 ### ELEC2-41 — What a motion reads when quorum was not met
 
@@ -16359,7 +16481,7 @@ too few ballots, and a majority bar is easier to clear than it should be.
 **The decision:** whether recording `ballots_cast` becomes mandatory for these
 races, or the race is reported as unverifiable without it.
 
-✅ **Owner decision 2026-12-16: the number of ballots cast is required for paper-only and multi-seat races.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the number of ballots cast is required for paper-only and multi-seat races.** Built 2026-12-16 (#5391): Record Paper Ballots refuses a batch with no ballot count where a share bar (majority, two-thirds or supermajority) applies to an approval or multi-seat contest.
 
 ### ELEC2-20 — When does a runoff happen?
 
@@ -16385,7 +16507,7 @@ last candidate standing wins). `total_votes` counts ranking rows, not ballots.
 **The decision:** whether to show the rounds, and whether a ranked-choice
 election may carry a majority or supermajority bar at all.
 
-✅ **Owner decision 2026-12-16: show every ranked-choice round; a ranked-choice item cannot carry a majority or supermajority bar; the total counts ballots.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: show every ranked-choice round; a ranked-choice item cannot carry a majority or supermajority bar; the total counts ballots.** Partly built 2026-12-16 (#5375): a ballot item's own victory condition on a ranked-choice race is refused. Not built: an election-level ranked-choice method paired with a majority or supermajority bar is still accepted, the rounds are not shown, and the total still counts ranking rows (documentation pass of 2026-12-17).
 
 ### ELEC2-22 — When does a ballot-builder edit save?
 
@@ -16397,7 +16519,7 @@ if it had saved.
 rollback on failure. This changes when edits take effect, so it is a UX choice
 rather than a bug fix.
 
-✅ **Owner decision 2026-12-16: the ballot builder saves on blur or a pause in typing, shows an unsaved marker, sends saves in order, and rolls back on a failure.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the ballot builder saves on blur or a pause in typing, shows an unsaved marker, sends saves in order, and rolls back on a failure.** Partly built 2026-12-16 (#5380, #5382, #5384): saves run in order, a refused save puts the saved ballot back, Replace waits, and a card is read-only while its add is saving. Not built: save on blur or a pause, and the unsaved marker.
 
 ## Facilities — Four Decisions From App Review B4 Pass 6 (2026-11-23)
 
