@@ -88,6 +88,8 @@ import type {
   UnroutedApproval,
   FinanceSettings,
   BudgetRequestReminderSettings,
+  ScreeningCostSettings,
+  ScreeningCostForecastReport,
   AmendmentLogReport,
   BudgetVsActualReport,
   PaymentsRegisterReport,
@@ -651,6 +653,19 @@ export const financeReportService = {
   async functionalExpensesCsv(start: string, end: string): Promise<DownloadedFile> {
     const query = new URLSearchParams({ start, end, format: 'csv' });
     return fetchFile(api, `/finance/reports/functional-expenses?${query.toString()}`, 'functional-expenses.csv');
+  },
+
+  /** Medical screening costs expected from today to the year's end; totals only. */
+  async screeningCosts(fiscalYearId: string): Promise<ScreeningCostForecastReport> {
+    const response = await api.get<ScreeningCostForecastReport>('/finance/reports/screening-costs', {
+      params: { fiscal_year_id: fiscalYearId },
+    });
+    return response.data;
+  },
+
+  async screeningCostsCsv(fiscalYearId: string): Promise<DownloadedFile> {
+    const query = new URLSearchParams({ fiscal_year_id: fiscalYearId, format: 'csv' });
+    return fetchFile(api, `/finance/reports/screening-costs?${query.toString()}`, 'screening-costs.csv');
   },
 
   async fundBalances(): Promise<FundBalancesReport> {
@@ -1306,6 +1321,18 @@ export const quickBooksOnlineService = {
 
   async retry(postingId: string): Promise<void> {
     await api.post(`/finance/quickbooks/postings/${encodeURIComponent(postingId)}/retry`);
+  },
+};
+
+/** The budget category screening costs are charged to (`finance.manage` to change it). */
+export const screeningCostSettingsService = {
+  async get(): Promise<ScreeningCostSettings> {
+    const response = await api.get<ScreeningCostSettings>('/finance/settings/screening-costs');
+    return response.data;
+  },
+  async update(budgetCategoryId: string | null): Promise<ScreeningCostSettings> {
+    const response = await api.put<ScreeningCostSettings>('/finance/settings/screening-costs', { budgetCategoryId });
+    return response.data;
   },
 };
 

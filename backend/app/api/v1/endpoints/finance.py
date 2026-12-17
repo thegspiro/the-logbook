@@ -147,6 +147,9 @@ from app.schemas.finance import (
     QuickBooksChartResponse,
     ReimbursementCheckCreate,
     ReimbursementReportCreate,
+    ScreeningCostForecastResponse,
+    ScreeningCostSettingsResponse,
+    ScreeningCostSettingsUpdate,
     ShareLineReceiptRequest,
     StartFromLastYearResponse,
     UnroutedApprovalResponse,
@@ -217,6 +220,11 @@ from app.services.restricted_funds import (
     fund_balances,
     fund_names,
     shortfalls,
+)
+from app.services.screening_cost_forecast import (
+    chosen_category,
+    screening_cost_forecast,
+    set_chosen_category,
 )
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
@@ -3230,6 +3238,126 @@ async def set_budget_request_reminder_settings(
         return _reminder_settings_response(resolved)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+
+
+@router.get("/settings/screening-costs", response_model=ScreeningCostSettingsResponse)
+async def get_screening_cost_settings(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.view", "finance.manage")),
+):
+    """The budget category medical screening costs are charged to.
+
+    **Requires permission: finance.view or finance.manage**
+
+    Both fields are null until one is chosen, or once the chosen category has
+    been deleted. The screening-cost forecast reads the same choice.
+    """
+    category = await chosen_category(db, str(current_user.organization_id))
+    return ScreeningCostSettingsResponse(
+        budget_category_id=str(category.id) if category else None,
+        budget_category_name=category.name if category else None,
+    )
+
+
+@router.put("/settings/screening-costs", response_model=ScreeningCostSettingsResponse)
+async def set_screening_cost_settings(
+    data: ScreeningCostSettingsUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Choose the budget category medical screening costs are charged to.
+
+    **Requires permission: finance.manage**
+
+    ``budgetCategoryId``: one of the department's active categories, or null
+    to clear the choice. Bookkeeping, so the finance office sets it here, as
+    it does the budget-request reminders (owner decision 2026-12-16).
+    """
+    org_id = str(current_user.organization_id)
+    try:
+        category = await set_chosen_category(db, org_id, data.budget_category_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await log_audit_event(
+        db=db,
+        event_type="finance.screening_cost_category_set",
+        event_category="finance",
+        severity="info",
+        event_data={"budget_category_id": str(category.id) if category else None},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    return ScreeningCostSettingsResponse(
+        budget_category_id=str(category.id) if category else None,
+        budget_category_name=category.name if category else None,
+    )
+
+
+@router.get("/reports/screening-costs", response_model=ScreeningCostForecastResponse)
+async def screening_cost_report(
+    fiscal_year_id: str = Query(...),
+    format: str = _REPORT_FORMAT,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.view")),
+):
+    """What medical screenings will cost from today to the year's end.
+
+    **Requires permission: finance.view**
+
+    Booked screenings and every current member's renewal, priced from the
+    screening requirements and placed in the month the clinic bills them.
+    Totals by month and by requirement only: no member, result or record
+    (owner decision 2026-12-16). ``format=csv`` downloads the months.
+    """
+    org_id = str(current_user.organization_id)
+    try:
+        report = await screening_cost_forecast(db, org_id, fiscal_year_id)
+    except Exception as e:
+        raise _report_error(e)
+    if format != "csv":
+        return report
+    rows: list[list[Any]] = [
+        [
+            "Month",
+            "After year end",
+            "Booked visits",
+            "Booked",
+            "Due visits",
+            "Due",
+            "Total",
+        ]
+    ]
+    for month in report["months"]:
+        rows.append(
+            [
+                month["month"],
+                "Yes" if month["after_year_end"] else "No",
+                month["booked_count"],
+                _amount_cell(month["booked_amount"]),
+                month["due_count"],
+                _amount_cell(month["due_amount"]),
+                _amount_cell(month["total"]),
+            ]
+        )
+    rows.append(
+        [
+            "Total",
+            "",
+            "",
+            _amount_cell(report["booked_total"]),
+            "",
+            _amount_cell(report["due_total"]),
+            _amount_cell(report["total"]),
+        ]
+    )
+    return _csv_download(
+        rows,
+        download_names.descriptive_filename(
+            "screening-costs",
+            await resolve_org_today(db, org_id),
+            extension=".csv",
+        ),
+    )
 
 
 @router.get("/approvals/unrouted", response_model=list[UnroutedApprovalResponse])

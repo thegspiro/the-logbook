@@ -40,6 +40,7 @@ import {
   type FundBalancesReport,
   type LateSubstantiationReport,
   type PaymentsRegisterReport,
+  type ScreeningCostForecastReport,
 } from '../types';
 import { useTablist } from '../../../hooks/useTablist';
 
@@ -54,6 +55,7 @@ const REPORTS = {
   'expenses-by-member': 'Expenses by member',
   'dues-delinquency': 'Dues delinquency',
   'purchases-by-vendor': 'Purchases by vendor',
+  'screening-costs': 'Screening costs',
 } as const;
 type ReportKey = keyof typeof REPORTS;
 const REPORT_KEYS = Object.keys(REPORTS) as ReportKey[];
@@ -762,6 +764,211 @@ const FunctionalExpenses: React.FC = () => {
 };
 
 // =============================================================================
+// Medical screening costs (owner decisions 2026-12-16 and 2026-12-17)
+// =============================================================================
+
+const CADENCE_LABELS: Record<string, string> = {
+  per_visit: 'Per visit',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+};
+
+const visitCount = (count: number) => `${count} visit${count === 1 ? '' : 's'}`;
+
+const ScreeningCosts: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYear: (id: string) => void }> = ({
+  years,
+  fiscalYearId,
+  onYear,
+}) => {
+  const load = useCallback(() => financeReportService.screeningCosts(fiscalYearId), [fiscalYearId]);
+  const { data, error, loading } = useReport<ScreeningCostForecastReport>(fiscalYearId ? load : null);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-3 print:hidden">
+        <FiscalYearSelect years={years} value={fiscalYearId} onChange={onYear} />
+      </div>
+      <ReportFrame
+        title="Screening costs"
+        subtitle={
+          data
+            ? `${data.fiscalYearName}: ${formatCalendarDate(data.windowStart)} to ${formatCalendarDate(data.windowEnd)}`
+            : 'What medical screenings will cost the department from today to the end of the year.'
+        }
+        loading={loading}
+        error={error}
+        canDownload={Boolean(data)}
+        onDownload={() => financeReportService.screeningCostsCsv(fiscalYearId)}
+      >
+        {data && (
+          <div className="space-y-4">
+            <dl className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <dt className="text-theme-text-secondary text-xs">Expected</dt>
+                <dd className="text-theme-text-primary text-lg font-semibold tabular-nums">
+                  {formatCurrency(data.total)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-theme-text-secondary text-xs">Booked / due</dt>
+                <dd className="text-theme-text-primary text-sm tabular-nums">
+                  {formatCurrency(data.bookedTotal)} / {formatCurrency(data.dueTotal)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-theme-text-secondary text-xs">Budget</dt>
+                <dd className="text-theme-text-primary text-sm tabular-nums">
+                  {data.budgetCategoryName === null ? (
+                    'No budget category chosen in Finance settings'
+                  ) : (
+                    <>
+                      {formatCurrency(data.budgeted)} in {data.budgetCategoryName}
+                      {data.budgeted !== null && Number(data.total) > Number(data.budgeted) && (
+                        <span className="block text-xs text-red-700 dark:text-red-400">
+                          Expected costs exceed the budget
+                        </span>
+                      )}
+                    </>
+                  )}
+                </dd>
+              </div>
+            </dl>
+
+            {data.unpricedVisits > 0 && (
+              <p className="alert-warning text-theme-alert-warning-text text-sm">
+                {visitCount(data.unpricedVisits)} expected with no price, so not counted. Give their screening
+                requirements a cost per visit under Medical Screening.
+              </p>
+            )}
+
+            {data.months.length === 0 ? (
+              <EmptyState
+                compact
+                headingLevel={3}
+                title="No screening costs expected"
+                description="No priced screening is booked or due for the rest of this year."
+              />
+            ) : (
+              <>
+                <div
+                  className="rwd-table-container overflow-x-auto print:overflow-visible"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Screening costs by month"
+                >
+                  <table className="rwd-table rwd-table-wide w-full">
+                    <thead className="border-theme-surface-border border-b text-left">
+                      <tr>
+                        <th className={thClass}>Billed in</th>
+                        <th className={`${thClass} text-right`}>Booked</th>
+                        <th className={`${thClass} text-right`}>Due</th>
+                        <th className={`${thClass} text-right`}>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-theme-surface-border divide-y">
+                      {data.months.map((month) => (
+                        <tr key={month.month}>
+                          <td data-label="Billed in" className={`rwd-table-lead ${tdClass}`}>
+                            <div className="min-w-0">
+                              {formatCalendarDate(`${month.month}-01`, { year: 'numeric', month: 'long' })}
+                              {month.afterYearEnd && (
+                                <span className="text-theme-text-secondary block text-xs">After the year ends</span>
+                              )}
+                            </div>
+                          </td>
+                          <td data-label="Booked" className={numClass}>
+                            <div className="min-w-0">
+                              {formatCurrency(month.bookedAmount)}
+                              <span className="text-theme-text-secondary block text-xs">
+                                {visitCount(month.bookedCount)}
+                              </span>
+                            </div>
+                          </td>
+                          <td data-label="Due" className={numClass}>
+                            <div className="min-w-0">
+                              {formatCurrency(month.dueAmount)}
+                              <span className="text-theme-text-secondary block text-xs">
+                                {visitCount(month.dueCount)}
+                              </span>
+                            </div>
+                          </td>
+                          <td data-label="Total" className={`${numClass} font-semibold`}>
+                            {formatCurrency(month.total)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot className="border-theme-surface-border border-t-2 font-semibold">
+                      <tr>
+                        <td data-label="Total" className={`rwd-table-lead ${tdClass}`}>
+                          Total
+                        </td>
+                        <td data-label="Booked" className={numClass}>
+                          {formatCurrency(data.bookedTotal)}
+                        </td>
+                        <td data-label="Due" className={numClass}>
+                          {formatCurrency(data.dueTotal)}
+                        </td>
+                        <td data-label="Total" className={numClass}>
+                          {formatCurrency(data.total)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+                <div
+                  className="rwd-table-container overflow-x-auto print:overflow-visible"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Screening costs by requirement"
+                >
+                  <table className="rwd-table w-full">
+                    <thead className="border-theme-surface-border border-b text-left">
+                      <tr>
+                        <th className={thClass}>Requirement</th>
+                        <th className={thClass}>Billing</th>
+                        <th className={`${thClass} text-right`}>Visits</th>
+                        <th className={`${thClass} text-right`}>Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-theme-surface-border divide-y">
+                      {data.requirements.map((row) => (
+                        <tr key={row.requirementId}>
+                          <td data-label="Requirement" className={`rwd-table-lead ${tdClass}`}>
+                            {row.name}
+                          </td>
+                          <td data-label="Billing" className={tdClass}>
+                            {CADENCE_LABELS[row.billingCadence] ?? row.billingCadence}
+                          </td>
+                          <td data-label="Visits" className={numClass}>
+                            {row.visits}
+                          </td>
+                          <td data-label="Amount" className={numClass}>
+                            {formatCurrency(row.amount)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            <p className="text-theme-text-secondary text-xs">
+              Booked is screenings already scheduled; due is every current member&apos;s next screening and renewal, on
+              the date it falls due. Each is priced from its screening requirement, at the highest price among the
+              member&apos;s positions, and placed in the month the clinic bills it. No member&apos;s name or result
+              reaches finance.
+            </p>
+          </div>
+        )}
+      </ReportFrame>
+    </div>
+  );
+};
+
+// =============================================================================
 // Restricted fund balances
 // =============================================================================
 
@@ -1457,7 +1664,7 @@ const FinanceReportsPage: React.FC = () => {
     <div className="space-y-4">
       <AdminPageHeader title="Finance reports" className="print:hidden" />
 
-      {/* Ten reports do not fit a phone's width: the strip scrolls sideways, and
+      {/* Eleven reports do not fit a phone's width: the strip scrolls sideways, and
           the marker declares that intentional to the mobile presentation sweep. */}
       <div
         className="tab-scroll print:hidden"
@@ -1508,6 +1715,8 @@ const FinanceReportsPage: React.FC = () => {
         <AmendmentLog years={years} fiscalYearId={fiscalYearId} onYear={setFiscalYearId} />
       ) : active === 'purchases-by-vendor' ? (
         <PurchasesByVendor years={years} fiscalYearId={fiscalYearId} onYear={setFiscalYearId} />
+      ) : active === 'screening-costs' ? (
+        <ScreeningCosts years={years} fiscalYearId={fiscalYearId} onYear={setFiscalYearId} />
       ) : (
         <BudgetVsActual years={years} fiscalYearId={fiscalYearId} onYear={setFiscalYearId} />
       )}

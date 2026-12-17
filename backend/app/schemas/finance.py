@@ -1625,6 +1625,80 @@ class FinanceSettingsResponse(BaseModel):
     advance_return_method: str = "fixed_date"
 
 
+class ScreeningCostSettingsResponse(BaseModel):
+    """The budget category medical screening costs are charged to.
+
+    Both null until the finance office chooses one, or when the chosen one
+    has since been deleted.
+    """
+
+    model_config = _RESPONSE_CONFIG
+
+    budget_category_id: Optional[str] = None
+    budget_category_name: Optional[str] = None
+
+
+class ScreeningCostSettingsUpdate(BaseModel):
+    """Choose the category; null clears the choice. The key is required."""
+
+    model_config = _REQUEST_CONFIG
+
+    budget_category_id: Optional[str] = Field(..., max_length=36)
+
+
+class ScreeningCostMonthResponse(BaseModel):
+    """Screening payments expected in one month: counts and amounts only."""
+
+    model_config = _RESPONSE_CONFIG
+
+    # "YYYY-MM", the month the clinic is expected to bill.
+    month: str
+    # The bill falls after the fiscal year ends (a visit late in the year
+    # billed monthly or quarterly).
+    after_year_end: bool
+    booked_count: int
+    booked_amount: Decimal
+    due_count: int
+    due_amount: Decimal
+    total: Decimal
+
+
+class ScreeningCostRequirementResponse(BaseModel):
+    model_config = _RESPONSE_CONFIG
+
+    requirement_id: str
+    name: str
+    billing_cadence: str
+    visits: int
+    amount: Decimal
+
+
+class ScreeningCostForecastResponse(BaseModel):
+    """What screenings will cost from today to the end of a fiscal year
+    (app/services/screening_cost_forecast.py). Totals only: no member, result
+    or record reaches finance (owner decision 2026-12-16)."""
+
+    model_config = _RESPONSE_CONFIG
+
+    fiscal_year_id: str
+    fiscal_year_name: str
+    window_start: date
+    window_end: date
+    budget_category_id: Optional[str] = None
+    budget_category_name: Optional[str] = None
+    # The chosen category's budget lines in this year, summed; null when no
+    # category is chosen.
+    budgeted: Optional[Decimal] = None
+    booked_total: Decimal
+    due_total: Decimal
+    total: Decimal
+    # Expected visits nothing prices: an unpriced requirement, or a booking
+    # linked to no requirement.
+    unpriced_visits: int
+    months: list[ScreeningCostMonthResponse]
+    requirements: list[ScreeningCostRequirementResponse]
+
+
 class BudgetRequestReminderSettingsResponse(BaseModel):
     """The budget-request reminder schedule the scheduled task follows
     (app/utils/finance_settings.py, ``budget_request_reminders_in``)."""

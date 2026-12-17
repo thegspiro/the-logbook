@@ -138,3 +138,59 @@ test.describe('Restricted funds table fits its card', () => {
     });
   }
 });
+
+const screeningCosts = {
+  fiscalYearId: 'fy-1',
+  fiscalYearName: 'Fiscal Year 2026-2027 Operating',
+  windowStart: '2026-07-01',
+  windowEnd: '2027-06-30',
+  budgetCategoryId: 'cat-1',
+  budgetCategoryName: 'Occupational Health and Medical Surveillance',
+  budgeted: '184500.00',
+  bookedTotal: '128475.50',
+  dueTotal: '96320.75',
+  total: '224796.25',
+  unpricedVisits: 0,
+  months: [0, 1, 2, 3].map((i) => ({
+    month: `2027-0${i + 3}`,
+    afterYearEnd: i === 3,
+    bookedCount: 148,
+    bookedAmount: '62975.50',
+    dueCount: 112,
+    dueAmount: '47660.25',
+    total: '110635.75',
+  })),
+  requirements: [0, 1, 2].map((i) => ({
+    requirementId: `req-${i}`,
+    name: 'NFPA 1582 Annual Occupational Medical Evaluation with Cardiac Stress Testing',
+    billingCadence: 'quarterly',
+    visits: 260,
+    amount: '110635.75',
+  })),
+};
+
+// The screening costs report: two tables, by billing month (three amounts each
+// with a visit count beneath) and by requirement (a long requirement name).
+test.describe('Screening costs tables fit their card', () => {
+  for (const viewport of [{ name: 'iPhone 390x844', width: 390, height: 844 }, ...TABLE_FIT_VIEWPORTS]) {
+    test(`/finance/reports?report=screening-costs — ${viewport.name}`, async ({ page }) => {
+      await openFinancePage(page, viewport);
+      await page.route(
+        '**/api/v1/finance/reports/screening-costs**',
+        (route) => void route.fulfill(json(screeningCosts))
+      );
+      await page.goto('/finance/reports?report=screening-costs');
+
+      const byMonth = page.getByRole('table').filter({
+        has: page.getByRole('columnheader', { includeHidden: true, name: 'Billed in', exact: true }),
+      });
+      await byMonth.waitFor();
+      await expectTableFitsItsCard(byMonth, 'Screening costs by month table');
+
+      const byRequirement = page.getByRole('table').filter({
+        has: page.getByRole('columnheader', { includeHidden: true, name: 'Requirement', exact: true }),
+      });
+      await expectTableFitsItsCard(byRequirement, 'Screening costs by requirement table');
+    });
+  }
+});

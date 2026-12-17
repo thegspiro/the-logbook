@@ -7,6 +7,7 @@ records, and compliance tracking.
 
 import re
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from dateutil.relativedelta import relativedelta
@@ -41,6 +42,7 @@ from app.schemas.medical_screening import (
 from app.services.screening_costs import (
     PositionCost,
     position_costs_for_storage,
+    stored_position_costs,
 )
 from app.services.screening_member_view import get_member_view
 from app.utils.member_names import format_display_name
@@ -417,6 +419,47 @@ def _grade(
         )
 
     return items, compliant_count, expiring_soon_count, self_recorded_count
+
+
+def visit_cost(
+    requirement: ScreeningRequirement, position_ids: Optional[Set[str]]
+) -> Optional[Decimal]:
+    """What one visit costs for a holder of ``position_ids``; None if unpriced.
+
+    ``position_ids`` is the ids of the positions the member holds, or None for
+    an applicant, who holds none and pays the cost per visit. A price is held
+    to its position by id, so a renamed position keeps it and a removed one's
+    price applies to nobody. A member
+    holding several priced positions is charged the highest of them: the
+    forecast should not under-budget, and a physical that adds the tests one
+    position needs is the dearer one.
+    """
+    if position_ids:
+        matching = [
+            price.cost
+            for price in stored_position_costs(requirement.position_costs)
+            if price.position_id in position_ids
+        ]
+        if matching:
+            return max(matching)
+    standard = requirement.standard_cost
+    return Decimal(standard).quantize(Decimal("0.01")) if standard is not None else None
+
+
+class ExpectedVisit(NamedTuple):
+    """One screening visit expected on a day, for the cost forecast.
+
+    ``requirement`` is ``None`` for a booking linked to no requirement, and
+    ``cost`` is ``None`` for a visit nothing prices (:func:`visit_cost`).
+    Deliberately carries no member id, name, position, status or result: the
+    forecast is finance's, and finance learns only that a visit will cost
+    something (owner decision 2026-12-16).
+    """
+
+    requirement: Optional[ScreeningRequirement]
+    cost: Optional[Decimal]
+    visit_on: date
+    booked: bool
 
 
 class MedicalScreeningService:
@@ -1081,6 +1124,19 @@ class MedicalScreeningService:
             )
         return held
 
+    async def _position_ids(self, organization_id: str) -> Dict[str, Set[str]]:
+        """Each member's position ids, scoped as :meth:`_position_keys` is."""
+        query = (
+            select(user_positions.c.user_id, Position.id)
+            .select_from(user_positions)
+            .join(Position, Position.id == user_positions.c.position_id)
+            .where(Position.organization_id == organization_id)
+        )
+        held: Dict[str, Set[str]] = {}
+        for member_id, position_id in (await self.db.execute(query)).all():
+            held.setdefault(str(member_id), set()).add(str(position_id))
+        return held
+
     async def applicable_requirements(
         self, organization_id: str, user_id: Optional[str] = None
     ) -> List[ScreeningRequirement]:
@@ -1549,6 +1605,107 @@ class MedicalScreeningService:
             ]
         due.sort(key=lambda item: (item[2].due, str(item[0].id)))
         return due
+
+    async def expected_visits(
+        self, organization_id: str, start: date, end: date
+    ) -> List[ExpectedVisit]:
+        """Every screening visit expected from ``start`` through ``end``.
+
+        Owner decision 2026-12-16: the forecast counts both what is booked and
+        what is due. So:
+
+        * **booked** -- a scheduled record dated in the window, for a current
+          member or an open applicant;
+        * **due** -- for each current member and each active requirement graded
+          on them (the roster's position scope), the next due date and each
+          renewal after it by the requirement's frequency. The due date is
+          ``screening_deadline``'s, the one every other screen uses (pitfall
+          #29); a member never screened, or whose latest result was a
+          failure, or who is overdue, is due on ``start``. Each booking for the
+          same member and requirement stands in for the earliest due visit, so
+          a booked renewal is not counted twice.
+
+        Applicants are counted only when booked: whether they join is not
+        known, and the pipeline books their screening when it is needed.
+        """
+        if end < start:
+            return []
+        requirements = await self.list_requirements(organization_id, is_active=True)
+        by_id = {str(req.id): req for req in requirements}
+        subjects = await self.list_subjects(organization_id)
+        members = {str(m.id) for m in subjects.members}
+        prospects = {str(p.id) for p in subjects.prospects}
+        held_by_member = await self._position_keys(organization_id)
+        ids_by_member = await self._position_ids(organization_id)
+        records = await self.list_records(organization_id)
+        today = await resolve_org_today(self.db, organization_id)
+
+        visits: List[ExpectedVisit] = []
+        booked_count: Dict[Tuple[str, str], int] = {}
+        for record in records:
+            if (
+                record.status != ScreeningStatus.SCHEDULED.value
+                or record.scheduled_date is None
+                or not start <= record.scheduled_date <= end
+            ):
+                continue
+            if record.user_id:
+                if str(record.user_id) not in members:
+                    continue
+                positions: Optional[Set[str]] = ids_by_member.get(
+                    str(record.user_id), set()
+                )
+            elif str(record.prospect_id or "") in prospects:
+                positions = None
+            else:
+                continue
+            requirement = (
+                by_id.get(str(record.requirement_id))
+                if record.requirement_id is not None
+                else None
+            )
+            visits.append(
+                ExpectedVisit(
+                    requirement,
+                    visit_cost(requirement, positions) if requirement else None,
+                    record.scheduled_date,
+                    True,
+                )
+            )
+            if requirement is not None and record.user_id:
+                key = (str(record.user_id), str(requirement.id))
+                booked_count[key] = booked_count.get(key, 0) + 1
+
+        deciding = deciding_records(
+            (r for r in records if r.user_id and str(r.user_id) in members),
+            as_of=today,
+        )
+        for member_id in sorted(members):
+            held = held_by_member.get(member_id, set())
+            for requirement in _applicable_requirements(requirements, held):
+                cost = visit_cost(requirement, ids_by_member.get(member_id, set()))
+                latest = deciding.get((("user", member_id), str(requirement.id)))
+                due = start
+                if latest is not None and latest.status in _SATISFYING_STATUSES:
+                    deadline = screening_deadline(latest, requirement).due
+                    if deadline is None:
+                        # Met and never falls due: nothing to pay for.
+                        continue
+                    due = max(deadline, start)
+                months = _positive_months(requirement.frequency_months)
+                skip = booked_count.get((member_id, str(requirement.id)), 0)
+                while due <= end:
+                    if skip:
+                        skip -= 1
+                    else:
+                        visits.append(ExpectedVisit(requirement, cost, due, False))
+                    if months is None:
+                        break
+                    try:
+                        due = due + relativedelta(months=months)
+                    except (OverflowError, ValueError):
+                        break
+        return visits
 
     async def _resolve_names(
         self,
