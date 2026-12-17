@@ -446,6 +446,13 @@ def visit_cost(
     return Decimal(standard).quantize(Decimal("0.01")) if standard is not None else None
 
 
+#: The furthest ahead :meth:`MedicalScreeningService.expected_visits`
+#: projects. Every renewal of every member is built as an object, so the
+#: window is what bounds the work; a fiscal year planned from today never
+#: needs more, and an end date in year 9999 must not tie up the server.
+MAX_FORECAST_YEARS = 3
+
+
 def _visit_day(
     record: ScreeningRecord, start: date, held_since: Optional[date]
 ) -> Optional[date]:
@@ -1663,6 +1670,11 @@ class MedicalScreeningService:
         """
         if end < start:
             return []
+        if end > start + relativedelta(years=MAX_FORECAST_YEARS):
+            raise ValueError(
+                "Screening costs can be forecast at most three years ahead; "
+                "this period ends later."
+            )
         # A booking against a requirement deactivated since is still a visit
         # the department will pay for at that requirement's price; only the
         # due visits come from the active ones.

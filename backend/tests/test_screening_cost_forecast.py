@@ -830,6 +830,26 @@ class TestTheForecast:
         assert "Jordan" not in flat
         assert "Avery" not in flat
 
+    async def test_a_year_ending_too_far_ahead_is_refused(self, db_session):
+        # Every renewal to the year's end is projected, so an end date years
+        # away would tie up the server; a fiscal year never needs it.
+        org = await _org(db_session)
+        await _member(db_session, org)
+        await _requirement(db_session, org, frequency_months=1)
+        year = await _year(db_session, org, _today(), days=4 * 366)
+        caller = SimpleNamespace(id=_uid(), organization_id=org, username="t")
+
+        with pytest.raises(HTTPException) as exc:
+            await finance_ep.screening_cost_report(
+                fiscal_year_id=year.id,
+                format="json",
+                db=db_session,
+                current_user=caller,
+            )
+
+        assert exc.value.status_code == 400
+        assert "three years" in exc.value.detail
+
     async def test_another_departments_year_is_not_found(self, db_session):
         org = await _org(db_session)
         other = await _org(db_session)
