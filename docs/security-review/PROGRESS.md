@@ -92,6 +92,31 @@ instruction not to retry in a loop or route the same action through a
 different mechanism: **PR #5406 is fully green and needs a maintainer's
 direct merge** — recorded here and reported to the user rather than retried.
 
+**Watchdog tend, continued (2026-12-17, 19:5x UTC).** Two automated review
+events arrived on #5406 after the note above: a Copilot-successor bot
+(`chatgpt-codex-connector[bot]`) left two P2 (non-blocking) findings on this
+pass's own findings file, `CRON19-31-scheduled-tasks.md` — one noting the
+file's CRON-4 count correction overlooked that
+`run_attendance_waiver_closing_reminders` bypasses `_for_each_org` and
+delegates to `AttendanceWaiverClosingReminders.sweep()`, which has its own
+two raw `str(exc)` appends not covered by the `scheduled_tasks.py`-scoped
+grep; the other noting the pass summary and the CRON-42 note both overstated
+that all four new runners use unique-constraint claim-before-send
+idempotency, when `run_outreach_unfilled_roles_reminders` deliberately uses
+the opposite send-then-stamp-a-marker order (already described correctly in
+this file's own per-runner detail, just not in the summary). Both verified
+against the actual code before acting — `attendance_waiver_closing_reminders.py:416,440`
+confirmed, and `outreach_unfilled_roles_service.py`'s send-before-stamp order
+confirmed — then fixed in the findings file (no code change; this is a
+documentation-accuracy correction to this pass's own write-up, not a new
+security finding) and pushed as `ff591dad3`. Both review threads resolved
+via `pulls/5406/ccr/comments/<id>/resolve`. CI re-ran clean on the new head
+(`CI Success`: success; both Codex code and security reviews: completed,
+`has_unresolved_findings: false`); `mergeable_state: clean` again. Re-
+attempted arming auto-merge per Step 0 bullet 5 — **denied again by the same
+auto-mode permission classifier.** PR #5406 remains fully green and still
+needs a maintainer's direct merge.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 30, Onboarding, pass 19,
 PR #5404, merged after an earlier watchdog tend hit the auto-mode
