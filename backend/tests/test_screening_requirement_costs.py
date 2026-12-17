@@ -22,7 +22,10 @@ from app.schemas.medical_screening import (
     ScreeningRequirementResponse,
     ScreeningRequirementUpdate,
 )
-from app.services.medical_screening_service import MedicalScreeningService
+from app.services.medical_screening_service import (
+    MedicalScreeningService,
+    PositionCostError,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -96,7 +99,9 @@ class TestSavingPrices:
         }
         assert requirement.position_costs == [stored]
         response = ScreeningRequirementResponse.model_validate(requirement)
-        assert response.model_dump(mode="json")["position_costs"] == [stored]
+        assert response.model_dump(mode="json")["position_costs"] == [
+            {**stored, "position_removed": False}
+        ]
 
     async def test_a_plain_requirement_is_unpriced_and_billed_per_visit(
         self, db_session
@@ -244,12 +249,66 @@ class TestUpdatingPrices:
             }
         ]
 
+    async def test_a_removed_positions_price_does_not_move_to_its_namesake(
+        self, db_session
+    ):
+        org, service, requirement = await self._priced(db_session)
+        await db_session.delete(await db_session.get(Position, self.ems))
+        await _position(db_session, org, "EMS", "ems_new")
+
+        with pytest.raises(PositionCostError, match="no longer a position") as exc:
+            await service.update_requirement(
+                requirement.id,
+                org,
+                ScreeningRequirementUpdate(
+                    position_costs=[
+                        {"position_id": self.ems, "position": "EMS", "cost": "80"}
+                    ]
+                ),
+            )
+
+        assert exc.value.index == 0
+
+    async def test_prices_are_shown_under_the_positions_current_names(self, db_session):
+        org, service, requirement = await self._priced(db_session)
+        await service.update_requirement(
+            requirement.id,
+            org,
+            ScreeningRequirementUpdate(
+                position_costs=[
+                    {"position": "EMS", "cost": "80"},
+                    {"position": "Driver", "cost": "95"},
+                ]
+            ),
+        )
+        (await db_session.get(Position, self.ems)).name = "Paramedic"
+        await db_session.delete(await db_session.get(Position, self.driver))
+        await db_session.flush()
+
+        (shown,) = await service.present_requirements(org, [requirement])
+
+        assert [
+            (p.position_id, p.position, p.position_removed)
+            for p in shown.position_costs
+        ] == [(self.ems, "Paramedic", False), (self.driver, "Driver", True)]
+
+    async def test_the_get_endpoint_names_positions_as_they_are_now(self, db_session):
+        org, _service, requirement = await self._priced(db_session)
+        (await db_session.get(Position, self.ems)).name = "Paramedic"
+        await db_session.flush()
+
+        shown = await ep.get_requirement(
+            requirement_id=requirement.id, db=db_session, current_user=_caller(org)
+        )
+
+        assert shown.position_costs[0].position == "Paramedic"
+
     async def test_another_departments_position_id_is_not_taken(self, db_session):
         org, service, requirement = await self._priced(db_session)
         other = await _org(db_session)
         theirs = await _position(db_session, other, "Hazmat", "hazmat")
 
-        with pytest.raises(ValueError, match="No position named 'Hazmat'"):
+        with pytest.raises(ValueError, match="'Hazmat' is no longer a position"):
             await service.update_requirement(
                 requirement.id,
                 org,

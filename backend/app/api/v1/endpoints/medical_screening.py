@@ -170,7 +170,9 @@ async def list_requirements(
         skip=pagination.skip,
         limit=pagination.limit,
     )
-    return requirements
+    return await service.present_requirements(
+        current_user.organization_id, requirements
+    )
 
 
 @router.get(
@@ -192,7 +194,10 @@ async def get_requirement(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Screening requirement not found",
         )
-    return requirement
+    (presented,) = await service.present_requirements(
+        current_user.organization_id, [requirement]
+    )
+    return presented
 
 
 @router.post(
@@ -229,7 +234,10 @@ async def create_requirement(
         username=current_user.username,
     )
     await db.commit()
-    return requirement
+    (presented,) = await service.present_requirements(
+        current_user.organization_id, [requirement]
+    )
+    return presented
 
 
 @router.put(
@@ -270,7 +278,10 @@ async def update_requirement(
         username=current_user.username,
     )
     await db.commit()
-    return requirement
+    (presented,) = await service.present_requirements(
+        current_user.organization_id, [requirement]
+    )
+    return presented
 
 
 @router.delete(
@@ -978,7 +989,9 @@ async def adopt_standard(
     )
     await db.commit()
     return StandardAdoptionResult(
-        created=[ScreeningRequirementResponse.model_validate(r) for r in created],
+        created=await MedicalScreeningService(db).present_requirements(
+            current_user.organization_id, created
+        ),
         skipped=skipped,
     )
 

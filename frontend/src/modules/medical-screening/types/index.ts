@@ -78,6 +78,11 @@ export interface ScreeningPositionCost {
   position: string;
   /** Two-place decimal string, e.g. "125.00". */
   cost: string;
+  /**
+   * Response only: the position no longer exists, and `position` is the name
+   * it had. Saving with the row still there is refused for that row.
+   */
+  position_removed?: boolean | undefined;
 }
 
 export interface ScreeningRequirement {

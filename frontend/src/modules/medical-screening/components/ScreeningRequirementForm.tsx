@@ -56,6 +56,8 @@ interface PositionCostRow {
   /** The saved position's id and name, for a row loaded from the requirement. */
   positionId?: string | undefined;
   savedPosition?: string | undefined;
+  /** The saved position no longer exists; see `position_removed`. */
+  removed?: boolean | undefined;
 }
 
 /** The requirement schema is snake_case (no alias generator), so the keys are the API's names. */
@@ -108,6 +110,7 @@ const toRows = (costs: ScreeningPositionCost[] | undefined): PositionCostRow[] =
     cost: c.cost,
     positionId: c.position_id || undefined,
     savedPosition: c.position,
+    removed: c.position_removed === true,
   }));
 
 export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> = ({ requirement, onSave, onClose }) => {
@@ -584,10 +587,23 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               >
                 {positionCosts.map((row, index) => (
                   <div key={row.key} className="flex flex-wrap items-center gap-2">
+                    {row.removed && row.position.trim() === row.savedPosition && (
+                      <p
+                        id={`req-position-removed-${row.key}`}
+                        className="w-full text-xs text-amber-800 dark:text-amber-300"
+                      >
+                        {row.savedPosition} is no longer a position. Remove this price, or type the position it is for.
+                      </p>
+                    )}
                     <input
                       type="text"
                       autoComplete="off"
                       aria-label={`Position ${index + 1}`}
+                      aria-describedby={
+                        row.removed && row.position.trim() === row.savedPosition
+                          ? `req-position-removed-${row.key}`
+                          : undefined
+                      }
                       value={row.position}
                       onChange={(e) => {
                         const position = e.target.value;

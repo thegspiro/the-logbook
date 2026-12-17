@@ -7,7 +7,7 @@ records, and compliance tracking.
 
 import re
 from datetime import date, datetime, timedelta, timezone
-from typing import Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
+from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from dateutil.relativedelta import relativedelta
 from sqlalchemy import Select, and_, or_, select
@@ -33,6 +33,7 @@ from app.schemas.medical_screening import (
     ScreeningRecordCreate,
     ScreeningRecordUpdate,
     ScreeningRequirementCreate,
+    ScreeningRequirementResponse,
     ScreeningRequirementUpdate,
     ScreeningSubject,
     ScreeningSubjects,
@@ -476,7 +477,7 @@ class MedicalScreeningService:
     async def _settle_position_costs(
         self,
         organization_id: str,
-        entries: Optional[List[ScreeningPositionCost]],
+        entries: Optional[Sequence[ScreeningPositionCost]],
     ) -> Optional[List[dict]]:
         """The stored form of a requirement's position prices.
 
@@ -491,6 +492,46 @@ class MedicalScreeningService:
         """
         if not entries:
             return None
+        names, by_key = await self._position_lookup(organization_id)
+        seen: Set[str] = set()
+        prices: List[PositionCost] = []
+        for index, entry in enumerate(entries):
+            position_id: Optional[str]
+            if entry.position_id:
+                # An id is taken as given or not at all: falling back to the
+                # name would move a removed position's price onto whichever
+                # position took that name since.
+                position_id = entry.position_id if entry.position_id in names else None
+                if position_id is None:
+                    raise PositionCostError(
+                        index,
+                        f"{entry.position!r} is no longer a position; remove "
+                        "this price or choose a current position.",
+                    )
+            else:
+                position_id = by_key.get(_role_key(entry.position))
+                if position_id is None:
+                    raise PositionCostError(
+                        index,
+                        f"No position named {entry.position!r}; price a "
+                        "position the department has.",
+                    )
+            if position_id in seen:
+                raise PositionCostError(
+                    index, f"{entry.position!r} is priced more than once."
+                )
+            seen.add(position_id)
+            prices.append(
+                PositionCost(
+                    names[position_id] or entry.position, entry.cost, position_id
+                )
+            )
+        return position_costs_for_storage(prices)
+
+    async def _position_lookup(
+        self, organization_id: str
+    ) -> Tuple[Dict[str, str], Dict[str, str]]:
+        """This department's positions: id to name, and name or slug key to id."""
         rows = await self.db.execute(
             select(Position.id, Position.name, Position.slug).where(
                 Position.organization_id == organization_id
@@ -505,31 +546,32 @@ class MedicalScreeningService:
             for key in (_role_key(name or ""), _role_key(slug or "")):
                 if key:
                     by_key[key] = str(row_id)
-        seen: Set[str] = set()
-        prices: List[PositionCost] = []
-        for index, entry in enumerate(entries):
-            position_id: Optional[str] = None
-            if entry.position_id and entry.position_id in names:
-                position_id = entry.position_id
-            else:
-                position_id = by_key.get(_role_key(entry.position))
-            if position_id is None:
-                raise PositionCostError(
-                    index,
-                    f"No position named {entry.position!r}; price a position "
-                    "the department has.",
-                )
-            if position_id in seen:
-                raise PositionCostError(
-                    index, f"{entry.position!r} is priced more than once."
-                )
-            seen.add(position_id)
-            prices.append(
-                PositionCost(
-                    names[position_id] or entry.position, entry.cost, position_id
-                )
-            )
-        return position_costs_for_storage(prices)
+        return names, by_key
+
+    async def present_requirements(
+        self,
+        organization_id: str,
+        requirements: Sequence[ScreeningRequirement],
+    ) -> List[ScreeningRequirementResponse]:
+        """Requirements as the API returns them, position prices named now.
+
+        A stored price carries the position's name from when it was saved; a
+        rename since would otherwise show the old name beside the position's
+        id, and a form editing that row would be editing a different position
+        from the one it shows. A price whose position is gone is flagged.
+        """
+        names, _ = await self._position_lookup(organization_id)
+        presented: List[ScreeningRequirementResponse] = []
+        for requirement in requirements:
+            response = ScreeningRequirementResponse.model_validate(requirement)
+            for price in response.position_costs:
+                current = names.get(price.position_id or "")
+                if current:
+                    price.position = current
+                else:
+                    price.position_removed = True
+            presented.append(response)
+        return presented
 
     async def create_requirement(
         self,

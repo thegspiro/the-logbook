@@ -6,7 +6,7 @@ Request and response schemas for the medical screening endpoints.
 
 from datetime import date, datetime, time
 from decimal import Decimal
-from typing import Any, Dict, List, Literal, Optional, overload
+from typing import Any, Dict, List, Literal, Optional, Sequence, overload
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -87,6 +87,18 @@ class ScreeningPositionCost(BaseModel):
         return stripped
 
 
+class ScreeningPositionCostResponse(ScreeningPositionCost):
+    """A saved position price, named as the position is named now.
+
+    ``position_removed`` marks a price whose position no longer exists: its
+    ``position`` is the name it had when the price was saved, and saving the
+    requirement with it still there is refused until the row is removed or
+    repointed, so the price never moves to another position on its own.
+    """
+
+    position_removed: bool = False
+
+
 def _cadence(value: Optional[str]) -> Optional[str]:
     return _validate_enum(value, _BILLING_CADENCES, "billing_cadence")
 
@@ -136,7 +148,8 @@ class ScreeningRequirementBase(BaseModel):
         description="What one visit costs, for a member no position price "
         "applies to. Null: not priced.",
     )
-    position_costs: Optional[List[ScreeningPositionCost]] = Field(
+    # Sequence rather than List so the response can narrow the entry type.
+    position_costs: Optional[Sequence[ScreeningPositionCost]] = Field(
         None,
         max_length=MAX_POSITION_COSTS,
         description="Prices for members holding particular positions; a "
@@ -216,6 +229,10 @@ class ScreeningRequirementResponse(ScreeningRequirementBase, UTCResponseBase):
     )
     created_at: datetime
     updated_at: datetime
+
+    position_costs: Sequence[ScreeningPositionCostResponse] = Field(
+        default_factory=list
+    )
 
     model_config = ConfigDict(from_attributes=True)
 

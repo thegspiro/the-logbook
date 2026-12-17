@@ -159,7 +159,12 @@ class TestResponse:
         )
 
         assert response.model_dump(mode="json")["position_costs"] == [
-            {"position_id": "p-2", "position": "EMS", "cost": "80.00"}
+            {
+                "position_id": "p-2",
+                "position": "EMS",
+                "cost": "80.00",
+                "position_removed": False,
+            }
         ]
         assert response.model_dump(mode="json")["standard_cost"] == "150.00"
         assert response.billing_cadence == "quarterly"

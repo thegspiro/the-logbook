@@ -162,6 +162,32 @@ describe('ScreeningRequirementForm — cost', () => {
     );
   });
 
+  it('marks a price whose position was removed, and sends a retyped one by name', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderForm(
+      {
+        ...priced,
+        position_costs: [{ position_id: 'pos-gone', position: 'Hazmat', cost: '60.00', position_removed: true }],
+      },
+      onSave
+    );
+
+    const field = screen.getByLabelText('Position 1');
+    expect(field).toHaveAccessibleDescription(
+      'Hazmat is no longer a position. Remove this price, or type the position it is for.'
+    );
+
+    await user.clear(field);
+    await user.type(field, 'Driver');
+    expect(screen.queryByText(/is no longer a position/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ position_costs: [{ position: 'Driver', cost: '60.00' }] })
+    );
+  });
+
   it('on an edit, keeps the stored prices the server refuses and saves the rest', async () => {
     const user = userEvent.setup();
     const onSave = vi
