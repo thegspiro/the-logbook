@@ -125,6 +125,7 @@ from app.schemas.finance import (
     FundBalancesReportResponse,
     FundOptionResponse,
     GrantAccountsGrantResponse,
+    GrantAccountsLineResponse,
     GrantChargeOptionResponse,
     LateSubstantiationReportResponse,
     ManualDenyRequest,
@@ -150,7 +151,7 @@ from app.schemas.finance import (
     StartFromLastYearResponse,
     UnroutedApprovalResponse,
 )
-from app.schemas.grant import GrantBudgetItemPostingUpdate, GrantBudgetItemResponse
+from app.schemas.grant import GrantBudgetItemPostingUpdate
 from app.services import module_documents
 from app.services.documents_service import DocumentsService
 from app.services.dues_terms import membership_type_options
@@ -205,6 +206,7 @@ from app.services.grant_charges import (
     chargeable_grant_lines,
     grant_accounts,
     grant_line_names,
+    line_posting,
 )
 from app.services.my_dues import list_my_dues, recorder_names
 from app.services.restricted_funds import (
@@ -2948,7 +2950,7 @@ async def list_grant_accounts(
     return await grant_accounts(db, str(current_user.organization_id))
 
 
-@router.put("/grant-lines/{line_id}/posting", response_model=GrantBudgetItemResponse)
+@router.put("/grant-lines/{line_id}/posting", response_model=GrantAccountsLineResponse)
 async def set_grant_line_posting(
     line_id: str,
     data: GrantBudgetItemPostingUpdate,
@@ -2961,7 +2963,9 @@ async def set_grant_line_posting(
     **Requires permission: finance.manage**
 
     Omitted fields are left alone; an explicit null clears one. The line is
-    found only through a grant in the caller's department.
+    found only through a grant in the caller's department. The response is
+    the line as the grant-accounts list shows it: a treasurer may hold no
+    fundraising permission, so no amounts, notes or funder are sent.
     """
     org_id = str(current_user.organization_id)
     updates = data.model_dump(exclude_unset=True)
@@ -2985,7 +2989,7 @@ async def set_grant_line_posting(
         user_id=str(current_user.id),
         username=current_user.username,
     )
-    return GrantBudgetItemResponse.model_validate(line)
+    return line_posting(line)
 
 
 async def _set_functional_class(db, entity, value, current_user, kind: str):

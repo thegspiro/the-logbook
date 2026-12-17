@@ -391,7 +391,17 @@ class TestGrantAccountEndpoints:
         assert body["qbAccountName"] == "Grant Supplies"
         assert body["qbOffsetAccountName"] is None
         assert body["functionalClass"] == "management_general"
-        assert Decimal(body["amountCommitted"]) == 0
+        # A treasurer may hold no fundraising permission: no amounts, notes or
+        # funder come back, only what the grant-accounts list shows.
+        assert set(body) == {
+            "id",
+            "name",
+            "category",
+            "qbAccountName",
+            "qbOffsetAccountName",
+            "functionalClass",
+        }
+        assert body["name"] == "Gloves"
         assert line.qb_account_name == "Grant Supplies"
         assert line.qb_offset_account_name is None
         assert line.functional_class == FC.MANAGEMENT_GENERAL

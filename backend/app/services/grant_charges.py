@@ -436,6 +436,21 @@ async def chargeable_grant_lines(
     )
 
 
+def line_posting(line: GrantBudgetItem) -> GrantAccountsLineResponse:
+    """A grant line's name and posting settings, and nothing else: what a
+    treasurer with no fundraising permission may see of it."""
+    return GrantAccountsLineResponse(
+        id=line.id,
+        name=_line_name(line),
+        category=_status_value(line.category),
+        qb_account_name=line.qb_account_name,
+        qb_offset_account_name=line.qb_offset_account_name,
+        functional_class=(
+            line.functional_class.value if line.functional_class else None
+        ),
+    )
+
+
 # A closed grant takes no new charges, but its earlier payments can still be
 # in an export, so its lines' accounts are still set and shown.
 EXPORTED_GRANT_STATUSES: frozenset[ApplicationStatus] = OPEN_GRANT_STATUSES | {
@@ -473,16 +488,7 @@ async def grant_accounts(
         lines[application.id].append(line)
     for application_id, grant in grants.items():
         grant.lines = [
-            GrantAccountsLineResponse(
-                id=line.id,
-                name=_line_name(line),
-                category=_status_value(line.category),
-                qb_account_name=line.qb_account_name,
-                qb_offset_account_name=line.qb_offset_account_name,
-                functional_class=(
-                    line.functional_class.value if line.functional_class else None
-                ),
-            )
+            line_posting(line)
             for line in sorted(
                 lines[application_id], key=lambda item: (item.sort_order, item.id)
             )
