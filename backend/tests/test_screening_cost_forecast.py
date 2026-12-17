@@ -694,6 +694,39 @@ class TestTheForecast:
         assert report["booked_total"] == Decimal("300.00")
         assert report["due_total"] == Decimal("0.00")
 
+    async def test_an_early_booking_sets_the_renewal_after_it(self, db_session):
+        # The result on file runs past the year, but the member is booked
+        # early: the six-month renewal after that booking falls inside it.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org, frequency_months=6)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.PASSED,
+            completed_date=_today() - relativedelta(months=1),
+            expiration_date=_today() + relativedelta(months=13),
+        )
+        booked_on = _today() + timedelta(days=10)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.SCHEDULED,
+            scheduled_date=booked_on,
+        )
+        year = await _year(db_session, org, _today(), days=250)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        renewal = booked_on + relativedelta(months=6)
+        assert [
+            (m["month"], m["booked_count"], m["due_count"]) for m in report["months"]
+        ] == sorted([(_month(booked_on), 1, 0), (_month(renewal), 0, 1)])
+
     async def test_a_visit_billed_in_a_past_month_is_not_counted(self, db_session):
         # Seen and billed last month: paid already.
         org = await _org(db_session)

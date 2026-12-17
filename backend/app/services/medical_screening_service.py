@@ -1764,10 +1764,10 @@ class MedicalScreeningService:
                         continue
                     due = max(deadline, start)
                 bookings = sorted(booked_on.get((member_id, str(requirement.id)), []))
-                while due <= end:
-                    # A booking stands in for this due visit, and the next
-                    # renewal falls due a cycle after the booked day, not
-                    # after the day it was due.
+                while bookings or due <= end:
+                    # A booking stands in for this cycle's visit -- even one
+                    # made early, before a deadline past the window -- and
+                    # the next renewal falls due a cycle after the booked day.
                     if bookings:
                         anchor = bookings.pop(0)
                     else:
