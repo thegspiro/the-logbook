@@ -294,12 +294,21 @@ class TestTheReminder:
         shift_id, user_id = await _sheet(db_session, org_id, with_event=True)
         event = await _sheet_event(db_session, shift_id)
         event.volunteer_setup_minutes = 30
+        # The sheet starts at the arrival time, half an hour before the event.
+        event.start_datetime += timedelta(minutes=30)
+        event.end_datetime += timedelta(minutes=30)
         await _event_reminded(db_session, org_id, event, user_id)
 
         await run_shift_reminders(db_session)
 
         (notice,) = await _notices(db_session, org_id, "shift_reminder")
         assert str(notice.recipient_id) == user_id
+        # It says when to arrive and when the event starts, and never that
+        # the event starts at the arrival time.
+        first_line = notice.message.splitlines()[0]
+        assert ": volunteers arrive at " in first_line
+        assert " to set up. The event starts at " in first_line
+        assert " starts at " not in first_line.split(". The event")[0]
 
     async def test_a_volunteer_the_event_never_reminded_is_reminded_by_the_sheet(
         self, db_session: AsyncSession

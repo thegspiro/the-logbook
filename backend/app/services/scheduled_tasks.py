@@ -3140,6 +3140,29 @@ async def _reminded_by_event(
     }
 
 
+async def _public_start_after_setup(
+    db: AsyncSession, shift: Any, organization_id: str
+) -> Optional[datetime]:
+    """When the public arrives, for an outreach sheet that starts earlier to
+    set up; None for every other shift."""
+    from app.services.event_staffing_service import sheet_event
+    from app.utils.volunteer_setup import owner_setup_minutes
+
+    if getattr(shift, "is_outreach", False) is not True or shift.start_time is None:
+        return None
+    event = await sheet_event(db, str(shift.id), str(organization_id))
+    if event is None or event.start_datetime is None:
+        return None
+    if owner_setup_minutes(event) <= 0:
+        return None
+
+    def aware(value: datetime) -> datetime:
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+    public_start = aware(event.start_datetime)
+    return public_start if public_start > aware(shift.start_time) else None
+
+
 async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
     """
     Send start-of-shift reminder notifications to assigned members.
@@ -3389,6 +3412,22 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         msg_lines: list[str] = [
                             f"{wording.yours_on(shift_date_str)} starts at {start_str}.",
                         ]
+                        # A sheet that starts ahead of its event to set up
+                        # (owner decision, 2026-12-17) is not when the event
+                        # starts: the event's own reminder gives the public
+                        # start, and the two must not disagree.
+                        public_start = await _public_start_after_setup(
+                            db, shift, org_id
+                        )
+                        if public_start is not None:
+                            public_str = public_start.astimezone(org_tz).strftime(
+                                "%H:%M"
+                            )
+                            msg_lines[0] = (
+                                f"{wording.yours_on(shift_date_str)}: volunteers "
+                                f"arrive at {start_str} to set up. The event "
+                                f"starts at {public_str}."
+                            )
                         if apparatus_name:
                             msg_lines.append(f"Apparatus: {apparatus_name}")
                         if roster:
