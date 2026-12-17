@@ -11,7 +11,8 @@ The Public Portal module enables fire departments to expose selected data to a p
 
 ## Use Cases
 
-- Show upcoming public education events
+- Show upcoming public events (Public Education, Fundraiser, Ceremony and
+  Social types)
 - Display department statistics (member, apparatus and station counts, calls
   and volunteer hours this year)
 - Show the department's description, logo and contact information
@@ -159,7 +160,12 @@ GET /api/public/v1/organization/stats
   became an admin-hours entry or a training record is not counted again)
 
 GET /api/public/v1/events/public
-- Upcoming, non-cancelled public education events
+- Upcoming, non-cancelled, non-draft events of the four public types (Public
+  Education, Fundraiser, Ceremony, Social), by the same rule as the public
+  calendar and the department website (`app/services/public_events.py`,
+  2026-12-16, #5378). An event created from a public outreach request is
+  listed as "Community outreach event" with no description; a location
+  picked from the department's list is given by its name
 - limit (1–100, default 10) and offset (0–100,000; larger is a 422,
   2026-12-03)
 - location: the name of the facility picked from the department's locations,

@@ -1,5 +1,28 @@
 # Screenshot currency
 
+## Queued by the December 16 – 17 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-16--17-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; ids were allocated in reserved ranges per
+reviewer and none collide.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 01 | Members Admin → Settings → **Hours Board**: switch, time frame, columns, order (#5383) | Create `01-110-hours-board-settings` |
+| 01 | Hours Board settings, the lists (All Members and a leadership-only list) (#5383) | Create `01-111-hours-board-lists` |
+| 01 | The Hours Board page as a member, desktop: tabs, totals, places, **You** (#5383) | Create `01-112-hours-board-page` |
+| 01 | The Hours Board on a phone (390px card view) (#5383) | Create `01-113-hours-board-phone` |
+| 03 | Shift Details, **Cancel shift** refused because attendance is recorded (#5386) | Create `03-650-cancel-shift-attendance-refused` |
+| 04 | Public Requests Overview, the Minimum Lead Time error (#5372) | Create `04-193-public-requests-lead-time-error` |
+| 04 | Events Settings → Hour Tracking, a "(removed category)" mapping (#5381) | Create `04-194-hour-tracking-removed-category` |
+| 14 | A ranked-choice race card with the instant-runoff note and no override (#5375) | Create `14-41-ranked-race-no-override` |
+| 14 | Candidate Selection card's **Position** picker (#5380) | Create `14-42-race-position-picker` |
+| 14 | Record Paper Ballots refusing a blank ballot count (#5391) | Create `14-43-paper-ballot-count-required` |
+| 14 | Results with a tied motion that fails (#5368) | Create `14-44-tied-motion-fails` |
+| 14 | `14-04-ballot-configuration` (override area, Position picker); `14-28-paper-ballots-ranked` and `19-27-paper-ballot-over-roster` (note under the ballot count); `14-17-election-results` (tied motion) | Check |
+| 04 | `04-98-public-requests-overview` (lead-time box behaviour); `04-37-hour-tracking-mapping` (custom-category mapping) | Check |
+
 ## Queued by the December 15 – 16 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-15--16-2026).

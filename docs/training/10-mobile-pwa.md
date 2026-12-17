@@ -210,6 +210,12 @@ bar.** To open the full navigation menu, select **More** on the bottom bar.
 To close it, tap outside the menu, select **More** again, or press **Escape**
 on a keyboard _(2026-11-30)_.
 
+**With VoiceOver or TalkBack** _(2026-12-16)_, choosing a page in the menu
+closes the menu, reads out the new page's heading once it has loaded, and
+puts your place at the start of that page's content. Your next swipe starts
+there, not back at the top of the screen. See
+[Using a screen reader](./00-getting-started.md#using-a-screen-reader-2026-12-16).
+
 ![Phone header with the department logo and name, and no menu button](./images/10-13-mobile-header-menu.png)
 
 ![The administrator's navigation drawer at 390px, opened from More on the bottom bar and not yet scrolled: the list fades at its foot, with the More pill and its down arrow above the theme and logout controls](./images/10-25-drawer-open-scroll-hint.png)

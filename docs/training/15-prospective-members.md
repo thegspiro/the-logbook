@@ -852,6 +852,24 @@ your bylaws say "two-thirds": no whole percentage is exactly two-thirds, so a
 67% bar refuses a 2-to-1 vote. See
 [Elections → How is the Winner Determined?](./14-elections.md#how-is-the-winner-determined).
 
+**The ballot uses the stage's rule** _(2026-12-16)_. When the secretary adds
+an applicant's package to an election, the applicant's Approve / Deny item
+takes this stage's **Victory Condition**, and its **Required Percentage** for
+**Supermajority** (67 if none was typed). Only a stage with no rule set leaves
+the item on the election's rule. Before, every membership item used the
+election's rule, so a stage set to two-thirds could pass an applicant on a
+plurality. The **Voting Method** is not copied: a membership item is always
+one Approve or Deny per voter. Under the default tie rule, **Declare all
+tied candidates winners**, a tied vote fails and the package reads **Not
+Elected**; before, it read **Elected**.
+
+**The Required Percentage is a whole number from 1 to 100.** The editor says
+"Victory percentage must be a whole number" for a value such as 66.7, and
+saving is refused with "A vote stage's required percentage must be a whole
+number from 1 to 100". For an exact two-thirds bar, choose **Two-thirds
+(exactly 2/3)**. A percentage left in the box after switching away from
+**Supermajority** is ignored and does not block the save.
+
 **No package, no advance.** An applicant on a vote stage with no election
 package cannot be advanced or converted past it: "This applicant has no
 election package for this vote. Create one from the applicant's Election Package

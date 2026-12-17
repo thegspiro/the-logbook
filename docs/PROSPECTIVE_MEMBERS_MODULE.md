@@ -760,6 +760,8 @@ In the Stage Configuration Modal for an `election_vote` stage:
 
 Each package includes a `recommended_ballot_item` pre-configured from the stage's election settings (voting method, victory condition, anonymous voting, eligible voter roles). The secretary can use these as defaults when building the ballot.
 
+**The vote stage's pass rule reaches the ballot item _(2026-12-16, #5368)_.** Nothing writes a victory condition into `recommended_ballot_item`, so until #5368 a membership item reached the ballot with no rule of its own and was tallied by the election's. `assign_package_to_election` now gives the item the vote stage's victory condition, and its supermajority percentage (67 when none was typed, as the stage editor shows), unless the package carries a recommended rule. The stage's voting method is not copied: a Yes/No item is one answer per voter whatever the method. A stage's supermajority percentage must be a whole number from 1 to 100; stage create and update refuse anything else, and a fraction stored earlier is refused at assignment rather than replaced with 67. A tied Yes/No item now fails under the co-winners tie policy instead of electing the applicant, and the results screen, close email and certified PDF say so.
+
 ### API Endpoints
 
 The package is read with `GET`, created with `POST` and edited with `PUT` on

@@ -113,6 +113,9 @@ echo "REDIS_PASSWORD=$(openssl rand -base64 32 | tr -d '=+/' | cut -c1-25)"
 > bare `docker compose` commands automatically layer the production override
 > (which forces `ENVIRONMENT: production`). The base `docker-compose.yml` is a
 > development configuration, so `.env.example` defaults `ENVIRONMENT=development`.
+> A department install (`install.sh --docker --department <name>`) pins
+> `docker-compose.yml:docker-compose.prod.yml:docker-compose.department.yml`
+> instead — see [One install per department](#one-install-per-department).
 
 ### Optional Salesforce Connected App
 
@@ -183,12 +186,37 @@ sections.
 
 ### Ports by Deployment Type
 
-| Deployment         | Frontend    | Backend     |
-| ------------------ | ----------- | ----------- |
-| Docker Compose     | 3000        | 3001        |
-| Unraid             | 7880        | 7881        |
-| Native Dev         | 5173 (Vite) | 3001        |
-| Production (Nginx) | 443 (HTTPS) | 443 (HTTPS) |
+| Deployment         | Frontend                    | Backend       |
+| ------------------ | --------------------------- | ------------- |
+| Docker Compose     | 3000                        | 3001          |
+| Unraid             | 7880                        | 7881          |
+| Native Dev         | 5173 (Vite)                 | 3001          |
+| Production (Nginx) | 443 (HTTPS)                 | 443 (HTTPS)   |
+| Department install | `--port`, on 127.0.0.1 only | not published |
+
+### One install per department
+
+_(2026-12-16)_ Several departments' installs can share one host, each in its own
+directory with its own `.env`, behind the host's nginx
+([DEPARTMENT_INSTALLS.md](https://github.com/thegspiro/the-logbook/blob/main/docs/DEPARTMENT_INSTALLS.md)).
+`./install.sh --docker --department <name> --port <port>` (also read from
+`LOGBOOK_DEPARTMENT` and `LOGBOOK_PORT`) writes these to that install's `.env`:
+
+| Variable                   | Value written                                                              | Default when unset |
+| -------------------------- | -------------------------------------------------------------------------- | ------------------ |
+| `COMPOSE_PROJECT_NAME`     | `logbook-<name>` — names the install's volumes and network                 | the directory name |
+| `LOGBOOK_CONTAINER_PREFIX` | `logbook-<name>` — containers become `logbook-<name>-mysql`, `-backend`, … | `intranet`         |
+| `FRONTEND_PORT`            | `<port>`, published on `127.0.0.1` only                                    | `3000`             |
+| `PUBLIC_SITE_PORT`         | `<port>` + 1, published on `127.0.0.1` only                                | `3002`             |
+| `COMPOSE_FILE`             | `docker-compose.yml:docker-compose.prod.yml:docker-compose.department.yml` | —                  |
+
+`<name>` is lowercase letters, digits and hyphens, at most 30 characters;
+`<port>` is 1024–65534, and both it and the port above it must be free. **Never
+change `COMPOSE_PROJECT_NAME` once set**: the database, uploads and backup
+volumes are named after it, so a renamed install comes up empty beside its own
+data. The installer refuses a name another install on the host uses, a name
+whose volumes are left over from a removed install, and a different name for a
+directory whose `.env` already has one.
 
 ---
 
