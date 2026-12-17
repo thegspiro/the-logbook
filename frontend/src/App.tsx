@@ -13,6 +13,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Update notification — detects new deployments while the user is active
 import { UpdateNotification } from './components/UpdateNotification';
+import { RouteAnnouncer } from './components/RouteAnnouncer';
 import { RouteTitleManager } from './components/RouteTitleManager';
 
 // Theme
@@ -112,6 +113,7 @@ function App() {
           <StepUpProvider>
             <BrowserRouter>
               <RouteTitleManager />
+              <RouteAnnouncer />
               <div className="App">
                 <UpdateNotification />
                 <SignOutUnconfirmedNotice />
