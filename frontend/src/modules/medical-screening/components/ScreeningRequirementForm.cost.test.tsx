@@ -20,7 +20,7 @@ const priced: ScreeningRequirement = {
   grace_period_days: 30,
   required_for_duty: false,
   standard_cost: '150.00',
-  position_costs: [{ position: 'Interior Firefighter', cost: '425.50' }],
+  position_costs: [{ position_id: 'pos-ff', position: 'Interior Firefighter', cost: '425.50' }],
   billing_cadence: 'quarterly',
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
@@ -51,6 +51,12 @@ describe('ScreeningRequirementForm — cost', () => {
         billing_cadence: 'monthly',
       })
     );
+  });
+
+  it('says the prices are not in effect yet', () => {
+    renderForm(null);
+
+    expect(screen.getByText(/^Not in effect yet:/)).toBeInTheDocument();
   });
 
   it('omits the prices of an unpriced requirement and bills it per visit', async () => {
@@ -130,11 +136,67 @@ describe('ScreeningRequirementForm — cost', () => {
     expect(payload?.position_costs).toBeUndefined();
   });
 
-  it('shows a refusal from the server, such as an unknown position', async () => {
+  it('resends an untouched price with its position id, and a retyped one without', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderForm(
+      {
+        ...priced,
+        position_costs: [...priced.position_costs, { position_id: 'pos-ems', position: 'EMS', cost: '80.00' }],
+      },
+      onSave
+    );
+
+    const second = screen.getByLabelText('Position 2');
+    await user.clear(second);
+    await user.type(second, 'Driver');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        position_costs: [
+          { position_id: 'pos-ff', position: 'Interior Firefighter', cost: '425.50' },
+          { position: 'Driver', cost: '80.00' },
+        ],
+      })
+    );
+  });
+
+  it('on an edit, keeps the stored prices the server refuses and saves the rest', async () => {
     const user = userEvent.setup();
     const onSave = vi
       .fn()
-      .mockRejectedValue({ response: { status: 400, data: { detail: "No position named 'Nobody'" } } });
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'position_costs.1.position', message: "No position named 'EMSS'" }] },
+        },
+      })
+      .mockResolvedValue(undefined);
+    renderForm(priced, onSave);
+
+    await user.clear(screen.getByLabelText(/^Cost per visit/));
+    await user.type(screen.getByLabelText(/^Cost per visit/), '175');
+    await user.click(screen.getByRole('button', { name: 'Add a position price' }));
+    await user.type(screen.getByLabelText('Position 2'), 'EMSS');
+    await user.type(screen.getByLabelText('Price for position 2'), '90');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(await screen.findByText(/No position named 'EMSS'/)).toBeInTheDocument();
+    expect(onSave).toHaveBeenCalledTimes(2);
+    const retry = onSave.mock.calls[1]?.[0] as Record<string, unknown>;
+    expect(retry.standard_cost).toBe('175.00');
+    expect(retry).not.toHaveProperty('position_costs');
+  });
+
+  it('shows a refusal from the server, such as an unknown position', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockRejectedValue({
+      response: {
+        status: 422,
+        data: { detail: [{ field: 'position_costs.0.position', message: "No position named 'Nobody'" }] },
+      },
+    });
     renderWithRouter(<ScreeningRequirementForm requirement={null} onSave={onSave} onClose={vi.fn()} />);
 
     await user.type(screen.getByLabelText('Name *'), 'Physical');

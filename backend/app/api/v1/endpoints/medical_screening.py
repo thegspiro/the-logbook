@@ -9,6 +9,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,7 +51,10 @@ from app.schemas.medical_screening import (
     StandardAdoptionResult,
     StandardComponentResponse,
 )
-from app.services.medical_screening_service import MedicalScreeningService
+from app.services.medical_screening_service import (
+    MedicalScreeningService,
+    PositionCostError,
+)
 from app.services.screening_info_page_service import ScreeningInfoPageService
 from app.services.screening_member_view import get_member_view, set_member_view
 from app.services.screening_schedule_notice_service import (
@@ -68,6 +72,20 @@ from app.services.seat_clearance_service import shift_seat_clearance
 from app.utils.org_scoping import is_in_org
 
 router = APIRouter()
+
+
+def _position_cost_refusal(exc: PositionCostError) -> RequestValidationError:
+    # A 422 on the refused row, in the shape of any other validation failure,
+    # so the requirement form flags that row and an edit saves the rest.
+    return RequestValidationError(
+        [
+            {
+                "loc": ("body", "position_costs", exc.index, "position"),
+                "msg": str(exc),
+                "type": "value_error",
+            }
+        ]
+    )
 
 
 async def _audit_phi_read(
@@ -194,6 +212,8 @@ async def create_requirement(
             organization_id=current_user.organization_id,
             data=data,
         )
+    except PositionCostError as exc:
+        raise _position_cost_refusal(exc) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -228,6 +248,8 @@ async def update_requirement(
         requirement = await service.update_requirement(
             requirement_id, current_user.organization_id, data
         )
+    except PositionCostError as exc:
+        raise _position_cost_refusal(exc) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

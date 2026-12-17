@@ -53,6 +53,9 @@ interface PositionCostRow {
   key: number;
   position: string;
   cost: string;
+  /** The saved position's id and name, for a row loaded from the requirement. */
+  positionId?: string | undefined;
+  savedPosition?: string | undefined;
 }
 
 /** The requirement schema is snake_case (no alias generator), so the keys are the API's names. */
@@ -99,7 +102,13 @@ const REQUIREMENT_FIELD_IDS: Record<RequirementField, string> = {
 
 let nextRowKey = 0;
 const toRows = (costs: ScreeningPositionCost[] | undefined): PositionCostRow[] =>
-  (costs ?? []).map((c) => ({ key: nextRowKey++, position: c.position, cost: c.cost }));
+  (costs ?? []).map((c) => ({
+    key: nextRowKey++,
+    position: c.position,
+    cost: c.cost,
+    positionId: c.position_id || undefined,
+    savedPosition: c.position,
+  }));
 
 export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> = ({ requirement, onSave, onClose }) => {
   const [name, setName] = useState(requirement?.name ?? '');
@@ -194,7 +203,13 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
   const positionCostPayload = (): ScreeningPositionCost[] =>
     positionCosts.map((row) => {
       const parsed = parseCost(row.cost);
-      return { position: row.position.trim(), cost: 'value' in parsed ? (parsed.value ?? '') : '' };
+      const position = row.position.trim();
+      const cost = 'value' in parsed ? (parsed.value ?? '') : '';
+      // The id holds the price to its position across a rename; a retyped
+      // name is a different position, found by name.
+      return row.positionId && position === row.savedPosition
+        ? { position_id: row.positionId, position, cost }
+        : { position, cost };
     });
 
   const standardCostValue = (): string | null => {
@@ -520,6 +535,12 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               how it came out. */}
           <fieldset className="border-theme-surface-border space-y-3 rounded-lg border p-3">
             <legend className="text-theme-text-primary px-1 text-sm font-medium">Cost</legend>
+            {/* Pitfall #19: nothing reads these prices until the finance
+                forecast lands, so the form says so rather than implying a
+                charge is made. */}
+            <p className="text-theme-text-muted text-xs">
+              Not in effect yet: these prices are saved with the requirement, but Finance does not use them yet.
+            </p>
             <FormField
               label="Cost per visit"
               error={errors.standard_cost}
@@ -549,7 +570,7 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               </p>
               <p id="req-position-costs-hint" className="text-theme-text-muted mb-2 text-xs">
                 For members whose physical costs more or less, such as interior firefighters. A member holding several
-                of these positions is charged the highest; everyone else is charged the cost per visit above.
+                of these positions will be priced at the highest; everyone else at the cost per visit above.
               </p>
               <div
                 id="req-position-costs"

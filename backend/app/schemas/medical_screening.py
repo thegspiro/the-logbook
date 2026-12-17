@@ -69,9 +69,12 @@ class ScreeningPositionCost(BaseModel):
 
     ``position`` is a position's name or slug, matched as ``applies_to_roles``
     is. The service refuses one the department does not have, so a typo cannot
-    quietly price a member at the standard cost instead.
+    quietly price a member at the standard cost instead. ``position_id``, when
+    sent, names the position directly and wins over ``position``: a form
+    resending a price it was given keeps working after the position is renamed.
     """
 
+    position_id: Optional[str] = Field(None, max_length=36)
     position: str = Field(..., min_length=1, max_length=100)
     cost: Decimal = Field(..., ge=0, le=MAX_SCREENING_COST, decimal_places=2)
 
@@ -222,8 +225,8 @@ class ScreeningRequirementResponse(ScreeningRequirementBase, UTCResponseBase):
         # Untyped JSON: a row written some other way reads as the entries it
         # holds in the canonical shape, never as a 500 on the whole list.
         return [
-            {"position": position, "cost": cost}
-            for position, cost in stored_position_costs(v)
+            {"position_id": p.position_id, "position": p.position, "cost": p.cost}
+            for p in stored_position_costs(v)
         ]
 
 

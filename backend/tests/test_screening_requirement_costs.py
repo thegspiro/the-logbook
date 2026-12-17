@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 import pytest
-from fastapi import HTTPException
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
 
 from app.api.v1.endpoints import medical_screening as ep
@@ -44,10 +44,11 @@ async def _org(db) -> str:
     return org_id
 
 
-async def _position(db, org_id, name, slug) -> None:
+async def _position(db, org_id, name, slug) -> str:
+    position_id = _uid()
     db.add(
         Position(
-            id=_uid(),
+            id=position_id,
             organization_id=org_id,
             name=name,
             slug=slug,
@@ -56,6 +57,13 @@ async def _position(db, org_id, name, slug) -> None:
         )
     )
     await db.flush()
+    return position_id
+
+
+def _caller(org_id):
+    return type(
+        "Caller", (), {"id": _uid(), "organization_id": org_id, "username": "u"}
+    )()
 
 
 def _create(**fields) -> ScreeningRequirementCreate:
@@ -67,7 +75,7 @@ def _create(**fields) -> ScreeningRequirementCreate:
 class TestSavingPrices:
     async def test_create_stores_the_prices_and_cadence(self, db_session):
         org = await _org(db_session)
-        await _position(db_session, org, "Interior Firefighter", "interior_ff")
+        ff = await _position(db_session, org, "Interior Firefighter", "interior_ff")
 
         requirement = await MedicalScreeningService(db_session).create_requirement(
             org,
@@ -80,13 +88,15 @@ class TestSavingPrices:
 
         assert requirement.standard_cost == Decimal("150.00")
         assert requirement.billing_cadence == ScreeningBillingCadence.QUARTERLY
-        assert requirement.position_costs == [
-            {"position": "interior ff", "cost": "425.50"}
-        ]
+        # Stored against the position, under its own name, not the typed text.
+        stored = {
+            "position_id": ff,
+            "position": "Interior Firefighter",
+            "cost": "425.50",
+        }
+        assert requirement.position_costs == [stored]
         response = ScreeningRequirementResponse.model_validate(requirement)
-        assert response.model_dump(mode="json")["position_costs"] == [
-            {"position": "interior ff", "cost": "425.50"}
-        ]
+        assert response.model_dump(mode="json")["position_costs"] == [stored]
 
     async def test_a_plain_requirement_is_unpriced_and_billed_per_visit(
         self, db_session
@@ -129,28 +139,34 @@ class TestSavingPrices:
                 ),
             )
 
-    async def test_the_endpoint_answers_a_bad_position_with_400(self, db_session):
+    async def test_the_endpoint_flags_the_refused_row(self, db_session):
         org = await _org(db_session)
-        caller = type(
-            "Caller", (), {"id": _uid(), "organization_id": org, "username": "u"}
-        )()
+        await _position(db_session, org, "EMS", "ems")
+        caller = _caller(org)
 
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(RequestValidationError) as exc:
             await ep.create_requirement(
-                data=_create(position_costs=[{"position": "Nobody", "cost": 1}]),
+                data=_create(
+                    position_costs=[
+                        {"position": "EMS", "cost": 1},
+                        {"position": "Nobody", "cost": 1},
+                    ]
+                ),
                 db=db_session,
                 current_user=caller,
             )
 
-        assert exc.value.status_code == 400
-        assert "No position named" in exc.value.detail
+        (error,) = exc.value.errors()
+        assert error["loc"] == ("body", "position_costs", 1, "position")
+        assert error["type"] == "value_error"
+        assert "No position named 'Nobody'" in error["msg"]
 
 
 class TestUpdatingPrices:
     async def _priced(self, db):
         org = await _org(db)
-        await _position(db, org, "EMS", "ems")
-        await _position(db, org, "Driver", "driver")
+        self.ems = await _position(db, org, "EMS", "ems")
+        self.driver = await _position(db, org, "Driver", "driver")
         service = MedicalScreeningService(db)
         requirement = await service.create_requirement(
             org,
@@ -172,7 +188,9 @@ class TestUpdatingPrices:
             ),
         )
 
-        assert updated.position_costs == [{"position": "Driver", "cost": "95.00"}]
+        assert updated.position_costs == [
+            {"position_id": self.driver, "position": "Driver", "cost": "95.00"}
+        ]
         assert updated.standard_cost == Decimal("150.00")
 
     async def test_an_explicit_null_clears_the_prices(self, db_session):
@@ -194,8 +212,69 @@ class TestUpdatingPrices:
             requirement.id, org, ScreeningRequirementUpdate(name="Physical")
         )
 
-        assert updated.position_costs == [{"position": "EMS", "cost": "80.00"}]
+        assert updated.position_costs == [
+            {"position_id": self.ems, "position": "EMS", "cost": "80.00"}
+        ]
         assert updated.standard_cost == Decimal("150.00")
+
+    async def test_a_renamed_position_keeps_its_price(self, db_session):
+        # The form resends the prices it was given, under the old name; the
+        # id it carries is what finds the position now.
+        org, service, requirement = await self._priced(db_session)
+        position = await db_session.get(Position, self.ems)
+        position.name = "Emergency Medical Services"
+        await db_session.flush()
+
+        updated = await service.update_requirement(
+            requirement.id,
+            org,
+            ScreeningRequirementUpdate(
+                description="Yearly",
+                position_costs=[
+                    {"position_id": self.ems, "position": "EMS", "cost": "80"}
+                ],
+            ),
+        )
+
+        assert updated.position_costs == [
+            {
+                "position_id": self.ems,
+                "position": "Emergency Medical Services",
+                "cost": "80.00",
+            }
+        ]
+
+    async def test_another_departments_position_id_is_not_taken(self, db_session):
+        org, service, requirement = await self._priced(db_session)
+        other = await _org(db_session)
+        theirs = await _position(db_session, other, "Hazmat", "hazmat")
+
+        with pytest.raises(ValueError, match="No position named 'Hazmat'"):
+            await service.update_requirement(
+                requirement.id,
+                org,
+                ScreeningRequirementUpdate(
+                    position_costs=[
+                        {"position_id": theirs, "position": "Hazmat", "cost": "1"}
+                    ]
+                ),
+            )
+
+    async def test_the_update_endpoint_flags_the_refused_row(self, db_session):
+        org, _service, requirement = await self._priced(db_session)
+
+        with pytest.raises(RequestValidationError) as exc:
+            await ep.update_requirement(
+                requirement_id=requirement.id,
+                data=ScreeningRequirementUpdate(
+                    position_costs=[{"position": "Nobody", "cost": "1"}]
+                ),
+                db=db_session,
+                current_user=_caller(org),
+            )
+
+        (error,) = exc.value.errors()
+        assert error["loc"] == ("body", "position_costs", 0, "position")
 
     async def test_a_bad_position_on_update_changes_nothing(self, db_session):
         org, service, requirement = await self._priced(db_session)

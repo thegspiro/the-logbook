@@ -70,6 +70,11 @@ export const BILLING_CADENCE_LABELS: Record<ScreeningBillingCadence, string> = {
 
 /** What one visit costs for a member holding `position` (a name or slug). */
 export interface ScreeningPositionCost {
+  /**
+   * The position the price belongs to. Sent back on an edit so the price
+   * keeps its position after a rename; left out when the officer retypes it.
+   */
+  position_id?: string | null | undefined;
   position: string;
   /** Two-place decimal string, e.g. "125.00". */
   cost: string;

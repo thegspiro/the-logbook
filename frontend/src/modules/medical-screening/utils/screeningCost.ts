@@ -22,14 +22,16 @@ export type ParsedCost = { value: string | null } | { error: string };
 /**
  * A typed price as the decimal string the API takes, `null` for a blank box,
  * or the reason it cannot be one. A leading `$` and thousands commas are
- * accepted because that is how people type money.
+ * accepted because that is how people type money, but only commas that group
+ * thousands: `125,50` is a decimal comma, and dropping it would save $12,550.
  */
 export function parseCost(text: string, label = 'Cost'): ParsedCost {
-  const cleaned = text.trim().replace(/^\$/, '').replace(/,/g, '');
-  if (!cleaned) return { value: null };
-  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) {
+  const trimmed = text.trim();
+  if (!trimmed) return { value: null };
+  if (!/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(trimmed)) {
     return { error: `${label} must be an amount in dollars and cents, such as 125 or 125.50.` };
   }
+  const cleaned = trimmed.replace(/^\$/, '').replace(/,/g, '');
   if (Number(cleaned) > MAX_SCREENING_COST) return { error: `${label} is too large.` };
   const [whole = '0', cents = ''] = cleaned.split('.');
   return { value: `${String(Number(whole))}.${cents.padEnd(2, '0')}` };

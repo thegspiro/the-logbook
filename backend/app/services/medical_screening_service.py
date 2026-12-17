@@ -37,7 +37,10 @@ from app.schemas.medical_screening import (
     ScreeningSubject,
     ScreeningSubjects,
 )
-from app.services.screening_costs import position_costs_for_storage
+from app.services.screening_costs import (
+    PositionCost,
+    position_costs_for_storage,
+)
 from app.services.screening_member_view import get_member_view
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -45,6 +48,19 @@ from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import resolve_org_today
 
 _RECORD_SCAN_BATCH_SIZE = 256
+
+
+class PositionCostError(ValueError):
+    """A position price the department cannot use, naming which entry.
+
+    A ``ValueError`` so any caller that handles those still does; the
+    requirement endpoints answer it as a 422 on ``position_costs.<index>`` so
+    the form flags the row and an edit saves its other fields.
+    """
+
+    def __init__(self, index: int, message: str) -> None:
+        super().__init__(message)
+        self.index = index
 
 
 def _page(query: Select, skip: int, limit: Optional[int]) -> Select:
@@ -462,12 +478,16 @@ class MedicalScreeningService:
         organization_id: str,
         entries: Optional[List[ScreeningPositionCost]],
     ) -> Optional[List[dict]]:
-        """The stored form of a requirement's position prices, or ``ValueError``.
+        """The stored form of a requirement's position prices.
 
-        Each position must be one the department has, by name or slug, and may
+        Raises :class:`PositionCostError` naming the refused entry. Each
+        position must be one the department has, by id, name or slug, and may
         be priced once. A price on a position nobody can hold would never
         apply, and the member it was meant for would be charged the standard
         price instead, with nothing on any screen saying why.
+
+        The price is stored against the position's id with its current name,
+        so renaming the position later leaves the price where it was.
         """
         if not entries:
             return None
@@ -478,23 +498,38 @@ class MedicalScreeningService:
         )
         # Name and slug both lead to the position, so "Interior Firefighter"
         # and "interior_ff" are one position priced twice, not two.
-        known: Dict[str, str] = {}
+        names: Dict[str, str] = {}
+        by_key: Dict[str, str] = {}
         for row_id, name, slug in rows.all():
+            names[str(row_id)] = name or slug or ""
             for key in (_role_key(name or ""), _role_key(slug or "")):
                 if key:
-                    known[key] = str(row_id)
+                    by_key[key] = str(row_id)
         seen: Set[str] = set()
-        for entry in entries:
-            position_id = known.get(_role_key(entry.position))
+        prices: List[PositionCost] = []
+        for index, entry in enumerate(entries):
+            position_id: Optional[str] = None
+            if entry.position_id and entry.position_id in names:
+                position_id = entry.position_id
+            else:
+                position_id = by_key.get(_role_key(entry.position))
             if position_id is None:
-                raise ValueError(
+                raise PositionCostError(
+                    index,
                     f"No position named {entry.position!r}; price a position "
-                    "the department has."
+                    "the department has.",
                 )
             if position_id in seen:
-                raise ValueError(f"{entry.position!r} is priced more than once.")
+                raise PositionCostError(
+                    index, f"{entry.position!r} is priced more than once."
+                )
             seen.add(position_id)
-        return position_costs_for_storage((e.position, e.cost) for e in entries)
+            prices.append(
+                PositionCost(
+                    names[position_id] or entry.position, entry.cost, position_id
+                )
+            )
+        return position_costs_for_storage(prices)
 
     async def create_requirement(
         self,

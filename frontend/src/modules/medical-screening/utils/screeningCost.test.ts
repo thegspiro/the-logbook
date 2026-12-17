@@ -16,7 +16,7 @@ describe('parseCost', () => {
     expect(parseCost(typed)).toEqual({ value: sent });
   });
 
-  it.each(['-5', '12.345', 'abc', '1e3', '12.'])('refuses %s', (typed) => {
+  it.each(['-5', '12.345', 'abc', '1e3', '12.', '$', '125,50', '1,00', '12,3456', ',125'])('refuses %s', (typed) => {
     expect(parseCost(typed, 'Standard cost')).toEqual({
       error: 'Standard cost must be an amount in dollars and cents, such as 125 or 125.50.',
     });
