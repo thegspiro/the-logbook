@@ -1714,10 +1714,11 @@ class MedicalScreeningService:
                 key = (str(record.user_id), str(requirement.id))
                 booked_on.setdefault(key, []).append(visit_on)
 
-        # A visit held and awaiting review has been paid for, but grades
-        # nothing yet (``deciding_records`` skips it, as compliance must).
-        # When it is the member's latest visit it stands in for the next due
-        # one, as a booking does; a later failure projects a repeat again.
+        # A visit held and awaiting review grades nothing yet
+        # (``deciding_records`` skips it, as compliance must), but it is a
+        # visit the member has had. When it is newer than their latest result
+        # the next renewal counts from it, as from a booking; a later failure
+        # projects a repeat again. One dated ahead has not happened.
         awaiting: Dict[Tuple[str, str], date] = {}
         for record in records:
             if (
@@ -1725,6 +1726,7 @@ class MedicalScreeningService:
                 and record.user_id
                 and record.requirement_id
                 and record.completed_date is not None
+                and record.completed_date <= today
             ):
                 key = (str(record.user_id), str(record.requirement_id))
                 if key not in awaiting or record.completed_date > awaiting[key]:
@@ -1739,22 +1741,28 @@ class MedicalScreeningService:
             for requirement in _applicable_requirements(requirements, held):
                 cost = visit_cost(requirement, ids_by_member.get(member_id, set()))
                 latest = deciding.get((("user", member_id), str(requirement.id)))
-                due = start
-                if latest is not None and latest.status in _SATISFYING_STATUSES:
-                    deadline = screening_deadline(latest, requirement).due
-                    if deadline is None:
-                        # Met and never falls due: nothing to pay for.
-                        continue
-                    due = max(deadline, start)
                 months = _positive_months(requirement.frequency_months)
-                bookings = sorted(booked_on.get((member_id, str(requirement.id)), []))
                 reviewed_on = awaiting.get((member_id, str(requirement.id)))
+                due = start
                 if reviewed_on is not None and (
                     latest is None
                     or latest.completed_date is None
                     or reviewed_on > latest.completed_date
                 ):
-                    bookings.insert(0, reviewed_on)
+                    if months is None:
+                        # A one-time screening already had: nothing more.
+                        continue
+                    try:
+                        due = max(reviewed_on + relativedelta(months=months), start)
+                    except (OverflowError, ValueError):
+                        continue
+                elif latest is not None and latest.status in _SATISFYING_STATUSES:
+                    deadline = screening_deadline(latest, requirement).due
+                    if deadline is None:
+                        # Met and never falls due: nothing to pay for.
+                        continue
+                    due = max(deadline, start)
+                bookings = sorted(booked_on.get((member_id, str(requirement.id)), []))
                 while due <= end:
                     # A booking stands in for this due visit, and the next
                     # renewal falls due a cycle after the booked day, not
@@ -1767,9 +1775,7 @@ class MedicalScreeningService:
                     if months is None:
                         break
                     try:
-                        # An old visit awaiting review can leave the next
-                        # one already overdue: due now, never in the past.
-                        due = max(anchor + relativedelta(months=months), start)
+                        due = anchor + relativedelta(months=months)
                     except (OverflowError, ValueError):
                         break
         return visits

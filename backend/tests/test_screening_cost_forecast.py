@@ -605,6 +605,63 @@ class TestTheForecast:
             (_month(_today()), 1)
         ]
 
+    async def test_a_future_dated_visit_awaiting_review_hides_nothing(self, db_session):
+        # A pending record dated ahead has not happened: the member is still
+        # due now.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.PENDING_REVIEW,
+            completed_date=_today() + timedelta(days=20),
+        )
+        year = await _year(db_session, org, _today(), days=10)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert [(m["month"], m["due_count"]) for m in report["months"]] == [
+            (_month(_today()), 1)
+        ]
+
+    async def test_a_renewal_counts_from_a_newer_visit_awaiting_review(
+        self, db_session
+    ):
+        # The pass on file runs well past the year, but a newer visit awaiting
+        # review puts the annual renewal inside it.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.PASSED,
+            completed_date=_today() - relativedelta(months=11),
+            expiration_date=_today() + relativedelta(months=18),
+        )
+        seen = _today() - relativedelta(months=10)
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=member,
+            status=ScreeningStatus.PENDING_REVIEW,
+            completed_date=seen,
+        )
+        year = await _year(db_session, org, _today(), days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        renewal = seen + relativedelta(months=12)
+        assert [(m["month"], m["due_count"]) for m in report["months"]] == [
+            (_month(renewal), 1)
+        ]
+
     async def test_a_visit_billed_in_a_past_month_is_not_counted(self, db_session):
         # Seen and billed last month: paid already.
         org = await _org(db_session)
