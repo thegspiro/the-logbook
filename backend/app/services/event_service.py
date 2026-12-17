@@ -118,6 +118,7 @@ from app.utils.org_timezone import (
     resolve_scheduling_timezone,
     to_local,
 )
+from app.utils.volunteer_setup import credited_from
 
 if TYPE_CHECKING:
     # Typing only: training_session_service imports this module.
@@ -6809,7 +6810,10 @@ class EventService:
         if checked_in_at is None:
             return None
 
-        scheduled_start = cls._as_utc(event.start_datetime)
+        # The scheduled start, or for a signup-sheet volunteer at an event
+        # with a setup time the earlier arrival time they were asked to work
+        # from (owner decision, 2026-12-17).
+        scheduled_start = credited_from(event, rsvp)
         if scheduled_start is None:
             return checked_in_at
         return max(checked_in_at, scheduled_start)

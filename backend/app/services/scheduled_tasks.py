@@ -7921,6 +7921,9 @@ ROLLING_OCCURRENCE_FIELDS = (
     "is_draft",
     "organizer_id",
     "alternate_organizer_id",
+    # How early the series asks its volunteers to arrive, so an occurrence
+    # generated later opens its signup sheet at the same arrival time.
+    "volunteer_setup_minutes",
 )
 
 

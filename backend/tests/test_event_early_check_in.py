@@ -91,6 +91,25 @@ class TestCreditedCheckInTime:
         rsvp = _rsvp(checked_in_at=late)
         assert EventService._credited_check_in_time(_event(), rsvp) == late
 
+    def test_a_sheet_volunteer_is_credited_from_the_setup_arrival_time(self):
+        """Owner decision, 2026-12-17: asked in 30 minutes early, they are
+        working from then. Earlier than that is still not counted."""
+        event = SimpleNamespace(
+            start_datetime=START, end_datetime=END, volunteer_setup_minutes=30
+        )
+        arrival = START - timedelta(minutes=30)
+        rsvp = _rsvp(checked_in_at=START - timedelta(minutes=45))
+        rsvp.is_volunteer = True
+        assert EventService._credited_check_in_time(event, rsvp) == arrival
+
+    def test_setup_time_credits_nobody_but_the_volunteers(self):
+        event = SimpleNamespace(
+            start_datetime=START, end_datetime=END, volunteer_setup_minutes=30
+        )
+        rsvp = _rsvp(checked_in_at=START - timedelta(minutes=45))
+        rsvp.is_volunteer = False
+        assert EventService._credited_check_in_time(event, rsvp) == START
+
     def test_a_manager_override_is_honoured_verbatim(self):
         """The escape hatch for the case the clamp gets wrong.
 
