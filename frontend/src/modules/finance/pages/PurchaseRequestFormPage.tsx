@@ -20,6 +20,7 @@ import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
 import { GrantLineSelect } from '../components/GrantLineSelect';
+import { GRANT_LINE_REQUIRED, grantLineFieldId, grantLineMissing } from '../utils/grantLinePick';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
@@ -131,6 +132,9 @@ const PurchaseRequestFormPage: React.FC = () => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const [baseline, setBaseline] = useState<PurchaseRequestFormData | null>(null);
+  // A grant picked before any of its lines; the form value holds only a line.
+  const [pendingGrant, setPendingGrant] = useState('');
+  const [grantLineError, setGrantLineError] = useState<string | undefined>(undefined);
 
   const {
     register,
@@ -171,7 +175,9 @@ const PurchaseRequestFormPage: React.FC = () => {
   const autosave = useDraftAutosave<PurchaseRequestFormData>({
     values: formValues,
     enabled: autosaving,
-    isSavable: canSaveDraft,
+    // Not while a grant is picked with no line: that draft would be saved
+    // charged to nothing, and could be submitted from its detail page.
+    isSavable: (values) => canSaveDraft(values) && !grantLineMissing(pendingGrant, values.grantBudgetItemId),
     create: (values) => createPurchaseRequest(createPurchaseRequestPayload(values)),
     update: (draftId, values) => purchaseRequestService.update(draftId, updatePurchaseRequestPayload(values)),
     initialId: id ?? null,
@@ -191,6 +197,7 @@ const PurchaseRequestFormPage: React.FC = () => {
   const chooseGrantLine = (lineId: string) => {
     setValue('grantBudgetItemId', lineId, { shouldDirty: true });
     if (lineId) {
+      setGrantLineError(undefined);
       setValue('budgetId', '', { shouldDirty: true });
       setValue('fundCampaignId', '', { shouldDirty: true });
     }
@@ -257,7 +264,22 @@ const PurchaseRequestFormPage: React.FC = () => {
     }
   }, [isEdit, selectedPurchaseRequest, reset, getValues]);
 
+  const choosePendingGrant = (grantId: string) => {
+    setPendingGrant(grantId);
+    setGrantLineError(undefined);
+  };
+
+  // A grant with no line would save as no grant at all, and its spending would
+  // never reach the grant's ledger, so the save is refused on the line select.
+  const refuseGrantWithoutLine = (focus: boolean): boolean => {
+    if (!grantLineMissing(pendingGrant, getValues('grantBudgetItemId'))) return false;
+    setGrantLineError(GRANT_LINE_REQUIRED);
+    if (focus) document.getElementById(grantLineFieldId('pr-grantBudgetItemId'))?.focus();
+    return true;
+  };
+
   const onSubmit = async (data: PurchaseRequestFormData) => {
+    if (refuseGrantWithoutLine(true)) return;
     try {
       if (!autosaving && id) {
         await purchaseRequestService.update(id, updatePurchaseRequestPayload(data));
@@ -292,6 +314,7 @@ const PurchaseRequestFormPage: React.FC = () => {
   // Leaving keeps whatever the server can hold. Only entries it cannot hold
   // yet (no title or amount) would be lost, so only those ask first.
   const leave = async () => {
+    if (refuseGrantWithoutLine(true)) return;
     if (autosave.hasUnsaved) {
       if (!canSaveDraft(formValues)) {
         const discard = await confirm({
@@ -395,7 +418,7 @@ const PurchaseRequestFormPage: React.FC = () => {
       </div>
 
       {/* Form */}
-      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="card p-6">
+      <form onSubmit={(e) => void handleSubmit(onSubmit, () => refuseGrantWithoutLine(false))(e)} className="card p-6">
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <FormField
             className="sm:col-span-2"
@@ -500,8 +523,11 @@ const PurchaseRequestFormPage: React.FC = () => {
               id="pr-grantBudgetItemId"
               value={formValues.grantBudgetItemId ?? ''}
               onChange={chooseGrantLine}
+              pendingGrant={pendingGrant}
+              onPendingGrantChange={choosePendingGrant}
               options={grantLines}
               error={errors.grantBudgetItemId?.message}
+              lineError={grantLineError}
             />
           </div>
 

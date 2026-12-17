@@ -38,6 +38,7 @@ import { firstErrorField, refusalsOnFields, updateExceptRefused, useDialogFieldE
 import { MAX_MONEY_AMOUNT, MIN_MONEY_AMOUNT } from '../utils/moneyLimits';
 import { FundSelect } from './FundSelect';
 import { GrantLineSelect } from './GrantLineSelect';
+import { GRANT_LINE_REQUIRED, grantLineFieldId, grantLineMissing } from '../utils/grantLinePick';
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
 import { MileageTripLog } from './MileageTripLog';
 import { useMileageRate } from '../hooks/useMileageRate';
@@ -122,6 +123,9 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
   const [fundCampaignId, setFundCampaignId] = useState(line?.fundCampaignId ?? '');
   const [budgetId, setBudgetId] = useState(line?.budgetId ?? '');
   const [grantBudgetItemId, setGrantBudgetItemId] = useState(line?.grantBudgetItemId ?? '');
+  // A grant picked before any of its lines; the value holds only a line.
+  const [pendingGrant, setPendingGrant] = useState('');
+  const [grantLineError, setGrantLineError] = useState<string | undefined>(undefined);
   const [trips, setTrips] = useState<TripEntry[]>(fromStoredTrips(line?.mileageTrips));
   const { errors, setErrors, clearError } = useDialogFieldErrors<LineField>();
   const [saving, setSaving] = useState(false);
@@ -190,7 +194,16 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
         }
       }
     }
+    // A grant with no line would save as no grant at all, and its spending
+    // would never reach the grant's ledger, so the save is refused on the
+    // line select. The fields above it take focus first.
+    const grantIncomplete = grantLineMissing(pendingGrant, grantBudgetItemId);
+    setGrantLineError(grantIncomplete ? GRANT_LINE_REQUIRED : undefined);
     if (!flag(next)) return;
+    if (grantIncomplete) {
+      document.getElementById(grantLineFieldId(FIELD_IDS.grantBudgetItemId))?.focus();
+      return;
+    }
     void save();
   };
 
@@ -419,6 +432,7 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
           onChange={(next) => {
             setGrantBudgetItemId(next);
             clearError('grantBudgetItemId');
+            if (next) setGrantLineError(undefined);
             // A grant line is the line's only charge: the server refuses it
             // beside a budget line or a fund, so choosing one clears both.
             if (next) {
@@ -426,8 +440,14 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
               setFundCampaignId('');
             }
           }}
+          pendingGrant={pendingGrant}
+          onPendingGrantChange={(grantId) => {
+            setPendingGrant(grantId);
+            setGrantLineError(undefined);
+          }}
           options={grantLines}
           error={errors.grantBudgetItemId}
+          lineError={grantLineError}
         />
         {!grantBudgetItemId && (
           <>

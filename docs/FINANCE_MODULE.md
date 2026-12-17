@@ -996,7 +996,9 @@ lifecycle change.
 - **The payment day** is taken in the organization's timezone.
 - **The picker** is `GET /finance/grant-lines`, open to `finance.request`,
   `finance.view`, `finance.approve` and `finance.manage`. It returns line and
-  grant names only, no amounts.
+  grant names only, no amounts. A form with a grant picked and none of its
+  lines refuses to save, on the line select, rather than saving the document
+  charged to nothing.
 - **Posting accounts sit on the grant line.** `GET /finance/grant-accounts`
   lists the lines and `PUT /finance/grant-lines/{id}/posting` (`finance.manage`)
   sets `qb_account_name`, `qb_offset_account_name` and `functional_class`. The

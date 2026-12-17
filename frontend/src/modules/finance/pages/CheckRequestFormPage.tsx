@@ -31,6 +31,7 @@ import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
 import { GrantLineSelect } from '../components/GrantLineSelect';
+import { GRANT_LINE_REQUIRED, grantLineFieldId, grantLineMissing } from '../utils/grantLinePick';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { useMyOpenAdvances } from '../hooks/useMyOpenAdvances';
 import { advanceDeadlineHint, useAdvanceReturnMethod } from '../hooks/useAdvanceReturnMethod';
@@ -110,12 +111,16 @@ const CheckRequestFormPage: React.FC = () => {
   const { funds, mode: fundMode } = useFundOptions();
   const grantLines = useGrantLineOptions();
   const chargesGrant = Boolean(watch('grantBudgetItemId'));
+  // A grant picked before any of its lines; the form value holds only a line.
+  const [pendingGrant, setPendingGrant] = useState('');
+  const [grantLineError, setGrantLineError] = useState<string | undefined>(undefined);
 
   // A grant line is the request's only charge: the server refuses it beside a
   // budget line or a fund, so choosing one clears both.
   const chooseGrantLine = (lineId: string) => {
     setValue('grantBudgetItemId', lineId, { shouldDirty: true });
     if (lineId) {
+      setGrantLineError(undefined);
       setValue('budgetId', '', { shouldDirty: true });
       setValue('fundCampaignId', '', { shouldDirty: true });
     }
@@ -151,6 +156,8 @@ const CheckRequestFormPage: React.FC = () => {
       setValue('budgetId', '', { shouldDirty: true });
       setValue('fundCampaignId', '', { shouldDirty: true });
       setValue('grantBudgetItemId', '', { shouldDirty: true });
+      setPendingGrant('');
+      setGrantLineError(undefined);
       if (!watch('payeeName')) setValue('payeeName', payeeFor(holderId), { shouldDirty: true });
     }
   };
@@ -164,8 +171,24 @@ const CheckRequestFormPage: React.FC = () => {
     setHolderError(undefined);
   };
 
+  const choosePendingGrant = (grantId: string) => {
+    setPendingGrant(grantId);
+    setGrantLineError(undefined);
+  };
+
+  // A grant with no line would save as no grant at all, and its spending would
+  // never reach the grant's ledger, so the save is refused on the line select.
+  // An advance charges nothing, and hides the picker.
+  const refuseGrantWithoutLine = (focus: boolean): boolean => {
+    if (getValues('isAdvance') || !grantLineMissing(pendingGrant, getValues('grantBudgetItemId'))) return false;
+    setGrantLineError(GRANT_LINE_REQUIRED);
+    if (focus) document.getElementById(grantLineFieldId('grantBudgetItemId'))?.focus();
+    return true;
+  };
+
   const onSubmit = async (data: CheckRequestFormData) => {
     setFormError(null);
+    if (refuseGrantWithoutLine(true)) return;
     try {
       const payload: Partial<CheckRequest> = {
         payeeName: data.payeeName,
@@ -231,7 +254,10 @@ const CheckRequestFormPage: React.FC = () => {
       <div className="card p-6">
         <h1 className="text-theme-text-primary mb-6 text-xl font-bold">New Check Request</h1>
 
-        <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
+        <form
+          onSubmit={(e) => void handleSubmit(onSubmit, () => refuseGrantWithoutLine(false))(e)}
+          className="space-y-4"
+        >
           <div>
             <label
               htmlFor="isAdvance"
@@ -347,8 +373,11 @@ const CheckRequestFormPage: React.FC = () => {
               id="grantBudgetItemId"
               value={watch('grantBudgetItemId') ?? ''}
               onChange={chooseGrantLine}
+              pendingGrant={pendingGrant}
+              onPendingGrantChange={choosePendingGrant}
               options={grantLines}
               error={errors.grantBudgetItemId?.message}
+              lineError={grantLineError}
             />
           )}
           {!isAdvance && !chargesGrant && (

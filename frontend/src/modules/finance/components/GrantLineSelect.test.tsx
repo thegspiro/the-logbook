@@ -3,7 +3,9 @@
  * budget lines. The value is the line; no line is "not paid from a grant".
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type React from 'react';
+import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GrantLineSelect } from './GrantLineSelect';
@@ -21,21 +23,42 @@ const grants: GrantChargeOption[] = [
   { grantId: 'g-safer', grantTitle: 'SAFER', lines: [{ id: 'l-wages', name: 'Recruit wages', category: 'personnel' }] },
 ];
 
-const showPicker = (props: { value?: string; options?: GrantChargeOption[]; error?: string }) => {
+const onPendingGrantChange = vi.fn();
+
+/** The picker inside a form that holds its value and its pending grant. */
+const showPicker = (props: { value?: string; options?: GrantChargeOption[]; error?: string; lineError?: string }) => {
   const onChange = vi.fn();
-  render(
-    <GrantLineSelect
-      id="grant"
-      value={props.value ?? ''}
-      onChange={onChange}
-      options={props.options ?? grants}
-      error={props.error}
-    />
-  );
+  const Form: React.FC = () => {
+    const [value, setValue] = useState(props.value ?? '');
+    const [pendingGrant, setPendingGrant] = useState('');
+    return (
+      <GrantLineSelect
+        id="grant"
+        value={value}
+        onChange={(lineId) => {
+          onChange(lineId);
+          setValue(lineId);
+        }}
+        pendingGrant={pendingGrant}
+        onPendingGrantChange={(grantId) => {
+          onPendingGrantChange(grantId);
+          setPendingGrant(grantId);
+        }}
+        options={props.options ?? grants}
+        error={props.error}
+        lineError={props.lineError}
+      />
+    );
+  };
+  render(<Form />);
   return onChange;
 };
 
 describe('GrantLineSelect', () => {
+  beforeEach(() => {
+    onPendingGrantChange.mockReset();
+  });
+
   it('is not shown while the department has no open grant', () => {
     showPicker({ options: [] });
 
@@ -97,6 +120,38 @@ describe('GrantLineSelect', () => {
 
     expect(screen.getByRole('option', { name: 'A grant that is no longer open' })).toBeInTheDocument();
     expect(screen.getByLabelText('Grant budget line')).toHaveValue('l-closed');
+  });
+
+  it('hands the grant picked before a line to the form', async () => {
+    const user = userEvent.setup();
+    const onChange = showPicker({});
+
+    await user.selectOptions(screen.getByLabelText('Paid from grant'), 'g-afg');
+
+    expect(onPendingGrantChange).toHaveBeenCalledWith('g-afg');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the grant picked when its line is set back to "Choose a line"', async () => {
+    const user = userEvent.setup();
+    const onChange = showPicker({ value: 'l-wages' });
+
+    await user.selectOptions(screen.getByLabelText('Grant budget line'), '');
+
+    expect(onChange).toHaveBeenCalledWith('');
+    expect(onPendingGrantChange).toHaveBeenCalledWith('g-safer');
+    expect(screen.getByLabelText('Paid from grant')).toHaveValue('g-safer');
+  });
+
+  it("shows a refusal on the line select, the form's for a grant with no line", async () => {
+    const user = userEvent.setup();
+    showPicker({ lineError: "Choose the grant's budget line, or choose Not paid from a grant" });
+
+    await user.selectOptions(screen.getByLabelText('Paid from grant'), 'g-afg');
+
+    expect(screen.getByLabelText('Grant budget line')).toHaveAccessibleDescription(
+      "Choose the grant's budget line, or choose Not paid from a grant"
+    );
   });
 
   it('shows a refusal of the line', () => {

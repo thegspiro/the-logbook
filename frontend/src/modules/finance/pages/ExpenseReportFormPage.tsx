@@ -35,6 +35,7 @@ import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
 import { GrantLineSelect } from '../components/GrantLineSelect';
+import { GRANT_LINE_REQUIRED, grantLineFieldId, grantLineMissing } from '../utils/grantLinePick';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { MileageTripLog } from '../components/MileageTripLog';
 import { useMileageRate } from '../hooks/useMileageRate';
@@ -78,6 +79,8 @@ interface LineItemEntry {
   budgetId: string;
   /** A grant budget line instead, then the line's only charge. */
   grantBudgetItemId: string;
+  /** A grant picked before any of its lines; never sent. */
+  pendingGrantId?: string;
   /** A mileage line's trips; with any, the server prices the line. */
   trips: TripEntry[];
 }
@@ -312,11 +315,44 @@ const ExpenseReportFormPage: React.FC = () => {
   const chooseGrantLine = (index: number, lineId: string) => {
     updateLineItem(index, 'grantBudgetItemId', lineId);
     if (lineId) {
+      clearGrantLineError(index);
       updateLineItem(index, 'budgetId', '');
       updateLineItem(index, 'fundCampaignId', '');
     }
   };
   const lineError = (index: number, field: LineServerField) => lineFieldErrors[`${String(index)}.${field}`];
+  // The refusal of a grant picked with no line, kept beside the server's
+  // refusals under its own key so it lands on the line select.
+  const grantLineKey = (index: number) => `${String(index)}.grantLine`;
+  const clearGrantLineError = (index: number) =>
+    setLineFieldErrors((prev) => {
+      const key = grantLineKey(index);
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  const choosePendingGrant = (index: number, grantId: string) => {
+    updateLineItem(index, 'pendingGrantId', grantId);
+    clearGrantLineError(index);
+  };
+
+  // A grant with no line would save the line as no grant at all, and its
+  // spending would never reach the grant's ledger, so the save is refused on
+  // that line's line select.
+  const refuseGrantsWithoutLine = (): boolean => {
+    const missing = lineItems.flatMap((item, index) =>
+      grantLineMissing(item.pendingGrantId ?? '', item.grantBudgetItemId) ? [index] : []
+    );
+    if (missing.length === 0) return false;
+    setLineFieldErrors((prev) => {
+      const next = { ...prev };
+      for (const index of missing) next[grantLineKey(index)] = GRANT_LINE_REQUIRED;
+      return next;
+    });
+    document.getElementById(grantLineFieldId(`line-${String(missing[0] ?? 0)}-grant`))?.focus();
+    return true;
+  };
 
   const validateLineItems = (): boolean => {
     const newErrors: Record<number, string> = {};
@@ -352,6 +388,7 @@ const ExpenseReportFormPage: React.FC = () => {
       toast.error('Fix the line item errors, then save again');
       return;
     }
+    if (refuseGrantsWithoutLine()) return;
 
     try {
       const payload: Record<string, unknown> = {
@@ -702,8 +739,11 @@ const ExpenseReportFormPage: React.FC = () => {
                         id={`line-${String(index)}-grant`}
                         value={item.grantBudgetItemId}
                         onChange={(lineId) => chooseGrantLine(index, lineId)}
+                        pendingGrant={item.pendingGrantId ?? ''}
+                        onPendingGrantChange={(grantId) => choosePendingGrant(index, grantId)}
                         options={grantLines}
                         error={lineError(index, 'grantBudgetItemId')}
+                        lineError={lineFieldErrors[grantLineKey(index)]}
                       />
                     </div>
                     {!item.grantBudgetItemId && (

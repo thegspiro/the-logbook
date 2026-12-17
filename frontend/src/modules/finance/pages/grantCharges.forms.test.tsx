@@ -3,7 +3,8 @@
  * charge a document or line carries: choosing one hides and clears the
  * budget line and the restricted fund, since the server refuses a payload
  * with both. A create omits a blank grant line; an update sends it as null so
- * clearing it persists (CLAUDE.md pitfall #1).
+ * clearing it persists (CLAUDE.md pitfall #1). A grant picked with no line is
+ * refused on save, on the line select, rather than saved as no grant.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -89,6 +90,18 @@ const renderAt = (path: string, pattern: string, element: React.ReactElement) =>
     </MemoryRouter>
   );
 
+const GRANT_LINE_REQUIRED = "Choose the grant's budget line, or choose Not paid from a grant";
+
+const chooseGrantOnly = async (user: UserEvent) => {
+  await user.selectOptions(screen.getByLabelText('Paid from grant'), 'g-afg');
+};
+
+const expectLineRefused = async () => {
+  await waitFor(() =>
+    expect(screen.getByLabelText('Grant budget line')).toHaveAccessibleDescription(GRANT_LINE_REQUIRED)
+  );
+};
+
 const chooseGrantLine = async (user: UserEvent) => {
   await user.selectOptions(screen.getByLabelText('Paid from grant'), 'g-afg');
   await user.selectOptions(screen.getByLabelText('Grant budget line'), 'l-scba');
@@ -153,6 +166,22 @@ describe('the purchase request form', () => {
 
     await waitFor(() => expect(createPurchaseRequest).toHaveBeenCalled());
     expect(createPurchaseRequest.mock.calls[0]?.[0]).not.toHaveProperty('grantBudgetItemId');
+  });
+
+  it('refuses to save a grant picked with no line, on the line select', async () => {
+    const user = userEvent.setup();
+    renderAt('/finance/purchase-requests/new', '/finance/purchase-requests/new', <PurchaseRequestFormPage />);
+
+    await chooseGrantOnly(user);
+    await user.type(screen.getByPlaceholderText('Brief title for the purchase'), 'SCBA packs');
+    const amount = screen.getByPlaceholderText('0.00');
+    await user.clear(amount);
+    await user.type(amount, '400');
+    await user.click(screen.getByRole('button', { name: /Save Draft/ }));
+
+    await expectLineRefused();
+    expect(createPurchaseRequest).not.toHaveBeenCalled();
+    expect(updatePurchaseRequest).not.toHaveBeenCalled();
   });
 
   it("puts the server's refusal of the grant line on the picker", async () => {
@@ -279,6 +308,20 @@ describe('the check request form', () => {
     expect(payload).not.toHaveProperty('fundCampaignId');
   });
 
+  it('refuses to save a grant picked with no line, on the line select', async () => {
+    const user = userEvent.setup();
+    renderAt('/finance/check-requests/new', '/finance/check-requests/new', <CheckRequestFormPage />);
+
+    await user.type(screen.getByLabelText(/Payee Name/), 'Valley Fuel');
+    await user.type(screen.getByLabelText(/^Amount/), '200');
+    await user.selectOptions(screen.getByLabelText(/Fiscal Year/), 'fy-1');
+    await chooseGrantOnly(user);
+    await user.click(screen.getByRole('button', { name: 'Create Check Request' }));
+
+    await expectLineRefused();
+    expect(createCheckRequest).not.toHaveBeenCalled();
+  });
+
   it('offers no grant line on a cash advance, which charges nothing', async () => {
     const user = userEvent.setup();
     renderAt('/finance/check-requests/new', '/finance/check-requests/new', <CheckRequestFormPage />);
@@ -328,6 +371,19 @@ describe('the expense line dialog', () => {
     expect(payload.grantBudgetItemId).toBe('l-scba');
     expect(payload).not.toHaveProperty('budgetId');
     expect(payload).not.toHaveProperty('fundCampaignId');
+  });
+
+  it('refuses to save a grant picked with no line, on the line select', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.type(screen.getByLabelText('Description *'), 'SCBA mask');
+    await user.type(screen.getByLabelText('Amount *'), '80');
+    await chooseGrantOnly(user);
+    await user.click(screen.getByRole('button', { name: 'Add line' }));
+
+    await expectLineRefused();
+    expect(addLineItem).not.toHaveBeenCalled();
   });
 
   it('sends a null grant line when an edit clears it', async () => {
@@ -385,5 +441,21 @@ describe('the expense report form', () => {
     expect(line.grantBudgetItemId).toBe('l-scba');
     expect(line).not.toHaveProperty('budgetId');
     expect(line).not.toHaveProperty('fundCampaignId');
+  });
+
+  it("refuses to save a line's grant picked with no line, on that line select", async () => {
+    const user = userEvent.setup();
+    renderAt('/finance/expenses/new', '/finance/expenses/new', <ExpenseReportFormPage />);
+
+    await user.type(screen.getByLabelText(/^Title/), 'SCBA masks');
+    await user.click(screen.getByRole('button', { name: /Add Item/ }));
+    await user.type(screen.getByLabelText(/^Description \*/), 'SCBA mask');
+    fireEvent.change(screen.getByLabelText(/^Amount/), { target: { value: '80' } });
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-12-01' } });
+    await chooseGrantOnly(user);
+    await user.click(screen.getByRole('button', { name: 'Create Report' }));
+
+    await expectLineRefused();
+    expect(createExpenseReport).not.toHaveBeenCalled();
   });
 });

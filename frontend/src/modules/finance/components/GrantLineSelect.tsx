@@ -9,12 +9,19 @@
  * the forms hide the budget line and restricted fund while one is chosen.
  *
  * Hidden while the department has no open grant and none is chosen.
+ *
+ * The grant picked before any of its lines is held by the host form
+ * (`pendingGrant`), not here: a grant with no line is a charge the member
+ * meant and did not finish, and the form must refuse to save it
+ * (`grantLineMissing`) rather than send nothing and let the grant's spending
+ * go unrecorded.
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import { FormField } from '@/components/ux/FormField';
 import { BUDGET_ITEM_CATEGORY_LABELS, type BudgetItemCategory } from '@/modules/grants-fundraising/types';
 import type { GrantChargeLineOption, GrantChargeOption } from '../types';
+import { grantLineFieldId } from '../utils/grantLinePick';
 
 /** The grant select's value for a saved line no open grant offers any more. */
 const CLOSED_GRANT = '__closed__';
@@ -24,9 +31,14 @@ interface GrantLineSelectProps {
   /** The chosen grant budget line's id; '' for none. */
   value: string;
   onChange: (lineId: string) => void;
+  /** The grant picked while no line is; '' for none. Held by the host form. */
+  pendingGrant: string;
+  onPendingGrantChange: (grantId: string) => void;
   options: GrantChargeOption[];
   /** A refusal of the line, from a server 422. */
   error?: string | undefined;
+  /** A refusal shown on the line select, such as `GRANT_LINE_REQUIRED`. */
+  lineError?: string | undefined;
 }
 
 /** A line named for its category ("Equipment") is not labelled with it twice. */
@@ -35,19 +47,33 @@ const lineLabel = (line: GrantChargeLineOption): string => {
   return category && category.toLowerCase() !== line.name.toLowerCase() ? `${line.name} (${category})` : line.name;
 };
 
-export const GrantLineSelect: React.FC<GrantLineSelectProps> = ({ id, value, onChange, options, error }) => {
-  // The grant chosen before any of its lines is: the value cannot hold it.
-  const [pickedGrant, setPickedGrant] = useState('');
-  if (options.length === 0 && !value) return null;
+export const GrantLineSelect: React.FC<GrantLineSelectProps> = ({
+  id,
+  value,
+  onChange,
+  pendingGrant,
+  onPendingGrantChange,
+  options,
+  error,
+  lineError,
+}) => {
+  if (options.length === 0 && !value && !pendingGrant) return null;
 
   const owner = value ? options.find((grant) => grant.lines.some((line) => line.id === value)) : undefined;
-  const grantValue = value ? (owner?.grantId ?? CLOSED_GRANT) : pickedGrant;
+  const grantValue = value ? (owner?.grantId ?? CLOSED_GRANT) : pendingGrant;
   const lines = options.find((grant) => grant.grantId === grantValue)?.lines ?? [];
 
   const chooseGrant = (grantId: string) => {
-    setPickedGrant(grantId === CLOSED_GRANT ? '' : grantId);
+    onPendingGrantChange(grantId === CLOSED_GRANT ? '' : grantId);
     // A line belongs to one grant, so changing the grant clears it.
     if (grantId !== grantValue && value) onChange('');
+  };
+
+  const chooseLine = (lineId: string) => {
+    // Setting the line back to "Choose a line" keeps its grant picked, so the
+    // form still knows a grant was meant.
+    if (!lineId && grantValue !== CLOSED_GRANT) onPendingGrantChange(grantValue);
+    onChange(lineId);
   };
 
   return (
@@ -66,9 +92,9 @@ export const GrantLineSelect: React.FC<GrantLineSelectProps> = ({ id, value, onC
         )}
       </FormField>
       {grantValue && (
-        <FormField id={`${id}-line`} label="Grant budget line">
+        <FormField id={grantLineFieldId(id)} label="Grant budget line" error={lineError}>
           {(field) => (
-            <select {...field} className="form-input" value={value} onChange={(e) => onChange(e.target.value)}>
+            <select {...field} className="form-input" value={value} onChange={(e) => chooseLine(e.target.value)}>
               <option value="">Choose a line</option>
               {lines.map((line) => (
                 <option key={line.id} value={line.id}>
