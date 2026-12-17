@@ -61,6 +61,10 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pickerError, setPickerError] = useState<string | null>(null);
+  // True only once both lists have answered (or been refused): until then,
+  // first load or a retry, the dialog would offer "Default" in place of a
+  // chain list still on its way.
+  const [pickersReady, setPickersReady] = useState(false);
   const [dialog, setDialog] = useState<DialogState>({ mode: 'closed' });
 
   const load = useCallback(async () => {
@@ -80,6 +84,7 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
   // same two choices looking like the department's whole list, and a type
   // saved from them routes by default, so editing waits for a retry.
   const loadPickers = useCallback(async () => {
+    setPickersReady(false);
     setPickerError(null);
     const [categoryList, chainList] = await Promise.allSettled([
       budgetCategoryService.list(),
@@ -103,7 +108,9 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
       setPickerError(
         `The approval chains and budget categories could not be loaded, so types cannot be added or edited yet (${getErrorMessage(failed, 'request failed')}).`
       );
+      return;
     }
+    setPickersReady(true);
   }, []);
 
   useEffect(() => {
@@ -137,7 +144,7 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setDialog({ mode: 'create' })}
-          disabled={pickerError !== null}
+          disabled={!pickersReady}
           className="btn-primary inline-flex items-center gap-2"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -183,7 +190,9 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
           icon={GraduationCap}
           title="No reimbursement types yet"
           description="Add one, such as EMT school, so members can ask for approval before they spend."
-          actions={pickerError ? [] : [{ label: 'Add type', onClick: () => setDialog({ mode: 'create' }), icon: Plus }]}
+          actions={
+            !pickersReady ? [] : [{ label: 'Add type', onClick: () => setDialog({ mode: 'create' }), icon: Plus }]
+          }
         />
       ) : (
         <ul className="card-grid gap-3" aria-label="Reimbursement types">
@@ -241,7 +250,7 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setDialog({ mode: 'edit', type })}
-                      disabled={pickerError !== null}
+                      disabled={!pickersReady}
                       className="btn-icon text-theme-text-secondary hover:text-theme-text-primary"
                       aria-label={`Edit ${type.name}`}
                     >

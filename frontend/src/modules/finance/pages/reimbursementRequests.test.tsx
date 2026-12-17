@@ -436,6 +436,28 @@ describe('the type settings page', () => {
     expect(screen.queryByText(/could not be loaded/i)).not.toBeInTheDocument();
   });
 
+  it('holds Add type and Edit while a retry is still loading the lists', async () => {
+    api.listChains.mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
+    let release: (chains: unknown[]) => void = () => undefined;
+    const user = userEvent.setup();
+    renderPage();
+
+    const alert = await screen.findByRole('alert');
+    api.listChains.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve;
+      })
+    );
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Add type' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit EMT school' })).toBeDisabled();
+
+    release([]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add type' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'Edit EMT school' })).toBeEnabled();
+  });
+
   it('offers None and Default without a warning when the manager may not read the lists', async () => {
     const forbidden = Object.assign(new Error('Forbidden'), {
       isAxiosError: true,
