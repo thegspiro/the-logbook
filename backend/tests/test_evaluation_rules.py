@@ -309,6 +309,11 @@ class TestSuggestedRange:
             ({"min": 75, "max": 90}, "percent", "75% to under 90%"),
             ({"min": 3.5, "max": 4.25}, "rating", "3.5 to under 4.25"),
             ({"min": 1500, "max": None}, "count", "1,500 or more"),
+            # Printed as stored: rounded to "40 h", the list would promise a
+            # member at exactly 40 hours the rating the rule denies them.
+            ({"min": 40.001, "max": None}, "hours", "40.001 h or more"),
+            ({"min": 38, "max": 40.001}, "hours", "38 h to under 40.001 h"),
+            ({"min": 1234.5, "max": None}, "count", "1,234.5 or more"),
         ],
     )
     def test_a_band_is_worded_in_its_source_s_unit(self, band, unit, words):

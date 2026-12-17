@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -388,7 +389,11 @@ def suggested_score(rule: Optional[Dict[str, Any]], value: Any) -> Optional[int]
 
 
 def _bound(value: float, unit: str) -> str:
-    text = f"{value:,.2f}".rstrip("0").rstrip(".")
+    # The bound as stored, not rounded: a cut-off of 40.001 printed as "40"
+    # would name a range the rule does not score that way.
+    text = format(Decimal(repr(float(value))), ",f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
     if unit == "percent":
         return f"{text}%"
     return f"{text} h" if unit == "hours" else text
