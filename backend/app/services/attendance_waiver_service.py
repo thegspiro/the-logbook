@@ -107,6 +107,7 @@ from app.core.constants import (
     PRESIDENT_POSITION_SLUGS,
     SECRETARY_POSITION_SLUGS,
 )
+from app.core.database import async_session_factory
 from app.core.utils import generate_uuid
 from app.models.attendance_waiver import (
     AttendanceWaiverAction,
@@ -1413,6 +1414,7 @@ class AttendanceWaiverService:
         await self.db.refresh(request)
         await self._prompt_deciders(org_id, request, member, policy)
         await self._email(org_id, request, submitted_id)
+        await self._escalate_if_closing(org_id, [request])
         return request
 
     async def check_series(
@@ -1585,16 +1587,61 @@ class AttendanceWaiverService:
         if batch_id is None:
             await self._prompt_deciders(org_id, requests[0], member, policy)
             await self._email(org_id, requests[0], action_ids[0])
+            await self._escalate_if_closing(org_id, requests)
             return requests
         await self._prompt_deciders_for_series(org_id, requests, member, policy)
         sent = await AttendanceWaiverEmails(self.db).send_for_series(org_id, action_ids)
         logger.info("Waiver series {}: {} email(s) sent", batch_id, sent)
+        await self._escalate_if_closing(org_id, requests)
         for request in requests:
             try:
                 await self.db.refresh(request)
             except Exception:
                 logger.exception("Failed to reload waiver request {}", request.id)
         return requests
+
+    async def _escalate_if_closing(
+        self, org_id: str, requests: Sequence[AttendanceWaiverRequest]
+    ) -> None:
+        """Tell the Chief (and President) now about any request just filed on
+        its last day (owner decision 2026-12-16); see
+        ``AttendanceWaiverClosingReminders.escalate_new``.
+
+        After the request is committed and its deciders are told, and never
+        allowed to fail the filing: on an error the request stands and the
+        sweep still escalates it if it runs before the request closes. Nothing
+        here touches ``self.db``.
+        """
+        # Imported here: the sweep module imports this one.
+        from app.services.attendance_waiver_closing_reminders import (
+            AttendanceWaiverClosingReminders,
+        )
+
+        ids = [str(r.id) for r in requests]
+        # A session of its own (review of #5392): the escalation commits its
+        # claim and rolls back when the sweep claimed it first, and on the
+        # caller's session either would expire the request and the signed-in
+        # member the endpoint still has to serialize. The requests are
+        # committed, so this session sees them.
+        #
+        # Its connection comes from the request's own pool, so the request
+        # gives its connection back first (review of #5392): every filing
+        # holding one while it waits for a second stalls them all once the
+        # pool is full. What is open here is the reads after the notices
+        # (``_email`` refreshes the request); ``get_db`` commits at teardown
+        # anyway, and ``expire_on_commit=False`` keeps the loaded rows.
+        try:
+            await self.db.commit()
+        except Exception:
+            logger.exception("Failed to end the filing of {} before escalating", ids)
+            return
+        try:
+            async with async_session_factory() as session:
+                await AttendanceWaiverClosingReminders(session).escalate_new(
+                    org_id, self.workflow, ids
+                )
+        except Exception:
+            logger.exception("Failed to escalate waiver requests {} at filing", ids)
 
     def _new_request(
         self,
