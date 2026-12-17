@@ -83,6 +83,8 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import RequestInboxRow, { ChecklistBar, CoordinatorChip, RequestDateLine } from './event-requests/RequestInboxRow';
 import NewRequestDialog from './event-requests/NewRequestDialog';
+import { VolunteerSetupSelect } from '../components/staffing/VolunteerSetupSelect';
+import { volunteerArrival } from '../utils/volunteerSetup';
 import { EVENT_REQUEST_SOURCE_LABELS } from '../constants/enums';
 import {
   INBOX_GROUPS,
@@ -261,6 +263,9 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
   const [showScheduleForm, setShowScheduleForm] = useState(false);
   const [scheduleDate, setScheduleDate] = useState('');
   const [scheduleEndDate, setScheduleEndDate] = useState('');
+  // How long before the start volunteers are told to arrive (owner decision,
+  // 2026-12-17). The requester is told the start.
+  const [scheduleSetupMinutes, setScheduleSetupMinutes] = useState<number | null>(null);
   const [scheduleLocationId, setScheduleLocationId] = useState('');
   const [scheduleNotes, setScheduleNotes] = useState('');
   const [locations, setLocations] = useState<OrgLocation[]>([]);
@@ -583,6 +588,8 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
         event_date: localToUTC(scheduleDate, tz),
         event_end_date: scheduleEndDate ? localToUTC(scheduleEndDate, tz) : undefined,
         location_id: scheduleLocationId || undefined,
+        // Always sent: this form shows the setup time, so "none" is a choice.
+        volunteer_setup_minutes: scheduleSetupMinutes,
         notes: scheduleNotes || undefined,
         create_calendar_event: true,
         acknowledge_conflicts: scheduleConflicts.length > 0 && scheduleConflictsAccepted,
@@ -591,6 +598,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
       setShowScheduleForm(false);
       setScheduleDate('');
       setScheduleEndDate('');
+      setScheduleSetupMinutes(null);
       setScheduleLocationId('');
       setScheduleNotes('');
       await refreshDetail(requestId);
@@ -768,7 +776,16 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
           : { label: 'Start working', icon: Play, run: () => void handleStatusChange(detail.id, 'in_progress') };
       case 'in_progress':
       case 'postponed':
-        return { label: 'Schedule event', icon: CalendarCheck, run: () => setShowScheduleForm(!showScheduleForm) };
+        return {
+          label: 'Schedule event',
+          icon: CalendarCheck,
+          run: () => {
+            // A postponed request keeps the setup time it was scheduled
+            // with; the form starts from it so rescheduling does not clear it.
+            if (!showScheduleForm) setScheduleSetupMinutes(detail.volunteer_setup_minutes ?? null);
+            setShowScheduleForm(!showScheduleForm);
+          },
+        };
       case 'scheduled':
         // Only once the event has happened (owner decision, 2026-11-20); the
         // server refuses it before then, and finalizing the event's
@@ -1120,6 +1137,24 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                       </div>
                       <p id="schedule-quick-duration-hint" className="text-theme-text-muted mt-1 text-xs">
                         {scheduleDate ? 'Sets the end from the start.' : 'Set a start date and time to use these.'}
+                      </p>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="schedule-volunteer-setup"
+                        className="text-theme-text-muted mb-1 block text-xs font-medium"
+                      >
+                        Volunteer Setup
+                      </label>
+                      <VolunteerSetupSelect
+                        id="schedule-volunteer-setup"
+                        value={scheduleSetupMinutes}
+                        onChange={setScheduleSetupMinutes}
+                        className="form-input text-sm"
+                        aria-describedby="schedule-volunteer-setup-hint"
+                      />
+                      <p id="schedule-volunteer-setup-hint" className="text-theme-text-muted mt-1 text-xs">
+                        The requester is told the start time. Volunteers are told to arrive this much earlier.
                       </p>
                     </div>
                     <div>
@@ -1577,6 +1612,15 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                         <span className="block font-semibold text-green-700 dark:text-green-400">
                           Confirmed: {formatShortDateTime(detail.event_date, tz)}
                           {detail.event_location_name && ` @ ${detail.event_location_name}`}
+                        </span>
+                      )}
+                      {volunteerArrival(detail.event_date, detail.volunteer_setup_minutes) && (
+                        <span className="block">
+                          Volunteers arrive:{' '}
+                          {formatShortDateTime(
+                            volunteerArrival(detail.event_date, detail.volunteer_setup_minutes) ?? undefined,
+                            tz
+                          )}
                         </span>
                       )}
                     </dd>

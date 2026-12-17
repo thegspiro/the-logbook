@@ -749,5 +749,61 @@ describe('EventTemplateForm volunteer signup sheet', () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(submitted(onSubmit)).not.toHaveProperty('staffing_roles');
+    expect(submitted(onSubmit)).not.toHaveProperty('default_volunteer_setup_minutes');
+  });
+
+  // Owner decision, 2026-12-17: a template carries how long before the
+  // start its volunteers are told to arrive.
+  it("shows a template's volunteer setup time and saves the one picked", async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <EventTemplateForm
+        initialData={{ ...outreach, default_volunteer_setup_minutes: 30 }}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />
+    );
+
+    const setup = await screen.findByLabelText('Volunteer Setup');
+    expect(setup).toHaveValue('30');
+    await user.selectOptions(setup, '60');
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit).default_volunteer_setup_minutes).toBe(60);
+  });
+
+  it('keeps a stored setup time that is not one of the choices', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <EventTemplateForm
+        initialData={{ ...outreach, default_volunteer_setup_minutes: 20 }}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByLabelText('Volunteer Setup')).toHaveValue('20');
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit).default_volunteer_setup_minutes).toBe(20);
+  });
+
+  it('clears the setup time with null when it is set back to none', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <EventTemplateForm
+        initialData={{ ...outreach, default_volunteer_setup_minutes: 30 }}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />
+    );
+
+    await user.selectOptions(await screen.findByLabelText('Volunteer Setup'), '0');
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit).default_volunteer_setup_minutes).toBeNull();
   });
 });

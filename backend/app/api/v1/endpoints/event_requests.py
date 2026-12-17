@@ -246,6 +246,7 @@ async def _build_response(
         event_id=event_request.event_id,
         event_date=event_request.event_date,
         event_end_date=event_request.event_end_date,
+        volunteer_setup_minutes=event_request.volunteer_setup_minutes,
         event_location_id=event_request.event_location_id,
         event_location_name=location_name,
         staffing_shift_id=event_request.staffing_shift_id,
@@ -1835,6 +1836,11 @@ async def schedule_request(
     event_request.status = EventRequestStatus.SCHEDULED
     event_request.event_date = data.event_date
     event_request.event_end_date = data.event_end_date
+    # Sent, not merely defaulted: a reschedule that does not mention the
+    # volunteer setup time keeps the one the request already has.
+    setup_sent = "volunteer_setup_minutes" in data.model_fields_set
+    if setup_sent:
+        event_request.volunteer_setup_minutes = data.volunteer_setup_minutes
     if data.location_id:
         # EV2-2 (XC-1): validate the scheduled location is in the caller's org
         # before storing it. Without this a foreign location_id is persisted on
@@ -2000,6 +2006,10 @@ async def schedule_request(
             # clear the room the event already had.
             if data.location_id:
                 update_fields["location_id"] = data.location_id
+            # The calendar entry carries the setup time too, so the event
+            # page tells volunteers the same arrival time as the sheet.
+            if setup_sent:
+                update_fields["volunteer_setup_minutes"] = data.volunteer_setup_minutes
             try:
                 await event_service.update_event(
                     event_id=existing_event.id,
@@ -2021,6 +2031,11 @@ async def schedule_request(
                 event_type="public_education",
                 start_datetime=data.event_date,
                 end_datetime=end_datetime,
+                # getattr: this handler is also driven with plain stand-ins
+                # that carry only the fields a test has to hand.
+                volunteer_setup_minutes=getattr(
+                    event_request, "volunteer_setup_minutes", None
+                ),
                 location_id=data.location_id,
                 location=event_request.venue_address,
                 requires_rsvp=False,

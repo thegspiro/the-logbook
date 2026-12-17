@@ -10,6 +10,14 @@ new page. The engineering audit behind each pass is in
 The engineering audit is
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-16--17-2026).
 
+- **Volunteer setup time on outreach events.** An outreach event, a public
+  request being scheduled and an outreach template can set **Volunteer
+  Setup**: how long before the start volunteers are told to arrive. The
+  public and the requester are still told the start; the volunteer signup
+  sheet, the event page and the volunteer call email give the arrival time.
+  Editing a request's calendar entry now also moves the request's confirmed
+  date and its signup sheet. See
+  [Events](Module-Events) and [Scheduling](Module-Scheduling).
 - **Hours Board (new).** A department can switch on a board of each member's
   hours and calls for the year, for awards, under Members Admin → Settings →
   **Hours Board**. Officers set up lists by rank or position and choose which

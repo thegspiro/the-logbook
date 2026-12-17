@@ -1829,6 +1829,29 @@ event type is not on it.
   a calendar event and book a room, with double-booking prevention.
   _(2026-11-22)_ **Quick Duration** buttons (1, 2, 4, 8 hours) set the end
   from the start, as on the event form.
+- **Volunteer setup time** _(owner decision 2026-12-17)_ — an outreach event
+  has two times: the start the public is told, and an earlier arrival time
+  for its volunteers. **Volunteer Setup** on the event form (new and edit),
+  on the request's **Schedule Event** form and on an outreach template sets
+  the lead in minutes (`events.volunteer_setup_minutes`,
+  `event_requests.volunteer_setup_minutes`,
+  `event_templates.default_volunteer_setup_minutes`; 0 to 480, NULL is none).
+  The signup sheet starts at start less setup and ends at the event's end,
+  and keeps that lead whenever the event moves or the setup time changes
+  (`volunteer_arrival`, used by `create_outreach_shift`,
+  `move_event_staffing`, `sync_staffing_shift_date` and `sheet_owner_times`).
+  The event page shows "Volunteers arrive at …", the request shows
+  "Volunteers arrive: …", and the volunteer call email adds a **Volunteers
+  arrive** line. The starter templates carry 15 to 60 minutes.
+- **A calendar edit moves the request and its sheet** _(owner decision
+  2026-12-17)_ — editing or postponing a calendar entry that a request was
+  scheduled as now writes its start, end and setup time back to the request
+  (`follow_calendar_event`, called from `EventService._move_own_staffing`)
+  and moves the request's signup sheet, with a `rescheduled_from_calendar`
+  entry in the request's activity. The request is read with `SKIP LOCKED`:
+  the request's own endpoints lock request then event, this path the
+  reverse, and a locked request is one whose own transaction is about to
+  write the same things. The requester is not emailed.
 - **Signing up to volunteer** _(2026-11-22; seat board 2026-11-23)_ — an
   outreach event with a live signup sheet shows a **Volunteer staffing** card
   listing one row per seat, as the shift crew board does: the holder, or

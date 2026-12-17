@@ -9,6 +9,7 @@ import { useParams, useNavigate, Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { eventRequestService, eventService, meetingsService, trainingSessionService } from '../services/api';
 import { eventDurationMinutes, templateStaffingRoles } from '../utils/outreachRoles';
+import { volunteerArrival } from '../utils/volunteerSetup';
 import type { TrainingSessionResponse } from '../services/api';
 import { electionService } from '../services/electionService';
 import type { ElectionListItem } from '../types/election';
@@ -1055,6 +1056,7 @@ export const EventDetailPage: React.FC = () => {
   const isPastEvent = new Date(event.end_datetime) < new Date();
   const isEventOver = isPastEvent || Boolean(event.actual_end_time);
   const hasStarted = new Date(event.start_datetime) <= new Date();
+  const volunteerArrivesAt = volunteerArrival(event.start_datetime, event.volunteer_setup_minutes);
   const isOngoing = hasStarted && !isPastEvent && !event.is_cancelled && !event.actual_end_time;
   // The API refuses every attendance write past this point, so the actions
   // that would hit those endpoints are not rendered at all — an enabled button
@@ -1771,6 +1773,14 @@ export const EventDetailPage: React.FC = () => {
                             {formatDateTime(event.start_datetime, tz)}
                           </p>
                           <p className="text-theme-text-secondary text-sm">to {formatTime(event.end_datetime, tz)}</p>
+                          {/* The second time an outreach event has (owner
+                              decision, 2026-12-17): the start above is the
+                              public's; this is when its volunteers are due. */}
+                          {volunteerArrivesAt && (
+                            <p className="text-theme-text-secondary mt-1 text-sm">
+                              Volunteers arrive at {formatTime(volunteerArrivesAt, tz)} to set up
+                            </p>
+                          )}
                           {event.postponed_from_start && (
                             <p className="text-theme-text-muted mt-1 text-xs">
                               Postponed from {formatDateTime(event.postponed_from_start, tz)}

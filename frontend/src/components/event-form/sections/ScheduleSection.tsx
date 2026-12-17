@@ -16,6 +16,8 @@ import {
   selectClass,
 } from '../eventFormConstants';
 import type { EventFormModel } from '../useEventFormModel';
+import { VolunteerSetupSelect } from '../../staffing/VolunteerSetupSelect';
+import { setupMinutes } from '../../../utils/volunteerSetup';
 
 interface ScheduleSectionProps {
   model: Pick<
@@ -27,6 +29,7 @@ interface ScheduleSectionProps {
     | 'attendanceLocked'
     | 'scheduleLockHintId'
     | 'handleStartDateChange'
+    | 'canSetVolunteerSetup'
     | 'conflicts'
     | 'setDuration'
     | 'isRecurring'
@@ -57,6 +60,24 @@ interface ScheduleSectionProps {
 }
 
 const QUICK_DURATION_HINT_ID = 'quick-duration-hint';
+const VOLUNTEER_SETUP_HINT_ID = 'volunteer-setup-hint';
+
+/**
+ * What the setup time does, with the arrival time once there is one to name.
+ * `start` is the form's own "YYYY-MM-DDTHH:mm" in the department's timezone,
+ * so the arithmetic is done on the wall clock and no conversion is needed.
+ */
+function volunteerSetupHint(start: string, minutes: number | null | undefined): string {
+  const lead = setupMinutes(minutes);
+  const base = 'The public is told the start time. Volunteers are told to arrive this much earlier to set up.';
+  const match = /T(\d{2}):(\d{2})/.exec(start);
+  if (lead === 0 || !match) return base;
+  const total = (((Number(match[1]) * 60 + Number(match[2]) - lead) % 1440) + 1440) % 1440;
+  const hour = Math.floor(total / 60);
+  const minute = String(total % 60).padStart(2, '0');
+  const clock = `${hour % 12 === 0 ? 12 : hour % 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
+  return `Volunteers arrive at ${clock}. The public is told the start time, and the volunteer signup sheet starts at the arrival time.`;
+}
 const CUSTOM_DAYS_ERROR_ID = 'recurrence-custom-days-error';
 
 /** The time zone as a member names it ("Eastern"), or its id when it has no such name. */
@@ -172,6 +193,27 @@ export const ScheduleSection: React.FC<ScheduleSectionProps> = ({ model, showRec
             )}
           </FormField>
         </div>
+
+        {/* The second time an outreach event has (owner decision,
+            2026-12-17): the public is told the start above, the volunteers
+            staffing it are told to arrive this much earlier. */}
+        {model.canSetVolunteerSetup && (
+          <div>
+            <label htmlFor="volunteer-setup-minutes" className={labelClass}>
+              Volunteer Setup
+            </label>
+            <VolunteerSetupSelect
+              id="volunteer-setup-minutes"
+              value={formData.volunteer_setup_minutes}
+              onChange={(minutes) => update({ volunteer_setup_minutes: minutes })}
+              className={selectClass}
+              aria-describedby={VOLUNTEER_SETUP_HINT_ID}
+            />
+            <p id={VOLUNTEER_SETUP_HINT_ID} className="text-theme-text-muted mt-1 text-sm">
+              {volunteerSetupHint(formData.start_datetime, formData.volunteer_setup_minutes)}
+            </p>
+          </div>
+        )}
 
         {/* Conflict Warning */}
         {conflicts.length > 0 && (

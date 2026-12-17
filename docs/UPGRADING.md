@@ -148,6 +148,32 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Volunteer setup time on outreach events (2026-12-17)
+
+Nothing blocks a restart, and nothing changes for an event, request,
+template or signup sheet that already exists.
+
+- **Migration `c4e19a7d3b58`** adds three nullable integer columns with no
+  default: `events.volunteer_setup_minutes`,
+  `event_requests.volunteer_setup_minutes` and
+  `event_templates.default_volunteer_setup_minutes`. Every existing row is
+  NULL, which means no setup time. Each step is guarded, so a re-run changes
+  nothing. `alembic downgrade` drops the three columns; setup times entered
+  since are lost and signup sheets keep the start time they have.
+- **Signup sheets.** A sheet now starts at the event's start less its setup
+  time. A sheet moved by hand in Scheduling must match that time, not the
+  event's own start, for an event that has a setup time.
+- **Calendar edits of a request's event.** Changing the date, time or setup
+  time of a calendar entry that came from a public request now also changes
+  the request's confirmed date and moves the request's signup sheet. Before,
+  only rescheduling from the request did. The requester is not emailed by a
+  calendar edit.
+- **API.** `POST /events`, `PATCH /events/{id}` and
+  `PATCH /event-requests/{id}/schedule` accept an optional
+  `volunteer_setup_minutes` (0 to 480). Template create and update accept
+  `default_volunteer_setup_minutes`. The event, request and template
+  responses carry the field. Omitting it leaves a stored value alone.
+
 ### One install per department, several on one host (2026-12-16)
 
 No migration, and nothing blocks a restart. An existing install is unchanged.

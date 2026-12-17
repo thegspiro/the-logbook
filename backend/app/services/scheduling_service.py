@@ -7837,7 +7837,7 @@ class SchedulingService:
     async def _sheet_is_on_its_events_time(
         self, shift: Shift, organization_id: UUID | str
     ) -> bool:
-        """Whether a signup sheet starts when the event it staffs does."""
+        """Whether a signup sheet is on the time the event it staffs gives it."""
         if not shift.is_outreach:
             return False
         from app.services.event_staffing_service import sheet_event
@@ -7845,7 +7845,13 @@ class SchedulingService:
         event = await sheet_event(self.db, str(shift.id), str(organization_id))
         if event is None:
             return False
-        return _as_utc(event.start_datetime) == _as_utc(shift.start_time)
+        from app.utils.volunteer_setup import owner_setup_minutes, volunteer_arrival
+
+        # A sheet starts when its volunteers arrive to set up, which is the
+        # event's start less its setup time.
+        return volunteer_arrival(
+            event.start_datetime, owner_setup_minutes(event)
+        ) == _as_utc(shift.start_time)
 
     async def _promote_nearby_waitlists(
         self,

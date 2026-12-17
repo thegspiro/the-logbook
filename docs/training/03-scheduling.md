@@ -657,6 +657,8 @@ from here: an open seat held for the line is not offered for signup on the
 schedule. The sheet's date and times follow its event, so **Edit Event** on
 the sheet refuses a new date or time with "This signup sheet follows its
 event. Change the date and time on the event and the sheet moves with it."
+_(2026-12-17)_ When the event has a **Volunteer Setup** time, the sheet starts
+that much before the event, which is when its volunteers are due.
 The **Community Outreach Manager** can assign and remove members on a sheet,
 but not on a duty shift. See
 [Signing up to volunteer at an outreach event](./04-events-meetings.md#signing-up-to-volunteer-at-an-outreach-event-2026-11-22).

@@ -2943,6 +2943,7 @@ class EventService:
             # when the officer publishes it (open_planned_staffing). Nobody
             # who signed up for the source is carried over.
             staffing_roles=copy.deepcopy(source_event.staffing_roles),
+            volunteer_setup_minutes=source_event.volunteer_setup_minutes,
             # Explicitly NOT copying: RSVPs, cancellation state, actual times, recurrence
         )
 
@@ -3198,11 +3199,21 @@ class EventService:
     async def _move_own_staffing(
         self, event: Event, organization_id: UUID | str
     ) -> None:
-        """Keep an event's own signup sheet on its time (owner decision,
-        2026-11-20). Inside the event's transaction; a request-owned sheet is
-        moved by the request's own sync instead."""
+        """Keep the signup sheet that staffs an event on the event's time.
+
+        Inside the event's transaction. An event's own sheet (owner decision,
+        2026-11-20) is moved directly. An event a public request was scheduled
+        onto keeps its sheet on the request, so the request's confirmed date
+        and volunteer setup time are brought onto the event's and the request's
+        own sync moves the sheet (owner decision, 2026-12-17)."""
         # getattr: callers in tests hand in plain stand-ins without the column.
         if not getattr(event, "staffing_shift_id", None):
+            # No sheet of its own, so any sheet is its request's. Only a real
+            # event has a request to look up.
+            if isinstance(event, Event):
+                from app.services.event_request_service import follow_calendar_event
+
+                await follow_calendar_event(self.db, event, event.updated_by)
             return
         from app.services.event_staffing_service import move_event_staffing
 
