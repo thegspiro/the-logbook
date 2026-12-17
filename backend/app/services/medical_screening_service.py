@@ -7,7 +7,7 @@ records, and compliance tracking.
 
 import re
 from datetime import date, datetime, timedelta, timezone
-from typing import Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
+from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from dateutil.relativedelta import relativedelta
 from sqlalchemy import Select, and_, or_, select
@@ -29,12 +29,18 @@ from app.schemas.medical_screening import (
     DutyClearanceState,
     ExpiringScreening,
     MyComplianceSummary,
+    ScreeningPositionCost,
     ScreeningRecordCreate,
     ScreeningRecordUpdate,
     ScreeningRequirementCreate,
+    ScreeningRequirementResponse,
     ScreeningRequirementUpdate,
     ScreeningSubject,
     ScreeningSubjects,
+)
+from app.services.screening_costs import (
+    PositionCost,
+    position_costs_for_storage,
 )
 from app.services.screening_member_view import get_member_view
 from app.utils.member_names import format_display_name
@@ -43,6 +49,19 @@ from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import resolve_org_today
 
 _RECORD_SCAN_BATCH_SIZE = 256
+
+
+class PositionCostError(ValueError):
+    """A position price the department cannot use, naming which entry.
+
+    A ``ValueError`` so any caller that handles those still does; the
+    requirement endpoints answer it as a 422 on ``position_costs.<index>`` so
+    the form flags the row and an edit saves its other fields.
+    """
+
+    def __init__(self, index: int, message: str) -> None:
+        super().__init__(message)
+        self.index = index
 
 
 def _page(query: Select, skip: int, limit: Optional[int]) -> Select:
@@ -455,12 +474,144 @@ class MedicalScreeningService:
         )
         return screening_requirement
 
+    async def _settle_position_costs(
+        self,
+        organization_id: str,
+        entries: Optional[Sequence[ScreeningPositionCost]],
+    ) -> Optional[List[dict]]:
+        """The stored form of a requirement's position prices.
+
+        Raises :class:`PositionCostError` naming the refused entry. Each
+        position must be one the department has, by id, name or slug, and may
+        be priced once. A price on a position nobody can hold would never
+        apply, and the member it was meant for would be charged the standard
+        price instead, with nothing on any screen saying why.
+
+        The price is stored against the position's id with its current name,
+        so renaming the position later leaves the price where it was.
+        """
+        if not entries:
+            return None
+        names, by_exact, by_name, by_slug = await self._position_lookup(organization_id)
+        seen: Set[str] = set()
+        prices: List[PositionCost] = []
+        for index, entry in enumerate(entries):
+            position_id: Optional[str]
+            if entry.position_id:
+                # An id is taken as given or not at all: falling back to the
+                # name would move a removed position's price onto whichever
+                # position took that name since.
+                position_id = entry.position_id if entry.position_id in names else None
+                if position_id is None:
+                    raise PositionCostError(
+                        index,
+                        f"{entry.position!r} is no longer a position; remove "
+                        "this price or choose a current position.",
+                    )
+            else:
+                key = _role_key(entry.position)
+                # The name as typed beats the name with separators folded
+                # ("EMT-B" and "EMT B" can both exist), and a name beats a
+                # slug: a renamed position keeps its old slug,
+                # and a new position may since have taken its old name. Two
+                # positions on the same tier are a guess this refuses to make.
+                exact = entry.position.strip().casefold()
+                matches = (
+                    by_exact.get(exact) or by_name.get(key) or by_slug.get(key) or set()
+                )
+                if len(matches) > 1:
+                    raise PositionCostError(
+                        index,
+                        f"More than one position answers to {entry.position!r}; "
+                        "type the position's full name.",
+                    )
+                position_id = next(iter(matches), None)
+                if position_id is None:
+                    raise PositionCostError(
+                        index,
+                        f"No position named {entry.position!r}; price a "
+                        "position the department has.",
+                    )
+            if position_id in seen:
+                raise PositionCostError(
+                    index, f"{entry.position!r} is priced more than once."
+                )
+            seen.add(position_id)
+            prices.append(
+                PositionCost(
+                    names[position_id] or entry.position, entry.cost, position_id
+                )
+            )
+        return position_costs_for_storage(prices)
+
+    async def _position_lookup(
+        self, organization_id: str
+    ) -> Tuple[
+        Dict[str, str], Dict[str, Set[str]], Dict[str, Set[str]], Dict[str, Set[str]]
+    ]:
+        """This department's positions: id to name, then the exact name
+        (case-folded), the name key and the slug key to the ids answering to
+        each."""
+        rows = await self.db.execute(
+            select(Position.id, Position.name, Position.slug).where(
+                Position.organization_id == organization_id
+            )
+        )
+        # Name and slug both lead to the position, so "Interior Firefighter"
+        # and "interior_ff" are one position priced twice, not two.
+        names: Dict[str, str] = {}
+        by_exact: Dict[str, Set[str]] = {}
+        by_name: Dict[str, Set[str]] = {}
+        by_slug: Dict[str, Set[str]] = {}
+        for row_id, name, slug in rows.all():
+            names[str(row_id)] = name or slug or ""
+            if (name or "").strip():
+                by_exact.setdefault((name or "").strip().casefold(), set()).add(
+                    str(row_id)
+                )
+            if _role_key(name or ""):
+                by_name.setdefault(_role_key(name or ""), set()).add(str(row_id))
+            if _role_key(slug or ""):
+                by_slug.setdefault(_role_key(slug or ""), set()).add(str(row_id))
+        return names, by_exact, by_name, by_slug
+
+    async def present_requirements(
+        self,
+        organization_id: str,
+        requirements: Sequence[ScreeningRequirement],
+    ) -> List[ScreeningRequirementResponse]:
+        """Requirements as the API returns them, position prices named now.
+
+        A stored price carries the position's name from when it was saved; a
+        rename since would otherwise show the old name beside the position's
+        id, and a form editing that row would be editing a different position
+        from the one it shows. A price whose position is gone is flagged.
+        """
+        names, _, _, _ = await self._position_lookup(organization_id)
+        presented: List[ScreeningRequirementResponse] = []
+        for requirement in requirements:
+            response = ScreeningRequirementResponse.model_validate(requirement)
+            for price in response.position_costs:
+                current = names.get(price.position_id or "")
+                if current:
+                    price.position = current
+                else:
+                    price.position_removed = True
+            presented.append(response)
+        return presented
+
     async def create_requirement(
         self,
         organization_id: str,
         data: ScreeningRequirementCreate,
     ) -> ScreeningRequirement:
-        """Create a new screening requirement."""
+        """Create a new screening requirement.
+
+        Raises ``ValueError`` for a position price the department cannot use.
+        """
+        position_costs = await self._settle_position_costs(
+            organization_id, data.position_costs
+        )
         requirement = ScreeningRequirement(
             id=generate_uuid(),
             organization_id=organization_id,
@@ -473,6 +624,9 @@ class MedicalScreeningService:
             grace_period_days=data.grace_period_days,
             required_for_duty=data.required_for_duty,
             standard_reference=data.standard_reference,
+            standard_cost=data.standard_cost,
+            position_costs=position_costs,
+            billing_cadence=data.billing_cadence,
         )
         self.db.add(requirement)
         await self.db.flush()
@@ -493,10 +647,16 @@ class MedicalScreeningService:
         requirement = await self.get_requirement(requirement_id, organization_id)
         if not requirement:
             return None
+        updates = data.model_dump(exclude_unset=True)
+        if "position_costs" in updates:
+            # Replaced whole, through the same check a create gets.
+            updates["position_costs"] = await self._settle_position_costs(
+                organization_id, data.position_costs
+            )
         # name and screening_type are NOT NULL columns; an explicit null on
         # either used to reach db.flush() unguarded and 500 as a raw
         # IntegrityError instead of the clean 400 apply_updates raises.
-        apply_updates(requirement, data.model_dump(exclude_unset=True))
+        apply_updates(requirement, updates)
         await self.db.flush()
         # W71: as on create — `onupdate` expires updated_at at the flush, and the
         # response model's lazy read raised MissingGreenlet. The endpoint has
@@ -823,8 +983,6 @@ class MedicalScreeningService:
         if record.scheduled_time is not None and record.scheduled_date is None:
             raise ValueError("Add the scheduled date for this appointment time.")
         if reviewed_by and data.status in ("passed", "failed", "waived"):
-            from datetime import datetime, timezone
-
             record.reviewed_by = reviewed_by
             record.reviewed_at = datetime.now(timezone.utc)
         # MS-7: whoever submits the status owns it. The edit form always sends

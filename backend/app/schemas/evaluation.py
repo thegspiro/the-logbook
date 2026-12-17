@@ -678,6 +678,14 @@ class BuilderOptions(BaseModel):
     ranks: List[BuilderRank]
 
 
+class ScoringBandLine(BaseModel):
+    """One range of an item's scoring rule, as the snapshot words it."""
+
+    score: int
+    range: str
+    matched: bool = False
+
+
 class DataSourceResponse(BaseModel):
     key: str
     label: str
@@ -1163,6 +1171,9 @@ class EvaluationDetail(EvaluationSummary):
     # Item key -> the range of the form's scoring rule the figure fell in, in
     # words ("40 h or more"). Empty for a snapshot taken before it was kept.
     suggested_ranges: dict[str, str] = Field(default_factory=dict)
+    # Item key -> every range of that rule, lowest first, with the score each
+    # gives and the one the figure fell in. Empty for an older snapshot.
+    scoring_bands: dict[str, List[ScoringBandLine]] = Field(default_factory=dict)
     data_taken_at: Optional[datetime] = None
     parts: List[EvaluationPartResponse]
     # The evaluator's weighted overall, as a percentage of each item's scale,
@@ -1279,6 +1290,7 @@ class TemplatePreviewResponse(BaseModel):
     data: dict
     suggested_scores: dict
     suggested_ranges: dict[str, str] = Field(default_factory=dict)
+    scoring_bands: dict[str, List[ScoringBandLine]] = Field(default_factory=dict)
     overall_levels: List[ScaleLevel]
     note: Optional[str] = None
     # The goals a goal-review item would rate for this member, or None when

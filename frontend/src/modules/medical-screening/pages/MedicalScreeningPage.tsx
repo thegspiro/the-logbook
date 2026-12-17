@@ -29,6 +29,7 @@ import { AdoptStandardDialog } from '../components/AdoptStandardDialog';
 import { MemberViewSetting } from '../components/MemberViewSetting';
 import { SelfRecordedBadge } from '../components/SelfRecordedBadge';
 import { useCanViewNarrative } from '../hooks/useCanViewNarrative';
+import { costSummary } from '../utils/screeningCost';
 import { useAuthStore } from '../../../stores/authStore';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
@@ -360,6 +361,7 @@ export const MedicalScreeningPage: React.FC = () => {
                       : ''}
                   </p>
                   {req.description && <p className="text-theme-text-muted mt-1 text-xs">{req.description}</p>}
+                  {costSummary(req) && <p className="text-theme-text-muted mt-1 text-xs">{costSummary(req)}</p>}
                 </div>
                 {canManage && (
                   <div className="flex items-center gap-2">

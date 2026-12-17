@@ -9,6 +9,7 @@ pipeline stages, etc.).
 
 import enum
 from datetime import date, datetime, time
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
@@ -20,6 +21,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     Time,
@@ -65,6 +67,18 @@ class ScreeningStatus(str, enum.Enum):
     PENDING_REVIEW = "pending_review"
     WAIVED = "waived"
     EXPIRED = "expired"
+
+
+class ScreeningBillingCadence(str, enum.Enum):
+    """How often the clinic bills the department for a requirement's visits.
+
+    Owner decision 2026-12-16: a department pays per visit, monthly or
+    quarterly, and the cost forecast places each payment by it.
+    """
+
+    PER_VISIT = "per_visit"
+    MONTHLY = "monthly"
+    QUARTERLY = "quarterly"
 
 
 # --- Models ---
@@ -133,6 +147,33 @@ class ScreeningRequirement(Base):
     # wrote itself; MySQL lets any number of NULLs share the unique key.
     standard_component_key: Mapped[Optional[str]] = mapped_column(
         String(64), nullable=True
+    )
+    # What one visit for this requirement costs the department, for a member
+    # none of ``position_costs`` applies to. NULL: not priced. A price belongs
+    # to the requirement and never to a member's record, so it carries no
+    # health information and is stored in the clear (owner decision
+    # 2026-12-16: finance learns only that a screening cost something).
+    standard_cost: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
+    # Prices for members who hold particular positions (owner decision
+    # 2026-12-17), by position name or slug as ``applies_to_roles`` is.
+    # Canonical shape ``[{"position": str, "cost": "125.00"}]``, settled by
+    # the schema on every write (pitfall #20); read through
+    # ``app/services/screening_costs.py``, which charges a member holding
+    # several listed positions the highest of their prices.
+    position_costs: Mapped[Optional[list[dict[str, str]]]] = mapped_column(
+        JSON, nullable=True
+    )
+    billing_cadence: Mapped[ScreeningBillingCadence] = mapped_column(
+        Enum(
+            ScreeningBillingCadence,
+            name="screening_billing_cadence_enum",
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        default=ScreeningBillingCadence.PER_VISIT,
+        server_default=ScreeningBillingCadence.PER_VISIT.value,
     )
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

@@ -591,7 +591,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
-| [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 14 | Organization-level definition of a required screening. |
+| [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 17 | Organization-level definition of a required screening. |
 | [`screening_schedule_notices`](#screening_schedule_notices) | `ScreeningScheduleNotice` | 6 | One "your screening is scheduled" email sent for one appointment. |
 
 ### Meeting Minutes
@@ -9859,6 +9859,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `required_for_duty` | BOOL | no |  | `0` |  |
 | `standard_reference` | VARCHAR(120) | yes |  |  |  |
 | `standard_component_key` | VARCHAR(64) | yes |  |  |  |
+| `standard_cost` | NUMERIC(10, 2) | yes |  |  |  |
+| `position_costs` | JSON | yes |  |  |  |
+| `billing_cadence` | ENUM(`per_visit`, `monthly`, `quarterly`) | no |  | `per_visit` |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 

@@ -16,6 +16,7 @@ from app.services.evaluation_data_service import (
     compute_coverage,
     describe_band,
     first_full_month,
+    scoring_bands,
     sources_used,
     suggested_range,
     suggested_score,
@@ -308,6 +309,11 @@ class TestSuggestedRange:
             ({"min": 75, "max": 90}, "percent", "75% to under 90%"),
             ({"min": 3.5, "max": 4.25}, "rating", "3.5 to under 4.25"),
             ({"min": 1500, "max": None}, "count", "1,500 or more"),
+            # Printed as stored: rounded to "40 h", the list would promise a
+            # member at exactly 40 hours the rating the rule denies them.
+            ({"min": 40.001, "max": None}, "hours", "40.001 h or more"),
+            ({"min": 38, "max": 40.001}, "hours", "38 h to under 40.001 h"),
+            ({"min": 1234.5, "max": None}, "count", "1,234.5 or more"),
         ],
     )
     def test_a_band_is_worded_in_its_source_s_unit(self, band, unit, words):
@@ -337,6 +343,44 @@ class TestSuggestedRange:
         unavailable = {"training.hours": {"available": False, "value": None}}
         assert (
             build_snapshot(coverage, unavailable, DEFINITION, False)["suggested_ranges"]
+            == {}
+        )
+
+
+class TestScoringBands:
+    RULE = {
+        "bands": [
+            {"min": 20, "score": 4},
+            {"min": 0, "max": 10, "score": 4},
+            {"min": 10, "max": 20, "score": 2},
+        ]
+    }
+
+    def test_every_band_is_listed_lowest_first_with_the_one_the_figure_hit(self):
+        assert scoring_bands(self.RULE, 25, "hours") == [
+            {"score": 4, "range": "under 10 h", "matched": False},
+            {"score": 2, "range": "10 h to under 20 h", "matched": False},
+            {"score": 4, "range": "20 h or more", "matched": True},
+        ]
+
+    def test_no_band_is_marked_for_a_figure_the_rule_does_not_cover(self):
+        listed = scoring_bands(self.RULE, None, "hours")
+        assert [band["matched"] for band in listed] == [False, False, False]
+        assert scoring_bands(None, 5, "hours") == []
+
+    def test_the_snapshot_keeps_the_whole_rule_beside_a_suggested_score(self):
+        coverage = Coverage(date(2026, 1, 1), date(2026, 12, 31), ())
+        values = {"training.hours": {"available": True, "value": 12}}
+        bands = build_snapshot(coverage, values, DEFINITION, False)["scoring_bands"]
+        assert list(bands) == ["attendance"]
+        assert [b["range"] for b in bands["attendance"] if b["matched"]] == [
+            "10 h or more"
+        ]
+        assert len(bands["attendance"]) > 1
+
+        unavailable = {"training.hours": {"available": False, "value": None}}
+        assert (
+            build_snapshot(coverage, unavailable, DEFINITION, False)["scoring_bands"]
             == {}
         )
 
