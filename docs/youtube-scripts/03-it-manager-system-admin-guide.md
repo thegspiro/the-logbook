@@ -1643,6 +1643,12 @@ turned off.]**
 > because the catch-all redirect succeeds. So the person following your station
 > SOP thinks the link worked and is simply looking at the wrong page."
 
+**[PRODUCTION NOTE — 2026-12-17. Not filmed: this is no longer true. Since the
+December 7 merge (#5055), `App.tsx` routes an unknown address to `NotFoundPage`
+("Page not found"), not to the dashboard, so an old `/scheduling/equipment`
+link now says plainly that it is gone. The advice to update SOP links still
+stands; the "looks like it worked" warning does not.]**
+
 **[SCREEN: The two before/after tables from the release notes]**
 
 > "Two things moved. **Equipment checklists** went from Scheduling to Inventory
