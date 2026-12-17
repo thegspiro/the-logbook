@@ -39,6 +39,9 @@ interface GrantLineSelectProps {
   error?: string | undefined;
   /** A refusal shown on the line select, such as `GRANT_LINE_REQUIRED`. */
   lineError?: string | undefined;
+  /** The open grants could not be read; `options` is empty, not "no grants". */
+  loadFailed: boolean;
+  onRetry: () => void;
 }
 
 /** A line named for its category ("Equipment") is not labelled with it twice. */
@@ -56,8 +59,19 @@ export const GrantLineSelect: React.FC<GrantLineSelectProps> = ({
   options,
   error,
   lineError,
+  loadFailed,
+  onRetry,
 }) => {
-  if (options.length === 0 && !value && !pendingGrant) return null;
+  const failure = loadFailed && (
+    <div role="alert" className="alert-warning flex flex-wrap items-center gap-3 text-sm">
+      <span>The open grants could not be loaded, so this cannot be charged to a grant right now.</span>
+      <button type="button" className="btn-secondary" onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  );
+
+  if (options.length === 0 && !value && !pendingGrant) return failure || null;
 
   const owner = value ? options.find((grant) => grant.lines.some((line) => line.id === value)) : undefined;
   const grantValue = value ? (owner?.grantId ?? CLOSED_GRANT) : pendingGrant;
@@ -78,6 +92,7 @@ export const GrantLineSelect: React.FC<GrantLineSelectProps> = ({
 
   return (
     <div className="space-y-4">
+      {failure}
       <FormField id={id} label="Paid from grant" error={error}>
         {(field) => (
           <select {...field} className="form-input" value={grantValue} onChange={(e) => chooseGrant(e.target.value)}>
@@ -87,7 +102,11 @@ export const GrantLineSelect: React.FC<GrantLineSelectProps> = ({
                 {grant.grantTitle}
               </option>
             ))}
-            {grantValue === CLOSED_GRANT && <option value={CLOSED_GRANT}>A grant that is no longer open</option>}
+            {grantValue === CLOSED_GRANT && (
+              <option value={CLOSED_GRANT}>
+                {loadFailed ? 'The grant already chosen' : 'A grant that is no longer open'}
+              </option>
+            )}
           </select>
         )}
       </FormField>
@@ -101,7 +120,11 @@ export const GrantLineSelect: React.FC<GrantLineSelectProps> = ({
                   {lineLabel(line)}
                 </option>
               ))}
-              {grantValue === CLOSED_GRANT && <option value={value}>A grant line that is no longer open</option>}
+              {grantValue === CLOSED_GRANT && (
+                <option value={value}>
+                  {loadFailed ? 'The line already chosen' : 'A grant line that is no longer open'}
+                </option>
+              )}
             </select>
           )}
         </FormField>

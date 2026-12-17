@@ -741,7 +741,9 @@ const ExpenseReportFormPage: React.FC = () => {
                         onChange={(lineId) => chooseGrantLine(index, lineId)}
                         pendingGrant={item.pendingGrantId ?? ''}
                         onPendingGrantChange={(grantId) => choosePendingGrant(index, grantId)}
-                        options={grantLines}
+                        options={grantLines.grants}
+                        loadFailed={grantLines.loadFailed}
+                        onRetry={grantLines.retry}
                         error={lineError(index, 'grantBudgetItemId')}
                         lineError={lineFieldErrors[grantLineKey(index)]}
                       />

@@ -528,7 +528,9 @@ const PurchaseRequestFormPage: React.FC = () => {
               onChange={chooseGrantLine}
               pendingGrant={pendingGrant}
               onPendingGrantChange={choosePendingGrant}
-              options={grantLines}
+              options={grantLines.grants}
+              loadFailed={grantLines.loadFailed}
+              onRetry={grantLines.retry}
               error={errors.grantBudgetItemId?.message}
               lineError={grantLineError}
             />

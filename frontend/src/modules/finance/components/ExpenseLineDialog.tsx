@@ -445,7 +445,9 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
             setPendingGrant(grantId);
             setGrantLineError(undefined);
           }}
-          options={grantLines}
+          options={grantLines.grants}
+          loadFailed={grantLines.loadFailed}
+          onRetry={grantLines.retry}
           error={errors.grantBudgetItemId}
           lineError={grantLineError}
         />

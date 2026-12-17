@@ -51,7 +51,9 @@ vi.mock('../hooks/useFundOptions', () => ({ useFundOptions: () => fundOptions })
 const GRANTS: GrantChargeOption[] = [
   { grantId: 'g-afg', grantTitle: 'AFG 2026', lines: [{ id: 'l-scba', name: 'SCBA packs', category: 'equipment' }] },
 ];
-vi.mock('../hooks/useGrantLineOptions', () => ({ useGrantLineOptions: () => GRANTS }));
+vi.mock('../hooks/useGrantLineOptions', () => ({
+  useGrantLineOptions: () => ({ grants: GRANTS, loadFailed: false, retry: () => undefined }),
+}));
 vi.mock('../hooks/useLateLineWarning', () => ({ useLateLineWarning: () => () => null }));
 vi.mock('../hooks/useMileageRate', () => ({ useMileageRate: () => ({ rate: null, loaded: true }) }));
 

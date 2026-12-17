@@ -26,7 +26,15 @@ const grants: GrantChargeOption[] = [
 const onPendingGrantChange = vi.fn();
 
 /** The picker inside a form that holds its value and its pending grant. */
-const showPicker = (props: { value?: string; options?: GrantChargeOption[]; error?: string; lineError?: string }) => {
+const onRetry = vi.fn();
+
+const showPicker = (props: {
+  value?: string;
+  options?: GrantChargeOption[];
+  error?: string;
+  lineError?: string;
+  loadFailed?: boolean;
+}) => {
   const onChange = vi.fn();
   const Form: React.FC = () => {
     const [value, setValue] = useState(props.value ?? '');
@@ -47,6 +55,8 @@ const showPicker = (props: { value?: string; options?: GrantChargeOption[]; erro
         options={props.options ?? grants}
         error={props.error}
         lineError={props.lineError}
+        loadFailed={props.loadFailed ?? false}
+        onRetry={onRetry}
       />
     );
   };
@@ -57,12 +67,29 @@ const showPicker = (props: { value?: string; options?: GrantChargeOption[]; erro
 describe('GrantLineSelect', () => {
   beforeEach(() => {
     onPendingGrantChange.mockReset();
+    onRetry.mockReset();
   });
 
   it('is not shown while the department has no open grant', () => {
     showPicker({ options: [] });
 
     expect(screen.queryByLabelText('Paid from grant')).not.toBeInTheDocument();
+  });
+
+  it('says the grants could not be loaded, and offers a retry, instead of hiding', async () => {
+    const user = userEvent.setup();
+    showPicker({ options: [], loadFailed: true });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The open grants could not be loaded');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call a saved line closed when the grants could not be loaded', () => {
+    showPicker({ options: [], loadFailed: true, value: 'l-scba' });
+
+    expect(screen.queryByRole('option', { name: 'A grant that is no longer open' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'The grant already chosen' })).toBeInTheDocument();
   });
 
   it('starts at "Not paid from a grant" with no line to choose', () => {
