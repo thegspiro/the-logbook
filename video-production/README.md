@@ -169,6 +169,39 @@ capture raises its own Playwright timeout (`test.setTimeout`) above the two
 minutes the config allows a short. The pilot is Chapter 3 of the Member Guide;
 its narration follows the app where the script has drifted, as the shorts do.
 
+## Placing videos in the documentation
+
+Every video is placed in the docs and wiki pages it demonstrates, by the file
+name its render produces: `<id>.mp4` for a guide, `<id>-vertical.mp4` for a
+short (the file uploaded as a YouTube Short). Under each chosen heading sits an
+empty marker pair, invisible on GitHub and on the docs site:
+
+```text
+<!-- video: 03-admin-15-id-cards.mp4 -->
+<!-- /video -->
+```
+
+[`placements.json`](./placements.json) says which headings each video goes
+under, and [`place_videos.py`](./place_videos.py) writes the markers, the
+catalog at [`docs/VIDEOS.md`](../docs/VIDEOS.md) and the generated part of the
+docs site's Videos page. Run it after adding a video or changing a placement:
+
+```bash
+python3 video-production/place_videos.py
+```
+
+Once a video is on YouTube, add a row to
+[`youtube-links.csv`](./youtube-links.csv): the file name (or the bare id), and
+the video's id or address. Running the script again fills every marker for that
+file with a link, lists the link in the catalog, and embeds the video on the
+docs site's Videos page. Any other tool can do the same: everything between a
+`<!-- video: … -->` line and the next `<!-- /video -->` belongs to the marker.
+
+`--check` changes nothing and exits 1 when a page, the catalog or the site page
+is out of date. A placement whose heading is missing or appears twice in its
+page is refused, so rename a heading and its placement together. The tests are
+in `tests/` (`python -m pytest video-production/tests`).
+
 ## How it works
 
 | Stage       | File                                                 | Produces                                              |
