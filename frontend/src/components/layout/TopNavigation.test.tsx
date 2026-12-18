@@ -222,7 +222,7 @@ describe('TopNavigation — the directory entry on administration pages', () => 
 
   const membersLinks = () => screen.getAllByRole('link', { name: 'Members' });
 
-  it('does not mark Members current on Member Management, in the bar or the menu', () => {
+  it('does not mark Members current on Members Administration, in the bar or the menu', () => {
     window.history.pushState({}, '', '/members/admin');
     renderNav();
     fireMoreEvent();

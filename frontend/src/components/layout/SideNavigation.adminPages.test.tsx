@@ -62,10 +62,10 @@ describe('side navigation — administration pages under /members and /events', 
       .filter((entry) => entry.getAttribute('aria-current') === 'page')
       .map((entry) => entry.textContent?.trim() ?? '');
 
-  it('marks only Member Management current on its page', () => {
+  it('marks only Members Administration current on its page', () => {
     renderAt('/members/admin');
 
-    expect(currentLabels()).toEqual(['Member Management']);
+    expect(currentLabels()).toEqual(['Members Administration']);
   });
 
   it('marks only Manage Events current on its page', () => {

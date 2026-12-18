@@ -29,6 +29,7 @@ import { EventTypeBadge } from '../components/EventTypeBadge';
 import { RSVPStatusBadge } from '../components/RSVPStatusBadge';
 import { downloadICSFile, SHARED_REQUEST_NOTE, standingRequests } from '../utils/eventHelpers';
 import {
+  formatDate,
   formatDateTime,
   formatShortDateTime,
   formatTime,
@@ -1770,7 +1771,12 @@ export const EventDetailPage: React.FC = () => {
                           <p className="text-theme-text-secondary text-sm">
                             {formatDateTime(event.start_datetime, tz)}
                           </p>
-                          <p className="text-theme-text-secondary text-sm">to {formatTime(event.end_datetime, tz)}</p>
+                          <p className="text-theme-text-secondary text-sm">
+                            to{' '}
+                            {formatDate(event.start_datetime, tz) === formatDate(event.end_datetime, tz)
+                              ? formatTime(event.end_datetime, tz)
+                              : formatDateTime(event.end_datetime, tz)}
+                          </p>
                           {event.postponed_from_start && (
                             <p className="text-theme-text-muted mt-1 text-xs">
                               Postponed from {formatDateTime(event.postponed_from_start, tz)}

@@ -487,7 +487,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                   ]
                 : []),
               {
-                label: 'Member Management',
+                label: 'Members Administration',
                 path: '/members/admin',
                 icon: UserCog,
                 permission: 'members.manage',
