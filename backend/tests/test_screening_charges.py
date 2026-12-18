@@ -15,13 +15,14 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 
 from app.api.v1.endpoints import medical_screening as screening_ep
 from app.models.medical_screening import (
     ScreeningBillingCadence,
     ScreeningCharge,
     ScreeningChargePayer,
+    ScreeningRecord,
     ScreeningStatus,
 )
 from app.schemas.medical_screening import (
@@ -269,6 +270,27 @@ class TestACompletedVisitIsCharged:
         [charge] = await _charges(db_session, record.id)
         assert charge.standard_cost == Decimal("150.00")
 
+    async def test_resending_the_same_link_keeps_the_recorded_price(self, db_session):
+        # The edit form sends the requirement on every save.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org)
+        service = MedicalScreeningService(db_session)
+        record = await service.create_record(
+            org, _create(member, requirement, status="passed", completed_date=_today())
+        )
+        requirement.standard_cost = Decimal("200.00")
+        await db_session.flush()
+
+        await service.update_record(
+            record.id,
+            org,
+            ScreeningRecordUpdate(requirement_id=requirement.id, notes="Corrected"),
+        )
+
+        [charge] = await _charges(db_session, record.id)
+        assert charge.standard_cost == Decimal("150.00")
+
     async def test_a_visit_relinked_to_another_requirement_takes_its_price(
         self, db_session
     ):
@@ -424,6 +446,34 @@ class TestTheOfficersChanges:
                 ScreeningChargeUpdate(cost_override=Decimal("1")),
                 _uid(),
             )
+
+    async def test_a_cost_saved_behind_a_rebooking_reads_the_rebooking(
+        self, db_session
+    ):
+        # Another save set the visit back to booked, removing its charge,
+        # after this one read the record: the cost save must see the booking.
+        org, record = await _held_visit(db_session)
+        await db_session.execute(
+            update(ScreeningRecord)
+            .where(ScreeningRecord.id == record.id)
+            .values(status=ScreeningStatus.SCHEDULED, completed_date=None)
+            .execution_options(synchronize_session=False)
+        )
+        await db_session.execute(
+            delete(ScreeningCharge).where(
+                ScreeningCharge.screening_record_id == record.id
+            )
+        )
+        service = MedicalScreeningService(db_session)
+        stale = await service.get_record(record.id, org)
+        assert stale is not None
+        assert stale.completed_date is not None
+
+        with pytest.raises(ValueError, match="once the visit has taken place"):
+            await service.update_charge(
+                record.id, org, ScreeningChargeUpdate(paid_by="member"), _uid()
+            )
+        assert await _charges(db_session, record.id) == []
 
     async def test_another_departments_visit_is_not_found(self, db_session):
         _, record = await _held_visit(db_session)
@@ -586,6 +636,33 @@ class TestTheForecastReadsTheCharge:
         report = await screening_cost_forecast(db_session, org, year.id)
 
         assert report["total"] == Decimal("40.00")
+
+    async def test_an_unlinked_visit_with_a_cost_is_counted(self, db_session):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        record = await _record(
+            db_session,
+            org,
+            None,
+            user_id=member,
+            status=ScreeningStatus.PASSED,
+            completed_date=_today(),
+        )
+        await MedicalScreeningService(db_session).update_charge(
+            record.id,
+            org,
+            ScreeningChargeUpdate(cost_override=Decimal("85")),
+            await _member(db_session, org, status="retired"),
+        )
+        year = await _year(db_session, org, _today(), days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert report["total"] == Decimal("85.00")
+        assert report["unpriced_visits"] == 0
+        assert [(r["name"], r["amount"]) for r in report["requirements"]] == [
+            ("Not linked to a requirement", Decimal("85.00"))
+        ]
 
     async def test_a_booking_is_still_priced_from_its_requirement(self, db_session):
         org = await _org(db_session)

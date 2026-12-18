@@ -148,6 +148,44 @@ describe('ScreeningRecordForm — visit cost', () => {
     expect(await screen.findByRole('group', { name: 'Visit cost' })).toBeInTheDocument();
   });
 
+  it('will not save the record over an unsaved cost change', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderWithRouter(<ScreeningRecordForm record={record({})} requirements={[]} onSave={onSave} onClose={vi.fn()} />);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Who paid the clinic' }), 'member');
+
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText(/Save the visit's cost, or undo the change to it/)).toBeInTheDocument();
+  });
+
+  it('asks before closing over an unsaved cost change', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderWithRouter(<ScreeningRecordForm record={record({})} requirements={[]} onSave={vi.fn()} onClose={onClose} />);
+    await user.type(await screen.findByRole('textbox', { name: /this visit's cost/i }), '90');
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(await screen.findByRole('button', { name: 'Discard changes' })).toBeInTheDocument();
+  });
+
+  it('saves the record once the cost change is saved', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    updateRecordCharge.mockResolvedValue({ ...charge, paid_by: 'member' });
+    renderWithRouter(<ScreeningRecordForm record={record({})} requirements={[]} onSave={onSave} onClose={vi.fn()} />);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Who paid the clinic' }), 'member');
+    await user.click(screen.getByRole('button', { name: 'Save cost' }));
+    await screen.findByRole('status');
+
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(onSave).toHaveBeenCalled();
+  });
+
   it.each([
     ['a booking', { status: 'scheduled' as const, completed_date: undefined, scheduled_date: '2099-01-01' }],
     ['a waiver', { status: 'waived' as const }],

@@ -18,11 +18,13 @@ import { parseCost } from '../utils/screeningCost';
 
 interface ScreeningChargeSectionProps {
   recordId: string;
+  /** Told whether the cost or payer differs from what is saved. */
+  onDirtyChange?: ((dirty: boolean) => void) | undefined;
 }
 
 const PAYERS: ScreeningChargePayer[] = [ScreeningChargePayer.DEPARTMENT, ScreeningChargePayer.MEMBER];
 
-export const ScreeningChargeSection: React.FC<ScreeningChargeSectionProps> = ({ recordId }) => {
+export const ScreeningChargeSection: React.FC<ScreeningChargeSectionProps> = ({ recordId, onDirtyChange }) => {
   const [charge, setCharge] = useState<ScreeningCharge | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -55,6 +57,14 @@ export const ScreeningChargeSection: React.FC<ScreeningChargeSectionProps> = ({ 
       cancelled = true;
     };
   }, [recordId]);
+
+  const dirty =
+    loaded &&
+    (override.trim() !== (charge?.cost_override ?? '') ||
+      paidBy !== (charge?.paid_by ?? ScreeningChargePayer.DEPARTMENT));
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const save = async () => {
     const parsed = parseCost(override, "This visit's cost");

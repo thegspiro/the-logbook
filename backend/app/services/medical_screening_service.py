@@ -1063,6 +1063,7 @@ class MedicalScreeningService:
             await self._lock_linked_requirement(
                 changes["requirement_id"], organization_id
             )
+        linked_before = record.requirement_id
         apply_updates(record, changes)
         # Checked on the result, not the request: an update may clear the date
         # and leave a stored time behind, or set a time on a dated record.
@@ -1078,7 +1079,11 @@ class MedicalScreeningService:
         if reviewed_by and "status" in changes:
             record.self_recorded = _is_self(reviewed_by, record.user_id)
         await self.db.flush()
-        await self.sync_charge(record, reprice="requirement_id" in changes)
+        # The form resends the link on every save, so only a link that
+        # actually moved takes a new price.
+        await self.sync_charge(
+            record, reprice=str(linked_before or "") != str(record.requirement_id or "")
+        )
         await self.db.refresh(record)  # see update_requirement (W71)
         return record
 
@@ -1166,13 +1171,17 @@ class MedicalScreeningService:
         # charge the first created, rather than inserting a second one into
         # the unique key (pitfall #27's shape: the row counted may not exist
         # yet, so the parent is what is locked).
+        # populate_existing reloads the caller's record from the locked row:
+        # a save that waited behind one setting the visit back to booked must
+        # decide from what that save committed, not from what it read first.
         await self.db.execute(
-            select(ScreeningRecord.id)
+            select(ScreeningRecord)
             .where(
                 ScreeningRecord.id == record.id,
                 ScreeningRecord.organization_id == record.organization_id,
             )
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
         result = await self.db.execute(
             select(ScreeningCharge)

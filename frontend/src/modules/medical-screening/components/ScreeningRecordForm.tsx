@@ -190,7 +190,10 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
     notes,
   ]);
   const [initialSnapshot] = useState(snapshot);
-  const requestClose = useDiscardGuard({ isDirty: snapshot !== initialSnapshot, onClose });
+  // The visit cost saves on its own, so an unsaved change to it is unsaved
+  // work the record's Save Changes would not write.
+  const [chargeDirty, setChargeDirty] = useState(false);
+  const requestClose = useDiscardGuard({ isDirty: snapshot !== initialSnapshot || chargeDirty, onClose });
   const dialogRef = useDialog<HTMLDivElement>({ onClose: requestClose });
 
   const showErrors = (next: Partial<Record<RecordField, string>>) => {
@@ -256,6 +259,10 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (chargeDirty) {
+      setFormError("Save the visit's cost, or undo the change to it, before saving the record.");
+      return;
+    }
     if (!record && !subjectId) {
       showErrors({
         subject: `Choose the ${subjectKind === 'member' ? 'member' : 'prospect'} this record is for.`,
@@ -657,7 +664,9 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
 
           {/* Read from the saved record: a charge exists once a saved record
               says the visit took place, not while the form is mid-edit. */}
-          {record && recordsAVisit(record) && <ScreeningChargeSection recordId={record.id} />}
+          {record && recordsAVisit(record) && (
+            <ScreeningChargeSection recordId={record.id} onDirtyChange={setChargeDirty} />
+          )}
 
           <div className="border-theme-surface-border flex justify-end gap-3 border-t pt-4">
             <button

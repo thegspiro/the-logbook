@@ -144,6 +144,10 @@ def _money(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.01"))
 
 
+#: The forecast's row for visits linked to no requirement.
+UNLINKED_NAME = "Not linked to a requirement"
+
+
 async def screening_cost_forecast(
     db: AsyncSession, org_id: str, fiscal_year_id: str
 ) -> Dict[str, Any]:
@@ -201,7 +205,7 @@ async def screening_cost_forecast(
             # of them are paid.
             continue
         this_year = billed <= year_end
-        if requirement is None or cost is None:
+        if cost is None:
             unpriced += int(this_year)
             continue
         bucket = months[(billed.replace(day=1), not this_year)]
@@ -212,17 +216,32 @@ async def screening_cost_forecast(
             # Listed by month for planning; next year's money, so not in the
             # requirement totals that add up to this year's.
             continue
+        # A visit linked to no requirement has a cost only when the screening
+        # officer set one; it gets a row of its own, billed per visit as
+        # billing_date bills it, so the rows still add up to the year's total.
         row = by_requirement.setdefault(
-            str(requirement.id),
-            {
-                "requirement_id": str(requirement.id),
-                "name": requirement.name,
-                "billing_cadence": getattr(
-                    requirement.billing_cadence, "value", requirement.billing_cadence
-                ),
-                "visits": 0,
-                "amount": ZERO,
-            },
+            str(requirement.id) if requirement else "",
+            (
+                {
+                    "requirement_id": str(requirement.id),
+                    "name": requirement.name,
+                    "billing_cadence": getattr(
+                        requirement.billing_cadence,
+                        "value",
+                        requirement.billing_cadence,
+                    ),
+                    "visits": 0,
+                    "amount": ZERO,
+                }
+                if requirement
+                else {
+                    "requirement_id": "",
+                    "name": UNLINKED_NAME,
+                    "billing_cadence": "per_visit",
+                    "visits": 0,
+                    "amount": ZERO,
+                }
+            ),
         )
         row["visits"] += 1
         row["amount"] += cost
