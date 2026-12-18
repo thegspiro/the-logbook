@@ -2047,6 +2047,62 @@ export interface FundBalance {
   available: MonetaryAmount;
 }
 
+/** `GET/PUT /finance/settings/screening-costs`: the budget category medical screening costs are charged to. */
+export interface ScreeningCostSettings {
+  /** Null until one is chosen, or once the chosen one has been deleted. */
+  budgetCategoryId: string | null;
+  budgetCategoryName: string | null;
+}
+
+export interface ScreeningCostMonth {
+  /** "YYYY-MM": the month the clinic is expected to bill. */
+  month: string;
+  /** The bill falls after the fiscal year ends. */
+  afterYearEnd: boolean;
+  bookedCount: number;
+  bookedAmount: MonetaryAmount;
+  dueCount: number;
+  dueAmount: MonetaryAmount;
+  total: MonetaryAmount;
+}
+
+export interface ScreeningCostRequirement {
+  requirementId: string;
+  name: string;
+  billingCadence: string;
+  visits: number;
+  amount: MonetaryAmount;
+}
+
+/**
+ * `GET /finance/reports/screening-costs`: what medical screenings will cost
+ * from today to the year's end. Totals only; no member reaches finance
+ * (owner decision 2026-12-16).
+ */
+export interface ScreeningCostForecastReport {
+  fiscalYearId: string;
+  fiscalYearName: string;
+  windowStart: string;
+  windowEnd: string;
+  budgetCategoryId: string | null;
+  budgetCategoryName: string | null;
+  /** The chosen category's budget lines this year; null when none is chosen. */
+  budgeted: MonetaryAmount | null;
+  bookedTotal: MonetaryAmount;
+  dueTotal: MonetaryAmount;
+  /** Bills paid within the year: the figure the budget is set beside. */
+  total: MonetaryAmount;
+  /**
+   * Bills that fall after the year ends: listed in `months`, but paid from
+   * (and counted in) the next year's report.
+   */
+  afterYearEndTotal: MonetaryAmount;
+  /** Expected visits nothing prices. */
+  unpricedVisits: number;
+  months: ScreeningCostMonth[];
+  requirements: ScreeningCostRequirement[];
+}
+
 export interface FundBalancesReport {
   funds: FundBalance[];
   received: MonetaryAmount;

@@ -53,10 +53,12 @@ describe('ScreeningRequirementForm — cost', () => {
     );
   });
 
-  it('says the prices are not in effect yet', () => {
+  it('says the prices feed the forecast but charge nothing yet', () => {
     renderForm(null);
 
-    expect(screen.getByText(/^Not in effect yet:/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Finance uses these prices to forecast screening costs. Nothing is charged from them yet.')
+    ).toBeInTheDocument();
   });
 
   it('omits the prices of an unpriced requirement and bills it per visit', async () => {
