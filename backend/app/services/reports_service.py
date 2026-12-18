@@ -56,6 +56,7 @@ from app.services.training_compliance import (
 from app.services.training_record_source import record_sources
 from app.services.training_waiver_service import fetch_org_waivers, leave_months_in
 from app.utils.apparatus_ref import resolve_apparatus_labels
+from app.utils.event_queries import published_event_clause
 from app.utils.hours import (
     hours_from_minutes,
     round_hours_exact,
@@ -567,8 +568,7 @@ class ReportsService:
         # leaves them out of its rate too.
         events_query = select(Event).where(
             Event.organization_id == str(organization_id),
-            Event.is_cancelled.is_not(True),
-            Event.is_draft.is_not(True),
+            published_event_clause(),
         )
 
         range_start, range_end = local_range_utc(start_date, end_date, tz)
@@ -1270,7 +1270,7 @@ class ReportsService:
         filters: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Generate an inventory status report with stock levels and assignments."""
-        from app.models.inventory import InventoryCategory, InventoryItem
+        from app.models.inventory import InventoryCategory, InventoryItem, TrackingType
 
         items_query = (
             select(InventoryItem)
@@ -1307,19 +1307,24 @@ class ReportsService:
             # `quantity_issued`. Subtracting the issued units again reported
             # 6 on hand with 4 issued as 2 available, and `or 1` turned an
             # empty shelf into one unit.
-            available_qty = item.quantity or 0
+            on_hand_qty = item.quantity or 0
+            available_qty = on_hand_qty
             issued_qty = item.quantity_issued or 0
             total_qty = available_qty + issued_qty
+            is_assigned = item.assigned_to_user_id is not None
+            if item.tracking_type == TrackingType.INDIVIDUAL and is_assigned:
+                issued_qty = total_qty
+                available_qty = 0
 
-            is_low = low_threshold is not None and available_qty < low_threshold
+            is_low = low_threshold is not None and on_hand_qty <= low_threshold
             if is_low:
                 low_stock_count += 1
 
-            if item.assigned_to_user_id:
+            if is_assigned:
                 assigned_count += 1
 
             if item.current_value:
-                total_value += float(item.current_value)
+                total_value += float(item.current_value) * on_hand_qty
 
             condition_val = (
                 item.condition.value
@@ -2071,13 +2076,14 @@ class ReportsService:
         )
 
         # ── Events ──
+        event_scope = (
+            Event.organization_id == org_id,
+            Event.start_datetime >= range_start,
+            Event.start_datetime < range_end,
+            published_event_clause(),
+        )
         events_result = await self.db.execute(
-            select(func.count(Event.id)).where(
-                Event.organization_id == org_id,
-                Event.start_datetime >= range_start,
-                Event.start_datetime < range_end,
-                Event.is_cancelled.is_(False),
-            )
+            select(func.count(Event.id)).where(*event_scope)
         )
         total_events = events_result.scalar() or 0
 
@@ -2087,11 +2093,7 @@ class ReportsService:
             .where(
                 EventRSVP.organization_id == org_id,
                 EventRSVP.checked_in.is_(True),
-                # RPT-5: bound check-ins to the report period like total_events
-                # above — this metric was counting all-time while the rest of
-                # the department overview is period-scoped.
-                Event.start_datetime >= range_start,
-                Event.start_datetime < range_end,
+                *event_scope,
             )
         )
         total_checkins = checkins_result.scalar() or 0

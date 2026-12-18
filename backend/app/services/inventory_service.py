@@ -6433,8 +6433,7 @@ class InventoryService:
                 func.count(CheckOutRecord.id).label("cnt"),
             )
             .where(CheckOutRecord.organization_id == org_id)
-            .where(CheckOutRecord.is_returned.is_(False))
-            .where(CheckOutRecord.is_overdue.is_(True))
+            .where(overdue_checkout_clause(datetime.now(timezone.utc)))
             .group_by(CheckOutRecord.user_id)
         ).subquery("od_sub")
 
