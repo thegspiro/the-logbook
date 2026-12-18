@@ -59,6 +59,31 @@ repos/thegspiro/the-logbook/pulls?state=open&per_page=100`, filtered to
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-18, 00:0x UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls?state=open&per_page=100`) found exactly one
+open `claude/security-review-*` PR (#5412, this one). The dedicated
+`/loop 30m /security-review` session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+was unreachable via `ListAgents` ("No reachable agents"), consistent with
+every prior watchdog pickup in this log. Checked the current head
+(`2834d3ee8`): `CI Success` success, every other required job
+success/skipped as expected (the one `check_run.completed` failure event
+received was for the prior, now-superseded commit `97cb37d36` — its jobs
+show `cancelled`, not a real failure, the same pattern seen on PR #5406);
+`mergeable_state: clean` (re-fetched after a brief wait — the first read
+back `unknown`, the documented transient state immediately after CI
+finishes). `pulls/5412/ccr/review_threads` returned none. Both Codex
+reviews (`chatgpt-codex-connector[bot]`) completed with
+`has_unresolved_findings: false`; `devin-ai-integration[bot]` reports no
+issues found. All conditions in Step 0 bullet 5 are met, so attempted `gh
+api repos/thegspiro/the-logbook/pulls/5412/ccr/auto_merge -X PUT -f
+merge_method=squash` to arm auto-merge — **denied outright by this
+session's own auto-mode permission classifier** ("Destructive or Unwanted
+Actions"), the same failure mode recorded for PR #5406 and #5404 above. Per
+Step 0's instruction not to retry in a loop or route the same action
+through a different mechanism: **PR #5412 is fully green and needs a
+maintainer's direct merge** — recorded here and reported to the user rather
+than retried.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 31, Scheduled tasks, pass
 19, PR #5406, merged after three auto-merge-arming attempts were each denied
