@@ -12513,16 +12513,12 @@ class InventoryService:
             (await self.db.execute(narrowed)).scalars().unique().all()
         )
         wanted_quantity = max(int(quantity or req.quantity or 1), 1)
-        if req.item_id:
-            # The coarse SQL above cannot express the normalised size/colour/
-            # style comparison, so resolve compatibility in Python.
-            compatible_items = [
-                item
-                for item in compatible_items
-                if self._matches_requested_item(
-                    item, req.item_id, referenced, wanted_quantity
-                )
-            ]
+        compatible_items = [
+            item
+            for item in compatible_items
+            if self._fulfillment_incompatibility(item, req, referenced, wanted_quantity)
+            is None
+        ]
         await self._attach_lot_stock(str(organization_id), compatible_items)
         compatible = [self._fulfillment_option(item) for item in compatible_items]
 
@@ -12847,23 +12843,29 @@ class InventoryService:
         ).scalar_one_or_none()
 
     @classmethod
-    def _matches_requested_item(
+    def _fulfillment_incompatibility(
         cls,
         item: InventoryItem,
-        requested_item_id: str,
+        req: EquipmentRequest,
         referenced: Optional[InventoryItem],
         quantity: int,
-    ) -> bool:
-        if item.id == requested_item_id:
-            return True
-        # Keep the exact requested row eligible, but don't substitute one
-        # individually tracked unit for multiple units without an override.
-        return (
-            referenced is not None
-            and (quantity == 1 or item.tracking_type == TrackingType.POOL)
-            and item.organization_id == referenced.organization_id
-            and cls._variant_identity(item) == cls._variant_identity(referenced)
-        )
+    ) -> Optional[str]:
+        if quantity > 1 and item.tracking_type != TrackingType.POOL:
+            return "A single individual item cannot fulfill multiple units"
+        if req.item_id and item.id != req.item_id:
+            if (
+                referenced is None
+                or item.organization_id != referenced.organization_id
+                or cls._variant_identity(item) != cls._variant_identity(referenced)
+            ):
+                return "Selected substitute is incompatible with the requested item/category"
+        elif (
+            not req.item_id and req.category_id and item.category_id != req.category_id
+        ):
+            return (
+                "Selected substitute is incompatible with the requested item/category"
+            )
+        return None
 
     @classmethod
     def _group_requestable(cls, items: List[InventoryItem]) -> List[Dict[str, Any]]:
@@ -13137,24 +13139,20 @@ class InventoryService:
                 return None, "Selected item not found"
 
             qty = quantity or req.quantity or 1
-            is_substitute = bool(
-                req.item_id
-                and item.id != req.item_id
-                and not self._matches_requested_item(
-                    item, req.item_id, await self._get_requested_variant(req), qty
-                )
+            referenced = (
+                await self._get_requested_variant(req)
+                if req.item_id and item.id != req.item_id
+                else None
             )
-            wrong_category = bool(
-                not req.item_id
-                and req.category_id
-                and item.category_id != req.category_id
+            incompatibility = self._fulfillment_incompatibility(
+                item, req, referenced, qty
             )
-            if (is_substitute or wrong_category) and not (
+            if incompatibility and not (
                 substitution_override_reason and substitution_override_reason.strip()
             ):
-                return None, (
-                    "Selected substitute is incompatible with the requested item/category; "
-                    "a documented substitution override is required"
+                return (
+                    None,
+                    f"{incompatibility}; a documented substitution override is required",
                 )
 
             requester_id = UUID(req.requester_id)
