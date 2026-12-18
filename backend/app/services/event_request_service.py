@@ -2237,10 +2237,22 @@ class RequestBusyError(ValueError):
     """
 
 
+class RequestMoveNotAllowedError(PermissionError):
+    """A calendar edit would move a request its editor may not reschedule.
+
+    Rescheduling a request needs ``events.manage``. A training manager is
+    admitted to edit a Training event without it, and an event a request was
+    scheduled onto can be re-typed to Training, so an edit of that event must
+    not carry the request and its signup sheet along (owner decision,
+    2026-12-18). A ``PermissionError`` so the event endpoints answer 403.
+    """
+
+
 async def follow_calendar_event(
     db: AsyncSession,
     event: Event,
     actor_id: Optional[str],
+    may_move_request: bool = True,
 ) -> None:
     """Carry an edit of a request's calendar entry back to the request.
 
@@ -2267,7 +2279,12 @@ async def follow_calendar_event(
     (the caller's transaction rolls back). A lock this transaction already
     holds, as when the request's own endpoint moves its entry, is not skipped.
 
-    Apart from that refusal it never raises into the caller, as
+    With ``may_move_request`` false (an editor without ``events.manage``), an
+    edit that would change the request's date or setup time is refused with
+    ``RequestMoveNotAllowedError`` and nothing it wrote is kept. An edit that
+    leaves them as they are goes through.
+
+    Apart from those two refusals it never raises into the caller, as
     ``move_event_staffing`` does not: the event edit itself must not fail
     over the request it came from.
     """
@@ -2312,6 +2329,13 @@ async def follow_calendar_event(
             _aware(request.event_end_date) != end
         )
         setup_changed = owner_setup_minutes(request) != (setup or 0)
+        if (moved or setup_changed) and not may_move_request:
+            # Judged by what the edit changes, not by what it restates: the
+            # form re-sends the times, and a title fix moves nothing.
+            raise RequestMoveNotAllowedError(
+                "This event came from a public request, so its date, time "
+                "and volunteer setup time are changed by an event manager."
+            )
         if moved or setup_changed:
             request.event_date = start
             request.event_end_date = end
@@ -2343,6 +2367,8 @@ async def follow_calendar_event(
             select(Organization).where(Organization.id == str(event.organization_id))
         )
         await sync_staffing_shift_date(db, request, org, actor_id)
+    except RequestMoveNotAllowedError:
+        raise
     except Exception as e:
         logger.warning(
             "Could not carry the edit of event {} back to its request: {}",
