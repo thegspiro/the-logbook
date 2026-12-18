@@ -1436,6 +1436,11 @@ capture is current. Narrate this beat over it.
 > answer and continue** saves that answer for good and shows the next. When
 > you're done, **Submit answers**."
 
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`6-member-10-knowledge-tests`).
+The last question of a scenario also needs **Lock answer and continue** before
+**Submit answers**; an unlocked one is not saved, and the page says
+"Unconfirmed scenario answers are not saved".]**
+
 **[SCREEN: Back on the list: one card reading **Awaiting officer review**,
 another reading **Retake cooldown** with "Next eligible:".]**
 

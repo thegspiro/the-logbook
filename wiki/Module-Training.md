@@ -1065,6 +1065,9 @@ the ones that come up most:
 
 ## Knowledge Tests
 
+<!-- video: 16-training-07-knowledge-tests.mp4 -->
+<!-- /video -->
+
 For authoring, screenshots of all 19 question types, and the member and grading
 workflows, see the [Online Knowledge Tests guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-knowledge-tests.md).
 

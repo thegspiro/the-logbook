@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-251 videos, 0 with a link.
+254 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -234,6 +234,8 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `6-member-09-hours-board.mp4`: The Hours Board
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Reading the Board
   - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Screens
+- `6-member-10-knowledge-tests.mp4`: Online Knowledge Tests
+  - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Take a test
 - `6-member-11-reimbursement.mp4`: Reimbursement Requests
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Asking for a Reimbursement (members)
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
@@ -405,6 +407,8 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8bw-hours-board-vertical.mp4`: Who Ran the Most Calls This Year?
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Hours for Year-End Awards: the Hours Board _(2026-12-16)_
   - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Settings
+- `8bx-awaiting-review-vertical.mp4`: Your Written Test Is Waiting on an Officer
+  - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Grade an attempt
 - `8by-reimbursement-vertical.mp4`: Ask Before You Pay for That Class
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Asking for a Reimbursement (members)
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
@@ -788,3 +792,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
 - `16-training-06-wrap-up.mp4`: What to Watch Next
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Related Documentation
+- `16-training-07-knowledge-tests.mp4`: Online Knowledge Tests
+  - Placed in [02-training.md](../docs/training/02-training.md) › Online Knowledge Tests
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Knowledge Tests
+  - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Build and publish a test

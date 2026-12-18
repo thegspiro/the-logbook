@@ -2361,5 +2361,31 @@
       "file": "wiki/Module-Finance.md",
       "heading": "## Reimbursement requests"
     }
+  ],
+  "16-training-07-knowledge-tests": [
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "## Build and publish a test"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Online Knowledge Tests"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Knowledge Tests"
+    }
+  ],
+  "6-member-10-knowledge-tests": [
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "## Take a test"
+    }
+  ],
+  "8bx-awaiting-review": [
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "## Grade an attempt"
+    }
   ]
 }

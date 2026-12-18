@@ -1552,6 +1552,9 @@ See [Online Knowledge Tests](#online-knowledge-tests).
 
 ### Online Knowledge Tests
 
+<!-- video: 16-training-07-knowledge-tests.mp4 -->
+<!-- /video -->
+
 Training officers build and publish written tests under **Training Administration →
 Evaluations → Knowledge Tests**. Members take published tests from **Training →
 Knowledge Tests**. See the [Online Knowledge Tests guide](./02-knowledge-tests.md)

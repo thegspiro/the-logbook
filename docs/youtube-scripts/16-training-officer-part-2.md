@@ -1012,4 +1012,16 @@ one attempt awaiting review. Details, including how each type is scored:
 docs/training/02-knowledge-tests.md. The member's side is in Script 06's
 December insert and short 8BX; do not repeat it here.]**
 
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`16-training-07-knowledge-tests`).
+Four differences from the beats above. Linked requirements, banks, draw quotas
+and retake rules are all set in the one **New knowledge test** form, not a
+separate settings step. A test's own passing score overrides every linked
+requirement's for an online attempt, so the take leaves **Passing score**
+blank and lets each requirement keep its own. Partial credit on a matching
+question is the question's points times the share matched — three of four
+right earns three quarters of the points, which is three only on a
+four-point question. And "Grade questions" is a screen-reader label; the
+on-screen steps are **Review attempt**, **Enter grade**, **Finalize
+attempt**, then **Finalize**.]**
+
 **EDITOR:** Add 1:00 and re-time Chapters 2–4 and the clip table.

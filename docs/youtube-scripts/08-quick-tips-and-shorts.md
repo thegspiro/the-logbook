@@ -2811,6 +2811,12 @@ officer review**, "Your result and credit are pending."]**
 **Production:** new footage (#5352); seed one attempt with an open-ended
 answer. See Script 16's December insert for the officer's side.
 
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`8bx-awaiting-review`). The
+officer's steps are **Review attempt**, **Enter grade**, **Finalize attempt**,
+then **Finalize** ("Grade questions" is only a screen-reader label). A test
+with no retake cooldown also shows **Take again** on the card once the
+attempt is finalized.]**
+
 ---
 
 ## SHORT 8BY: Ask Before You Pay for That Class
