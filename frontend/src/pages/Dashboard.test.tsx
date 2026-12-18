@@ -1610,6 +1610,31 @@ describe('Dashboard', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/notifications?tab=inbox');
     });
 
+    it.each([
+      ['training', '/training/submit', true, '/training/submit'],
+      ['training', '/training/submit', false, '/notifications?tab=inbox'],
+      ['training', '/members/member1/training', false, '/notifications?tab=inbox'],
+      ['scheduling', '/scheduling?shift=1', false, '/notifications?tab=inbox'],
+    ] as const)(
+      'opens the right destination for %s notification %s (enabled: %s)',
+      async (module, url, enabled, expected) => {
+        mockGetEnabledModules.mockResolvedValue({
+          configured: true,
+          enabled_modules: enabled ? ['notifications', module] : ['notifications'],
+        });
+        mockGetMyNotifications.mockResolvedValue({
+          logs: [{ id: 'notice', subject: 'Saved notification', action_url: url, read: false }],
+          total: 1,
+        });
+
+        renderWithRouter(<Dashboard />);
+        await userEvent.click(await screen.findByRole('button', { name: /Saved notification/ }));
+
+        expect(mockMarkNotificationRead).toHaveBeenCalledWith('notice');
+        expect(mockNavigate).toHaveBeenCalledWith(expected);
+      }
+    );
+
     it('queues a read after marking a notification read', async () => {
       // The row is removed locally. A notifications read that started before
       // the mutation still carries it, so it puts the row back -- and the

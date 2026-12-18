@@ -1507,8 +1507,15 @@ const Dashboard: React.FC = () => {
         unread: !notif.read,
         onClick: () => {
           void markNotificationRead(notif.id);
-          if (notif.action_url && notif.action_url.startsWith('/')) void navigate(notif.action_url);
-          else void navigate('/notifications?tab=inbox');
+          const target = notif.action_url;
+          const trainingTarget =
+            target && /^\/(?:training(?=[/?#]|$)|members\/[^/?#]+\/training(?=[/?#]|$))/.test(target);
+          const schedulingTarget = target && /^\/scheduling(?=[/?#]|$)/.test(target);
+          if (target?.startsWith('/') && (!trainingTarget || trainingOn) && (!schedulingTarget || schedulingOn)) {
+            void navigate(target);
+          } else {
+            void navigate('/notifications?tab=inbox');
+          }
         },
       });
     }
@@ -1525,7 +1532,7 @@ const Dashboard: React.FC = () => {
     const standing = (entry: FeedEntry) => (entry.message?.is_pinned ? 2 : entry.message?.is_persistent ? 1 : 0);
     return entries.sort((a, b) => standing(b) - standing(a) || b.sortAt - a.sortAt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deptMessages, notifications, notificationCategoryCounts, pendingAcknowledgements, tz]);
+  }, [deptMessages, notifications, notificationCategoryCounts, pendingAcknowledgements, tz, trainingOn, schedulingOn]);
 
   const feedUnread = unreadCount + deptMsgUnread;
   const screeningInfoPath = !modulesLoading && isModuleOn('medical_screening') ? SCREENING_INFO_PATH : undefined;
