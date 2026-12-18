@@ -42,8 +42,9 @@ The Admin Hours module tracks administrative work hours for department members v
 | `/admin-hours/categories/:categoryId/qr-code` | A category's QR code (and, for managers, its NFC tag writer) | Authenticated        |
 | `/admin-hours/:categoryId/clock-in`           | QR Clock-In Landing                                          | Authenticated        |
 
-The management page (titled **Admin Hours** under Administration) has five tabs: Categories, Active Sessions, Pending
-Review, All Entries and Summary.
+The management page (titled **Admin Hours** under Administration) has six tabs:
+**Categories**, **Active Sessions**, **Pending Review**, **All Entries**,
+**Summary**, and **Review Rules**.
 
 > **Corrected 2026-10-04.** This table previously listed `/admin-hours/qr-codes`
 > and `/admin-hours/clock-in`. Neither route exists: the QR code and the
@@ -56,7 +57,8 @@ Review, All Entries and Summary.
 ### QR Code Clock-In
 
 1. Admin creates a category (e.g., "Building Maintenance") in **Manage > Categories**
-2. Admin prints the QR code from **QR Codes** tab and posts it at the work location
+2. In **Categories**, choose **View QR Code** on the category, then choose
+   **Print QR Code** and post it at the work location
 3. Member scans the QR code with their phone camera or the in-app scanner
 4. Member is taken to the clock-in page and clicks **Clock In**
 5. When done, member returns to the page (or scans again) and clicks **Clock Out**

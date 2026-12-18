@@ -408,7 +408,7 @@ describe('Quick Add offers only what its routes will open', () => {
       module: 'inventory',
       exists: true,
     });
-    expect(routeGate(sources, '/action-items')).toEqual({ permissions: [], module: null, exists: true });
+    expect(routeGate(sources, '/action-items')).toEqual({ permissions: [], module: 'minutes', exists: true });
     expect(routeGate(sources, '/no/such/route')).toEqual({ permissions: [], module: null, exists: false });
   });
 

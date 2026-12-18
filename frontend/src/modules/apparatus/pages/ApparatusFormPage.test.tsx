@@ -4,6 +4,12 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
+import { useAuthStore } from '../../../stores/authStore';
+import { getApparatusRoutes } from '../routes';
+
+vi.mock('../../../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({ enabledModules: null, isModuleOn: () => true, isLoading: false }),
+}));
 
 interface RankLike {
   rank_code: string;
@@ -69,6 +75,24 @@ vi.mock('../services/api', () => ({
 
 import ApparatusFormPage from './ApparatusFormPage';
 import { apparatusService } from '../services/api';
+
+it('denies an edit-only viewer before fetching an apparatus record', () => {
+  const { user, isAuthenticated } = useAuthStore.getState();
+  store.fetchApparatus.mockClear();
+  useAuthStore.setState({ user: { permissions: ['apparatus.edit'] } as never, isAuthenticated: true });
+  try {
+    render(
+      <MemoryRouter initialEntries={['/apparatus/app-b/edit']}>
+        <Routes>{getApparatusRoutes()}</Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('heading', { name: 'Access Denied' })).toBeInTheDocument();
+    expect(store.fetchApparatus).not.toHaveBeenCalled();
+  } finally {
+    useAuthStore.setState({ user, isAuthenticated });
+  }
+});
 
 const addSeatAndGetSelect = async () => {
   await userEvent.click(screen.getByRole('button', { name: /Add Seat/i }));

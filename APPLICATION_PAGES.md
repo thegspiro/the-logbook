@@ -285,13 +285,13 @@ Member Management lists every member except the archived and dropped (voluntary 
 
 ## Apparatus
 
-| URL                   | Page             | Permission                                   |
-| --------------------- | ---------------- | -------------------------------------------- |
-| `/apparatus`          | Apparatus List   | `apparatus.view` **OR** `apparatus.manage`   |
-| `/apparatus/new`      | Add Apparatus    | `apparatus.create` **OR** `apparatus.manage` |
-| `/apparatus/:id`      | Apparatus Detail | `apparatus.view` **OR** `apparatus.manage`   |
-| `/apparatus/:id/edit` | Edit Apparatus   | `apparatus.edit` **OR** `apparatus.manage`   |
-| `/apparatus-basic`    | Apparatus Basic  | Authenticated                                |
+| URL                   | Page             | Permission                                                            |
+| --------------------- | ---------------- | --------------------------------------------------------------------- |
+| `/apparatus`          | Apparatus List   | `apparatus.view` **OR** `apparatus.manage`                            |
+| `/apparatus/new`      | Add Apparatus    | `apparatus.create` **OR** `apparatus.manage`                          |
+| `/apparatus/:id`      | Apparatus Detail | `apparatus.view` **OR** `apparatus.manage`                            |
+| `/apparatus/:id/edit` | Edit Apparatus   | `apparatus.manage` **OR** (`apparatus.view` **AND** `apparatus.edit`) |
+| `/apparatus-basic`    | Apparatus Basic  | Authenticated                                                         |
 
 > `/apparatus-basic` is a lightweight alternative used when the full Apparatus module is disabled.
 
@@ -1428,9 +1428,9 @@ switched on under Settings → Modules.
 > anyone has cause to send a colleague a link to) could not be linked at all. All
 > four now round-trip, still gated on the permission that shows them.
 
-> Three-tab interface: **Notification Rules** (list, create, enable/disable rules with trigger/category/channel configuration), **Email Templates** (link to template management), and **Send Log** (table view with channel filter: All / Email / In-App, mark-all-read, status indicators). Summary statistics cards show total rules, active rules, and combined send count.
+> **My Notifications** is the personal inbox, with **Show read** and **Mark all as read** when there are unread items. **Send Log** shows delivery history with **All**, **Email**, and **In-App** channel filters, status indicators, and a mark-all-read action. Permissions determine whether **Notification Rules** (list and manage rules; shows total rules, active rules, and sends this month) and **Email Templates** (link to template management) also appear.
 
-> The Notifications page includes a **channel filter** (email, in-app, SMS) for filtering by delivery method. Dashboard notification cards include **clear/dismiss buttons**. Administrators can create **persistent department messages** that only admins can clear.
+> Dashboard notification cards include **clear/dismiss buttons**. Administrators can create **persistent department messages** that only admins can clear.
 
 ---
 
@@ -1452,14 +1452,14 @@ switched on under Settings → Modules.
 
 ## Integrations
 
-| URL                                         | Page                                                             | Permission                       |
-| ------------------------------------------- | ---------------------------------------------------------------- | -------------------------------- |
-| `/integrations`                             | Integrations                                                     | `settings.manage`                |
-| `/integrations/:integrationId`              | Integration detail — health, last error, run history, Retry Sync | `settings.manage`                |
-| `/integrations/historical-import`           | Historical Data Import — upload a previous system's export       | `integrations.historical_import` |
-| `/integrations/historical-import/:importId` | Historical Data Import — columns, sorting, shift batches, log    | `integrations.historical_import` |
-| `/claude/authorize`                         | Connect Claude (consent)                                         | Authenticated                    |
-| `/claude/connections`                       | My Claude connections                                            | Authenticated                    |
+| URL                                         | Page                                                             | Permission                                           |
+| ------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
+| `/integrations`                             | Integrations                                                     | `integrations.manage` **OR** `integrations.mcp_keys` |
+| `/integrations/:integrationId`              | Integration detail — health, last error, run history, Retry Sync | `integrations.manage`                                |
+| `/integrations/historical-import`           | Historical Data Import — upload a previous system's export       | `integrations.historical_import`                     |
+| `/integrations/historical-import/:importId` | Historical Data Import — columns, sorting, shift batches, log    | `integrations.historical_import`                     |
+| `/claude/authorize`                         | Connect Claude (consent)                                         | Authenticated                                        |
+| `/claude/connections`                       | My Claude connections                                            | Authenticated                                        |
 
 > _(2026-10-06)_ **Claude (MCP) member sign-in.** `/claude/authorize` is the OAuth consent screen the backend's `/api/oauth/authorize` sends a member to (with `?request=`); `/claude/connections` lists and ends the member's own connections. Both need only a session and the Integrations module: what a connection can reach is bounded server-side by the member's own permissions. See `wiki/Integration-Claude-MCP.md`.
 

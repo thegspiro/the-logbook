@@ -60,6 +60,7 @@ import { useConnectedIntegrations } from '../../hooks/useConnectedIntegrations';
 import { NFC_ID_CARDS_INTEGRATION } from '../../modules/membership/constants/idCards';
 import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
 import { EVENTS_OWNED_ELSEWHERE, MEMBERS_OWNED_ELSEWHERE, canOpenAdministrationSection } from './adminNavigation';
+import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/routes';
 import { prefetchRoute } from '../../utils/routePrefetch';
 import { useNotificationCountStore } from '../../hooks/useNotificationCount';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
@@ -262,7 +263,10 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   // Administration section). The shared helper's list mirrors the
   // section items' gates — extend it there, never inline, so Side/Top
   // navigation cannot drift apart.
-  const hasAnyAdminPermission = canOpenAdministrationSection(checkPermission, { checkInStationOn: isNfcCardsOn });
+  const hasAnyAdminPermission = canOpenAdministrationSection(checkPermission, {
+    checkInStationOn: isNfcCardsOn,
+    integrationsOn: isModuleOn('integrations'),
+  });
 
   const navItems: NavItem[] = [
     // ── Member-facing pages ──
@@ -487,7 +491,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                   ]
                 : []),
               {
-                label: 'Member Management',
+                label: 'Members Administration',
                 path: '/members/admin',
                 icon: UserCog,
                 permission: 'members.manage',
@@ -657,7 +661,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                       label: 'Integrations',
                       path: '/integrations',
                       icon: Plug,
-                      permission: 'settings.manage',
+                      anyPermission: [...INTEGRATIONS_ENTRY_PERMISSIONS],
                     },
                   ]
                 : []),

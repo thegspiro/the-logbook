@@ -1,6 +1,6 @@
 import React from 'react';
 import { ExternalLink, Loader2, Globe, Send, Copy, Check, AlertTriangle } from 'lucide-react';
-import { FormStatus } from '../../constants/enums';
+import { FORM_STATUS_LABELS, FormStatus } from '../../constants/enums';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate } from '../../utils/dateFormatting';
 import type { FormSectionProps } from './types';
@@ -86,7 +86,7 @@ const FormSection: React.FC<FormSectionProps> = ({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-theme-text-primary text-sm font-medium">{form.name}</span>
                         <span className={`rounded-sm border px-2 py-0.5 text-xs ${statusBadge(form.status)}`}>
-                          {form.status}
+                          {FORM_STATUS_LABELS[form.status] ?? form.status}
                         </span>
                         {form.is_public && (
                           <span className="inline-flex items-center gap-1 rounded-sm border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-800 dark:text-cyan-400">
@@ -142,7 +142,7 @@ const FormSection: React.FC<FormSectionProps> = ({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-theme-text-primary text-sm font-medium">{form.name}</span>
                         <span className={`rounded-sm border px-2 py-0.5 text-xs ${statusBadge(form.status)}`}>
-                          {form.status}
+                          {FORM_STATUS_LABELS[form.status] ?? form.status}
                         </span>
                       </div>
                     </div>
@@ -184,7 +184,7 @@ const FormSection: React.FC<FormSectionProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="text-theme-text-muted text-sm font-medium">{form.name}</span>
                     <span className={`rounded-sm border px-2 py-0.5 text-xs ${statusBadge(form.status)}`}>
-                      {form.status}
+                      {FORM_STATUS_LABELS[form.status] ?? form.status}
                     </span>
                   </div>
                 </div>

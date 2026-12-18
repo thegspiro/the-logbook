@@ -188,8 +188,8 @@ export const EventAnalyticsPage: React.FC = () => {
     setError(null);
     try {
       const params: Record<string, string> = {};
-      if (startDate) params['start_date'] = new Date(startDate).toISOString();
-      if (endDate) params['end_date'] = new Date(endDate).toISOString();
+      if (startDate) params['start_date'] = startDate;
+      if (endDate) params['end_date'] = endDate;
 
       const resp = await eventService.getAnalyticsSummary(params);
       setData(mapSummary(resp));

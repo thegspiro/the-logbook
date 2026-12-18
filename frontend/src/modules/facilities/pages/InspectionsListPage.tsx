@@ -47,7 +47,7 @@ function parseDueWithin(raw: string | null): number | undefined {
 }
 
 export default function InspectionsListPage() {
-  const { canCreate, canEdit, canDelete } = useFacilitiesAccess();
+  const { canCreateSubresources: canCreate, canEdit, canDelete } = useFacilitiesAccess();
   const tz = useTimezone();
   const [searchParams, setSearchParams] = useSearchParams();
   const dueWithinDays = parseDueWithin(searchParams.get('dueWithin'));

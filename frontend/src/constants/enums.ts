@@ -332,6 +332,12 @@ export const FormStatus = {
 } as const;
 export type FormStatus = (typeof FormStatus)[keyof typeof FormStatus];
 
+export const FORM_STATUS_LABELS: Readonly<Record<string, string>> = {
+  [FormStatus.DRAFT]: 'Draft',
+  [FormStatus.PUBLISHED]: 'Published',
+  [FormStatus.ARCHIVED]: 'Archived',
+};
+
 // ============================================
 // Field Types
 // ============================================

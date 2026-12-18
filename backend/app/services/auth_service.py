@@ -977,7 +977,8 @@ class AuthService:
         1. The JWT is valid and not expired
         2. A matching session exists in the database (not logged out)
         3. The session has not expired
-        4. The user is active and not deleted
+        4. The account may hold a session (``may_sign_in`` — active, or
+           suspended with the department's sign-in switch on) and not deleted
 
         Args:
             token: Access token

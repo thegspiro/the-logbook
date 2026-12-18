@@ -118,7 +118,7 @@ const PHONES = [
 ];
 
 // The roster's phone cards, as an officer sees them: an email that cannot
-// break sits on the same row as the edit and delete buttons. Without a
+// break sits on the same row as the edit and remove buttons. Without a
 // `min-w-0` on the contact column the email keeps its full width, pushes the
 // buttons out through the card's right edge and widens the page with them, so
 // the fixed bottom bar no longer fits the screen either.
@@ -139,7 +139,7 @@ test.describe('Member roster cards fit a phone', () => {
 
       const cards = page.getByRole('list', { name: 'Members' }).getByRole('listitem');
       await expect(cards).toHaveCount(PHONE_ROSTER.length);
-      await expect(cards.first().getByRole('button', { name: /^Delete / })).toBeVisible();
+      await expect(cards.first().getByRole('button', { name: /^Remove / })).toBeVisible();
 
       const overhang = await cards.evaluateAll((items) =>
         items.map((card) => {

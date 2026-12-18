@@ -82,6 +82,7 @@ export const QUICK_ADD_ACTIONS: QuickAddAction[] = [
     path: '/action-items',
     icon: ClipboardList,
     section: 'Log something',
+    requiresModule: 'minutes',
   },
   {
     id: 'log-shift-report',

@@ -18,7 +18,7 @@ let mockInspections: Record<string, unknown>[] = [];
 let mockShowModal = false;
 let mockLoadError = false;
 const mockReload = vi.fn();
-let mockAccess = { canCreate: false, canEdit: false, canDelete: false };
+let mockAccess = { canCreateSubresources: false, canEdit: false, canDelete: false };
 
 vi.mock('../hooks/useFacilitiesAccess', () => ({
   useFacilitiesAccess: () => mockAccess,
@@ -169,12 +169,12 @@ describe('InspectionsListPage actions by grant', () => {
   });
 
   afterEach(() => {
-    mockAccess = { canCreate: false, canEdit: false, canDelete: false };
+    mockAccess = { canCreateSubresources: false, canEdit: false, canDelete: false };
     mockShowModal = false;
   });
 
   it('offers New Inspection, and its dialog, to a create-only role without offering Edit', () => {
-    mockAccess = { canCreate: true, canEdit: false, canDelete: false };
+    mockAccess = { canCreateSubresources: true, canEdit: false, canDelete: false };
     mockShowModal = true;
     renderWithRouter(<InspectionsListPage />);
 

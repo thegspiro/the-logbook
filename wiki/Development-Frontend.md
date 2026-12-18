@@ -44,15 +44,19 @@ npm run dev
 ```
 
 The dev server starts at `http://localhost:3000` with hot module replacement
-(`server.port` in `vite.config.ts`), and proxies `/api` to the backend on
-`VITE_BACKEND_URL` (default `http://localhost:3001`).
+(`server.port` in `vite.config.ts`), and proxies `/api` to
+`http://localhost:3001` by default. To change the backend URL, set
+`VITE_BACKEND_URL` in the shell that starts Vite, not in `frontend/.env`:
+
+```bash
+VITE_BACKEND_URL=http://localhost:8000 npm run dev
+```
 
 ### Environment Variables
 
 ```bash
 # Development
 VITE_API_URL=/api/v1
-VITE_BACKEND_URL=http://localhost:3001  # Only for Vite dev server proxy
 
 # Production (build-time only)
 VITE_API_URL=/api/v1

@@ -41,6 +41,7 @@ from app.schemas.inventory import InventoryItemCreate, InventoryItemUpdate
 from app.services.auto_reorder_service import AutoReorderService
 from app.services.equipment_check_service import EquipmentCheckService
 from app.services.inventory_service import InventoryService
+from app.services.reports_service import ReportsService
 from app.utils import org_timezone
 from app.utils.org_timezone import resolve_org_today
 
@@ -222,6 +223,25 @@ async def _items(db_session, *ids):
 
 
 class TestStockBreakdown:
+    async def test_inventory_report_values_truck_stock_but_only_shows_shelf_units(
+        self, db_session, dept
+    ):
+        gauze = (await _items(db_session, dept.gauze))[dept.gauze]
+        gauze.current_value = 5
+        category = await db_session.get(InventoryCategory, dept.medical_cat)
+        category.low_stock_threshold = 5
+        await db_session.flush()
+
+        summary = await InventoryService(db_session).get_inventory_summary(dept.org_id)
+        report = await ReportsService(db_session).generate_report(
+            dept.org_id, "inventory_status"
+        )
+
+        assert report["total_value"] == summary["total_value"] == 70
+        row = next(row for row in report["entries"] if row["item_id"] == dept.gauze)
+        assert row["available_quantity"] == row["total_quantity"] == 2
+        assert row["is_low_stock"] is True
+
     async def test_counts_in_date_truck_stock_for_a_medical_supply(
         self, db_session, dept
     ):

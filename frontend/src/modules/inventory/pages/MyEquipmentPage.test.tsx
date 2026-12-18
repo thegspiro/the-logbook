@@ -80,6 +80,7 @@ const fullInv: UserInventoryResponse = {
       item_id: 'it-2',
       item_name: 'Thermal Camera',
       checked_out_at: '2026-02-01T00:00:00Z',
+      expected_return_at: '2026-02-03T00:00:00Z',
       is_overdue: false,
     },
   ],
@@ -145,6 +146,8 @@ describe('MyEquipmentPage', () => {
     expect(await screen.findByText('Turnout Coat')).toBeInTheDocument();
     expect(screen.getByText('Thermal Camera')).toBeInTheDocument();
     expect(screen.getByText('Work Gloves')).toBeInTheDocument();
+    expect(screen.getByText('Loaned: Feb 1, 2026')).toBeInTheDocument();
+    expect(screen.getByText('Due: Feb 3, 2026')).toBeInTheDocument();
   });
 
   it('does not let a member mark an active checkout physically received', async () => {

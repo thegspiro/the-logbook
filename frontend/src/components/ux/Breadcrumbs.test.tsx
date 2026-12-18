@@ -332,7 +332,7 @@ describe('Breadcrumbs', () => {
     it('keeps the parent list when the URL ends in a record id', () => {
       // No crumb names the record, so the last crumb is already the parent.
       // Dropping it left /integrations/:id with no trail at all.
-      grant('settings.manage');
+      grant('integrations.manage');
       renderAt('/integrations/8f14e45f-ceea-467a-9f6b-1a2b3c4d5e6f', <Breadcrumbs omitCurrentPage />);
 
       expect(crumbLinks()).toEqual(['/integrations']);

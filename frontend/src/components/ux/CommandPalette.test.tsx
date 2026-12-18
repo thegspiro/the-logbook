@@ -100,6 +100,18 @@ describe('CommandPalette module gating', () => {
     expect(window.location.pathname).toBe('/facilities');
   });
 
+  it.each(['locations.manage_nfc_tags', 'apparatus.manage_nfc_tags'])('offers QR Codes on %s alone', async (grant) => {
+    permissions.current = new Set([grant]);
+    enabledModules.current = new Set(['members']);
+    const user = userEvent.setup();
+    renderWithRouter(<CommandPalette />);
+    open();
+
+    await user.type(screen.getByRole('combobox', { name: 'Search commands' }), 'Check-In QR Codes');
+    await user.click(screen.getByText('Check-In QR Codes'));
+    expect(window.location.pathname).toBe('/locations/qr-codes');
+  });
+
   it('offers a module command when the module is on', () => {
     enabledModules.current = ALL;
     renderWithRouter(<CommandPalette />);

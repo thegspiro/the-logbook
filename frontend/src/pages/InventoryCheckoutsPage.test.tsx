@@ -36,7 +36,7 @@ const loan = {
   item_name: 'Structural Coat',
   user_name: 'Alex Brooks',
   checked_out_at: '2026-09-29T20:00:00Z',
-  expected_return_at: '2026-09-30T22:00:00Z',
+  expected_return_at: '2026-10-01T02:00:00Z',
   is_overdue: false,
 };
 
@@ -48,6 +48,13 @@ describe('InventoryCheckoutsPage', () => {
     mockGetOverdue.mockResolvedValue({ checkouts: [], total: 0 });
     mockExtend.mockReset();
     mockExtend.mockResolvedValue({});
+  });
+
+  it("shows loan dates in the department's zone on desktop and mobile", async () => {
+    renderWithRouter(<InventoryCheckoutsPage />);
+
+    expect(await screen.findAllByText('Sep 29, 2026')).toHaveLength(2);
+    expect(screen.getAllByText('Sep 30, 2026')).toHaveLength(2);
   });
 
   // new Date('2026-10-05') is UTC midnight, the evening of Oct 4 in Central:

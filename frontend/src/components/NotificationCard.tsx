@@ -2,11 +2,11 @@ import React, { useState, useRef, useEffect, useId } from 'react';
 import { useNavigate } from 'react-router';
 import { Pin, PinOff, ChevronDown, FileText, ExternalLink, ClipboardCheck, ArrowLeftRight } from 'lucide-react';
 import { useTimezone } from '../hooks/useTimezone';
+import { useEnabledModules } from '../hooks/useEnabledModules';
 import { formatDate, formatTime } from '../utils/dateFormatting';
 import { formatRelativeTime } from '../hooks/useRelativeTime';
 import type { NotificationLogRecord } from '../services/adminServices';
 import { getCategoryDisplay } from './notificationCategoryDisplay';
-import { useEnabledModules } from '../hooks/useEnabledModules';
 
 interface CtaAction {
   label: string;
@@ -38,7 +38,7 @@ function isChecklistWindowActive(metadata: Record<string, unknown> | null | unde
   return false;
 }
 
-function getCtaActions(notification: NotificationLogRecord): CtaAction[] {
+function getCtaActions(notification: NotificationLogRecord, inventoryOn: boolean): CtaAction[] {
   const actions: CtaAction[] = [];
   const { action_url: actionUrl, category, subject, metadata } = notification;
 
@@ -53,7 +53,7 @@ function getCtaActions(notification: NotificationLogRecord): CtaAction[] {
       icon: <ExternalLink className="h-3.5 w-3.5" />,
       url: actionUrl,
     });
-    if (isChecklistWindowActive(metadata)) {
+    if (inventoryOn && isChecklistWindowActive(metadata)) {
       actions.push({
         label: 'Start Checklist',
         icon: <ClipboardCheck className="h-3.5 w-3.5" />,
@@ -70,7 +70,7 @@ function getCtaActions(notification: NotificationLogRecord): CtaAction[] {
       icon: <ExternalLink className="h-3.5 w-3.5" />,
       url: actionUrl,
     });
-    if (isChecklistWindowActive(metadata)) {
+    if (inventoryOn && isChecklistWindowActive(metadata)) {
       actions.push({
         label: 'Start Checklist',
         icon: <ClipboardCheck className="h-3.5 w-3.5" />,
@@ -148,15 +148,15 @@ interface NotificationCardProps {
 const NotificationCard: React.FC<NotificationCardProps> = ({ notification, onMarkRead, onTogglePin }) => {
   const navigate = useNavigate();
   const tz = useTimezone();
+  const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
   const [isExpanded, setIsExpanded] = useState(false);
   const [hasBeenOpened, setHasBeenOpened] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | undefined>(0);
   const contentId = useId();
-  const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
 
   const categoryDisplay = getCategoryDisplay(notification.category);
-  const ctaActions = getCtaActions(notification);
+  const ctaActions = getCtaActions(notification, !modulesLoading && isModuleOn('inventory'));
   const visibleActions = ctaActions.filter(({ url }) => {
     // A member's training history lives under /members but is gated on Training.
     const destination =

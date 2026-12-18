@@ -22,14 +22,15 @@ X-API-Key: your-api-key-here
 
 The following endpoints do **not** use an API key:
 
-| Endpoint                                             | What protects it instead                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------ |
-| Health Check (`GET /health`)                         | Nothing — it reveals only that the service is running                    |
-| Public forms (`/forms/{slug}`)                       | The form must be published as public; per-IP rate limits                 |
-| Personal shift calendar (`/calendar/{token}.ics`)    | The unguessable token in the URL                                         |
-| Department events feed (`/calendar/org/{token}.ics`) | The unguessable token in the URL                                         |
-| Guest event check-in                                 | The room display's code; the event must allow guest sign-in; rate limits |
-| Location kiosk display (`/display/{code}`)           | The display code assigned to the location                                |
+| Endpoint                                             | What protects it instead                                                           |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Health Check (`GET /health`)                         | Nothing — it reveals only that the service is running                              |
+| Public forms (`/forms/{slug}`)                       | The form must be published as public; per-IP rate limits                           |
+| Personal shift calendar (`/calendar/{token}.ics`)    | The unguessable token in the URL                                                   |
+| Department events feed (`/calendar/org/{token}.ics`) | The unguessable token in the URL                                                   |
+| Prospective member application status                | The token emailed to the applicant; per-IP rate limits                             |
+| Guest event check-in                                 | Room display code or event guest token; guest sign-in must be enabled; rate limits |
+| Location kiosk display (`/display/{code}`)           | The display code assigned to the location                                          |
 
 ### Getting an API Key
 
@@ -68,12 +69,14 @@ on success. Check the endpoint's description and the response's
 
 ```json
 {
-  "detail": "Human-readable reason for the failure."
+  "detail": "API key required. Include X-API-Key header.",
+  "code": "LB-API-401"
 }
 ```
 
-A single `detail` string. _(Corrected 2026-08-01 — this page previously showed
-an `{error, message, details}` shape that no endpoint has ever returned.)_
+Handled API errors normally have a human-readable `detail` and a support
+`code`. The code is either a curated code or `LB-API-<status>`. An unhandled
+server error also includes a request `reference`. See [Error Codes](ERROR_CODES.md).
 
 For validation errors (**422**), `detail` is an array of per-field objects:
 
@@ -498,7 +501,7 @@ The member obtains their personal feed URL from the authenticated app
 **Example Request:**
 
 ```bash
-curl https://your-logbook-instance.com/api/public/v1/calendar/AbC...48charToken.ics
+curl "https://your-logbook-instance.com/api/public/v1/calendar/${PERSONAL_FEED_TOKEN}.ics"
 ```
 
 **Example Response (excerpt):**
@@ -736,6 +739,21 @@ answers `400` ("This confirmation has expired…"). An applicant who stopped bei
 active between the two calls is refused with `400`.
 
 ---
+
+### 9. Prospective Member Application Status
+
+These endpoints use the token emailed to the applicant, not an API key.
+The shared public per-IP rate limit applies. Treat the URLs as private.
+
+| Method and path                                    | Result                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /application-status/{token}`                  | The applicant's limited status view as JSON.                                                                                    |
+| `GET /application-status/{token}/next-meeting.ics` | An iCalendar download for the meeting shown on the status page; 404 if there is no upcoming meeting to show.                    |
+| `POST /application-status/{token}/withdraw`        | Withdraws an open application. Send a JSON object with an optional `reason`; an application that is no longer open returns 409. |
+
+An unknown or expired token, or a status page that is not enabled for the
+pipeline, returns 404. See [Prospective Members](PROSPECTIVE_MEMBERS_MODULE.md)
+for the applicant workflow.
 
 ### Security Notes
 
@@ -1008,7 +1026,7 @@ app.get("/api/org-info", async (req, res) => {
 
 ## Location Kiosk Display Endpoint
 
-The display endpoint is a special public endpoint designed for tablets left in rooms. Unlike the other public API endpoints above, it does **not** require an API key — it uses a non-guessable display code instead.
+The display endpoint is designed for tablets left in rooms. It uses a non-guessable display code instead of an API key.
 
 **Base URL:** `https://your-logbook-instance.com/api/public/v1/display`
 
@@ -1022,9 +1040,9 @@ Retrieve current event information for a location kiosk display.
 
 **Parameters:**
 
-| Parameter      | Type          | Description                                                    |
-| -------------- | ------------- | -------------------------------------------------------------- |
-| `display_code` | string (path) | 8-character alphanumeric display code assigned to the location |
+| Parameter      | Type          | Description                                                                                                                                                             |
+| -------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `display_code` | string (path) | Location's display code. The endpoint accepts 6–12 alphanumeric characters; new codes are normally 8 characters, with a 12-character fallback if shorter codes collide. |
 
 **Example Request:**
 
@@ -1069,13 +1087,16 @@ curl https://your-logbook-instance.com/api/public/v1/display/x7k9m2p3
 
 **Error Responses:**
 
-| Status | Description                                 |
-| ------ | ------------------------------------------- |
-| 404    | Display code not found or location inactive |
+| Status | Description                                                   |
+| ------ | ------------------------------------------------------------- |
+| 404    | Display code invalid, not found, or location inactive         |
+| 429    | Display lookup limit exceeded (60 requests per minute per IP) |
 
 **Notes:**
 
-- Events appear in `current_events` when they are within the check-in window (1 hour before start until event end)
+- Events appear in `current_events` only while their configured check-in window
+  is open. The default Flexible window opens 60 minutes before the event and
+  Strict does not open before the event starts.
 - Event descriptions are intentionally excluded from the public response
 - The frontend kiosk page at `/display/{code}` polls this endpoint every 30 seconds
 - Display codes are generated automatically when locations are created and can be found on the Locations management page

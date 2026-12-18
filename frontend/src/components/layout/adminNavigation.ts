@@ -1,3 +1,5 @@
+import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/routes';
+
 /** Permissions that make at least one item in the Administration section visible. */
 export const ADMIN_NAVIGATION_PERMISSIONS = [
   'members.manage',
@@ -33,6 +35,7 @@ export const hasAdministrationAccess = (checkPermission: (permission: string) =>
 interface AdministrationSectionOptions {
   /** Whether the NFC ID-cards integration is connected, which is what puts the Check-In Station row in the section. */
   checkInStationOn?: boolean;
+  integrationsOn?: boolean;
 }
 
 // users.view alone also opens the Administration section: the member ID
@@ -46,10 +49,11 @@ interface AdministrationSectionOptions {
 // inside it is an empty heading rather than a way to their page.
 export const canOpenAdministrationSection = (
   checkPermission: (permission: string) => boolean,
-  { checkInStationOn = false }: AdministrationSectionOptions = {}
+  { checkInStationOn = false, integrationsOn = false }: AdministrationSectionOptions = {}
 ): boolean =>
   checkPermission('users.view') ||
   (checkInStationOn && checkPermission('members.check_in')) ||
+  (integrationsOn && INTEGRATIONS_ENTRY_PERMISSIONS.some(checkPermission)) ||
   hasAdministrationAccess(checkPermission);
 
 /**

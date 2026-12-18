@@ -174,6 +174,7 @@ export const MembersAdminHub: React.FC = () => {
     <AdminHubFrame
       moduleKey="members"
       title="Members Administration"
+      breadcrumbs={[{ label: 'Members', path: '/members' }, { label: 'Members Administration' }]}
       description="Manage members and their roles, and add new members"
       actions={actions}
       primaryAction={
