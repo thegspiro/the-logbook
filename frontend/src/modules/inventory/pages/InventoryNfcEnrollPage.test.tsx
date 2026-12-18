@@ -194,6 +194,17 @@ describe('InventoryNfcEnrollPage', () => {
     expect(screen.getByText('Helmet')).toBeInTheDocument();
   });
 
+  it('ends the refusal as a sentence when a written tag could not be linked', async () => {
+    const user = userEvent.setup();
+    // Server refusals carry no full stop, and the message goes on after them.
+    service.linkItemNfcTag.mockRejectedValue(new Error('Tag already linked'));
+    renderWithRouter(<InventoryNfcEnrollPage />);
+    await user.click(await screen.findByRole('button', { name: 'Write a tag for Helmet' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'could not be saved: Tag already linked. Writing again overwrites it.'
+    );
+  });
+
   it('can skip an item', async () => {
     const user = userEvent.setup();
     renderWithRouter(<InventoryNfcEnrollPage />);
