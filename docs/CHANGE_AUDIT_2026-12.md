@@ -100,8 +100,9 @@ the December 17 – 18 Documentation Pass"):
   own pending request; the owner decision says line names only (#5394).
 - The inventory NFC tag lookups still return other members' holders; #5414
   redacted the barcode lookup only.
-- Volunteer setup time moves the sheet earlier but is not credited (#5409);
-  needs an owner decision.
+- Volunteer setup time moved the sheet earlier but was not credited (#5409).
+  Resolved in #5437 (owner decision 2026-12-18): a signup-sheet volunteer is
+  credited from the arrival time.
 - **Import CSV** on Members refuses a `users.create`-only holder after showing
   them the button; a fleet NFC tag writer without `apparatus.view` gets no
   vehicle cards.
