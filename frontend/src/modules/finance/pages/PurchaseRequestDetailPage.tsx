@@ -671,7 +671,7 @@ const PurchaseRequestDetailPage: React.FC = () => {
           onDecided={() => void fetchPurchaseRequest(pr.id)}
         />
         <ApprovalTimeline isDraft={pr.status === PurchaseRequestStatus.DRAFT} steps={pr.approvalSteps} />
-        {isDraft && (
+        {isDraft && !access.readOnly && (
           <div className="mt-4">
             <ApprovalRoutePreview
               entityType={ApprovalEntityType.PURCHASE_REQUEST}

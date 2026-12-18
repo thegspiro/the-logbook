@@ -650,6 +650,64 @@ class TestFiling:
         assert resp.json()["vendor"] is None
 
 
+@pytest.mark.integration
+class TestSuspendedMember:
+    """Owner decision 2026-12-18: a suspended member still sees the finance
+    requests they submitted, and only theirs. Filing is refused for them in
+    get_current_user, which these tests bypass (test_suspension_policy holds
+    that no finance change is open to a suspended member)."""
+
+    async def test_a_suspended_member_reads_their_own_requests_and_no_one_elses(
+        self, db_session, dept
+    ):
+        request_type = await _type(db_session, dept)
+        mine = await _file(db_session, dept, request_type["id"])
+        await _submit(db_session, dept["alice"], mine["id"])
+        theirs = await _file(db_session, dept, request_type["id"], user=dept["bob"])
+        purchase = await FinanceService(db_session).create_purchase_request(
+            dept["org_id"],
+            dept["alice"].id,
+            fiscal_year_id=dept["fy_id"],
+            title="Boots",
+            estimated_amount=Decimal("120.00"),
+        )
+        dept["alice"].status = UserStatus.SUSPENDED
+        await db_session.flush()
+
+        async with _client(db_session, dept["alice"]) as client:
+            listed = await client.get("/finance/reimbursement-requests")
+            detail = await client.get(f"/finance/reimbursement-requests/{mine['id']}")
+            other = await client.get(f"/finance/reimbursement-requests/{theirs['id']}")
+            purchases = await client.get("/finance/purchase-requests")
+            purchase_detail = await client.get(
+                f"/finance/purchase-requests/{purchase.id}"
+            )
+        assert listed.status_code == 200, listed.text
+        assert [r["id"] for r in listed.json()] == [mine["id"]]
+        assert detail.status_code == 200, detail.text
+        assert other.status_code == 404
+        assert purchases.status_code == 200, purchases.text
+        assert [p["id"] for p in purchases.json()] == [str(purchase.id)]
+        assert purchase_detail.status_code == 200, purchase_detail.text
+
+    async def test_a_suspended_member_is_offered_no_change_to_their_draft(
+        self, db_session, dept
+    ):
+        request_type = await _type(db_session, dept)
+        draft = await _file(db_session, dept, request_type["id"])
+        dept["alice"].status = UserStatus.SUSPENDED
+        await db_session.flush()
+
+        resp = await _get(db_session, dept["alice"], draft["id"])
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert (body["canEdit"], body["canSubmit"], body["canCancel"]) == (
+            False,
+            False,
+            False,
+        )
+
+
 # ============================================
 # Eligibility gates
 # ============================================
