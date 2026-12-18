@@ -1270,7 +1270,13 @@ class ReportsService:
         filters: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Generate an inventory status report with stock levels and assignments."""
-        from app.models.inventory import InventoryCategory, InventoryItem, TrackingType
+        from app.models.inventory import (
+            MEDICAL_ITEM_TYPES,
+            InventoryCategory,
+            InventoryItem,
+            TrackingType,
+        )
+        from app.services.inventory_service import InventoryService
 
         items_query = (
             select(InventoryItem)
@@ -1293,6 +1299,14 @@ class ReportsService:
 
         result = await self.db.execute(items_query)
         items = result.scalars().unique().all()
+        low_stock_item_ids = {
+            item.id
+            for item, _, _ in await InventoryService(
+                self.db
+            ).get_low_stock_items_for_alerts(
+                organization_id, exclude_item_types=MEDICAL_ITEM_TYPES
+            )
+        }
 
         report_entries = []
         low_stock_count = 0
@@ -1301,7 +1315,6 @@ class ReportsService:
 
         for item in items:
             cat_name = item.category.name if item.category else None
-            low_threshold = item.category.low_stock_threshold if item.category else None
 
             # `quantity` is the on-hand count; issuing lowers it and raises
             # `quantity_issued`. Subtracting the issued units again reported
@@ -1316,7 +1329,7 @@ class ReportsService:
                 issued_qty = total_qty
                 available_qty = 0
 
-            is_low = low_threshold is not None and on_hand_qty <= low_threshold
+            is_low = item.id in low_stock_item_ids
             if is_low:
                 low_stock_count += 1
 
@@ -1349,7 +1362,7 @@ class ReportsService:
                     "assigned_quantity": issued_qty,
                     "available_quantity": available_qty,
                     "condition": condition_val,
-                    "minimum_stock": low_threshold,
+                    "minimum_stock": item.reorder_point,
                     "is_low_stock": is_low,
                     "last_audit_date": (
                         str(item.last_inspection_date)
