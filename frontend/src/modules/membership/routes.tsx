@@ -23,7 +23,6 @@
  *
  * Legacy redirects:
  *   /admin/members → /members/admin
- *   /members/add → /members/admin?tab=add
  *   /members/import → /members/admin?tab=import
  */
 
@@ -34,6 +33,7 @@ import { lazyWithRetry } from '../../utils/lazyWithRetry';
 
 // Lazy-loaded pages
 const Members = lazyWithRetry(() => import('../../pages/Members'));
+const AddMember = lazyWithRetry(() => import('../../pages/AddMember'));
 const MemberProfilePage = lazyWithRetry(() => import('../../pages/MemberProfilePage'));
 const MemberTrainingHistoryPage = lazyWithRetry(() => import('../../pages/MemberTrainingHistoryPage'));
 const MembersAdminHub = lazyWithRetry(() => import('../../pages/MembersAdminHub'));
@@ -421,9 +421,19 @@ export const getMembershipRoutes = () => {
         }
       />
 
+      <Route
+        path="/members/add"
+        element={
+          <ProtectedRoute requiredPermission="users.create">
+            <Suspense fallback={null}>
+              <AddMember />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+
       {/* Legacy redirects to admin hub */}
       <Route path="/admin/members" element={<Navigate to="/members/admin" replace />} />
-      <Route path="/members/add" element={<Navigate to="/members/admin?tab=add" replace />} />
       <Route path="/members/import" element={<Navigate to="/members/admin?tab=import" replace />} />
     </React.Fragment>
   );

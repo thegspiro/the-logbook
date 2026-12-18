@@ -207,6 +207,7 @@ Member Management lists every member except the archived and dropped (voluntary 
 
 | URL                                   | Page                                  | Permission                                                                                                                                       |
 | ------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/members/add`                        | Add Member                            | `users.create`                                                                                                                                   |
 | `/members/admin/edit/:userId`         | Admin Member Edit                     | `members.manage`                                                                                                                                 |
 | `/members/admin/history/:userId`      | Member Audit History                  | `members.manage`                                                                                                                                 |
 | `/members/admin/waivers`              | Waivers                               | `members.manage`                                                                                                                                 |
@@ -258,7 +259,6 @@ Member Management lists every member except the archived and dropped (voluntary 
 **Legacy redirects:**
 
 - `/admin/members` → `/members/admin`
-- `/members/add` → `/members/admin?tab=add`
 - `/members/import` → `/members/admin?tab=import`
 
 ---

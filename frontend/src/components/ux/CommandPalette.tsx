@@ -257,15 +257,9 @@ const COMMANDS: CommandItem[] = [
   {
     id: 'add-member',
     label: 'Add Member',
-    // The tab itself rather than /members/add, which only redirects here, so
-    // the hub's own entry for the tab is recognised as this one.
-    path: '/members/admin?tab=add',
+    path: '/members/add',
     icon: Users,
     section: 'Actions',
-    // users.create, not members.manage: this lands on a MembersAdminHub tab
-    // gated on the grant POST /users enforces, and that tab falls back to
-    // Manage rather than erroring -- so the three positions holding manage
-    // without create would pick this and go somewhere else.
     permission: 'users.create',
   },
   {
@@ -365,7 +359,7 @@ const HUB_DESTINATIONS: CommandItem[] = [
     permission: 'youth_firesetter.manage',
     searchOnly: true,
   },
-  ...MEMBERS_ADMIN_TABS.map((tab): CommandItem => ({
+  ...MEMBERS_ADMIN_TABS.filter((tab) => tab.id !== 'add').map((tab): CommandItem => ({
     id: `members-admin-${tab.id}`,
     label: tab.label,
     description: tab.description,
