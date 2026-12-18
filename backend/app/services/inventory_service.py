@@ -9463,6 +9463,26 @@ class InventoryService:
         )
         return {item_id: int(total) for item_id, total in result.all()}
 
+    async def ready_shelf_stock(
+        self, organization_id: str, items: List[InventoryItem]
+    ) -> Tuple[Dict[str, Tuple[int, bool]], Set[str]]:
+        """Ready shelf units and lot-ledger flags by item, plus medical item IDs."""
+        item_ids = [item.id for item in items]
+        lot_totals = await self._in_date_lot_totals(organization_id, item_ids)
+        medical = await self._medical_item_ids(organization_id, item_ids)
+        stock = {
+            item.id: (
+                (
+                    0
+                    if item.apparatus_only and item.id in medical
+                    else lot_totals.get(item.id, item.quantity or 0)
+                ),
+                item.id in lot_totals,
+            )
+            for item in items
+        }
+        return stock, medical
+
     async def get_low_stock_items_for_alerts(
         self,
         organization_id: UUID | str,
@@ -9571,23 +9591,14 @@ class InventoryService:
         ``ready_on_hand`` sums shelf and apparatus from here, so the low-stock
         list, its alert email and the automatic reorder all read one number.
 
-        A medical supply marked ``apparatus_only`` has no stock room, so its
-        shelf is 0 whatever ``quantity`` holds and it is judged on the trucks
-        alone. ``quantity`` is ignored rather than trusted because a supply
-        switched to apparatus-only keeps the count it had before, and that
-        stale shelf figure would otherwise hold it above its reorder point.
+        A medical supply marked ``apparatus_only`` has no stock room, so any
+        retained shelf lots or column quantity do not count toward ready stock.
         """
-        lot_totals = await self._in_date_lot_totals(
-            organization_id, [i.id for i in items]
-        )
-        medical = await self._medical_item_ids(organization_id, [i.id for i in items])
+        shelf_stock, medical = await self.ready_shelf_stock(organization_id, items)
         aboard = await self.apparatus_ready_stock(organization_id, sorted(medical))
         result: Dict[str, Dict[str, Any]] = {}
         for item in items:
-            from_lots = item.id in lot_totals
-            shelf = lot_totals[item.id] if from_lots else (item.quantity or 0)
-            if item.apparatus_only and str(item.id) in medical:
-                shelf = 0
+            shelf, from_lots = shelf_stock[item.id]
             truck = aboard.get(str(item.id), {"quantity": 0, "uncounted": 0})
             result[item.id] = {
                 "shelf": shelf,
