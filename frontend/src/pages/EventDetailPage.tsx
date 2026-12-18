@@ -2579,7 +2579,10 @@ export const EventDetailPage: React.FC = () => {
                   // save rather than dropping them behind "Template saved".
                   // fromSession reads a library session's hours as typed, so
                   // the template keeps the exact figure.
-                  if (trainingOn && event.event_type === EventTypeEnum.TRAINING) {
+                  // Only a switch known to be off skips the details: while module
+                  // settings load, the read is still attempted and a failure
+                  // refuses the save.
+                  if ((modulesLoading || isModuleOn('training')) && event.event_type === EventTypeEnum.TRAINING) {
                     let session = trainingSession;
                     if (!session) {
                       try {

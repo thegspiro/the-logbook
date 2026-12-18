@@ -1550,6 +1550,18 @@ describe('EventDetailPage', () => {
       expect(trainingSessionService.getSessionByEvent).not.toHaveBeenCalled();
     });
 
+    it('still reads the session while module settings are loading', async () => {
+      mockModules.loading = true;
+      vi.mocked(trainingSessionService.getSessionByEvent).mockResolvedValue(session);
+      await saveAsTemplate();
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(trainingSessionService.getSessionByEvent).toHaveBeenCalledWith('evt-1');
+      expect(vi.mocked(eventService.createTemplate).mock.calls[0]?.[0]).toEqual(
+        expect.objectContaining({ training_details: expected })
+      );
+    });
+
     it('reads the session itself when the card has not reported one', async () => {
       vi.mocked(trainingSessionService.getSessionByEvent).mockResolvedValue(session);
       await saveAsTemplate();
