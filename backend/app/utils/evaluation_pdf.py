@@ -190,17 +190,21 @@ def _section(heading: str, body: List[Any], styles: Dict[str, Any]) -> KeepToget
     return KeepTogether(
         [
             heading_band(heading, [], styles),
-            *[
-                (
-                    _SectionBody(part, continued, _gap_under_band(part))
-                    if isinstance(part, Table)
-                    else part
-                )
-                for part in body
-            ],
+            *[_under_heading(part, continued) for part in body],
             Spacer(1, 14),
         ]
     )
+
+
+def _under_heading(part: Any, continued: Callable[[], Any]) -> Any:
+    """*part* of a record's section, able to head a page it is first on."""
+    if isinstance(part, Table):
+        return _SectionBody(part, continued, _gap_under_band(part))
+    if isinstance(part, Spacer):
+        return part
+    # A note under a table is the section's too. When the table ends at the
+    # foot of a page the note starts the next, and says what it is a note on.
+    return _SectionPart(part, continued, keep_whole=False)
 
 
 def _gap_under_band(table: Table) -> float:

@@ -423,6 +423,32 @@ def test_a_record_section_names_itself_on_each_page_it_runs_onto(
     assert " ".join(pages).count(f"{heading} (continued)") == end - start
 
 
+@pytest.mark.parametrize("lines", range(84, 100))
+@pytest.mark.parametrize(
+    ("heading", "note"),
+    [
+        ("Signatures", "It does not mean they agree with it."),
+        ("Amendments", "The text of each earlier revision was not kept"),
+    ],
+)
+def test_a_note_under_a_table_is_never_alone_under_no_heading(heading, note, lines):
+    # Each table is followed by a note on what it records. When the table
+    # ends at the foot of a page the note starts the next one, and it is
+    # part of the section like any row.
+    long = "\n".join(f"line{n}" for n in range(lines))
+    record = {
+        **RECORD,
+        "signatures": [{**RECORD["signatures"][0], "comment": long}],
+        "amendments": [
+            {"revision": "2", "by": "Alex Amender", "at": "Jan 21", "reason": long}
+        ],
+    }
+    pages = _pages(render_evaluation_pdf(record))
+    page = pages[_page_of(pages, note) - 1]
+
+    assert heading in page
+
+
 def test_a_record_section_that_fits_its_page_is_not_marked_continued():
     record = {
         **RECORD,

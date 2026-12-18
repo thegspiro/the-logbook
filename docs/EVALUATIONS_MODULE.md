@@ -258,6 +258,9 @@ each later page it reaches begins with the section's heading marked
 "(continued)", as the preview's do. This covers every section: Details,
 Figures, each form section, Summary, Signatures, Amendments and the member's
 written response. The preview's own Summary and Signatures get the same.
+The note printed under the Signatures and Amendments tables is part of its
+section: when the table ends at the foot of a page, the note starts the next
+one under the continued heading.
 
 Every page carries a "PREVIEW – NOT A RECORD" banner, footer and diagonal
 mark, the document has no record fingerprint, it is not PDF/A and nothing is
