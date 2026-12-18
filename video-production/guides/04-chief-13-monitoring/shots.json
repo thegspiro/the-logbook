@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — MONITORING ATTENDANCE",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 3",
+  "title": "Monitoring Attendance",
+  "callout": "Who said they'd come, and who is here",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "strip",
+      "section": "The event page",
+      "say": "Once an event is live, you can follow it as it fills. The strip under the title counts who answered going and not going, and, once check-in opens, how many have checked in."
+    },
+    {
+      "id": "roster",
+      "say": "The Attendance tab lists them by name, one line each, with who has arrived."
+    },
+    {
+      "id": "filters",
+      "say": "Checked in and Not checked in narrow the list, so you can see who said they were coming and hasn't turned up yet."
+    },
+    {
+      "id": "door",
+      "say": "Check-in isn't only for managers. The event's organizer and alternate run check-in for their own event without event-manager rights, and training managers run Training events."
+    },
+    {
+      "id": "monitor",
+      "section": "Check-In Monitoring",
+      "say": "While members check in, there's a monitoring view: More, then Monitoring Dashboard. It suits a tablet at the door."
+    },
+    {
+      "id": "numbers",
+      "say": "Checked in, out of the department's members. The check-in rate, Total RSVPs, and how long before the start members arrive on average."
+    },
+    {
+      "id": "early",
+      "say": "Anyone who tapped in ten minutes or more before the start is listed. Their hours count from the start time, so an early arrival needs no correcting."
+    },
+    {
+      "id": "feed",
+      "say": "Below, Recent Check-Ins. It refreshes itself every ten seconds, so new arrivals appear at the top as they come in."
+    },
+    {
+      "id": "hub",
+      "section": "Events Administration",
+      "say": "Events Administration is laid out as area cards over a strip of pages, like Training and Inventory: Events, Community Outreach, Check-ins and Settings. A count on a card means the Needs attention list has something in that area."
+    },
+    {
+      "id": "cards",
+      "say": "Under Check-ins, Card Check-ins lists every member ID card tap against an event, from check-in stations and room kiosks."
+    }
+  ]
+}

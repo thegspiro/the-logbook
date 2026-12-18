@@ -989,6 +989,9 @@ cards** (see [Membership](./01-membership.md#the-member-id-cards-page)).
 
 ### Monitoring Check-Ins
 
+<!-- video: 04-chief-13-monitoring.mp4 -->
+<!-- /video -->
+
 Officers can watch check-ins as they happen. On the event page, open **More →
 Monitoring Dashboard**. It shows:
 

@@ -385,6 +385,17 @@ real child's details on screen. Narration unchanged.]**
 > Settings. A red count on a card means the Needs attention list has something
 > in that area."
 
+**[PRODUCTION NOTE — 2026-12-18. Re-shot as its own guide,
+`04-chief-13-monitoring`. The monitoring view is the event page's **More →
+Monitoring Dashboard**, and it needs Manage events: an organizer without that
+grant runs check-in from the event page, not from this view. Its rate is out of
+the department's members who can attend events, not out of the RSVPs, so it
+reads lower than the strip suggests; the narration says "out of the
+department's members". It refreshes every ten seconds rather than streaming,
+and it lists anyone who tapped in ten or more minutes early, whose hours are
+credited from the start. The recording adds that beat and opens **Check-ins →
+Card Check-ins** with tonight's kiosk taps.]**
+
 ### DRILL ATTENDANCE THAT COUNTS, AND THE CHIEF'S OVERRIDE (added 2026-11-05)
 
 **[SCREEN: The training-event form's **Training Info** step, **Counts toward

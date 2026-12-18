@@ -340,6 +340,16 @@
       "heading": "## Event Templates"
     }
   ],
+  "04-chief-13-monitoring": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Monitoring Check-Ins"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Manager check-in and monitoring"
+    }
+  ],
   "05-officer-01-dashboard": [
     {
       "file": "docs/training/02-training.md",
