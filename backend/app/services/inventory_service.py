@@ -13119,27 +13119,35 @@ class InventoryService:
             if not item:
                 return None, "Selected item not found"
 
-            is_substitute = bool(
-                req.item_id
-                and item.id != req.item_id
-                and not self._is_same_variant(
-                    item, await self._get_requested_variant(req)
+            qty = quantity or req.quantity or 1
+            is_alternate = bool(req.item_id and item.id != req.item_id)
+            has_override = bool(
+                substitution_override_reason and substitution_override_reason.strip()
+            )
+            if (
+                is_alternate
+                and item.tracking_type != TrackingType.POOL
+                and max(qty, req.quantity or 1) > 1
+                and not has_override
+            ):
+                return None, (
+                    "A single individual item cannot satisfy a multi-unit request; "
+                    "a documented substitution override is required"
                 )
+            is_substitute = is_alternate and not self._is_same_variant(
+                item, await self._get_requested_variant(req)
             )
             wrong_category = bool(
                 not req.item_id
                 and req.category_id
                 and item.category_id != req.category_id
             )
-            if (is_substitute or wrong_category) and not (
-                substitution_override_reason and substitution_override_reason.strip()
-            ):
+            if (is_substitute or wrong_category) and not has_override:
                 return None, (
                     "Selected substitute is incompatible with the requested item/category; "
                     "a documented substitution override is required"
                 )
 
-            qty = quantity or req.quantity or 1
             requester_id = UUID(req.requester_id)
             chosen_fulfillment = self._enum_value(fulfillment_type)
             if chosen_fulfillment not in {"checkout", "assignment", "issuance"}:

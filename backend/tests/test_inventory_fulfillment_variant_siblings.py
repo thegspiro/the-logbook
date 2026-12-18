@@ -29,7 +29,14 @@ from app.api.v1.endpoints.inventory import (
     review_equipment_request,
 )
 from app.models.audit import AuditLog
-from app.models.inventory import EquipmentRequest, ItemIssuance, ItemVariantGroup
+from app.models.inventory import (
+    CheckOutRecord,
+    EquipmentRequest,
+    ItemAssignment,
+    ItemIssuance,
+    ItemVariantGroup,
+    RequestStatus,
+)
 from app.models.user import User
 from app.schemas.inventory import EquipmentRequestFulfill, EquipmentRequestReview
 from app.services.inventory_service import InventoryService
@@ -281,6 +288,63 @@ class TestVariantSiblingsAreOffered:
 
 class TestTheNarrowingStillHolds:
     """Widening to a variant must not become widening to a category."""
+
+    @pytest.mark.parametrize(
+        ("fulfillment_type", "holding_model"),
+        [("checkout", CheckOutRecord), ("assignment", ItemAssignment)],
+    )
+    async def test_one_individual_sibling_does_not_satisfy_multiple_units(
+        self, db_session, org_and_member, fulfillment_type, holding_model
+    ):
+        org_id, user_id = org_and_member
+        svc = InventoryService(db_session)
+        category = await _category(svc, org_id, user_id)
+        group = await _group(db_session, org_id)
+        stock = {"name": "Duty Polo", "variant_group_id": group.id}
+        pool = await _item(svc, org_id, user_id, category, **stock)
+        individual = await _item(
+            svc,
+            org_id,
+            user_id,
+            category,
+            tracking_type="individual",
+            quantity=1,
+            **stock,
+        )
+        req = await _request(db_session, org_id, user_id, category, pool, quantity=2)
+        request_id, individual_id = uuid.UUID(req.id), uuid.UUID(individual.id)
+        await _approve_request(
+            db_session, request_id, await db_session.get(User, user_id)
+        )
+        args = {
+            "request_id": request_id,
+            "organization_id": org_id,
+            "fulfilled_by": user_id,
+            "fulfillment_type": fulfillment_type,
+            "item_id": individual_id,
+        }
+
+        for quantity in (None, 1):
+            fulfilled, error = await svc.fulfill_equipment_request(
+                **args, quantity=quantity
+            )
+            assert fulfilled is None
+            assert "documented substitution override" in error
+        await db_session.refresh(req)
+        assert req.status == RequestStatus.APPROVED
+        holdings = await db_session.scalars(
+            select(holding_model).where(holding_model.item_id == str(individual_id))
+        )
+        assert not holdings.all()
+
+        fulfilled, error = await svc.fulfill_equipment_request(
+            **args, quantity=1, substitution_override_reason="Member accepted one item"
+        )
+        assert error is None
+        holding = await db_session.get(
+            holding_model, fulfilled.fulfillment_reference_id
+        )
+        assert holding.item_id == str(individual_id)
 
     async def test_a_different_boot_width_requires_an_override(
         self, db_session, org_and_member
