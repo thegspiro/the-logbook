@@ -17,6 +17,86 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **This pass's own PR, not yet open at the time of this edit — see below.**
+PR #5434 (Feature 03, Public surface & webhooks, pass 22) merged into `main`
+as `e6ee40b594` — confirmed via a fresh `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` run at this
+iteration's start returning zero `claude/security-review-*` heads (4 open
+PRs total: #5411, #5409, #5240, #5048, none a security-review one) and
+re-confirmed via `gh api repos/thegspiro/the-logbook/pulls/5434` (`state:
+closed, merged: true`). Row 03 flipped from `✅ (pending this PR's merge)`
+to plain `✅`.
+
+**Watchdog pickup:** this iteration ran in an isolated git worktree,
+dispatched by the parent watchdog session (the dedicated
+`/loop 30m /security-review` session was reported unreachable, consistent
+with every prior pickup in this log). Row 04 (Storefront & payments) was
+confirmed the next `⬜` row on a freshly fetched `origin/main` (`e6ee40b594`,
+already the worktree's head) and flipped to `🔄`, now
+`✅ (pending this PR's merge)`.
+
+This iteration worked **04 (Storefront & payments), pass 22**. Baseline:
+`8ab006f58f` (pass 21's own head, PR #5077's merge). Head: `e6ee40b594`
+(PR #5434's merge). 1997 commits between them. Diffed every file this
+feature tracks individually, path-scoped: real diff in `storefront.py`,
+`storefront_service.py`, `models/storefront.py`, `schemas/storefront.py`,
+`email_templates_storefront.py`, `storefront_notification_service.py`,
+`storefront_preview_service.py`, and the `frontend/src/modules/storefront/`
+tree; `storefront_payments.py`, `paypal_webhook.py`, `size_order.py` and
+`embroidery.py` byte-identical to pass 21. Unlike the last several
+zero-delta passes, this is a real delta — 12 non-merge commits, every one
+read in full. The real content: `cancel_window`/`delete_window` (existing
+routes) newly wired to Windows-tab buttons (#5180), hardened by that PR's
+own Devin/Codex review round to take the same two locks checkout does
+(`store_settings` row, then the window row) before acting, with
+`_price_lines` now re-reading the window's status under that same lock so a
+checkout racing a cancel/delete cannot slip in — guarded by a new
+`tests/test_capacity_locking.py` class; `_money()`'s rounding switched from
+`Decimal`'s default `ROUND_HALF_EVEN` to `ROUND_HALF_UP` to match
+`docs/CALCULATIONS.md`'s stated tax rule (#5265); `store_settings.tax_rate`
+widened `NUMERIC(6,4)` → `NUMERIC(7,5)` (migration `dc537c0b4489`,
+widening-only, no backfill needed, tolerates a `create_all`-built table);
+and the ten storefront email notices gained a full plain-text body derived
+from the same HTML fragment via a new `_FragmentText(HTMLParser)`, confirmed
+to operate only on this module's own already-`html.escape()`-d fragments
+(24 escape call sites, unchanged) and never on raw user text. Route count
+re-enumerated by independent AST walk: **49**, unchanged from pass 21 — both
+new buttons call pre-existing routes. `check_route_permissions.py
+--strict`: **366** total application routes (up from 355), 0 errors, 0
+warnings. Every payment-path invariant (webhook signature-then-duplicate-
+check ordering, the unique-constraint idempotency, the lock order, org-scoped
+by-id queries, server-side-only pricing, the 5 separation-of-duties sites,
+`SafeCsvChunks`, `LIKE_ESCAPE_CHAR`, no `window.confirm`/`alert`/`prompt` on
+the new buttons) re-verified by direct read. 0 fixed, 0 new findings — the
+real delta is owner-decided feature work and correctness fixes that each
+shipped with their own review round and a failing-first regression test
+before reaching `main`. SF-1 through SF-11, SF8-04-1/2/3 and SF14-04-1 all
+re-verified by name, all previously FIXED, all unaffected. Full write-up:
+[`SF-04-storefront-payments.md`](./SF-04-storefront-payments.md)'s
+**Pass 22** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(CI's pinned 7.4.1/26.10.1/9.0.2, confirmed via `--version`);
+`validate_migrations.py --strict` (919 revisions, single head
+`7ae174f4c2a9`); `check_route_permissions.py --strict` (366 routes, 0
+errors, 0 warnings); scoped tests (`-k "storefront or stripe or payment or
+paypal"`, 1119 passed, 1 pre-existing environment-only skip); frontend
+typecheck and lint both clean (the worktree had no `node_modules` — a fresh
+`npm ci` from the repo root populated it before either ran).
+
+**Next feature:** 05 (Finance & approvals) — ⬜, once this PR merges.
+
+**PR (this pass, pass 22):** opened for branch
+`claude/security-review-storefront-payments`. The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 03, Public surface &
+webhooks, pass 22, PR #5434, merged), preserved for history</summary>
+
+**This pass's own PR, not yet open at the time of this edit — see below.**
 PR #5431 (Feature 02, Permissions & roles, pass 22) merged into `main` as
 `f7925102e1` — confirmed via a fresh `gh api
 "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` run at this
@@ -92,6 +172,8 @@ the two settings/news admin pages.
 `claude/security-review-` heads) was re-run immediately before pushing and
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 02, Permissions & roles,
@@ -4594,7 +4676,7 @@ this iteration's commit" rule.
 | 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`, `app/api/dependencies.py` (suspended-sign-in consumption, pass 22), `core/suspicious_ip.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ✅                           |
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ✅ (pending this PR's merge) |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (102 unauth routes — corrected pass 22 from 99, a new RSS feed/per-campaign page/incidentally-public stylesheet alias; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`; a new authenticated website-preview surface added pass 22, mounted beneath the members' API behind `settings.manage` (`site.py`'s `preview_router`, 27 routes)                                                                                                                                                                                     | ✅ (pending this PR's merge) |
-| 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜                           |
+| 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅ (pending this PR's merge) |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py` (150 routes), `finance_service.py`, `public/finance_approvals.py` (3 routes), `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19); `endpoints/reimbursement_requests.py` (12 routes), `services/reimbursement_request_service.py`, `services/reimbursement_request_gates.py`, `models/reimbursement_request.py` (new, folded in by SEC-00 pass 23 — its own docstring says it is mounted under `/finance` with the Finance module gate; read whole, 0 findings); route counts re-enumerated by AST pass 21, unchanged except the new reimbursement routes                                                                                                                                                                                                                                                | ⬜                           |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (77 routes, up from 76 pass 21 — new `void_vote_by_receipt`; token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜                           |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20; `services/leave_calendar_service.py` absorbed pass 21; route count re-enumerated by AST pass 21, unchanged (110)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜                           |
@@ -4840,6 +4922,82 @@ built entirely on that feature's own `EvaluationDataService`).
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-18 — Feature 03 (Public surface & webhooks, pass 22) merged (PR #5434); Feature 04 (Storefront & payments, pass 22): real delta (window cancel/delete locking, tax rounding, tax-rate precision, plain-text email bodies), 0 fixed, 0 new findings
+
+Watchdog pickup, run in an isolated git worktree after the parent watchdog
+dispatched this iteration directly (the dedicated `/loop 30m
+/security-review` session was reported unreachable). Step 0: a fresh `gh
+api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` found zero
+`claude/security-review-*` heads among 4 open PRs total (#5411, #5409,
+#5240, #5048), confirmed both at the start of this iteration and again
+immediately before opening this pass's own PR. PR #5434 (Feature 03, Public
+surface & webhooks, pass 22) had merged into `main` as `e6ee40b594`,
+confirmed `state: closed, merged: true` via `gh api
+repos/thegspiro/the-logbook/pulls/5434` rather than trusted from the
+dispatch note. Row 03 flipped from `✅ (pending this PR's merge)` to plain
+`✅`. Row 04 (Storefront & payments) was the next `⬜` row and became this
+iteration's work.
+
+This iteration's own work, **04 (Storefront & payments), pass 22**: baseline
+`8ab006f58f` (pass 21's own head, PR #5077's merge) → head `e6ee40b594`
+(PR #5434's merge), 1997 commits. Unlike the last several zero-delta passes,
+this one is a real delta across 7 backend files and the frontend module, 12
+non-merge commits, every one read in full. The real content: `cancel_window`/
+`delete_window` (existing routes, newly wired to Windows-tab buttons in
+#5180) hardened by that PR's own review round to take the same two locks
+checkout does (`store_settings` row, then the window row) before acting, and
+`_price_lines` now re-reads the window's status under that same lock so a
+checkout racing a cancel/delete cannot slip an order into a window that no
+longer exists — guarded by a new `tests/test_capacity_locking.py` class
+asserting the lock shape and order by source inspection; `_money()`'s
+rounding switched from `Decimal`'s default `ROUND_HALF_EVEN` to
+`ROUND_HALF_UP` so tax matches `docs/CALCULATIONS.md`'s stated rule and the
+checkout preview it had silently disagreed with (#5265); `store_settings.
+tax_rate` widened `NUMERIC(6,4)` → `NUMERIC(7,5)` (migration `dc537c0b4489`,
+widening-only, no backfill needed) so a rate stated to three decimals of a
+percent (8.875%) is no longer truncated; and the ten storefront email
+notices gained a full plain-text body derived from the same HTML fragment
+via a new `_FragmentText(HTMLParser)` rather than a second hand-written
+builder, confirmed to operate only on this module's own already-
+`html.escape()`-d fragments (24 escape call sites, unchanged count) and
+never on raw user text. Route count re-enumerated by independent AST walk:
+**49**, unchanged from pass 21 — both new buttons call pre-existing routes.
+`check_route_permissions.py --strict`: **366** total application routes
+repo-wide (up from 355 — growth belongs to other features' own passes this
+window), 0 errors, 0 warnings. Every payment-path invariant (webhook
+signature-then-duplicate-check ordering, the `(org, provider, external_id)`
+unique-constraint idempotency, the organisation→window→products→tallies
+lock order, org-scoped by-id queries, server-side-only pricing, the 5
+separation-of-duties sites, `SafeCsvChunks`, `LIKE_ESCAPE_CHAR` on the same
+6 call sites, no `window.confirm`/`alert`/`prompt` on the new Cancel/Delete
+buttons) re-verified by direct read against the changed files. 0 fixed, 0
+new findings — the real delta is owner-decided feature work and correctness
+fixes that each shipped with their own Devin/Codex review round and a
+failing-first regression test before reaching `main`; independent
+re-verification found nothing to add. SF-1 through SF-11, SF8-04-1/2/3 and
+SF14-04-1 re-verified by name, all previously FIXED, all unaffected. Full
+write-up:
+[`SF-04-storefront-payments.md`](./SF-04-storefront-payments.md)'s **Pass
+22** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(CI's pinned 7.4.1/26.10.1/9.0.2, confirmed via `--version`);
+`validate_migrations.py --strict` (919 revisions, single head `7ae174f4c2a9`);
+`check_route_permissions.py --strict` (366 routes, 0 errors, 0 warnings);
+scoped tests (`-k "storefront or stripe or payment or paypal"`, 1119 passed,
+1 skipped — environment-only `pywebpush`); frontend typecheck and lint both
+clean (`npm ci` from the repo root populated `node_modules`, which the
+worktree lacked, before either ran).
+
+**Next feature:** 05 (Finance & approvals) — ⬜, once this PR merges.
+
+**PR (this pass, pass 22):** opened for branch
+`claude/security-review-storefront-payments`. The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
 
 ### 2026-12-18 — Feature 02 (Permissions & roles, pass 22) merged (PR #5431); Feature 03 (Public surface & webhooks, pass 22): 0 fixed, 0 new findings; a new authenticated website-preview surface, a scheduled-publish date for news posts, an RSS feed and per-campaign fundraising pages all reviewed fresh; route count corrected 99 → 102
 
