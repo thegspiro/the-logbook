@@ -3790,9 +3790,10 @@ async def lookup_item_by_code(
         limit=limit,
     )
 
+    can_see_holders = _is_quartermaster(current_user)
     results = [
         ScanLookupResponse(
-            item=item,
+            item=_redact_holder(_item_response(item), current_user, can_see_holders),
             matched_field=matched_field,
             matched_value=matched_value,
         )
