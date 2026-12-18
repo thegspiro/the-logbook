@@ -3056,6 +3056,12 @@ const GUIDE01_FORMER_MEMBERS = {
     username: "cmabry",
     membership_number: "093",
   },
+  graded: {
+    first_name: "Gideon",
+    last_name: "Mercer",
+    username: "gmercer",
+    membership_number: "094",
+  },
 };
 
 /** Permanently delete any member left over under this username. */
@@ -5770,7 +5776,1471 @@ const KNOWLEDGE_QUESTIONS = [
   "file-upload",
 ];
 
+// The hours board is off in the demo, because switching it on adds Hours
+// Board to every member's menu. Its shots switch it on for their own length
+// and put the department's settings back afterwards. Held here because a
+// cleanup receives only its page.
+let hoursBoardRestore = null;
+
+function withHoursBoardOn(prepare) {
+  return async (page, helpers) => {
+    const admin = await helpers.lookupPage();
+    const before = await checkedApi(admin, "GET", "/hours-board/settings");
+    const options = await checkedApi(admin, "GET", "/hours-board/options");
+    const rankCode = (pattern) =>
+      options.ranks.find((rank) => pattern.test(rank.name))?.code;
+    const officerRanks = [rankCode(/^captain$/i), rankCode(/^lieutenant$/i)];
+    const firefighter = rankCode(/^firefighter$/i);
+    if (officerRanks.includes(undefined) || !firefighter) {
+      throw new Error(
+        "the demo department has no Captain, Lieutenant or Firefighter rank",
+      );
+    }
+    hoursBoardRestore = { admin, before };
+    await checkedApi(admin, "PUT", "/hours-board/settings", {
+      ...before,
+      enabled: true,
+      period_start_month: 1,
+      period_start_day: 1,
+      period: "year",
+      columns: [
+        "shift_hours",
+        "training_hours",
+        "admin_hours",
+        "total_hours",
+        "calls",
+      ],
+      order: "ranked",
+      rank_by: "total_hours",
+      ranking_style: "medals",
+      include_former_members: false,
+      lists: [
+        {
+          id: "demo-all-members",
+          name: "All Members",
+          visibility: "members",
+          member_classes: [],
+          ranks: [],
+          position_ids: [],
+        },
+        {
+          id: "demo-firefighters",
+          name: "Firefighters",
+          visibility: "members",
+          member_classes: [],
+          ranks: [firefighter],
+          position_ids: [],
+        },
+        {
+          id: "demo-officers",
+          name: "Officers",
+          visibility: "leadership",
+          member_classes: [],
+          ranks: officerRanks,
+          position_ids: [],
+        },
+      ],
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    if (prepare) await prepare(page, helpers);
+  };
+}
+
+async function restoreHoursBoard() {
+  if (!hoursBoardRestore) return;
+  const { admin, before } = hoursBoardRestore;
+  hoursBoardRestore = null;
+  await checkedApi(admin, "PUT", "/hours-board/settings", before);
+}
+
+// The seeder assigns no supervisors, and it cannot draw this line: it signs
+// in as the Chief, and the server refuses a members manager who names
+// themselves as a supervisor. So the page's own reading of the roster is
+// served with the lines filled in, and nothing is stored.
+const DEMO_REPORTING_LINES = [
+  ["Owen Kittredge", "Dana Ruiz"],
+  ["Sofia Marchetti", "Dana Ruiz"],
+  ["Callum Frazier", "Owen Kittredge"],
+  ["Nadia Belhaj", "Owen Kittredge"],
+  ["Rafael Duarte", "Owen Kittredge"],
+  ["Amara Osei", "Sofia Marchetti"],
+  ["Yuki Tanaka", "Sofia Marchetti"],
+];
+
+async function serveDemoReportingLines(page) {
+  await page.route("**/api/v1/users/reporting-lines", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const idOf = (name) => {
+      const member = body.members.find((candidate) => candidate.name === name);
+      if (!member) throw new Error(`the demo roster has no ${name}`);
+      return member.id;
+    };
+    for (const [report, supervisor] of DEMO_REPORTING_LINES) {
+      const member = body.members.find(
+        (candidate) => candidate.id === idOf(report),
+      );
+      member.supervisor_id = idOf(supervisor);
+      member.supervised_since = body.as_of;
+    }
+    await route.fulfill({ response, json: body });
+  });
+}
+
+// The seeder files no session or meeting waiver requests, and a series needs
+// a recurring session, a policy that takes requests and a member's own
+// submission. The waiver shots below serve the lists the screens read, as the
+// 02-212 and 04-148 shots do.
+const waiverDay = (offset) =>
+  new Date(Date.now() + offset * 86_400_000).toISOString();
+
+function demoWaiverRequest(index, offset, overrides = {}) {
+  return {
+    id: `demo-waiver-${index}`,
+    workflow: "training_session",
+    user_id: "demo-member",
+    member_name: "Nadia Belhaj",
+    event_id: null,
+    series_batch_id: null,
+    event_title: "Ladder Drill",
+    event_start: waiverDay(offset),
+    session_date: waiverDay(offset).slice(0, 10),
+    status: "pending",
+    category: "Work conflict",
+    reason: null,
+    submitted_at: waiverDay(-1),
+    decided_at: null,
+    decided_by: null,
+    decided_by_name: null,
+    chief_override: false,
+    expires_at: null,
+    info_requested_at: null,
+    reconfirm_requested_at: null,
+    can_withdraw: false,
+    can_respond: false,
+    can_confirm: false,
+    can_request_info: false,
+    can_decide: false,
+    can_override: false,
+    attachments: [],
+    actions: [],
+    ...overrides,
+  };
+}
+
+function serveWaiverReport(page, base, rows) {
+  const items = rows.map(
+    ([member_name, event_title, offset, status, decided_by_name], index) => ({
+      id: `demo-report-${index + 1}`,
+      user_id: `demo-member-${index + 1}`,
+      member_name,
+      event_title,
+      event_start: waiverDay(offset),
+      session_date: waiverDay(offset).slice(0, 10),
+      status,
+      chief_override: false,
+      submitted_at: waiverDay(offset - 9),
+      decided_at: decided_by_name ? waiverDay(offset - 7) : null,
+      decided_by_name,
+    }),
+  );
+  return page.route(
+    (url) => url.pathname === `/api/v1${base}/report`,
+    (route) =>
+      route.fulfill({
+        json: { items, total: items.length, skip: 0, limit: 50 },
+      }),
+  );
+}
+
+// The delete endpoint wants a reason of ten characters or more for anything
+// past draft, and ignores it for a draft.
+const FIXTURE_ELECTION_REASON =
+  "Screenshot fixture, removed once the picture was taken.";
+
+/**
+ * Delete every election carrying a fixture's title, whatever stage it reached.
+ *
+ * By title rather than by a remembered id: a run that died half-way leaves a
+ * fixture behind, and the next run has to find it without having made it.
+ */
+async function removeFixtureElections(admin, title) {
+  const elections = await checkedApi(admin, "GET", "/elections");
+  for (const election of elections) {
+    if (election.title !== title) continue;
+    await checkedApi(admin, "DELETE", `/elections/${election.id}`, {
+      reason: FIXTURE_ELECTION_REASON,
+    });
+  }
+}
+
+/**
+ * Create a draft election that exists only for one shot.
+ *
+ * No seeded election is ranked choice or approval voting, none holds a race
+ * without a position, and none is open or tied; changing a seeded one would
+ * move the shots that read it. The window starts now so the fixture can be
+ * opened straight away: opening refuses an election whose end has passed.
+ */
+async function createFixtureElection(admin, body) {
+  await removeFixtureElections(admin, body.title);
+  const now = Date.now();
+  return await checkedApi(admin, "POST", "/elections", {
+    start_date: new Date(now).toISOString(),
+    end_date: new Date(now + 2 * 86_400_000).toISOString(),
+    anonymous_voting: true,
+    ...body,
+  });
+}
+
+/** Open a fixture election's page, or one section of it, by path. */
+async function openFixtureElection(page, election, section = "") {
+  await page.goto(
+    new URL(
+      `/elections/${election.id}${section ? `/${section}` : ""}`,
+      page.url(),
+    ).toString(),
+    { waitUntil: "domcontentloaded" },
+  );
+}
+
+/**
+ * Expand one Ballot Builder card, found by the item's title.
+ *
+ * Every card's disclosure is an icon button named "Expand", so the card is
+ * found by its title first. The panel opens over a 200ms height transition.
+ */
+async function expandBallotCard(page, title) {
+  const card = page
+    .locator("div.card-secondary")
+    .filter({ has: page.locator(`span[title="${title}"]`) })
+    .first();
+  await card
+    .getByRole("button", { name: "Expand", exact: true })
+    .click({ timeout: 20_000 });
+  await page.waitForTimeout(600);
+}
+
+const RANKED_FIXTURE_TITLE = "Chief Officers Election — Ranked Choice Ballot";
+const POSITION_FIXTURE_TITLE = "Executive Board Election — Draft Ballot";
+const APPROVAL_FIXTURE_TITLE = "Board of Trustees Election — Approval Ballot";
+
+
+// Two tests that exist for 02-254 alone: one test cannot show both retake
+// rules, because the unlock rule is checked before the cooldown. `right` is
+// how many questions the member answers correctly: one short of the pass
+// mark, so the card carries a real failing score.
+const RETAKE_DEMO_PASS_MARK = 80;
+const RETAKE_DEMO_TESTS = [
+  {
+    name: "Hose Loads and Deployment Quiz",
+    description: "A short quiz on the engine's hose loads. A failed attempt can be retaken after three days.",
+    rules: { retake_cooldown_hours: 72 },
+    right: 2,
+    questions: [
+      ["Which load is packed for the 1¾-inch crosslay?", "Minuteman", "Accordion"],
+      ["How long is the preconnected crosslay?", "200 ft", "50 ft"],
+      ["Which hose supplies the engine from the hydrant?", "5-inch supply hose", "Booster line"],
+      ["Who calls for water at the nozzle?", "The nozzle firefighter", "The driver"],
+    ],
+  },
+  {
+    name: "Pump Operations Written Review",
+    description: "The written review for pump operators. A retake needs the training officer's unlock.",
+    rules: { retake_requires_unlock: true },
+    right: 3,
+    questions: [
+      ["Which valve is opened first when taking tank water?", "Tank-to-pump", "Tank fill"],
+      ["What does the pressure relief valve protect?", "The crew on the hoseline", "The water tank"],
+      ["Which gauge shows the pressure coming into the pump?", "Master intake gauge", "Master discharge gauge"],
+      ["What is done before leaving the pump panel?", "Set the wheel chocks", "Close the tank fill"],
+      ["Which line is charged first at a working fire?", "The attack line", "The booster line"],
+    ],
+  },
+];
+
+// A cleanup receives only its own page, the member's here, and archiving a
+// test needs training.manage.
+let retakeDemoAdminPage = null;
+
+/** The demo test of this name, created and published if it is not. Returns its id. */
+async function ensureRetakeDemoTest(admin, fixture) {
+  const base = "/training/knowledge-tests";
+  const listed = await checkedApi(admin, "GET", base);
+  let test = listed.find((t) => t.name === fixture.name);
+  if (!test) {
+    test = await checkedApi(admin, "POST", base, {
+      name: fixture.name,
+      description: fixture.description,
+      passing_score: RETAKE_DEMO_PASS_MARK,
+      shuffle_questions: false,
+      ...fixture.rules,
+    });
+  }
+  const detail = await checkedApi(admin, "GET", `${base}/${test.id}`);
+  for (const [index, [prompt, correct, wrong]] of fixture.questions.entries()) {
+    if (detail.questions.some((q) => q.prompt === prompt)) continue;
+    await checkedApi(admin, "POST", `${base}/${test.id}/questions`, {
+      question_type: "single_choice",
+      prompt,
+      sort_order: index,
+      options: [
+        { text: correct, correct: true },
+        { text: wrong, correct: false },
+      ],
+    });
+  }
+  if (detail.status !== "published") {
+    await checkedApi(admin, "PATCH", `${base}/${test.id}`, { status: "published" });
+  }
+  return test.id;
+}
+
+/**
+ * Leaves the signed-in member with a failed, graded attempt that blocks a
+ * retake. Sits the test again when the block has lifted since the last run:
+ * the cooldown ran out, or an officer unlocked a retake.
+ */
+async function sitRetakeDemoTest(page, testId, fixture) {
+  const base = "/training/knowledge-tests";
+  const card = (await checkedApi(page, "GET", base)).find((t) => t.id === testId);
+  if (!card) throw new Error(`${fixture.name} is not listed for the member`);
+  const latest = card.my_latest_attempt;
+  if (latest?.status === "submitted" && card.my_retake?.can_start === false) return;
+  const attempt = await checkedApi(page, "POST", `${base}/${testId}/attempts`);
+  const answers = {};
+  for (const [index, [prompt, correct, wrong]] of fixture.questions.entries()) {
+    const question = attempt.questions.find((q) => q.prompt === prompt);
+    if (!question) throw new Error(`"${prompt}" is not on the paper`);
+    const pick = index < fixture.right ? correct : wrong;
+    const option = question.options.find((o) => o.text === pick);
+    if (!option) throw new Error(`"${prompt}" has no option "${pick}"`);
+    answers[question.id] = [option.id];
+  }
+  const at = `${base}/attempts/${attempt.id}`;
+  await checkedApi(page, "PUT", `${at}/answers`, { answers });
+  const graded = await checkedApi(page, "POST", `${at}/submit`);
+  if (graded.status !== "submitted" || graded.passed !== false) {
+    throw new Error(
+      `${fixture.name}: expected a failed, graded attempt, got ${graded.status} / passed=${graded.passed}`,
+    );
+  }
+}
+
+/** Takes the two tests off every member's list again. Their attempts are kept. */
+async function archiveRetakeDemoTests() {
+  const admin = retakeDemoAdminPage;
+  retakeDemoAdminPage = null;
+  if (!admin) return;
+  const base = "/training/knowledge-tests";
+  const names = new Set(RETAKE_DEMO_TESTS.map((fixture) => fixture.name));
+  for (const test of await checkedApi(admin, "GET", base)) {
+    if (names.has(test.name) && test.status === "published") {
+      await checkedApi(admin, "PATCH", `${base}/${test.id}`, { status: "archived" });
+    }
+  }
+}
+
+// The answers the seeder's keys fix, by prompt (seed_knowledge_tests.py).
+// The open-ended and upload questions are left out on purpose: an answer to
+// either holds the attempt in pending review, and this attempt has to come
+// back graded.
+const ENGINE4_ANSWERS = new Map([
+  ["Which compartment holds the trauma bag on the training engine?", ["Driver-side compartment"]],
+  ["Select the two radio items on the drill packing list.", ["Portable radio", "Spare battery"]],
+  ["Use the incident number shown on the dispatch sheet in the training report.", ["True"]],
+  ["Which marked control is the intake on this training panel?", ["A"]],
+  ["Where does dispatch want Engine 4 to stage?", ["East lot"]],
+  ["Enter the abbreviation for personal protective equipment.", "PPE"],
+  ["The drill inventory calls for a 50 ft rope. Enter its length in feet.", 50],
+  [
+    "On the drill sheet, use the {{channel}} channel and meet at {{location}}.",
+    { channel: "Training", location: "Bay 2" },
+  ],
+  [
+    "Match each item to its compartment on the training engine.",
+    { radio: "cab", bag: "driver", wrench: "rear" },
+  ],
+  ["Put the station drill documentation steps in order.", ["open", "enter", "save"]],
+]);
+
+/**
+ * Makes sure the seeded test has one graded attempt beside the seeded
+ * pending one. A prepare step has the shot's page and the administrator's
+ * and no member's, so the administrator sits it; an attempt cannot be
+ * deleted, so it is made once and found on later runs.
+ */
+async function ensureGradedKnowledgeAttempt(admin) {
+  const base = "/training/knowledge-tests";
+  const test = (await checkedApi(admin, "GET", base)).find((t) => t.name === KNOWLEDGE_TEST_NAME);
+  if (!test) throw new Error("the seeder has not created the knowledge test");
+  const attempts = await checkedApi(admin, "GET", `${base}/${test.id}/attempts`);
+  if (!attempts.some((a) => a.status === "pending_review")) {
+    throw new Error("the seeded pending-review attempt is gone; re-run the seeder");
+  }
+  if (attempts.some((a) => a.status === "submitted")) return;
+  const attempt = await checkedApi(admin, "POST", `${base}/${test.id}/attempts`);
+  const answers = {};
+  for (const question of attempt.questions) {
+    const known = ENGINE4_ANSWERS.get(question.prompt);
+    if (known === undefined) continue;
+    const choice = Array.isArray(known) && question.options.length > 0;
+    answers[question.id] = choice
+      ? question.options.filter((o) => known.includes(o.text)).map((o) => o.id)
+      : known;
+  }
+  const at = `${base}/attempts/${attempt.id}`;
+  await checkedApi(admin, "PUT", `${at}/answers`, { answers });
+  const graded = await checkedApi(admin, "POST", `${at}/submit`);
+  if (graded.status !== "submitted") {
+    throw new Error(`the attempt came back ${graded.status}, not graded`);
+  }
+}
+
+// An administrative member no screenshot account signs in as. Exempt only
+// for the length of 02-251: the exemption takes him out of the tracked
+// count on every compliance screen.
+const COMPLIANCE_EXEMPT_DEMO_USERNAME = "jwhitfield";
+
+/** Sets one member's compliance exemption; a no-op when it already reads that way. */
+async function setComplianceExempt(page, username, exempt) {
+  const users = await checkedApi(page, "GET", "/users?limit=200");
+  const list = Array.isArray(users) ? users : users.users || users.items || [];
+  const member = list.find((u) => u.username === username);
+  if (!member) throw new Error(`no member with the username ${username}`);
+  // The endpoint answers 400 "Member is already exempt" to a repeat.
+  if (Boolean(member.compliance_exempt) === exempt) return;
+  await checkedApi(page, "PATCH", `/users/${member.id}/compliance-exempt`, {
+    exempt,
+    reason: "Documentation screenshot",
+  });
+}
+
+/**
+ * A member who left on the last day of last month with three training
+ * records from that month, so the profile card has figures to grade as of
+ * that day: 26 hours meets the annual and the monthly hours requirements,
+ * and nothing meets the certification or the live-fire drill. Returns their id.
+ *
+ * Dated from today because the card grades the period their last day falls
+ * in: fixed dates would read 0 of 4 from the following year on. All three
+ * records sit inside the month they left in, so the annual and monthly
+ * windows both hold them in January as well.
+ */
+async function guide02MakeGradedFormerMember(page) {
+  await guide01RemoveFormerMember(page, "graded");
+  const person = GUIDE01_FORMER_MEMBERS.graded;
+  const now = new Date();
+  const lastDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0));
+  const iso = (daysBefore) =>
+    new Date(lastDay.getTime() - daysBefore * 86_400_000).toISOString().slice(0, 10);
+  const created = await guide08Api(page, "POST", "/users", {
+    ...person,
+    email: `${person.username}@oakvillefd.example.org`,
+    rank: "firefighter",
+    hire_date: "2019-04-08",
+    send_welcome_email: false,
+    password: DEMO_MEMBER_CREDENTIALS.password,
+  });
+  // Before the status change: these are what they did while still a member.
+  for (const [course, hours, daysBefore] of [
+    ["Engine Company Operations", 8, 20],
+    ["Vehicle Extrication Refresher", 8, 13],
+    ["Ground Ladders and Ventilation", 10, 6],
+  ]) {
+    await guide08Api(page, "POST", "/training/records", {
+      user_id: created.id,
+      course_name: course,
+      training_type: "continuing_education",
+      hours_completed: hours,
+      credit_hours: hours,
+      completion_date: iso(daysBefore),
+      status: "completed",
+      passed: true,
+      instructor: "Capt. Owen Kittredge",
+      location: "Training & Administration Center",
+    });
+  }
+  await guide08Api(page, "PATCH", `/users/${created.id}/status`, {
+    new_status: "dropped_voluntary",
+    reason: "Moved out of the district",
+    separation_date: iso(0),
+    send_property_return_email: false,
+  });
+  return created.id;
+}
+
+/** Opens Give up shift from the board's "Your next shift" card. Returns the dialog. */
+async function openGiveUpNextShift(page) {
+  const giveUp = page
+    .getByRole("button", { name: "Give up shift", exact: true })
+    .locator("visible=true")
+    .first();
+  await giveUp.waitFor({ timeout: 30_000 });
+  await giveUp.click();
+  const dialog = page.getByRole("dialog", { name: "Give up this shift" });
+  await dialog.waitFor({ timeout: 15_000 });
+  return dialog;
+}
+
+// The claim 03-640 makes, held for its cleanup.
+let oneDateStandingClaimId = null;
+
+/**
+ * Gives the signed-in member a standing claim covering this shift's date
+ * and no other. A series of any length would seat them on every matching
+ * shift in it, and ending that with a release would empty seats they held
+ * before. A one-date claim on a shift they already hold seats nobody.
+ */
+async function ensureOneDateStandingClaim(page, shiftId) {
+  const at = `/scheduling/shifts/${shiftId}`;
+  const covering = await checkedApi(page, "GET", `${at}/standing-claim`);
+  if (covering) {
+    oneDateStandingClaimId = covering.id;
+    return;
+  }
+  const shift = await checkedApi(page, "GET", at);
+  if (shift.is_outreach) {
+    throw new Error("the member's next shift is an event signup sheet, which no standing claim covers");
+  }
+  const day = String(shift.shift_date).slice(0, 10);
+  // 0 is Sunday on the server too.
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  // Day or night is the server's reading of the shift's start in the
+  // department's time zone. Asked rather than worked out here.
+  for (const period of ["day", "night"]) {
+    const created = await checkedApi(page, "POST", "/scheduling/standing-shifts", {
+      pattern: "weekly",
+      weekday,
+      period,
+      start_date: day,
+      end_date: day,
+    });
+    if (await checkedApi(page, "GET", `${at}/standing-claim`)) {
+      oneDateStandingClaimId = created.claim.id;
+      return;
+    }
+    await checkedApi(page, "DELETE", `/scheduling/standing-shifts/${created.claim.id}`);
+  }
+  throw new Error("no standing claim covers the member's next shift");
+}
+
+/** Ends the claim without giving up the date. */
+async function endOneDateStandingClaim(page) {
+  const id = oneDateStandingClaimId;
+  oneDateStandingClaimId = null;
+  if (!id) return;
+  await checkedApi(page, "DELETE", `/scheduling/standing-shifts/${id}`);
+}
+
+// The attendance row 03-650 adds, held for its cleanup.
+let screenshotAttendanceId = null;
+
+/**
+ * A shift dated today with one member checked in, for the cancellation the
+ * server refuses. Cancel shift is offered only from the shift's own date
+ * on, and the demo's attendance is all on past shifts, so one check-in is
+ * recorded on a shift of today's, the way an officer adds one. Returns the
+ * shift's id.
+ */
+async function ensureCheckedInShiftToday(page) {
+  // The department's today, as schedulingDetailShot reads it.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(Date.now());
+  const body = await checkedApi(
+    page,
+    "GET",
+    `/scheduling/shifts?start_date=${today}&end_date=${today}&limit=200`,
+  );
+  const rows = Array.isArray(body) ? body : body.shifts || body.items || [];
+  const now = Date.now();
+  const open = rows
+    .filter(
+      (shift) =>
+        String(shift.shift_date).slice(0, 10) === today &&
+        shift.status !== "cancelled" &&
+        !shift.is_finalized &&
+        !shift.is_outreach,
+    )
+    // One under way first: a check-in reads most naturally there.
+    .sort(
+      (a, b) =>
+        Number(Date.parse(b.start_time) <= now) - Number(Date.parse(a.start_time) <= now) ||
+        String(a.start_time).localeCompare(String(b.start_time)),
+    );
+  for (const shift of open) {
+    const at = `/scheduling/shifts/${shift.id}`;
+    const attendance = await checkedApi(page, "GET", `${at}/attendance`);
+    // One left by a run that was stopped before its cleanup.
+    if (attendance.length === 1 && attendance[0].checked_in_at) {
+      screenshotAttendanceId = attendance[0].id;
+      return shift.id;
+    }
+    if (attendance.length) continue;
+    const crew = await checkedApi(page, "GET", `${at}/assignments`);
+    const seated = crew.find(
+      (a) => a.user_id && !["cancelled", "declined"].includes(a.assignment_status ?? a.status),
+    );
+    if (!seated) continue;
+    const added = await checkedApi(page, "POST", `${at}/attendance`, {
+      user_id: seated.user_id,
+      checked_in_at: new Date(Math.min(now, Date.parse(shift.start_time) + 5 * 60_000)).toISOString(),
+    });
+    screenshotAttendanceId = added.id;
+    return shift.id;
+  }
+  throw new Error(`no shift dated ${today} has a crew to check in`);
+}
+
+async function removeScreenshotAttendance(page) {
+  const id = screenshotAttendanceId;
+  screenshotAttendanceId = null;
+  if (!id) return;
+  await checkedApi(page, "DELETE", `/scheduling/attendance/${id}`);
+}
+
 export const SHOTS = [
+  knowledgeShot(
+    "254-knowledge-test-retake-states",
+    "Knowledge Tests as a member: Hose Loads and Deployment Quiz reading Retake cooldown with its Next eligible time, and Pump Operations Written Review reading Officer unlock needed, each under a Not passed result",
+    {
+      line: 172,
+      anchor: "02-254-knowledge-test-retake-states.png",
+      route: KNOWLEDGE_MEMBER,
+      auth: "member",
+      selector: "ul.card-grid",
+      expect: "Officer unlock needed",
+      prepare: async (page, helpers) => {
+        const admin = await helpers.lookupPage();
+        retakeDemoAdminPage = admin;
+        for (const fixture of RETAKE_DEMO_TESTS) {
+          const id = await ensureRetakeDemoTest(admin, fixture);
+          await sitRetakeDemoTest(page, id, fixture);
+        }
+        // The list was read before the attempts existed.
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await page.getByText("Retake cooldown", { exact: true }).waitFor({ timeout: 20_000 });
+        await page.getByText("Officer unlock needed", { exact: true }).waitFor({ timeout: 20_000 });
+        await page.getByText(/^Next eligible: /).waitFor({ timeout: 20_000 });
+      },
+      cleanup: archiveRetakeDemoTests,
+    },
+  ),
+  knowledgeShot(
+    "255-knowledge-grading-queue",
+    "The Grading Queue filtered to Engine 4 Training and EMS Review: a Pending review attempt with Review attempt, and a graded attempt with Review attempt and Unlock retake",
+    {
+      line: 181,
+      anchor: "02-255-knowledge-grading-queue.png",
+      route: KNOWLEDGE_ADMIN,
+      selector: 'section:has(> header > h2:text-is("Grading Queue"))',
+      expect: "Unlock retake",
+      prepare: async (page) => {
+        await ensureGradedKnowledgeAttempt(page);
+        await page.getByRole("button", { name: "Grading Queue", exact: true }).click();
+        await page.getByLabel("Filter by test").selectOption({ label: KNOWLEDGE_TEST_NAME });
+        await page.getByRole("button", { name: /^Unlock retake for / }).first().waitFor({ timeout: 20_000 });
+        await page.getByText(/^Pending review/).first().waitFor({ timeout: 20_000 });
+      },
+    },
+  ),
+  {
+    id: "02-251-compliance-matrix-exempt-group",
+    doc: "02-training.md",
+    line: 3055,
+    anchor: "02-251-compliance-matrix-exempt-group.png",
+    alt: "The Compliance Matrix with an Exempt group below the others: Jonah Whitfield's detail with his requirement figures and the grey Exempt badge, and the summary line counting 21 tracked members and 1 exempt",
+    route: "/training/admin?page=dashboard&tab=compliance",
+    selector: 'div.card:has(h2:text-is("Compliance"))',
+    expect: "1 exempt",
+    // "No date on record" is a figure here, as on 02-66.
+    allowEmptyState: true,
+    prepare: async (page) => {
+      await setComplianceExempt(page, COMPLIANCE_EXEMPT_DEMO_USERNAME, true);
+      // The matrix was read before the exemption was saved.
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const queue = page.getByRole("navigation", { name: "Compliance queue" });
+      const row = queue.getByRole("button").filter({ hasText: "Whitfield" });
+      await row.waitFor({ timeout: 30_000 });
+      await row.click();
+      // The queue scrolls inside a fixed height and Exempt is its last group.
+      await queue.evaluate((nav) => {
+        nav.scrollTop = nav.scrollHeight;
+      });
+      await page
+        .getByRole("heading", { level: 3, name: /Whitfield/ })
+        .waitFor({ timeout: 10_000 });
+      await page.waitForTimeout(400);
+    },
+    cleanup: (page) => setComplianceExempt(page, COMPLIANCE_EXEMPT_DEMO_USERNAME, false),
+  },
+  {
+    id: "02-252-profile-card-former-member-graded",
+    doc: "02-training.md",
+    line: 4616,
+    anchor: "02-252-profile-card-former-member-graded.png",
+    alt: "A former member's profile: the Compliance Summary card badged Not a Current Member, saying their requirements are graded as of their last day of service, above their requirements met, hours and certification figures",
+    route: "/members",
+    selector: 'div.card:has(h3:text-is("Compliance Summary"))',
+    expect: "their last day of service",
+    prepare: async (page) => {
+      const id = await guide02MakeGradedFormerMember(page);
+      await page.goto(new URL(`/members/${id}`, page.url()).toString(), {
+        waitUntil: "domcontentloaded",
+      });
+      await page.getByText("Not a Current Member", { exact: true }).waitFor({ timeout: 30_000 });
+      // The three records list under the summary and load separately.
+      await page.getByText("Engine Company Operations").first().waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(400);
+    },
+    cleanup: (page) => guide01RemoveFormerMember(page, "graded"),
+  },
+  {
+    id: "02-253-historical-import-needs-review",
+    doc: "02-training.md",
+    line: 5819,
+    anchor: "02-253-historical-import-needs-review.png",
+    route: "/training/admin?page=setup&tab=import",
+    alt: "The Import History preview with Needs Review selected: a row reading Needs review: Already recorded with 2 hours; this row has 3, its Import anyway box, and the filter row showing Already Recorded (2)",
+    selector: '[role="tabpanel"]:has(button:text-is("Needs Review (1)"))',
+    viewport: { width: 1440, height: 1450 },
+    expect: "this row has 3",
+    prepare: async (page) => {
+      // Rows built from the demo member's records as they stand: the
+      // importer compares member, course, date and hours, and the 2-hour
+      // record's date follows the day the seeder ran.
+      const users = await checkedApi(page, "GET", "/users?limit=200");
+      const list = Array.isArray(users) ? users : users.users || users.items || [];
+      const member = list.find((u) => u.username === DEMO_MEMBER_CREDENTIALS.username);
+      const other = list.find((u) => u.username === "cfrazier");
+      if (!member?.membership_number || !other?.membership_number) {
+        throw new Error("the demo members have no membership numbers to match on");
+      }
+      const body = await checkedApi(page, "GET", `/training/records?user_id=${member.id}&limit=200`);
+      const records = (Array.isArray(body) ? body : body.records || body.items || []).filter(
+        (r) => r.status === "completed" && r.completion_date,
+      );
+      const differing = records.find(
+        (r) => r.course_name === "S-190: Introduction to Wildland Fire Behavior" && Number(r.hours_completed) === 2,
+      );
+      const repeats = ["Ropes and Knots Workshop", "Hazmat Operations Refresher"].map((name) =>
+        records.find((r) => r.course_name === name),
+      );
+      if (!differing || repeats.some((r) => !r)) {
+        throw new Error("the demo member's seeded training records are not as the seeder leaves them");
+      }
+      const line = (number, name, date, hours) =>
+        [number, `"${name}"`, String(date).slice(0, 10), hours].join(",");
+      const csv = [
+        "membership_number,course_name,completion_date,hours",
+        line(member.membership_number, differing.course_name, differing.completion_date, 3),
+        ...repeats.map((r) => line(member.membership_number, r.course_name, r.completion_date, r.hours_completed)),
+        line(other.membership_number, "Pump Operations", "2024-05-02", 3),
+      ].join("\n");
+      const file = page.locator('input[type="file"]');
+      await file.waitFor({ state: "attached" });
+      const [parsed] = await Promise.all([
+        page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/training/import/parse"),
+        file.setInputFiles({ name: "historical-training.csv", mimeType: "text/csv", buffer: Buffer.from(csv) }),
+      ]);
+      if (!parsed.ok()) throw new Error(`Training CSV parse returned HTTP ${parsed.status()}`);
+      const { unmatched_courses: unmatched } = await parsed.json();
+      if (unmatched.length) await page.getByRole("button", { name: "Continue to Preview", exact: true }).click();
+      await page.getByRole("button", { name: "Needs Review (1)", exact: true }).click();
+      await page.getByText(/^Needs review: Already recorded for /).waitFor({ timeout: 20_000 });
+      await page.getByRole("button", { name: "Already Recorded (2)", exact: true }).waitFor();
+    },
+  },
+  {
+    id: "03-640-give-up-end-standing-series",
+    doc: "03-scheduling.md",
+    line: 352,
+    anchor: "03-640-give-up-end-standing-series.png",
+    alt: "The Give up this shift dialog on a date in a standing series: the warning that the crew drops by one, and Also remove me from the rest of this standing series ticked above Ends the series and gives up its remaining dates",
+    route: "/scheduling?tab=schedule&view=month",
+    auth: "member",
+    selector: '[role="dialog"] .modal-panel',
+    expect: "Ends the series and gives up its remaining dates.",
+    prepare: async (page) => {
+      // Which shift the card means is the board's decision; opening the
+      // dialog once and reading the lookup it makes names it without
+      // repeating that rule here.
+      const [lookup] = await Promise.all([
+        page.waitForRequest((request) =>
+          /\/api\/v1\/scheduling\/shifts\/[^/]+\/standing-claim$/.test(new URL(request.url()).pathname),
+        ),
+        openGiveUpNextShift(page),
+      ]);
+      const shiftId = new URL(lookup.url()).pathname.split("/").at(-2);
+      await ensureOneDateStandingClaim(page, shiftId);
+      // The first lookup's "no series" is held in the page's response cache.
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const dialog = await openGiveUpNextShift(page);
+      await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+      await dialog.getByLabel("Also remove me from the rest of this standing series").check();
+      await page.waitForTimeout(300);
+    },
+    // Release shift is never pressed: the seat and the series are both kept
+    // until this ends the series, leaving the roster as it was.
+    cleanup: endOneDateStandingClaim,
+  },
+  {
+    id: "03-650-cancel-shift-attendance-refused",
+    doc: "03-scheduling.md",
+    line: 2112,
+    anchor: "03-650-cancel-shift-attendance-refused.png",
+    alt: "Shift Details after Cancel shift on a shift one member has checked in to: the confirmation still open, and the error Unable to cancel shift. This shift has attendance recorded for the member, with what to do instead",
+    route: "/scheduling",
+    viewport: { width: 1440, height: 1200 },
+    fullPage: false,
+    expect: "This shift has attendance recorded for",
+    // The shift is real and under way: "No calls logged yet" is its state,
+    // not an unseeded screen. The subject is the refusal.
+    allowEmptyState: true,
+    prepare: async (page) => {
+      const shiftId = await ensureCheckedInShiftToday(page);
+      const url = new URL(page.url());
+      url.searchParams.set("shift", shiftId);
+      await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
+      const dialog = page.getByRole("dialog");
+      // Exact, so the opener ("Cancel shift") and the confirm ("Cancel
+      // Shift") cannot be mistaken for each other.
+      await dialog.getByRole("button", { name: "Cancel shift", exact: true }).click({ timeout: 30_000 });
+      await dialog.locator("#cancel-reason").waitFor({ timeout: 10_000 });
+      // Confirming on a shift nobody checked in to would cancel it and
+      // notify its crew.
+      const attendance = await checkedApi(page, "GET", `/scheduling/shifts/${shiftId}/attendance`);
+      if (!attendance.some((row) => row.checked_in_at)) {
+        throw new Error("the shift has no check-in; not confirming a cancellation that would go through");
+      }
+      await dialog.getByRole("button", { name: "Cancel Shift", exact: true }).click();
+      const refusal = page.getByText(/This shift has attendance recorded for/).first();
+      await refusal.waitFor({ timeout: 15_000 });
+      // A toast keeps its place while the pointer is over it; otherwise it
+      // goes after four seconds, which the capture's own waits can outlast.
+      await refusal.hover();
+      await dialog.locator("#cancel-reason").waitFor({ state: "visible" });
+    },
+    cleanup: removeScreenshotAttendance,
+  },
+  {
+    id: "14-40-my-election-eligibility",
+    doc: "14-elections.md",
+    line: 895,
+    anchor: "14-40-my-election-eligibility.png",
+    alt: "The Election eligibility card on a member's own profile: Member type and Since, Regular business meeting marked Eligible with its attendance line and Positions you can vote on, and Bylaws amendment marked Not eligible",
+    route: "/account",
+    auth: "member",
+    expect: "Positions you can vote on",
+    // The demo department sets no voter rules of its own, so all four kinds
+    // of meeting give this member the same verdict and name no position.
+    // Telling them apart means replacing the department's voter rules, which
+    // every election made afterwards copies and 14-32 reads. Her own
+    // eligibility answer is given the verdicts instead; the member type, the
+    // date beside it and the as-of date are the server's.
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/elections/me/eligibility", async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const real = await response.json();
+        // Her record at the last five business meetings.
+        const attendance = (required) => ({
+          mode: "count",
+          met: 3 >= required,
+          attended: 3,
+          considered: 5,
+          looked_back: 5,
+          required,
+          waived: 0,
+          meeting_types: null,
+        });
+        const eligible = (kind) => ({
+          meeting_kind: kind,
+          eligible: true,
+          reason: null,
+          wait: { meeting_kind: kind, state: "no_rule" },
+          attendance: [attendance(2)],
+          requires_check_in: true,
+          positions: [
+            { name: "Fire Chief", may_vote: true },
+            { name: "Deputy Chief", may_vote: true },
+            { name: "President", may_vote: true },
+            { name: "Life Member Trustee", may_vote: false },
+          ],
+          other_items_may_vote: true,
+        });
+        const kinds = real.kinds.map((kind) =>
+          kind.meeting_kind === "bylaws"
+            ? {
+                ...eligible("bylaws"),
+                eligible: false,
+                attendance: [attendance(4)],
+                positions: [],
+                other_items_may_vote: false,
+              }
+            : eligible(kind.meeting_kind),
+        );
+        return route.fulfill({ response, json: { ...real, kinds } });
+      }),
+    prepare: async (page) => {
+      const me = await apiFromPage(page, "GET", "/auth/me");
+      if (!me.body?.id) throw new Error(`/auth/me returned ${me.status}`);
+      await page.goto(new URL(`/members/${me.body.id}`, page.url()).toString(), {
+        waitUntil: "domcontentloaded",
+      });
+      const card = page.locator(
+        "section[aria-labelledby='election-eligibility-heading']",
+      );
+      await card
+        .getByText("Positions you can vote on")
+        .first()
+        .waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(400);
+    },
+    selector: "section[aria-labelledby='election-eligibility-heading']",
+  },
+  {
+    id: "14-41-ranked-race-no-override",
+    doc: "14-elections.md",
+    line: 375,
+    anchor: "14-41-ranked-race-no-override.png",
+    alt: "The Ballot section of a ranked-choice election with the Fire Chief race expanded: under Approval Rules the note that the race is decided by instant runoff and cannot set its own victory condition, where Override election default would be",
+    route: "/elections",
+    expect: "Decided by instant runoff",
+    // No seeded election is ranked choice, and the note only shows on one. The
+    // draft is made for this shot and deleted after it.
+    prepare: async (page) => {
+      const election = await createFixtureElection(page, {
+        title: RANKED_FIXTURE_TITLE,
+        description: "Chief officers for the 2027 term, counted by instant runoff.",
+        election_type: "position",
+        positions: ["Fire Chief", "Deputy Chief"],
+        ballot_items: ["Fire Chief", "Deputy Chief"].map((position, index) => ({
+          id: `item-${index + 1}`,
+          type: "officer_election",
+          title: position,
+          description: `Rank the candidates for ${position}.`,
+          position,
+          vote_type: "candidate_selection",
+        })),
+        // The create form's "Ranked Choice Voting" is this pair.
+        voting_method: "ranked_choice",
+        victory_condition: "majority",
+      });
+      await openFixtureElection(page, election, "ballot");
+      await expandBallotCard(page, "Fire Chief");
+      await page
+        .getByText("Decided by instant runoff")
+        .first()
+        .waitFor({ timeout: 15_000 });
+    },
+    cleanup: (page) => removeFixtureElections(page, RANKED_FIXTURE_TITLE),
+    selector: "div:has(> div > h3:text-is('Ballot Items (2)'))",
+  },
+  {
+    id: "14-42-race-position-picker",
+    doc: "14-elections.md",
+    line: 389,
+    anchor: "14-42-race-position-picker.png",
+    alt: "A draft election's Ballot section with a Candidate Selection item expanded: its Position picker on Select position... and, beneath it, Candidates are nominated for a position. Pick the one this race fills.",
+    route: "/elections",
+    expect: "Candidates are nominated for a position. Pick the one this race fills.",
+    // Every seeded race already has its position. The draft is made for this
+    // shot, with one race left without one, and deleted after it.
+    prepare: async (page) => {
+      const election = await createFixtureElection(page, {
+        title: POSITION_FIXTURE_TITLE,
+        description: "Executive board for the 2027 term.",
+        election_type: "position",
+        positions: ["President", "Vice President", "Secretary"],
+        ballot_items: [
+          {
+            id: "item-president",
+            type: "officer_election",
+            title: "President",
+            description: "Vote for President.",
+            position: "President",
+            vote_type: "candidate_selection",
+          },
+          {
+            // A title that names no position, and no position of its own: the
+            // state a question is in once its Vote Type is switched to a race.
+            id: "item-open-seat",
+            type: "officer_election",
+            title: "Open officer seat",
+            description: "Fill the seat left open at the November meeting.",
+            vote_type: "candidate_selection",
+          },
+        ],
+        voting_method: "simple_majority",
+        victory_condition: "most_votes",
+      });
+      await openFixtureElection(page, election, "ballot");
+      await expandBallotCard(page, "Open officer seat");
+      await page
+        .getByText(
+          "Candidates are nominated for a position. Pick the one this race fills.",
+        )
+        .waitFor({ timeout: 15_000 });
+    },
+    cleanup: (page) => removeFixtureElections(page, POSITION_FIXTURE_TITLE),
+    selector: "div:has(> div > h3:text-is('Ballot Items (2)'))",
+  },
+  {
+    id: "14-43-paper-ballot-count-required",
+    doc: "14-elections.md",
+    line: 1383,
+    anchor: "14-43-paper-ballot-count-required.png",
+    alt: "Record Paper Ballots on an approval-voting race decided by a majority: a count beside each candidate, Physical ballots in this stack left blank, and the refusal that the race is decided by a share of ballots cast, so the number of physical ballots in the stack must be entered",
+    route: "/elections",
+    viewport: { width: 1280, height: 1500 },
+    expect:
+      "is decided by a share of ballots cast: enter the number of physical ballots in this stack",
+    // No seeded election is approval voting, and none is open. The election
+    // is made and opened for this shot and deleted after it. The server
+    // refuses the batch before storing anything, so no vote is recorded.
+    prepare: async (page) => {
+      const election = await createFixtureElection(page, {
+        title: APPROVAL_FIXTURE_TITLE,
+        description: "One trustee seat. Mark every candidate you approve of.",
+        election_type: "position",
+        positions: ["Trustee"],
+        ballot_items: [
+          {
+            id: "item-trustee",
+            type: "officer_election",
+            title: "Trustee",
+            description: "Mark every candidate you approve of.",
+            position: "Trustee",
+            vote_type: "candidate_selection",
+          },
+        ],
+        voting_method: "approval",
+        victory_condition: "majority",
+      });
+      const names = ["Priya Raman", "Marcus Bell", "Callum Frazier"];
+      for (const [index, name] of names.entries()) {
+        await checkedApi(page, "POST", `/elections/${election.id}/candidates`, {
+          election_id: election.id,
+          name,
+          position: "Trustee",
+          display_order: index,
+        });
+      }
+      await checkedApi(page, "POST", `/elections/${election.id}/open`);
+      await openFixtureElection(page, election);
+      await clickByName(/^Record Paper Ballots$/)(page);
+      const dialog = page.getByRole("dialog");
+      await dialog.waitFor({ timeout: 20_000 });
+      const counts = dialog.locator("input[id^='paper-count-']");
+      await counts.nth(names.length - 1).waitFor({ timeout: 10_000 });
+      // More marks than sheets, as approval voting gives: 34 marks could come
+      // from as few as 14 ballots, which is why the count is asked for.
+      for (const [index, count] of ["14", "11", "9"].entries()) {
+        await counts.nth(index).fill(count);
+      }
+      await dialog
+        .getByRole("button", { name: "Record 34 Votes", exact: true })
+        .click();
+      await dialog
+        .getByRole("alert")
+        .filter({ hasText: "is decided by a share of ballots cast" })
+        .waitFor({ timeout: 15_000 });
+      await page.waitForTimeout(400);
+    },
+    cleanup: (page) => removeFixtureElections(page, APPROVAL_FIXTURE_TITLE),
+    selector: "div[role='dialog']",
+  },
+  {
+    id: "14-44-tied-motion-fails",
+    doc: "14-elections.md",
+    line: 1812,
+    anchor: "14-44-tied-motion-fails.png",
+    alt: "A closed election's results with a motion tied five votes to five: the notice that the motion fails because a tied question does not carry, and Approve and Deny each marked Tied with neither marked the winner",
+    route: "/elections",
+    expect: "the motion fails; a tied question does not carry.",
+    // No seeded motion is tied and a closed election takes no more votes. A
+    // real tie needs ten paper ballots that two further officers attest, which
+    // a prepare cannot sign in as. The seeded August membership vote, already
+    // closed under co-winners, is answered at five to five instead, as 14-36
+    // and 14-38 answer the special election.
+    prepare: async (page) => {
+      await page.route(
+        /\/api\/v1\/elections\/[^/]+(?:\/results)?$/,
+        async (route) => {
+          const response = await route.fetch();
+          if (!response.ok()) return route.fulfill({ response });
+          const data = await response.json();
+          if (!new URL(route.request().url()).pathname.endsWith("/results")) {
+            return route.fulfill({
+              response,
+              json: {
+                ...data,
+                total_votes: 10,
+                quorum_type: "count",
+                quorum_value: 8,
+                tie_policy: "co_winners",
+              },
+            });
+          }
+          const [motion] = data.results_by_position;
+          if (!motion || motion.candidates.length !== 2) {
+            throw new Error(
+              "the seeded August membership vote no longer has an Approve and Deny row",
+            );
+          }
+          return route.fulfill({
+            response,
+            json: {
+              ...data,
+              total_votes: 10,
+              total_eligible_voters: 20,
+              voter_turnout_percentage: 50,
+              quorum_met: true,
+              quorum_detail: "Quorum requires 8 voters. Actual: 10.",
+              tie_policy: "co_winners",
+              runoff_allowed: false,
+              overall_results: [],
+              results_by_position: [
+                {
+                  ...motion,
+                  total_votes: 10,
+                  is_tie: true,
+                  is_last_place_tie: false,
+                  candidates: motion.candidates.map((candidate) => ({
+                    ...candidate,
+                    vote_count: 5,
+                    percentage: 50,
+                    is_winner: false,
+                    is_tied: true,
+                    tied_for_last: false,
+                  })),
+                },
+              ],
+            },
+          });
+        },
+      );
+      await openElectionTab(
+        "results",
+        (election) =>
+          election.status === "closed" &&
+          (election.title ?? "").startsWith("Membership Vote") &&
+          (election.title ?? "").includes("August"),
+      )(page);
+      await page
+        .getByText("the motion fails; a tied question does not carry.")
+        .waitFor({ timeout: 20_000 });
+    },
+    selector: 'div.space-y-6:has(> div > h3:text-is("Election Summary"))',
+  },
+  {
+    id: "02-250-training-done-in-excluded-month",
+    doc: "02-training.md",
+    line: 3685,
+    anchor: "02-250-training-done-in-excluded-month.png",
+    alt: "Compliance Settings, Thresholds tab: Training done in an excluded month under Evaluation Period, with Waits until the month closes (default) selected",
+    route: "/training/compliance-config?tab=thresholds",
+    expect: "Training done in an excluded month",
+    prepare: async (page) => {
+      const choice = page.getByRole("radio", {
+        name: /Waits until the month closes \(default\)/,
+      });
+      await choice.scrollIntoViewIfNeeded();
+      if (!(await choice.isChecked())) {
+        throw new Error(
+          "the demo department no longer waits for an excluded month to close",
+        );
+      }
+    },
+    fullPage: true,
+  },
+  {
+    id: "02-240-my-waiver-requests-series-withdraw-all",
+    doc: "02-training.md",
+    line: 3981,
+    anchor: "02-240-my-waiver-requests-series-withdraw-all.png",
+    alt: "My Waiver Requests on My Training: a line reading Ladder Drill series · 3 sessions with its three waiting requests beneath and the Withdraw all button",
+    route: "/training/my-training",
+    auth: "member",
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/training/waivers/requests/mine", (route) =>
+        route.fulfill({
+          json: [3, 10, 17].map((offset, index) =>
+            demoWaiverRequest(index + 1, offset, {
+              series_batch_id: "demo-ladder-series",
+              can_withdraw: true,
+            }),
+          ),
+        }),
+      ),
+    prepare: async (page) => {
+      const section = page.getByRole("button", { name: "My Waiver Requests" });
+      if ((await section.getAttribute("aria-expanded")) !== "true") {
+        await section.click();
+      }
+      await page.getByRole("button", { name: "Withdraw all" }).waitFor();
+    },
+    selector: 'div.card-secondary:has(h2:text-is("My Waiver Requests"))',
+    expect: "Ladder Drill series · 3 sessions",
+  },
+  {
+    id: "02-242-waiver-series-show-all-sessions",
+    doc: "02-training.md",
+    line: 4230,
+    anchor: "02-242-waiver-series-show-all-sessions.png",
+    alt: "The waiver queue with a Company Drill series reading 2 shown, the note that more sessions are further down the queue and Approve all covers only the sessions shown, and the Show all sessions button",
+    route: "/attendance-waivers",
+    selector: '[aria-labelledby="waiver-queue-pending"]',
+    beforeNavigate: (page) =>
+      page.route(
+        (url) =>
+          url.pathname === "/api/v1/training/waivers/requests" &&
+          url.searchParams.has("state"),
+        (route) => {
+          const pending =
+            new URL(route.request().url()).searchParams.get("state") ===
+            "pending";
+          const items = pending
+            ? [
+                demoWaiverRequest(1, 2, {
+                  member_name: "Rafael Duarte",
+                  event_title: "Pump Operations",
+                  category: "Family commitment",
+                  can_decide: true,
+                }),
+                ...[4, 11].map((offset, index) =>
+                  demoWaiverRequest(index + 2, offset, {
+                    member_name: "Yuki Tanaka",
+                    event_title: "Company Drill",
+                    series_batch_id: "demo-drill-series",
+                    can_decide: true,
+                  }),
+                ),
+              ]
+            : [];
+          // A total past the loaded page is what marks the last series open.
+          return route.fulfill({
+            json: {
+              items,
+              total: pending ? items.length + 2 : 0,
+              skip: 0,
+              limit: 50,
+            },
+          });
+        },
+      ),
+    expect: "Show all sessions",
+  },
+  {
+    id: "02-241-waiver-report",
+    doc: "02-training.md",
+    line: 4521,
+    anchor: "02-241-waiver-report.png",
+    alt: "Training Administration, Records, Waiver Report: the session date and Status filters, Export CSV, and rows listing members, sessions, statuses and who decided each",
+    route: "/training/admin?page=records&tab=waiver-report",
+    beforeNavigate: (page) =>
+      serveWaiverReport(page, "/training/waivers/requests", [
+        ["Yuki Tanaka", "Company Drill", 6, "pending", null],
+        ["Rafael Duarte", "Pump Operations", -4, "approved", "Owen Kittredge"],
+        ["Nadia Belhaj", "Ladder Drill", -11, "denied", "Owen Kittredge"],
+        ["Esme Caldwell", "EMS Skills Night", -18, "approved", "Sofia Marchetti"],
+        ["Viktor Brennan", "Ladder Drill", -25, "withdrawn", null],
+      ]),
+    expect: "Export CSV",
+    fullPage: true,
+  },
+  eventScreenshot("04-190-meeting-waiver-report", 3757, {
+    alt: "Meeting Attendance, Waiver report: the meeting date and Status filters, Export CSV, and rows of meeting waiver requests with who decided each",
+    route: "/minutes/attendance/waiver-report",
+    beforeNavigate: (page) =>
+      serveWaiverReport(page, "/meetings/waiver-requests", [
+        ["Yuki Tanaka", "Monthly Business Meeting", 12, "pending", null],
+        ["Rafael Duarte", "Monthly Business Meeting", -16, "approved", "Dana Ruiz"],
+        ["Esme Caldwell", "Monthly Business Meeting", -16, "denied", "Dana Ruiz"],
+        ["Nadia Belhaj", "Special Meeting", -37, "approved", "Marcus Bell"],
+        ["Viktor Brennan", "Monthly Business Meeting", -44, "withdrawn", null],
+      ]),
+    expect: "Export CSV",
+    fullPage: true,
+  }),
+  eventScreenshot("04-191-meeting-withdraw-all-series", 3854, {
+    alt: "A business meeting's page with the member's pending series request: the waiver card with Withdraw request and Withdraw all 3",
+    route: "/events",
+    auth: "member",
+    beforeNavigate: async (page) => {
+      await mockMonthlyMeeting(page, (event) => ({
+        ...event,
+        user_rsvp_status: "not_going",
+        user_on_leave: false,
+      }));
+      const series = [3, 33, 63].map((offset, index) =>
+        demoWaiverRequest(index + 1, offset, {
+          workflow: "business_meeting",
+          event_title: "Monthly Business Meeting",
+          series_batch_id: "demo-meeting-series",
+          category: "Work obligation",
+          can_withdraw: true,
+        }),
+      );
+      await page.route(
+        /\/api\/v1\/meetings\/waiver-requests\/eligibility\?/,
+        (route) =>
+          route.fulfill({
+            json: {
+              event_id: new URL(route.request().url()).searchParams.get(
+                "event_id",
+              ),
+              allowed: false,
+              refusal: null,
+              refusal_code: null,
+              deadline: null,
+              deadline_preset: "none",
+              session_date: null,
+              cap: null,
+              cap_period: "year",
+              cap_used: null,
+              cap_remaining: null,
+              on_leave: false,
+              leave_notice: null,
+              categories: ["Family commitment", "Work obligation"],
+              category_required: false,
+              reason_text: "optional",
+              attachment: "off",
+              existing_request_id: series[0].id,
+              existing_request_status: "pending",
+            },
+          }),
+      );
+      await page.route(
+        `**/api/v1/meetings/waiver-requests/${series[0].id}`,
+        (route) => route.fulfill({ json: series[0] }),
+      );
+      await page.route("**/api/v1/meetings/waiver-requests/mine", (route) =>
+        route.fulfill({ json: series }),
+      );
+    },
+    prepare: async (page) => {
+      await openMonthlyMeeting()(page);
+      const all = page.getByRole("button", { name: "Withdraw all 3" });
+      await all.waitFor();
+      await all.scrollIntoViewIfNeeded();
+    },
+    expect: "Withdraw all 3",
+    fullPage: true,
+  }),
+  {
+    id: "01-101-reporting-lines",
+    doc: "01-membership.md",
+    line: 550,
+    anchor: "01-101-reporting-lines.png",
+    alt: "Reporting Lines page: the opening sentence, a line starting at Chief Dana Ruiz with Captain Owen Kittredge's three members shown and Captain Sofia Marchetti's branch folded, and the Not in a reporting line list",
+    route: "/members/admin/reporting-lines",
+    beforeNavigate: serveDemoReportingLines,
+    prepare: async (page) => {
+      await page
+        .getByRole("button", { name: /under Sofia Marchetti/ })
+        .click();
+    },
+    expect: "Not in a reporting line",
+    fullPage: true,
+  },
+  {
+    id: "01-100-suspension-settings",
+    doc: "01-membership.md",
+    line: 2463,
+    anchor: "the three switches **Suspended members may sign in**",
+    alt: "Members settings, Suspension: the three switches for what a suspended member may still do, with Suspended members may attend training and events turned on",
+    route: "/members/admin/settings/suspension",
+    expect: "Suspended members may sign in",
+    // The switch saves as it is clicked, so the response is answered here
+    // and the demo department's suspension rules stay as seeded.
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/organization/settings/suspension", (route) =>
+        route.request().method() === "PATCH"
+          ? route.fulfill({
+              json: {
+                may_sign_in: false,
+                may_attend_events: true,
+                may_work_shifts: false,
+              },
+            })
+          : route.continue(),
+      ),
+    prepare: async (page) => {
+      await page
+        .getByRole("switch", {
+          name: "Suspended members may attend training and events",
+        })
+        .click({ timeout: 20_000 });
+      await page.waitForTimeout(600);
+    },
+    fullPage: true,
+  },
+  {
+    id: "01-110-hours-board-settings",
+    doc: "01-membership.md",
+    line: 3535,
+    anchor: "**Show the board** turned on, **Time frame** set to a year",
+    alt: "Members settings, Hours Board: Show the board turned on, the time frame a year from January 1, the first five columns ticked, and the order Highest first, ranked by Total hours with medals for the top three",
+    route: "/members/admin/settings/hours-board",
+    expect: "Show the board",
+    prepare: withHoursBoardOn(),
+    cleanup: restoreHoursBoard,
+    fullPage: true,
+  },
+  {
+    id: "01-111-hours-board-lists",
+    doc: "01-membership.md",
+    line: 3568,
+    anchor: "**Lists** part: **All Members** and an",
+    alt: "Hours Board settings, Lists: All Members and Firefighters shown to every member, an Officers list set to Leadership only with the Captain and Lieutenant ranks ticked, and the Add list button",
+    route: "/members/admin/settings/hours-board",
+    expect: "Lists",
+    prepare: withHoursBoardOn(async (page) => {
+      await page
+        .getByRole("heading", { name: "Lists", exact: true })
+        .scrollIntoViewIfNeeded({ timeout: 20_000 });
+    }),
+    cleanup: restoreHoursBoard,
+    selector: 'div.py-4:has(h3:text-is("Lists"))',
+  },
+  {
+    id: "01-112-hours-board-page",
+    doc: "01-membership.md",
+    line: 3595,
+    anchor: "Hours Board page as an ordinary member",
+    alt: "The Hours Board as an ordinary member: the All Members and Firefighters tabs, the totals cards, and the table ranked by Total hours with gold, silver and bronze places and the member's own row marked You",
+    route: "/members/hours-board",
+    auth: "member",
+    expect: "Hours Board",
+    prepare: withHoursBoardOn(async (page) => {
+      await page.getByText("You", { exact: true }).first().waitFor({
+        timeout: 20_000,
+      });
+    }),
+    cleanup: restoreHoursBoard,
+    fullPage: true,
+  },
+  {
+    id: "01-113-hours-board-phone",
+    doc: "01-membership.md",
+    line: 3600,
+    anchor: "Hours Board page on a phone (390px)",
+    alt: "The Hours Board on a phone: the same list as cards, one per member, each with its place and figures",
+    route: "/members/hours-board",
+    auth: "member",
+    viewport: "mobile",
+    // The page's own sentence: on a phone the first "Hours Board" in the
+    // document is the menu entry in the closed drawer.
+    expect: "Credited hours and calls",
+    prepare: withHoursBoardOn(async (page) => {
+      await page.getByText("You", { exact: true }).first().waitFor({
+        timeout: 20_000,
+      });
+    }),
+    cleanup: restoreHoursBoard,
+    fullPage: false,
+  },
   {
     id: "15-48-pause-recruitment-card",
     doc: "15-prospective-members.md",
