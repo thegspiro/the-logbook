@@ -5724,6 +5724,52 @@ function trainingSeatShot(id, line, alt, expect, options = {}) {
   });
 }
 
+const KNOWLEDGE_TEST_NAME = "Engine 4 Training and EMS Review";
+const KNOWLEDGE_ADMIN = "/training/admin?page=evaluations&tab=knowledge-tests";
+const KNOWLEDGE_MEMBER = "/training/knowledge-tests";
+
+function knowledgeShot(id, alt, fields) {
+  return {
+    id: `02-${id}`,
+    doc: "02-knowledge-tests.md",
+    anchor: `__placed-by-hand-02-${id}__`,
+    alt,
+    ...fields,
+  };
+}
+
+async function openKnowledgePaper(page) {
+  const test = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: KNOWLEDGE_TEST_NAME, exact: true }),
+  });
+  await test.getByRole("button", { name: /^(Start|Continue)$/ }).click();
+  await page
+    .getByRole("heading", { name: KNOWLEDGE_TEST_NAME, exact: true })
+    .waitFor();
+}
+
+const KNOWLEDGE_QUESTIONS = [
+  "single-choice",
+  "multiple-choice",
+  "true-false",
+  "rating-scale",
+  "open-ended",
+  "short-text",
+  "matching",
+  "ordering",
+  "fill-in-blank",
+  "numeric",
+  "image-based",
+  "hotspot",
+  "categorization",
+  "options-grid",
+  "calculated-numeric",
+  "image-labeling",
+  "inline-dropdown",
+  "highlight-text",
+  "file-upload",
+];
+
 export const SHOTS = [
   {
     id: "15-48-pause-recruitment-card",
@@ -20583,6 +20629,144 @@ export const SHOTS = [
       await page.waitForTimeout(600);
     },
   },
+  knowledgeShot(
+    "156-knowledge-banks",
+    "Reusable question bank with a shared dispatch scenario",
+    {
+      line: 15,
+      route: KNOWLEDGE_ADMIN,
+      selector: 'section[aria-label="Question banks"]',
+      expect: "Shared Dispatch Drills",
+      prepare: async (page) => {
+        await page
+          .getByRole("button", { name: "Question Banks & Topics" })
+          .click();
+        await page
+          .getByRole("heading", { name: "Shared Dispatch Drills" })
+          .waitFor();
+      },
+    },
+  ),
+  knowledgeShot(
+    "157-knowledge-quotas",
+    "Draw settings with EMS matching and Apparatus image-based quotas",
+    {
+      line: 23,
+      route: KNOWLEDGE_ADMIN,
+      viewport: { width: 1440, height: 1200 },
+      selector: 'fieldset:has(> legend:text-is("Draw and shuffle"))',
+      expect: { selector: 'fieldset > legend:text-is("Draw and shuffle")' },
+      prepare: async (page) => {
+        const test = page.getByRole("listitem").filter({
+          has: page.getByRole("heading", {
+            name: KNOWLEDGE_TEST_NAME,
+            exact: true,
+          }),
+        });
+        await test
+          .getByRole("button", { name: "Settings", exact: true })
+          .click();
+        const settings = page.getByRole("dialog", {
+          name: "Edit test settings",
+        });
+        const topics = settings.locator(
+          'label:has(> span:text-is("Quota topic")) > select',
+        );
+        for (const [index, topic] of ["EMS", "Apparatus"].entries()) {
+          await topics
+            .nth(index)
+            .locator(`option:checked:text-is("${topic}")`)
+            .waitFor({ state: "attached", timeout: 10000 });
+        }
+        await settings
+          .locator('fieldset:has(> legend:text-is("Draw and shuffle"))')
+          .evaluate((field) => field.scrollIntoView({ block: "center" }));
+      },
+    },
+  ),
+  knowledgeShot(
+    "158-knowledge-scenario",
+    "Member view of a dispatch drill with locked progression",
+    {
+      line: 31,
+      route: KNOWLEDGE_MEMBER,
+      auth: "member",
+      selector: 'li:has(> section > h2:text-is("Engine 4 dispatch drill"))',
+      expect: "Lock answer and continue",
+      prepare: async (page) => {
+        await openKnowledgePaper(page);
+        await page
+          .getByRole("button", { name: "Lock answer and continue" })
+          .waitFor();
+      },
+    },
+  ),
+  knowledgeShot(
+    "159-knowledge-review",
+    "Officer review of a simulated handoff answer",
+    {
+      line: 174,
+      route: KNOWLEDGE_ADMIN,
+      selector: 'li:has(> h4:has-text("Write a two-sentence handoff"))',
+      expect: "Grading rubric",
+      prepare: async (page) => {
+        await page
+          .getByRole("button", { name: "Grading Queue", exact: true })
+          .click();
+        await page
+          .getByRole("button", {
+            name: new RegExp(`Review attempt for .* ${KNOWLEDGE_TEST_NAME}`),
+          })
+          .click();
+        const question = page.getByRole("listitem").filter({
+          has: page.getByRole("heading", {
+            name: /Write a two-sentence handoff/,
+          }),
+        });
+        await question
+          .getByRole("button", { name: "Enter grade", exact: true })
+          .click();
+        await question.getByLabel("Points for question 5").fill("1");
+        await question
+          .getByLabel("Officer feedback for question 5")
+          .fill("Clear handoff with the chief complaint, finding and change.");
+      },
+    },
+  ),
+  ...KNOWLEDGE_QUESTIONS.map((name, index) =>
+    knowledgeShot(
+      `${160 + index}-knowledge-${name}`,
+      `Member view of the ${name.replaceAll("-", " ")} question`,
+      {
+        line: 43 + index * 6,
+        route: KNOWLEDGE_MEMBER,
+        auth: "member",
+        ...(name === "file-upload" ? { allowEmptyState: true } : {}),
+        selector: `ol > li:nth-child(${index + 1}) > fieldset.card`,
+        expect: {
+          selector: `ol > li:nth-child(${index + 1}) > fieldset.card > legend`,
+        },
+        prepare: async (page) => {
+          await openKnowledgePaper(page);
+          const question = page.locator(
+            `ol > li:nth-child(${index + 1}) > fieldset.card`,
+          );
+          await question.waitFor();
+          if (name === "rating-scale") {
+            await question.evaluate((field) =>
+              field.scrollIntoView({ block: "center" }),
+            );
+          }
+          if (["image-based", "hotspot", "image-labeling"].includes(name)) {
+            await question
+              .locator("img")
+              .first()
+              .evaluate(async (img) => img.decode());
+          }
+        },
+      },
+    ),
+  ),
   {
     id: "10-30-expiring-certs-phone",
     doc: "10-mobile-pwa.md",
