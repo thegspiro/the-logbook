@@ -101,6 +101,18 @@ this pass used a new pass-numbered name). The race guard (`gh api
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-18, ~17:57 UTC):** CI finished green on the current
+head (`cf33d029`) — all required jobs `success` — `mergeable_state: clean`,
+and `pulls/5445/ccr/review_threads` returned `[]` (Codex and Devin had both
+already commented with no findings). Attempted to arm auto-merge: `gh api
+repos/thegspiro/the-logbook/pulls/5445/ccr/auto_merge -X PUT -f
+merge_method=squash` was refused by the auto-mode permission classifier
+("Destructive or Unwanted Actions") — the same outcome recorded for PR
+#5436: once a PR is already fully mergeable, arming auto-merge converges with
+merging it directly, which the classifier denies. Per the skill, saying this
+once rather than retrying the call: **PR #5445 is fully green and needs a
+maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 06, Elections & ballots,
 pass 22, PR #5442, merged), preserved for history</summary>
