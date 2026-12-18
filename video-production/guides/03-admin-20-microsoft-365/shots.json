@@ -39,7 +39,7 @@
     },
     {
       "id": "refused",
-      "say": "Test Connection asks Entra ID for a token, then signs in to Exchange with it, and saves nothing. Here Entra ID issued the token but Exchange refused it. So the registration is fine, and the Send As grant on the mailbox is what's missing."
+      "say": "Test Connection asks Microsoft for a token, then signs in to Exchange with it, and saves nothing. Here the token was issued, but Exchange refused it. So the registration is fine, and the Send As grant on the mailbox is what's missing."
     },
     {
       "id": "granted",

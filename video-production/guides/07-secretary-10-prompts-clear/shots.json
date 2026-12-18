@@ -21,11 +21,11 @@
     },
     {
       "id": "expand",
-      "say": "Each prompt is about one submission: a CPR class from Kara, and a hazmat refresher from John."
+      "say": "Each prompt is about one submission: a C P R class, and a hazmat refresher."
     },
     {
       "id": "approve",
-      "say": "Now open Submissions to Review, and approve Kara's class."
+      "say": "Now open Submissions to Review, and approve the C P R class."
     },
     {
       "id": "after",

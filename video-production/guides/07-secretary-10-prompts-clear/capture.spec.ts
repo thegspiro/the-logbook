@@ -226,11 +226,11 @@ test('capture 07-secretary-10-prompts-clear', async ({ page }) => {
       'approve',
       async () => {
         const header = main.getByRole('button', { name: /^CPR and AED Recertification/ });
-        const card = main.locator('div.card').filter({ has: header });
         await centre(page, header);
         await tap(page, header);
-        await tap(page, card.getByRole('button', { name: 'Approve', exact: true }));
-        await tap(page, card.getByRole('button', { name: 'Confirm Approval' }));
+        // Only the opened submission shows its review controls.
+        await tap(page, main.getByRole('button', { name: 'Approve', exact: true }));
+        await tap(page, main.getByRole('button', { name: 'Confirm Approval' }));
         await expect.poll(() => state.reviews).toEqual([{ submission: 's-kara', body: { action: 'approve' } }]);
         await page.getByText('Submission approved').first().waitFor();
         await page.waitForTimeout(1200);
