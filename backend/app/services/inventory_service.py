@@ -9429,6 +9429,21 @@ class InventoryService:
         )
         return {item_id: int(total) for item_id, total in result.all()}
 
+    async def ready_shelf_stock(
+        self, organization_id: str, items: List[InventoryItem]
+    ) -> Dict[str, Tuple[int, bool]]:
+        """Ready shelf units and whether they came from the lot ledger, by item."""
+        lot_totals = await self._in_date_lot_totals(
+            organization_id, [item.id for item in items]
+        )
+        return {
+            item.id: (
+                lot_totals.get(item.id, item.quantity or 0),
+                item.id in lot_totals,
+            )
+            for item in items
+        }
+
     async def get_low_stock_items_for_alerts(
         self,
         organization_id: UUID | str,
@@ -9543,15 +9558,12 @@ class InventoryService:
         switched to apparatus-only keeps the count it had before, and that
         stale shelf figure would otherwise hold it above its reorder point.
         """
-        lot_totals = await self._in_date_lot_totals(
-            organization_id, [i.id for i in items]
-        )
+        shelf_stock = await self.ready_shelf_stock(organization_id, items)
         medical = await self._medical_item_ids(organization_id, [i.id for i in items])
         aboard = await self.apparatus_ready_stock(organization_id, sorted(medical))
         result: Dict[str, Dict[str, Any]] = {}
         for item in items:
-            from_lots = item.id in lot_totals
-            shelf = lot_totals[item.id] if from_lots else (item.quantity or 0)
+            shelf, from_lots = shelf_stock[item.id]
             if item.apparatus_only and str(item.id) in medical:
                 shelf = 0
             truck = aboard.get(str(item.id), {"quantity": 0, "uncounted": 0})

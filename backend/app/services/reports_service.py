@@ -5,6 +5,7 @@ Business logic for report generation including member roster,
 training summary, event attendance, and compliance reports.
 """
 
+from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple, TypeGuard
 from uuid import UUID
@@ -47,6 +48,7 @@ from app.models.user import (
 from app.services import event_attendance_rate as attendance_rule
 from app.services.call_tracking_service import CallTrackingService
 from app.services.import_provenance import admin_hours_imported, label_for
+from app.services.inventory_service import InventoryService
 from app.services.period_roster import members_during
 from app.services.training_compliance import (
     catch_up_deadline,
@@ -1272,11 +1274,12 @@ class ReportsService:
         """Generate an inventory status report with stock levels and assignments."""
         from app.models.inventory import InventoryCategory, InventoryItem
 
+        org_id = str(organization_id)
         items_query = (
             select(InventoryItem)
             .options(selectinload(InventoryItem.category))
             .where(
-                InventoryItem.organization_id == str(organization_id),
+                InventoryItem.organization_id == org_id,
                 # A retired item is no longer stock.
                 InventoryItem.active.is_(True),
             )
@@ -1292,7 +1295,13 @@ class ReportsService:
             )
 
         result = await self.db.execute(items_query)
-        items = result.scalars().unique().all()
+        items = list(result.scalars().unique().all())
+        shelf_stock = await InventoryService(self.db).ready_shelf_stock(org_id, items)
+
+        category_stock: Dict[str, int] = defaultdict(int)
+        for item in items:
+            if item.category_id is not None:
+                category_stock[item.category_id] += shelf_stock[item.id][0]
 
         report_entries = []
         low_stock_count = 0
@@ -1300,18 +1309,21 @@ class ReportsService:
         total_value = 0.0
 
         for item in items:
-            cat_name = item.category.name if item.category else None
-            low_threshold = item.category.low_stock_threshold if item.category else None
+            category = item.category
+            cat_name = category.name if category else None
+            low_threshold = category.low_stock_threshold if category else None
 
-            # `quantity` is the on-hand count; issuing lowers it and raises
-            # `quantity_issued`. Subtracting the issued units again reported
-            # 6 on hand with 4 issued as 2 available, and `or 1` turned an
-            # empty shelf into one unit.
-            available_qty = item.quantity or 0
+            available_qty, _ = shelf_stock[item.id]
             issued_qty = item.quantity_issued or 0
             total_qty = available_qty + issued_qty
 
-            is_low = low_threshold is not None and available_qty < low_threshold
+            is_low = (
+                category is not None
+                and category.organization_id == org_id
+                and category.active
+                and low_threshold is not None
+                and category_stock[category.id] <= low_threshold
+            )
             if is_low:
                 low_stock_count += 1
 
