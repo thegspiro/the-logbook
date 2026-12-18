@@ -1296,7 +1296,9 @@ class ReportsService:
 
         result = await self.db.execute(items_query)
         items = list(result.scalars().unique().all())
-        shelf_stock = await InventoryService(self.db).ready_shelf_stock(org_id, items)
+        shelf_stock, _ = await InventoryService(self.db).ready_shelf_stock(
+            org_id, items
+        )
 
         category_stock: Dict[str, int] = defaultdict(int)
         for item in items:

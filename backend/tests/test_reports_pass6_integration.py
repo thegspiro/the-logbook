@@ -388,6 +388,71 @@ class TestInventoryStatus:
             for name, (total, issued, available, low) in expected.items()
         }
 
+    async def test_switching_to_apparatus_only_hides_retained_lots(self, db_session):
+        org = await _org(db_session)
+        category = InventoryCategory(
+            organization_id=org,
+            name="Medical supplies",
+            item_type=ItemType.MEDICAL,
+            low_stock_threshold=5,
+        )
+        db_session.add(category)
+        await db_session.flush()
+        supply = InventoryItem(
+            organization_id=org,
+            category_id=category.id,
+            name="Gauze",
+            tracking_type=TrackingType.POOL,
+            quantity=0,
+            quantity_issued=2,
+        )
+        db_session.add(supply)
+        await db_session.flush()
+        shelf_lot = InventoryLot(
+            organization_id=org, inventory_item_id=supply.id, quantity=12
+        )
+        db_session.add(shelf_lot)
+        await db_session.flush()
+
+        reports = ReportsService(db_session)
+        before = await reports.generate_report(org, "inventory_status")
+        assert before["entries"][0]["available_quantity"] == 12
+
+        inventory = InventoryService(db_session)
+        updated, error = await inventory.update_item(
+            uuid.UUID(supply.id),
+            org,
+            {"apparatus_only": True},
+            required_item_types=[ItemType.MEDICAL],
+        )
+        assert error is None
+        assert updated is not None
+        assert updated.apparatus_only is True
+        await db_session.refresh(shelf_lot)
+        assert shelf_lot.quantity == 12
+
+        breakdown = await inventory.stock_breakdown(org, [supply])
+        assert breakdown[supply.id]["shelf"] == 0
+
+        report = await reports.generate_report(org, "inventory_status")
+        (row,) = report["entries"]
+        assert row["available_quantity"] == breakdown[supply.id]["shelf"]
+        assert row["assigned_quantity"] == row["total_quantity"] == 2
+        assert row["is_low_stock"] is True
+        assert report["low_stock_count"] == 1
+
+        (low_category,) = await inventory.get_low_stock_items(org)
+        assert low_category["current_stock"] == 0
+        assert [item["quantity"] for item in low_category["items"]] == [0]
+
+        csv_bytes = render_report_csv(build_export_table("inventory_status", report))
+        (csv_row,) = DictReader(csv_bytes.decode("utf-8").splitlines())
+        assert (csv_row["Available"], csv_row["Total Qty"], csv_row["Low Stock"]) == (
+            "0",
+            "2",
+            "true",
+        )
+
     async def test_a_filter_of_the_wrong_shape_is_ignored(self, db_session):
         org = await _org(db_session)
 
