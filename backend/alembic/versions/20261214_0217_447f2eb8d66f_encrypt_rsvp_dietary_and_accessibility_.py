@@ -12,11 +12,18 @@ Ciphertext is longer than the text it holds, so both columns become ``TEXT``
 first. The 500-character limit stays where it was enforced, in the request
 schemas. Then every existing answer is encrypted in place. Running it twice is
 safe: a column that is already ``TEXT`` is not altered again and a value that
-already carries the ciphertext prefix is not encrypted again. A value that is
-NULL, empty or only whitespace is left exactly as it is, so ``IS NULL`` keeps
-meaning "no answer".
+is already ciphertext is not encrypted again. A value that is NULL, empty or
+only whitespace is left exactly as it is, so ``IS NULL`` keeps meaning "no
+answer".
 
-With answers to encrypt ``ENCRYPTION_KEY`` must be set, as it must be for the
+"Already ciphertext" means the value decrypts, not that it starts with the
+ciphertext prefix. These were free-text columns, so a member could have typed
+an answer that begins ``$gcm2$``; taken for ciphertext it would be left as it
+was and then fail to read. Such a value is encrypted like any other. So is
+ciphertext that no configured key opens: it is wrapped, not lost, and reads
+back as it was stored.
+
+With any answer stored ``ENCRYPTION_KEY`` must be set, as it must be for the
 backend to start; the migration refuses to run without it rather than write
 ciphertext nobody can read back. An empty database needs no key.
 
@@ -53,8 +60,22 @@ _COLUMNS = ("dietary_restrictions", "accessibility_needs")
 _CIPHERTEXT_PREFIXES = ("$gcm1$", "$gcm2$")
 
 
-def _is_ciphertext(value: str) -> bool:
-    return value.startswith(_CIPHERTEXT_PREFIXES)
+def _decrypted(value: str):
+    """The plaintext of *value* if it is ciphertext a configured key opens,
+    else ``None``.
+
+    The prefix alone proves nothing about a free-text column, so the value has
+    to authenticate. Every failure means "not our ciphertext": a bad encoding
+    raises ``ValueError``, a wrong key or altered value ``InvalidTag``.
+    """
+    if not value.startswith(_CIPHERTEXT_PREFIXES):
+        return None
+    from app.core.security import decrypt_data
+
+    try:
+        return decrypt_data(value)
+    except Exception:
+        return None
 
 
 def _column_types() -> dict:
@@ -101,9 +122,8 @@ def upgrade() -> None:
     from app.core.security import encrypt_data
 
     def encrypt_plain(value: str):
-        if _is_ciphertext(value):
+        if _decrypted(value) is not None:
             return None
-        _require_key()
         return encrypt_data(value)
 
     types = _column_types()
@@ -116,7 +136,7 @@ def upgrade() -> None:
         values = conn.execute(
             sa.text(f"SELECT {column} FROM {_TABLE} WHERE {column} IS NOT NULL")
         ).scalars()
-        if any(str(v).strip() and not _is_ciphertext(str(v)) for v in values):
+        if any(str(v).strip() for v in values):
             _require_key()
             break
 
@@ -133,10 +153,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    from app.core.security import decrypt_data
-
     def decrypt_value(value: str):
-        return decrypt_data(value) if _is_ciphertext(value) else None
+        return _decrypted(value)
 
     types = _column_types()
     for column in reversed(_COLUMNS):

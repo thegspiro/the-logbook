@@ -157,6 +157,30 @@ class TestUpgradeWithRows:
 
         assert _raw(engine, "r2")[1] == written
 
+    @pytest.mark.parametrize(
+        "typed", ["$gcm2$Ramp", "$gcm1$Ramp", "$gcm2$" + "QUJD" * 20]
+    )
+    def test_an_answer_that_only_looks_like_ciphertext_is_encrypted(
+        self, engine, typed
+    ):
+        """A member could type the prefix. Left alone it would fail to read."""
+        _seed(engine)
+        with engine.begin() as conn:
+            conn.execute(
+                sa.text(f"UPDATE {TABLE} SET accessibility_needs = :v WHERE id = 'r2'"),
+                {"v": typed},
+            )
+
+        _run(engine, "upgrade")
+
+        raw = _raw(engine, "r2")[1]
+        assert raw != typed
+        assert _read(raw) == typed
+
+        _run(engine, "downgrade")
+
+        assert _raw(engine, "r2")[1] == typed
+
     def test_an_empty_table_needs_no_key(self, engine, monkeypatch):
         monkeypatch.setattr(settings, "ENCRYPTION_KEY", "")
 
