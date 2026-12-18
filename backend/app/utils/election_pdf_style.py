@@ -382,7 +382,7 @@ class _RowNamingTable(Table):
             pieces = self._split_naming_rows(availHeight, in_row)
             if pieces:
                 return pieces
-        if order[0]:
+        if True in order:
             # Two cells of one row are each too tall for a page. Broken
             # anywhere is better than not printed.
             return self._split_naming_rows(availHeight, True, whole_names=False)

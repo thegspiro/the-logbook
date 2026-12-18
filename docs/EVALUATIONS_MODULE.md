@@ -251,6 +251,14 @@ broken: where it does not fit the foot of one, it moves to the next. Before
 this, a table running past a page cut such a row in two under a second set of
 column headings (`_RowNamingTable` in `election_pdf_style.py`).
 
+**A record's section across pages** _(2026-12-18)_: a section of the signed
+record that fits a page stays on one. One that does not (a long form section,
+a summary with a long comment, many signatures, a long reason) runs on, and
+each later page it reaches begins with the section's heading marked
+"(continued)", as the preview's do. This covers every section: Details,
+Figures, each form section, Summary, Signatures, Amendments and the member's
+written response. The preview's own Summary and Signatures get the same.
+
 Every page carries a "PREVIEW – NOT A RECORD" banner, footer and diagonal
 mark, the document has no record fingerprint, it is not PDF/A and nothing is
 stored. Whose figures it may carry is the on-screen preview's rule (owner

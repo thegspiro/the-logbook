@@ -339,6 +339,103 @@ def test_a_record_prints_text_longer_than_a_page_in_full(field, text):
     assert _page_of(pages, f" {first} ") < _page_of(pages, f" {last}")
 
 
+def _many(prefix: str, count: int) -> list[str]:
+    return [f"{prefix}{n}" for n in range(1, count + 1)]
+
+
+# Each case runs one section of the record past a page: the fields that make
+# it long, the section's heading, and a word from its first and last lines.
+@pytest.mark.parametrize(
+    ("field", "heading", "first", "last"),
+    [
+        (
+            {"excluded": [f"Leave {n}" for n in _many("x", 60)]},
+            "Details",
+            "x1",
+            "x60",
+        ),
+        (
+            {"figures": [(f"Figure {n}", "1") for n in _many("f", 60)]},
+            "Figures",
+            "f1",
+            "f60",
+        ),
+        ({"sections": [_long_section(14)]}, "Core duties", "Duty 1", "duty 14"),
+        ({"overall_comment": _LONG_ANSWER}, "Summary", "w1", "w1017"),
+        (
+            {
+                "signatures": [
+                    {**RECORD["signatures"][0], "name": name, "comment": "No. " * 60}
+                    for name in _many("Signer", 18)
+                ]
+            },
+            "Signatures",
+            "Signer1",
+            "Signer18",
+        ),
+        (
+            {
+                "amendments": [
+                    {
+                        "revision": "2",
+                        "by": "Alex Amender",
+                        "at": "Jan 21, 2026",
+                        "reason": _LONG_REASON,
+                    }
+                ]
+            },
+            "Amendments",
+            "r1",
+            "r421",
+        ),
+        (
+            {"response": {"text": _LONG_ANSWER, "submitted_at": "Jan 22, 2026"}},
+            "Member's written response",
+            "w1",
+            "w1017",
+        ),
+    ],
+    ids=[
+        "details",
+        "figures",
+        "form section",
+        "summary",
+        "signatures",
+        "amendments",
+        "written response",
+    ],
+)
+def test_a_record_section_names_itself_on_each_page_it_runs_onto(
+    field, heading, first, last
+):
+    # A filed record is handed round as loose pages. A page a section runs
+    # onto began with whatever came next, under no heading at all.
+    pages = _pages(render_evaluation_pdf({**RECORD, **field}))
+    begun = re.compile(re.escape(heading) + r"(?! \(continued\))")
+    start = next(n for n, page in enumerate(pages, 1) if begun.search(page))
+    end = _page_of(pages, f" {last}")
+
+    assert _page_of(pages, f" {first} ") in (start, start + 1)
+    assert end > start
+    assert f"{heading} (continued)" not in pages[start - 1]
+    for page in pages[start:end]:
+        assert f"{heading} (continued)" in page
+    assert " ".join(pages).count(f"{heading} (continued)") == end - start
+
+
+def test_a_record_section_that_fits_its_page_is_not_marked_continued():
+    record = {
+        **RECORD,
+        "sections": [_long_section(5)],
+        "amendments": [
+            {"revision": "2", "by": "A", "at": "Jan 21, 2026", "reason": "Typo."}
+        ],
+        "response": {"text": "Noted.", "submitted_at": "Jan 22, 2026"},
+    }
+
+    assert "(continued)" not in " ".join(_pages(render_evaluation_pdf(record)))
+
+
 def _reason_pages(pages: list[str], prefix: str) -> list[str]:
     """The pages carrying any of a reason's numbered words."""
     return [
@@ -513,7 +610,7 @@ def test_a_sign_off_row_that_fits_a_page_is_never_broken():
     assert len(carrying) >= 3
     assert all(page.count("Signed by") == 1 for page in carrying)
     assert sum(page.count("Refused to sign") for page in carrying) == 18
-    assert "(continued)" not in " ".join(pages)
+    assert "acknowledgement (continued)" not in " ".join(pages)
 
 
 def test_a_preview_of_a_form_nobody_signs_has_no_signature_table():
