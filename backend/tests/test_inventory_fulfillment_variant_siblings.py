@@ -216,12 +216,7 @@ class TestVariantSiblingsAreOffered:
     async def test_serialized_rows_of_one_variant_are_all_offered(
         self, db_session, org_and_member
     ):
-        """The collapse is intended here, so the widening is the whole fix.
-
-        Ten identical radios are shown to the member as one line worth ten. No
-        duplicate-rejection rule could help: these rows are *supposed* to
-        coexist.
-        """
+        """A single-unit selection can use any serialized row of the variant."""
         org_id, user_id = org_and_member
         svc = InventoryService(db_session)
         category = await _category(svc, org_id, user_id, name="Comms")
@@ -250,9 +245,14 @@ class TestVariantSiblingsAreOffered:
             quantity=3,
         )
 
-        result = await svc.get_fulfillment_options(uuid.UUID(req.id), uuid.UUID(org_id))
-
-        assert _ids(result) == {radio.id for radio in radios}
+        default = await svc.get_fulfillment_options(uuid.UUID(req.id), org_id)
+        assert _ids(default) == {radios[0].id}
+        assert default["can_fulfill_now"] is False
+        adjusted = await svc.get_fulfillment_options(
+            uuid.UUID(req.id), org_id, quantity=1
+        )
+        assert _ids(adjusted) == {radio.id for radio in radios}
+        assert adjusted["can_fulfill_now"] is True
 
     async def test_a_name_based_product_resolves_without_a_variant_group(
         self, db_session, org_and_member
@@ -324,12 +324,23 @@ class TestTheNarrowingStillHolds:
             "item_id": individual_id,
         }
 
-        for quantity in (None, 1):
-            fulfilled, error = await svc.fulfill_equipment_request(
-                **args, quantity=quantity
-            )
-            assert fulfilled is None
-            assert "documented substitution override" in error
+        options = await svc.get_fulfillment_options(request_id, org_id)
+        assert _ids(options) == {pool.id}
+        options_with_override = await svc.get_fulfillment_options(
+            request_id, org_id, include_incompatible=True
+        )
+        assert (
+            next(
+                option
+                for option in options_with_override["options"]
+                if option["item_id"] == str(individual_id)
+            )["compatible"]
+            is False
+        )
+
+        fulfilled, error = await svc.fulfill_equipment_request(**args)
+        assert fulfilled is None
+        assert "documented substitution override" in error
         await db_session.refresh(req)
         assert req.status == RequestStatus.APPROVED
         holdings = await db_session.scalars(
@@ -337,9 +348,9 @@ class TestTheNarrowingStillHolds:
         )
         assert not holdings.all()
 
-        fulfilled, error = await svc.fulfill_equipment_request(
-            **args, quantity=1, substitution_override_reason="Member accepted one item"
-        )
+        adjusted = await svc.get_fulfillment_options(request_id, org_id, quantity=1)
+        assert str(individual_id) in _ids(adjusted)
+        fulfilled, error = await svc.fulfill_equipment_request(**args, quantity=1)
         assert error is None
         holding = await db_session.get(
             holding_model, fulfilled.fulfillment_reference_id

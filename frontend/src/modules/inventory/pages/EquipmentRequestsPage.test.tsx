@@ -744,6 +744,42 @@ describe('EquipmentRequestsPage', () => {
     });
   });
 
+  it('refreshes the picker for the quantity being fulfilled', async () => {
+    const user = userEvent.setup();
+    mockGetEquipmentRequests.mockResolvedValue({
+      requests: [poloRequest({ item_id: 'pool', quantity: 2, requested_item: { tracking_type: 'pool' } })],
+    });
+    const pool = option('pool', { name: 'Pool Polo' });
+    const individual = option('individual', { name: 'Individual Polo', tracking_type: 'individual', available: 1 });
+    mockGetFulfillmentOptions.mockImplementation((_id: string, params: { quantity?: number }) =>
+      Promise.resolve(
+        params.quantity === 1
+          ? fulfillmentOptions({ quantity: 1, options: [pool, individual] })
+          : fulfillmentOptions({ quantity: 2, options: [pool] })
+      )
+    );
+    renderWithRouter(<EquipmentRequestsPage />);
+    await user.click(await screen.findByText('Fulfill'));
+
+    expect(await screen.findByRole('option', { name: /Pool Polo/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Individual Polo/ })).not.toBeInTheDocument();
+    const quantity = screen.getByLabelText('Quantity');
+    await user.clear(quantity);
+    await user.type(quantity, '1');
+    const sibling = await screen.findByRole('option', { name: /Individual Polo/ });
+    expect(mockGetFulfillmentOptions).toHaveBeenLastCalledWith('req-1', { include_incompatible: false, quantity: 1 });
+    const item = screen.getByLabelText('Item to fulfill with');
+    await user.selectOptions(item, sibling);
+    expect(item).toHaveValue('individual');
+    expect(screen.getByLabelText('Final fulfillment method')).toHaveValue('checkout');
+
+    await user.clear(quantity);
+    await user.type(quantity, '2');
+    await waitFor(() => expect(item).toHaveValue(''));
+    expect(screen.queryByRole('option', { name: /Individual Polo/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fulfill Request' })).toBeDisabled();
+  });
+
   it('does not offer to fulfil now when the backend says nothing is issuable', async () => {
     const user = userEvent.setup();
     mockGetEquipmentRequests.mockResolvedValue({

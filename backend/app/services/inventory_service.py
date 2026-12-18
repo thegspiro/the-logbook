@@ -12455,6 +12455,7 @@ class InventoryService:
         search: Optional[str] = None,
         include_incompatible: bool = False,
         limit: int = 200,
+        quantity: Optional[int] = None,
     ) -> Optional[Dict[str, Any]]:
         """The rows a quartermaster may fulfil this request with, already judged.
 
@@ -12511,18 +12512,20 @@ class InventoryService:
         compatible_items = list(
             (await self.db.execute(narrowed)).scalars().unique().all()
         )
-        if referenced is not None:
+        wanted_quantity = max(int(quantity or req.quantity or 1), 1)
+        if req.item_id:
             # The coarse SQL above cannot express the normalised size/colour/
             # style comparison, so resolve compatibility in Python.
             compatible_items = [
                 item
                 for item in compatible_items
-                if self._is_same_variant(item, referenced)
+                if self._matches_requested_item(
+                    item, req.item_id, referenced, wanted_quantity
+                )
             ]
         await self._attach_lot_stock(str(organization_id), compatible_items)
         compatible = [self._fulfillment_option(item) for item in compatible_items]
 
-        wanted_quantity = max(int(req.quantity or 1), 1)
         wanted_size = self._normalize_size_key(req.requested_size)
         wanted_qualifier = self._size_qualifier(req.requested_size)
         wanted_product = (req.item_name or "").strip().casefold()
@@ -12844,11 +12847,20 @@ class InventoryService:
         ).scalar_one_or_none()
 
     @classmethod
-    def _is_same_variant(
-        cls, item: InventoryItem, referenced: Optional[InventoryItem]
+    def _matches_requested_item(
+        cls,
+        item: InventoryItem,
+        requested_item_id: str,
+        referenced: Optional[InventoryItem],
+        quantity: int,
     ) -> bool:
+        if item.id == requested_item_id:
+            return True
+        # Keep the exact requested row eligible, but don't substitute one
+        # individually tracked unit for multiple units without an override.
         return (
             referenced is not None
+            and (quantity == 1 or item.tracking_type == TrackingType.POOL)
             and item.organization_id == referenced.organization_id
             and cls._variant_identity(item) == cls._variant_identity(referenced)
         )
@@ -13125,29 +13137,21 @@ class InventoryService:
                 return None, "Selected item not found"
 
             qty = quantity or req.quantity or 1
-            is_alternate = bool(req.item_id and item.id != req.item_id)
-            has_override = bool(
-                substitution_override_reason and substitution_override_reason.strip()
-            )
-            if (
-                is_alternate
-                and item.tracking_type != TrackingType.POOL
-                and max(qty, req.quantity or 1) > 1
-                and not has_override
-            ):
-                return None, (
-                    "A single individual item cannot satisfy a multi-unit request; "
-                    "a documented substitution override is required"
+            is_substitute = bool(
+                req.item_id
+                and item.id != req.item_id
+                and not self._matches_requested_item(
+                    item, req.item_id, await self._get_requested_variant(req), qty
                 )
-            is_substitute = is_alternate and not self._is_same_variant(
-                item, await self._get_requested_variant(req)
             )
             wrong_category = bool(
                 not req.item_id
                 and req.category_id
                 and item.category_id != req.category_id
             )
-            if (is_substitute or wrong_category) and not has_override:
+            if (is_substitute or wrong_category) and not (
+                substitution_override_reason and substitution_override_reason.strip()
+            ):
                 return None, (
                     "Selected substitute is incompatible with the requested item/category; "
                     "a documented substitution override is required"
