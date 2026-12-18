@@ -22,7 +22,7 @@
     },
     {
       "id": "guest-card",
-      "say": "Below it, the Guest Check-In card shows the event's own guest code. You need events dot manage to see it, and members who aren't managers never receive it."
+      "say": "Below it, the Guest Check-In card shows the event's own guest code. Only people who can manage events see it. Other members never receive it."
     },
     {
       "id": "controls",

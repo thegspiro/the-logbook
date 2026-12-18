@@ -288,6 +288,12 @@ lists show grant and line names only, no amounts.
 
 ## Reimbursement requests
 
+<!-- video: 6-member-11-reimbursement.mp4 -->
+<!-- /video -->
+
+<!-- video: 8by-reimbursement-vertical.mp4 -->
+<!-- /video -->
+
 Approval asked for **before** a member spends, to be paid back later — EMT
 school tuition, say. Numbered `RR-2026-0001`.
 

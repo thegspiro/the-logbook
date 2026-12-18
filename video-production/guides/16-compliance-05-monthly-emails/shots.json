@@ -45,7 +45,7 @@
     },
     {
       "id": "update",
-      "say": "Update Requirement."
+      "say": "Update Requirement. It asks who the change applies to. Everyone updates it for every member it applies to, starting now. Save for everyone."
     },
     {
       "id": "back",

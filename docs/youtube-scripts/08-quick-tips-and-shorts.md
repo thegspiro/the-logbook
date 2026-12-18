@@ -2842,3 +2842,9 @@ above the disabled button.]**
 **Production:** new footage (#5398). Needs the Finance module on and a
 **Reimbursement Types** entry with a cap set to block. Do not narrate the
 payback: completion and payout are not built yet.
+
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`8by-reimbursement`). The title
+card reads "Ask Before You Pay": the full title ran past the edge of the 16:9
+render. **Submit for Approval** sits in the page header, so the reason it is
+blocked ("Before this can be submitted:") is listed _below_ the disabled
+button, not above it.]**

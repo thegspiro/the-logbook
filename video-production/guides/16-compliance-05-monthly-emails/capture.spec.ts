@@ -404,6 +404,11 @@ test('capture 16-compliance-05-monthly-emails', async ({ page }) => {
         const update = form.getByRole('button', { name: 'Update Requirement' });
         await centre(page, update);
         await tap(page, update);
+        const scope = page.getByRole('dialog', { name: 'Who does this change apply to?' });
+        await scope.waitFor();
+        await settle(page);
+        await expect(scope.getByRole('radio', { name: /Everyone/ })).toBeChecked();
+        await tap(page, scope.getByRole('button', { name: 'Save for everyone' }));
         await expect.poll(() => state.patches.length).toBe(1);
         expect(state.patches[0]).toMatchObject({ escalate_after_days: 60 });
         await page.getByText('Requirement updated').first().waitFor();

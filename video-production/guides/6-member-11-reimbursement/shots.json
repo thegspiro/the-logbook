@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/06-member-guide.md — DECEMBER 2026 INSERTS, Chapter 7 (Reimbursement Requests)",
+  "series": "Member Guide",
+  "chapter": "Chapter 7",
+  "title": "Reimbursement Requests",
+  "callout": "Finance → My Reimbursement Requests",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "menu",
+      "section": "Ask first",
+      "say": "Paying for a class yourself, like EMT school, and hoping the department will cover it? Ask first. Open Finance, then My Reimbursement Requests."
+    },
+    {
+      "id": "new",
+      "section": "A new request",
+      "say": "Press New Reimbursement Request. Pick the request type and the budget year, and give it a title."
+    },
+    {
+      "id": "vendor",
+      "section": "Preferred vendors",
+      "say": "Under Vendor or school, the form names the type's preferred schools. Choosing another one asks for extra documents."
+    },
+    {
+      "id": "costs",
+      "section": "Costs",
+      "say": "Enter the costs and say why it's needed. Then press Save draft."
+    },
+    {
+      "id": "attach",
+      "section": "Attach a file",
+      "say": "The draft lists what it still needs. Choose what the file is, then Attach a file. Here, the course outline."
+    },
+    {
+      "id": "submit",
+      "section": "Submit for Approval",
+      "say": "This one asks for more than the type's limit, so the yellow box says what its approvers will be told. Press Submit for Approval, and it waits on the training officer."
+    },
+    {
+      "id": "blocked",
+      "section": "Limits that stop you",
+      "say": "Some limits stop you submitting. This conference would go over the yearly limit, so the button is off, and the page says why."
+    }
+  ]
+}

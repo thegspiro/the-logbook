@@ -1639,6 +1639,12 @@ choose another type"_).
 
 ### Asking for a Reimbursement (members)
 
+<!-- video: 6-member-11-reimbursement.mp4 -->
+<!-- /video -->
+
+<!-- video: 8by-reimbursement-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** every member can raise one
 
 1. Open **Finance > Reimbursement Requests** (members who only raise requests

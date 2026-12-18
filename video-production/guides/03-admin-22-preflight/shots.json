@@ -53,7 +53,7 @@
     {
       "id": "nginx",
       "section": "Your own proxy",
-      "say": "If you run your own proxy, compare its limits with the bundled nginx: four hundred requests in flight per address, and fifty a second for the API, with a burst of six hundred. The sign-in limits didn't change."
+      "say": "If you run your own proxy, compare its limits with the proxy that ships with the stack: four hundred requests in flight per address, and fifty a second for the API, with a burst of six hundred. The sign-in limits didn't change."
     }
   ]
 }

@@ -1475,3 +1475,12 @@ Member position carries `finance.request`. Approval is all this release
 handles: paying the member back is a later step that is not built yet, so do
 not narrate how or when the money comes back. Re-time Chapters 4 and 7 and the
 clip table.]**
+
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`6-member-11-reimbursement`).
+Three things differ from the beats above. The yellow "Its approvers will be
+told:" box appears only when a limit is set to warn rather than block; what
+the type still needs is a separate box headed "Before this can be submitted:"
+("Attach Course outline."). **Attach a file** stays disabled until **What it
+is** names the document, so the recording chooses it first. And the menu reads
+**My Reimbursement Requests** only for a member without `finance.view`; a
+treasurer sees **Reimbursement Requests**.]**

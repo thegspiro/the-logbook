@@ -2341,5 +2341,25 @@
       "file": "docs/training/02-training.md",
       "heading": "### Picking Courses from the Library"
     }
+  ],
+  "6-member-11-reimbursement": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Asking for a Reimbursement (members)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
+  "8by-reimbursement": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Asking for a Reimbursement (members)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
   ]
 }
