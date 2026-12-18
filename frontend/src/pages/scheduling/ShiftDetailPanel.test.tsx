@@ -2000,4 +2000,14 @@ describe('ShiftDetailPanel — filling two open seats of the same position', () 
     expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-a', position: 'firefighter' });
     expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-b', position: 'firefighter' });
   });
+
+  it('lists the position once in the assign form', async () => {
+    grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={twoFirefighters as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /Assign someone/ }));
+    const options = within(screen.getByRole('combobox', { name: 'Position' })).getAllByRole('option');
+    expect(options.map((o) => o.getAttribute('value'))).toEqual(['driver', 'firefighter']);
+  });
 });

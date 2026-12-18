@@ -447,10 +447,12 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // Determine available position options based on apparatus. A training seat
   // is offered once however many of it the shift carries, after the crew's.
   const positionOptions: [string, string][] = useMemo(() => {
+    // One option per position: a crew with two firefighter seats lists
+    // Firefighter once, as the server assigns to a position, not a seat.
     const crewOptions: [string, string][] = hasApparatusPositions
-      ? apparatusPositions.map(({ position: name }) => {
-          return [name, positionLabel(name)] as [string, string];
-        })
+      ? [...new Set(apparatusPositions.map(({ position: name }) => name))].map(
+          (name) => [name, positionLabel(name)] as [string, string]
+        )
       : Object.entries(POSITION_LABELS);
     const trainingOptions = [...new Set(trainingSeats.map((seat) => seat.seat))].map(
       (seat) => [seat, positionLabel(seat)] as [string, string]
