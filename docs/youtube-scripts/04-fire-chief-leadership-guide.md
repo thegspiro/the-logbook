@@ -1545,6 +1545,13 @@ training emails (Script 16, Chapter 3), and the limit is per requirement.
 Film a "[Preview]" copy sent from that page rather than a real member list,
 and blur names.]**
 
+**[PRODUCTION NOTE — 2026-12-18. The escalation email is shown in
+`16-compliance-05-monthly-emails` (Training Officer Part 2, Chapter 3): a
+"[Preview]" copy, rendered by the backend from invented lapses. It shows one
+member past the limit, one who will pass it before the next report, and one
+missed monthly window. Link that video here rather than filming this beat
+again.]**
+
 > "Having this data readily available transforms officer meetings from guessing
 > games into informed decision-making."
 

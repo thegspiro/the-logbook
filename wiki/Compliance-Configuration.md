@@ -162,6 +162,9 @@ not sent either, unless the department made that email kind required.
 
 ### Monthly training emails
 
+<!-- video: 16-compliance-05-monthly-emails.mp4 -->
+<!-- /video -->
+
 Three emails sent on the 1st for the month before, each graded as of the last
 day of that month, the way the compliance matrix would grade it on that date.
 Each is off until switched on in this section and saved.

@@ -269,6 +269,12 @@ export async function decoyOrigin(page: Page, shown = SHOWN_ORIGIN): Promise<voi
         },
       });
     }
+    // React writes a read-only input's first value as its value attribute,
+    // which never passes through the property setter above.
+    const setAttribute = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (name: string, v: string) {
+      setAttribute.call(this, name, name === 'value' && typeof v === 'string' ? swap(v) : v);
+    };
     const scrub = () => {
       const body = document.body;
       if (!body) return;

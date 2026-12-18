@@ -1,0 +1,75 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — CHAPTER 3, NO SIGNAL",
+  "series": "Skills Testing",
+  "chapter": "Chapter 3",
+  "title": "No Signal",
+  "callout": "Chrome and Edge send it even with The Logbook closed · Safari: open the app",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "scoring",
+      "section": "When the signal drops",
+      "say": "Fire stations and training grounds are not known for their signal. Here's an evaluation under way, with signal, and the first step scored."
+    },
+    {
+      "id": "drop",
+      "say": "Now the signal drops, mid-test. Keep scoring. A banner says you're offline."
+    },
+    {
+      "id": "saved",
+      "say": "Save, and it says Saved on this device, on the save line too. The scoring is sent when the signal comes back."
+    },
+    {
+      "id": "habit",
+      "section": "Two habits",
+      "say": "Two habits. Open the test once with signal before you head somewhere without it, so the phone has a copy of the tests you're examining."
+    },
+    {
+      "id": "finish",
+      "say": "Then finish the scorecard as normal, still with no signal."
+    },
+    {
+      "id": "submit",
+      "say": "And if you submit with no signal, it shows Submitted on this device. The test is scored when the device reconnects, and there's no result on it until then."
+    },
+    {
+      "id": "browsers",
+      "say": "In Chrome or Edge, including on Android, the scoring goes out in the background once you have signal, even with The Logbook closed. Safari on an iPhone or iPad sends it only when you next open The Logbook with a connection."
+    },
+    {
+      "id": "signout",
+      "section": "Signing out",
+      "say": "Sign Out checks first. If evaluations are still waiting, it tries to send them, and if it can't, it warns you."
+    },
+    {
+      "id": "stay",
+      "say": "Sign out anyway and they're deleted from the device, so the next person on a shared station can't read them. So, Stay signed in."
+    },
+    {
+      "id": "idle",
+      "say": "The automatic sign-out after you've been idle can't ask. So it keeps unsent evaluations on the device for seven days, and only the same examiner signing back in can see and send them."
+    },
+    {
+      "id": "refused",
+      "section": "When it's refused",
+      "say": "The signal's back, but while it was gone, an officer voided this test. So The Logbook refuses the scoring, and tells you why."
+    },
+    {
+      "id": "discard",
+      "say": "The scoring stays on the device until you choose to discard it. It's never thrown away on its own."
+    },
+    {
+      "id": "outro",
+      "say": "Score through the dead spots, and keep signed in until it's sent."
+    }
+  ]
+}

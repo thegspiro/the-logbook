@@ -281,6 +281,46 @@
       "heading": "#### Cloudflare"
     }
   ],
+  "03-admin-19-recipients": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### The Recipients tab _(2026-12-11)_"
+    },
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Recipients: who received each message _(2026-12-11)_"
+    }
+  ],
+  "03-admin-20-microsoft-365": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### Gmail and Microsoft 365"
+    },
+    {
+      "file": "docs/TROUBLESHOOTING.md",
+      "heading": "#### **Microsoft 365 / Outlook**"
+    }
+  ],
+  "03-admin-21-push-sentry": [
+    {
+      "file": "wiki/Configuration-Environment.md",
+      "heading": "## Web Push Notifications _(2026-08-07)_"
+    },
+    {
+      "file": "docs/TROUBLESHOOTING.md",
+      "heading": "## Web Push Notifications (2026-08-07)"
+    }
+  ],
+  "03-admin-22-preflight": [
+    {
+      "file": "docs/UPGRADING.md",
+      "heading": "## Check the configuration before you restart"
+    },
+    {
+      "file": "docs/TROUBLESHOOTING.md",
+      "heading": "### Problem: Startup is blocked complaining about unverified TLS"
+    }
+  ],
   "04-chief-01-dashboard": [
     {
       "file": "docs/training/08-admin-reports.md",
@@ -592,6 +632,16 @@
     }
   ],
   "07-secretary-09-weekly": [],
+  "07-secretary-10-prompts-clear": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### The notifications inbox"
+    },
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Member emails and notification stacks _(2026-09-28)_"
+    }
+  ],
   "09-pipelines-officer-01-enrolling": [
     {
       "file": "wiki/Module-Training.md",
@@ -1340,6 +1390,16 @@
       "heading": "## 17. Scorecard Integrity _(2026-08-08)_"
     }
   ],
+  "15-skills-11-no-signal": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Scoring with no signal"
+    },
+    {
+      "file": "docs/SKILLS_TESTING_FEATURE.md",
+      "heading": "## 7. Offline & PWA Considerations"
+    }
+  ],
   "15a-my-results": [
     {
       "file": "docs/training/02-training.md",
@@ -1482,6 +1542,16 @@
       "heading": "### Department Qualifications _(2026-12-11)_"
     }
   ],
+  "16-compliance-05-monthly-emails": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Monthly Training Emails _(2026-12-09)_"
+    },
+    {
+      "file": "wiki/Compliance-Configuration.md",
+      "heading": "### Monthly training emails"
+    }
+  ],
   "16-reports-00-completion": [
     {
       "file": "wiki/Module-Training.md",
@@ -1500,6 +1570,16 @@
     {
       "file": "docs/training/03-scheduling.md",
       "heading": "### Reviewing Shift Reports"
+    }
+  ],
+  "16-training-00-cold-open": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Compliance Matrix"
+    },
+    {
+      "file": "wiki/Module-Compliance.md",
+      "heading": "## The Compliance Matrix becomes a queue you can work _(2026-09-05)_"
     }
   ],
   "16-training-01-events": [
@@ -1540,6 +1620,22 @@
     {
       "file": "wiki/Module-Evaluations.md",
       "heading": "### 1. Build the forms"
+    }
+  ],
+  "16-training-05-workflow": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Find the Right Training Workflow"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "16-training-06-wrap-up": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Related Documentation"
     }
   ],
   "6-member-02-dashboard": [

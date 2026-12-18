@@ -4,6 +4,9 @@ Read this before pulling a new version into a running deployment.
 
 ## Check the configuration before you restart
 
+<!-- video: 03-admin-22-preflight.mp4 -->
+<!-- /video -->
+
 A configuration problem is normally discovered when the container refuses to
 boot — which means finding it by losing the service. Ask first:
 

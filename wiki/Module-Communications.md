@@ -907,6 +907,9 @@ fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
 
 ## Member emails and notification stacks _(2026-09-28)_
 
+<!-- video: 07-secretary-10-prompts-clear.mp4 -->
+<!-- /video -->
+
 <!-- video: 8ax-email-choices-vertical.mp4 -->
 <!-- /video -->
 
@@ -955,6 +958,9 @@ opens the inbox. `GET /api/v1/notifications/my/unread-by-category` and
 `POST /api/v1/notifications/my/read-category`, both self-scoped.
 
 ## Recipients: who received each message _(2026-12-11)_
+
+<!-- video: 03-admin-19-recipients.mp4 -->
+<!-- /video -->
 
 **Administration → Email Templates → Recipients**
 (`/communications/email-templates?tab=recipients`, `settings.manage`) answers

@@ -1092,6 +1092,13 @@ notices are left out. A test ballot is no longer counted as a real ballot.
 Footage of the By position view recorded before this date may show lower
 counts; re-record if the Chief's row is in frame.]**
 
+**[PRODUCTION NOTE 2026-12-18: filmed as `03-admin-19-recipients`, after the
+#5259 change, so the Fire Chief's counts include every send. The position is
+named "Fire Chief" on screen, as the seeded position is, and the message opened
+under By message is Training Approval Request, because the script names no
+message. The "Change it in:" line there carries both links: Template and copies
+(CC) and Member Emails & Texts.]**
+
 ### CALENDAR SYNC (25:30 – 26:00)
 
 > "The calendar sync integration lets members export their events and shifts
@@ -1192,6 +1199,16 @@ department's logo on both.]**
 **[SCREEN: Show Sentry configuration fields]**
 
 **[CALLOUT: "Sentry is optional — useful for diagnosing issues in production"]**
+
+**[PRODUCTION NOTE — 2026-12-18. Web Push and this section are recorded together
+as `03-admin-21-push-sentry`, as title cards: none of these settings has a
+screen in the app. Two differences from the script. Sentry covers the
+**backend only** — the frontend has no Sentry client, so "frontend and backend
+errors" is not narrated — and the video adds the BAA rule from
+`wiki/Configuration-Environment.md`: keep Sentry off without a signed Business
+Associate Agreement. The "we replaced all three copies on 2026-08-08" history of
+the VAPID one-liner is left out; the video says to use the script and why. The
+two-phones icon shot is a card listing the icon paths instead.]**
 
 **[TRANSITION: Monitoring section]**
 
@@ -1817,6 +1834,17 @@ boxes, and the wildcard becomes the other Inventory permissions".]**
 > application permission, and `SendAs` on the sending mailbox. Nothing changes
 > for a working app-password setup until you choose to move."
 
+**[PRODUCTION NOTE — 2026-12-18. The Microsoft 365 half is filmed as
+`03-admin-20-microsoft-365`, as the form now stands. App registration (OAuth)
+is marked Recommended and App Password is marked "Basic auth — retiring". The
+form's own warning gives the deadline: disabled by default for existing
+tenants at the end of December 2026, and not offered to tenants created after
+that. The video adds a step the script leaves out: an Exchange administrator
+registers the application's service principal in Exchange Online PowerShell.
+It shows Test Connection refused with the backend's message for a token that
+Exchange rejected, then passing once SendAs is granted. The Gmail half and the
+removed OAuth fields are release history and are not filmed.]**
+
 ### CLAUDE (MCP): AN INTEGRATION THAT IS OFF (ADDED 2026-09-06)
 
 **[SCREEN: Integrations → Claude (MCP), disconnected]**
@@ -2204,6 +2232,15 @@ production ends up running a development value with nothing saying so."]**
 tell viewers to compare. The sign-in limits are an open decision in
 KNOWN_LIMITATIONS: the sixth member to sign in at one station within a minute
 is refused.]**
+
+**[PRODUCTION NOTE — 2026-12-18. "Ask Before You Restart" and this section are
+recorded together as `03-admin-22-preflight`, as title cards. The refusal card
+is real `python -m app.preflight` output from a production configuration with
+rate limiting off. One correction: the `--compose docker-compose.prod.yml` form
+above does not work as written — the path is read inside the container, so the
+file has to be mounted, and the production override alone does not hold the
+backend's `environment:` block. The video uses the mounted form from
+`docs/UPGRADING.md` ("Find the gaps before an upgrade gates on them").]**
 
 ### UPDATING THE LOGBOOK (31:30 – 33:00)
 

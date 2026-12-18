@@ -474,6 +474,9 @@ While a test is in progress, the scoring screen **saves on its own**, every
 
 ### Scoring with no signal
 
+<!-- video: 15-skills-11-no-signal.mp4 -->
+<!-- /video -->
+
 A test you have opened on your phone keeps working when the signal drops. Your
 scoring is saved **on the device** and sent when the signal comes back. You
 don't have to do anything.

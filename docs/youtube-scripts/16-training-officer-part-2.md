@@ -35,6 +35,13 @@ with the at-risk and non-compliant groups open above it.]**
 replaced by a triage rail grouped by standing. Re-shoot the cold open; the old
 footage shows a screen that no longer exists.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `16-training-00-cold-open` over
+the Compliance Matrix queue with Part 1's closing data (the data of
+`05-officer-05-bookends`). The queue opens on the worst member, so no tap is
+needed. The narration says "six of twenty-four hours" and that the CPR
+certificate "has lapsed". It does not say "41 days ago", because that figure
+is relative to the render day.]**
+
 > "At the end of Part 1 you had a training program, a set of requirements, and a
 > way to record completions. Which means the system now knows what your department
 > owes — and, for the first time, it can tell you who hasn't paid up."
@@ -437,6 +444,15 @@ effect only on **Save Configuration**: if the beat shows ticking it, show the
 save too. A card whose positions nobody holds now carries a warning; film with
 a position someone holds.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `16-compliance-05-monthly-emails`
+(about 1:50). It shows all three switches turned on, Required ticked by the
+chief's switch, Save Configuration, CPR given a 60-day limit on its
+requirement form, and the chief's preview sent. The email on screen is the
+backend's own rendering of invented lapses. The narration names "Requirements
+that escalate", the list of limits on the chief's card, which the script does
+not mention. It also says that 0 means the next month end, which is the form's
+own hint.]**
+
 ### GENERATING COMPLIANCE REPORTS (7:15 – 8:15)
 
 > "When it's time for an annual report, a state inspection, or an insurance
@@ -810,6 +826,15 @@ the demonstrated checkbox, and comment field._
 **[PRODUCTION NOTE — 2026-12-11. Line extended for the monthly training emails
 (#5095); keep the original if the take predates them.]**
 
+**[PRODUCTION NOTE 2026-12-18: filmed as `16-training-05-workflow`, with the
+extended monthly line. The callout runs as the closing card ("Weekly · Before
+events · After events · Monthly · Quarterly") rather than one step at a time,
+and each step plays over the screen it uses: the Overview, the Skills Testing
+templates, an accepted scorecard, the Compliance Matrix queue and Reports. The
+weekly review of submissions and shift reports is narrated over the
+administration areas rather than opened. It ends on an added line, "That's
+the rhythm. The system does the tracking, so your routine stays short."]**
+
 > "**Quarterly:** Generate compliance reports for the Chief and officers.
 > Review and update training requirements if state mandates have changed."
 
@@ -830,6 +855,12 @@ the demonstrated checkbox, and comment field._
 > your training, view the schedule."
 
 **[SCREEN: End card with subscribe, next video link, and playlist link]**
+
+**[PRODUCTION NOTE — 2026-12-18. Recorded as `16-training-06-wrap-up`, as title
+cards. "Script 15 / 11 / 14" are named by their series titles (Skills Testing,
+Building a Training Pipeline, Multi-Class Courses & Cohorts), and "RSVP" is
+"replying to events". "The Logbook automates…" is narrated as "The system
+handles…": the transcriber hears the product name as "law book".]**
 
 ---
 

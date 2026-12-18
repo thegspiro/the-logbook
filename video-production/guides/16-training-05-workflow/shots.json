@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — CHAPTER 4, TRAINING OFFICER'S WORKFLOW",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 4",
+  "title": "The Training Officer's Workflow",
+  "callout": "Weekly · Before events · After events · Monthly · Quarterly",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Weekly",
+      "say": "Let me summarize the Training Officer's workflow."
+    },
+    {
+      "id": "weekly",
+      "say": "Weekly: check the dashboard and your notifications for new submissions and approaching expirations."
+    },
+    {
+      "id": "review",
+      "say": "Approve or reject any member-submitted external training. Review pending shift reports. Batch-approve routine ones, and flag any that need a closer look."
+    },
+    {
+      "id": "before",
+      "section": "Before and after training events",
+      "say": "Before training events: make sure the event is linked to the correct requirement, and prepare any skills testing templates you'll need."
+    },
+    {
+      "id": "after",
+      "say": "After training events: finalize the event's attendance, which writes every attendee's record, and approve it if the session needs your confirmation."
+    },
+    {
+      "id": "scored",
+      "say": "Update skills testing records if practical evaluations were conducted. And file shift completion reports with skill scores for any on-shift training observations."
+    },
+    {
+      "id": "monthly",
+      "section": "Monthly",
+      "say": "Monthly: review the Compliance Matrix, or, if you switched it on, the training officer report that lands in your inbox on the first. Identify members falling behind, and plan next month's training calendar to address the gaps."
+    },
+    {
+      "id": "quarterly",
+      "section": "Quarterly",
+      "say": "Quarterly: generate compliance reports for the Chief and officers. And review and update training requirements if state mandates have changed."
+    },
+    {
+      "id": "outro",
+      "say": "That's the rhythm. The system does the tracking, so your routine stays short."
+    }
+  ]
+}

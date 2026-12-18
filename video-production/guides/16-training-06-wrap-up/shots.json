@@ -1,0 +1,39 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — WRAP-UP",
+  "series": "Training Officer, Part 2",
+  "chapter": "Wrap-Up",
+  "title": "What to Watch Next",
+  "callout": "Skills Testing · Training Pipelines · Cohorts · Member Guide",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "ready",
+      "say": "The training officer's job is keeping the department ready. The system handles the tracking, the reminders and the reports, so your time goes to the training itself."
+    },
+    {
+      "id": "both",
+      "say": "That's both halves of the Training Officer guide."
+    },
+    {
+      "id": "skills",
+      "say": "If you run practical evaluations, skill sheets and department checkoffs, the Skills Testing series is next. It goes much deeper than Chapter 2 did."
+    },
+    {
+      "id": "recruit",
+      "say": "Setting up a recruit school? Building a Training Pipeline builds the pipeline, and Multi-Class Courses and Cohorts builds the class schedule."
+    },
+    {
+      "id": "member",
+      "say": "And to see all of this from the other side, the Member Guide shows it the way a firefighter does: replying to events, checking their training, and the schedule."
+    }
+  ]
+}

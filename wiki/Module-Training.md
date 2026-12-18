@@ -13,6 +13,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 
 ## Key Features
 
+<!-- video: 16-training-05-workflow.mp4 -->
+<!-- /video -->
+
 - **Training Requirements** — Hours, courses, certifications, shifts, calls,
   skills evaluations, checklists, and knowledge tests with annual, biannual,
   quarterly, monthly or one-time frequencies (plus rolling, certification-period
@@ -2445,6 +2448,9 @@ should not have been able to open.
 ---
 
 ## Related Documentation
+
+<!-- video: 16-training-06-wrap-up.mp4 -->
+<!-- /video -->
 
 - **[Skills Testing Training Guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/09-skills-testing.md)** — Skills testing user guide with realistic NREMT example
 - **[Skills Testing Feature Spec](https://github.com/thegspiro/the-logbook/blob/main/docs/SKILLS_TESTING_FEATURE.md)** — Full requirements and data model

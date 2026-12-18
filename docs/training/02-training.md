@@ -65,6 +65,9 @@ and confirm that approved credit appears in history and compliance.
 
 ## Find the Right Training Workflow
 
+<!-- video: 16-training-05-workflow.mp4 -->
+<!-- /video -->
+
 | What you need to do                                          | Where to start                                                                                                                                                                                          |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Check what you owe or what has already been credited         | **Training → My Training**; see [My Training](#my-training-dashboard) and [History](#the-history-tab).                                                                                                  |
@@ -3036,6 +3039,9 @@ narrower or wider than the member types shown.
 
 ## Compliance Matrix
 
+<!-- video: 16-training-00-cold-open.mp4 -->
+<!-- /video -->
+
 **Who can do this:** training officers.
 
 Open **Training Administration → Overview → Compliance Matrix** to work through who is
@@ -3622,6 +3628,9 @@ Optional requirements are never in either email.
 > the box if you do not want them.
 
 ### Monthly Training Emails _(2026-12-09)_
+
+<!-- video: 16-compliance-05-monthly-emails.mp4 -->
+<!-- /video -->
 
 Three emails go out in the first week of each month, each showing compliance
 as it stood on the last day of the month before, graded the way the Compliance

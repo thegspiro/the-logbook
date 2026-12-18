@@ -1,0 +1,43 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/07-secretary-administrative-guide.md — Add to “COMMUNICATIONS”",
+  "series": "Secretary & Administrative Officer",
+  "chapter": "Communications",
+  "title": "When a Prompt Clears Itself",
+  "callout": "Done with it? Its prompt goes. Nothing else does.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "inbox",
+      "say": "The notifications inbox. Two training submissions are waiting for review, folded into one stack, and there's a reminder for Thursday's business meeting."
+    },
+    {
+      "id": "expand",
+      "say": "Each prompt is about one submission: Kara Smithers' CPR class, and John Smith's hazmat refresher."
+    },
+    {
+      "id": "approve",
+      "say": "Open Submissions to Review and approve Kara's."
+    },
+    {
+      "id": "after",
+      "say": "Back in the inbox, Kara's prompt is gone. Approving her submission archived it. John's prompt is still here, and so is the meeting reminder, because neither one is about Kara's submission."
+    },
+    {
+      "id": "rule",
+      "say": "Shift and event attendance validations, attendance waiver and petition reviews, and training submissions all work this way. Finishing the action archives the prompts for that one item, for every officer who received them, and nothing else."
+    },
+    {
+      "id": "email",
+      "say": "Department messages still go out by email at every priority. Urgent ones add a text, but only when Twilio is set up, the member has consented, and their own settings allow it."
+    }
+  ]
+}

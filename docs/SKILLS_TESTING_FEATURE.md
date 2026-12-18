@@ -634,6 +634,9 @@ open to every member**, and the officer's authority sits at a second step:
 
 ## 7. Offline & PWA Considerations
 
+<!-- video: 15-skills-11-no-signal.mp4 -->
+<!-- /video -->
+
 Since the app is a PWA and skills testing often occurs in field environments (training grounds, apparatus bays) with unreliable connectivity:
 
 - **Offline-capable test administration**: The active test screen must work fully offline once the template is loaded

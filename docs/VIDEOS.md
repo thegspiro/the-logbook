@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-238 videos, 0 with a link.
+248 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -117,6 +117,18 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `03-admin-18-email-methods.mp4`: Gmail Service Account and Cloudflare Email
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Gmail and Microsoft 365
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Cloudflare
+- `03-admin-19-recipients.mp4`: Who Is Getting What: The Recipients Tab
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Recipients tab _(2026-12-11)_
+  - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Recipients: who received each message _(2026-12-11)_
+- `03-admin-20-microsoft-365.mp4`: Microsoft 365: Moving Off the App Password
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Gmail and Microsoft 365
+  - Placed in [TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md) › **Microsoft 365 / Outlook**
+- `03-admin-21-push-sentry.mp4`: Web Push, App Icons, TLS and Sentry
+  - Placed in [TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md) › Web Push Notifications (2026-08-07)
+  - Placed in [Configuration-Environment.md](../wiki/Configuration-Environment.md) › Web Push Notifications _(2026-08-07)_
+- `03-admin-22-preflight.mp4`: Ask Before You Restart
+  - Placed in [UPGRADING.md](../docs/UPGRADING.md) › Check the configuration before you restart
+  - Placed in [TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md) › Problem: Startup is blocked complaining about unverified TLS
 
 ## Fire Chief & Department Leadership (`04-fire-chief-leadership-guide.md`)
 
@@ -248,6 +260,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Email Templates
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Email Templates (2026-08-07)
 - `07-secretary-09-weekly.mp4`: The Secretary's Weekly Workflow
+- `07-secretary-10-prompts-clear.mp4`: When a Prompt Clears Itself
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The notifications inbox
+  - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Member emails and notification stacks _(2026-09-28)_
 
 ## Quick Tips (`08-quick-tips-and-shorts.md`)
 
@@ -687,6 +702,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `15-skills-10-snapshot.mp4`: The Bug Worth Knowing About
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › A completed scorecard is frozen
   - Placed in [SKILLS_TESTING_FEATURE.md](../docs/SKILLS_TESTING_FEATURE.md) › 17. Scorecard Integrity _(2026-08-08)_
+- `15-skills-11-no-signal.mp4`: No Signal
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Scoring with no signal
+  - Placed in [SKILLS_TESTING_FEATURE.md](../docs/SKILLS_TESTING_FEATURE.md) › 7. Offline & PWA Considerations
 - `15a-my-results-vertical.mp4`: Your Skills Test Results Are on My Training Now
   - Placed in [02-training.md](../docs/training/02-training.md) › Your Skills Tests
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › What the member sees
@@ -733,12 +751,18 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › Reports
 - `16-compliance-04-qualifications.mp4`: Department Qualifications
   - Placed in [02-training.md](../docs/training/02-training.md) › Department Qualifications _(2026-12-11)_
+- `16-compliance-05-monthly-emails.mp4`: Monthly Training Emails
+  - Placed in [02-training.md](../docs/training/02-training.md) › Monthly Training Emails _(2026-12-09)_
+  - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › Monthly training emails
 - `16-reports-00-completion.mp4`: Shift Completion Reports and Skill Scoring
   - Placed in [02-training.md](../docs/training/02-training.md) › Shift Completion Reports
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Shift Completion Reports
 - `16-reports-01-batch.mp4`: Batch Review of Shift Reports
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Shift Reports
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reviewing Shift Reports
+- `16-training-00-cold-open.mp4`: Where We Left Off
+  - Placed in [02-training.md](../docs/training/02-training.md) › Compliance Matrix
+  - Placed in [Module-Compliance.md](../wiki/Module-Compliance.md) › The Compliance Matrix becomes a queue you can work _(2026-09-05)_
 - `16-training-01-events.mp4`: Training Events
   - Placed in [02-training.md](../docs/training/02-training.md) › Finalizing a Training Session
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Sessions & Attendance Credit
@@ -751,3 +775,8 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `16-training-04-evaluations.mp4`: Member Performance Evaluations
   - Placed in [02-training.md](../docs/training/02-training.md) › Member Performance Evaluations
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › 1. Build the forms
+- `16-training-05-workflow.mp4`: The Training Officer's Workflow
+  - Placed in [02-training.md](../docs/training/02-training.md) › Find the Right Training Workflow
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
+- `16-training-06-wrap-up.mp4`: What to Watch Next
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Related Documentation

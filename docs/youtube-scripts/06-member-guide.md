@@ -1344,6 +1344,11 @@ to be staged. Never film a real member's queued report.]**
 > elevated `users.view` or `members.manage` permission. If Scanner is absent,
 > that is a permission boundary, not a broken menu."
 
+**[PRODUCTION NOTE — 2026-12-18. Not filmed separately: the same boundary is
+`03-admin-11-scanner` ("Directory and Scanner Are Different Permissions"),
+which shows a Members-view position with no Scanner in the menu, then Scan
+Member ID appearing once Users view is added. Link that video here.]**
+
 ### Add to “YOUR PRIVACY CHOICES & YOUR DATA”
 
 **[SCREEN: personal export summary; do not expose evaluation text.]**

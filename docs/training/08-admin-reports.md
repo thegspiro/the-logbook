@@ -2577,6 +2577,9 @@ own notification settings, see
 
 ### The notifications inbox
 
+<!-- video: 07-secretary-10-prompts-clear.mp4 -->
+<!-- /video -->
+
 The bell in the top bar and the **Notifications** link in the side menu show
 how many notifications you have not read. The count updates on its own while
 the tab is open, pauses while the tab is hidden, and refreshes as soon as you
@@ -2600,6 +2603,14 @@ Unread ones keep both.
 ![Notifications inbox with the mark-all-as-read action](./images/08-33-notifications-inbox.png)
 
 ![The notifications inbox with its Show read checkbox, unread count and Load more button](./images/08-63-inbox-show-read.png)
+
+**A prompt to act clears itself once the action is done.** Approving or
+rejecting a training submission, validating a shift's or an event's
+attendance, and deciding an attendance waiver or petition each archive the
+in-app prompts about **that one item**, for every officer who received them.
+Prompts about other items, and unrelated notifications such as event
+reminders, stay where they are. Several prompts of the same kind fold into one
+stack ("2 training submissions awaiting approval"); open it to see each.
 
 ### Notification Channel Filter
 
@@ -2719,6 +2730,9 @@ template editor; it uses whatever platform is saved here.
 #### Gmail and Microsoft 365
 
 <!-- video: 03-admin-18-email-methods.mp4 -->
+<!-- /video -->
+
+<!-- video: 03-admin-20-microsoft-365.mp4 -->
 <!-- /video -->
 
 **Gmail** and **Microsoft 365** with **App Password** need only the From
@@ -3367,6 +3381,9 @@ show whichever version is in use, so edit here, then check there.
 | The store module is off                                     | The ten templates still exist and can be edited, but nothing sends them                                                                                                                                                                            |
 
 ### The Recipients tab _(2026-12-11)_
+
+<!-- video: 03-admin-19-recipients.mp4 -->
+<!-- /video -->
 
 **Who can open it:** officers with **settings.manage**, like the rest of Email
 Templates.
