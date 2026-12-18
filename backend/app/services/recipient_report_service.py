@@ -60,9 +60,11 @@ _UNTYPED_LABELS: dict[str, str] = {
 
 # Matches both an email template type ("evaluation_overdue",
 # "screening_scheduled", "leave_request_denied") and an in-app category
-# ("leave_request", "medical_screening").
+# ("leave_request", "medical_screening"). A waiver's in-app subject names the
+# member and the session they asked to be excused from, so every waiver
+# message is hidden too (owner decision, 2026-12-18).
 _SENSITIVE_WORDS: frozenset[str] = frozenset(
-    {"evaluation", "screening", "medical", "leave"}
+    {"evaluation", "screening", "medical", "leave", "waiver"}
 )
 
 # A template test goes to the admin who pressed the button, not to the

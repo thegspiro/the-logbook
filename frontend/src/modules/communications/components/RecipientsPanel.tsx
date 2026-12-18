@@ -201,7 +201,7 @@ const RecipientsPanel: React.FC<RecipientsPanelProps> = ({ templates }) => {
             {summary}
           </div>
           <p className="text-theme-text-secondary mt-2 text-sm">
-            Recipients are not shown for evaluation, medical screening and leave messages.
+            Recipients are not shown for evaluation, medical screening, leave and waiver messages.
           </p>
         </li>
       );
@@ -441,7 +441,7 @@ const RecipientsPanel: React.FC<RecipientsPanelProps> = ({ templates }) => {
               A position is credited with everything its holder received while holding it, including messages sent to
               them as an ordinary member.
               {report.hidden_count > 0 &&
-                ` ${formatNumber(report.hidden_count)} evaluation, medical screening and leave ${noun} are left out.`}
+                ` ${formatNumber(report.hidden_count)} evaluation, medical screening, leave and waiver ${noun} are left out.`}
             </p>
           )}
 

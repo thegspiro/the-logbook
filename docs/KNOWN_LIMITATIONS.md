@@ -57,8 +57,8 @@ notification. The owner chose, on 2026-12-11:
   rollback alert, for example) links to its template only; changing who gets it
   is a code change.
 - **Sensitive messages are counted but not attributed.** Any email template
-  type or in-app category with the word `evaluation`, `screening`, `medical` or
-  `leave` in its key (`open_ended_leave_digest` included) shows a total and names no member, in either view. If one of those is
+  type or in-app category with the word `evaluation`, `screening`, `medical`,
+  `leave` or `waiver` in its key (`open_ended_leave_digest` included; waivers by owner decision, 2026-12-18) shows a total and names no member, in either view. If one of those is
   what floods an officer's inbox, this tab will not show it against them; the
   History tab still lists each send.
 - **Outside addresses are one count per message**, never listed.

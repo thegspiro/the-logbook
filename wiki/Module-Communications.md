@@ -796,17 +796,17 @@ it cannot disagree with what was actually sent.
 
 What it does and does not count:
 
-| Case                                    | How it is shown                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------ |
-| A member in To                          | Counted once per message                                                                   |
-| A member in CC or BCC                   | Counted once per email sent: a send to 40 members with one CC is 40 emails to that CC      |
-| A template test ("Send Test to Me")     | Not counted                                                                                |
-| An address that is not a member         | One "Not matched to a member" count per message; the address is never listed               |
-| A failed send                           | Not counted; a bulk send that partly failed counts every address it tried                  |
-| Evaluation, medical screening, leave    | Counted in the totals; no recipient, position or subject is shown, in either view          |
-| A message not sent in the period        | Not listed                                                                                 |
-| A position that changed hands           | Credited only with what was sent while each member held it, from the position term history |
-| A current holder's messages as a member | Counted under their position: the log records who received a message, not why              |
+| Case                                         | How it is shown                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A member in To                               | Counted once per message                                                                   |
+| A member in CC or BCC                        | Counted once per email sent: a send to 40 members with one CC is 40 emails to that CC      |
+| A template test ("Send Test to Me")          | Not counted                                                                                |
+| An address that is not a member              | One "Not matched to a member" count per message; the address is never listed               |
+| A failed send                                | Not counted; a bulk send that partly failed counts every address it tried                  |
+| Evaluation, medical screening, leave, waiver | Counted in the totals; no recipient, position or subject is shown, in either view          |
+| A message not sent in the period             | Not listed                                                                                 |
+| A position that changed hands                | Credited only with what was sent while each member held it, from the position term history |
+| A current holder's messages as a member      | Counted under their position: the log records who received a message, not why              |
 
 Opening the report writes a `recipient_report_viewed` audit event. What the
 log cannot show is listed under "Email Recipients Tab" in

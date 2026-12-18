@@ -3024,9 +3024,9 @@ What it counts:
   matched to a member** count. The address is never shown.
 - **Not counted:** failed sends, and test emails sent with **Send Test to
   Me**.
-- **Evaluation, medical screening and leave messages** are counted in the
-  totals but show no names, positions or subjects: "Recipients are not shown
-  for evaluation, medical screening and leave messages."
+- **Evaluation, medical screening, leave and waiver messages** are counted in
+  the totals but show no names, positions or subjects: "Recipients are not
+  shown for evaluation, medical screening, leave and waiver messages."
 - **A position** is credited only with what was sent while each member held
   it, including messages sent to them as an ordinary member. The report
   shows who received a message, not why.

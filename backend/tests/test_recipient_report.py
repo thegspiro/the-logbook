@@ -114,6 +114,11 @@ def test_an_outside_address_is_counted_and_never_listed():
         "leave_request",
         "open_ended_leave_digest",
         "shift_evaluation_preceptor_link",
+        "attendance_waiver_request",
+        "attendance_waiver_decline_reminder",
+        "training_waiver_update",
+        "session_waiver_decided",
+        "meeting_waiver_requested",
     ],
 )
 def test_a_sensitive_message_is_counted_but_names_nobody(key):

@@ -156,7 +156,7 @@ describe('RecipientsPanel', () => {
     expect(await screen.findByText('Evaluation Overdue')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Evaluation Overdue/ })).not.toBeInTheDocument();
     expect(
-      screen.getByText('Recipients are not shown for evaluation, medical screening and leave messages.')
+      screen.getByText('Recipients are not shown for evaluation, medical screening, leave and waiver messages.')
     ).toBeInTheDocument();
   });
 
@@ -167,7 +167,9 @@ describe('RecipientsPanel', () => {
     const chief = await screen.findByRole('button', { name: /Chief/ });
     expect(within(chief).getByText(/Held by Rosa Alvarez/)).toBeInTheDocument();
     expect(within(chief).getByText(/214 emails received/)).toBeInTheDocument();
-    expect(screen.getByText(/7 evaluation, medical screening and leave emails are left out/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/7 evaluation, medical screening, leave and waiver emails are left out/)
+    ).toBeInTheDocument();
     await user.click(chief);
 
     expect(screen.getByRole('list', { name: 'Messages received as Chief' })).toBeInTheDocument();
