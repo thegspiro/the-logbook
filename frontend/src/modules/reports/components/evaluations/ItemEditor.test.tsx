@@ -284,6 +284,21 @@ describe('ItemEditor settings the backend would refuse or ignore', () => {
     expect(lastChange().weight).toBe(13);
   });
 
+  // Rounding 12.6 to 13 must not rewrite the box mid-number: the next digit
+  // would then be appended to 13 and read 137, stored as 100.
+  it('lets a decimal be typed to the end before showing the whole number', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={{ ...newItem('Training', []), weight: 40 }} />);
+
+    const weight = screen.getByLabelText('Weight in overall (%)');
+    await user.clear(weight);
+    await user.type(weight, '12.67');
+    expect(lastChange().weight).toBe(13);
+
+    await user.tab();
+    expect(weight).toHaveValue(13);
+  });
+
   it('offers no comment setting on a written answer, which has no comment box', () => {
     render(<Harness initial={withTool(newItem('Summary', []), 'narrative')} />);
 
