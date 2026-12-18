@@ -107,7 +107,7 @@ on the **Integrations** page; before, it could never be completed. The two "Revi
 to reopen the step. When every step is done the page reads **All done** —
 "Every step is complete. Come back here any time to review your setup."
 
-The shift-templates step opens **Scheduling Admin → Planning → Templates**,
+The shift-templates step opens **Scheduling Administration → Planning → Templates**,
 and the email step opens **Settings → Email**.
 
 ![Department setup checklist with each step and its completion state](./images/08-01-setup-checklist.png)
@@ -795,7 +795,8 @@ that area's full set.
 
 ### Assigning Positions to Members
 
-1. Open **Administration > Members > Member Management**.
+1. Open **Administration > Members > Members Administration** (the **Member
+   Management** tab).
 2. On the member's row, select **Manage Positions**.
 3. Tick or untick positions ("Select the positions to assign to this member").
 4. Select **Save Changes**.
@@ -916,10 +917,10 @@ Needs attention also shows:
 - **Store:** order windows still open more than an hour after they were meant
   to close.
 
-### Scheduling Admin
+### Scheduling Administration
 
-**Scheduling Admin** sits beside Training Admin and Inventory Admin in the
-Administration section. **One permission runs it all:** **scheduling.manage**
+**Scheduling Administration** sits beside Training Administration and
+Inventory Administration in the Administration section. **One permission runs it all:** **scheduling.manage**
 ("Manage schedules") opens the hub, every page behind it and its menu rows. It
 also opens the Administration section itself, so a scheduling officer with no
 other admin access still sees the section. That does not widen what anyone can
@@ -938,13 +939,14 @@ Scheduling's numbers count what officers expect:
   from then.
 - **Hours this month** counts this month only.
 
-### Inventory Admin
+### Inventory Administration
 
-The Inventory Admin hub links to the equipment-check console and the department
+The Inventory Administration hub links to the equipment-check console and the department
 store. It opens for officers who manage inventory, who create and edit
 equipment check templates (**inventory.check_manage**), or who manage the store.
-Each card still checks its own permission. The **Inventory Admin** menu row
-shows for the first two; store managers use their own **Store Admin** row.
+Each card still checks its own permission. The **Inventory Administration** menu
+row shows for the first two; store managers use their own **Department Store**
+row under Administration.
 
 ### Breadcrumbs
 
@@ -1159,18 +1161,40 @@ run again for an earlier period can read differently from a copy you kept.
   Report**: **By Training Type** counts completed records of current members
   only, so it adds up to **Completions**. **Department Overview**: **Total
   Hours** is shown to the quarter hour (12.75 used to read as 13).
-- **Inventory Status**: **Available** is the number on hand, and **Total
-  Qty** is on hand plus issued. Before, issued units were taken off the
-  on-hand count a second time (6 on hand with 4 issued read as 2 available),
-  and an item with none on hand read as a total of one. Retired items are no
-  longer listed. The report's low-stock count and total value still use their
-  own rules and can differ from the Inventory module's. The owner decided on
-  2026-12-16 that they will be taken from the Inventory module (RPT2-31); that
-  is not built yet.
+- _(2026-12-18)_ **Department Overview**: **Total Events** and **Total
+  Check-ins** leave out draft events as well as cancelled ones, as Event
+  Attendance does. A draft used to be counted.
+- **Inventory Status**: **Available** is the number on hand, and **Total**
+  (**Total Qty** in a download) is on hand plus issued. Before, issued units
+  were taken off the on-hand count a second time (6 on hand with 4 issued read
+  as 2 available), and an item with none on hand read as a total of one.
+  Retired items are no longer listed. _(2026-12-18)_ The report now reads
+  stock the way the Inventory module does:
+  - An item stocked in lots counts the units in its in-date lots that are not
+    recalled, so an item whose lots have all expired or been recalled reads 0.
+    Before, any item stocked in lots read 0 available, and was marked low,
+    however many units its lots held.
+  - An individual item assigned to a member reads **Assigned** 1 and
+    **Available** 0. It used to read as available.
+  - **Low Stock** follows the category's low-stock threshold, the rule
+    **Waiting for action** on **Inventory Administration** uses: a category is
+    low when its items together hold the threshold or fewer, and then every
+    item in it is marked. A category exactly at its threshold now counts. The
+    **Low Stock** card counts the items marked, not the categories. The **Low
+    Stock Alerts** card on **Pool Items** uses each item's own reorder point
+    instead, so it can give a different number.
+  - **Total Value** is each item's value times its units on hand; for a
+    medical supply that includes the in-date units aboard the apparatus. It
+    used to add each item's value once, whatever the quantity.
 - **Member Roster**: **Joined** is the member's hire date, or the day the
   account was created when no hire date is recorded. It used to be the
   account's creation date always, so an imported roster showed the import day
   for everyone.
+
+> **Screenshot needed** — The Inventory Status report: the **Total Items**,
+> **Low Stock**, **Assigned** and **Total Value** cards, and rows including an
+> assigned individual item (**Assigned** 1, **Available** 0) and a lot-stocked
+> supply. Save as `images/08-206-inventory-status-report.png`.
 
 On **Certification Expiration**, the colour of **Days Left** now follows the
 status beside it (expired, expiring soon), which uses the department's
@@ -1553,6 +1577,10 @@ access**:
 - fundraising needs **fundraising.view** ("View fundraising data");
 - outreach needs permission to manage all events.
 
+The **Dues**, **Cash flow** and **Budget threshold** cards link to Finance only
+if you also hold **finance.view**. With **finance.manage** alone they show
+their figures but are not links.
+
 Asset cards show counts and links only — never facility codes, accounts,
 budgets or leases.
 
@@ -1734,7 +1762,7 @@ The buttons on each link are **Copy short link**, **QR code** (with
 - **Delete** asks first: "The link stops working at once, including anywhere
   it is already printed or posted, and its click history is deleted. To pause
   it instead, edit the link and switch it off." **Delete link** confirms;
-  **Keep it** backs out.
+  **Keep link** backs out.
 
 ### What a visitor sees
 
@@ -2399,6 +2427,8 @@ the tab shows the error with **Try again**.
 
 **Reviewing entries on Pending Review** _(2026-12-06)_:
 
+- Each entry has **Edit**, **Approve** and **Deny**. **Deny** opens a **Reason
+  for rejecting** box; select **Deny** again to send it, or **Cancel**.
 - After you approve, reject, edit or bulk-approve, the list stays on the page
   you were on, with your filters. Before, it jumped back to page 1. If the
   page is now empty, it steps back one page.
@@ -2441,7 +2471,7 @@ greyed out while an ending is being sent, so it cannot be sent twice.
 > | **Clock Out** fails and the clocked-in card goes away                       | _(2026-11-28)_ The session had already been ended by an officer, the 30-minute check or another device. The card clears itself and your entry is in the list                                                                                                                               |
 > | "That session had already ended, so there was nothing to clock out."        | _(2026-12-01)_ The same case on a category's QR or NFC clock-in page. The page checks what is still running and offers **Clock In** again. Before, every later **Clock Out** was refused until you reloaded                                                                                |
 > | The **Categories** tab says "The categories could not be loaded."           | _(2026-12-01)_ Select **Try again**. The tab no longer offers **Load Default Categories** after a failed load: that button matches by name, so it would re-create every default your department had renamed                                                                                |
-> | **Reject** opens with a reason already typed                                | It no longer does _(2026-12-01)_. Each entry's rejection starts empty, so a reason typed for one member cannot be filed against the next                                                                                                                                                   |
+> | **Deny** opens with a reason already typed                                  | It no longer does _(2026-12-01)_. Each entry's rejection starts empty, so a reason typed for one member cannot be filed against the next                                                                                                                                                   |
 
 ---
 
@@ -4140,7 +4170,7 @@ blocked), and `n` jumps to the next page with no mark.
 ("Manage compliance records"), with the Training module turned on. Generating a
 report on demand also needs permission to manage training.
 
-_(2026-11-04)_ Open **Training Admin → Settings & Data → Compliance Settings**
+_(2026-11-04)_ Open **Training Administration → Settings & Data → Compliance Settings**
 and select **Open compliance settings**. **Compliance Settings** is listed only
 for officers who hold **settings.manage** or **compliance.manage**; a training
 officer without either does not see it. The **Configure** button at the top of
@@ -4587,7 +4617,7 @@ them in **Facilities** and **Apparatus**:
 ### Step 6: Set Up Training Requirements
 
 With the Training Officer, Steve adds the state's training requirements in
-Training Admin (see [Training](./02-training.md)):
+Training Administration (see [Training](./02-training.md)):
 
 | Requirement                | What it asks for        | How often           |
 | -------------------------- | ----------------------- | ------------------- |
@@ -4608,7 +4638,7 @@ Steve works through the rest of the checklist:
   settings, and a rule only switches one off, so he adds none.
 - **Email** — he sets up the department's email in **Settings → Email**,
   selects **Test Connection**, then sends himself a test from Email Templates.
-- **Shift templates** — in **Scheduling Admin → Planning → Templates** he builds
+- **Shift templates** — in **Scheduling Administration → Planning → Templates** he builds
   the templates for the 24/48 rotation.
 - **Documents** — he checks the folders and adds "Mutual Aid Agreements" and
   "Budget".
@@ -4649,7 +4679,7 @@ spreadsheet import did most of the data entry.
 | Equipment Check Reports are missing                                                                                                                                                            | You need **inventory.check_view** ("View equipment check templates and results") and the Inventory module. At least one check must have been submitted                                                                                                                             |
 | A dialog will not close                                                                                                                                                                        | Dialogs close with **Escape** or their close button (✕), not by selecting outside them. This stops a stray tap from throwing away what you typed                                                                                                                                   |
 | Times show in the wrong timezone                                                                                                                                                               | Check **Settings → Organization → Profile → Timezone**                                                                                                                                                                                                                             |
-| A scheduling admin bookmark opens the dashboard                                                                                                                                                | Scheduling setup pages are under **Administration > Scheduling Admin**. Open them from there and update the bookmark                                                                                                                                                               |
+| A scheduling admin bookmark opens the dashboard                                                                                                                                                | Scheduling setup pages are under **Administration > Scheduling Administration**. Open them from there and update the bookmark                                                                                                                                                      |
 
 ---
 
@@ -4664,7 +4694,7 @@ have moved, been renamed or work differently.
   Administration → Settings**, not Organization Settings. Old links still arrive
   at them.
 - **Scheduling setup** — settings, templates, patterns, reports, platoons and
-  qualifications — is under **Administration → Scheduling Admin**. Old addresses
+  qualifications — is under **Administration → Scheduling Administration**. Old addresses
   for those pages open the dashboard instead of an error. Open them from the menu
   and update the link.
 - **"Analytics"** in Organization Settings is **QR Code Analytics**. It shows

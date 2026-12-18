@@ -66,7 +66,7 @@ Skills Testing gives you:
 | Who                                  | Where                                                                                                                                              |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every member                         | **Training > Skills Testing**. Two tabs: **Available Tests** (tap one to start it) and **My Results**                                              |
-| Officers who manage training records | **Training Admin > Evaluations**. **Skills Test Templates** holds the skill sheets and the summary cards; **Skills Test Records** holds every test |
+| Officers who manage training records | **Training Administration > Evaluations**. **Skills Test Templates** holds the skill sheets and the summary cards; **Skills Test Records** holds every test |
 
 Your own results also appear on **My Training**, in the **Skills Tests**
 section.
@@ -105,7 +105,7 @@ buttons along the bottom of the card.
 
 **Who can do this:** officers with the **Manage training records** permission.
 
-Go to **Training Admin > Evaluations > Skills Test Templates** and select
+Go to **Training Administration > Evaluations > Skills Test Templates** and select
 **New Template**. (On a phone the button reads **New**.)
 
 _(2026-12-14)_ The template builder (new, edit and view) opens under the
@@ -342,7 +342,7 @@ Start from either place:
 
 - **Training > Skills Testing > Available Tests** — tap a test. The **Start
   Skill Test** page opens with that sheet already chosen.
-- **Training Admin > Evaluations > Skills Test Records** — select **Start
+- **Training Administration > Evaluations > Skills Test Records** — select **Start
   Test** (officers).
 
 Then, on **Start Skill Test**:
@@ -844,7 +844,7 @@ authority validation exists to get, so there is no queue of your own tests.
 
 To work through tests other members ran:
 
-1. Go to **Training Admin > Evaluations > Skills Test Records**, or select the
+1. Go to **Training Administration > Evaluations > Skills Test Records**, or select the
    **Needs Validation** card on **Skills Test Templates**.
 2. Set the status filter to **Needs Validation**. A **Needs validation** badge
    also marks these rows in the full list.
@@ -916,7 +916,7 @@ reason, which is true only for a result that had been accepted.
 
 ### Individual Test Results
 
-Go to **Training Admin > Evaluations > Skills Test Records** and select a
+Go to **Training Administration > Evaluations > Skills Test Records** and select a
 completed test to see:
 
 - The candidate and the examiner
@@ -1022,7 +1022,7 @@ a recorded mark or turns a recorded pass into a fail.
 
 ## Skills Testing Summary Dashboard
 
-The summary is the row of cards across the top of **Training Admin >
+The summary is the row of cards across the top of **Training Administration >
 Evaluations > Skills Test Templates**. Only officers who can manage training
 records reach this page.
 
@@ -1062,7 +1062,7 @@ Assessment sheet and evaluate EMT **Firefighter Jake Thompson**.
 
 ### Part 1: Creating the Template
 
-Lt. Santos goes to **Training Admin > Evaluations > Skills Test Templates** and
+Lt. Santos goes to **Training Administration > Evaluations > Skills Test Templates** and
 selects **New Template**.
 
 **Template settings:**
@@ -1140,7 +1140,7 @@ Lt. Santos selects **Create Template**, reviews the draft, and selects
 
 ### Part 2: Administering the Test
 
-On evaluation day, Lt. Santos opens **Training Admin > Evaluations > Skills
+On evaluation day, Lt. Santos opens **Training Administration > Evaluations > Skills
 Test Records** and selects **Start Test**.
 
 1. **Select Template:** "Patient Assessment/Management — Trauma"
@@ -1722,7 +1722,7 @@ Under shift report sign-offs:
   are set by the department; see
   [Scheduling → Score Labels](./03-scheduling.md#score-labels).
 - When the report is **approved**, each demonstrated skill whose name matches
-  a skill under **Training Admin > Evaluations > Skill Evaluations** is
+  a skill under **Training Administration > Evaluations > Skill Evaluations** is
   recorded as a sign-off for the member, with its score. The member's
   competency history and the competency view update.
 - A skill with no matching name stays on the report but goes no further.
@@ -1762,7 +1762,7 @@ The competency view shows the new scores
 | Test shows FAIL but the score is above the passing mark         | Check whether **Require all critical criteria to pass** is ticked. If a critical step was not passed, the result is FAIL whatever the score                                                                                                                                                                        |
 | Candidate doesn't appear in the search                          | Type at least **two characters** of their name — nothing shows before that, and there is no way to browse everyone. Only the first 15 matches appear, so type more of the name. The candidate must also be an **active** member; check their account status                                                        |
 | The candidate search does not work for me                       | Looking up a candidate needs the **View training records** or **Manage training records** permission. Ask an administrator to add it to your position                                                                                                                                                              |
-| A member ran a test but nothing shows on the candidate's record | Expected. An official test run by a member who is not a training officer is a **submission** until an officer validates it. Open **Training Admin > Evaluations > Skills Test Records**, set the status filter to **Needs Validation**, and accept, send back or void it                                           |
+| A member ran a test but nothing shows on the candidate's record | Expected. An official test run by a member who is not a training officer is a **submission** until an officer validates it. Open **Training Administration > Evaluations > Skills Test Records**, set the status filter to **Needs Validation**, and accept, send back or void it                                           |
 | "You cannot validate your own skills test"                      | Separation of duties. You cannot sign off your own evaluation, even when someone else examined you. Another officer has to validate it                                                                                                                                                                             |
 | Validation is refused                                           | Practice runs are never recorded, so there is nothing to sign off. Voided results and tests still in progress are refused too: only a completed, official, unvoided test has a result to validate                                                                                                                  |
 | Template is archived — can I still see old tests?               | Yes. Each test keeps a copy of the sheet it was taken against. Archived templates just can't be used for new tests                                                                                                                                                                                                 |
@@ -1785,11 +1785,11 @@ If you are following older notes, an older recording or an SOP, these things
 have moved, been renamed or work differently.
 
 - **The officer screens moved.** Templates and test records are under
-  **Training Admin > Evaluations**, as **Skills Test Templates** and **Skills
+  **Training Administration > Evaluations**, as **Skills Test Templates** and **Skills
   Test Records**. There is no separate **Summary** tab: the summary is the row
   of cards on **Skills Test Templates**.
 - **Skill Evaluations moved** from **Training Admin > Setup** to **Training
-  Admin > Evaluations**.
+  Administration > Evaluations**.
 - **Any member can run an official test.** Before, only officers could, so
   every official result from before that change already counts as validated
   by its examiner. Nothing from that time lands in the review queue. If old

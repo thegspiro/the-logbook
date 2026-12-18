@@ -225,8 +225,8 @@ curl http://localhost:3001/api/v1/training/compliance-summary/{user_id}
 
 ### Manage Waivers
 
-- **UI**: Members > Admin > Waivers (unified page for training, meeting, and shift waivers)
-- **Training-specific**: Training Admin > Dashboard > Training Waivers tab
+- **UI**: Administration > Members > Waivers (unified page for training, meeting, and shift waivers)
+- **Training-specific**: Training Administration > Overview > Training Waivers tab
 
 ### Bulk Create Training Records
 
@@ -263,7 +263,7 @@ curl -X POST http://localhost:3001/api/v1/training/certifications/process-alerts
 
 ### Hours Board (Year-End Awards)
 
-- **Turn on / set up**: Members > Admin > Settings > Hours Board (`members.manage` or `settings.manage`)
+- **Turn on / set up**: Members Administration > Settings > Hours Board (`members.manage` or `settings.manage`)
 - **View**: Hours Board in the menu (`/members/hours-board`), once switched on; `?start=YYYY-MM-DD` opens a past period
 - Figures are cached for 5 minutes. No export; use the Annual Training Report or Hours by Position. See [Hours Board](Module-Hours-Board)
 

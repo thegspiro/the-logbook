@@ -213,6 +213,48 @@ right-align. `admin-page-headers.spec.ts` checks at phone width that text
 buttons on one row are equal widths, icon buttons stay square and nothing runs
 past the screen.
 
+### Menu rows named as their pages
+
+The Administration menu rows now read as the hub titles they open, in both the
+side and the top navigation:
+
+| Was               | Now                           | Opens                    |
+| ----------------- | ----------------------------- | ------------------------ |
+| Member Management | **Members Administration**    | `/members/admin`         |
+| Manage Events     | **Events Administration**     | `/events/admin`          |
+| Training Admin    | **Training Administration**   | `/training/admin`        |
+| Scheduling Admin  | **Scheduling Administration** | `/scheduling/admin`      |
+| Inventory Admin   | **Inventory Administration**  | `/inventory/admin`       |
+| Store Admin       | **Department Store**          | `/inventory/admin/store` |
+
+The member link to `/admin-hours` is now **My Admin Hours**, and it is no
+longer highlighted on `/admin-hours/manage`, which keeps the **Admin Hours**
+row under Administration. **Member Management** is still the name of the
+roster tab inside Members Administration. The member links also hold a
+**Department Store** row (the shop, `/store`), so a store manager sees two
+rows of that name. The command palette's section headings still read
+**Training Admin** and **Store Admin**.
+
+**Forms & Comms → Integrations** is gated on `integrations.manage` or
+`integrations.mcp_keys` (it was `settings.manage`), and with the Integrations
+module on either grant alone opens the Administration section, so a key
+manager can reach the page.
+
+Members Administration's trail now reads **Members › Members Administration**.
+The directory at `/members` is headed **Members** for everyone; it used to
+read **Membership Management** for an officer and **Member Directory** for a
+member.
+
+### Add Member has its own page
+
+`/members/add` is the Add Member form on its own page, headed **Add New
+Member** and gated on `users.create`, the grant `POST /users` checks. It used
+to redirect to `/members/admin?tab=add`, which sits behind the hub's
+`members.manage`, so a creator without that grant picked **Add Member** from
+Quick Add or the command palette and was refused. Both now go to
+`/members/add`. The hub's **Add Member** tab still embeds the same form for
+`members.manage` holders.
+
 ## The Administration section opens for more grants _(2026-09-05)_
 
 `scheduling.manage` was added to `ADMIN_NAVIGATION_PERMISSIONS`. Without it, a

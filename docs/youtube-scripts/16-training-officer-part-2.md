@@ -298,7 +298,7 @@ the next ninety days — certificates, not people."]**
 
 ### COMPLIANCE REQUIREMENTS CONFIGURATION (6:15 – 7:15)
 
-**[SCREEN: Training Admin → Settings & Data → Compliance, then the
+**[SCREEN: Training Administration → Settings & Data → Compliance, then the
 Configure page it opens (ComplianceRequirementsConfigPage)]**
 
 > "This is where you define what 'compliance' means for your department. Which
@@ -666,7 +666,7 @@ Shift remaining control]**
 
 ### EXTERNAL TRAINING (11:15 – 11:45)
 
-**[SCREEN: Training Admin → Records → Submissions to Review]**
+**[SCREEN: Training Administration → Records → Submissions to Review]**
 
 > "Training taken outside the department — courses at the fire academy,
 > conferences, mutual aid training — reaches you two ways. Members submit it
@@ -674,7 +674,7 @@ Shift remaining control]**
 > to Review**. Once approved, it counts toward any requirements it matches,
 > just like internal training."
 
-**[SCREEN: Training Admin → Settings & Data → Integrations (External Training
+**[SCREEN: Training Administration → Settings & Data → Integrations (External Training
 Integrations): a provider card with Sync Now and Mappings, then the Import
 Queue]**
 
@@ -724,7 +724,7 @@ progress, Submitted — linking to their evaluation page.]**
 > trainee is in a program that uses it, they get that form instead of a single
 > rating box. Each trainee who needs one has a status line under their name —
 > not started, in progress, submitted — that opens their evaluation. You build the
-> forms under **Training Admin, Settings and Data, Shift Evaluations**, link one to a
+> forms under **Training Administration, Settings and Data, Shift Evaluations**, link one to a
 > program, and you can never fill one out for yourself. A trainee with no form
 > still gets the 1-to-5 performance rating."
 
@@ -736,7 +736,7 @@ program requirements are credited from submitted evaluations.]**
 
 **[PRODUCTION NOTE — 2026-10-04. Re-record this cue. The previous take filmed
 "Training Admin > Shift Reports > Create"; there is no Create there. Training
-Admin's **New Report** tab only points to Scheduling (**Go to Shift Reports**),
+Administration's **New Report** tab only points to Scheduling (**Go to Shift Reports**),
 or, for a department without the Scheduling module, to **Log Shift Report**.
 Wrong before this window; found, not caused, by it.]**
 
@@ -863,15 +863,25 @@ the demonstrated checkbox, and comment field._
 **[SCREEN: session editor with Requirement, Course, and Program.]**
 
 > "Link a session to the requirement, course, and program it should advance.
-> Cross-organization or mismatched links are rejected. Finalized attendance feeds
-> only the owned requirement, and deleting a program cannot take a requirement it
-> does not own with it."
+> Before attendance is finalized, **Edit training details** on the event page
+> opens the whole Training Info step. The server checks every link when it
+> saves: a category, program, phase or requirement from outside this
+> department is refused. A Session Attendance requirement is not linked here
+> at all — it goes under **Counts toward attendance**."
+
+**[PRODUCTION NOTE — 2026-12-18. Narration brought into line with the filmed
+`16-training-03-links` (#5410). Two lines of the earlier wording are cut, not
+re-recorded: "mismatched links are rejected" is wrong — the service
+deliberately does not require the phase to belong to the program — and the
+claim that deleting a program cannot take a requirement it does not own was
+not verified against the code. Shoot the session editor with
+`16-training-03-links`.]**
 
 ## DECEMBER 2026 INSERT — DEPARTMENT QUALIFICATIONS
 
 ### Add after Compliance Requirements Configuration — about 0:40 (optional)
 
-**[SCREEN: Training Admin → Curriculum → Qualifications. Add "Rescue Swimmer",
+**[SCREEN: Training Administration → Curriculum → Qualifications. Add "Rescue Swimmer",
 then the Course Library with a course's Certifies set to it.]**
 
 > "Not every speciality is on the built-in list. Under Curriculum,
@@ -894,3 +904,55 @@ marked **Withdrawn**, and only an officer's **Restore** brings it back. Do not
 narrate "remove it" over that button.]**
 
 **EDITOR:** Add 1:45 and re-time Chapters 2–4 and the clip table. Keep Script 15 as the canonical detailed skills-testing demonstration.
+
+## DECEMBER 2026 INSERT — ONLINE KNOWLEDGE TESTS
+
+### Add after Skills Testing (Chapter 2) — about 1:00
+
+**[SCREEN: Training Administration → Evaluations → **Knowledge Tests**. The
+section buttons **Tests**, **Question Banks & Topics** and **Grading Queue**;
+select **New test**.]**
+
+> "Skills testing is hands-on. For the written side there are **Knowledge
+> Tests**, under Evaluations. Select **New test**, give it a name and a passing
+> score, and choose **All or nothing** or **Partial credit** — partial credit
+> means three right matches out of four earns three points, not zero."
+
+**[SCREEN: Adding a question: the question-type list open; then a scenario
+block with **Locked progression** on.]**
+
+> "There are nineteen question types — multiple choice, matching, ordering,
+> numeric with a tolerance, a hotspot on a photo, even a file or video upload.
+> Group questions into a scenario, like a dispatch report followed by the
+> questions it raises, and turn on **Locked progression** so members answer
+> one at a time and can't go back."
+
+**[SCREEN: Test **Settings**: **Counts toward requirements** with two
+requirements ticked; **Reusable question banks**; **Draw and shuffle** with a
+draw quota row; **Retake rules**.]**
+
+> "Under **Settings**, tick the requirements it **Counts toward** — one test
+> can credit up to twenty-five, each with its own passing score. Link a
+> reusable question bank, so radio terminology lives in one place and every
+> test can draw from it. **Draw and shuffle** gives each member a different
+> paper, with quotas by topic or question type. And **Retake rules** decide
+> whether a retake draws a fresh paper, waits a cooldown, or needs an officer
+> to unlock it."
+
+**[SCREEN: **Publish**; then **Grading Queue** with an attempt under **Pending
+review** → **Grade questions** → **Finalize attempt**.]**
+
+> "Publish it. If the banks and quotas can't make a complete paper, publishing
+> is refused rather than handing someone a short test. Open-ended answers and
+> uploads wait in the **Grading Queue**: grade them against your rubric, then
+> **Finalize attempt**. Until you do, the member sees **Awaiting officer
+> review**, and no pass and no credit are recorded."
+
+**[PRODUCTION NOTE — 2026-12-18. New, about 1:00 (#5347, #5352). Use a seeded
+test like the one behind the user guide's screenshots
+(`scripts/screenshots/seed_knowledge_tests.py`): a bank, a scenario block and
+one attempt awaiting review. Details, including how each type is scored:
+docs/training/02-knowledge-tests.md. The member's side is in Script 06's
+December insert and short 8BX; do not repeat it here.]**
+
+**EDITOR:** Add 1:00 and re-time Chapters 2–4 and the clip table.

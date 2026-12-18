@@ -33,7 +33,7 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 - **Department-Date Grading** — The compliance engine, program deadlines, recert
   windows and qualification/EVOC expiry judge "today" as the department's date,
   not the UTC server date
-- **Department Qualifications** _(2026-12-11, #5150)_ — **Training Admin →
+- **Department Qualifications** _(2026-12-11, #5150)_ — **Training Administration →
   Curriculum → Qualifications** lets anyone with `training.manage` define the
   department's own qualifications (Rescue Swimmer, Tiller Operator) beside the
   nine built-in ones, put them on members, have a course **Certifies** them,
@@ -112,8 +112,8 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 - **Session Waiver Requests** _(2026-11-11)_ — a member asks to be excused from
   one training session that counts toward their attendance requirement
   (**Request to be excused** on the event page; **My Training > My Waiver
-  Requests**). Policy at **Training Admin > Settings & Data > Session
-  Waivers**; deciders use **Training Admin > Records > Waiver Requests** or
+  Requests**). Policy at **Training Administration > Settings & Data > Session
+  Waivers**; deciders use **Training Administration > Records > Waiver Requests** or
   `/attendance-waivers/{id}`, which never decides on load. Optional supporting
   documents, emails at each step, a seven-day expiry. Answering Not going to
   a session the member could ask about adds an **Ask to be excused** section
@@ -142,8 +142,10 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   2026-12-15). _(2026-12-16, #5379, #5389)_ A request made on its last open
   day gets no list but is still escalated, once, under the claim stage
   `escalation`; so is one closing by 09:00 and made that morning, whose
-  `warning_day` was the day before, while a sweep still runs before it
-  closes. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
+  `warning_day` was the day before. _(2026-12-17, #5392)_ That escalation is
+  sent as soon as the request is filed, at any hour, so a request made in its
+  last hour, after the last hourly sweep, is not missed; the sweep then finds
+  it claimed and sends nothing more. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
   Requests"
 - **Bulk Record Creation** — Up to 500 records per request with duplicate
   detection (same member + course name + completion date within ±1 day)
@@ -202,7 +204,7 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   annually_weekday, custom)
 - **Manual Shift Report Page** — `/training/log-shift`, for departments without
   the Scheduling module
-- **Manual Entry Admin Config** — `ManualEntrySettingsPanel` (Training Admin →
+- **Manual Entry Admin Config** — `ManualEntrySettingsPanel` (Training Administration →
   Settings & Data → Manual Entry) controls manual entry availability,
   allowed apparatus types, default start times, and default shift duration
 
@@ -353,7 +355,7 @@ checklist and knowledge test) is limited to legacy records
 Compliance credits a course or certification requirement only through a
 record's `course_id`. Records with a free-text name, and imported records whose
 name matched no library course, have none, and name matching is switched off
-for requirements created since 2026-10 (`name_match_until`). **Training Admin →
+for requirements created since 2026-10 (`name_match_until`). **Training Administration →
 Curriculum → Course Links** (`CourseLinksPanel`, a tab inside `/training/admin`)
 lists those names and lets an officer link each to a library course.
 
@@ -591,7 +593,7 @@ the recurring events via `EventService` and links a `TrainingSession` to each
 occurrence.
 
 **One form creates and edits a Training event** _(2026-11-16, #4347)_. Training
-Admin's **Create Session**, Events → **Create Event** with the type
+Administration's **Create Session**, Events → **Create Event** with the type
 **Training**, and **Edit** on a Training event open the same four-step
 training-event form (`TrainingEventWizard`). The course is optional; with none,
 records are filed under the event's title. Developer detail is in
@@ -1017,6 +1019,18 @@ typed scores, without counting one attempt twice; on every requirement an
 **open attempt on a published test** now counts too. A program-owned
 requirement still keeps its ledger on `progress_notes`, which an officer reset
 clears.
+
+_(2026-12-17, #5347, #5352)_ A test can count toward up to 25 requirements and
+draw from reusable question banks, with draw quotas by topic and question type
+and scenario blocks whose questions can be revealed one at a time. Open-ended
+and file/video answers, and any short text, fill-in-the-blank or numeric
+question set for officer review, leave the attempt **Awaiting officer review**
+until an officer finalizes it in **Grading Queue**; until then it counts like
+an attempt still being sat, and no requirement is credited. Each linked
+requirement is graded against a pass mark fixed when the attempt started: the
+test's own passing score if it has one, otherwise the requirement's.
+Retakes can draw a fresh paper, wait out a cooldown, or need an officer's
+one-use unlock. An officer cannot grade their own attempt.
 
 ---
 
@@ -2178,7 +2192,7 @@ record is still on the link's course and untouched since the link
 or none), training type, credit hours and their source, lead instructor and
 certification settings, and since 2026-11-23 the category, program and phase,
 requirement link, Counts toward attendance and completion settings (ids
-checked in-org on save). Picking the template on Training Admin's
+checked in-org on save). Picking the template on Training Administration's
 **Create Session** or Events' **Create Event** fills **Training Info**;
 `reconcileTemplateTraining` falls back to No course yet for a course no longer
 in the library, clears an instructor who is no longer a current member, and

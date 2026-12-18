@@ -21,7 +21,7 @@ you instead build each shift's roster ad hoc, you don't need platoons.
 
 ## Step 1 — Enable platoons for your department
 
-1. Go to **Administration → Scheduling Admin → General**
+1. Go to **Administration → Scheduling Administration → General**
    (`/scheduling/admin/settings/general`).
 2. Turn on the platoon option. This sets
    `org.settings["scheduling"]["platoons_enabled"] = true`.
@@ -45,7 +45,7 @@ that.
 You have three ways to assign it:
 
 1. **Department Platoon Overview** (`/scheduling/admin/platoons`, a card on
-   **Administration → Scheduling Admin**, and linked from
+   **Administration → Scheduling Administration**, and linked from
    **Scheduling Administration → Settings → Platoons**): see every
    platoon and its members at a glance, select any number of members, and
    **bulk-assign** them to a platoon (or clear it) in one step. Best for initial

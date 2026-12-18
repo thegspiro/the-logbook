@@ -320,7 +320,9 @@ self-scoped in code rather than by permission:
 stays open to every member, but the holder's identity is stripped from an item
 the caller may not trace — otherwise `GET /items?assigned_to=<uuid>` would
 reconstruct a colleague's kit from the catalog. A member always sees their own
-name on their own gear.
+name on their own gear. The barcode lookup, `GET /lookup`, applies it to every
+result as well (2026-12-18). The NFC resolvers (`POST /nfc/resolve`,
+`/nfc/resolve-any`) return the same item shape and do not yet.
 
 ---
 
@@ -352,11 +354,13 @@ Item created (tracking_type: pool, quantity N)
 ### Departure clearance
 
 ```
-Member departs (dropped_voluntary | dropped_involuntary | retired)
-  → Clearance initiated — one line per item the member holds
+Member dropped (dropped_voluntary | dropped_involuntary; retiring opens none)
+  → Clearance initiated — one line per assignment, checkout and issuance held
   → Each line dispositioned: returned | returned_damaged | written_off | waived
-  → Charges raised for unreturned value (ChargeStatus)
+    (returned / returned_damaged perform the return; an assignment line
+    returns the exact assignment it was opened on, its source_id)
   → Completed, or closed_incomplete if something never came back
+  → The member is auto-archived once nothing is held and no clearance is open
 ```
 
 ### Requests and reordering
@@ -419,7 +423,7 @@ the quantities.
 | Issuing beyond a member's category allowance                 | Refused, unless the caller passes the quartermaster override                                         |
 | Two members issued the same last unit at once                | Serialized by a row lock (`_get_item_locked`, `SELECT … FOR UPDATE` with `populate_existing=True`)   |
 | Item retired, inactive, or in an unissuable status/condition | Refused with a message naming the status or condition                                                |
-| `GET /items?assigned_to=<uuid>` by a non-manager             | Holder identity redacted by `_redact_holder`; the member still sees their own name on their own gear |
+| `/items?assigned_to=<uuid>` or `/lookup`, non-manager        | Holder identity redacted by `_redact_holder`; the member still sees their own name on their own gear |
 | `mine_only=false` sent by a non-manager                      | Ignored — the requester filter is forced to the caller                                               |
 | Reading another member's gear without `inventory.manage`     | **403**, from `_require_self_or_quartermaster`                                                       |
 | A foreign-organization id in any FK                          | Refused with a 400 — every client-supplied FK is validated in-org (INV-4, closed pass 4)             |
@@ -433,6 +437,9 @@ the quantities.
 | A storage area re-parented under itself or a descendant      | 400 (INV2-41); `is_active: false` on a stocked area via PUT is the same 409 as DELETE (INV2-42)      |
 | Deleting a reorder that has stock received                   | Refused: "… Cancel it instead." (INV2-44)                                                            |
 | Fulfilling a request as checkout/assignment with a past date | Refused at the schema, as `CheckOutCreate` does (INV2-43)                                            |
+| Fulfilling with a sibling row of the requested variant       | Accepted without an override; any other row needs `substitution_override_reason`                     |
+| A fulfilment fails after the holding is written              | The whole attempt rolls back; the request stays `approved` with nothing issued                       |
+| Clearance line resolved after its assignment was returned    | Succeeds and changes nothing else; a reissue of the same item, to anyone, is untouched               |
 | WebSocket publish fails                                      | Logged with organization and action; never raised into the triggering request                        |
 | CSV upload over 10 MB                                        | Refused by `read_upload_limited` before the body is parsed                                           |
 

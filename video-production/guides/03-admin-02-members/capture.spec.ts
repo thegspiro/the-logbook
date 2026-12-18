@@ -866,7 +866,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
       await tap(page, membersGroup);
       await expect(membersGroup).toHaveAttribute('aria-expanded', 'true');
     }
-    await tap(page, navButton('Member Management'));
+    await tap(page, navButton('Members Administration'));
     await page.waitForURL('**/members/admin**');
     await main.getByRole('heading', { name: 'Members Administration', level: 1 }).waitFor();
     await settle(page);
@@ -995,7 +995,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
           },
         ]);
       await page.waitForURL('**/members');
-      await main.getByRole('heading', { name: 'Membership Management', level: 1 }).waitFor();
+      await main.getByRole('heading', { name: 'Members', level: 1, exact: true }).waitFor();
       await expect(page.getByText('Member added', { exact: true })).toBeVisible();
       await expect(main.locator('td[data-label="Member"]')).toHaveCount(2);
       await settle(page);
@@ -1101,7 +1101,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
     await shot('roster', async () => {
       await tap(page, main.getByRole('button', { name: 'View Members', exact: true }));
       await page.waitForURL('**/members');
-      await main.getByRole('heading', { name: 'Membership Management', level: 1 }).waitFor();
+      await main.getByRole('heading', { name: 'Members', level: 1, exact: true }).waitFor();
       await settle(page);
       await expect(main.locator('td[data-label="Member"]')).toHaveCount(6);
       const search = main.getByRole('textbox', { name: 'Search by name or membership number...' });

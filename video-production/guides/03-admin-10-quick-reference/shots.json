@@ -22,7 +22,7 @@
     },
     {
       "id": "reset-open",
-      "say": "Riley Park can't sign in. Under Administration, open Members, and select Member Management. Beside Riley's name, open the More actions menu, and select Reset Password."
+      "say": "Riley Park can't sign in. Under Administration, open Members, and select Members Administration. Beside Riley's name, open the More actions menu, and select Reset Password."
     },
     {
       "id": "reset-type",

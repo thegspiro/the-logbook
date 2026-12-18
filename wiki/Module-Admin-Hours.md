@@ -44,7 +44,9 @@ The Admin Hours module tracks administrative work hours for department members v
 
 The management page (titled **Admin Hours** under Administration) has six tabs:
 **Categories**, **Active Sessions**, **Pending Review**, **All Entries**,
-**Summary**, and **Review Rules**.
+**Summary**, and **Review Rules**. In the menu, every member's link to
+`/admin-hours` reads **My Admin Hours** (it read **Admin Hours** before, the
+same as the officers' row) and is not highlighted on the management page.
 
 > **Corrected 2026-10-04.** This table previously listed `/admin-hours/qr-codes`
 > and `/admin-hours/clock-in`. Neither route exists: the QR code and the
@@ -61,7 +63,7 @@ The management page (titled **Admin Hours** under Administration) has six tabs:
    **Print QR Code** and post it at the work location
 3. Member scans the QR code with their phone camera or the in-app scanner
 4. Member is taken to the clock-in page and clicks **Clock In**
-5. When done, member returns to the page (or scans again) and clicks **Clock Out**
+5. When done, member returns to the page (or scans again) and clicks **Clock Out**. The confirmation's **Status** line reads the entry's status as a label, such as **Pending review** or **Approved**, not the stored code
 6. Entry is submitted — approved at once if the category does not require approval or the session ran shorter than its **Auto-approve under** threshold; otherwise queued for review. A session that ran past the category's max hours is credited the limit and goes to review, whether the member clocks out or the 30-minute check closes it first _(2026-11-28)_
 
 The QR page also tells a member who has an NFC tag to tap it ("Have an NFC tag here? Tap it with your phone to clock in or out."), and the My Admin Hours header carries a **Tap a tag to clock in** button. The tag writer is offered only to `admin_hours.manage`, closed behind **Set up an NFC tag** _(2026-10-03)_.
@@ -93,11 +95,14 @@ finding AH-1). The form says so above its fields.
 
 ### Approval
 
-1. Admin navigates to **Admin Hours > Manage**
+1. Admin opens **Administration → Admin Hours** (`/admin-hours/manage`)
 2. Reviews pending entries in the **Pending Review** queue
-3. Approves, or rejects with a reason (**Reject** without one, or with only
-   spaces, is refused: "Enter a reason for rejecting this entry"). A rejection is no longer final: the member can correct the entry and
-   resubmit it, which returns it to this queue
+3. Selects **Approve**, or **Deny**. **Deny** opens a **Reason for rejecting**
+   box with its own **Deny** button; an empty reason, or one of only spaces,
+   is refused: "Enter a reason for rejecting this entry". The toast reads
+   "Entry rejected" and the entry's status reads **Rejected**. A rejection is
+   not final: the member can correct the entry and resubmit it, which returns
+   it to this queue
 
 ---
 
@@ -590,8 +595,8 @@ limit (over 64 KB is a 500).
   still in flight. The next member on a shared
   computer no longer sees the last one's summary or, on a failed load, their
   entries and rejection reasons.
-- **Reject starts empty.** Opening **Reject** on a second entry no longer
-  carries the first one's typed reason.
+- **Deny starts empty.** Opening **Deny** (then labelled **Reject**) on a
+  second entry no longer carries the first one's typed reason.
 - **The compliance officer's admin hours use the department's day.** The
   contributed-hours view and the annual and monthly compliance reports bound
   admin hours with `_department_period_bounds` (department midnight, exclusive

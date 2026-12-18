@@ -1,5 +1,76 @@
 # Script currency
 
+## 2026-12-18 pass
+
+**Edited:**
+
+- **04 Fire chief.** New segment "Grant Money Goes Through Finance" in Chapter
+  7, before the Hours Board, with a production note: **Paid from grant**, the
+  **Reserved** card, Finance-sourced expenditures, the overspend warning that
+  never blocks (#5394). Evaluations beat: production note and optional line for
+  the scoring-band list under each suggested rating (#5407). Event Templates
+  beat: production note and optional line for each starter's **Volunteer
+  Setup** time (#5409). "Manage Events → Settings → Attendance" now reads
+  **Events Administration** (#5430).
+- **06 Member.** New December inserts: Knowledge Tests in Chapter 4 and
+  Reimbursement Requests in Chapter 7, with a production note (#5352, #5398).
+  The August insert's leader tab is **My Department**, not "Organization"
+  (#5408). Gear requests under My Requests read **Pending**, not "Awaiting
+  review" (#5430).
+- **07 Secretary.** Admin Hours beat: the sidebar item is **My Admin Hours**,
+  the review button **Deny**; production note (#5430, #5432). The roster cue
+  names the page heading **Members**, not "Membership Management" (#5424).
+- **08 Quick tips.** New shorts **8BX: Your Written Test Is Waiting on an
+  Officer** (#5352) and **8BY: Ask Before You Pay for That Class** (#5398).
+  8AU and the 8J editor note use **Events Administration** and **Inventory
+  Administration** (#5430).
+- **13 Department store.** Review-queue cue: Administration → **Department
+  Store** → Payments; the menu no longer says Store Admin (#5432).
+- **16 Training officer part 2.** New December insert "Online Knowledge Tests",
+  about 1:00, after Skills Testing (#5347, #5352). The August "Add to Training
+  Events" narration now matches the filmed `16-training-03-links`: "mismatched
+  links are rejected" is cut (the phase is deliberately not checked against the
+  program), and so is the unverified program-deletion claim (#5410).
+- **Video guides** (`video-production/guides`): capture locators follow the
+  renamed menu items (**Events / Training / Scheduling / Inventory / Members
+  Administration**, **My Admin Hours**), the **Members** page heading and
+  Pending Review's **Deny**, in `03-admin-02-members`, `03-admin-03-positions`,
+  `03-admin-05-modules`, `03-admin-10-quick-reference`,
+  `04-chief-01-dashboard`, `04-chief-06-scheduling`, `04-chief-07-reports`,
+  `07-secretary-00-intro`, `07-secretary-05-roster` and
+  `07-secretary-09-weekly`. Narration (`shots.json`) changed to the new
+  labels in `03-admin-02-members` (hub), `03-admin-05-modules` (events-open,
+  training-open, sched-open), `03-admin-10-quick-reference` (reset-open),
+  `07-secretary-00-intro` (sidebar, roster, events) and
+  `07-secretary-05-roster` (hub, log, own). Shot ids unchanged (#5424, #5430,
+  #5432).
+
+**Not edited, needs re-capture:** every guide listed above, since the old
+footage shows "Manage Events", "Training Admin", "Scheduling Admin",
+"Inventory Admin", "Member Management" or "Membership Management" in the
+sidebar or heading, and its narration changed. The capture specs were updated
+but not run (no app or browser in this pass); run `make-short.sh <id> --check`
+for each. Any script footage of the Admin Hours approval page showing
+**Reject**, of the gear-request "Awaiting review" badge, or of the event form
+without **Volunteer Setup**, is out of date.
+
+**Checked, nothing needed:** the #5410 and #5408 videos
+(`03-admin-12-operations`, `03-admin-13-claude`, `03-admin-14-brute-force`,
+`03-admin-15-id-cards`, `01-install-05-tls-upgrades`, `16-training-03-links`,
+`6-member-08-your-scope`, `15k-deduct-not-fail`, `15e-autosave`) and the
+production notes #5410 added to script 03: rate limits, lockout and throttle
+defaults, CAPTCHA scope, `integrations.mcp_keys`, the ID Cards page title,
+tabs, 180-day list, 3–84 month retention, **Recent taps**, and **Edit training
+details** all match the code. 05 (waiver escalation at filing, #5392, is not
+narrated; training submissions still say **Reject**), 11 (pipeline knowledge
+test requirement unchanged), the apparatus-events video guide (the Learning
+Center lesson split, #5419, is not narrated), and nothing narrates the
+inventory report, lot stock, fulfilment, clearance or lookup fixes (#5414 –
+#5418), the kiosk Window-mode allowance (#5427), screening cost and forecast
+(#5405, #5411) or the totals fixes (#5423, #5426). "Training Admin", "Events
+Admin" and "Members Admin" remain as spoken shorthand in scripts 03 – 16; they
+were never the exact menu labels and are left alone.
+
 ## 2026-12-17 pass
 
 **Edited:**

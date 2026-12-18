@@ -56,11 +56,11 @@ record and hard to lose track of.
 Members select **Department Store** in the sidebar. The entry appears only when
 the store module is turned on for your department.
 
-| Where                | What it is                                               | Who can open it                   |
-| -------------------- | -------------------------------------------------------- | --------------------------------- |
-| **Department Store** | Browse the open window and order                         | Members who can browse the store  |
-| **My Orders**        | Your orders: status, balance and payment buttons         | Members who can browse the store  |
-| **Store Admin**      | The quartermaster's console, headed **Department Store** | Officers who can manage the store |
+| Where                                         | What it is                                                    | Who can open it                   |
+| --------------------------------------------- | ------------------------------------------------------------- | --------------------------------- |
+| **Department Store**                          | Browse the open window and order                              | Members who can browse the store  |
+| **My Orders**                                 | Your orders: status, balance and payment buttons              | Members who can browse the store  |
+| **Department Store** under **Administration** | The quartermaster's console, also headed **Department Store** | Officers who can manage the store |
 
 The console is also reached from **Inventory Administration**, which has a
 **Department Store** section with four cards: **Store Overview**, **Store
@@ -82,9 +82,10 @@ opens its first page.
 An area card and the page under it carry a red count when the **Needs
 attention** list has items there.
 
-The sidebar entry says **Store Admin** but the page it opens is headed
-**Department Store**. Say so when you train people, because the two names
-differ.
+Two sidebar entries are called **Department Store**. The one among the member
+links opens the shop; the one under **Administration** opens the console.
+Officers who can manage the store see both. Say which one you mean when you
+train people.
 
 ### Permissions
 
@@ -758,14 +759,14 @@ The **Overview** tab is where a stint of order work starts.
 - **Updates from the last 7 days** lists recent activity, newest first: orders
   placed, status changes, payments reported and recorded, refunds and messages.
 
-![Store Admin's Overview: the activity counts across the top and the order-workflow breakdown counting each order status the Orders list can be filtered by](./images/19-08-store-admin-activity.png)
+![The store console's Overview: the activity counts across the top and the order-workflow breakdown counting each order status the Orders list can be filtered by](./images/19-08-store-admin-activity.png)
 
 The **Orders** tab has a search box and four filters: window, order status,
 payment status and **payment method**. The payment method filter is how you
 reconcile. Each app pays out separately, so "show me everyone who paid by
 Zelle" is the question you have in front of a bank statement.
 
-![Store Admin's Orders tab narrowed to paid orders, the list showing only the two the status filter matches](./images/19-06-store-admin-orders.png)
+![The store console's Orders tab narrowed to paid orders, the list showing only the two the status filter matches](./images/19-06-store-admin-orders.png)
 
 Open an order to work on it:
 
@@ -1223,9 +1224,12 @@ have moved, been renamed or work differently.
 ### Renamed or moved
 
 - **The store console moved into Inventory Administration.** It is reached
-  from the **Store Admin** sidebar entry or the **Department Store** cards in
-  Inventory Administration, and its page is headed **Department Store**. Old
-  bookmarks to the console's previous address still open it.
+  from the **Department Store** entry under **Administration** in the sidebar
+  or the **Department Store** cards in Inventory Administration, and its page
+  is headed **Department Store**. Old bookmarks to the console's previous
+  address still open it.
+- **The sidebar's "Store Admin" entry is now called Department Store**, under
+  **Administration**. It opens the same console.
 - **Members find the store under Department Store** in the sidebar, not
   "Store".
 - **Window buttons read Open ordering and Close ordering**, not Open and Close.

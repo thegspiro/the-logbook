@@ -31,6 +31,16 @@ organization as well as on the permissions below.
   federal share / local match split; expenditures are recorded against the
   application and optionally a budget line, which keeps the line's spent and
   remaining amounts current.
+- **Spending through Finance** — a Finance purchase request, check request or
+  expense line can be charged to a budget line of an Awarded, Active or
+  Reporting grant (**Paid from grant**; see
+  [Finance](Module-Finance#paying-from-a-grant)). Final approval reserves the
+  amount (the **Reserved** column; remaining = budgeted − spent − reserved);
+  payment writes a read-only expenditure linked to the Finance request (the
+  **Source** column); a denial, cancel, void or unsettle undoes it. Recording,
+  editing or deleting an expenditure by hand needs `finance.manage`, and is
+  meant for money spent outside Finance. A budget line any Finance request is
+  charged to cannot be deleted (409).
 - **Overspend warnings** — spending past the award, or past a budget line,
   is accepted but flagged: create/update expenditure responses carry
   `warnings`, the write is audited as `grant_overspend_recorded`, and the
@@ -191,9 +201,14 @@ DELETE /grants/budget-items/{item_id}                   # Delete
 
 # Expenditures
 GET    /grants/applications/{app_id}/expenditures       # List for an application
-POST   /grants/applications/{app_id}/expenditures       # Create (may return warnings)
-PUT    /grants/expenditures/{expenditure_id}            # Update (may return warnings)
-DELETE /grants/expenditures/{expenditure_id}            # Delete
+POST   /grants/applications/{app_id}/expenditures       # Create (finance.manage; may return warnings)
+PUT    /grants/expenditures/{expenditure_id}            # Update (finance.manage; 409 on a Finance-recorded row)
+DELETE /grants/expenditures/{expenditure_id}            # Delete (finance.manage; 409 on a Finance-recorded row)
+
+# Grant lines in Finance (finance endpoints)
+GET    /finance/grant-lines                             # Picker: open grants' line names (request/view/approve/manage)
+GET    /finance/grant-accounts                          # Lines with posting accounts (finance.manage)
+PUT    /finance/grant-lines/{id}/posting                # Account, offset account, functional class (finance.manage)
 
 # Compliance tasks
 GET    /grants/compliance-tasks                         # List (application_id, status, due_before)
@@ -476,6 +491,11 @@ The full column list for each table is in the generated
 | -------------------- | ---------------------------------------------------------------------------- |
 | `fundraising.view`   | Every page and every read endpoint; anonymous donor identities stay hidden   |
 | `fundraising.manage` | Create, edit and delete across the module; sees anonymous donors' identities |
+
+Grant **expenditures** are the exception: recording, editing or deleting one
+by hand, and setting a budget line's posting accounts and class, need
+`finance.manage`, not `fundraising.manage`. Spending charged through Finance
+arrives on its own and is read-only on the grant.
 
 Among the default positions, `fundraising.view` is held by the Chief, Deputy
 Chief, Assistant Chief, Captain, Lieutenant, President, Vice President,

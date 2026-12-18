@@ -1193,7 +1193,7 @@ Notification links open the scheduling page with the shift pre-selected;
 ## Scheduling Administration
 
 `/scheduling/admin` sits in the **Administration** section of the navigation
-beside Training Admin and Inventory Admin. `/scheduling` itself is the member's
+beside Training Administration and Inventory Administration. `/scheduling` itself is the member's
 page; nothing administrative is reached from it.
 
 **One grant runs the whole area**: `scheduling.manage`, on the hub, every page
@@ -1504,7 +1504,7 @@ range's shifts under another's header. The board's first day, its **Today**
 button and the calendar's opening date use the department's day.
 
 **Failed loads say so.** The templates page shows the error with **Retry**
-instead of **No Templates Yet**. Shift Completion Reports (Training Admin)
+instead of **No Templates Yet**. Shift Completion Reports (Training Administration)
 shows the error with **Retry** instead of "No reports filed yet"; a 403 on the
 officer's list still reads as empty. Its **Acknowledge** is sent once and its
 shift date is formatted.

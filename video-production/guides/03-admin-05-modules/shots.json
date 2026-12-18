@@ -44,7 +44,7 @@
     {
       "id": "events-open",
       "section": "Event settings",
-      "say": "Event settings are in Manage Events. Select Event settings. There are eight sections. Visibility picks which event types get a filter tab of their own, and Categories adds the department's own kinds of event."
+      "say": "Event settings are in Events Administration. Select Event settings. There are eight sections. Visibility picks which event types get a filter tab of their own, and Categories adds the department's own kinds of event."
     },
     {
       "id": "events-attendance",
@@ -57,7 +57,7 @@
     {
       "id": "training-open",
       "section": "Training settings",
-      "say": "Training settings are spread through Training Admin. Certificate expiry emails are on the Expiring Certs page, under Overview."
+      "say": "Training settings are spread through Training Administration. Certificate expiry emails are on the Expiring Certs page, under Overview."
     },
     {
       "id": "cert-alerts",
@@ -70,7 +70,7 @@
     {
       "id": "sched-open",
       "section": "Scheduling settings",
-      "say": "Scheduling settings are in Scheduling Admin. The Settings area holds General, Apparatus Defaults, Outside Apparatus for other departments' rigs your members ride on, and Notifications. Eligibility rules and shift report options sit with the people and reporting pages. There are no swap rules to set."
+      "say": "Scheduling settings are in Scheduling Administration. The Settings area holds General, Apparatus Defaults, Outside Apparatus for other departments' rigs your members ride on, and Notifications. Eligibility rules and shift report options sit with the people and reporting pages. There are no swap rules to set."
     },
     {
       "id": "sched-notifications",

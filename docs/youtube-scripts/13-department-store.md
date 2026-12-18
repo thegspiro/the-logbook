@@ -636,7 +636,7 @@ Client ID, Secret, Webhook ID, and the callback URL.]**
 
 ### THE REVIEW QUEUE (17:30 – 18:00)
 
-**[SCREEN: Store Admin → Payments, showing an unmatched payment with Apply and
+**[SCREEN: Administration → Department Store → Payments, showing an unmatched payment with Apply and
 Dismiss.]**
 
 > "Everything else lands here. Short payment, no order number, order already
