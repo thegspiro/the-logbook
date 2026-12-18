@@ -91,7 +91,7 @@ change).
 **Next feature:** 08 (Membership pipeline) — ⬜, once this PR merges.
 
 **PR (this pass, pass 22):**
-[#5447](https://github.com/thegspiro/the-logbook/pull/5447) (branch
+[#5445](https://github.com/thegspiro/the-logbook/pull/5445) (branch
 `claude/security-review-users-organizations-p22` — the plain
 `claude/security-review-users-organizations` name, and the `-p21` variant,
 have both merged before for this same feature, so per CLAUDE.md Pitfall #24
