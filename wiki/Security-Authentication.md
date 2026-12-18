@@ -305,7 +305,7 @@ implementation detail.
 
 ### Adding a passkey
 
-1. Navigate to **Settings → Security → Passkeys** and choose **Add a passkey**
+1. Navigate to **My Account → Security → Passkeys** and choose **Add a passkey**
 2. Name it, choose **Create passkey**, and confirm on the device
 3. If it is your first second factor, **save the recovery codes** shown once
 
@@ -314,8 +314,8 @@ name (`FRONTEND_URL`); elsewhere only the authenticator app is offered.
 
 ### Enrolling (per-user, opt-in)
 
-1. Navigate to **Settings → Security**
-2. Start **Two-Factor Authentication** setup
+1. Navigate to **My Account → Security**
+2. Start setup under **Authenticator app**
 3. Scan the QR code with your authenticator app
 4. Enter the 6-digit code to confirm and enable MFA
 5. **Save the recovery codes** — they are shown exactly once, and stay on
@@ -332,7 +332,7 @@ verification tolerates ±30 s of clock drift.
 
 ### Admin-enforced (org-wide)
 
-1. Navigate to **Settings → Authentication**
+1. Navigate to **Organization Settings → Authentication → MFA Policy**
 2. Toggle **Require two-factor authentication**
 3. Members who have not enrolled are forced into MFA setup before they can use
    the rest of the app (enforced server-side in `get_current_user`); the
@@ -341,7 +341,7 @@ verification tolerates ±30 s of clock drift.
 Recovery codes are single-use and stored hashed; the MFA secret is encrypted at
 rest. A member who loses their authenticator and exhausts their recovery codes
 can have MFA reset by an administrator (Members admin → **Reset MFA**, or
-`POST /users/{user_id}/reset-mfa`), then re-enroll from Settings → Security.
+`POST /users/{user_id}/reset-mfa`), then re-enroll from **My Account → Security**.
 
 **Privilege ceiling on admin resets:** the admin password-reset and MFA-reset
 endpoints refuse to touch an account whose effective permissions exceed the
@@ -532,8 +532,8 @@ back at any time.
 
 ### Mandatory MFA for privileged members and step-up re-verification
 
-Two controls sit on top of the organization-wide MFA switch (Organization
-Settings > Security), which still works as before.
+Two controls sit on top of the organization-wide MFA switch (**Organization
+Settings → Authentication → MFA Policy**).
 
 **Who must use MFA.** A member who holds any of these permissions (wildcards
 count) must enroll in two-factor authentication whatever the organization
