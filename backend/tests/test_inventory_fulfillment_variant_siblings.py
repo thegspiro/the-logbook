@@ -282,6 +282,45 @@ class TestVariantSiblingsAreOffered:
 class TestTheNarrowingStillHolds:
     """Widening to a variant must not become widening to a category."""
 
+    async def test_a_different_boot_width_requires_an_override(
+        self, db_session, org_and_member
+    ):
+        org_id, user_id = org_and_member
+        svc = InventoryService(db_session)
+        category = await _category(svc, org_id, user_id, name="Boots")
+        group = await _group(db_session, org_id, name="Station Boot")
+        stock = {"name": "Station Boot", "variant_group_id": group.id}
+        wide = await _item(svc, org_id, user_id, category, size="10 (wide)", **stock)
+        regular = await _item(svc, org_id, user_id, category, size="10", **stock)
+        req = await _request(db_session, org_id, user_id, category, wide)
+        request_id, regular_id = uuid.UUID(req.id), uuid.UUID(regular.id)
+
+        options = await svc.get_fulfillment_options(request_id, org_id)
+        assert _ids(options) == {wide.id}
+
+        await _approve_request(
+            db_session, request_id, await db_session.get(User, user_id)
+        )
+        args = {
+            "request_id": request_id,
+            "organization_id": org_id,
+            "fulfilled_by": user_id,
+            "fulfillment_type": "issuance",
+            "item_id": regular_id,
+        }
+        fulfilled, error = await svc.fulfill_equipment_request(**args)
+        assert fulfilled is None
+        assert "documented substitution override" in error
+
+        fulfilled, error = await svc.fulfill_equipment_request(
+            **args, substitution_override_reason="Member accepted regular-width boots"
+        )
+        assert error is None
+        issuance = await db_session.get(
+            ItemIssuance, fulfilled.fulfillment_reference_id
+        )
+        assert issuance.item_id == str(regular_id)
+
     async def test_a_different_size_is_not_offered(self, db_session, org_and_member):
         org_id, user_id = org_and_member
         svc = InventoryService(db_session)

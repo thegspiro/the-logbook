@@ -12513,8 +12513,7 @@ class InventoryService:
         )
         if referenced is not None:
             # The coarse SQL above cannot express the normalised size/colour/
-            # style comparison, so the exact identity is settled in Python
-            # against the same helper the catalog grouped by.
+            # style comparison, so resolve compatibility in Python.
             compatible_items = [
                 item
                 for item in compatible_items
@@ -12817,10 +12816,8 @@ class InventoryService:
     def _variant_identity(cls, item: InventoryItem) -> Tuple[str, str, str, str]:
         """Product and variant together — the row-set the catalog showed as one.
 
-        Both the catalog's collapsing and the fulfilment narrowing resolve
-        identity through this, so a request raised against one advertised
-        variant cannot be answered with a different set of rows than the
-        variant was counted from (CLAUDE.md pitfall #29).
+        Fulfilment also checks size qualifiers, which the catalog's stock
+        grouping deliberately buckets together.
         """
         return (cls._product_key(item),) + cls._variant_key(item)
 
@@ -12847,6 +12844,8 @@ class InventoryService:
             referenced is not None
             and item.organization_id == referenced.organization_id
             and cls._variant_identity(item) == cls._variant_identity(referenced)
+            and cls._size_qualifier(cls._item_stock_size_value(item))
+            == cls._size_qualifier(cls._item_stock_size_value(referenced))
         )
 
     @classmethod
