@@ -28,7 +28,7 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import safe_error_detail
-from app.models.finance import ApprovalEntityType
+from app.models.finance import ApprovalEntityType, FiscalYearStatus
 from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestStatus,
@@ -135,6 +135,17 @@ def _type_response(
     return payload
 
 
+def _budget_hold(request: ReimbursementRequest) -> Optional[str]:
+    """How an approved request stands on its line (reimbursement_request_budget)."""
+    if request.status != ReimbursementRequestStatus.APPROVED or not request.budget_id:
+        return None
+    if request.budget_held_at is not None:
+        return "held"
+    if request.fiscal_year and request.fiscal_year.status == FiscalYearStatus.DRAFT:
+        return "planned"
+    return None
+
+
 def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
     return ReimbursementRequestResponse(
         id=request.id,
@@ -158,6 +169,9 @@ def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
         end_date=request.end_date,
         cost_lines=list(request.cost_lines or []),
         total_amount=Decimal(request.total_amount),
+        budget_id=request.budget_id,
+        budget_hold=_budget_hold(request),
+        budget_held_at=request.budget_held_at,
         status=request.status.value,
         gate_warnings=list(request.gate_warnings or []),
         submitted_at=request.submitted_at,
@@ -181,6 +195,11 @@ async def _detail(
     and the approval steps."""
     org_id = str(viewer.organization_id)
     payload = _summary(request)
+    if request.budget_id:
+        labels = await service.finance.budget_line_labels(
+            org_id, request.fiscal_year_id, [request.budget_id]
+        )
+        payload.budget_name = labels.get(str(request.budget_id))
     payload.attachments = [
         ReimbursementAttachmentResponse(
             id=a.id,
@@ -245,7 +264,16 @@ async def _detail(
     )
     payload.can_edit = is_draft and may_change
     payload.can_submit = payload.can_edit
-    payload.can_cancel = request.status in OPEN_STATUSES and may_change
+    # A held request in a locked year cannot be cancelled: releasing its
+    # hold would change a figure the year's sign-off made final.
+    held_in_locked_year = (
+        request.budget_held_at is not None
+        and request.fiscal_year is not None
+        and request.fiscal_year.is_locked
+    )
+    payload.can_cancel = (
+        request.status in OPEN_STATUSES and may_change and not held_in_locked_year
+    )
     return payload
 
 
@@ -453,7 +481,10 @@ async def create_reimbursement_request(
     service = ReimbursementRequestService(db)
     try:
         created = await service.create_request(
-            str(current_user.organization_id), str(current_user.id), data
+            str(current_user.organization_id),
+            str(current_user.id),
+            data,
+            charger=_requester_scope(current_user),
         )
         await log_audit_event(
             db=db,

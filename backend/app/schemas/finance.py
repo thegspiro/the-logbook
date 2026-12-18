@@ -414,6 +414,9 @@ class BudgetResponse(UTCResponseBase):
     # False once the budget is before the board, adopted, active, closing or
     # locked: the amount then changes only through a confirmed amendment.
     amount_editable: bool = True
+    # Approved reimbursement requests on this line in a draft year: what the
+    # line must hold once the year starts (reimbursement_request_budget).
+    amount_planned: Decimal = Decimal("0")
     created_by: str
     created_at: datetime
     updated_at: datetime

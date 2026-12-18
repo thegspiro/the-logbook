@@ -163,6 +163,7 @@ from app.services.grant_charges import (
     record_finance_spend,
     remove_finance_spend,
 )
+from app.services.reimbursement_request_budget import hold_on_approval, hold_planned
 from app.services.restricted_funds import (
     KIND_CHECK,
     KIND_EXPENSE,
@@ -1164,6 +1165,10 @@ class FinanceService:
                 f"{other} is still the active fiscal year. Begin its year-end "
                 "close first."
             )
+        if fy.status == FiscalYearStatus.DRAFT:
+            # What was approved while the year was planned is held on its
+            # lines now; a line too small refuses the start.
+            await hold_planned(self, fy.id, org_id, fy.name)
         fy.status = FiscalYearStatus.ACTIVE
         fy.planning_stage = None
         fy.closing_started_at = None
@@ -1893,6 +1898,22 @@ class FinanceService:
             .group_by(BudgetAmendment.budget_id)
             .subquery()
         )
+        # Approved reimbursement requests waiting for their draft year to
+        # start (reimbursement_request_budget): promised, not yet held.
+        planned = (
+            select(
+                ReimbursementRequest.budget_id.label("budget_id"),
+                func.sum(ReimbursementRequest.total_amount).label("total"),
+            )
+            .where(
+                ReimbursementRequest.organization_id == org_id,
+                ReimbursementRequest.status == ReimbursementRequestStatus.APPROVED,
+                ReimbursementRequest.budget_id.is_not(None),
+                ReimbursementRequest.budget_held_at.is_(None),
+            )
+            .group_by(ReimbursementRequest.budget_id)
+            .subquery()
+        )
         return (
             select(
                 Budget,
@@ -1909,8 +1930,10 @@ class FinanceService:
                 func.coalesce(amendments.c.total, 0).label("amendments_total"),
                 func.coalesce(amendments.c.n, 0).label("amendment_count"),
                 func.coalesce(amendments.c.pending, 0).label("pending_amendments"),
+                func.coalesce(planned.c.total, 0).label("amount_planned"),
             )
             .outerjoin(amendments, amendments.c.budget_id == Budget.id)
+            .outerjoin(planned, planned.c.budget_id == Budget.id)
             .outerjoin(
                 BudgetCategory,
                 and_(
@@ -1971,6 +1994,7 @@ class FinanceService:
             amendment_count=int(row.amendment_count or 0),
             pending_amendment_count=int(row.pending_amendments or 0),
             original_amount=Decimal(budget.amount_budgeted or 0) - amendments_total,
+            amount_planned=Decimal(row.amount_planned or 0),
             amount_editable=not _amount_by_amendment(
                 row.fiscal_year_status,
                 row.fiscal_year_stage,
@@ -2085,7 +2109,11 @@ class FinanceService:
           (``_commit_report_lines``; a report approved before 2026-11-06, or
           one claiming back a purchase, committed nothing and is not listed
           until paid), and spent once it is **paid** (``mark_expense_paid``)
-          — the line item's own ``budget_id``, not the report's.
+          — the line item's own ``budget_id``, not the report's;
+        * a reimbursement request **approved** in an active or closing year,
+          or held as its draft year started, encumbers its total
+          (``reimbursement_request_budget``); one approved in a draft year is
+          not listed until the year starts and holds it.
 
         Excluded because they never touched the totals: drafts, submitted,
         pending, denied, and cancelled records (a request cancelled after
@@ -2233,7 +2261,33 @@ class FinanceService:
                 ),
             )
         )
-        movements = union_all(purchases, checks, expenses).subquery()
+        reimbursements = (
+            select(
+                ReimbursementRequest.id.label("row_id"),
+                literal("reimbursement_request").label("kind"),
+                ReimbursementRequest.id.label("entity_id"),
+                ReimbursementRequest.request_number.label("number"),
+                ReimbursementRequest.title.label("description"),
+                ReimbursementRequest.vendor.label("counterparty"),
+                ReimbursementRequest.requested_by.label("requester_id"),
+                User.first_name,
+                User.last_name,
+                User.preferred_name,
+                User.username,
+                cast(ReimbursementRequest.status, String(30)).label("status"),
+                ReimbursementRequest.total_amount.label("amount"),
+                literal("encumbered").label("effect"),
+                ReimbursementRequest.budget_held_at.label("occurred_at"),
+            )
+            .outerjoin(User, requester_join(ReimbursementRequest.requested_by))
+            .where(
+                ReimbursementRequest.organization_id == org_id,
+                ReimbursementRequest.budget_id == budget_id,
+                ReimbursementRequest.status == ReimbursementRequestStatus.APPROVED,
+                ReimbursementRequest.budget_held_at.is_not(None),
+            )
+        )
+        movements = union_all(purchases, checks, expenses, reimbursements).subquery()
 
         total = (
             await self.db.execute(select(func.count()).select_from(movements))
@@ -5691,6 +5745,9 @@ class FinanceService:
         entity.approved_by = approver_id
         entity.approved_at = now
         if entity_type == ApprovalEntityType.REIMBURSEMENT_REQUEST:
+            # Held now in an active or closing year; a draft year's request
+            # is held when the year starts (owner decision 2026-12-18).
+            await hold_on_approval(self, entity)
             entity.status = ReimbursementRequestStatus.APPROVED
         elif entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             entity.status = PurchaseRequestStatus.APPROVED

@@ -35,6 +35,7 @@ const api = vi.hoisted(() => ({
   updateRequest: vi.fn(),
   submitRequest: vi.fn(),
   routePreview: vi.fn(),
+  budgetOptions: vi.fn(),
   navigate: vi.fn(),
 }));
 
@@ -60,6 +61,7 @@ vi.mock('../services/reimbursementApi', () => ({
 
 vi.mock('../services/api', () => ({
   fiscalYearService: { options: (...args: unknown[]) => api.yearOptions(...args) as unknown },
+  budgetService: { options: (...args: unknown[]) => api.budgetOptions(...args) as unknown },
   budgetCategoryService: { list: (...args: unknown[]) => api.listCategories(...args) as unknown },
   approvalChainService: { routePreview: vi.fn(), list: (...args: unknown[]) => api.listChains(...args) as unknown },
   approvalService: { manualApprove: vi.fn(), manualDeny: vi.fn() },
@@ -167,6 +169,7 @@ beforeEach(() => {
   api.listTypes.mockResolvedValue([EMT]);
   api.yearOptions.mockResolvedValue([{ id: 'fy-1', name: 'FY 2026', status: 'active' }]);
   api.routePreview.mockResolvedValue({ manual: true, steps: [], secondApproverRequired: false });
+  api.budgetOptions.mockResolvedValue([]);
 });
 
 describe('the request form', () => {
@@ -214,6 +217,7 @@ describe('the request form', () => {
     await waitFor(() =>
       expect(api.updateRequest).toHaveBeenCalledWith('rr-1', {
         fiscalYearId: 'fy-1',
+        budgetId: null,
         title: 'EMT-Basic course',
         description: null,
         vendor: null,
@@ -252,6 +256,103 @@ describe('the request form', () => {
         expect.objectContaining({ costLines: [{ label: 'Tuition', amount: '1200.00' }] })
       )
     );
+  });
+
+  it('asks which line when the year has more than one for the type, and sends the choice', async () => {
+    api.budgetOptions.mockResolvedValue([
+      { id: 'b-north', label: 'Training (North)', amountRemaining: null, categoryActive: true },
+      { id: 'b-south', label: 'Training (South)', amountRemaining: null, categoryActive: true },
+    ]);
+    api.createRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/new');
+
+    await user.selectOptions(await screen.findByLabelText(/Request type/), 't-emt');
+    await user.selectOptions(screen.getByLabelText(/Budget year/), 'fy-1');
+    await user.selectOptions(await screen.findByLabelText(/Budget line/), 'b-south');
+    await user.type(screen.getByLabelText(/Title/), 'EMT-Basic course');
+    await user.type(screen.getByLabelText(/^Tuition/), '1200');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(api.budgetOptions).toHaveBeenCalledWith('fy-1', 't-emt');
+    await waitFor(() =>
+      expect(api.createRequest).toHaveBeenCalledWith(expect.objectContaining({ budgetId: 'b-south' }))
+    );
+  });
+
+  it("clears the old year's line when the draft moves to another year", async () => {
+    api.yearOptions.mockResolvedValue([
+      { id: 'fy-1', name: 'FY 2026', status: 'active' },
+      { id: 'fy-2', name: 'FY 2027', status: 'draft' },
+    ]);
+    api.budgetOptions.mockImplementation((year: string) =>
+      Promise.resolve(
+        year === 'fy-1'
+          ? [
+              { id: 'b-north', label: 'Training (North)', amountRemaining: null, categoryActive: true },
+              { id: 'b-south', label: 'Training (South)', amountRemaining: null, categoryActive: true },
+            ]
+          : []
+      )
+    );
+    api.getRequest.mockResolvedValue(request({ budgetId: 'b-north' }));
+    api.updateRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    expect(await screen.findByLabelText(/Budget line/)).toHaveValue('b-north');
+    await user.selectOptions(screen.getByLabelText(/Budget year/), 'fy-2');
+    await waitFor(() => expect(screen.queryByLabelText(/Budget line/)).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() =>
+      expect(api.updateRequest).toHaveBeenCalledWith(
+        'rr-1',
+        expect.objectContaining({ fiscalYearId: 'fy-2', budgetId: null })
+      )
+    );
+  });
+
+  it("keeps a draft's line through a save after its category is made inactive", async () => {
+    api.budgetOptions.mockResolvedValue([
+      { id: 'b-north', label: 'Training (North)', amountRemaining: null, categoryActive: false },
+      { id: 'b-south', label: 'Training (South)', amountRemaining: null, categoryActive: true },
+    ]);
+    api.getRequest.mockResolvedValue(request({ budgetId: 'b-north' }));
+    api.updateRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    expect(await screen.findByLabelText(/Budget line/)).toHaveValue('b-north');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() =>
+      expect(api.updateRequest).toHaveBeenCalledWith('rr-1', expect.objectContaining({ budgetId: 'b-north' }))
+    );
+  });
+
+  it("shows a draft's only line when its category is made inactive, so it can be changed", async () => {
+    api.budgetOptions.mockResolvedValue([
+      { id: 'b-north', label: 'Training (North)', amountRemaining: null, categoryActive: false },
+    ]);
+    api.getRequest.mockResolvedValue(request({ budgetId: 'b-north' }));
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    expect(await screen.findByLabelText(/Budget line/)).toHaveValue('b-north');
+    expect(screen.getByText(/no longer takes new charges/)).toBeInTheDocument();
+  });
+
+  it('asks nothing when the year has one line for the type', async () => {
+    api.budgetOptions.mockResolvedValue([
+      { id: 'b-only', label: 'Training', amountRemaining: null, categoryActive: true },
+    ]);
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/new');
+
+    await user.selectOptions(await screen.findByLabelText(/Request type/), 't-emt');
+    await user.selectOptions(screen.getByLabelText(/Budget year/), 'fy-1');
+    await waitFor(() => expect(api.budgetOptions).toHaveBeenCalledWith('fy-1', 't-emt'));
+    expect(screen.queryByLabelText(/Budget line/)).not.toBeInTheDocument();
   });
 
   it('refuses an end date before the start date', async () => {
@@ -337,6 +438,34 @@ describe("the request's page", () => {
 
     await waitFor(() => expect(api.submitRequest).toHaveBeenCalledWith('rr-1'));
     expect(await screen.findByText('Pending approval')).toBeInTheDocument();
+  });
+
+  it('says an approved request is held on its line', async () => {
+    api.getRequest.mockResolvedValue(
+      request({ status: 'approved', budgetId: 'b-1', budgetName: 'Training', budgetHold: 'held', canEdit: false })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('Training')).toBeInTheDocument();
+    expect(screen.getByText('$1,200.00 is held on this line.')).toBeInTheDocument();
+  });
+
+  it('says an approved request in a draft year is planned until the year starts', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        status: 'approved',
+        fiscalYearName: 'FY 2027',
+        budgetId: 'b-1',
+        budgetName: 'Training',
+        budgetHold: 'planned',
+        canEdit: false,
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText('Planned for FY 2027: held on this line when that year starts.')
+    ).toBeInTheDocument();
   });
 
   it("lists the member's other requests in the budget year", async () => {

@@ -30,12 +30,14 @@ const KIND_LABELS: Record<BudgetTransactionKind, string> = {
   purchase_request: 'Purchase request',
   check_request: 'Check request',
   expense_report: 'Expense report',
+  reimbursement_request: 'Reimbursement request',
 };
 
 const KIND_PATHS: Record<BudgetTransactionKind, string> = {
   purchase_request: '/finance/purchase-requests',
   check_request: '/finance/check-requests',
   expense_report: '/finance/expenses',
+  reimbursement_request: '/finance/reimbursement-requests',
 };
 
 /** "Committed" is the encumbered amount: approved, not yet paid. */

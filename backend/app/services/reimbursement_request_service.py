@@ -48,10 +48,16 @@ from app.schemas.reimbursement_request import (
     ReimbursementTypeCreate,
     ReimbursementTypeUpdate,
 )
+from app.services.finance_budget_access import assert_may_charge
 from app.services.finance_service import (
     FinanceEntityNotFoundError,
     FinanceService,
     _raise_not_found,
+)
+from app.services.reimbursement_request_budget import (
+    check_line,
+    release_hold,
+    settle_line,
 )
 from app.services.reimbursement_request_gates import (
     COUNTED_STATUSES,
@@ -489,6 +495,22 @@ class ReimbursementRequestService:
             raise ValueError("Fiscal year not found")
         await self.finance.require_year_accepts(fiscal_year_id, org_id)
 
+    async def _check_new_line(
+        self,
+        org_id: str,
+        fiscal_year_id: str,
+        request_type: ReimbursementRequestType,
+        budget_id: str,
+        *,
+        charger: Optional[str],
+    ) -> None:
+        """A newly chosen line: in the request's year and its type's
+        category, open to the member who charges it, in an active category --
+        the rules every request form's line picker follows."""
+        await check_line(self.db, org_id, fiscal_year_id, request_type, budget_id)
+        await assert_may_charge(self.db, org_id, charger, budget_id)
+        await self.finance._assert_budget_open_for_new_charges(org_id, [budget_id])
+
     @staticmethod
     def _check_lines(request_type: ReimbursementRequestType, lines: list[dict]) -> None:
         """A type that lists its cost lines takes only those labels."""
@@ -507,10 +529,26 @@ class ReimbursementRequestService:
             seen.add(key)
 
     async def create_request(
-        self, org_id: str, requested_by: str, payload: Any
+        self,
+        org_id: str,
+        requested_by: str,
+        payload: Any,
+        *,
+        charger: Optional[str],
     ) -> ReimbursementRequest:
+        """Start a draft as ``requested_by``. ``charger`` is whose charge
+        rules a chosen line is checked against: the requester, or None for
+        ``finance.manage``, as the line picker and an edit decide it."""
         request_type = await self._active_type(payload.request_type_id, org_id)
         await self._year_in_org(payload.fiscal_year_id, org_id)
+        if payload.budget_id:
+            await self._check_new_line(
+                org_id,
+                payload.fiscal_year_id,
+                request_type,
+                payload.budget_id,
+                charger=charger,
+            )
         lines = _stored_lines(payload.cost_lines)
         self._check_lines(request_type, lines)
         request = ReimbursementRequest(
@@ -518,6 +556,7 @@ class ReimbursementRequestService:
             requested_by=requested_by,
             request_type_id=request_type.id,
             fiscal_year_id=payload.fiscal_year_id,
+            budget_id=payload.budget_id,
             title=payload.title,
             description=payload.description,
             vendor=payload.vendor,
@@ -565,8 +604,34 @@ class ReimbursementRequestService:
                     f"{required.replace('_id', '').replace('_', ' ').capitalize()}"
                     " cannot be empty"
                 )
+        year_changes = bool(changes.get("fiscal_year_id")) and str(
+            changes["fiscal_year_id"]
+        ) != str(request.fiscal_year_id)
         if changes.get("fiscal_year_id"):
             await self._year_in_org(changes["fiscal_year_id"], org_id)
+        if year_changes and "budget_id" not in changes:
+            # A line belongs to one year: moving the request to another
+            # leaves the old line behind rather than charging across years.
+            changes["budget_id"] = None
+        new_line = changes.get("budget_id")
+        if new_line and str(new_line) != str(request.budget_id or ""):
+            await self._check_new_line(
+                org_id,
+                changes.get("fiscal_year_id") or request.fiscal_year_id,
+                request.request_type,
+                new_line,
+                # The requester scope doubles as the charger: None is
+                # finance.manage, which may charge any line.
+                charger=requester_scope,
+            )
+        elif new_line:
+            await check_line(
+                self.db,
+                org_id,
+                changes.get("fiscal_year_id") or request.fiscal_year_id,
+                request.request_type,
+                new_line,
+            )
         if "cost_lines" in changes:
             lines = _stored_lines(changes["cost_lines"])
             self._check_lines(request.request_type, lines)
@@ -683,6 +748,12 @@ class ReimbursementRequestService:
         blocked = [r for r in results if r.mode == GATE_BLOCK]
         if blocked:
             raise ValueError(blocked[0].message)
+        await settle_line(
+            self.db, org_id, request, request_type, charger_id=requester_scope
+        )
+        await self.finance._assert_budget_open_for_new_charges(
+            org_id, [request.budget_id]
+        )
         request.gate_warnings = [r.as_dict() for r in results]
         request.submitted_at = datetime.now(timezone.utc)
         request.status = ReimbursementRequestStatus.PENDING_APPROVAL
@@ -717,6 +788,11 @@ class ReimbursementRequestService:
             _raise_not_found("Reimbursement request", requester_scope)
         if request.status not in OPEN_STATUSES:
             raise ValueError("This request is already closed")
+        if request.budget_held_at is not None:
+            # Releasing the hold rewrites the line's encumbered figure, and a
+            # locked year's figures are final.
+            await self.finance.require_year_accepts(request.fiscal_year_id, org_id)
+        await release_hold(self.finance, request)
         request.status = ReimbursementRequestStatus.CANCELLED
         # Close its chain the way a denial does, so it leaves every approver's
         # queue and an emailed link stops working.
