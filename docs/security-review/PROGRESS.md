@@ -17,6 +17,57 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **This pass's own PR, not yet open at the time of this edit — see below.**
+PR #5413 (Feature 33, Core infrastructure, pass 20) merged into `main` as
+`8af68e608` — confirmed via a fresh `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` run at this
+iteration's start returning zero `claude/security-review-*` heads among 6
+open PRs total (the prior watchdog tend's note that it needed a maintainer's
+direct merge is resolved: it is merged, by whatever path). Row 33 flipped
+from `✅ (pending this PR's merge)` to plain `✅`.
+
+**Watchdog pickup:** this iteration ran in an isolated git worktree as a
+background fork, dispatched by the parent watchdog session (itself a
+scheduled check-in, since `session_011T1ZyyLrD5HagusgK9uDw2` remained
+unreachable, consistent with every prior pickup in this log). Row 34
+(Frontend shared) was confirmed the next `⬜` row on a freshly fetched
+`origin/main` (`8af68e608`, already the worktree's head) and flipped to
+`🔄`, now `✅ (pending this PR's merge)`.
+
+This iteration worked **34 (Frontend shared), pass 21** — 0 fixed, 0 new
+findings, 1 carried-forward finding (FE19-2) re-confirmed open, unchanged.
+Baseline: `3eeff95b` (pass 20's own merge, PR #5068). The real delta since
+then, across the declared scope, is: `utils/apiCache.ts` (two new PII
+exclusions — `/hours-board`, `/training/knowledge-test-library` — plus a
+freshness-only `/analytics/metrics` entry and two cache-invalidation
+`RELATED_PREFIXES` entries), nine of the fifteen module `services/api.ts`
+files with real content deltas (new endpoints only, all through the
+existing shared client factory), one brand-new second-per-module client
+(`modules/finance/services/reimbursementApi.ts` — module axios instances
+now number 9, up from 8), and four brand-new top-level shared files (three
+benign utilities, one a CSPRNG-backed idempotency-key generator for public
+form de-duplication). No new `axios.create(` site, no new unguarded storage
+write, no new hardcoded secret, no new XSS sink. `ProtectedRoute.tsx`,
+`authStore.ts` and the other four declared global stores are byte-identical
+to pass 20. Full write-up:
+[`FE21-34-frontend-shared.md`](./FE21-34-frontend-shared.md).
+
+**Next feature:** 00 (Cross-cutting baseline) — this closes rotation lap
+"pass 21" at every row `✅`, once this PR merges.
+
+**PR (this pass, pass 21):** [#5417](https://github.com/thegspiro/the-logbook/pull/5417)
+(`claude/security-review-frontend-shared-p21`). The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 33, Core infrastructure,
+pass 20, PR #5413, merged — the watchdog tend below had reported it green
+and needing a maintainer's direct merge; it is in fact merged, resolving
+that note), preserved for history</summary>
+
+**This pass's own PR, not yet open at the time of this edit — see below.**
 PR #5412 (Feature 32, Locations & kiosk, pass 19) merged into `main` as
 `49a33973e` — confirmed via a fresh `gh api
 repos/thegspiro/the-logbook/pulls?state=open&per_page=100` run at this
@@ -82,6 +133,8 @@ Step 0's instruction not to retry in a loop or route the same action
 through a different mechanism: **PR #5413 is fully green and needs a
 maintainer's direct merge** — recorded here and reported to the user rather
 than retried.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 32, Locations & kiosk,
@@ -4223,8 +4276,8 @@ this same reset, per the "folded into this iteration's commit" rule.
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 19); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅ (pending this PR's merge) |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (102 registered tasks, re-enumerated by AST pass 19 — up from pass 18's 98: 4 new runners added), `scheduled_task_timetable.py` (new pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅                           |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 19 — unchanged from pass 18                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ✅                           |
-| 33  | Core infrastructure       | CORE   | `core/security_middleware.py` (2040 L, `check_rate_limit`'s `across_addresses` keyword added pass 20), `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ✅ (pending this PR's merge) |
-| 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances (15, up from 14 — `modules/links/services/api.ts` added pass 20), `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                           |
+| 33  | Core infrastructure       | CORE   | `core/security_middleware.py` (2040 L, `check_rate_limit`'s `across_addresses` keyword added pass 20), `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ✅                           |
+| 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances (15, unchanged pass 21) plus 9 second-per-module clients (up from 8 — `modules/finance/services/reimbursementApi.ts` added pass 21), `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅ (pending this PR's merge) |
 
 **35 iterations per full pass.** After 34 the rotation wraps to 00, which
 re-runs the whole-codebase sweeps against whatever has landed since.
@@ -4413,6 +4466,53 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-18 — Feature 33 (Core infrastructure, pass 20) merged (PR #5413, resolving the prior watchdog tend's "needs a maintainer's direct merge" note); Feature 34 (Frontend shared, pass 21): 0 fixed, 0 new findings — closes rotation lap "pass 21" at every row ✅
+
+Watchdog pickup, run as a background fork in an isolated git worktree after
+the parent watchdog dispatched this iteration directly (the dedicated
+`/loop 30m /security-review` session remained unreachable). Step 0: a fresh
+`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` found
+zero `claude/security-review-*` heads (6 open PRs total), confirming PR
+#5413 had in fact merged, as `8af68e608`. Row 34 (Frontend shared)
+confirmed as the sole remaining non-`✅` row on a freshly fetched
+`origin/main`.
+
+Real delta since pass 20's baseline (`3eeff95b`, PR #5068), checked against
+the feature's full declared scope (`utils/apiCache.ts`, the shared
+client/error-handling infra, all 15 module `services/api.ts` files, the
+second-per-module clients, `ProtectedRoute.tsx` and the five declared global
+stores), plus a repo-wide sweep for new axios instances, new storage writes,
+hardcoded secrets and XSS sinks: `apiCache.ts` gained two PII exclusions
+(`/hours-board`, `/training/knowledge-test-library`, each matched against a
+real, newly-mounted backend route) and a freshness-only entry
+(`/analytics/metrics`); nine module clients gained new endpoints, all
+through the existing shared-client factory, none adding `??`-for-form-value
+or a new axios instance; one brand-new second-per-module client
+(`modules/finance/services/reimbursementApi.ts`) is wired identically to
+every other `createApiClient()` consumer, and the PII route it reaches is
+already covered by the existing `/finance/` cache exclusion. Four brand-new
+top-level shared files: three benign utilities and one CSPRNG-backed
+(`crypto.getRandomValues`) idempotency-key generator for public-form
+de-duplication, cross-referenced against the backend's hashed,
+unique-constrained storage of it. `ProtectedRoute.tsx`, `authStore.ts` and
+the other four declared stores are byte-identical to pass 20. One
+carried-forward LOW item (FE19-2, a thrown session reset during sign-in
+skipping notification/device-claim bookkeeping) re-verified still open,
+unchanged — re-confirmed by direct read since the file itself has not
+changed. Full gate: flake8/black/isort clean on `app/ tests/ alembic/`;
+`validate_migrations.py --strict` — single head, 919 revisions;
+`check_route_permissions.py --strict` — 365 routes, 0 errors/warnings;
+`test_api_cache_pii_exclusions.py` + `test_endpoint_auth_coverage.py` — 5
+passed; frontend typecheck/lint clean; scoped vitest (15 files) — 426
+passed. The worktree's `node_modules` was missing entirely (a fresh
+worktree, not drift) and was restored with `npm ci` before running the
+frontend gate. Full write-up:
+[`FE21-34-frontend-shared.md`](./FE21-34-frontend-shared.md).
+
+This closes rotation lap "pass 21" — every row 00–34 is now `✅`. The next
+iteration wraps to Feature 00 (Cross-cutting baseline), opening lap "pass
+22".
 
 ### 2026-12-18 — Feature 32 (Locations & kiosk, pass 19) merged (PR #5412, resolving the prior watchdog tend's "needs a maintainer's direct merge" note); Feature 33 (Core infrastructure, pass 20): 0 fixed, 0 new findings — one file changed by other work
 
