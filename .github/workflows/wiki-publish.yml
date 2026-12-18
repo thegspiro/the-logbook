@@ -48,9 +48,14 @@ jobs:
     steps:
       # The two checkouts sit side by side because setup-wiki.sh looks for the
       # wiki clone at ../../the-logbook.wiki from wiki/.
+      # The tip of main as it is when this job starts, not the commit that
+      # started the run. Runs are queued, and an old one can be re-run: at its
+      # own commit it would publish pages and images older than the wiki
+      # already has, and nothing would publish the newer ones again.
       - name: Check out main
         uses: actions/checkout@v7
         with:
+          ref: main
           path: the-logbook
           # The script only reads the working tree; nothing here pushes to
           # this repository, so its checkout keeps no token.
@@ -65,6 +70,9 @@ jobs:
 
       - name: Publish
         working-directory: the-logbook/wiki
-        env:
-          WIKI_COMMIT_MESSAGE: "Publish wiki from ${{ github.repository }}@${{ github.sha }}"
-        run: bash ./setup-wiki.sh
+        # Named from the checkout, since that, not the commit that started
+        # the run, is what is being published.
+        run: |
+          WIKI_COMMIT_MESSAGE="Publish wiki from ${GITHUB_REPOSITORY}@$(git rev-parse HEAD)"
+          export WIKI_COMMIT_MESSAGE
+          bash ./setup-wiki.sh

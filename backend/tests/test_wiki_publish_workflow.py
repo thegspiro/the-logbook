@@ -107,11 +107,23 @@ def test_the_job_runs_the_one_publish_script():
     main_checkout, _ = _checkouts()
     publish = _job()["steps"][-1]
 
-    assert publish["run"] == "bash ./setup-wiki.sh"
+    assert publish["run"].rstrip().endswith("bash ./setup-wiki.sh")
     assert publish["working-directory"] == posixpath.join(
         main_checkout["with"]["path"], "wiki"
     )
-    assert "${{ github.sha }}" in publish["env"]["WIKI_COMMIT_MESSAGE"]
+
+
+def test_a_rerun_of_an_old_run_cannot_roll_the_wiki_back():
+    main_checkout, _ = _checkouts()
+    publish = _job()["steps"][-1]
+
+    # Without a ref, a re-run checks out the commit that first started it and
+    # publishes that over whatever newer pages the wiki has since been given.
+    assert main_checkout["with"]["ref"] == "main"
+    # The wiki commit names what was checked out; github.sha is the event's
+    # commit, which on a re-run is not what was published.
+    assert "git rev-parse HEAD" in publish["run"]
+    assert "github.sha" not in WORKFLOW.read_text()
 
 
 def test_the_script_can_update_a_clone_that_has_no_upstream():
