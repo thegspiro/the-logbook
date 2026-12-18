@@ -145,8 +145,8 @@ async def get_recipient_report(
 
     Read from the delivery logs, so a message not sent in the period is not
     listed. A period longer than the log is kept is shortened to it, and the
-    response reports the period used. Evaluation, medical screening and leave
-    messages are counted but name no recipient. Template tests are left out.
+    response reports the period used. Evaluation, medical screening, leave and
+    waiver messages are counted but name no recipient. Template tests are left out.
 
     In-app subject lines are included for every caller of this report (owner
     decision, 2026-12-14), though the notification Send Log shows them

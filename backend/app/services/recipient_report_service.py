@@ -14,7 +14,7 @@ Owner decisions of 2026-12-11 this module implements:
 
 - **View only.** Nothing here changes who receives a message.
 - **Sensitive messages are counted, not attributed.** Performance evaluation,
-  medical screening and leave messages appear in the by-message list with
+  medical screening, leave and waiver messages appear in the by-message list with
   their totals, but name no member and are left out of the by-position view.
 - **Outside addresses are one count.** An address that belongs to no member
   (an applicant, a vendor, a static CC) is counted and never listed.
