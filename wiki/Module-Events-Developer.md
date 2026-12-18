@@ -8,23 +8,23 @@ events module. What the module does and how departments use it is on
 
 ### Member and manager pages
 
-| URL                                 | Page                                                                                                                        | Permission       |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `/events`                           | Events List                                                                                                                 | Authenticated    |
-| `/events/:id`                       | Event Detail; `?tab=overview\|attendance\|staffing\|messages` selects a section _(2026-11-27)_                              | Authenticated    |
-| `/events/:id/qr-code`               | Event QR Code (and NFC tag writer)                                                                                          | Authenticated    |
-| `/events/:id/check-in`              | Self Check-In                                                                                                               | Authenticated    |
-| `/events/attendance-requests`       | Attendance requests across events — pending "I was there" requests sent to the viewer; **All events** for `events.manage`   | Authenticated    |
-| `/locations/:locationId/check-in`   | Room check-in — where a room's NFC tag lands; forwards to the open event's `/events/:id/check-in`                           | Authenticated    |
-| `/events/:id/edit`                  | Edit Event                                                                                                                  | `events.manage`  |
-| `/events/:id/monitoring`            | Check-In Monitoring                                                                                                         | `events.manage`  |
-| `/events/:id/analytics`             | Per-event analytics dashboard                                                                                               | `analytics.view` |
-| `/events/analytics`                 | Event Analytics Dashboard                                                                                                   | `analytics.view` |
-| `/events/templates`                 | Event Templates Management                                                                                                  | `events.manage`  |
-| `/events/admin`                     | Events Admin Hub (the **Manage Events** menu entry); Create/Settings deep-link here via `?tab=create` / `?tab=settings`     | `events.manage`  |
-| `/events/new`                       | Redirects to `/events/admin?tab=create`                                                                                     | `events.manage`  |
-| `/events/admin/requests/:requestId` | One outreach request on its own page (`EventRequestPage`, which renders `EventRequestsTab` with `requestId`) _(2026-11-21)_ | `events.manage`  |
-| `/events/admin/community/print`     | Printable Outreach Impact summary (`?period=`)                                                                              | `events.manage`  |
+| URL                                 | Page                                                                                                                            | Permission       |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `/events`                           | Events List                                                                                                                     | Authenticated    |
+| `/events/:id`                       | Event Detail; `?tab=overview\|attendance\|staffing\|messages` selects a section _(2026-11-27)_                                  | Authenticated    |
+| `/events/:id/qr-code`               | Event QR Code (and NFC tag writer)                                                                                              | Authenticated    |
+| `/events/:id/check-in`              | Self Check-In                                                                                                                   | Authenticated    |
+| `/events/attendance-requests`       | Attendance requests across events — pending "I was there" requests sent to the viewer; **All events** for `events.manage`       | Authenticated    |
+| `/locations/:locationId/check-in`   | Room check-in — where a room's NFC tag lands; forwards to the open event's `/events/:id/check-in`                               | Authenticated    |
+| `/events/:id/edit`                  | Edit Event                                                                                                                      | `events.manage`  |
+| `/events/:id/monitoring`            | Check-In Monitoring                                                                                                             | `events.manage`  |
+| `/events/:id/analytics`             | Per-event analytics dashboard                                                                                                   | `analytics.view` |
+| `/events/analytics`                 | Event Analytics Dashboard                                                                                                       | `analytics.view` |
+| `/events/templates`                 | Event Templates Management                                                                                                      | `events.manage`  |
+| `/events/admin`                     | Events Admin Hub (the **Events Administration** menu entry); Create/Settings deep-link here via `?tab=create` / `?tab=settings` | `events.manage`  |
+| `/events/new`                       | Redirects to `/events/admin?tab=create`                                                                                         | `events.manage`  |
+| `/events/admin/requests/:requestId` | One outreach request on its own page (`EventRequestPage`, which renders `EventRequestsTab` with `requestId`) _(2026-11-21)_     | `events.manage`  |
+| `/events/admin/community/print`     | Printable Outreach Impact summary (`?period=`)                                                                                  | `events.manage`  |
 
 The Events Admin Hub (`EVENTS_ADMIN_TABS` / `EVENTS_ADMIN_AREAS` in
 `pages/eventsAdminTabs.ts`) groups ten pages under four areas: **Events**
@@ -533,6 +533,26 @@ DELETE /event-requests/email-templates/{id}           # Delete
   `defer_commit=True` queues them for `complete_deferred_writes`, because
   `cancel_shift` commits on its own. `can_staff_event` on the event response
   gates the card.
+- **Volunteer setup time** _(2026-12-17, #5409, migration `c4e19a7d3b58`)_.
+  Nullable `events.volunteer_setup_minutes`,
+  `event_requests.volunteer_setup_minutes` and
+  `event_templates.default_volunteer_setup_minutes` (0–480 in the schemas;
+  omitted leaves a stored value, null clears it). `app/utils/volunteer_setup.py`
+  (`volunteer_arrival`, `owner_setup_minutes`) is the one "start less setup"
+  calculation, used by `create_outreach_shift`, `move_event_staffing`,
+  `sync_staffing_shift_date`, `sheet_owner_times` and
+  `_sheet_is_on_its_events_time`; `frontend/src/utils/volunteerSetup.ts` is
+  its client twin. Credit is unchanged: `outreach_sheet_credit` still counts
+  from the event's scheduled start.
+- **A calendar edit moves its request** _(2026-12-17, #5409)_. When the event
+  has no sheet of its own, `_move_own_staffing` calls
+  `follow_calendar_event` (`event_request_service.py`), which writes the
+  event's start, end and setup time back to the request found by `event_id`
+  and `organization_id`, logs `rescheduled_from_calendar`, and runs
+  `sync_staffing_shift_date`. The request is read `FOR UPDATE SKIP LOCKED`
+  (its own endpoints lock request then event); a skipped lock raises
+  `RequestBusyError`, a `ValueError`, so the edit is a 400. The reverse path,
+  `sync_calendar_event_date`, now carries the setup time with the dates.
 - **Volunteer = RSVP.** `sync_volunteer_rsvps` (called by `SchedulingService`
   after a seat is created, edited, declined or removed has committed) makes a
   seat-holder `going` with `event_rsvps.is_volunteer = true`, and a member with

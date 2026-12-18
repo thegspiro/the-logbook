@@ -382,7 +382,7 @@ accessibility needs are on the attendance list; see
 
 | Setting                | Where                                                        | Starts as                    |
 | ---------------------- | ------------------------------------------------------------ | ---------------------------- |
-| The department default | **Manage Events → Settings → Attendance**                    | **Only event managers**      |
+| The department default | **Events Administration → Settings → Attendance**                    | **Only event managers**      |
 | One event's choice     | **Who can see who's going** in the event's **RSVP Settings** | **Use organization default** |
 
 On an event, **Everyone in the department** or **Only event managers**
@@ -893,6 +893,14 @@ events whose check-in window is open in that room:
 The event's own check-in window and rules still apply. Tapping needs Chrome on
 Android over a secure connection, as above.
 
+**A room offers an event for its whole check-in window** _(2026-12-18)_. The
+room's kiosk display, its NFC tag and ID-card taps at its kiosk all look for
+events the same way. A **Window** event stays on them for its **Minutes after
+end**, counted from its scheduled end even when an officer ended the event
+early. Before, the room dropped a Window event the moment it ended, while
+members using the event's own QR code could still check in. An event whose
+attendance has been finalized leaves the room straight away.
+
 ### ID-card check-in at a room kiosk
 
 A room's public kiosk display can also accept **member ID card taps**, from an
@@ -1303,7 +1311,7 @@ in with an email would appear)_.
 permission).
 
 Select **Create Event** on the Events page. It opens the **Create Event** tab
-of **Manage Events**.
+of **Events Administration**.
 
 1. Optionally pick a template under **Start from a Template** — _"Pick a
    template to pre-fill common settings, or start blank. A Training template
@@ -1341,7 +1349,7 @@ of **Manage Events**.
 > **Training** as the event type, or a template marked **(Training)**, swaps
 > this form for a step-by-step one — **Event Details**, **Training Info**,
 > **Settings**, **Review** — in place, carrying over everything you have typed.
-> It is the same form as Training Admin's **Create Session**, with the course,
+> It is the same form as Training Administration's **Create Session**, with the course,
 > instructor, credit hours, certification and sign-off on **Training Info**. A
 > note at the top says **Switched to the training form**, with a **Change back
 > to …** button; picking another type also brings the single-page form back,
@@ -1794,7 +1802,7 @@ Any event with type **Training** credits its attendees' training records when
 its attendance is finalized — however the event was created.
 
 1. Create the event with type **Training** — on **Create Event**, or under
-   Training Admin → **Records → Sessions** (**Create Session**). Both open the
+   Training Administration → **Records → Sessions** (**Create Session**). Both open the
    same step-by-step training-event form _(2026-11-11)_.
 2. On its **Training Info** step, choose the course — **No course yet (filed
    under the event title)**, **From the Course Library**, or a **One-off course
@@ -1857,7 +1865,7 @@ credited only once an officer approves.
 already self-reported the class (and it was approved), or an officer entered
 it by hand, finalizing does not merge the two or take the other record over.
 When both name the same library course, or their names match once case,
-spacing and punctuation are ignored, the pair appears under Training Admin →
+spacing and punctuation are ignored, the pair appears under Training Administration →
 **Records → Possible Double Credit** and in the hub's **Needs attention**
 list. Until you choose **Keep both** or void one of the two records, the
 member's hours count twice. Finalizing again does not raise the same pair a
@@ -1901,7 +1909,7 @@ compliance requirements.
 
 **Setting it up:**
 
-1. Go to **Manage Events → Settings → Hour Tracking**.
+1. Go to **Events Administration → Settings → Hour Tracking**.
 2. In the **Add Mapping** row, pick an event source and an admin hours
    category, set the percentage of attendance to credit, and select **Add**.
 3. Each event source becomes a card listing its categories, with a badge
@@ -2575,6 +2583,12 @@ the **Period** you choose:
 > figure down. **Top Events by Attendance** still lists upcoming events, at 0%
 > until they happen.
 
+**The Period runs to the end of its last day** _(2026-12-18)_, in your
+department's time zone, as the reports do. Before, an evening event on the
+last day of the period could be left out, so this page counted fewer events
+than the **Event Attendance** report for the same dates. Draft and cancelled
+events are not counted.
+
 _(2026-12-15)_ The **Event Attendance** report on the Reports page now grades
 attendance the same way, so the two agree. See
 [Event Attendance report](./08-admin-reports.md#available-report-types).
@@ -2964,9 +2978,10 @@ another device.
 
 **Who can do this:** officers who can manage events.
 
-The **Manage Events** entry in the sidebar opens the Events page. Its **⋯**
-menu links to **Event Settings**; the **Create Event** button opens the
-creation tab. Both are pages of **Events Administration**, which is laid out
+The **Events Administration** entry in the sidebar's Administration section
+opens **Events Administration**. On the Events page, the **⋯** menu links to
+**Event Settings** and the **Create Event** button opens the creation tab;
+both are pages of Events Administration, which is laid out
 like Training, Scheduling and Inventory Administration: four area cards, and
 under them a strip of the chosen area's pages with a line naming the open one.
 
@@ -3162,7 +3177,8 @@ Record each formal motion with:
 - the motion text;
 - the mover;
 - the seconder;
-- the result (Passed, Failed, Tabled).
+- the result (**Passed**, **Failed**, **Tabled** or **Withdrawn**; until one
+  is recorded it reads **Pending**).
 
 **The vote and what it suggests.** A vote can be entered as totals or as a roll
 call, with the threshold the motion needed (majority of votes cast, majority of
@@ -3618,7 +3634,9 @@ server; rebuild the backend image (see [`UPGRADING.md`](../UPGRADING.md)).
 ## Action Items
 
 Select **Action Items** in the sidebar for one list of every task assigned
-from meetings and minutes. _(2026-11-06)_ Officers who manage meetings can
+from meetings and minutes. The page, and **Add an action item** in Quick Add,
+are there only while your department uses Meeting Minutes; with it off the
+page reads "Meeting Minutes is not enabled". _(2026-11-06)_ Officers who manage meetings can
 add, edit and complete meeting items here, the list is paged with totals, and
 **open** and **overdue** mean the same here as on the dashboard and in Minutes.
 
@@ -4145,7 +4163,7 @@ scheduling and communication.
 
 **Who can do this:** officers who can manage events.
 
-1. Go to **Manage Events → Settings → Public Requests**. It opens on the
+1. Go to **Events Administration → Settings → Public Requests**. It opens on the
    **Overview**.
 2. On the **Overview**, switch on **Accept Public Requests**. It controls
    **both** ways a request arrives: the public request form and any Forms
@@ -4561,7 +4579,7 @@ built yet.
 
 **Who can do this:** officers who can manage events.
 
-**Manage Events → Settings → Outreach Goals** sets targets for the calendar
+**Events Administration → Settings → Outreach Goals** sets targets for the calendar
 year: how many **Events held**, **People reached** or **Member hours**, or how
 much of any CRR count (for example, **Smoke alarm install · Alarms installed**:
 200). The three year buttons across the top are last year, this year and
@@ -4594,7 +4612,7 @@ the Overview's goals card when no goal is set, opens this screen.
 **Who can do this:** officers who can manage events — usually the Community
 Outreach Manager.
 
-**Manage Events → Settings → CRR Catalogue** lists the community risk
+**Events Administration → Settings → CRR Catalogue** lists the community risk
 reduction activities your department records, what each one counts, and the
 risks and priority populations they are tagged with. Activities are recorded
 against it under [CRR Activities](#crr-activities).
@@ -4644,7 +4662,7 @@ manage events. Only the Community Outreach Manager, the chiefs, the president
 and system administrators (anyone holding every permission) see a resident's
 details.
 
-**Events → CRR Activities** (also **Manage Events → Community Outreach → CRR
+**Events → CRR Activities** (also **Events Administration → Community Outreach → CRR
 Activities**) lists the community risk reduction work your department has
 recorded, newest first, filtered by **Activity type** and **When**.
 
@@ -4730,7 +4748,7 @@ first name and age, the guardian's details and the notes are stored
 encrypted.
 
 **Events → Youth Firesetter Cases** (in the strip of Events pages; anyone who
-also manages events finds it under **Manage Events → Community Outreach**)
+also manages events finds it under **Events Administration → Community Outreach**)
 lists your department's juvenile firesetter intervention referrals, newest
 referral first. It opens on **Open** cases; **Closed** and **All** switch the
 list.
@@ -4918,7 +4936,10 @@ you a second one when the event's has reached you:
 
 - **Reminders.** The sheet reminds only volunteers the event has not already
   reminded for its current time, such as someone who signed up after the
-  event's last reminder went out, or everyone when the event sends none.
+  event's last reminder went out, or everyone when the event sends none. On
+  an event with a [volunteer setup time](#volunteer-setup-time-2026-12-17),
+  the sheet reminds every volunteer, because only its reminder gives the
+  arrival time.
 - **Cancellations.** If the event is cancelled with notices on, its notice is
   the one you get. If only the sheet is cancelled, from **Scheduling**, the
   event still stands, and every volunteer gets **Volunteer Seat Cancelled**,
@@ -4943,8 +4964,11 @@ members staffing it should arrive to get ready.
 - **On the event.** On **Create Event** or **Edit Event**, under the start
   and end, pick **Volunteer Setup**: No setup time, or 15 minutes up to 2
   hours before the start. The form then reads, for example, "Volunteers
-  arrive at 9:30 AM." The field appears for event types that can have a
-  volunteer signup sheet.
+  arrive at 9:30 AM. The public is told the start time, and the volunteer
+  signup sheet starts at the arrival time." The field appears for event
+  types that can have a volunteer signup sheet. It is not offered while you
+  create a recurring series, which opens no sheets; set it on each
+  occurrence afterwards.
 - **On a public request.** The **Schedule Event** form has the same
   **Volunteer Setup** choice next to the start and end.
 - **On a template.** An outreach template's **Volunteer Sign-Up** section has
@@ -4952,10 +4976,20 @@ members staffing it should arrive to get ready.
   The starter templates come with one (15 minutes for a Station Tour, up to
   an hour for an Open House); edit the template to change it.
 
+> **Screenshot needed** — **Create Event** for a Station Tour with
+> **Volunteer Setup** set to 30 minutes before the start, its hint reading
+> "Volunteers arrive at … The public is told the start time, and the
+> volunteer signup sheet starts at the arrival time." Save as
+> `images/04-195-event-form-volunteer-setup.png`.
+
 **What it changes**
 
 - The volunteer signup sheet starts at the arrival time and ends when the
-  event ends, so volunteers are scheduled, and credited, from setup onwards.
+  event ends, so volunteers are scheduled from setup onwards. **Their hours
+  are still credited from the event's start**, as for any member who checks
+  in early: setup time is not counted on its own. To credit a volunteer's
+  setup, use **Edit Times** on their line of the event's attendance list (see
+  [Members who check in early](#members-who-check-in-early)).
 - The event page shows "Volunteers arrive at 9:30 AM to set up" under the
   date and time. A request shows **Volunteers arrive** under its confirmed
   date.
@@ -4971,19 +5005,27 @@ members staffing it should arrive to get ready.
 
 There is no separate cleanup time: the sheet ends when the event does.
 
+> **Screenshot needed** — an outreach event's page with a setup time: the
+> date and time, and "Volunteers arrive at … to set up" beneath them. Save as
+> `images/04-196-event-volunteers-arrive.png`.
+
 **Editing a request's event on the calendar.** When an event came from a
 public request, changing its date, time or setup time on **Edit Event** (or
 with **Postpone**) now also updates the request's confirmed date and moves the
 request's signup sheet. The request's activity records "The calendar entry was
 changed; the confirmed date and volunteer setup time follow it". The requester
 is not emailed by this; tell them from the request if the public time changed.
+If someone is scheduling, postponing or opening the sheet on that request at
+the same moment, the save is refused with "The request this event came from
+is being changed right now. Try again in a moment." and nothing is changed;
+save again once they are done.
 
 ### The Outreach Overview
 
 **Who can do this:** officers who can manage events — usually the Community
 Outreach Manager.
 
-**Manage Events → Community Outreach → Overview** is the outreach manager's
+**Events Administration → Community Outreach → Overview** is the outreach manager's
 home page, and the page the **Community Outreach** card opens on. It gathers
 what the other outreach pages hold, and links into them; nothing is edited on
 it.
@@ -5028,7 +5070,7 @@ events.
 
 **Who can do this:** officers who can manage events.
 
-**Manage Events → Community Outreach → Outreach Impact** reports what the
+**Events Administration → Community Outreach → Outreach Impact** reports what the
 department's public outreach reached. Choose a period across the top: **This
 month**, **This quarter**, **This year** (the default), **Last 12 months** or
 **All time**. The **Community engagement** card on the dashboard opens this
@@ -5162,7 +5204,7 @@ about once by each.
   guest headcount reminder: it asked only for the headcount and went only to
   the organizer and alternate.)_
 
-**Switching them and choosing the day.** **Manage Events → Settings →
+**Switching them and choosing the day.** **Events Administration → Settings →
 Outreach Reminders** has a switch for each, **Roles still open** and
 **Close-out**, both on to start with. With a reminder on, **When** sets how
 many days before (or after) the event it goes, a whole number from 1 to 30;
@@ -5232,7 +5274,7 @@ from **Forms**, so you write your own and choose when each one appears: a
 question can show only when an earlier answer equals a value, contains it, or
 is at least or at most a number.
 
-To turn it on, open **Manage Events → Settings → Public Requests → Handling**
+To turn it on, open **Events Administration → Settings → Public Requests → Handling**
 and find **Feedback From Requesters**:
 
 1. Choose a published form as the **Feedback form**, or select **Create the
@@ -5341,7 +5383,7 @@ reword it, edit **Requester Feedback Received** under **Email Templates**.
 
 ### Public Request Form
 
-The quickest way to make the public form is **Manage Events → Settings →
+The quickest way to make the public form is **Events Administration → Settings →
 Public Requests → Request form** → **Generate Event Request Form**. It creates a public form
 already connected to the request pipeline.
 
@@ -5508,7 +5550,7 @@ Date Preference: October 7 or October 8
 Lt. Chen gets an email about the new request from Lincoln Elementary School
 PTA.
 
-She opens **Manage Events → Community Outreach → Outreach Requests** and selects the
+She opens **Events Administration → Community Outreach → Outreach Requests** and selects the
 new request. Its page shows Maria's full submission, the pipeline task checklist,
 and the action buttons.
 
@@ -5676,7 +5718,7 @@ Scheduled Date: October 7, 9:00 AM
 | Training records not created from an event                | Records are written when a **Training** event's attendance is **finalized** — not at check-in, and not for other event types. A member with no time to credit is named in the finalize message. If the session needs officer confirmation, records complete when a training officer approves |
 | End Event button is missing                               | It shows only while the event is running. After the scheduled end, use **Finalize Attendance**                                                                                                                                                                                               |
 | Minutes not showing attendees                             | Minutes made from an event take attendees from check-ins, not RSVPs. Make sure members checked in                                                                                                                                                                                            |
-| Event request form not showing outreach types             | Add outreach types under **Manage Events → Settings → Public Requests → Types & roles**. At least one is needed                                                                                                                                                                              |
+| Event request form not showing outreach types             | Add outreach types under **Events Administration → Settings → Public Requests → Types & roles**. At least one is needed                                                                                                                                                                              |
 | A published request form is not creating requests         | Switch on **Accept Public Requests** under **Settings → Public Requests → Overview**                                                                                                                                                                                                         |
 | Submitted request not appearing for coordinator           | The coordinator needs permission to manage events. Check their position in Role Management                                                                                                                                                                                                   |
 | Room double-booking error when scheduling or saving       | Another event already has that room at that time. Choose a different room or time                                                                                                                                                                                                            |
@@ -5708,7 +5750,9 @@ have moved, been renamed or work differently.
 ### Renamed or moved
 
 - **"Events Admin" is now Manage Events** in the sidebar. It opens the Events
-  page; creating events and the settings are reached from there. The settings
+  page; creating events and the settings are reached from there. The entry
+  has since been renamed **Events Administration**, in the Administration
+  section, and opens its own hub. The settings
   tab is **Event settings** (it was "Events settings" or "Event Module
   Settings").
 - **Event Analytics is Attendance Trends**, reached from the Events page's

@@ -17,22 +17,106 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **This pass's own PR, not yet open at the time of this edit — see below.**
-PR #5435 (Feature 04, Storefront & payments, pass 22) merged into `main` as
-`069ba9a2`, carrying the pass-22 findings write-up and two bookkeeping
-commits (recording the PR in `PROGRESS.md`, then the watchdog-tend note that
-it was green and awaiting a maintainer's direct merge). Confirmed via a
-fresh `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
-run at this iteration's start, filtered to `claude/security-review-*` heads,
-returning zero results, and via `git merge-base --is-ancestor 069ba9a2
-origin/main` (ancestor confirmed). Row 04 flipped from `✅ (pending this
-PR's merge)` to plain `✅`.
+PR #5436 (Feature 05, Finance & approvals, pass 22) merged into `main` as
+`11739a98ad`. Confirmed via a fresh `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` run at this
+iteration's start, filtered to `claude/security-review-*` heads, returning
+zero results (2 open PRs total: #5240, #5048, both dependabot, neither a
+security-review one), and via `gh api
+repos/thegspiro/the-logbook/pulls/5436` (`state: closed, merged: true,
+merge_commit_sha: 11739a98ad`). Row 05 flipped from `✅ (pending this PR's
+merge)` to plain `✅`. Rows 02 and 03 also still read `✅ (pending this PR's
+merge)` in the table despite their own superseded sections below narrating
+that they were flipped — a stale mark the edit that narrated it never
+carried through to the table — so this edit corrects both to plain `✅` as
+well, since `gh api repos/thegspiro/the-logbook/pulls/5431` and `.../5434`
+both confirm `merged: true`.
 
 **Watchdog pickup:** this iteration ran in an isolated git worktree,
 dispatched by the parent watchdog session (the dedicated
 `/loop 30m /security-review` session was reported unreachable, consistent
-with every prior pickup in this log). Row 05 (Finance & approvals) was
+with every prior pickup in this log). Row 06 (Elections & ballots) was
 confirmed the next `⬜` row on a freshly fetched `origin/main` and flipped to
 `🔄`, now `✅ (pending this PR's merge)`.
+
+This iteration worked **06 (Elections & ballots), pass 22**. Baseline:
+`ac536d31b8` (PR #5099's merge, pass 21's own head). Head: `origin/main` at
+the start of this iteration (`11739a98ad`, PR #5436's merge). 1977 commits
+between them (1480 non-merge). A real, large delta: five of the seven
+declared/absorbed scope files changed (`elections.py` +327, `election_
+service.py` +997/−118, `voter_rules.py` +159, `models/election.py` +20,
+`schemas/election.py` +166) plus 14 frontend files under `modules/
+elections/` (+1,619/−216 total on those 14 alone). 45 non-merge commits on
+the declared files; 3 (2026-12-10) are app-review pass 10's own write-up and
+Devin-review follow-ups, already reviewed there. The remaining 42
+(2026-12-10 through 2026-12-16) are standalone feature/fix PRs that landed
+directly on `main`, outside either review rotation — ranked-choice tie and
+runoff correctness, grading correctness (exact two-thirds, ranked-item
+victory-condition refusal, paper-ballot share bars waiting for an attested
+count), vote-chain/receipt integrity, a member's own eligibility lookup
+(the one new route, `GET /me/eligibility`, self-scoped and already in
+`permissionless_route_baseline.txt`), proxy/override consistency fixes, and
+a Message-History/duty-holder notification pass. Every one of the 42 read
+in full (`git show`), not sampled. Route count re-enumerated by independent
+AST walk: **78** (up from 77), the one new route correctly self-scoped and
+gated by `Depends(get_current_user)` only. `check_route_permissions.py
+--strict`: 366 total application routes, 0 errors, 0 warnings — unchanged,
+since the new backend route has no new frontend route of its own.
+
+One item recorded as FIXED rather than OPEN: **ELEC-06-1 (MED)** — the
+public receipt-verify endpoint used to resolve its election through a
+second, unscoped by-id query (`test_org_scoping_ratchet` would have rejected
+it as new); a commit inside this same window (`85d8ed6013`, landed
+2026-12-13, nine days ahead of this review) closed it by joining `Election`
+through the matched `Vote` row instead, so the election is reached only via
+a receipt the caller already had to hold — a non-guessable, server-generated
+256-bit digest, so the gap was never practically exploitable even
+unfixed. Also verified: a Message-History subject-redaction fix
+(`06df356bf5`) that the authors' own in-PR review caught mid-flight —
+without it, a department's `{{ballot_url}}` ballot-email subject template
+would have recorded the voter's live, unused voting token into Message
+History, readable by settings staff; `_SUBJECT_LINK_RE` now strips any
+link or `token=` value before the subject is ever persisted, confirmed the
+single chokepoint (`_history_row`, the only `MessageHistory(...)`
+construction site in `app/`). ELEC-40 (P1, FLAGGED, standing since pass 7)
+re-confirmed outside every hunk this window's diff touches. 0 fixed by this
+review's own hand (both security-relevant fixes above landed ahead of this
+pass, by the changes' own authors/reviewers), 0 new OPEN/FLAGGED findings.
+Full write-up: [`ELEC-06-elections-ballots.md`](./ELEC-06-elections-ballots.md)'s
+**Pass 22** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(CI's pinned 7.4.1/26.10.1/9.0.2, already installed matching); migration
+chain single-headed (920 revisions, head `c4e19a7d3b58`);
+`generate_schema_docs.py --check` clean; `check_route_permissions.py
+--strict` (366 routes, 0 errors, 0 warnings); scoped backend tests (`-k
+"election or ballot or voter or voting or candidate"`, 1851 passed, 1
+pre-existing environment-only skip, after applying one pending migration
+the worktree's `intranet_db` test database was missing — Finance pass 22's
+own volunteer-setup-time revision, unrelated to this feature, per this
+repo's documented stale-schema remedy); frontend typecheck and lint both
+clean (a fresh `npm ci` from the repo root populated `node_modules` first,
+no lockfile change); `vitest run` on `modules/elections`/`components/
+election-detail`/`electionService.test.ts` (41 files, 265 tests) plus every
+`src/pages/*Election*.test.tsx`/`*Ballot*.test.tsx` file (57 files, 226
+tests) — both runs 100% passed.
+
+**Next feature:** 07 (Users & organizations) — ⬜, once this PR merges.
+
+**PR (this pass, pass 22):**
+[#5442](https://github.com/thegspiro/the-logbook/pull/5442) (branch
+`claude/security-review-elections-ballots-p22` — the plain
+`claude/security-review-elections-ballots` name has merged before for this
+same feature, so per CLAUDE.md Pitfall #24 this pass used a pass-numbered
+name instead, as pass 21 did). The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 05, Finance & approvals,
+pass 22, PR #5436, merged), preserved for history</summary>
 
 This iteration worked **05 (Finance & approvals), pass 22**. Baseline:
 `dad5de387` (pass 21's own head). Head: `origin/main` at the start of this
@@ -114,6 +198,8 @@ merge_method=squash` returned HTTP 422, `"Pull request is in clean status"`
 an already-mergeable PR as having nothing left to schedule. Per the skill,
 saying this once rather than retrying the call: **PR #5436 is fully green
 and needs a maintainer's direct merge.**
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 04, Storefront &
@@ -4792,11 +4878,11 @@ this iteration's commit" rule.
 | --- | ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅                           |
 | 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`, `app/api/dependencies.py` (suspended-sign-in consumption, pass 22), `core/suspicious_ip.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅                           |
-| 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅ (pending this PR's merge) |
-| 03  | Public surface & webhooks | PUB    | `api/public/*` (102 unauth routes — corrected pass 22 from 99, a new RSS feed/per-campaign page/incidentally-public stylesheet alias; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`; a new authenticated website-preview surface added pass 22, mounted beneath the members' API behind `settings.manage` (`site.py`'s `preview_router`, 27 routes)                                                                                                                                                                                                              | ✅ (pending this PR's merge) |
+| 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅                           |
+| 03  | Public surface & webhooks | PUB    | `api/public/*` (102 unauth routes — corrected pass 22 from 99, a new RSS feed/per-campaign page/incidentally-public stylesheet alias; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`; a new authenticated website-preview surface added pass 22, mounted beneath the members' API behind `settings.manage` (`site.py`'s `preview_router`, 27 routes)                                                                                                                                                                                                              | ✅                           |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ✅                           |
-| 05  | Finance & approvals       | FIN    | `endpoints/finance.py` (153 routes, up from 150 at pass 22 — the grant-posting routes `GET /grant-lines`, `GET /grant-accounts`, `PUT /grant-lines/{id}/posting`), `finance_service.py`, `public/finance_approvals.py` (3 routes), `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19); `endpoints/reimbursement_requests.py` (14 routes, corrected from 12 at security-review pass 22 — AST re-enumeration found `route-preview` and the attachment-download route both present and both gated, beyond the 12 previously counted), `services/reimbursement_request_service.py`, `services/reimbursement_request_gates.py`, `models/reimbursement_request.py` (new, folded in by SEC-00 pass 23 — its own docstring says it is mounted under `/finance` with the Finance module gate; read whole, 0 findings); route counts re-enumerated by AST pass 22 | ✅ (pending this PR's merge) |
-| 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (77 routes, up from 76 pass 21 — new `void_vote_by_receipt`; token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                           |
+| 05  | Finance & approvals       | FIN    | `endpoints/finance.py` (153 routes, up from 150 at pass 22 — the grant-posting routes `GET /grant-lines`, `GET /grant-accounts`, `PUT /grant-lines/{id}/posting`), `finance_service.py`, `public/finance_approvals.py` (3 routes), `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19); `endpoints/reimbursement_requests.py` (14 routes, corrected from 12 at security-review pass 22 — AST re-enumeration found `route-preview` and the attachment-download route both present and both gated, beyond the 12 previously counted), `services/reimbursement_request_service.py`, `services/reimbursement_request_gates.py`, `models/reimbursement_request.py` (new, folded in by SEC-00 pass 23 — its own docstring says it is mounted under `/finance` with the Finance module gate; read whole, 0 findings); route counts re-enumerated by AST pass 22 | ✅                           |
+| 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (78 routes, up from 77 pass 21 — new `get_my_election_eligibility`/`GET /me/eligibility`, self-scoped; token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16, unchanged pass 22), `services/election_defaults.py` (added pass 16, unchanged pass 22)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅ (pending this PR's merge) |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20; `services/leave_calendar_service.py` absorbed pass 21; route count re-enumerated by AST pass 21, unchanged (110)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                           |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, unchanged pass 22; corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18; `recruitment_hold_retention_days`, added pass 22), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                           |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py` (21 routes, up from 18 pass 21 — the member's own physicals: `GET`/`PUT`/`POST /my/screenings*`), `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20), `screening_self_service.py`/`screening_appointment_reminder_service.py`/`screening_calendar_invite.py`/`screening_info_links.py` (absorbed pass 21 — a member's own booking/completion, the applicant's day-before/day-of reminders, the `.ics` invite, and the applicant's private-link signing)                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜                           |

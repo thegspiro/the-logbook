@@ -34,9 +34,8 @@ The canonical terms live in one place
 
 The glossary is the target vocabulary, not a description of every label on
 every screen. Some screens still use older wording: the expanded row on
-**Member Equipment** says **Active Checkouts**, and the equipment-request
-fulfilment selector offers **Checkout — returnable individual item**. The
-batch scanner is titled **Distribute Items**.
+**Member Equipment** says **Active Checkouts**. The batch scanner is titled
+**Distribute Items**.
 
 **API payload values use the older names** (`checkout`, `assignment`,
 `issuance`); integrations send and receive those.
@@ -168,7 +167,11 @@ batch scanner is titled **Distribute Items**.
   impact planner
 - **Departure Clearance** — full lifecycle (initiate → resolve line items →
   complete) for tracking property return when members depart; each clearance
-  has its own page at `/inventory/admin/clearances/:clearanceId`
+  has its own page at `/inventory/admin/clearances/:clearanceId`. An
+  assignment line returns the exact assignment it was opened on: if that
+  assignment was already returned another way, resolving the line changes
+  nothing else, even when the item has since been assigned again
+  _(2026-12-18)_
 - **Property return reminders** — dropped members still holding property get
   a 30-day and then a 90-day reminder (see
   [Scheduled tasks](#scheduled-tasks))
@@ -192,7 +195,10 @@ batch scanner is titled **Distribute Items**.
   Desktop webcams work via an environment → user `facingMode` fallback. A
   camera error stays on screen, and manual entry remains available
 - **Live Search** — real-time item lookup by name, barcode, serial number,
-  asset tag, size or colour during scan operations (`GET /inventory/lookup`)
+  asset tag, size or colour during scan operations (`GET /inventory/lookup`).
+  Without `inventory.manage`, the result hides who holds another member's
+  item, as the items list does; a member still sees their own name on their
+  own gear _(2026-12-18)_
 - **Mobile Member ID Scanning** — camera scanning of a member ID card for
   quick lookup during distribution. The scanner sends what it reads to
   `POST /member-badges/resolve`, which answers only within the caller's
@@ -334,7 +340,11 @@ batch scanner is titled **Distribute Items**.
   **Unassigned** card filters to items with no location
   (`unassigned_location=true` on `GET /items`); a second click clears it. The
   header count reads `non_medical_items`, which counts rows, matching the
-  list.
+  list. A card's quantity and value, and the header's value, use ready
+  on-hand (`ready_on_hand`: in-date, unrecalled lot units for an item with
+  lots, `quantity` otherwise, plus in-date truck stock for a medical supply),
+  times `current_value` for the value
+  _(2026-12-18)_.
 - **Pinned working set.** Pins are **per member, not per department**
   (`inventory_item_pins`, unique on `(user_id, item_id)`, which also keeps the
   outer join at most 1:1 so hoisting cannot inflate the list's total).
@@ -438,6 +448,21 @@ Review and fulfilment:
   grouping and the fulfilment narrowing. Whether anything is on hand in the
   requested size is decided by the server. Fulfilling pool stock opens on
   issuance.
+- **Any sibling of the variant fulfils without an override** _(2026-12-18)_.
+  The options list and the fulfil call share one check
+  (`_fulfillment_incompatibility`): a same-organization row with the same
+  product and size/colour/style satisfies the request. Anything else needs
+  **Override requested item/category compatibility** and a written reason
+  (`substitution_override_reason`, recorded in the audit event); without it
+  the call refuses with "Selected substitute is incompatible with the
+  requested item/category; a documented substitution override is required".
+  Above a quantity of 1 an individual row is not offered ("A single individual
+  item cannot fulfill multiple units"); the dialog passes `quantity` to
+  `fulfillment-options` and reloads the list when the quantity changes.
+- **Fulfilment is one transaction** _(2026-12-18)_. The issuance, checkout or
+  assignment and the request's `fulfilled` status and reference commit
+  together; any failure rolls back the whole attempt, leaving the request
+  `approved` with nothing issued, so it can be retried.
 - **The requester is told the outcome.** Review and fulfil queue a background
   notice (`app/services/equipment_request_notifications.py`): an in-app bell
   entry linking to `/inventory/my-equipment`, a web push where configured,
@@ -450,8 +475,9 @@ Review and fulfilment:
 - **Approve & fulfill now** sends `notify_member=false` on the approval so the
   member hears once, when the item is issued.
 - Both sides show one status vocabulary, `EQUIPMENT_REQUEST_STATUS_LABELS`:
-  pending → **Awaiting review**, approved → **Approved**, denied →
-  **Declined**, fulfilled → **Issued**. Filter values sent to the API use the
+  pending → **Pending**, approved → **Approved**, denied →
+  **Declined**, fulfilled → **Issued**. The quartermaster's review button
+  reads **Deny**. Filter values sent to the API use the
   stored values. The member's request list shows `review_notes`
   ("Quartermaster: …").
 

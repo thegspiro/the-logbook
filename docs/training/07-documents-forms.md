@@ -344,8 +344,15 @@ The page has three tabs:
 | **Starter Templates** | Ready-made forms to copy                             |
 | **Submissions**       | Pick a form to see its **Responses** and **Results** |
 
-Each form card shows its status (for example **Published**), its category, and
-whether it is **Public** or **Accepting submissions**.
+Each form card shows its status (**Draft**, **Published** or **Archived**), its
+category, and whether it is **Public** or **Accepting submissions**.
+
+Use the search box and the category filter above the list to narrow it. When
+nothing matches, the list says **No forms match**, with the search term (and
+the category, if you chose one), for example _"No forms match "ladder" in
+Safety."_ A category with no forms reads _"There are no forms in Safety.
+Choose another category to see more."_ Spaces before or after the search term
+are ignored.
 
 ![Forms listing page with status, submission counts, and actions, including Unpublish on a published form](./images/07-04-forms-list.png)
 
@@ -808,8 +815,9 @@ whoever runs your server changes it.
 > that the public form pages will allow the configured CAPTCHA provider, not
 > built yet.)
 
-**Event officers do not need the Forms page.** **Manage Events → Settings →
-Public Form** lists only the forms connected to event requests, for officers
+**Event officers do not need the Forms page.** **Events Administration →
+Settings → Public Form** lists only the forms connected to event requests,
+with the same **Draft**, **Published** and **Archived** labels, for officers
 who can manage events. See
 [Events & Meetings → Public Request Form](./04-events-meetings.md#public-request-form).
 

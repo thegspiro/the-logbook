@@ -67,12 +67,13 @@ _member class_, _membership status_, _position_, _rank_ and _waiver_.
 Select **Members** in the menu to see your department's roster. Every member
 can open it.
 
-What you see depends on who you are:
+The page is headed **Members** for everyone. What you see depends on who you
+are:
 
-| You are…                          | The page is called        | You see                                                                                                     |
-| --------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| A member                          | **Member Directory**      | Name, rank, membership number, status, and the contact details your department and each member allow        |
-| An officer who can manage members | **Membership Management** | All of the above, plus each member's username, a **Hire Date** column, an **Actions** column and **Export** |
+| You are…                          | You see                                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| A member                          | Name, rank, membership number, status, and the contact details your department and each member allow        |
+| An officer who can manage members | All of the above, plus each member's username, a **Hire Date** column, an **Actions** column and **Export** |
 
 Everyone gets the status counters at the top, search, the status filter and
 page controls.
@@ -724,12 +725,14 @@ can always see both.
 <!-- /video -->
 
 **Who can do this:** officers who can create new users (**Create new users**
-on the Role Management screen). They also need **Manage member profiles** to
-open the Members administration area.
+on the Role Management screen).
 
-Go to **Administration > Members > Member Management**, then open the
-**Add Member** tab. Officers who can create users also see an **Add Member**
-button on the **Members** page, which goes to the same place.
+Select **Add Member** on the **Members** page (or **Add a member** in Quick
+Add, or **Add Member** in the command palette). It opens the **Add New
+Member** page, which needs only **Create new users**. Officers who can also
+manage member profiles find the same form as the **Add Member** tab in
+**Administration > Members > Members Administration**, under **Add &
+Import**.
 
 1. Fill in the required fields:
    - first and last name;
@@ -1009,8 +1012,8 @@ hire date.
 To add many members at once, import them from a spreadsheet saved as a CSV
 file.
 
-1. Go to **Administration > Members > Member Management** and open the
-   **Import Members** tab.
+1. Go to **Administration > Members > Members Administration** (the **Member
+   Management** tab) and open the **Import Members** tab.
 2. Select **Download CSV Template** to see the columns.
 3. Fill in your member data. **Delete the example row** (see below).
 4. Upload the finished file. Every row is checked straight away.
@@ -1169,8 +1172,8 @@ afterwards."
 
 **Who can do this:** officers who can manage members.
 
-Open **Administration > Members > Member Management** and select **Edit** on
-the member's row.
+Open **Administration > Members > Members Administration** (the **Member
+Management** tab) and select **Edit** on the member's row.
 
 The page is titled **Edit Member:** _name_. To go back, use the trail above
 the title, "Administration > Members > Members Administration" _(2026-12-14;
@@ -1348,7 +1351,7 @@ To permanently delete a member:
 
 1. Open **Members** and find the member's row. (The Member Management tab
    opens the same dialog.)
-2. Select the **trash icon** in the row's Actions column. On the Member
+2. Select the **trash icon** (**Remove _name_**) in the row's Actions column. On the Member
    Management and Former Members pages it is **Delete** in the row's **⋯**
    (More actions) menu. You cannot delete yourself, so your own row has no
    delete control.
@@ -1440,9 +1443,11 @@ profile and select their status. In Members Administration, archived and
 dropped members are on the **Former Members** page, not Member Management.
 
 > **What if a dropped member never becomes archived?** If they held
-> department property, a departure clearance is opened for them. At present
-> no screen can complete that clearance, so the member can stay dropped. See
-> [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+> department property, a departure clearance is opened for them, and they stay
+> dropped until it is completed (or closed incomplete) and nothing is left on
+> their record. A quartermaster works the clearance from **Inventory
+> Administration**; see
+> [Departure Clearance](./05-inventory.md#departure-clearance).
 
 ### When Deletion Is Refused
 
@@ -2642,7 +2647,7 @@ Email Templates → Training & Certifications**.
 ### Viewing Leaves
 
 - **Active Waivers** tab on the Waivers page: every leave in effect now.
-  The **Training Waivers** view in Training Admin lists them too.
+  The **Training Waivers** view in Training Administration lists them too.
 - **Member profile**: shows every leave that has not been deactivated, in the
   **Leave of Absence** card, each badged by its dates. You can't edit them
   there.
@@ -2734,6 +2739,7 @@ leave**):
    waiver, the dropped shift assignments, and the member's **Leave of absence
    recorded** email. A denial emails the member with the approver's note. A
    member can **Withdraw** a request while it waits, under **Your requests**.
+   Each request shows **Pending**, **Approved**, **Denied** or **Withdrawn**.
 
 **Finding requests** _(2026-11-16)_. **Leave Requests** appears in the menu
 for every member when the department takes requests, and for anyone with a
@@ -2952,7 +2958,7 @@ training permission. Leaves of absence are shown."_
 
 ### Training Waivers View for Training Officers
 
-Training officers can also see training waivers in **Training Admin →
+Training officers can also see training waivers in **Training Administration →
 Overview → Training Waivers**. This view has:
 
 - summary cards: **Active**, **Future**, **Expired** and **Total**;
@@ -3085,7 +3091,7 @@ Life rungs are the built-in statuses themselves and need nothing here.
 > fully exempt. The screen shows that list in a yellow note, but cannot change
 > it yet. Ask your administrator if it needs changing.
 
-**Changing one member's tier.** Open **Members Admin → Member Management**,
+**Changing one member's tier.** Open **Members Administration → Member Management**,
 select **Edit** beside the member, and change the **Membership status** field
 _(2026-10-29; it was the single **Membership Type** field)_.
 This is separate from the member's status on their profile.
@@ -3239,20 +3245,20 @@ count the **Needs attention** list is about. See
 
 ### Where Each Lifecycle Task Lives
 
-| Task                                         | Where to do it                                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                            |
-| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                             |
-| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                   |
-| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                             |
-| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                       |
-| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                               |
-| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14)) |
-| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                     |
-| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                             |
-| **Chase property a former member still has** | Inventory → Member Equipment, or Members Admin → Member Management. Use **Send due reminders** to email everyone who is due     |
-| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                         |
-| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                             |
+| Task                                         | Where to do it                                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                 |
+| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                  |
+| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                        |
+| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                  |
+| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                            |
+| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                    |
+| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))      |
+| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                          |
+| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                  |
+| **Chase property a former member still has** | Inventory → Member Equipment, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
+| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                              |
+| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                  |
 
 > **Tip.** A leave of absence lives on the Waivers page, not on the member's
 > profile. The profile only shows it, and an approved leave request is
@@ -4258,7 +4264,7 @@ The Public Portal's **Configuration** tab points to this section.
 | A leave of absence did not adjust training                     | On the Waivers page, look at the leave's **Applies to** column. **Meetings & Shifts** means training was left out. Create a separate training waiver on the same page.                                                                                                                                                                           |
 | A rank shows as not recognised                                 | The member's rank must exactly match a rank your department has set up, including capitals and spaces. Edit the member's rank, or add it under **Members Admin → Settings → Operational Ranks**.                                                                                                                                                 |
 | A member's audit history is empty                              | The history only holds changes made since the feature was turned on. Older changes do not appear.                                                                                                                                                                                                                                                |
-| You cannot find the Admin Edit page                            | Open **Members Admin → Member Management** and select **Edit** beside the member.                                                                                                                                                                                                                                                                |
+| You cannot find the Admin Edit page                            | Open **Members Administration → Member Management** and select **Edit** beside the member.                                                                                                                                                                                                                                                       |
 | A photo upload fails                                           | Use a JPEG, PNG or WebP image no larger than 5 MB. If it still fails, ask your administrator.                                                                                                                                                                                                                                                    |
 | The compliance card shows an unexpected colour                 | Refresh the page. **Red (Non-Compliant):** an expired certification, or fewer than half the requirements met. **Yellow (At Risk):** a certification expiring soon, or some requirements unmet. **Green (Compliant):** everything met. **Not Applicable:** no requirements apply to this member. **Exempt:** the member is excused from training. |
 
@@ -4647,11 +4653,11 @@ have moved, been renamed or work differently.
 
 - **Membership Committee Chair** is now the **Membership Coordinator**
   position. A position your department created for itself kept its name.
-- For ordinary members, the roster page is now called **Member Directory**. It
-  shows a **Rank** column, opens on **Active** members, and does not list
-  former (archived) members. Officers who manage members still see
-  **Membership Management** with usernames, hire dates, row actions and
-  **Export**.
+- The roster page is now headed **Members** for everyone; it read **Member
+  Directory** for members and **Membership Management** for officers. For
+  ordinary members it shows a **Rank** column, opens on **Active** members,
+  and does not list former (archived) members. Officers who manage members
+  also see usernames, hire dates, row actions and **Export**.
 - To open a profile, select the member's row or name. There is no pencil
   button for most members.
 - There is no **Member Lifecycle Management** page, no **Leave of Absence**

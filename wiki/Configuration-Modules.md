@@ -66,6 +66,10 @@ Some modules provide enhanced functionality when used together:
 - **Facilities vs Locations**: Facilities module replaces the lightweight Locations page
 - **Apparatus Full vs Basic**: When disabled, a lightweight Apparatus Basic page is available
 - **Elections + Meetings**: Elections can be linked to meeting records for procedural compliance
+- **Meeting Minutes gates Action Items**: switching Meeting Minutes off also closes **Action Items** (`/action-items`) and removes **Add an action item** from Quick Add
+- **Apparatus + Scheduling for vehicle check-in codes**: the Check-In QR Codes page lists vehicle shift check-in codes only when both are on
+- **Switched-off modules and old notifications**: a notification card hides its button to a Training or Scheduling page, or to My Equipment and **Start Checklist** under Inventory, while that module is off, and the dashboard's **My Updates** row opens the inbox instead of the switched-off page
+- **Events with Training off**: a Training event's page drops its training-session card while Training is off, and saving the event no longer reads training-session details
 - **Inventory gates equipment checklists** _(2026-08-31)_: equipment checklists moved out of Scheduling into Inventory, and the `/api/v1/equipment-checks` router moved to `module_gate("inventory")` with them. **A department that had Inventory switched off but uses equipment checks has it switched back on automatically** on upgrade (migration `7e2f11397849`) — otherwise it would lose the crew-facing half that still lives on the shift screen. If Inventory is switched off deliberately afterwards, the checklist entries disappear rather than erroring
 
 ---
@@ -79,12 +83,12 @@ Each module may have its own settings page accessible after enabling:
 
 | Module      | Settings Location                                                                                                               |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Training    | Training Admin > Settings                                                                                                       |
-| Scheduling  | Scheduling > Settings tab                                                                                                       |
-| Events      | Events Admin > Settings                                                                                                         |
-| Inventory   | Inventory Admin > Settings                                                                                                      |
+| Training    | Training Administration > Settings & Data                                                                                       |
+| Scheduling  | Scheduling Administration > Settings                                                                                            |
+| Events      | Events Administration > Settings                                                                                                |
+| Inventory   | Inventory Administration > Settings                                                                                             |
 | Facilities  | Facilities > Settings                                                                                                           |
-| Admin Hours | Admin Hours > Manage (categories, approval settings)                                                                            |
+| Admin Hours | Administration > Admin Hours (Categories and Review Rules tabs)                                                                 |
 | History     | History > Titles, lists and clearance (titles, clearance list, sources, document types, stations, apparatus types, event types) |
 
 ---

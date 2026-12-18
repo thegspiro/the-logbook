@@ -57,7 +57,7 @@ The exemption is set on the member's admin edit page
 
 ### Compliance profiles come first
 
-Profiles are set under **Training Admin → Compliance Reporting → Configure →
+Profiles are set under **Training Administration → Compliance Reporting → Configure →
 Profiles** (`/training/compliance-config?tab=profiles`, needs `settings.manage`
 or `compliance.manage`).
 
@@ -203,7 +203,12 @@ _(2026-12-08, #5016)_ A **knowledge test** requirement is also met by a passed
 online attempt from a test that **Counts toward** it, dated on the
 department's day it was submitted and inside the requirement's window. A
 submitted attempt that did not pass, or one still open, makes it **In
-progress** when no record meets it.
+progress** when no record meets it. _(2026-12-17, #5347)_ So does an attempt
+awaiting an officer's review: it is not a result until the officer finalizes
+it. One test can count toward several requirements, and each is graded
+against a pass mark fixed when the attempt started (the test's own passing
+score if it has one, otherwise the requirement's), so one score can meet one
+linked requirement and not another.
 
 Names and codes are compared by **match key**, not as text: the record stores
 its course name and certificate number with case, spacing and punctuation
@@ -337,7 +342,7 @@ Under the 15-day rule ("half"), March (22 days) and July (25 days) each count
 as half a month, so 4 months are waived (April–June in full plus two halves)
 and the target is 24.0 hours.
 
-Where they are managed: **Training Admin → Overview → Training Waivers**
+Where they are managed: **Training Administration → Overview → Training Waivers**
 (`training.manage`), and leaves of absence under `/members/admin/waivers`
 (`members.manage`). Creating a leave also creates a linked training waiver for
 the same dates unless the leave is set not to apply to training.

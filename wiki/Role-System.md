@@ -303,6 +303,25 @@ groups the Role Management screen shows.
   which writes years of every member's hours in one pass) and
   **`system.manage_link_domain`** (the address emailed links use) are held by
   no default position; only the IT Manager's `*` matches them.
+- **The Integrations screen follows the integrations grants, not
+  `settings.manage`.** `/integrations` opens for `integrations.manage` or
+  `integrations.mcp_keys`; a key manager holding only the latter sees the
+  Claude service key panel and no catalog. An integration's detail page needs
+  `integrations.manage`. `settings.manage` alone no longer reaches either.
+- **Some screens need two grants, as their API calls do.** Editing an
+  apparatus (`/apparatus/:id/edit`) needs `apparatus.manage`, or
+  `apparatus.edit` together with `apparatus.view`, because the form loads the
+  unit first. **Add Facility** needs `facilities.create` or
+  `facilities.manage`; `facilities.edit` still adds rooms, inspections and
+  other records inside a facility. The **Add Member** page (`/members/add`)
+  needs only `users.create`, the grant `POST /users` checks, so a delegated
+  creator reaches the form without the Members Administration hub
+  (`members.manage`). The dashboard's **Dues**, **Cash flow** and **Budget
+  threshold** cards link to Finance only for `finance.view` holders; with
+  `finance.manage` alone they show their figures without a link.
+- **Grant expenditures are a finance write.** Recording, editing or deleting a
+  hand-entered grant expenditure, and setting a grant budget line's posting
+  accounts, need `finance.manage`; `fundraising.manage` does not cover them.
 - **`compliance.view`** is accepted, alongside `training.manage` and
   `reports.view`, by `GET /api/v1/compliance/contributed-hours`.
 - **The Hours Board is a setting, not a permission** _(2026-12-16, #5383)_.

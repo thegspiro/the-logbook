@@ -194,7 +194,10 @@ Most screens have three parts:
 
 Your department can choose to show the menu as a **bar across the top** of the
 screen instead. If the top bar runs out of room, the menu groups that don't
-fit move under **More** at its right-hand end.
+fit move under **More** at its right-hand end. Beside the notifications bell
+at the right of the top bar are icons for **Evaluations** (when your
+department uses evaluations) and **My ID Card**, the same pages the side menu
+lists.
 
 ![The menu as a bar across the top at 1280px: groups that do not fit sit under More at its right-hand end, open here with each overflowed group under its own label and separators between them](./images/00-28-top-bar-more-menu.png)
 
@@ -269,7 +272,7 @@ its list of pages.
 | **Events**           | Upcoming and past department events                                                                                                                        |
 | **Documents**        | Shared files, such as SOPs and policies                                                                                                                    |
 | **Training** ▾       | My Training, Submit Training, Course Library, Programs, Skills Testing                                                                                     |
-| **Admin Hours**      | Log hours spent on department administration (if your department uses it)                                                                                  |
+| **My Admin Hours**   | Log hours spent on department administration (if your department uses it)                                                                                  |
 | **Shift Scheduling** | The duty roster, your shifts and open shifts                                                                                                               |
 | **Operations** ▾     | My Issued Gear, My Checklists, Apparatus Inventory, and — if your position allows — Inventory, Medical Supplies, Fleet Readiness, Apparatus and Facilities |
 | **Governance** ▾     | Org Chart, Elections, Minutes, Action Items, Legal Documents                                                                                               |
@@ -281,6 +284,10 @@ its list of pages.
 
 If your department doesn't use a part of the app, its link is not shown. For
 example, a department that doesn't hold elections has no **Elections** link.
+
+In the **Learning Center**, **Continue** opens the first task you have not
+ticked. Lessons for coordinators appear only if you hold the permissions they
+need.
 
 Some links appear only when your department turns the page on. **Hours Board**
 _(2026-12-16)_, which shows every member's hours and calls for the year, is
@@ -296,19 +303,19 @@ one of them; see
 Officers and administrators also see an **Administration** section below the
 member links. Each person sees only the parts their position allows.
 
-| Menu item                   | What it's for                                                                                                                                                                                            |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Department Setup**        | A step-by-step checklist for setting up the department                                                                                                                                                   |
-| **Members** ▾               | Prospective (applicants), Pipeline Settings, Member Management, Scan Member ID, Waivers, Medical Screening                                                                                               |
-| **Manage Events**           | Create events, see event reports and change event settings                                                                                                                                               |
-| **Training Admin**          | Review training submissions, manage requirements and check who is up to date                                                                                                                             |
-| **Scheduling Admin**        | Plan shifts, platoons and positions; scheduling reports and settings                                                                                                                                     |
-| **Inventory Admin**         | Manage gear, uniforms and equipment checklists; see what each member has been issued                                                                                                                     |
-| **Store Admin**             | The department store: products, order windows and handing out orders                                                                                                                                     |
-| **Admin Hours**             | Review and approve administrative hours                                                                                                                                                                  |
-| **Forms & Comms** ▾         | Email Templates, Messages, Suggestion Boxes, Photo Use Consent, Forms, Integrations                                                                                                                      |
-| **Reports**                 | Department reports                                                                                                                                                                                       |
-| **Organization Settings** ▾ | Organization (department-wide settings), Role Management (positions and their permissions), Public Portal (data for a website you host elsewhere), Public Website (a website The Logbook serves for you) |
+| Menu item                     | What it's for                                                                                                                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Department Setup**          | A step-by-step checklist for setting up the department                                                                                                                                                   |
+| **Members** ▾                 | Prospective (applicants), Pipeline Settings, Members Administration, Scan Member ID, Waivers, Medical Screening                                                                                          |
+| **Events Administration**     | Create events, see event reports and change event settings                                                                                                                                               |
+| **Training Administration**   | Review training submissions, manage requirements and check who is up to date                                                                                                                             |
+| **Scheduling Administration** | Plan shifts, platoons and positions; scheduling reports and settings                                                                                                                                     |
+| **Inventory Administration**  | Manage gear, uniforms and equipment checklists; see what each member has been issued                                                                                                                     |
+| **Department Store**          | The store console: products, order windows and handing out orders. (The **Department Store** link among the member links is the shop itself.)                                                            |
+| **Admin Hours**               | Review and approve administrative hours                                                                                                                                                                  |
+| **Forms & Comms** ▾           | Email Templates, Messages, Suggestion Boxes, Photo Use Consent, Forms, Integrations                                                                                                                      |
+| **Reports**                   | Department reports                                                                                                                                                                                       |
+| **Organization Settings** ▾   | Organization (department-wide settings), Role Management (positions and their permissions), Public Portal (data for a website you host elsewhere), Public Website (a website The Logbook serves for you) |
 
 ![The sidebar scrolled to its Administration section with the admin-only links](./images/00-16-sidebar-admin.png)
 
@@ -369,7 +376,8 @@ your department uses.
   longer sees **Take a Shift** or a Standby row, unless hours were credited to
   them anyway.
 - **Quick stats.** Total and active members, upcoming events and training
-  compliance (see below).
+  compliance (see below). **Upcoming Events** counts events starting in the
+  next 30 days; draft and cancelled events are not counted.
 - **Upcoming events** and **upcoming shifts.** What's next for you.
 - **Next 30 days.** Upcoming shifts, including open ones. If you are allowed
   to take an open shift, it shows **Sign Up**. If you aren't, it shows **Not
@@ -395,7 +403,10 @@ your department uses.
   too. Your full message history is on the **Messages** page. _(2026-11-05)_ A
   stack of notifications of one kind previews the **newest** message instead of
   repeating the stack's title; where the messages differ, it keeps the subject so
-  you can tell which drill or item it is.
+  you can tell which drill or item it is. Selecting a notification takes you to
+  the page it is about. If that page is in a part of the app your department
+  has switched off (Training, Shift Scheduling or your issued equipment), it
+  opens your notifications inbox instead.
 - **Scheduling Operations** (officers who manage scheduling, on the **My
   Department** tab). Seven tiles: Today's Staffing, Future Coverage Gaps, Open
   Slots, Pending Changes, Incomplete Closeouts, Workload Balance and Special
@@ -442,7 +453,7 @@ your department uses.
 >
 > Read it as "how many people are completely finished". To see progress
 > requirement by requirement, officers can use the compliance matrix in
-> **Training Admin**.
+> **Training Administration**.
 
 ### Notification Cards
 
@@ -458,6 +469,11 @@ Each notification is a card. Select a card to open it and read the details.
   Details**. A shift reminder that arrives while its equipment check is open
   also has **Start Checklist**. A request to report on a shift you worked also
   has **File Report**.
+- **A button never sends you to a part of the app your department has
+  switched off.** If Training, Shift Scheduling or Inventory is off, the
+  buttons on older cards that lead there are hidden, and **Start Checklist**
+  shows only while Inventory is on. The card itself stays, so you can still
+  read it.
 - **Some cards have no button.** They only have details to read, and **Pin**.
 - **Several unread notifications of the same kind are grouped** into one stack,
   for example "3 attendance validations". Select the stack to see each one, or
@@ -791,8 +807,9 @@ Back on his laptop, Jake:
 4. **Reads a notification.** He opens a notification about an upcoming drill,
    then closes it, which marks it read.
 
-> **What if Jake opens Training Admin?** He sees **Access Denied**: _"You do
-> not have the required permissions to access this page."_ Training Admin is
+> **What if Jake opens Training Administration?** He sees **Access Denied**:
+> _"You do not have the required permissions to access this page."_ Training
+> Administration is
 > for training officers. Jake's own training records are under **Training** in
 > the member links.
 
@@ -805,15 +822,17 @@ Back on his laptop, Jake:
 If you are following older notes, a recording or an SOP, some things have
 moved or been renamed.
 
-| Looking for                                                    | It is now                                                                               |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Equipment checks (a tab on the Scheduling page)                | **Operations → My Checklists** for members; **Fleet Readiness** next to it for officers |
-| Scheduling settings, templates, patterns, reports and platoons | **Administration → Scheduling Admin**                                                   |
-| Gear Admin                                                     | **Inventory Admin** (the same place, renamed)                                           |
-| The Department Store console                                   | Inside **Inventory Admin**                                                              |
-| Dashboard tabs **My Department** and **Organization**          | **Personal** and **My Department**                                                      |
-| **User Settings**                                              | **My Account**                                                                          |
-| The **Settings** tab on a phone's bottom bar                   | Opens **My Account**, not the department's settings                                     |
+| Looking for                                                                                   | It is now                                                                                                                                   |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Equipment checks (a tab on the Scheduling page)                                               | **Operations → My Checklists** for members; **Fleet Readiness** next to it for officers                                                     |
+| Scheduling settings, templates, patterns, reports and platoons                                | **Administration → Scheduling Administration**                                                                                              |
+| Gear Admin, then Inventory Admin                                                              | **Inventory Administration** (the same place, renamed)                                                                                      |
+| Store Admin, the Department Store console                                                     | **Administration → Department Store**                                                                                                       |
+| Member Management, Manage Events, Training Admin, Scheduling Admin in the Administration menu | **Members Administration**, **Events Administration**, **Training Administration**, **Scheduling Administration** (the same pages, renamed) |
+| **Admin Hours** among the member links                                                        | **My Admin Hours**. **Admin Hours** under Administration is still the officers' page                                                        |
+| Dashboard tabs **My Department** and **Organization**                                         | **Personal** and **My Department**                                                                                                          |
+| **User Settings**                                                                             | **My Account**                                                                                                                              |
+| The **Settings** tab on a phone's bottom bar                                                  | Opens **My Account**, not the department's settings                                                                                         |
 
 ![The sidebar as an officer, clipped to the navigation: Operations expanded to My Issued Gear, Inventory, Medical Supplies, My Checklists, Fleet Readiness, Apparatus Inventory, Apparatus and Facilities, and below it the Administration section with Scheduling Admin and Inventory Admin](./images/00-26-sidebar-officer-operations.png)
 

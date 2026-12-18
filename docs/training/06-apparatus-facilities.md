@@ -132,7 +132,11 @@ Found** instead.
 ### Adding and Editing an Apparatus
 
 Officers who can create apparatus records select **Add Apparatus**. To change
-one, open it and select **Edit**.
+one, open it and select **Edit**. Editing needs **Edit apparatus records**
+together with **View apparatus and fleet information** (the form loads the
+vehicle first), or **Full apparatus and fleet management**. With the edit
+permission alone the page shows **Access Denied**, rather than a form that
+cannot load.
 
 - **Only the fields marked \* are needed to start.** The form says so.
   Everything else can be filled in later with **Edit**.
@@ -543,7 +547,7 @@ What matters on the Apparatus side:
 - **Who hears about a failure.** Failed items send an in-app notice to the
   shift officer and to any positions your department chose. Email can be
   turned on as well. The member who did the check is not notified.
-- **Check reports** are in **Inventory Admin → Check Reports**, and a
+- **Check reports** are in **Inventory Administration → Check Reports**, and a
   vehicle's page links to its failures.
 - **Simple vehicle list.** Departments using the simpler **Apparatus &
   Vehicles** list get no Deficiency badge.
@@ -624,9 +628,11 @@ facilities that are not archived." and **Show all inspections** to clear it.
 Before, the tile also counted archived facilities' inspections, and both links
 opened the whole list, so the numbers did not match.
 
-The header has **Add Facility** (for officers who can create facility
-records), **Print Labels**, and **Facility Settings** (for full facility
-managers). With no facilities yet, the list reads "No facilities yet. Select
+The header has **Add Facility** (for officers with **Create new facility
+records** or full facility management), **Print Labels**, and **Facility
+Settings** (for full facility managers). **Edit facility records** alone does
+not offer **Add Facility**; it still lets you add rooms, inspections and other
+records inside a facility you can open. With no facilities yet, the list reads "No facilities yet. Select
 Add Facility to add one."
 
 ![Facilities dashboard with summary cards and facility cards](./images/06-09-facilities-dashboard.png)
@@ -681,8 +687,9 @@ The page works with the Facilities module on or off. Until 2026-10-24 the
 **Locations** page's link led to a "module disabled" screen when Facilities was
 off; it now opens the page.
 
-When your department uses Scheduling, the page also lists a **shift check-in
-code** for each vehicle. It is a permanent QR code: when scanned, it finds that
+When your department uses both Apparatus and Scheduling, the page also lists a
+**shift check-in code** for each vehicle, for people with **View apparatus and
+fleet information** or full apparatus management. It is a permanent QR code: when scanned, it finds that
 vehicle's current shift. One printed card on the dashboard covers every shift.
 
 **Print layouts:**
@@ -694,8 +701,7 @@ Each card offers **Copy URL** and **Download PNG** (for your own signs). Rooms
 in a facility's **Rooms** section also have a QR button to view one room's
 code in place. Any shift's detail panel also shows its vehicle's card.
 
-**Who can open the page.** Your department must use the Facilities module, and
-you need one of these permissions:
+**Who can open the page.** You need one of these permissions:
 
 - **Manage all locations**
 - **Full facility management**
@@ -1563,28 +1569,29 @@ month to month helps spot problems: a jump in water use could mean a leak.
 
 ## Troubleshooting
 
-| Problem                                                | What to do                                                                                                                                                                                     |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| I cannot see **Apparatus** in the menu                 | You need **View apparatus and fleet information**. Ask an administrator. If your department does not use the module, look for **Apparatus & Vehicles** instead                                 |
-| I cannot change a vehicle's status                     | You need **Edit apparatus records** or **Full apparatus and fleet management**. Change the status with **Edit**. **Out of Service** needs a **Reason**                                         |
-| The vehicle's mileage looks wrong                      | A fuel log with **Mileage at Fill** sets the current mileage, so a mistyped fill-up changes it. Correct it with **Edit → Current Mileage**                                                     |
-| The Deficiency badge will not clear                    | A later equipment check on the vehicle must pass. Logging the repair does not clear it, and an incomplete check does not either                                                                |
-| An equipment checklist does not appear for a shift     | Check that the checklist is assigned to the shift's vehicle (or its type), and that the shift has a vehicle                                                                                    |
-| A photo will not upload on an equipment check          | Photos must be JPEG, PNG or WebP, 5 MB or smaller, and at most 3 per item                                                                                                                      |
-| **Required EVOC Level** is missing from the form       | Your department has no EVOC levels yet. Set them up under **Members Settings → EVOC Levels**                                                                                                   |
-| A driver cannot be assigned                            | Their EVOC level is below the vehicle's requirement on the shift date. See [Operators and EVOC Levels](#operators-and-evoc-levels)                                                             |
-| An EVOC level cannot be deleted                        | Members hold it on their operator records, or a vehicle requires it. Select **Deactivate** instead; members who hold it keep it _(2026-12-09)_                                                 |
-| There is no **NFPA** tab on a vehicle                  | Your department's NFPA switch is off, or **Enable NFPA compliance tracking** is not ticked on that vehicle                                                                                     |
-| I cannot see **Facilities** in the menu                | You need **View facilities and buildings**. If your department does not use the module, an administrator turns it on in **Organization Settings → Modules**. You may see **Locations** instead |
-| A facility's Utilities or Insurance section is missing | Those are sensitive sections. You need permission to view sensitive facility data, edit facility records or manage facilities                                                                  |
-| An inspection is past due but nobody was told          | The Logbook sends no reminders for facility inspections. Watch **Upcoming Inspections** on the dashboard                                                                                       |
-| A room is missing from a facility                      | The Rooms list is a tree. A room inside another room is indented under its container. Check the container's sub-room count                                                                     |
-| I cannot pick a room as **Located Inside**             | The picker leaves out the room's own sub-rooms, rooms in other facilities, and any choice that would go past five levels                                                                       |
-| I deleted a room and its sub-rooms "moved"             | That is how it works. Sub-rooms move up a level instead of being deleted, and keep their kiosk codes and stored inventory                                                                      |
-| I cannot delete a room                                 | Events may be booked in it. Move those events to another location first                                                                                                                        |
-| A facility file upload is refused                      | Uploading also needs **Manage documents and folders**. An image over 20 MB or a document over 50 MB is refused for its size _(2026-12-09)_                                                     |
-| A room's QR code is not on the Check-In QR Codes page  | Room codes are shown only to people who can manage or edit locations, or manage facilities                                                                                                     |
-| There is no **Write NFC tag** button                   | It appears only in Chrome on Android over a secure connection, and only for people with the matching tag-writing permission                                                                    |
+| Problem                                                | What to do                                                                                                                                                                                                     |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I cannot see **Apparatus** in the menu                 | You need **View apparatus and fleet information**. Ask an administrator. If your department does not use the module, look for **Apparatus & Vehicles** instead                                                 |
+| I cannot change a vehicle's status                     | You need **Edit apparatus records** together with **View apparatus and fleet information**, or **Full apparatus and fleet management**. Change the status with **Edit**. **Out of Service** needs a **Reason** |
+| The vehicle's mileage looks wrong                      | A fuel log with **Mileage at Fill** sets the current mileage, so a mistyped fill-up changes it. Correct it with **Edit → Current Mileage**                                                                     |
+| The Deficiency badge will not clear                    | A later equipment check on the vehicle must pass. Logging the repair does not clear it, and an incomplete check does not either                                                                                |
+| An equipment checklist does not appear for a shift     | Check that the checklist is assigned to the shift's vehicle (or its type), and that the shift has a vehicle                                                                                                    |
+| A photo will not upload on an equipment check          | Photos must be JPEG, PNG or WebP, 5 MB or smaller, and at most 3 per item                                                                                                                                      |
+| **Required EVOC Level** is missing from the form       | Your department has no EVOC levels yet. Set them up under **Members Settings → EVOC Levels**                                                                                                                   |
+| A driver cannot be assigned                            | Their EVOC level is below the vehicle's requirement on the shift date. See [Operators and EVOC Levels](#operators-and-evoc-levels)                                                                             |
+| An EVOC level cannot be deleted                        | Members hold it on their operator records, or a vehicle requires it. Select **Deactivate** instead; members who hold it keep it _(2026-12-09)_                                                                 |
+| There is no **NFPA** tab on a vehicle                  | Your department's NFPA switch is off, or **Enable NFPA compliance tracking** is not ticked on that vehicle                                                                                                     |
+| I cannot see **Facilities** in the menu                | You need **View facilities and buildings**. If your department does not use the module, an administrator turns it on in **Organization Settings → Modules**. You may see **Locations** instead                 |
+| A facility's Utilities or Insurance section is missing | Those are sensitive sections. You need permission to view sensitive facility data, edit facility records or manage facilities                                                                                  |
+| An inspection is past due but nobody was told          | The Logbook sends no reminders for facility inspections. Watch **Upcoming Inspections** on the dashboard                                                                                                       |
+| A room is missing from a facility                      | The Rooms list is a tree. A room inside another room is indented under its container. Check the container's sub-room count                                                                                     |
+| I cannot pick a room as **Located Inside**             | The picker leaves out the room's own sub-rooms, rooms in other facilities, and any choice that would go past five levels                                                                                       |
+| I deleted a room and its sub-rooms "moved"             | That is how it works. Sub-rooms move up a level instead of being deleted, and keep their kiosk codes and stored inventory                                                                                      |
+| I cannot delete a room                                 | Events may be booked in it. Move those events to another location first                                                                                                                                        |
+| A facility file upload is refused                      | Uploading also needs **Manage documents and folders**. An image over 20 MB or a document over 50 MB is refused for its size _(2026-12-09)_                                                                     |
+| A room's QR code is not on the Check-In QR Codes page  | Room codes are shown only to people who can manage or edit locations, or manage facilities                                                                                                                     |
+| No vehicle cards on the Check-In QR Codes page         | They show only when your department uses both Apparatus and Scheduling, and only to people who can view apparatus or manage it fully                                                                           |
+| There is no **Write NFC tag** button                   | It appears only in Chrome on Android over a secure connection, and only for people with the matching tag-writing permission                                                                                    |
 
 ---
 

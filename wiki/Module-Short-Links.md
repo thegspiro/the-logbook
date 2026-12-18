@@ -64,13 +64,13 @@ and the module reference in
 
 Each link on the list has these controls:
 
-| Control             | What it does                                                                                             | Needs          |
-| ------------------- | -------------------------------------------------------------------------------------------------------- | -------------- |
-| **Copy short link** | Copies the full short address.                                                                           | `links.view`   |
-| **QR code**         | Shows the link's QR code, with **Download PNG** for a flyer. It is drawn in your browser.                | `links.view`   |
-| **Clicks**          | Opens the link's [click report](#the-click-report).                                                      | `links.view`   |
-| **Edit**            | Changes where the link goes, its label, its expiry, or switches it off.                                  | `links.manage` |
-| **Delete**          | Removes the link and its click history. The address stops working at once, wherever it has been printed. | `links.manage` |
+| Control             | What it does                                                                                                                                                               | Needs          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| **Copy short link** | Copies the full short address.                                                                                                                                             | `links.view`   |
+| **QR code**         | Shows the link's QR code, with **Download PNG** for a flyer. It is drawn in your browser.                                                                                  | `links.view`   |
+| **Clicks**          | Opens the link's [click report](#the-click-report).                                                                                                                        | `links.view`   |
+| **Edit**            | Changes where the link goes, its label, its expiry, or switches it off.                                                                                                    | `links.manage` |
+| **Delete**          | Removes the link and its click history. The address stops working at once, wherever it has been printed. It asks first: **Delete link** confirms, **Keep link** backs out. | `links.manage` |
 
 The search box matches a short name, a label or a destination address.
 

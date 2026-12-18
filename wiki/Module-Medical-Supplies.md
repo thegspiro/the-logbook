@@ -214,16 +214,16 @@ recall of the same lot is refused under a row lock. Full detail in
 
 ## Naming
 
-The gear side is **Inventory**, administered from **Inventory Admin**. The
+The gear side is **Inventory**, administered from **Inventory Administration**. The
 screens under it keep the vocabulary a quartermaster uses:
 
-| Screen             | Label               |
-| ------------------ | ------------------- |
-| Catalogue          | **Inventory**       |
-| Administration hub | **Inventory Admin** |
-| A member's own kit | **My Issued Gear**  |
-| Member requests    | **Gear Requests**   |
-| Multi-item issue   | **Gear Kits**       |
+| Screen             | Label                        |
+| ------------------ | ---------------------------- |
+| Catalogue          | **Inventory**                |
+| Administration hub | **Inventory Administration** |
+| A member's own kit | **My Issued Gear**           |
+| Member requests    | **Gear Requests**            |
+| Multi-item issue   | **Gear Kits**                |
 
 The module was briefly called "Gear & Uniforms" outright, when that was all it
 held; it now covers EMS supplies on the same catalog, so the area carries the

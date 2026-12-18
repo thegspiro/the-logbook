@@ -5,6 +5,66 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 17 – 18, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-17--18-2026).
+
+- **Knowledge tests got a lot bigger.** Officers can share questions between
+  tests through question banks, draw a different paper for each member by
+  topic and question type, build scenario blocks that reveal one question at
+  a time, and use 19 question types. Open-ended answers and uploaded photos or
+  videos wait in a **Grading Queue** for an officer, and one test can count
+  toward several requirements. See [Training](Module-Training#knowledge-tests).
+- **Pay for grant purchases through Finance.** Choose **Paid from grant** on a
+  purchase request, check request or expense line. Approval reserves the money
+  on the grant line and payment records it on the grant, so the grant and the
+  books match. Recording grant spending by hand is for money spent outside
+  Finance and needs the Finance manager permission. See
+  [Finance](Module-Finance#paying-from-a-grant) and
+  [Grants & Fundraising](Module-Grants-Fundraising).
+- **Ask before you spend: reimbursement requests.** Members can ask the
+  department to approve a cost, such as EMT school, before paying it, under
+  **Finance > Reimbursement Requests**. The treasurer sets up the types, with
+  their documents, limits and approval route. Approving a request does not pay
+  it yet. See [Finance](Module-Finance#reimbursement-requests).
+- **What physicals will cost.** A screening requirement can carry a cost per
+  visit, prices for particular positions and how the clinic bills.
+  **Finance > Reports > Screening costs** turns those prices into a
+  month-by-month forecast against a budget category. No names or results
+  reach Finance. See [Medical Screening](Module-Medical-Screening).
+- **Administration menu names match their pages.** The rows now read
+  **Members Administration**, **Events Administration**, **Training
+  Administration**, **Scheduling Administration** and **Inventory
+  Administration**; Store Admin is **Department Store** under Administration,
+  and the member link is **My Admin Hours**. Several review buttons now read
+  **Deny**. See [Administration Pages](Administration-Pages).
+- **Menus follow the real permission.** Integrations opens for the
+  integrations permissions rather than full settings access, editing an
+  apparatus also needs permission to view apparatus, **Add Facility** needs
+  permission to create facilities, and **Add Member** is its own page for
+  anyone who can create members. Old notification buttons no longer lead into
+  a switched-off module. See [Role System](Role-System).
+- **Inventory Status report matches the Inventory pages.** Supplies kept in
+  lots count their in-date units, low stock follows the category's threshold
+  and **Total Value** multiplies by the units on hand. Fulfilling a gear
+  request accepts any item of the size and style asked for, and a failed
+  fulfilment leaves the request **Approved** with nothing issued. See
+  [Inventory](Module-Inventory).
+- **Room kiosks keep Window events until check-in really closes.** A
+  Window-type event stays on the room's display, NFC tag and ID-card reader
+  for its minutes after the end. An event whose attendance has been finalized
+  leaves the room. See [Events](Module-Events).
+- **Volunteer setup time is not credited.** An outreach event's setup time
+  moves the signup sheet earlier, but hours are still credited from the
+  event's start; use **Edit Times** to credit setup work. See
+  [Events](Module-Events).
+- **Smaller fixes.** A waiver request filed on its last day alerts the Chief
+  as soon as it is filed. Evaluation forms list every band of the scoring rule
+  under a suggested rating. Attendance Trends counts the whole last day of its
+  period, and dashboard event counts leave out drafts. The Learning Center's
+  **Continue** opens your next unfinished task.
+
 ## Documentation QA follow-up: December 18, 2026
 
 See the [engineering audit](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#documentation-qa-follow-up-december-18-2026).

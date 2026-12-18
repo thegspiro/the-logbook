@@ -180,6 +180,88 @@ template or signup sheet that already exists.
   `default_volunteer_setup_minutes`. The event, request and template
   responses carry the field. Omitting it leaves a stored value alone.
 
+### Screening requirement prices (2026-12-17)
+
+Nothing blocks a restart.
+
+- **Migration `7ae174f4c2a9`** adds `standard_cost` (nullable),
+  `position_costs` (nullable JSON) and `billing_cadence` to
+  `screening_requirements`. `billing_cadence` is `NOT NULL` with a server
+  default of `per_visit`, so every existing requirement is unpriced and
+  billed per visit until a department changes it. Each step is guarded, so a
+  re-run changes nothing. `alembic downgrade` drops the three columns and the
+  prices entered since.
+
+### Reimbursement requests (2026-12-17)
+
+Nothing blocks a restart.
+
+- **Migration `5999bec5c672`** creates `reimbursement_request_types`,
+  `reimbursement_requests` and `reimbursement_request_documents`, and adds
+  `reimbursement_request` to the `applies_to` enum of `approval_chains` and
+  the `entity_type` enum of `approval_step_records`. Appending an enum value
+  leaves stored rows as they were. Where `create_all` has not built a table a
+  step needs yet, the step is skipped and `create_all` builds it from the
+  models.
+- **Downgrade loses data.** `alembic downgrade` drops the three tables, with
+  every request and request type, and deletes the approval chains set up for
+  reimbursement requests together with their steps and step records.
+
+### Knowledge-test engine (2026-12-17)
+
+Nothing blocks a restart on a database whose knowledge-test rows are
+consistent, but this migration drops two columns the previous release reads,
+so take the backup that [Before every upgrade](#before-every-upgrade-back-up-and-do-not-downgrade-to-fix-a-fork) asks for.
+
+- **Migration `7523f55d879b`** creates ten tables (topic categories,
+  question banks, scenarios, bank and requirement links, draw rules, attempt
+  requirements, retake unlocks, evidence and evidence reservations) and adds
+  columns to `knowledge_tests`, `knowledge_test_questions` and
+  `knowledge_test_attempts`. New columns are nullable or carry a server
+  default.
+- **Existing rows.** `knowledge_test_questions.test_id` becomes nullable and
+  a check constraint requires exactly one of `test_id` and `bank_id`; every
+  existing question keeps its test and satisfies it. Each test's
+  `requirement_id`, and each attempt's, is copied into the new link tables and
+  the column is dropped. Existing attempts are numbered per member and test
+  in the order they were started.
+- **Rolling back the image needs the database backup.** The previous release
+  reads `requirement_id` on `knowledge_tests` and `knowledge_test_attempts`,
+  which no longer exists after the upgrade. `alembic downgrade` puts it back from each test's first linked
+  requirement (a test linked to several keeps one), deletes every question
+  that belongs to a bank rather than a test, and drops topics, banks,
+  scenarios, draw rules, retake unlocks, per-question results and evidence
+  rows (uploaded files stay on disk for the orphan sweep). Questions of the
+  new types and attempts awaiting an officer's review survive, but the
+  previous release cannot grade them.
+- **API.** Test create and update accept `requirement_ids`; the single
+  `requirement_id` is still accepted, but not both in one request.
+
+### Grant spending goes through Finance (2026-12-17)
+
+Nothing blocks a restart, and existing grant budgets keep their figures.
+
+- **Migration `91eceb9010d2`** adds `amount_committed` (`NOT NULL`, server
+  default 0), `qb_account_name`, `qb_offset_account_name` and
+  `functional_class` to `grant_budget_items`; `source` (every existing
+  expenditure becomes `manual`), `finance_entity_type` and
+  `finance_entity_id` to `grant_expenditures`, with a unique constraint on
+  the pair, which every existing row satisfies because both are empty; and a
+  nullable, indexed `grant_budget_item_id` to `purchase_requests`,
+  `check_requests` and `expense_line_items`, a foreign key with
+  `ON DELETE RESTRICT`. `grant_expenditures.vendor` widens from 255 to 300
+  characters. Steps on the finance tables are skipped where `create_all` has
+  not built them yet; every step is skipped when already applied.
+- **A grant budget line charged by Finance cannot be deleted** while a
+  purchase request, check request or expense line points at it.
+- **Recording, editing or deleting a grant expenditure by hand now needs
+  `finance.manage`.** A role that managed grant spending with the
+  fundraising permission alone loses those controls; grant it
+  `finance.manage` if it should keep them.
+- **Downgrade** drops the links, commitments and the finance provenance of
+  expenditures (the expenditure rows stay, as ordinary ones), and truncates
+  any vendor name longer than 255 characters before narrowing the column.
+
 ### One install per department, several on one host (2026-12-16)
 
 No migration, and nothing blocks a restart. An existing install is unchanged.

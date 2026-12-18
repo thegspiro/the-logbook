@@ -1741,7 +1741,7 @@ test('capture 03-admin-10-quick-reference', async ({ page }) => {
   const rosterRows = () => main.locator('tr').filter({ has: page.locator('td[data-label="Member"]') });
   const openMemberManagement = async () => {
     await openGroup('Members');
-    await tap(page, navButton('Member Management'));
+    await tap(page, navButton('Members Administration'));
     await page.waitForURL('**/members/admin**');
     await main.getByRole('heading', { name: 'Members Administration', level: 1 }).waitFor();
     await expect(rosterRows().first()).toBeVisible();

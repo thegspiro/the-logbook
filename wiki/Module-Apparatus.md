@@ -38,14 +38,19 @@ operators and crew positions. It offers both a full module and a lightweight
 
 Every `/apparatus*` page also requires the Apparatus module to be enabled.
 
-| URL                       | Page             | Permission (any one)                   |
-| ------------------------- | ---------------- | -------------------------------------- |
-| `/apparatus`              | Apparatus List   | `apparatus.view`, `apparatus.manage`   |
-| `/apparatus/new`          | Add Apparatus    | `apparatus.create`, `apparatus.manage` |
-| `/apparatus/:id`          | Apparatus Detail | `apparatus.view`, `apparatus.manage`   |
-| `/apparatus/:id/edit`     | Edit Apparatus   | `apparatus.edit`, `apparatus.manage`   |
-| `/apparatus/print-labels` | Print Labels     | `apparatus.view`, `apparatus.manage`   |
-| `/apparatus-basic`        | Apparatus Basic  | Any signed-in member                   |
+| URL                       | Page             | Permission (any one)                                         |
+| ------------------------- | ---------------- | ------------------------------------------------------------ |
+| `/apparatus`              | Apparatus List   | `apparatus.view`, `apparatus.manage`                         |
+| `/apparatus/new`          | Add Apparatus    | `apparatus.create`, `apparatus.manage`                       |
+| `/apparatus/:id`          | Apparatus Detail | `apparatus.view`, `apparatus.manage`                         |
+| `/apparatus/:id/edit`     | Edit Apparatus   | `apparatus.manage`, or `apparatus.view` and `apparatus.edit` |
+| `/apparatus/print-labels` | Print Labels     | `apparatus.view`, `apparatus.manage`                         |
+| `/apparatus-basic`        | Apparatus Basic  | Any signed-in member                                         |
+
+Edit Apparatus needs read access as well as the edit grant because the form
+loads the unit through the by-id read, which accepts `apparatus.view` or
+`apparatus.manage` only. An edit-only position used to reach the form and get
+a false "Not Found"; it now gets Access Denied.
 
 `/apparatus-basic` is the lightweight alternative used when the full Apparatus
 module is disabled. The side navigation shows the correct link, and the
@@ -398,7 +403,10 @@ on-truck stock endpoints (`/apparatus/{id}/inventory`,
 
 **Check-In QR Codes** (`/locations/qr-codes`) is the department's directory of
 every check-in code, one card per apparatus, so it is where a box of tags gets
-written for a fleet in one sitting. **Write NFC tag** sits beside Copy URL /
+written for a fleet in one sitting. The apparatus cards load only when both
+the Apparatus and Scheduling modules are on and the viewer holds
+`apparatus.view` or `apparatus.manage`; a tag writer with
+`apparatus.manage_nfc_tags` alone reaches the page but sees no vehicle cards. **Write NFC tag** sits beside Copy URL /
 Download PNG / Regenerate in each card's action row.
 
 **Prefer an apparatus-keyed tag for anything physically mounted.** The URL is

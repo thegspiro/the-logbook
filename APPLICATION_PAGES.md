@@ -171,7 +171,7 @@ Complete reference of all pages in the application, organized by module.
 
 | URL                         | Page                    | Permission    |
 | --------------------------- | ----------------------- | ------------- |
-| `/members`                  | Member Directory        | Authenticated |
+| `/members`                  | Members (directory)     | Authenticated |
 | `/members/:userId`          | Member Profile          | Authenticated |
 | `/members/:userId/training` | Member Training History | Authenticated |
 | `/members/my-crew`          | My Crew                 | Authenticated |
@@ -183,6 +183,8 @@ Complete reference of all pages in the application, organized by module.
 > **Hours Board (`/members/hours-board`)** _(added 2026-12-16)_. Each member's hours and calls for the year, half, quarter or month, in lists the department sets up under **Members Settings — Hours Board** (for example officers, firefighters, administrative members), for year-end awards. Authenticated with no permission: the department switches the board on for every member, and the menu offers it only then (`GET /hours-board/status`). A list the department keeps to leadership is left out of `GET /hours-board` for a member without `settings.manage`, `members.manage` or `reports.view`. The figures are the ones an evaluation shows for the same dates.
 
 > **My Crew (`/members/my-crew`)** _(added 2026-11-04)_. The members the signed-in member supervises today, by the dated Reports To assignments (owner decision 2026-11-01, crew views). Authenticated with no permission: the assignment is the grant, and the server lists only the caller's current crew (`GET /users/me/crew`). Each card shows the member's training standing from `GET /training/compliance-summary/{id}` and links to their training records; the page also lists the evaluations written about the crew (`GET /evaluations/crew`). The menu offers My Crew only to a member who supervises someone. Medical records and contact details are not part of crew access.
+
+> **The directory is headed "Members" for everyone** _(2026-12-17, #5424)_. It used to read **Membership Management** for a `members.manage` holder and **Member Directory** for everyone else; the subtitle still differs (manage vs. find and contact), as do the columns and row actions. The row's remove button is labelled **Remove _name_** (tooltip and accessible name), not "Delete".
 
 > _(2026-08-04)_ **Member Profile** is authenticated-only, but two of its fields are not. Date of birth and emergency contacts are served only to `members.manage` holders and to the member themselves; the page hides the emergency-contacts section entirely for everyone else rather than rendering it empty. No organization setting can publish them — `contact_info_visibility` (email/phone/mobile) has no flag for either. The rest of the contact block is redacted against that setting, on the same terms as the member directory.
 
@@ -255,6 +257,8 @@ Member Management lists every member except the archived and dropped (voluntary 
 > _(2026-08-23)_ **Check-In Station** turns a phone, tablet or front-desk PC into an attendance reader: pick a shift, an event or meeting, or an admin hours category, arm the reader, and members tap the NFC tag inside their ID card to be checked in. Reads either through Web NFC (Chrome on Android, over HTTPS) or a USB reader that types the serial like a keyboard, so a department is not obliged to buy either. `members.check_in` is deliberately narrower than `events.manage` / `scheduling.manage`: running the station records attendance for other members but confers no ability to edit the shift or event it writes to.
 
 > **ID cards are issued by officers only.** The **ID Cards** section on a member's profile (`members.manage_id_cards`) is where a card is bound — either by writing a generated code to a blank NFC tag, or by recording the serial of an already-printed card — and where it is suspended, reported lost or removed. There is no self-service view and no member-facing route: a card records attendance on the member's behalf, so it is issued the way a key is. The whole feature is gated by the **NFC ID Cards** integration (Settings → Integrations); while it is off, the page, the profile section and the navigation entries are all absent and every `/nfc-tags` endpoint refuses.
+
+> **Add Member is its own page** _(2026-12-17, #5428)_. `/members/add` renders the Add Member form headed **Add New Member**, gated on `users.create` — the grant `POST /users` checks — so a delegated creator without `members.manage` can reach it. Quick Add's **Add a member** (now gated on `users.create`, was `members.manage`) and the command palette's **Add Member** both open it. It used to redirect to `/members/admin?tab=add`, behind the hub's `members.manage`. The hub's **Add Member** tab still embeds the same form, with a visually hidden heading.
 
 **Legacy redirects:**
 
@@ -646,11 +650,12 @@ the console they run — and `inventory.check_manage` appears in no navigation
 entry, which left it reachable by typed URL and no other way. Every card still
 resolves its own gate, so a viewer sees only what they can open, and one who
 can open nothing is told so rather than shown a blank page. The nav entry
-carries the first two: a store manager already has **Store Admin**, which lands
-on the console itself.
+carries the first two: a store manager already has the **Department Store**
+row under Administration (labelled **Store Admin** until 2026-12-17), which
+lands on the console itself.
 
 Titled **Inventory Administration**, reached from the nav as **Inventory
-Admin**. The launching point for whoever runs the department's stock — gear,
+Administration** (labelled **Inventory Admin** until 2026-12-17, #5430). The launching point for whoever runs the department's stock — gear,
 PPE, uniforms and EMS supplies, which share one catalog partitioned by
 `InventoryCategory.item_type`.
 
@@ -815,7 +820,9 @@ Tab-based interface with the following views:
 
 Everything an officer administers about the schedule sits under
 `/scheduling/admin`, reached from the **Administration** section of the
-navigation beside Training Admin and Inventory Admin. It was previously reached
+navigation beside Training Administration and Inventory Administration (the
+rows read **Scheduling Admin**, **Training Admin** and **Inventory Admin** until
+2026-12-17). It was previously reached
 only from a row of cards on the member-facing `/scheduling` page — so an
 administrator opened the schedule to find the settings, and the Administration
 section had no scheduling entry at all. That row is gone.
@@ -1382,7 +1389,7 @@ switched on under Settings → Modules.
 | --------------- | ------------ | ------------- |
 | `/action-items` | Action Items | Authenticated |
 
-> Unified cross-module action items view.
+> Unified cross-module action items view. _(2026-12-17, #5425)_ The route is gated on the **Meeting Minutes** module (`requiredModule="minutes"`): with it off the page shows "Meeting Minutes is not enabled", and Quick Add's **Add an action item** is hidden, matching the Governance menu, which already hid the link.
 
 ---
 
@@ -1581,6 +1588,11 @@ switched on under Settings → Modules.
 | `/grants/zeffy`                      | Zeffy               | `fundraising.view`   |
 | `/grants/reports`                    | Fundraising Reports | `fundraising.view`   |
 
+> **Grant Detail's finance controls.** On the **Budget** tab, the **Class**
+> column and the **Posting accounts** button, and on the **Expenditures** tab
+> **Record Expenditure** and Edit/Delete on hand-entered rows, show only to
+> `finance.manage`. Expenditures recorded by Finance are read-only here.
+
 ---
 
 ## Storefront _(documented 2026-08-10)_
@@ -1615,7 +1627,7 @@ A missing or unknown `?tab=` opens Overview.
 
 | URL                                           | Page                      | Permission           |
 | --------------------------------------------- | ------------------------- | -------------------- |
-| `/admin-hours`                                | Administrative Hours      | Authenticated        |
+| `/admin-hours`                                | My Admin Hours            | Authenticated        |
 | `/admin-hours/:categoryId/clock-in`           | Clock In / Out            | Authenticated        |
 | `/admin-hours/categories/:categoryId/qr-code` | Category QR Code          | Authenticated        |
 | `/admin-hours/manage`                         | Manage Categories & Hours | `admin_hours.manage` |

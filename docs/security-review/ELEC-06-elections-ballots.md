@@ -1,6 +1,310 @@
 # Security Review 06 — Elections & Ballots
 
-**Prefix:** `ELEC` · **Iteration:** 06 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-11-01 (pass 14), 2026-11-05 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19), 2026-12-04 (pass 20), 2026-12-10 (pass 21) · **PR:** [#1810](https://github.com/thegspiro/the-logbook/pull/1810) (pass 1), [#1948](https://github.com/thegspiro/the-logbook/pull/1948) (pass 2), [#2162](https://github.com/thegspiro/the-logbook/pull/2162) (pass 3, rounds 1-6, merged before round 7's fix was ready — see [#2173](https://github.com/thegspiro/the-logbook/pull/2173)), [#2173](https://github.com/thegspiro/the-logbook/pull/2173) (pass 3, round 7), [#2400](https://github.com/thegspiro/the-logbook/pull/2400) (pass 4), [#2546](https://github.com/thegspiro/the-logbook/pull/2546) (pass 5), [#2600](https://github.com/thegspiro/the-logbook/pull/2600) (pass 6 — corrected here from the "(this PR)" placeholder pass 6's own write-up left unresolved after merge), [#2947](https://github.com/thegspiro/the-logbook/pull/2947) (pass 7), [#3142](https://github.com/thegspiro/the-logbook/pull/3142) (pass 8), [#3248](https://github.com/thegspiro/the-logbook/pull/3248) (pass 9), pass 10 ([#3404](https://github.com/thegspiro/the-logbook/pull/3404)), pass 11 ([#3564](https://github.com/thegspiro/the-logbook/pull/3564)), pass 12 ([#3691](https://github.com/thegspiro/the-logbook/pull/3691)), pass 13 ([#3809](https://github.com/thegspiro/the-logbook/pull/3809)), pass 14 ([#3904](https://github.com/thegspiro/the-logbook/pull/3904)), pass 15 ([#4052](https://github.com/thegspiro/the-logbook/pull/4052)), pass 16 ([#4435](https://github.com/thegspiro/the-logbook/pull/4435)), pass 17 ([#4659](https://github.com/thegspiro/the-logbook/pull/4659)), pass 18 ([#4730](https://github.com/thegspiro/the-logbook/pull/4730)), pass 19 ([#4870](https://github.com/thegspiro/the-logbook/pull/4870)), pass 20 ([#4926](https://github.com/thegspiro/the-logbook/pull/4926) — corrected here from the "(this PR)" placeholder pass 20's own write-up left unresolved after merge), pass 21 (this PR)
+**Prefix:** `ELEC` · **Iteration:** 06 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-11-01 (pass 14), 2026-11-05 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19), 2026-12-04 (pass 20), 2026-12-10 (pass 21), 2026-12-18 (pass 22) · **PR:** [#1810](https://github.com/thegspiro/the-logbook/pull/1810) (pass 1), [#1948](https://github.com/thegspiro/the-logbook/pull/1948) (pass 2), [#2162](https://github.com/thegspiro/the-logbook/pull/2162) (pass 3, rounds 1-6, merged before round 7's fix was ready — see [#2173](https://github.com/thegspiro/the-logbook/pull/2173)), [#2173](https://github.com/thegspiro/the-logbook/pull/2173) (pass 3, round 7), [#2400](https://github.com/thegspiro/the-logbook/pull/2400) (pass 4), [#2546](https://github.com/thegspiro/the-logbook/pull/2546) (pass 5), [#2600](https://github.com/thegspiro/the-logbook/pull/2600) (pass 6 — corrected here from the "(this PR)" placeholder pass 6's own write-up left unresolved after merge), [#2947](https://github.com/thegspiro/the-logbook/pull/2947) (pass 7), [#3142](https://github.com/thegspiro/the-logbook/pull/3142) (pass 8), [#3248](https://github.com/thegspiro/the-logbook/pull/3248) (pass 9), pass 10 ([#3404](https://github.com/thegspiro/the-logbook/pull/3404)), pass 11 ([#3564](https://github.com/thegspiro/the-logbook/pull/3564)), pass 12 ([#3691](https://github.com/thegspiro/the-logbook/pull/3691)), pass 13 ([#3809](https://github.com/thegspiro/the-logbook/pull/3809)), pass 14 ([#3904](https://github.com/thegspiro/the-logbook/pull/3904)), pass 15 ([#4052](https://github.com/thegspiro/the-logbook/pull/4052)), pass 16 ([#4435](https://github.com/thegspiro/the-logbook/pull/4435)), pass 17 ([#4659](https://github.com/thegspiro/the-logbook/pull/4659)), pass 18 ([#4730](https://github.com/thegspiro/the-logbook/pull/4730)), pass 19 ([#4870](https://github.com/thegspiro/the-logbook/pull/4870)), pass 20 ([#4926](https://github.com/thegspiro/the-logbook/pull/4926) — corrected here from the "(this PR)" placeholder pass 20's own write-up left unresolved after merge), pass 21 ([#5099](https://github.com/thegspiro/the-logbook/pull/5099) — corrected here from the "(this PR)" placeholder pass 21's own write-up left unresolved after merge), pass 22 (this PR)
+
+---
+
+## Pass 22 (2026-12-18) — a week of correctness/UX fixes landed directly on `main` outside either review rotation (ranked-choice tie rules, runoff fields, paper-ballot grading, receipt/chain integrity, a member's own eligibility lookup, duty-holder notification narrowing): 0 fixed, 0 new findings
+
+**Baseline:** `ac536d31b8` (PR #5099's merge, pass 21's own head). **Head:**
+`11739a98ad` (`origin/main` at the start of this iteration — PR #5436's
+merge, Feature 05 Finance & approvals pass 22). 1977 commits between them
+(1480 non-merge).
+
+**A real, large delta.** `git diff --stat` against the declared scope files
+(`endpoints/elections.py`, `election_service.py`, `services/voter_rules.py`,
+`services/election_defaults.py`, `services/election_attendance_service.py`,
+the models/schemas, and `frontend/src/modules/elections/`) found changes in
+five of those seven: `elections.py` (+327/−?), `election_service.py`
+(+997/−118), `voter_rules.py` (+159/−?), `models/election.py` (+20/−?),
+`schemas/election.py` (+166/−?), and 14 files under
+`frontend/src/modules/elections/`. `election_defaults.py` and
+`election_attendance_service.py` are byte-identical to pass 21 (confirmed by
+`git diff --stat`, zero output). Total: 1,619 insertions / 216 deletions
+across the 14 declared frontend files alone; the backend files are larger
+still. `git log --no-merges` on the declared files finds 45 non-merge
+commits between the two heads, 3 of which (`dd88a4359e`, `d0bcbfe186`,
+`3b87f21180`, all 2026-12-10) are app-review pass 10's own write-up and its
+two Devin-review follow-ups — already reviewed there (ELEC2-42 through
+ELEC2-46). The remaining 42 commits, spanning 2026-12-10 through 2026-12-16,
+are **not** covered by any pass of either rotation: `docs/app-review/
+elections.md`'s own latest pass (10) is dated 2026-12-10 and its own file's
+git log shows nothing after `3b87f21180` on that date. These 42 are
+standalone feature/fix PRs (#5189, #5255, #5259, #5276, #5281, #5310,
+#5368, #5371, #5375, #5391, #5397, #5401, and several with no PR number in
+the subject) that landed directly on `main`, most carrying their own
+Devin/Codex review round and failing-first tests, per `git log -p`.
+
+### What the 42 commits are, grouped (full list read; not sampled)
+
+- **Ranked-choice tie and runoff correctness** (11 commits): a
+  department-configurable last-place-tie rule (`rcv_last_place_tie`,
+  migration `d24c57dfaceb`, re-pointed twice to stay on the chain's moving
+  head), a runoff field no longer dropping ineligible/withdrawn/ballot-only
+  candidates, a stopped ranked-choice count naming whether a runoff can
+  actually be held (`runoff_allowed`/`overall_runoff_allowed`) rather than
+  promising one it can't convene, and the close report/certified PDF naming
+  which runoff a tie created.
+- **Grading correctness** (6 commits): an exact two-thirds victory
+  condition distinct from a rounded supermajority percentage
+  (`_clears_two_thirds`), a ranked-choice ballot item refusing its own
+  victory-condition override (instant runoff has no such concept —
+  `ranked_item_override_error`), an Approve/Deny item graded over its own
+  answer count rather than the race's, and a paper-ballot share bar that
+  waits for every batch's attested ballot count before declaring a
+  percentage-bar winner (owner decision 2026-12-14 — `_contest_awaits_
+ballot_count`).
+- **Vote-chain / receipt integrity** (5 commits): `_walk_vote_chain`
+  extracted so `remove_candidate_test_votes` (candidate deletion, decline)
+  re-seals the chain under the same election lock the integrity check
+  trusts, but **only when the pre-removal chain was already intact** —
+  never papering over a chain that was already broken; and the public
+  receipt-verify endpoint's own pre-existing unscoped-by-id read (caught by
+  `test_org_scoping_ratchet`) closed by reaching the election through the
+  matched `Vote` row's join instead of a second by-path-id query (see
+  ELEC-06-1 below — already fixed on arrival, not by this pass).
+- **A member's own eligibility lookup** (6 commits, the one new route): `GET
+/me/eligibility` — see Route inventory below.
+- **Proxy/override consistency** (2 commits): revoking a proxy that cast 2+
+  votes 500'd instead of refusing (`scalar_one_or_none()` on a
+  known-multi-row query — fixed to `.scalars().first()`); a secretary's
+  voter override now admits the member to every item/position at vote time
+  the same way the roster, preview and emailed ballot already did.
+- **Email history / notification narrowing** (2 commits touching this
+  feature's files; the bulk of each PR is cross-cutting, out of this
+  feature's remit): every outgoing ballot batch send is now logged to
+  Message History with its subject's links/tokens redacted first (closing a
+  credential-in-subject exposure the PR's own review round caught before
+  merge — see Verified good); election-admin alerts now go to named
+  `elections.manage` holders ahead of a bare wildcard grant, narrowing who
+  receives them.
+- **UI/display only** (10 commits): percentage-bar rounding/display
+  agreement between the results screen and the emailed report, ballot item
+  title wrapping on a phone, a loading-state/empty-state/typo fix each, a
+  10-character minimum on a voter-override reason (and, found in the same
+  diff, that override's audit log line no longer includes the member's full
+  name or the free-text reason — see Verified good), unclaimed-position
+  counting on the eligibility roster, paper-batch ballot/vote count naming.
+
+Every one of the 42 was read in full (`git show <sha>`), not sampled from
+the aggregate diff.
+
+### Re-enumeration (AST), not inherited
+
+`elections.py`: **78 routes — up from 77 at pass 21**, the one new route
+being `get_my_election_eligibility` (`GET /me/eligibility`). AST walk over
+every route decorator's function: 0 routes without a `Depends(` reference
+anywhere in the signature. `check_route_permissions.py --strict`: **366**
+total application routes, 0 errors, 0 warnings — unchanged from Finance
+pass 22's own figure, because the new backend route has no new frontend
+route of its own (it's consumed from an existing member-profile screen).
+
+| Method | Path              | Auth dependency    | Permission                 | Org-scoped                                                     | Notes                                                                                                                                                                                                                                                                                                                                                                          |
+| ------ | ----------------- | ------------------ | -------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/me/eligibility` | `get_current_user` | sign-in only (self-scoped) | yes — every read keyed on `current_user.id`/`.organization_id` | New this pass. Returns only the caller's own eligibility/attendance numbers; already listed in `tests/permissionless_route_baseline.txt` as sign-in-gated with the handler deciding scope, and the handler reads no id but the caller's own. Response schema (`MyElectionEligibilityResponse`) deliberately omits the secretary's override reason — its own docstring says so. |
+
+The other 77 routes are unchanged from pass 21's own enumeration (that
+pass's table stands); no permission string changed on any of them
+(`git diff` on `elections.py` has zero `require_permission`/
+`require_all_permissions` hunks).
+
+### The delta against each checklist dimension
+
+**1. Auth coverage** — the one new route is a `Depends(get_current_user)`
+read with no further permission gate, correctly self-scoped (see table
+above) and correctly present in the sign-in-only baseline file, which a CI
+job (`testingRegistry`-style ratchet, see Pitfall list) would fail if it
+were removed without the route also disappearing.
+
+**2. Authorization** — no permission string changed; `void_vote_by_receipt`
+(pass 21's own new route) is unaffected. The voter-override-at-vote-time fix
+extends an existing `elections.manage`-gated feature (the override itself is
+only ever created through `add_voter_override`/`bulk_add_voter_overrides`,
+both unchanged, both still permission-gated) to behave consistently with how
+the roster/preview/email already treated it — not a new privilege, a
+consistency fix for one that already existed.
+
+**3. Tenant isolation (XC-1/XC-3)** — `remove_candidate_test_votes`
+documents, and its two call sites satisfy, the precondition that the caller
+already holds the election row lock (`respond_to_nomination`'s
+`.with_for_update()` at the top of that method; `delete_candidate`'s
+`get_election(..., for_update=True)`); traced both call sites directly
+rather than trusting the docstring. The public receipt-verify endpoint's
+join-not-second-query rewrite (`85d8ed6013`) closes a real XC-3 gap
+`test_org_scoping_ratchet.py` had already flagged as new — read as a FIXED
+item below (ELEC-06-1) since it landed inside this window, ahead of this
+review, with no ratchet-file edit (the fix removed the violation rather than
+allowlisting it — confirmed by `git diff` on
+`tests/test_org_scoping_ratchet.py` across this same window, zero output).
+The new `/me/eligibility` route performs every read (`User`, `Organization`,
+tier/attendance helpers) keyed on `current_user.id`/`current_user.
+organization_id` exclusively — no path or body parameter supplies a
+different user, so there is no id to validate against another org.
+
+**4. Injection** — no new raw SQL. The receipt-verify rewrite's
+`Vote.receipt_hash == receipt` and the chain walk's `chain_hash ==
+H(prev, signature)` comparisons are parameterized equality, not patterns;
+`elections.py`/`election_service.py` still carry no `.like()`/`.ilike()` at
+all (unchanged from pass 21).
+
+**5. Data exposure / ballot secrecy** — three items worth naming
+specifically, all already closed by the commits' own authors/reviewers
+before this pass ran:
+
+- The ballot-send Message History fix (`06df356bf5`) was itself amended
+  mid-PR after its own review found that a department's ballot-email
+  template can place `{{ballot_url}}` in the **subject line**, and that
+  fragment is the voter's live, unused voting token — recording it verbatim
+  would hand a working voting credential to any settings-staff reader of
+  Message History. `_SUBJECT_LINK_RE` (`email_service.py:474`) strips any
+  `https?://`/`www.` link or bare `token=...` from a subject before it is
+  ever persisted, and `_history_row` (the single `MessageHistory(...)`
+  construction site in the codebase — confirmed by `grep -rn
+"MessageHistory(" app/`, one other hit, the model class itself) is the only
+  call site of `_history_subject()`, so there is no second path that stores
+  an unredacted subject.
+- The same PR independently caught and fixed a second exposure: the
+  skills-testing results email was logged under a template-type label the
+  Recipients report's sensitivity filter didn't recognize as sensitive, so
+  a settings-only reader (who should see _that_ mail went out, not _to
+  whom_ for a sensitive type) could see which candidates received their
+  results. Renamed to `skills_evaluation_results`; outside this feature's
+  own files but confirms the PR's review discipline extended past its
+  stated ballot-subject fix.
+- The voter-override log line (`4b6e84448f`) dropped `target_user.
+full_name` and `body.reason!r}` from its `logger.info` call entirely —
+  previously an f-string combining the override target's full name and the
+  secretary's free-text reason into one log line, now `"Voter override
+granted | election={} member={} by={}"` with three id-only arguments.
+  This also happens to fix a Pitfall #33 violation (f-string message
+  combined with logger positional arguments) that predates this pass;
+  confirmed no other `logger.*`/`_audit(...)` call in this file combines an
+  f-string with logger arguments (`grep -n 'f"' elections.py | grep
+"logger\."`, zero hits after this fix).
+
+**6. Abuse resistance** — no new public/unauthenticated route; the five
+token-scoped ballot routes and the rate limiters guarding them are
+unchanged (`git diff` on `_ballot_read_rate_limit`/`_ballot_vote_rate_limit`
+call sites: zero hits). The email-history fix's `record_batch_history`
+never raises into its caller (`try`/`except Exception` around the one
+`_log_batch_groups` call), so a logging failure cannot turn a successful
+ballot send into a failed request.
+
+**7. Schema/migration integrity** — one new column,
+`elections.rcv_last_place_tie` (`String(20)`, `nullable=False`, both a
+Python-side `default` and a `server_default` of `"earlier_rounds"`), added
+by migration `d24c57dfaceb`. The migration was re-pointed twice during the
+42-commit window (first onto `df95a3406a8d`, then — per `324ddee1bc`'s
+subject — onto the tax-rate migration) to stay the chain's single moving
+head as other feature branches landed concurrently; `validate_migrations.py
+--strict` below confirms a single head today. `nullable=False` with a
+`server_default` is safe against existing rows per Pitfall #35 (no
+backfill step needed — MySQL fills the default on the implicit rewrite, and
+a `server_default` means even a `create_all`-built table gets a value,
+unlike a Python-only `default` which would not). `generate_schema_docs.py
+--check` confirms `DATABASE_SCHEMA.md` reflects it.
+
+### Verified good ✅
+
+- **No existence- or content-disclosure oracle added or removed** by the
+  receipt-verify rewrite: the same `if not row: return {"verified": False,
+...}` shape as before, now fed by a join instead of a second query — read
+  the full `_verify_receipt` body directly.
+- **The Message History subject sanitizer is a single, unbypassable
+  chokepoint** — see dimension 5 above; re-confirmed by grepping for every
+  `MessageHistory(` construction site in `app/`, finding exactly one
+  (`_history_row`), and for every `subject=` keyword argument that reaches
+  it, finding exactly one (`_history_subject(subject)`).
+- **The chain-reseal precondition is actually met by both callers** — see
+  dimension 3; traced rather than assumed.
+- **`_eligible_plain_positions` and the roster/email/preview it serves
+  stay internally consistent** with the voter-override fix: the same
+  "override admits to everything, past tier/election-wide/item/position
+  rules" logic now applies at nomination-response, roster, preview, email,
+  and vote time — confirmed by reading all five call sites of the override
+  flag (`_has_override`) rather than only the one this delta touched.
+
+### Standing findings re-confirmed unchanged by direct re-read
+
+ELEC-12 (fixed, cap untouched), ELEC-14 (fixed, untouched), ELEC-16
+(accepted as-is, untouched), ELEC-40 (FLAGGED, P1 — `_dedup_scoped_item_
+aliases`/`_dedup_position_key` appear in zero hunks of this window's diff,
+confirmed by `git diff` grep), ELEC-43 (resolved by owner decision,
+untouched), ELEC-48 (resolved, re-confirmed absent from this pass's fresh
+AST route enumeration above), ELEC-49 (CLOSED, untouched), ELEC-50/ELEC-51
+(fixed, untouched). App-review's own open items (pass 10's ELEC2-47 MED,
+ELEC2-48 LOW, ELEC2-49 LOW, ELEC2-50 MED, and the carried-over proxy-form/
+rank-renumber/link-route-error items) remain correctly outside this
+review's remit — confirmed present in `docs/KNOWN_LIMITATIONS.md`, none
+touched by this delta.
+
+### ELEC-06-1 — MED — Receipt-verify read the election by a second, unscoped by-id query — ✅ FIXED (landed ahead of this pass, verified here)
+
+**What:** `_verify_receipt` loaded `Vote` by `(election_id, receipt_hash)`,
+then separately loaded `Election` by `election_id` alone with no
+organization filter — a new unscoped by-id read `test_org_scoping_ratchet`
+rejects, since `Vote` carries no `organization_id` to scope by and the
+endpoint is public (no caller org to filter against).
+**Where:** `backend/app/api/v1/endpoints/elections.py` (`_verify_receipt`,
+commit `85d8ed6013`, since reformed).
+**Failure scenario:** none observed in production — this was caught by the
+ratchet test before it reached `main` in an exploitable shape; it is
+recorded here as FIXED, not OPEN, because the fix (join `Election` through
+the matched `Vote` row, so the election is reached only via a receipt the
+caller already had to supply) landed in the same commit that introduced the
+gap, nine days before this review ran.
+**Impact:** would have been none in practice even unfixed — a receipt is a
+server-generated, non-guessable 256-bit digest, so the missing org filter
+could not be exploited by supplying an arbitrary `election_id` without
+already holding a valid receipt for _some_ vote in that election. Recorded
+for completeness because the rotation's own ratchet test flagged it.
+**Fix:** `select(Vote, Election.ballot_items).join(Election, Election.id ==
+Vote.election_id).where(...)` — the election's `ballot_items` are read only
+through the vote the receipt matched, never through an independent
+org-unfiltered lookup.
+
+### 0 fixed, 0 new findings (this review's own)
+
+Every substantive change in this 42-commit delta was already landed,
+tested (each with its own failing-first test per `git log -p`), and — for
+the two items with real security content (the Message History
+subject-redaction gap and the pre-existing unscoped receipt-election read)
+— caught and closed by the commits' own authors/reviewers before this pass
+ran. This pass's contribution is independent re-verification against the
+checklist's seven dimensions: re-enumerating routes by AST rather than
+trusting the stated count, tracing both `remove_candidate_test_votes` call
+sites for the lock precondition rather than trusting the docstring,
+grepping for a second `MessageHistory` construction site rather than
+trusting that the fix is universal, and reading all 42 commits in full
+rather than sampling the aggregate diff.
+
+### Completion gate (pass 22)
+
+| Check                                                                                        | Result                                                              |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI pin 7.4.1, `/root/.local/bin/flake8`)                      | ✅ 0 violations                                                     |
+| `black --check app/ tests/ alembic/` (CI pin 26.10.1, `/usr/local/bin/black`)                | ✅ 4073 files unchanged                                             |
+| `isort --check-only app/ tests/ alembic/` (CI pin 9.0.2, `/usr/local/bin/isort`)             | ✅ clean                                                            |
+| `validate_migrations.py --strict`                                                            | ✅ single head `c4e19a7d3b58`, 920 revisions                        |
+| `generate_schema_docs.py --check`                                                            | ✅ `DATABASE_SCHEMA.md` up to date                                  |
+| `check_route_permissions.py --strict` (repo root)                                            | ✅ 366 routes, 0 errors, 0 warnings                                 |
+| `pytest tests/ -q -k "election or ballot or voter or voting or candidate"`                   | ✅ 1851 passed, 1 pre-existing env-only skip (`py_vapid`), 0 failed |
+| `npm run typecheck`                                                                          | ✅ 0 errors                                                         |
+| `npm run lint`                                                                               | ✅ 0 errors, 0 warnings (`--max-warnings 10`)                       |
+| `vitest run` on `modules/elections`, `components/election-detail`, `electionService.test.ts` | ✅ 41 files, 265 tests passed                                       |
+| `vitest run` on every `src/pages/*Election*.test.tsx` / `*Ballot*.test.tsx` (57 files)       | ✅ 57 files, 226 tests passed                                       |
+
+The worktree's `backend` test database (`intranet_db`, per CI's own
+`DB_NAME` for these jobs) was two migrations behind `origin/main`'s head
+when this pass started (`alembic upgrade head` found one pending
+revision — the volunteer-setup-time migration from Finance pass 22's own
+window, unrelated to this feature); applied before the scoped pytest run,
+per this repo's own documented remedy for a stale test schema (`tests/
+conftest.py`'s `_ensure_test_database` docstring). The frontend
+`node_modules` were absent from this session's git worktree (a worktree
+does not inherit the main checkout's `node_modules`) — `npm ci` from the
+repo root (never `npm install`) restored it with no lockfile change before
+any frontend check ran; recorded here since CLAUDE.md requires saying so.
 
 ---
 

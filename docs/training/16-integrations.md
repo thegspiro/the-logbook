@@ -9,7 +9,7 @@ is switched on and managed from one page.
 |                     |                                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------- |
 | **Who this is for** | Administrators and IT officers who set up integrations. Training officers, for training providers |
-| **What you need**   | A position that can manage organization settings and third-party integrations                     |
+| **What you need**   | A position that can manage third-party integrations                                               |
 | **Essential path**  | About 30 minutes: the overview, connecting, and the integrations your department uses             |
 | **Full guide**      | About 2 hours                                                                                     |
 | **Last verified**   | 2026-10-14                                                                                        |
@@ -60,13 +60,22 @@ only when the Integrations module is turned on for your department.
 
 Who can do what:
 
-| To                                    | You need a position with                     |
-| ------------------------------------- | -------------------------------------------- |
-| Open the Integrations page            | **Full settings and admin management**       |
-| Connect, change, test or disconnect   | **Manage third-party integrations** as well  |
-| Issue Claude service keys and clients | **Issue and revoke Claude MCP service keys** |
+| To                                                                          | You need a position with                                                                   |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Open the Integrations page and connect, change, test or disconnect services | **Manage third-party integrations**                                                        |
+| Open an integration's detail page (health, run history, **Retry Sync**)     | **Manage third-party integrations**                                                        |
+| Issue Claude service keys and clients                                       | **Issue and revoke Claude MCP service keys** (this alone also opens the Integrations page) |
 
-These are the names the Role Management screen shows.
+These are the names the Role Management screen shows. **Full settings and
+admin management** no longer opens the Integrations page by itself. Someone
+who holds only **Issue and revoke Claude MCP service keys** sees the Claude
+service key panel on the page, and not the list of integrations or their
+settings.
+
+> **Screenshot needed** — Integrations opened by someone who holds only
+> **Issue and revoke Claude MCP service keys**: the Claude service key panel,
+> with no integration cards. Save as
+> `images/16-39-integrations-key-manager-only.png`.
 
 The page shows:
 
@@ -1627,7 +1636,7 @@ event page: see
 
 ## Training Provider Integrations
 
-Training providers are set up in **Training Admin > Settings & Data >
+Training providers are set up in **Training Administration > Settings & Data >
 Integrations**, on
 the **External Training Integrations** screen. That is separate from the
 Integrations page. See
@@ -2267,7 +2276,11 @@ work differently from what they describe.
   button; connect first, then select **Test** on the card.
 - **Training provider integrations are under Settings & Data.** Older notes
   say **Training Admin > Setup > Integrations**. There is no Setup area in
-  Training Admin any more.
+  Training Administration any more.
+- **Opening Integrations needs the integrations permission.** Older notes say
+  the page needs full settings access. It now needs **Manage third-party
+  integrations**, or **Issue and revoke Claude MCP service keys** for the
+  service key panel only.
 - **NFC ID Cards is something you switch on.** A department that has not
   activated it has no ID Cards section and no check-in station.
 - **An older Target Solutions setup may need entering again.** Older versions

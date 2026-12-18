@@ -65,17 +65,17 @@ and confirm that approved credit appears in history and compliance.
 
 ## Find the Right Training Workflow
 
-| What you need to do                                          | Where to start                                                                                                                                                                                 |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Check what you owe or what has already been credited         | **Training → My Training**; see [My Training](#my-training-dashboard) and [History](#the-history-tab).                                                                                         |
-| Log a class you took outside the department                  | **Training → Submit Training**; see [Submitting Training Records](#submitting-training-records).                                                                                               |
-| Log an on-shift drill for everyone who attended              | **Training → Submit Training → Record crew training**, if you can serve as a shift officer or manage training records; see [Recording Crew Training](#recording-crew-training).                |
-| Record credit for a scheduled Training event                 | [Finalize the session](#finalizing-a-training-session) instead of submitting the drill again.                                                                                                  |
-| Ask to miss a session that counts toward attendance          | Open the event and [ask to be excused](#asking-to-be-excused-from-a-training-session-2026-11-11). This is separate from an officer-granted [training waiver](#waivers).                        |
-| Schedule a course made up of several classes                 | **Training Admin → Records → Course Cohorts**; see [Multi-Class Courses & Cohorts](#multi-class-courses--cohorts).                                                                             |
-| Set a member obligation or build a phased path toward a role | **Training Admin → Curriculum → Requirements** or **Programs**; see [Training Requirements](#training-requirements) or [Training Pipelines](#training-pipelines).                              |
-| Review credit or investigate a compliance shortfall          | **Training Admin → Records → Submissions to Review** or **Overview → Compliance Matrix**; see [Reviewing Submissions](#reviewing-submissions) and the [Compliance Matrix](#compliance-matrix). |
-| Bring in training from another system                        | **Training Admin → Settings & Data**: [Integrations](#external-training-integrations) for a connected provider, or [Import History](#historical-import) for a file of historical records.      |
+| What you need to do                                          | Where to start                                                                                                                                                                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check what you owe or what has already been credited         | **Training → My Training**; see [My Training](#my-training-dashboard) and [History](#the-history-tab).                                                                                                  |
+| Log a class you took outside the department                  | **Training → Submit Training**; see [Submitting Training Records](#submitting-training-records).                                                                                                        |
+| Log an on-shift drill for everyone who attended              | **Training → Submit Training → Record crew training**, if you can serve as a shift officer or manage training records; see [Recording Crew Training](#recording-crew-training).                         |
+| Record credit for a scheduled Training event                 | [Finalize the session](#finalizing-a-training-session) instead of submitting the drill again.                                                                                                           |
+| Ask to miss a session that counts toward attendance          | Open the event and [ask to be excused](#asking-to-be-excused-from-a-training-session-2026-11-11). This is separate from an officer-granted [training waiver](#waivers).                                 |
+| Schedule a course made up of several classes                 | **Training Administration → Records → Course Cohorts**; see [Multi-Class Courses & Cohorts](#multi-class-courses--cohorts).                                                                             |
+| Set a member obligation or build a phased path toward a role | **Training Administration → Curriculum → Requirements** or **Programs**; see [Training Requirements](#training-requirements) or [Training Pipelines](#training-pipelines).                              |
+| Review credit or investigate a compliance shortfall          | **Training Administration → Records → Submissions to Review** or **Overview → Compliance Matrix**; see [Reviewing Submissions](#reviewing-submissions) and the [Compliance Matrix](#compliance-matrix). |
+| Bring in training from another system                        | **Training Administration → Settings & Data**: [Integrations](#external-training-integrations) for a connected provider, or [Import History](#historical-import) for a file of historical records.      |
 
 If a page or action is missing, check whether the training module is enabled,
 whether you have the required permission, and whether your department has
@@ -143,7 +143,9 @@ The page has tabs under its title:
 The **My Training** tab shows:
 
 - **Summary tiles.** **Completed Courses** and **Completed Hours** count the
-  calendar year so far; each tile is labelled with the year. **Required
+  calendar year so far; each tile is labelled with the year. Only completions
+  dated in the current calendar year count; a record dated next year is not
+  added. **Required
   Training** is your average progress across your requirements (one that is half done counts as 50%). Your lifetime
   totals are on the History tab. The tiles use the calendar year because there
   is no department-wide "training year". Each requirement keeps its own
@@ -603,7 +605,7 @@ or reloading it.
 ## Course Library
 
 Select **Training > Course Library** to browse your department's courses.
-For training officers this opens the same list inside **Training Admin →
+For training officers this opens the same list inside **Training Administration →
 Curriculum → Course Library**, with the management controls.
 
 The library shows every active course your department has created, as a grid of
@@ -671,7 +673,7 @@ Trainer and Officer Trainer. A department qualification is one you add
 yourself, for a speciality your department trains for, such as Rescue Swimmer
 or Tiller Operator.
 
-Open **Training Admin → Curriculum → Qualifications**. Anyone who can manage
+Open **Training Administration → Curriculum → Qualifications**. Anyone who can manage
 training can use this page. It has two cards: **Department qualifications**,
 which you edit, and **Built-in qualifications**, which lists the fixed ones
 for reference.
@@ -831,7 +833,7 @@ name, and imported records whose name matched no library course, are linked to
 nothing, so they count toward no course or certification requirement (and,
 since they carry no category, toward no category-based hours either).
 
-Open **Training Admin → Curriculum → Course Links**. The page lists each course
+Open **Training Administration → Curriculum → Course Links**. The page lists each course
 name that unlinked records carry, most records first:
 
 - Spellings that differ only in capitals, punctuation, a trailing provider id
@@ -898,10 +900,10 @@ only the records it actually changed:
 - An undo leaves alone any record that was re-linked or edited while the undo
   ran, and counts it among the records kept.
 
-#### The Training Admin badge
+#### The Training Administration badge
 
 When the course library has a suggested match for any unlinked name, Training
-Admin's attention list shows "N training names can be linked to a course,
+Administration's attention list shows "N training names can be linked to a course,
 across N records" with **Review links**, and **Curriculum → Course Links**
 carries the count as a badge. Only names with a suggestion count: **Link all
 suggested** clears every one of them, whereas a name the library cannot match
@@ -909,7 +911,7 @@ would hold the badge up for good with nothing to click. The count is read
 whenever the hub loads, so a provider sync or CSV import that brings in a new
 name shows next time, and it drops as soon as you link, link all or undo.
 
-![Training Admin's attention list with "3 training names can be linked to a course, across 14 records" and its Review links button](./images/02-154-course-links-attention.png)
+![Training Administration's attention list with "3 training names can be linked to a course, across 14 records" and its Review links button](./images/02-154-course-links-attention.png)
 
 When every record names a library course, the page says "Every training record
 names a library course."
@@ -943,7 +945,7 @@ There are two pieces:
 
 **Who can do this:** training officers.
 
-1. Open **Training Admin → Curriculum → Course Library**.
+1. Open **Training Administration → Curriculum → Course Library**.
 2. Find the course. Create it first if needed. This is the _container_ course,
    such as "Recruit School".
 3. Select **Manage classes**.
@@ -987,7 +989,7 @@ later"** — the way most officers describe a schedule out loud.
 
 **Who can do this:** training officers.
 
-1. Open **Training Admin → Records → Course Cohorts**.
+1. Open **Training Administration → Records → Course Cohorts**.
 2. Select **New cohort**. The wizard has five steps.
 3. **Course** — pick the course and name the cohort. _(2026-11-17)_ Only
    courses with at least one class on their syllabus are offered; a
@@ -1170,9 +1172,9 @@ _(2026-12-08)_ The page reads the same for everyone. It has no breadcrumb;
 the Training sections strip at the top marks **Programs**. A program's own
 page has a breadcrumb that starts at **Programs**. Both used to show a
 **Training Administration** link to training officers only. To reach the admin
-page, use **Training Admin** in the Administration menu.
+page, use **Training Administration** in the Administration menu.
 
-![Training Admin → Curriculum → Programs: the department's existing pipelines listed with their codes and phases, New Pipeline above them](./images/02-136-curriculum-programs.png)
+![Training Administration → Curriculum → Programs: the department's existing pipelines listed with their codes and phases, New Pipeline above them](./images/02-136-curriculum-programs.png)
 
 Training programs are structured courses of study in stages, such as
 "Probationary Firefighter Program" or "Officer Development". Each program has:
@@ -1547,7 +1549,7 @@ See [Online Knowledge Tests](#online-knowledge-tests).
 
 ### Online Knowledge Tests
 
-Training officers build and publish written tests under **Training Admin →
+Training officers build and publish written tests under **Training Administration →
 Evaluations → Knowledge Tests**. Members take published tests from **Training →
 Knowledge Tests**. See the [Online Knowledge Tests guide](./02-knowledge-tests.md)
 for all 19 question types, banks and draw quotas, linked requirements, and how
@@ -1799,7 +1801,7 @@ officer planning a session for one phase should say so in its description.
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Curriculum → Requirements** to manage the department's
+Open **Training Administration → Curriculum → Requirements** to manage the department's
 training requirements. The **Import from Registry** panel is below the list
 _(2026-11-04)_ (see
 [NCCR Recertification Standards](#nccr-recertification-standards)).
@@ -1906,7 +1908,7 @@ drill and a four-hour drill count the same.
 
 **Creating one:**
 
-1. Open **Training Admin → Curriculum → Requirements** and create a
+1. Open **Training Administration → Curriculum → Requirements** and create a
    requirement.
 2. Set **Requirement Type** to **Session Attendance**. The **Training Type** box
    disappears: this type does not read it. (**Required Hours** shows only on an
@@ -2080,7 +2082,7 @@ such as _EMS_ or _Medical_ is not narrow enough.
 
 **Check your department now:**
 
-1. Open **Training Admin → Curriculum → Requirements**. Look for any
+1. Open **Training Administration → Curriculum → Requirements**. Look for any
    requirement named for a subject (HIPAA, Bloodborne Pathogens, Hazmat,
    Harassment, Code of Conduct…) whose type badge reads **Hours**.
 2. A requirement made from the older HIPAA, Bloodborne Pathogens or Hazmat
@@ -2241,7 +2243,7 @@ way (TR2-27), so clear **Year** if the requirement should follow each year.
 
 A member took the yearly class — HIPAA in December, say — and the requirement
 still reads unmet. Work down this list in order. Each cause is a setting on the
-requirement (**Training Admin → Curriculum → Requirements**, then edit) or on
+requirement (**Training Administration → Curriculum → Requirements**, then edit) or on
 the record.
 
 **1. Which window is the requirement counted over?** The window decides which
@@ -2290,7 +2292,7 @@ requirement. A record imported from an outside provider (TargetSolutions,
 CAPCE) is linked only once the provider's course has been **matched** to a
 library course.
 
-- Open **Training Admin → Settings & Data → Integrations**. Check that the
+- Open **Training Administration → Settings & Data → Integrations**. Check that the
   provider's course is matched to the **same** library course the requirement
   lists under **Courses to complete**. The provider's Course ID is in the
   name, for example "CAPCE HIPAA Awareness (3088740)". Similar names are easy to
@@ -2496,8 +2498,7 @@ managing leave.
 
 **Who can do this:** training officers.
 
-Open **Training Admin** from the Administration menu. The page is titled
-**Training Administration** and opens on **Overview → Dashboard**, the
+Open **Training Administration** from the Administration menu. It opens on **Overview → Dashboard**, the
 **Training Officer Dashboard**. It gives a department-wide overview:
 
 - training completion rates;
@@ -2609,7 +2610,7 @@ three required steps are done — the optional program step never keeps it open 
 or when an officer selects the **×** (**Hide the setup guide**). Hiding is
 remembered in that browser only.
 
-![Training Admin Overview for a department that has set up one course: the Set up training for your department guide reading 1 of 3 steps done with step 1 ticked and steps 2 to 4 linked, and the Department Compliance widget reading Not set up](./images/02-122-training-setup-guide.png)
+![Training Administration Overview for a department that has set up one course: the Set up training for your department guide reading 1 of 3 steps done with step 1 ticked and steps 2 to 4 linked, and the Department Compliance widget reading Not set up](./images/02-122-training-setup-guide.png)
 
 **No requirements means "Not set up", not 100%.** With no requirements, the
 **Department Compliance** card reads **Not set up** ("No training requirements
@@ -2640,7 +2641,7 @@ administration hub's compliance figure reads "no requirements set up yet".
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Records → Submissions to Review** to see training that
+Open **Training Administration → Records → Submissions to Review** to see training that
 members submitted and that is waiting for review.
 
 1. Open a submission to see its details.
@@ -2681,7 +2682,7 @@ submissions could sit unseen. If the settings fail, _"The review settings
 could not be loaded."_ appears with its own **Try again**.
 
 _(2026-12-06)_ After you approve a submission, or a crew's training, the
-pending count in **Training Admin**'s summary and the badge on **Submissions
+pending count in **Training Administration**'s summary and the badge on **Submissions
 to Review** drop straight away. Before, they kept showing the old count until you
 reloaded the page.
 
@@ -2818,7 +2819,7 @@ then finalize again.
 What happens next depends on the session's **Require sign-off** box
 _(2026-11-11; it was called Require instructor confirmation, on the third
 step)_. It is on the second step of the training-event form, **Training
-Info**, under _Training completion_. The form is under **Training Admin →
+Info**, under _Training completion_. The form is under **Training Administration →
 Records → Sessions**, or the **Create Session** button at the top of Training
 Administration, and **Events → Create Event** opens the same form when the
 type is **Training**. **Edit** on the event page changes it later.
@@ -2893,7 +2894,7 @@ Records from a training provider import are never paired. With **Require
 sign-off** ticked, the pair is found when the officer approves, because that is
 when the event's records are completed.
 
-Open **Training Admin → Records → Possible Double Credit**. The hub's **Needs
+Open **Training Administration → Records → Possible Double Credit**. The hub's **Needs
 attention** list also shows _"N possible double credits to review"_ with a
 **Review** link. Each pair names the member, says **Same course** or **Same
 name** and when it was found, and shows **From the event** beside
@@ -3034,7 +3035,7 @@ narrower or wider than the member types shown.
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Overview → Compliance Matrix** to work through who is
+Open **Training Administration → Overview → Compliance Matrix** to work through who is
 short. It is a list you work down, not a grid. Members are grouped by standing
 — Non-compliant, At risk, Compliant — worst first, and you step through them one
 at a time. Each row shows the numbers behind the status: _"6 of 24 hours"_,
@@ -3216,7 +3217,7 @@ the same rules, so their figures agree:
   compliance is graded there, with the Exempt label, and a former member is
   graded through their last day of service, as on the card.
 - **Monthly Status says when it could not load** _(2026-12-01)_. On
-  **Training Admin → Records → Monthly Status**, a failed load now shows
+  **Training Administration → Records → Monthly Status**, a failed load now shows
   _"Failed to load member training status"_ with **Try again**, instead of the
   previous month's rows or "No members to show". Stepping quickly through
   months can no longer leave one month's rows under another month's heading,
@@ -3305,7 +3306,7 @@ position, not only to membership types. Use it when two groups share a class
 and status but owe different training — for example, life members who still
 ride and life members who have stopped.
 
-1. Open **Training Admin → Settings & Data → Compliance** and select
+1. Open **Training Administration → Settings & Data → Compliance** and select
    **Open compliance settings** _(2026-11-04)_. (**Configure** under
    **Compliance Reporting** opens the same page.)
 2. Open the **Profiles** tab and select **Add Profile** (or **Edit** on an
@@ -3462,7 +3463,7 @@ like any other training, and the monthly hours show it under the month's
 **Who can do this:** compliance officers (`compliance.manage`) or
 administrators (`settings.manage`).
 
-1. Open **Training Admin → Settings & Data → Compliance** and select
+1. Open **Training Administration → Settings & Data → Compliance** and select
    **Open compliance settings** _(2026-11-04)_. (**Configure** under
    **Compliance Reporting** opens the same page.)
 2. On the **Thresholds** tab, find **Months on leave**.
@@ -3520,7 +3521,7 @@ month or stops at the end of last month.
 
 ### Setting the Department Default
 
-1. Open **Training Admin → Settings & Data → Compliance** and select
+1. Open **Training Administration → Settings & Data → Compliance** and select
    **Open compliance settings** _(2026-11-04)_. This opens **Compliance
    Settings**. (**Configure** under **Compliance Reporting** opens the same
    page.)
@@ -3714,7 +3715,7 @@ toward it.
 ### Per-Requirement Override
 
 Each requirement can override the department default. When adding or editing a
-requirement (**Training Admin → Curriculum → Requirements**), use the
+requirement (**Training Administration → Curriculum → Requirements**), use the
 **Evaluation Period** choice:
 
 - **Use department default** — follows the department setting above.
@@ -3782,7 +3783,7 @@ date that passed earlier this month reads **Overdue** rather than upcoming.
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Overview → Expiring Certs** to see certifications
+Open **Training Administration → Overview → Expiring Certs** to see certifications
 expiring soon. Choose the window: 30, 60, 90 (the default), 180 days or 1
 year. Summary cards count **Expired**, **Critical (≤30d)** and **Warning**.
 The Warning card runs from 31 days to the end of the window you chose, and its
@@ -3826,7 +3827,7 @@ The Logbook emails members automatically as their certifications get close to
 expiry, and gives them a notice in the app each time. There is no button to send
 them by hand.
 
-**They are off until you turn them on.** Open **Training Admin → Overview →
+**They are off until you turn them on.** Open **Training Administration → Overview →
 Expiring Certs**. At the top, **Expiry alert emails** has a switch,
 **Email members when a certification is close to expiring**. Tick it and select
 **Save**; nothing is sent for a department that has not. Two more choices apply
@@ -3895,7 +3896,7 @@ Requests".
 
 **Turning it on** (training officers with `training.manage`):
 
-1. Open **Training Admin > Settings & Data > Session Waivers**.
+1. Open **Training Administration > Settings & Data > Session Waivers**.
 2. Tick **Members may ask to be excused**. Off, a training session's page
    says _"This department does not take requests to be excused from training
    sessions."_ instead of offering a button _(2026-12-02; before, it showed
@@ -4120,7 +4121,7 @@ Chief and the President):
 1. Each new request is emailed to you with **Approve** and **Deny** buttons.
    They open the request's page and only pre-select a choice: nothing is
    decided until you confirm. The email never contains the member's reason.
-   Training officers can also open **Training Admin > Records > Waiver
+   Training officers can also open **Training Administration > Records > Waiver
    Requests**, which shows how many are waiting on you.
 2. On the request's page, under **Decide**, choose **Approve** or **Deny**.
    A denial needs a **Note to the member** _(2026-11-30: also refused with
@@ -4254,7 +4255,7 @@ or a training manager when the chain reaches them.
 you have decided. It appears only for members who decide requests; at the top
 of every Training page it carries the number waiting on you. The email about
 each new request links to it too. Training officers also reach the same list
-from **Training Admin → Records → Waiver Requests**.
+from **Training Administration → Records → Waiver Requests**.
 
 _(2026-11-23)_ **Waiting for a decision** and the decided list each load 50
 requests at a time, with their own **Show more waiting requests** and **Show
@@ -4456,7 +4457,7 @@ own requests work differently:
 
 To name the alternate:
 
-1. Open **Training Admin > Settings & Data > Session Waivers**.
+1. Open **Training Administration > Settings & Data > Session Waivers**.
 2. Under **The Chief's and President's own requests**, choose a member in
    **Who decides the Chief's or President's own request when the other office
    is vacant**. Choose **No one named** to clear it.
@@ -4577,7 +4578,7 @@ your own request is not logged. Leave reads were already logged this way.
 
 ### Training Waivers Tab (Officer View)
 
-Training officers also have a **Training Waivers** tab under **Training Admin →
+Training officers also have a **Training Waivers** tab under **Training Administration →
 Overview**. It shows:
 
 - summary cards (Active / Future / Expired / Total);
@@ -4590,7 +4591,7 @@ Overview**. It shows:
 
 **Who can do this:** training officers (`training.manage`).
 
-**Training Admin → Records → Waiver Report** lists every waiver request in the
+**Training Administration → Records → Waiver Report** lists every waiver request in the
 department, latest session first: the member, the session and its date, the
 status, when it was asked, and who decided it and when. Filter it by session
 dates and status, and **Export CSV** downloads the same rows, with times on the
@@ -4601,7 +4602,7 @@ either can be medical. Open the request from **Waiver Requests** to read them.
 Each page of the report you view, and each export, is recorded in the audit
 log.
 
-> **Screenshot needed** — Training Admin → Records → **Waiver Report**: the
+> **Screenshot needed** — Training Administration → Records → **Waiver Report**: the
 > date and **Status** filters, **Export CSV**, and a few rows with members,
 > sessions, statuses and deciders. Save as
 > `images/02-241-waiver-report.png`.
@@ -4611,7 +4612,7 @@ log.
 **Who can do this:** training officers (`training.manage`).
 
 A department can have other officers told how each waiver request ends without
-letting them decide it. Open **Training Admin > Settings & Data > Session
+letting them decide it. Open **Training Administration > Settings & Data > Session
 Waivers** and, under **Copy decisions to**, tick the positions to inform (for
 example the Captains), then select **Save**. The positions here are separate
 from **Who decides**: ticking a position here does not let its holders approve
@@ -4732,7 +4733,7 @@ assigned Shift Officer can file reports for that shift. Every member can read
 reports about themselves.
 
 Shift reports are filed and managed on the **Shift Reports** tab of Shift
-Scheduling. **Training Admin → Records → Shift Reports** has three tabs:
+Scheduling. **Training Administration → Records → Shift Reports** has three tabs:
 
 - **New Report** — a card with **Go to Shift Reports**, which opens the form in
   Shift Scheduling. Without the Scheduling module, the card offers **Log Shift
@@ -5137,7 +5138,7 @@ settings** can view them. This area appears only under **Shift report
 sign-offs**.
 
 A skill score on a shift report counts toward a trainee's competency history
-and program progress only when the skill is defined here. Open **Training Admin
+and program progress only when the skill is defined here. Open **Training Administration
 → Evaluations → Skill Evaluations** and select **Add skill**:
 
 | Field                           | What it does                                                                                                         |
@@ -5210,7 +5211,7 @@ A shift evaluation is the department's own form, filled out for a member after
 a shift. It is not the same as a skills evaluation or a member's yearly
 performance evaluation (see [Member Performance Evaluations](#member-performance-evaluations)).
 
-**Building the forms.** **Training Admin → Settings & Data → Shift
+**Building the forms.** **Training Administration → Settings & Data → Shift
 Evaluations** lists the department's forms (needs `training.configure` or
 `training.manage`). A form holds the rating scale and labels, an N/A option, the
 rating below which a comment is required, header fields, statistics, and
@@ -5218,7 +5219,7 @@ sections of items. **Start from the example** gives a ready template. Set the
 **general form**, whether it is optional or required, and whether one combined
 evaluation may cover several programs.
 
-![Training Admin → Settings & Data → Shift Evaluations: Outside shifts awaiting an evaluation reading Nothing waiting, the general shift evaluation settings, and the Evaluation templates list with the EMT Field Internship Evaluation listed against the program that uses it](./images/02-126-shift-evaluation-settings.png)
+![Training Administration → Settings & Data → Shift Evaluations: Outside shifts awaiting an evaluation reading Nothing waiting, the general shift evaluation settings, and the Evaluation templates list with the EMT Field Internship Evaluation listed against the program that uses it](./images/02-126-shift-evaluation-settings.png)
 
 ![The evaluation form editor open on the EMT Field Internship Evaluation: its name, the four-level rating scale and labels, the Not Observed option, the comment threshold and the first section's items](./images/02-127-shift-evaluation-form-editor.png)
 
@@ -5355,7 +5356,7 @@ agency's preceptor evaluates them, either on paper for a training officer to
 type in, or _(2026-11-13)_ through a no-login preceptor link (below).
 
 **Turning it on, per agency.** A scheduling officer (`scheduling.manage`) opens
-**Scheduling Admin → Settings → Outside Apparatus** and ticks **Evaluate shifts
+**Scheduling Administration → Settings → Outside Apparatus** and ticks **Evaluate shifts
 on _agency_'s units** under the agency. It is off for every agency to start
 with, so a mutual-aid neighbour asks for nothing.
 
@@ -5380,7 +5381,7 @@ other departments** list and in the officers' review on Member Hours:
 
 **Entering the preceptor's form** (needs `training.manage`):
 
-1. Open **Training Admin → Settings & Data → Shift Evaluations**. The list
+1. Open **Training Administration → Settings & Data → Shift Evaluations**. The list
    **Outside shifts awaiting an evaluation** is at the top, newest shift first,
    with each member, the date and times, and the agency and unit. Each reads
    **Not started** or **Started**.
@@ -5411,7 +5412,7 @@ agency's preceptor can fill the evaluation out themselves, with no account.
    be submitted once.
 
 A link stays open for the number of days after the shift set in **Training
-Admin → Settings & Data → Shift Evaluations**, **Preceptor links stay open for
+Administration → Settings & Data → Shift Evaluations**, **Preceptor links stay open for
 (days after the shift)**: 7 unless you change it, 1 to 60. Each shift has one
 open link: **Make a new link** stops the old one, and **Turn off link** closes
 it. Rejecting the shift, or the member leaving the department, closes it too.
@@ -5443,7 +5444,7 @@ instead of picking a scheduled shift.
 
 ### Filing a Manual Shift Report
 
-1. Go to **Training Admin → Records → Shift Reports**, open the **New Report**
+1. Go to **Training Administration → Records → Shift Reports**, open the **New Report**
    tab and select **Log Shift Report**. (With the Scheduling module turned on,
    that tab points to Shift Scheduling instead — the form described above.)
 2. Choose the **apparatus**. It is **required unless an administrator turns
@@ -5484,7 +5485,7 @@ instead of picking a scheduled shift.
 
 ### Admin Configuration
 
-Administrators set up manual shift entry under **Training Admin → Settings &
+Administrators set up manual shift entry under **Training Administration → Settings &
 Data → Manual Entry**:
 
 | Setting                 | What it does                                                                             |
@@ -5557,7 +5558,7 @@ unchanged.
 <!-- video: 16-compliance-03-reports.mp4 -->
 <!-- /video -->
 
-Open **Training Admin → Program Management → Reports** for department-wide
+Open **Training Administration → Program Management → Reports** for department-wide
 exports:
 
 1. **Member Records (All Members)** — choose a period, then select **CSV** or
@@ -5600,7 +5601,7 @@ listing them, so they have no Source column.
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Settings & Data → Integrations** to connect outside
+Open **Training Administration → Settings & Data → Integrations** to connect outside
 training providers. You can:
 
 - set up a provider's connection;
@@ -5835,7 +5836,7 @@ deleting the program afterwards leaves them in your requirement list.
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Settings & Data → Import History** to bring in past
+Open **Training Administration → Settings & Data → Import History** to bring in past
 training records from a CSV file.
 Training hours that sit in a previous records system's all-hours export,
 alongside shifts and administrative time, come in through **Integrations →
@@ -5985,7 +5986,7 @@ ordinary training records; they are not recorded as drill attendance.
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Program Management → Competency** to set the skill
+Open **Training Administration → Program Management → Competency** to set the skill
 levels each position is expected to hold.
 
 A competency matrix belongs to one position. It has a name, the position, and a
@@ -6046,7 +6047,7 @@ of them.
 
 ### Recertification Pathways
 
-Open **Training Admin → Program Management → Recertification** to set up
+Open **Training Administration → Program Management → Recertification** to set up
 recertification pathways. Each pathway has:
 
 - **Name** and **Description**;
@@ -6106,7 +6107,7 @@ see their own renewal tasks. My Training has no renewal section.
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Program Management → Instructors** to manage instructor
+Open **Training Administration → Program Management → Instructors** to manage instructor
 qualifications.
 
 ### Instructor Qualifications
@@ -6161,7 +6162,7 @@ only when it matches a current member.
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Program Management → Effectiveness** to see and record
+Open **Training Administration → Program Management → Effectiveness** to see and record
 training evaluations.
 
 The Logbook uses the **Kirkpatrick Model**, which measures training at four
@@ -6211,7 +6212,7 @@ evaluations.
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Program Management → Multi-Agency** to record joint
+Open **Training Administration → Program Management → Multi-Agency** to record joint
 training with other departments — joint training, mutual aid drills, regional
 exercises, tabletops and full-scale exercises.
 
@@ -6268,7 +6269,7 @@ and the record's notes say so: _"Reported duration of 120 hours was capped at
 
 **Who can do this:** training officers.
 
-Open **Training Admin → Compliance Reporting** for the compliance officer
+Open **Training Administration → Compliance Reporting** for the compliance officer
 views: **Annual Report**, **ISO Readiness**, **Record Quality**,
 **Attestations** and **Forecast**. The **Configure** button at the top right
 opens **Compliance Settings** — thresholds, compliance
@@ -6586,7 +6587,7 @@ monthly CPR refreshers or quarterly hazmat reviews.
 ### Creating a Recurring Training Session
 
 Select **Create Session** at the top of **Training Administration**, or open
-**Training Admin → Records → Sessions**; **Events → Create Event** with the
+**Training Administration → Records → Sessions**; **Events → Create Event** with the
 type set to **Training** opens the same form. It is the **training-event
 form**, in four steps — **Event Details**, **Training Info**, **Settings**,
 **Review** — with its steps shown across the top. **Next** checks the step
@@ -6700,7 +6701,7 @@ With Skills Testing, examiners can:
 For a full guide, with a worked National Registry example, see
 **[Skills Testing & Psychomotor Evaluations](./09-skills-testing.md)**.
 
-![Skills Testing section within Training Admin showing the template list](./images/02-64-skills-testing-admin.png)
+![Skills Testing section within Training Administration showing the template list](./images/02-64-skills-testing-admin.png)
 
 ### A department runs one practical-skills system
 
@@ -6800,7 +6801,7 @@ department imports only what it staffs:
 | **AEMT**      | Advanced Emergency Medical Technician |
 | **Paramedic** | Paramedic                             |
 
-Import them the same way as NFPA and Pro Board: on **Training Admin →
+Import them the same way as NFPA and Pro Board: on **Training Administration →
 Curriculum → Requirements** (or the **Requirements** tab of **Training >
 Programs**), scroll past the requirements list to the **Import from Registry**
 panel _(2026-11-04)_. Each
@@ -6891,7 +6892,7 @@ Milestones are not printed.
 
 **Who can do this:** training officers.
 
-1. Open **Training Admin → Overview → Compliance Matrix**.
+1. Open **Training Administration → Overview → Compliance Matrix**.
 2. Optionally pick a member class with the class switch (see
    [Compliance Matrix](#compliance-matrix)).
 3. Select **Print** above the list.
@@ -7011,7 +7012,7 @@ Phase 1 asks Alex to complete 4 orientation tasks, each done a different way:
 
 Alex opens **Training > Submit Training**, types "Department History", sets
 2 hours, and selects **Submit Training**. The record waits for review. Capt.
-Davis sees it in **Training Admin → Records → Submissions to Review**, checks
+Davis sees it in **Training Administration → Records → Submissions to Review**, checks
 the details, ticks **Apply this training toward a pipeline requirement**, picks
 the program and "Department History Course", and selects **Approve**. Alex's
 hours count from then on. Approval alone would file the record but would not move
@@ -7227,7 +7228,7 @@ across the 3 apparatus:
 | Attack hose (1.75")     | 12 lengths | Issued from stock           | June 13, 16:00 |
 
 > **Choosing Temporary.** Serialized gear such as the SCBA units goes out from
-> **Inventory Admin > Members > Assign**. Under **Intended duration**, choose
+> **Inventory Administration > Members > Assign**. Under **Intended duration**, choose
 > **Temporary loan** (or **Temporary assignment**, for gear held through a
 > posting) and set the **Expected return**. Assigning one item from its own
 > page asks **Permanent** or **Temporary** after you pick the member;
@@ -7331,7 +7332,7 @@ facepiece lens. Lt. Santos changes its condition and adds a maintenance note:
 See the Inventory guide for how a unit is taken out of service and returned.
 
 **Compliance:** Once the reports are approved, Lt. Santos opens **Training
-Admin → Overview → Compliance Matrix** and switches to **By requirement** to
+Administration → Overview → Compliance Matrix** and switches to **By requirement** to
 look at "Structural Firefighting":
 
 | Before the drill               | After the drill  | Change |
@@ -7359,7 +7360,7 @@ all events. An event's own analytics page reports QR check-in activity — scans
 success rate and devices — not hours or skills.
 
 For the state fire marshal, Lt. Santos prints the Compliance Matrix and exports
-the **Member Records (All Members)** PDF for the quarter from **Training Admin
+the **Member Records (All Members)** PDF for the quarter from **Training Administration
 → Program Management → Reports**.
 
 ---
@@ -7490,7 +7491,7 @@ heading.
    shows the range once someone selects **Update figures**. _Updated
    2026-12-17:_ under the suggestion the form now lists every range of that
    rule with the rating each gives, lowest first, and shows the member's own
-   range in bold. An evaluation whose figures were taken before 2026-12-17
+   range highlighted. An evaluation whose figures were taken before 2026-12-17
    shows the list once someone selects **Update figures**. _Updated 2026-11-10:_ the **Training session attendance** figure
    now counts only the sessions linked to the member's session-attendance
    requirement, uses finalized attendance, and leaves out every session a
@@ -8024,7 +8025,7 @@ have moved, been renamed or work differently.
 - **New programs** start from **New Pipeline**, and the wizard ends with
   **Create Pipeline**. A program is exported from the **download icon** on its
   row in the Programs list, not from inside the program.
-- **Training Admin → Records → Shift Reports** has **New Report**, **Filed**
+- **Training Administration → Records → Shift Reports** has **New Report**, **Filed**
   and **My Reports** tabs. Reports are filed from Shift Scheduling's **Shift
   Reports** tab.
 - **The two-year frequency** reads **Every 2 Years** in the requirement form's Frequency list (it was "Biannual"). It

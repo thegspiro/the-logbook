@@ -108,7 +108,7 @@ and edited at `/events/:id/edit`. Both render `EventComposer`
 single-page `EventForm` for every type but **Training**, and the step-by-step
 `TrainingEventWizard` (`components/training-event/`) for Training _(2026-11-11)_.
 Changing the type swaps the form in place and carries every value across, both
-ways. Training Admin's **Create Session** renders the same composer with the
+ways. Training Administration's **Create Session** renders the same composer with the
 type fixed. `?template=<id>` on Create Event applies a template; a Training
 template opens the wizard and, when it saved training details, fills Training
 Info too _(2026-11-20)_.
@@ -387,8 +387,9 @@ all read `getEventUrgency`, so they agree.
 
 ### Dashboard
 
-- The **Upcoming Events** admin card counts non-cancelled events starting in
-  the next 30 days (`start_datetime >= now AND < now + 30 days`); its
+- The **Upcoming Events** admin card counts published, non-cancelled events
+  (drafts excluded since 2026-12-18, `published_event_clause()` in
+  `app/utils/event_queries.py`) starting in the next 30 days (`start_datetime >= now AND < now + 30 days`); its
   description reads "Next 30 days".
 - An events widget on the dashboard shows upcoming events, with inline RSVP.
 - Event notices appear in the dashboard's **My Updates** feed — see
@@ -647,7 +648,7 @@ caller admitted only as a training manager that carries `training_details` is
 refused with 403, because every session write needs `events.manage`. The edit
 form shows them Training Info read-only ("Training details are changed by an
 event manager.") and leaves `training_details` out of the save. Training
-Admin's **Create Session** shows them a notice instead of a form.
+Administration's **Create Session** shows them a notice instead of a form.
 
 ### Manager tools on the detail page
 
@@ -773,6 +774,11 @@ a stored 0 showed as 15 and a typed 0 saved 15. It now shows the stored value
 (`?? 15` only when unset) and a cleared box saves 0, as **Minutes before
 start** already did. The section is shared by event create and edit and the
 training wizard.
+
+A `window` event closes `check_in_minutes_after` past its **scheduled** end
+(`end_datetime`), even when an officer ended it early; `flexible` and
+`strict` close at the recorded end if there is one. The 15-minute default is
+`DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER` in `event_service.py`.
 
 For Flexible and Window events a member may check in up to **one hour before
 the official window**; the check-in succeeds with an informational notice
@@ -910,7 +916,18 @@ is in its check-in window:
 | Several              | Asks "Which event are you here for?"               |
 | None                 | Says "Nothing to check in to" with **Check again** |
 
-Attendance is still the event's own self check-in. Room cards on **Check-In QR
+Attendance is still the event's own self check-in.
+
+**What a room offers** _(2026-12-18, #5427)_. The room landing page, the
+public kiosk display and kiosk badge taps all ask
+`LocationService.get_current_events_in_check_in_window`. Its SQL prefilter
+used to drop every event whose scheduled or actual end had passed, so a
+`window` event left the kiosk while its after-end minutes were still open.
+It now keeps those, and the exact `_get_check_in_window` check still decides.
+An event whose attendance is finalized (`attendance_is_finalized`) is left
+out.
+
+Room cards on **Check-In QR
 Codes** (Locations) offer **Write NFC tag** with the room link; the kiosk
 display code is never written to a tag. The endpoint redacts
 `event_description`, matching its public sibling.
@@ -1662,6 +1679,12 @@ opt-out applies. `GET /member-audience/options` and `POST
   cards (total events, RSVPs, check-ins, attendance rate, average check-in
   time), event type distribution chart, monthly trends chart and a top events
   table, with date range filtering (`GET /events/analytics/summary`).
+  _(2026-12-18, #5423)_ `start_date` / `end_date` are calendar dates, read as
+  whole days in the department's reporting time zone with an exclusive
+  next-midnight end, as the reports do; the page used to send UTC instants,
+  which dropped an evening event on the last day. Drafts and cancelled events
+  are excluded through `published_event_clause()`, shared with Event
+  Attendance, Department Overview and the dashboard's event counts.
 - **`/events/:id/analytics`** — per-event analytics dashboard.
 - **QR Code Analytics** and **Outreach Impact** (formerly Community
   Engagement) tabs in the Events admin hub. Outreach Impact (`GET /dashboard/community-engagement?period=`,
@@ -1878,7 +1901,13 @@ event type is not on it.
   `move_event_staffing`, `sync_staffing_shift_date` and `sheet_owner_times`).
   The event page shows "Volunteers arrive at …", the request shows
   "Volunteers arrive: …", and the volunteer call email adds a **Volunteers
-  arrive** line. The starter templates carry 15 to 60 minutes.
+  arrive** line. The starter templates carry 15 to 60 minutes. Hours are
+  still credited from the event's scheduled start
+  (`outreach_sheet_credit._mirror` clamps a sheet check-in as any early
+  check-in is), so setup time counts only through an **Edit Times** override.
+  On an event with a setup time the sheet reminds every volunteer
+  (`_reminded_by_event` returns no one), since only its reminder gives the
+  arrival time. The field is not offered while creating a recurring series.
 - **A calendar edit moves the request and its sheet** _(owner decision
   2026-12-17)_ — editing or postponing a calendar entry that a request was
   scheduled as now writes its start, end and setup time back to the request
@@ -2041,8 +2070,8 @@ points to its own page, below.
 
 **Recording an activity** needs `crr.record` or `events.manage`:
 
-- **Events → CRR Activities** (`/events/crr-activities`; also **Manage Events
-  → Community Outreach → CRR Activities**, and **Log a CRR activity** on the
+- **Events → CRR Activities** (`/events/crr-activities`; also **Events
+  Administration → Community Outreach → CRR Activities**, and **Log a CRR activity** on the
   Outreach Overview) lists activities, newest first, filtered by type and
   date. **Log a CRR activity** records work away from an event: the type and
   date, its counts, the tags (the type's defaults ticked), the ZIP code (city
