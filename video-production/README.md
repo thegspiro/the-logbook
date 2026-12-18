@@ -174,6 +174,16 @@ capture raises its own Playwright timeout (`test.setTimeout`) above the two
 minutes the config allows a short. The pilot is Chapter 3 of the Member Guide;
 its narration follows the app where the script has drifted, as the shorts do.
 
+Type-check every capture spec and helper with the frontend's own compiler:
+
+```bash
+cd video-production && node ../node_modules/typescript-native/bin/tsc -p tsconfig.json
+```
+
+`tsconfig.json` carries the frontend's `@/` alias, JSX and Vite types, because
+a spec that imports a frontend module (the scheduling settings defaults, say)
+pulls in files that use all three.
+
 ## Placing videos in the documentation
 
 Every video is placed in the docs and wiki pages it demonstrates, by the file
