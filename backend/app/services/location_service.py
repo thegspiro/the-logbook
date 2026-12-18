@@ -485,7 +485,7 @@ class LocationService:
         organization_id: str,
     ) -> List[Event]:
         """
-        Get events at this location whose check-in window is open right now.
+        Get events at this location with an open window and unfinalized attendance.
 
         The window is per-event — FLEXIBLE opens ``check_in_minutes_before``
         minutes before start (the column defaults to 60), STRICT opens at
@@ -500,6 +500,7 @@ class LocationService:
         from app.services.event_service import (
             DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER,
             EventService,
+            attendance_is_finalized,
         )
 
         now = datetime.now(timezone.utc)
@@ -553,6 +554,8 @@ class LocationService:
 
         current: List[Event] = []
         for event in candidates:
+            if attendance_is_finalized(event):
+                continue
             check_in_start, check_in_end = EventService._get_check_in_window(event)
             if check_in_start <= now <= check_in_end:
                 current.append(event)

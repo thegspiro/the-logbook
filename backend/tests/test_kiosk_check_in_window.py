@@ -15,7 +15,14 @@ import pytest
 from app.api.public.display import get_public_location_display
 from app.models.event import CheckInWindowType, Event
 from app.models.location import Location
+from app.schemas.nfc_tag import NfcCheckInStatus
+from app.services.event_service import (
+    ATTENDANCE_LOCKED_PREFIX,
+    EventService,
+    attendance_is_finalized,
+)
 from app.services.location_service import LocationService
+from app.services.nfc_tag_service import NfcTagService
 
 
 def _now() -> datetime:
@@ -163,6 +170,67 @@ async def test_kiosk_keeps_window_events_through_their_post_end_allowance(
         "Default allowance",
     }
     assert all(event["can_check_in"] for event in display.current_events)
+
+
+@pytest.mark.integration
+async def test_finalized_window_event_does_not_block_the_next_kiosk_check_in(
+    db_session, setup_org_and_admin
+):
+    org_id, member_id = setup_org_and_admin
+    room = Location(
+        organization_id=org_id, name="Training Room", display_code="KIOSKEND"
+    )
+    db_session.add(room)
+    await db_session.flush()
+    now = _now()
+    ending_event = Event(
+        organization_id=org_id,
+        location_id=room.id,
+        title="First event",
+        start_datetime=now - timedelta(hours=1),
+        end_datetime=now + timedelta(minutes=5),
+        check_in_window_type=CheckInWindowType.WINDOW,
+        check_in_minutes_after=20,
+    )
+    next_event = Event(
+        organization_id=org_id,
+        location_id=room.id,
+        title="Next event",
+        start_datetime=now + timedelta(minutes=5),
+        end_datetime=now + timedelta(hours=1),
+        check_in_window_type=CheckInWindowType.WINDOW,
+        check_in_minutes_before=15,
+    )
+    db_session.add_all([ending_event, next_event])
+    await db_session.flush()
+
+    events = EventService(db_session)
+    ended, _, error = await events.end_event(
+        ending_event.id, org_id, ended_by=member_id
+    )
+    assert error is None
+    assert ended is not None
+    assert attendance_is_finalized(ended)
+    qr_data, qr_error = await events.get_qr_check_in_data(ending_event.id, org_id)
+    assert qr_data is None
+    assert qr_error is not None
+    assert qr_error.startswith(ATTENDANCE_LOCKED_PREFIX)
+
+    nfc = NfcTagService(db_session)
+    tag_uid = "04A2245B7C1180"
+    await nfc.register_tag(
+        organization_id=org_id,
+        user_id=member_id,
+        tag_uid=tag_uid,
+        label=None,
+        issued_by=member_id,
+    )
+    display = await get_public_location_display("KIOSKEND", db_session)
+    tap = await nfc.kiosk_check_in(location=room, tag_uid=tag_uid)
+
+    assert tap["status"] == NfcCheckInStatus.CHECKED_IN, tap["message"]
+    assert tap["event_id"] == next_event.id
+    assert [event["event_name"] for event in display.current_events] == ["Next event"]
 
 
 if __name__ == "__main__":  # pragma: no cover
