@@ -1,0 +1,70 @@
+# Publishes wiki/ to the repository's GitHub Wiki.
+#
+# The wiki tab is a separate git repository (<repo>.wiki.git) that nothing
+# kept in step with wiki/: publishing meant somebody running
+# wiki/setup-wiki.sh by hand, and by 2026-12 the live wiki was ten months and
+# sixty-odd pages behind main. This runs that same script on every merge to
+# main that changes what it publishes, so there is still exactly one publish
+# path and it can no longer be forgotten.
+#
+# Only main is ever published. A pull request does not run this at all, and a
+# manual run from another branch is refused, because the wiki is public and a
+# branch is unreviewed. The script's own guards (tracked images only, no
+# symlinks, generated pages not hand-made) apply here exactly as they do by
+# hand.
+name: Wiki Publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "wiki/**"
+      # setup-wiki.sh generates the wiki's Troubleshooting and Error-Codes
+      # pages from these two.
+      - "docs/TROUBLESHOOTING.md"
+      - "docs/ERROR_CODES.md"
+      - ".github/workflows/wiki-publish.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Two publishes would race to push the wiki's one branch. Queue them rather
+  # than cancel: a cancelled run could stop between the copy and the push.
+  group: wiki-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish wiki
+    if: github.ref == 'refs/heads/main' && github.repository == 'thegspiro/the-logbook'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # The wiki repository is written with the repository's own token, and
+      # pushing to it is a contents write.
+      contents: write
+    steps:
+      # The two checkouts sit side by side because setup-wiki.sh looks for the
+      # wiki clone at ../../the-logbook.wiki from wiki/.
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          path: the-logbook
+          # The script only reads the working tree; nothing here pushes to
+          # this repository, so its checkout keeps no token.
+          persist-credentials: false
+
+      - name: Check out the wiki
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}.wiki
+          ref: master
+          path: the-logbook.wiki
+
+      - name: Publish
+        working-directory: the-logbook/wiki
+        env:
+          WIKI_COMMIT_MESSAGE: "Publish wiki from ${{ github.repository }}@${{ github.sha }}"
+        run: bash ./setup-wiki.sh
