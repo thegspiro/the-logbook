@@ -5839,14 +5839,12 @@ class InventoryService:
             .group_by(InventoryLot.inventory_item_id)
             .subquery()
         )
+        apparatus_only_medical = and_(
+            InventoryItem.apparatus_only.is_(True),
+            InventoryCategory.item_type.in_(MEDICAL_ITEM_TYPES),
+        )
         on_hand = case(
-            (
-                and_(
-                    InventoryItem.apparatus_only.is_(True),
-                    InventoryCategory.item_type.in_(MEDICAL_ITEM_TYPES),
-                ),
-                0,
-            ),
+            (apparatus_only_medical, 0),
             (
                 lot_totals.c.item_id.isnot(None),
                 func.coalesce(lot_totals.c.ready, 0),
@@ -5880,9 +5878,8 @@ class InventoryService:
         result = await self.db.execute(query)
         categories = result.all()
 
-        # The lowest items of every category on the page in one query rather
-        # than one query per category: the page can be every category the
-        # department has.
+        # The lowest shelf-stocked items of every category on the page, in
+        # one query. Reorder shortcuts must not link a truck-only supply.
         item_details: Dict[str, List[Dict[str, Any]]] = {}
         if categories:
             rank = (
@@ -5910,7 +5907,7 @@ class InventoryService:
                         [category.id for category, _ in categories]
                     )
                 )
-                .where(InventoryItem.active.is_(True))
+                .where(InventoryItem.active.is_(True), ~apparatus_only_medical)
                 .subquery()
             )
             items_result = await self.db.execute(

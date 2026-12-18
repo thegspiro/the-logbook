@@ -135,6 +135,22 @@ class TestLowStockReadsLots:
             {"id": large.id, "name": "Nitrile L", "quantity": 4},
         ]
 
+    async def test_reorder_suggestions_only_link_to_shelved_supplies(self, db_session):
+        org = await _org(db_session)
+        ems = await _category(
+            db_session, org, "EMS", threshold=20, item_type=ItemType.MEDICAL
+        )
+        truck_only = await _item(db_session, org, ems, "Truck gauze", lots=[(12, 30)])
+        truck_only.apparatus_only = True
+        shelved = await _item(db_session, org, ems, "Cabinet gauze", lots=[(2, 30)])
+
+        (alert,) = await InventoryService(db_session).get_low_stock_items(org.id)
+
+        assert alert["current_stock"] == 2
+        assert alert["items"] == [
+            {"id": shelved.id, "name": "Cabinet gauze", "quantity": 2}
+        ]
+
     async def test_medical_is_left_out_when_excluded(self, db_session):
         org = await _org(db_session)
         ems = await _category(
