@@ -147,7 +147,7 @@ describe('the purchase request form', () => {
     const amount = screen.getByPlaceholderText('0.00');
     await user.clear(amount);
     await user.type(amount, '400');
-    await user.click(screen.getByRole('button', { name: /Save Draft/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     await waitFor(() => expect(createPurchaseRequest).toHaveBeenCalled());
     const payload = createPurchaseRequest.mock.calls[0]?.[0] as Record<string, unknown>;
@@ -164,7 +164,7 @@ describe('the purchase request form', () => {
     const amount = screen.getByPlaceholderText('0.00');
     await user.clear(amount);
     await user.type(amount, '40');
-    await user.click(screen.getByRole('button', { name: /Save Draft/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     await waitFor(() => expect(createPurchaseRequest).toHaveBeenCalled());
     expect(createPurchaseRequest.mock.calls[0]?.[0]).not.toHaveProperty('grantBudgetItemId');
@@ -179,7 +179,7 @@ describe('the purchase request form', () => {
     const amount = screen.getByPlaceholderText('0.00');
     await user.clear(amount);
     await user.type(amount, '400');
-    await user.click(screen.getByRole('button', { name: /Save Draft/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     await expectLineRefused();
     expect(createPurchaseRequest).not.toHaveBeenCalled();
@@ -226,7 +226,7 @@ describe('the purchase request form', () => {
     const amount = screen.getByPlaceholderText('0.00');
     await user.clear(amount);
     await user.type(amount, '400');
-    await user.click(screen.getByRole('button', { name: /Save Draft/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     await waitFor(() =>
       expect(screen.getByLabelText('Paid from grant')).toHaveAccessibleDescription(
@@ -324,7 +324,7 @@ describe('the check request form', () => {
     expect(screen.queryByLabelText('Budget')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Restricted fund')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Create Check Request' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     await waitFor(() => expect(createCheckRequest).toHaveBeenCalled());
     const payload = createCheckRequest.mock.calls[0]?.[0] as Record<string, unknown>;
@@ -341,7 +341,7 @@ describe('the check request form', () => {
     await user.type(screen.getByLabelText(/^Amount/), '200');
     await user.selectOptions(screen.getByLabelText(/Fiscal Year/), 'fy-1');
     await chooseGrantOnly(user);
-    await user.click(screen.getByRole('button', { name: 'Create Check Request' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     await expectLineRefused();
     expect(createCheckRequest).not.toHaveBeenCalled();
@@ -358,7 +358,7 @@ describe('the check request form', () => {
     await user.type(screen.getByLabelText(/Payee Name/), 'Me');
     await user.type(screen.getByLabelText(/^Amount/), '200');
     await user.selectOptions(screen.getByLabelText(/Fiscal Year/), 'fy-1');
-    await user.click(screen.getByRole('button', { name: 'Create Check Request' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     await waitFor(() => expect(createCheckRequest).toHaveBeenCalled());
     expect(createCheckRequest.mock.calls[0]?.[0]).not.toHaveProperty('grantBudgetItemId');
@@ -458,7 +458,7 @@ describe('the expense report form', () => {
     expect(screen.queryByLabelText('Budget line')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Restricted fund')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Create Report' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     await waitFor(() => expect(createExpenseReport).toHaveBeenCalled());
     const payload = createExpenseReport.mock.calls[0]?.[0] as { lineItems: Record<string, unknown>[] };
@@ -478,7 +478,7 @@ describe('the expense report form', () => {
     fireEvent.change(screen.getByLabelText(/^Amount/), { target: { value: '80' } });
     fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-12-01' } });
     await chooseGrantOnly(user);
-    await user.click(screen.getByRole('button', { name: 'Create Report' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     await expectLineRefused();
     expect(createExpenseReport).not.toHaveBeenCalled();

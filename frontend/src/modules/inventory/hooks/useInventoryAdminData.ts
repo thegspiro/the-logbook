@@ -13,6 +13,7 @@ import { inventoryService } from '../../../services/api';
 import { medicalSuppliesService } from '../../../services/medicalSuppliesService';
 import { formatCalendarDate, formatDate, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { isModuleDisabledError } from '../../../utils/errorHandling';
+import { formatLoanDate } from '../utils/loanDate';
 import type {
   InventorySummary,
   InventorySetupStatus,
@@ -40,11 +41,16 @@ export interface AttentionRow {
 const DAY_MS = 86_400_000;
 
 /** A deadline that is an instant (a loan's return time, a clearance deadline). */
-const deadlineLabel = (value: string | undefined, fallback: string, tz: string) => {
+const deadlineLabel = (
+  value: string | undefined,
+  fallback: string,
+  tz: string,
+  formatter: (date: string, tz: string) => string = formatDate
+) => {
   if (!value) return fallback;
   const date = new Date(value);
   const days = Math.floor((Date.now() - date.getTime()) / DAY_MS);
-  const formatted = formatDate(date, tz);
+  const formatted = formatter(value, tz);
   return days > 0 ? `${days}d overdue · due ${formatted}` : `Due ${formatted}`;
 };
 
@@ -280,7 +286,8 @@ export function useInventoryAdminData({
         when: deadlineLabel(
           checkout.expected_return_at,
           raisedLabel(checkout.checked_out_at, 'Loaned', 'Overdue', tz),
-          tz
+          tz,
+          formatLoanDate
         ),
         severity: 'High' as const,
         rank: 1,

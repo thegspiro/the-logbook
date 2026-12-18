@@ -321,9 +321,10 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
         ]
       : []),
     {
-      label: 'Admin Hours',
+      label: 'My Admin Hours',
       path: '/admin-hours',
       icon: ClipboardCheck,
+      excludePrefixes: ['/admin-hours/manage'],
     },
     ...(isModuleOn('scheduling')
       ? [
@@ -549,7 +550,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
             ],
           } as NavItem,
           {
-            label: 'Manage Events',
+            label: 'Events Administration',
             path: '/events/admin',
             icon: Calendar,
             permission: 'events.manage',
@@ -557,7 +558,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           ...(isModuleOn('training')
             ? [
                 {
-                  label: 'Training Admin',
+                  label: 'Training Administration',
                   path: '/training/admin',
                   icon: GraduationCap,
                   permission: 'training.manage',
@@ -567,7 +568,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           ...(isModuleOn('scheduling')
             ? [
                 {
-                  label: 'Scheduling Admin',
+                  label: 'Scheduling Administration',
                   path: '/scheduling/admin',
                   icon: CalendarClock,
                   // Mirrors the hub's own route. Both were briefly wider, to
@@ -582,7 +583,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           ...(isModuleOn('inventory')
             ? [
                 {
-                  label: 'Inventory Admin',
+                  label: 'Inventory Administration',
                   // The hub holds the only link to the checklist console, and
                   // the checklist grant appears nowhere else in this file --
                   // the seeded officer holding it and nothing else could reach
