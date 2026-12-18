@@ -2549,6 +2549,9 @@ The calendar icon on the Events page switches to a month view:
 
 ### Attendance Trends
 
+<!-- video: 04-chief-11-analytics.mp4 -->
+<!-- /video -->
+
 **Who can see it:** members with the **View analytics and dashboards**
 permission. It is linked from the Events page's **⋯** menu as **Attendance
 Trends**.

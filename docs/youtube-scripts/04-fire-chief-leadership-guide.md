@@ -428,6 +428,18 @@ Attendance report has used the same rule since 2026-12-15 (#5269). Top Events
 by Attendance still lists upcoming events at 0%. Re-shoot also for the
 administration header (#5237, see the Event Templates note).]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-11-analytics`. The page
+is titled **Attendance Trends** (Events → Attendance Trends,
+`/events/analytics`), so the narration names it that rather than "Event
+Analytics". Top Events by Attendance is the ten events with the most
+check-ins, so an upcoming event (0 checked in) appears there only when fewer
+than ten events had anyone check in; with a year of data it does not, and the
+"upcoming at 0%" aside was not narrated. The **Period** selector is a start and
+end date with a **Presets** menu (Today, Last 7 days, Last 30 days, This month,
+Last 90 days, This year); the shoot uses Last 90 days. Filming also found the
+Monthly Event Trend's month labels cut to "Jan 2…" once a year of months was on
+screen; they now show the month over the year.]**
+
 **[TRANSITION: Member management]**
 
 ---
