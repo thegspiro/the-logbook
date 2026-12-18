@@ -51,11 +51,12 @@ write-up: [`CI20-33-core-infra.md`](./CI20-33-core-infra.md).
 
 **Next feature:** 34 (Frontend shared) — ⬜, once this PR merges.
 
-**PR (this pass, pass 20):** recorded below once opened. The race guard (`gh
-api repos/thegspiro/the-logbook/pulls?state=open&per_page=100`, filtered to
-`claude/security-review-` heads) was re-run immediately before pushing, per
-the skill's own instruction, and found no other open
-`claude/security-review-*` PR.
+**PR (this pass, pass 20):** [#5413](https://github.com/thegspiro/the-logbook/pull/5413)
+(`claude/security-review-core-infrastructure-p20`). The race guard (`gh api
+repos/thegspiro/the-logbook/pulls?state=open&per_page=100`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 32, Locations & kiosk,
