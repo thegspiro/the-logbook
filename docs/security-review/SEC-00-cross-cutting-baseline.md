@@ -1,10 +1,264 @@
 # Security Review 00 — Cross-Cutting Baseline
 
-**Prefix:** `SEC` · **Iteration:** 00 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-07 (out-of-band, ahead of pass 4), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-04 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, opens rotation lap "pass 8"), 2026-10-18 (pass 10, watchdog pickup, opens rotation lap "pass 9"), 2026-10-22 (pass 11, watchdog pickup, opens rotation lap "pass 10"), 2026-10-25 (pass 12, opens rotation lap "pass 11"), 2026-10-28 (pass 13, watchdog pickup, opens rotation lap "pass 12"), 2026-10-30 (pass 14, watchdog pickup, opens rotation lap "pass 13"), 2026-11-04 (pass 15, watchdog pickup, opens rotation lap "pass 14"), 2026-11-04 (pass 16, watchdog pickup — a second, concurrent sweep that raced pass 15 and merged just after it; see Pass 16's own note), 2026-11-15 (pass 17, watchdog pickup, opens rotation lap "pass 16"), 2026-11-23 (pass 18, watchdog pickup, opens rotation lap "pass 17"), 2026-11-25 (pass 19, watchdog pickup, opens rotation lap "pass 18"), 2026-12-01 (pass 20, watchdog pickup, opens rotation lap "pass 19"), 2026-12-04 (pass 21, opens rotation lap "pass 20"), 2026-12-08 (pass 22, watchdog pickup, opens rotation lap "pass 21") · **PR:** [#1799](https://github.com/thegspiro/the-logbook/pull/1799) (pass 1), [#2128](https://github.com/thegspiro/the-logbook/pull/2128) (pass 3, rounds 1–2, merged), [#2132](https://github.com/thegspiro/the-logbook/pull/2132) (pass 3, round 3 — separate PR per Pitfall #24, #2128 having already merged), [#2381](https://github.com/thegspiro/the-logbook/pull/2381) (out-of-band data-leakage sweep, prior art for pass 4), #2387 (pass 4), [#2534](https://github.com/thegspiro/the-logbook/pull/2534) (pass 5), [#2592](https://github.com/thegspiro/the-logbook/pull/2592) (pass 6), pass 7 PR recorded in `PROGRESS.md`, pass 8 PR recorded in `PROGRESS.md`, pass 9 PR recorded in `PROGRESS.md`, pass 10 PR recorded in `PROGRESS.md`, pass 11 PR recorded in `PROGRESS.md`, pass 12 PR recorded in `PROGRESS.md`, pass 13 PR recorded in `PROGRESS.md`, [#3869](https://github.com/thegspiro/the-logbook/pull/3869) (pass 14), [#4019](https://github.com/thegspiro/the-logbook/pull/4019) (pass 15), [#4020](https://github.com/thegspiro/the-logbook/pull/4020) (pass 16), pass 17 PR recorded in `PROGRESS.md`, pass 18 PR recorded in `PROGRESS.md`, [#4712](https://github.com/thegspiro/the-logbook/pull/4712) (pass 19), [#4842](https://github.com/thegspiro/the-logbook/pull/4842) (pass 20), [#4914](https://github.com/thegspiro/the-logbook/pull/4914) (pass 21), pass 22 PR recorded in `PROGRESS.md`
+**Prefix:** `SEC` · **Iteration:** 00 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-07 (out-of-band, ahead of pass 4), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-04 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, opens rotation lap "pass 8"), 2026-10-18 (pass 10, watchdog pickup, opens rotation lap "pass 9"), 2026-10-22 (pass 11, watchdog pickup, opens rotation lap "pass 10"), 2026-10-25 (pass 12, opens rotation lap "pass 11"), 2026-10-28 (pass 13, watchdog pickup, opens rotation lap "pass 12"), 2026-10-30 (pass 14, watchdog pickup, opens rotation lap "pass 13"), 2026-11-04 (pass 15, watchdog pickup, opens rotation lap "pass 14"), 2026-11-04 (pass 16, watchdog pickup — a second, concurrent sweep that raced pass 15 and merged just after it; see Pass 16's own note), 2026-11-15 (pass 17, watchdog pickup, opens rotation lap "pass 16"), 2026-11-23 (pass 18, watchdog pickup, opens rotation lap "pass 17"), 2026-11-25 (pass 19, watchdog pickup, opens rotation lap "pass 18"), 2026-12-01 (pass 20, watchdog pickup, opens rotation lap "pass 19"), 2026-12-04 (pass 21, opens rotation lap "pass 20"), 2026-12-08 (pass 22, watchdog pickup, opens rotation lap "pass 21"), 2026-12-18 (pass 23, watchdog pickup, opens rotation lap "pass 22") · **PR:** [#1799](https://github.com/thegspiro/the-logbook/pull/1799) (pass 1), [#2128](https://github.com/thegspiro/the-logbook/pull/2128) (pass 3, rounds 1–2, merged), [#2132](https://github.com/thegspiro/the-logbook/pull/2132) (pass 3, round 3 — separate PR per Pitfall #24, #2128 having already merged), [#2381](https://github.com/thegspiro/the-logbook/pull/2381) (out-of-band data-leakage sweep, prior art for pass 4), #2387 (pass 4), [#2534](https://github.com/thegspiro/the-logbook/pull/2534) (pass 5), [#2592](https://github.com/thegspiro/the-logbook/pull/2592) (pass 6), pass 7 PR recorded in `PROGRESS.md`, pass 8 PR recorded in `PROGRESS.md`, pass 9 PR recorded in `PROGRESS.md`, pass 10 PR recorded in `PROGRESS.md`, pass 11 PR recorded in `PROGRESS.md`, pass 12 PR recorded in `PROGRESS.md`, pass 13 PR recorded in `PROGRESS.md`, [#3869](https://github.com/thegspiro/the-logbook/pull/3869) (pass 14), [#4019](https://github.com/thegspiro/the-logbook/pull/4019) (pass 15), [#4020](https://github.com/thegspiro/the-logbook/pull/4020) (pass 16), pass 17 PR recorded in `PROGRESS.md`, pass 18 PR recorded in `PROGRESS.md`, [#4712](https://github.com/thegspiro/the-logbook/pull/4712) (pass 19), [#4842](https://github.com/thegspiro/the-logbook/pull/4842) (pass 20), [#4914](https://github.com/thegspiro/the-logbook/pull/4914) (pass 21), [#5069](https://github.com/thegspiro/the-logbook/pull/5069) (pass 22), pass 23 PR recorded in `PROGRESS.md`
 
 Passes are recorded in this one file rather than a new `SEC<n>-00-*.md` per
 lap — the sweeps are cumulative and a reader needs the earlier method beside
 the later result to tell a re-verification from a first run. Newest pass first.
+
+---
+
+## Pass 23 (2026-12-18, watchdog pickup) — rotation lap "pass 22" closes (every Feature 00–34 own-pass PR since pass 22's baseline); 0 new findings, 1 new orphaned module flagged, 1 folded into its obvious existing row
+
+Step 0 found 0 open PRs with a head branch starting `claude/security-review-`
+(`gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=100` → `[]`
+among 10 open PRs total, checked fresh against a freshly fetched `main`, and
+re-checked again before this pass's own PR). The most recent PR to merge
+overall was #5417 (Feature 34, Frontend shared, pass 21), which closed out
+the 00–34 lap that PR #5069 (this file's own pass 22) had opened — every row
+of the rotation table was at `✅`, so per Step 1 it was reset to `⬜` and the
+rotation wrapped to Feature 00, continuing in this same iteration. This was a
+watchdog pickup dispatched into an isolated worktree; the dedicated
+`/loop 30m /security-review` session was reported unreachable.
+
+**The worktree's shallow clone had to be unshallowed before any commit-range
+diff was trustworthy.** A fresh `git fetch origin main` landed on the right
+head, but `git log <baseline>..origin/main` silently returned the whole
+16-commit-deep shallow history (981 commits) rather than erroring, because
+`ade6d296c763` (pass 22's own head) predated the shallow boundary — a
+`git merge-base --is-ancestor` check came back false for a commit `gh api`
+had just reported as the correct merge SHA. `git fetch --unshallow` resolved
+it (2101 commits, 1557 non-merge, confirmed ancestor); every count below is
+post-unshallow. Worth naming because the wrong number would not have looked
+wrong — 981 was a plausible-looking commit count for a full lap.
+
+**Baseline:** `ade6d296c763` (pass 22's own head, PR #5069's merge). **Head:**
+`7bec5cb55db1` (PR #5417's merge, `origin/main` at the start of this
+iteration). 2101 commits between baseline and head (1557 non-merge), 844
+backend files and 989 frontend files touched (2739 total) — another full
+rotation lap. Routes checked against `APPLICATION_PAGES.md`: **365** (up
+from 355 at pass 22, 17 redirects skipped), 0 errors, 0 warnings.
+`check_endpoint_permissions.py --strict`: 2525 documented handlers, 0
+errors/warnings. Alembic chain: single head `7ae174f4c2a9`, **919** revisions
+(up from 872 at pass 22).
+
+### Re-verified standing sweeps (all 13 classes from passes 1–22)
+
+| #   | Class swept                                           | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Formula injection in exports (Pitfall #15)            | **clean** — `grep -E "csv\.(writer\|DictWriter)\("` over `app/` and `scripts/` outside `csv_export.py`: 0 hits; `tests/test_csv_writer_sweep.py` passes (12 passed)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2   | `SET NULL` on `NOT NULL` columns (Pitfall #2)         | **clean** — `test_database_schema.py::TestForeignKeyIntegrity::test_set_null_fks_are_nullable` passes; every new `ondelete="SET NULL"` FK this delta's model diff (training/knowledge-test models, the new `reimbursement_request.py`) read directly and confirmed `nullable=True` on the same line                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 3   | Proxy-IP attribution                                  | **clean** — same 3 `request.client.host` hits as every prior pass (two documenting comments in `core/audit.py`/`core/security_middleware.py`, one deliberate direct-IP fallback); unchanged by this delta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 4   | Alembic chain integrity                               | **clean** — single head `7ae174f4c2a9` (919 revisions, up from 872 at pass 22), confirmed directly via `validate_migrations.py --strict`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 5   | LIKE-wildcard handling (Pitfall #25)                  | **clean** — `tests/test_like_escaping.py` passes (3 passed); the two new `.like(like_pattern(...), escape=LIKE_ESCAPE_CHAR)` call sites added this delta (`department_qualification_service.py`'s `_holder_counts`/`_courses_certifying`) read directly rather than trusted from the grep, both carry the escape kwarg                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 6   | `BaseHTTPMiddleware` usage (Pitfall #4)               | **clean** — 0 imports, 0 subclasses, 0 new middleware files this delta (47 new top-level backend files checked for `Middleware`); every `grep` hit is a documenting comment in `security_middleware.py` / `app/mcp/transport.py`, unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 7   | Unbounded in-memory trackers (Pitfall #9)             | **clean, 0 new unbounded trackers** — the four new module-level mutable-container candidates this delta (`dependencies.py`'s `_grace_notice_tasks`, `security_monitoring.py`'s `_local_export_claims`/`_pending_releases`, `hours_board_service.py`'s `_turns`) are each read directly: the three task-reference sets are the standard "keep a strong ref until `add_done_callback` discards it" idiom, `_local_export_claims` is a per-org Redis-fallback claim map bounded by the number of organizations exporting at once, and `_turns` is an explicitly documented refcounted lock map ("an entry lives only while it is in use") — none grows with request volume                                                                                                                                                                                                            |
+| 8   | `window.confirm`/`alert`/`prompt` (Pitfall #16)       | **clean** — `grep -rn "window\.\(confirm\|alert\|prompt\)("` over `frontend/src/`: 0 hits (test files excluded); `dialogDismissIntegrity.test.ts` and 5 other frontend-wide integrity specs (`routeIntegrity`, `rwdTableTiers`, `touchTargetIntegrity`, `hoverRevealIntegrity`, `primaryFillContrast`) all pass, 41 tests across 6 files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 9   | JSON shallow-copy-then-nested-mutate (Pitfall #12)    | **clean** — `tests/test_json_column_ast_sweep.py` passes (7 passed); `hours_board_service.update_settings` and `department_qualification_service.py`'s writers were read directly and use `copy.deepcopy()`/the mutable-column idiom correctly, not a shallow `dict()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 10  | Org-scoping / IDOR ratchet (Pitfall #14)              | **clean** — `tests/test_org_scoping_ratchet.py` passes; `org_scoping_baseline.txt` has a **zero-line diff** this delta (no new unscoped-by-id query excused)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 11  | Capacity-check locking (Pitfall #27)                  | **clean, strengthened, not weakened** — `tests/test_capacity_locking.py` passes (expanded from 227→236 in the combined guard-suite run below); the delta to this file is new coverage only: a fourth locking count for scheduling's training-seat capacity, a rewritten outreach-role-seat test suite (`_lock_sheet_roles`/`_role_seats_taken`/`_role_has_waiters`, plus the new waiting-list-cap and series-approval cases), and a new `TestStoreWindowChangesLockLikeCheckout` class for the storefront window-cancel/delete race — no existing assertion was loosened or removed (confirmed by reading the diff, not just the pass count)                                                                                                                                                                                                                                       |
+| 12  | Route auth coverage                                   | **clean** — `check_route_permissions.py --strict`: 365 routes, 0 errors, 0 warnings; `tests/test_endpoint_auth_coverage.py` passes; `permissionless_route_baseline.txt` grew by **65 lines**, every new entry (series submit/approve/withdraw for attendance and meeting waivers, `get_my_election_eligibility`, the two `hours_board.py` routes, `knowledge_tests.py` evidence upload/download/delete, `medical_screening.py::list_my_records`, the two `reimbursement_requests.py` routes, `scheduling.py`'s shift-waitlist join/leave and the two officer-or-`scheduling.assign` training-seat routes) carries a dated justification comment naming the scoping mechanism, read directly against the handler rather than trusted from the comment alone (see the orphaned-module review below for `hours_board.py` and `reimbursement_requests.py` specifically)                |
+| 13  | Raw exception text reaching the client (checklist §5) | **clean, all ~70 new/changed `except Exception`/typed-exception-to-HTTPException sites this delta traced**: every `detail=str(e)`/`detail=str(exc)` site resolves to an app-defined exception type with a curated message (`GrantLineChargedError`, `FinanceExpenditureReadOnlyError`, `GoogleSheetsExportError`, `_RowConflict`, `FinanceEntityNotFoundError`, `ReimbursementTypeInUseError`, a `ValueError` from `apply_updates`), never a raw library exception's `str()`; `google_sheets_export.py` is explicitly written to log only `type(exc).__name__`/the HTTP status rather than the Drive error body, with a comment noting a token-refresh error's text "can carry the key's client id"; `training.py`'s one new `f"...{exc}"` interpolation is a `csv.Error` from the uploader's own file (row/column position + a generic libray message, never a path or traceback) |
+
+Also re-ran the full 16-file cross-cutting guard suite together as one
+`pytest` invocation (`test_baseline_member_grants.py`,
+`test_account_status_gates.py` (Pitfall #32), `test_log_call_shape.py` and
+`test_logging.py` (Pitfall #33), `test_org_scoping.py`,
+`test_audit_log_org_scoping.py`, `test_audit_org_scoping.py`,
+`test_migration_cleanup.py`, `test_api_cache_pii_exclusions.py`,
+`test_csv_writer_sweep.py`, `test_like_escaping.py`,
+`test_json_column_ast_sweep.py`, `test_org_scoping_ratchet.py`,
+`test_capacity_locking.py`, `test_endpoint_auth_coverage.py`,
+`test_database_schema.py`): **236 passed — up from 227 at pass 22**, all net
+new tests (see class 11 above), no reduction anywhere.
+`test_alembic_migrations.py` + `test_migration_create_all_tables.py` +
+`test_migration_recovery.py` + `test_import_time_clock_sweep.py`: **97
+passed** (unchanged from pass 22).
+
+**Guard-test files themselves: 2 of 16 touched this delta, both read
+directly and confirmed as strengthening, not weakening.**
+`test_audit_log_org_scoping.py`'s only change is adding `positions=[],
+rank=None` to a `SimpleNamespace` test fixture (code under test now reads
+those attributes; not a relaxed assertion). `test_capacity_locking.py` adds
+new test classes and raises one `expected=3` to `expected=4` with a comment
+explaining the fourth lock is a genuinely new one (the training-seat
+capacity count) — diffed in full above under class 11; no assertion was
+removed or loosened. `org_scoping_baseline.txt`: **0-line diff** (no new
+exclusion). `permissionless_route_baseline.txt`: **+65 lines**, every one
+with a dated justification (class 12 above). No guard test `.py` file was
+deleted this delta (`git log --diff-filter=D --name-only
+ade6d296c763..HEAD -- backend/tests/` on `test_*.py`: 0 hits).
+
+**Outbound-transport checks unchanged from pass 22.** The 7
+`assert_outbound_url_safe(` call sites (6 `integration_services/*_service.py`
+senders + `audit_ship_service.py`, the latter passed by reference rather than
+called literally) are the same set; `s3_storage.py`,
+`integration_services/base.py` and `utils/ssrf_transport.py` are
+byte-identical to pass 22 (empty diff, confirmed directly). The two raw-SQL
+string-interpolation sites in application code (`scheduling_service.py`'s
+`int(cushion)`-guarded `INTERVAL` literal; `enum_normalization.py`'s
+backtick-escaped, internally-sourced table/column names) are unchanged. The
+established migration-downgrade pattern (`sa.text(f"DELETE FROM {table}
+WHERE {column} IN :values").bindparams(expanding=True, ...)` against a fixed
+tuple of literal values) is now at **33** migration files, same shape as
+every prior instance. **SEC12-1 (S3/MinIO DNS-rebinding TOCTOU) re-confirmed
+open, unchanged mechanism.** The standing egress-proxy TOCTOU item
+(`docs/KNOWN_LIMITATIONS.md`, "Outbound Integration Requests") remains open,
+unchanged.
+
+### Two new top-level modules this delta, read whole: one folded into its obvious row, one flagged
+
+**`app/api/v1/endpoints/reimbursement_requests.py` (12 routes) folded into
+Feature 05 (Finance & approvals)'s declared scope — obvious home, like CRR's
+or Historical Data Import's permission prefix pointed them to theirs.** The
+module's own docstring says it: "Mounted under `/finance` with the Finance
+module gate." Backed by `app/services/reimbursement_request_service.py`,
+`app/services/reimbursement_request_gates.py` and
+`app/models/reimbursement_request.py` (new table family; migration
+`20261216_2216_5999bec5c672`, guarded on `create_all` per Pitfall #26 for the
+tables it depends on). Read whole against all seven checklist dimensions:
+
+- **XC-3 (by-id org-scoping):** `get_request`/`get_type` always filter
+  `organization_id`; `get_attachment` resolves through the already-org-scoped
+  `request` object (parent resolution, Pitfall #14's shape (b)), never a bare
+  `ReimbursementRequestDocument.id` lookup.
+- **Self-scoping without `.manage`:** `_read_scope`/`_requester_scope`
+  return the caller's own id unless they hold `finance.manage` (or
+  `finance.view` for reads); `_readable_request` additionally admits a viewer
+  an approval step names via `FinanceService.reviews_entity` — read directly,
+  not merely trusted from the endpoint docstring's claim.
+- **XC-1 (client-supplied FK validation):** `_validate_type_refs` checks a
+  type's `budget_category_id`/`approval_chain_id` are the department's own
+  before storing them, and that a named chain's `applies_to` is actually
+  `reimbursement_request`.
+- **Pitfall #1 (update semantics):** `update_request`/`update_type` use
+  `apply_updates(..., skip={...})` with `exclude_unset=True` payloads, so an
+  omitted field is left alone and an explicit `null` clears it; protected
+  columns (`id`, `organization_id`, `requested_by`, `request_type_id`,
+  `request_number`, `status`) are in `skip`.
+- **Pitfall #27 (capacity/race locking):** `submit_request` locks the
+  request type's row before the request's, so two submissions of the same
+  type queue on the type and a per-year limit counts what the one before it
+  committed; the lock is re-read with `populate_existing=True`, not answered
+  from the pre-lock snapshot.
+- **Pitfall #2 (SET NULL):** every `ondelete="SET NULL"` FK on the three new
+  models (`budget_category_id`, `approval_chain_id`, `created_by`,
+  `approved_by`, `first_approved_by`, `uploaded_by`) is `nullable=True` on
+  the same line.
+- **Data exposure:** audit events (`finance.reimbursement_request_created`,
+  `*_submitted`, `*_cancelled`, `*_type_*`) carry only ids, numbers and
+  counts — no vendor, description or amount free text.
+
+**0 findings.**
+
+**`app/api/v1/endpoints/hours_board.py` (2 routes) + `app/services/
+hours_board_service.py` — read whole, found sound, flagged in
+`KNOWN_LIMITATIONS.md` for a rotation-row decision.** Unlike reimbursement
+requests, this one has no obvious single-feature home: it aggregates figures
+`EvaluationDataService.compute` already derives for Evaluations (Feature 29)
+across shift/training/admin-hours/meeting data, is configured from
+`organizations.settings` like any Feature-07-adjacent setting, and the
+frontend (`src/services/hoursBoardService.ts`, `src/pages/members/
+HoursBoardPage.tsx`, `src/pages/members/admin/settings/
+HoursBoardSection.tsx`) sits under `pages/members/`, not a dedicated module.
+Also carries `app/services/suspension_policy.py::is_suspended` (itself an
+extension of Feature 07's member-status concept, used unchanged here) and
+reuses `app/utils/hours.py`'s existing rounding helpers.
+
+- **Auth/scoping:** every route org-scopes through `current_user
+.organization_id`; `get_hours_board` additionally checked for suspension
+  (`is_suspended`) and rate-limited (`BOARD_VIEWS_PER_MINUTE = 20`,
+  `across_addresses=True`) before any query runs, closing the "step back to
+  1900, one period query per account" DoS the module's own comment names.
+- **Leadership-only lists:** `can_manage`/`viewer_permissions` are computed
+  from the caller's actual held permissions in `hours_board.py`'s own
+  endpoint, then passed into the service — the service never re-derives who
+  is "leadership" from anything client-supplied.
+- **Pitfall #12/#27:** `update_settings` locks the organization row
+  (`with_for_update`), reads current rank codes only after that lock (so a
+  concurrent rank rename can't leave a stale code written back), and writes
+  the settings JSON via `copy.deepcopy()` + full-column reassignment, never a
+  shallow `dict()`.
+- **Pitfall #9:** the Redis-backed board cache has a TTL; its in-process
+  fallback (`_local_cache`) is an `OrderedDict` capped at `_LOCAL_CACHE_MAX =
+64` with expired-entry eviction on every read; the per-key lock map
+  (`_turns`) is refcounted and self-deleting (class 7 above).
+- **Privacy on a kept (cached) board:** `_without_removed_members` strips a
+  member who was anonymized or deleted since the board was cached, on every
+  view — a privacy request takes effect before the cache's 5-minute TTL
+  would otherwise honor it.
+- **Data exposure:** the module's own docstring states the board "names
+  members, ranks and figures only — no contact details"; read directly and
+  confirmed (`HoursBoardRow` carries no contact field); `/hours-board` is
+  still kept out of the frontend API cache, but for a different, correctly
+  non-contradictory reason (`apiCache.ts`'s own comment: visibility depends
+  on the viewer's grants, and a settings save must show at once).
+
+**0 findings.** See `KNOWN_LIMITATIONS.md`'s new entry for the rotation-row
+decision this still needs (candidates: Feature 07 for the suspension/member
+-status tie, or Feature 29 since it reads the same `EvaluationDataService`
+Feature 29 already owns; no permission prefix points at either the way CRR's
+or Historical Data Import's did, so this pass did not guess).
+
+### Standing unclaimed-module notes, re-confirmed unchanged
+
+No new sibling this delta for the History family (`history.py` and eight
+others) or Short Links — both remain exactly as `KNOWN_LIMITATIONS.md`
+already records them, still awaiting a rotation-row decision.
+`evaluations.py` (51 routes, up from 50) remains formally folded into
+Feature 29's declared scope since pass 20; its route growth this delta was
+not separately traced (Feature 29's own next pass covers it).
+
+## Findings
+
+**0 findings this pass.** All 13 classes re-verified clean against head, the
+two genuinely new top-level modules were each read whole against all seven
+checklist dimensions rather than spot-checked, every new self-scoped route
+carries a justification this pass confirmed against the handler, and the
+16-file guard-test suite gained coverage without losing any (236 vs. 227).
+
+**0 security-tooling findings this pass.**
+
+## Guard tests added
+
+None — this pass's findings count is 0, and the two new modules' invariants
+are already covered by the standing guard suite (org-scoping ratchet,
+capacity locking, JSON-column sweep, etc.) rather than needing a bespoke new
+test.
+
+## Completion gate
+
+| Check                                                                                                                                                                                            | Result                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                                                                  | ✅ 0 violations                                 |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                                                         | ✅ clean, 4066 files unchanged                  |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                                                      | ✅ clean                                        |
+| `validate_migrations.py --strict`                                                                                                                                                                | ✅ single head `7ae174f4c2a9`, 919 revisions    |
+| `generate_schema_docs.py --check`                                                                                                                                                                | ✅ `DATABASE_SCHEMA.md` up to date              |
+| `check_route_permissions.py --strict`                                                                                                                                                            | ✅ 365 routes, 0 errors, 0 warnings             |
+| `check_endpoint_permissions.py --strict`                                                                                                                                                         | ✅ 2525 handlers, 0 errors, 0 warnings          |
+| Cross-cutting guard suite (16 files: csv/schema/like/json/org-scoping-ratchet/capacity/auth-coverage/baseline-grants/account-status/log-shape/logging/org-scoping×3/migration-cleanup/api-cache) | ✅ 236 passed                                   |
+| Migration/clock extras (alembic-migrations/create-all-tables/migration-recovery/import-time-clock-sweep)                                                                                         | ✅ 97 passed                                    |
+| Targeted new-module tests (`-k "hours_board or reimbursement"`)                                                                                                                                  | ✅ 148 passed, 1 pre-existing skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                                                                                               | ✅ 0 errors (after `npm ci`; see below)         |
+| `cd frontend && npm run lint`                                                                                                                                                                    | ✅ 0 errors/warnings (`--max-warnings 10`)      |
+| Frontend-wide integrity specs (dialogDismiss/route/rwdTableTiers/touchTarget/hoverReveal/primaryFillContrast)                                                                                    | ✅ 41 passed, 6 files                           |
+
+Backend linters (`flake8==7.4.1`, `black==26.10.1`, `isort==9.0.2`) were
+already installed at CI's pinned versions in this sandbox (confirmed via
+`--version`), run against `python3.13.18`. **The worktree had no
+`node_modules` at all** (a fresh isolated worktree, never installed): `npm
+run typecheck` failed on `Cannot find module 'react-hot-toast'` across 32
+files before a plain `npm ci` from the repo root (never `npm install`, per
+CLAUDE.md's lockfile rule) populated it; typecheck and lint were both run
+again afterward and are the clean results recorded above.
+
+No application source file needed a change this pass — nothing in the
+13-class sweep, the two new-module reviews, or the completion gate surfaced
+a finding. The files this pass touched are `PROGRESS.md` (the rotation
+reset and Feature 05's scope note, folded into this commit per standing
+convention), `KNOWN_LIMITATIONS.md` (the one new owner-decision entry for
+`hours_board.py`), and this file.
 
 ---
 
