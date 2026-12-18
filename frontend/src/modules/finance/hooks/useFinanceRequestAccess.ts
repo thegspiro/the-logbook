@@ -9,6 +9,11 @@
  * - `finance.view` reads the whole purchase and check request queues, but acts
  *   on nothing it did not raise; expense reports stay own-only for it (FIN-5).
  * - `finance.manage` reads and acts on everyone's.
+ *
+ * A suspended member who may sign in keeps `finance.request` so they can read
+ * the requests they submitted (owner decision 2026-12-18), and the server
+ * refuses every change they try. `/auth/me` reports them `is_active: false`,
+ * so nothing here offers them a change: no New, Edit, Submit, Cancel or claim.
  */
 
 import { useAuthStore } from '../../../stores/authStore';
@@ -28,8 +33,9 @@ export interface FinanceRequestAccess {
   /** May edit, submit or withdraw this record (given who raised it). */
   canActAsRequester: (requesterId: string | null | undefined) => boolean;
   /**
-   * Raised this record themselves. Claiming a purchase back is the buyer's
-   * alone, finance office or not: the expense report pays whoever files it.
+   * Raised this record themselves, and may claim it back. Claiming a purchase
+   * back is the buyer's alone, finance office or not: the expense report pays
+   * whoever files it.
    */
   isOwn: (requesterId: string | null | undefined) => boolean;
 }
@@ -37,16 +43,17 @@ export interface FinanceRequestAccess {
 export function useFinanceRequestAccess(): FinanceRequestAccess {
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const userId = useAuthStore((s) => s.user?.id);
+  const mayChange = useAuthStore((s) => s.user?.is_active !== false);
 
   const canManage = checkPermission('finance.manage');
   const canRequest = checkPermission('finance.request');
 
   return {
-    canRaise: canRequest || canManage,
+    canRaise: mayChange && (canRequest || canManage),
     canManage,
     seesAllRequests: canManage || checkPermission('finance.view'),
     seesAllExpenseReports: canManage,
-    canActAsRequester: (requesterId) => canManage || (canRequest && !!userId && requesterId === userId),
-    isOwn: (requesterId) => (canRequest || canManage) && !!userId && requesterId === userId,
+    canActAsRequester: (requesterId) => mayChange && (canManage || (canRequest && !!userId && requesterId === userId)),
+    isOwn: (requesterId) => mayChange && (canRequest || canManage) && !!userId && requesterId === userId,
   };
 }

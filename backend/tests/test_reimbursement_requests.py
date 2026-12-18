@@ -690,6 +690,23 @@ class TestSuspendedMember:
         assert [p["id"] for p in purchases.json()] == [str(purchase.id)]
         assert purchase_detail.status_code == 200, purchase_detail.text
 
+    async def test_a_suspended_member_is_offered_no_change_to_their_draft(
+        self, db_session, dept
+    ):
+        request_type = await _type(db_session, dept)
+        draft = await _file(db_session, dept, request_type["id"])
+        dept["alice"].status = UserStatus.SUSPENDED
+        await db_session.flush()
+
+        resp = await _get(db_session, dept["alice"], draft["id"])
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert (body["canEdit"], body["canSubmit"], body["canCancel"]) == (
+            False,
+            False,
+            False,
+        )
+
 
 # ============================================
 # Eligibility gates
