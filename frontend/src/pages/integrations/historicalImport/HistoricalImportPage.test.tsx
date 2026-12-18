@@ -16,8 +16,9 @@ vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
   },
 }));
 
+const mockToastSuccess = vi.fn();
 vi.mock('react-hot-toast', () => ({
-  default: { success: vi.fn(), error: vi.fn() },
+  default: { success: (...a: unknown[]) => mockToastSuccess(...a) as unknown, error: vi.fn() },
 }));
 
 vi.mock('react-router', async () => {
@@ -44,7 +45,7 @@ const earlier = {
 
 describe('HistoricalImportPage', () => {
   beforeEach(() => {
-    for (const mock of [mockList, mockUpload, mockDiscard, mockNavigate]) mock.mockReset();
+    for (const mock of [mockList, mockUpload, mockDiscard, mockNavigate, mockToastSuccess]) mock.mockReset();
     mockList.mockResolvedValue([earlier]);
     mockDiscard.mockResolvedValue(undefined);
   });
@@ -53,6 +54,7 @@ describe('HistoricalImportPage', () => {
     renderWithRouter(<HistoricalImportPage />);
 
     expect(await screen.findByText('FCVFDHours.csv')).toBeInTheDocument();
+    expect(screen.getByText(/Hours database · 77,506 rows · times in/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute(
       'href',
       '/integrations/historical-import/hist-1'
@@ -63,7 +65,7 @@ describe('HistoricalImportPage', () => {
 
   it('needs a file and a source system before it uploads', async () => {
     mockList.mockResolvedValue([]);
-    mockUpload.mockResolvedValue({ ...earlier, id: 'hist-new', row_count: 3, source_filename: 'h.csv' });
+    mockUpload.mockResolvedValue({ ...earlier, id: 'hist-new', row_count: 18406, source_filename: 'h.csv' });
     const user = userEvent.setup();
     renderWithRouter(<HistoricalImportPage />);
     await screen.findByText('No imports yet');
@@ -78,6 +80,7 @@ describe('HistoricalImportPage', () => {
 
     await waitFor(() => expect(mockUpload).toHaveBeenCalledWith(file, 'Old hours', undefined));
     expect(mockNavigate).toHaveBeenCalledWith('/integrations/historical-import/hist-new');
+    expect(mockToastSuccess).toHaveBeenCalledWith('Read 18,406 rows from h.csv');
   });
 
   it('discards an import only after confirmation', async () => {
