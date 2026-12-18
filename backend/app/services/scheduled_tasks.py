@@ -3140,6 +3140,58 @@ async def _reminded_by_event(
     }
 
 
+# An outreach volunteer who signs up this close to the start is not reminded
+# (owner decision, 2026-12-14): the signup confirmation they just received
+# says everything a reminder would.
+LATE_SIGNUP_CUTOFF = timedelta(hours=1)
+
+
+async def _reminded_by_sheet(
+    db: AsyncSession, shift: Any, organization_id: str, user_ids: List[str]
+) -> set[str]:
+    """Who on an outreach sheet its own reminder has already reached.
+
+    Read from the bell entries ``run_shift_reminders`` logged, member by
+    member. The ``start_reminder_sent`` stamp says only that a reminder went
+    out, not to whom, so it cannot tell a volunteer who has had theirs from
+    one who signed up afterwards.
+    """
+    from app.models.notification import NotificationLog
+
+    if not user_ids:
+        return set()
+    rows = await db.execute(
+        select(NotificationLog.recipient_id).where(
+            NotificationLog.organization_id == str(organization_id),
+            NotificationLog.category == "shift_reminder",
+            NotificationLog.action_url == _reminder_action_url(shift),
+            NotificationLog.recipient_id.in_(user_ids),
+        )
+    )
+    return {str(recipient_id) for recipient_id in rows.scalars().all()}
+
+
+def _reminder_action_url(shift: Any) -> str:
+    return f"/scheduling/checkin?shift={shift.id}"
+
+
+def _signed_up_too_late(assignment: Any, shift: Any) -> bool:
+    """True for a seat taken inside ``LATE_SIGNUP_CUTOFF`` of the start.
+
+    Judged on when the seat was taken, not on when this job runs, so a
+    volunteer who signed up earlier is still reminded by a run that happens
+    to fall inside the last hour.
+    """
+    created = assignment.created_at
+    if created is None or shift.start_time is None:
+        return False
+
+    def aware(value: datetime) -> datetime:
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+    return aware(shift.start_time) - aware(created) < LATE_SIGNUP_CUTOFF
+
+
 async def _public_start_after_setup(
     db: AsyncSession, shift: Any, organization_id: str
 ) -> Optional[datetime]:
@@ -3259,7 +3311,12 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                     # that one shift kept failing.
                     async with db.begin_nested():
                         activities = shift.activities or {}
-                        if activities.get("start_reminder_sent"):
+                        is_sheet = getattr(shift, "is_outreach", False) is True
+                        # A duty shift is reminded once, whoever is on it at
+                        # the time. An outreach sheet is looked at again for
+                        # volunteers who signed up after its reminder went out
+                        # (owner decision, 2026-12-14).
+                        if activities.get("start_reminder_sent") and not is_sheet:
                             continue
                         wording = await shift_wording(db, shift)
 
@@ -3356,6 +3413,19 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         reminded = await _reminded_by_event(
                             db, shift, org_id, [r["user_id"] for r in roster]
                         )
+                        if is_sheet:
+                            # Each volunteer is reminded once. One the sheet
+                            # has already reminded is not messaged again when
+                            # somebody joins later, and one who signed up
+                            # inside the last hour is not reminded at all.
+                            reminded |= await _reminded_by_sheet(
+                                db, shift, org_id, [r["user_id"] for r in roster]
+                            )
+                            reminded |= {
+                                str(a.user_id)
+                                for a in assignments
+                                if _signed_up_too_late(a, shift)
+                            }
                         recipients = [r for r in roster if r["user_id"] not in reminded]
                         if not recipients:
                             # Not stamped, for the reason given above: a
@@ -3462,7 +3532,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         )
 
                         # In-app notification for each assigned member
-                        check_in_url = f"/scheduling/checkin?shift={shift.id}"
+                        check_in_url = _reminder_action_url(shift)
                         shift_start_iso = (
                             shift.start_time.isoformat() if shift.start_time else None
                         )
@@ -3676,7 +3746,12 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                 # the code default, with no db, because the
                                 # department's stored reminder template speaks
                                 # to one member about their own seat.
-                                if copy_emails:
+                                # Sent with the sheet's first reminder only: a
+                                # later run reminds a late volunteer and nobody
+                                # who has already been told.
+                                if copy_emails and not activities.get(
+                                    "start_reminder_sent"
+                                ):
                                     (
                                         c_subject,
                                         c_html,

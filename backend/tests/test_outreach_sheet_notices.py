@@ -13,6 +13,11 @@ Owner decisions, 2026-12-07. Pinned:
   the event), an event cancelled without
   notices, and a sheet whose request has no event yet;
 * a reminder for times the event has since moved off does not count;
+* a volunteer who signs up after the sheet's reminder went out is reminded
+  on the next run, once, and nobody already reminded is messaged again
+  (owner decisions, 2026-12-14);
+* a volunteer who signs up within an hour of the start is not reminded;
+* a duty shift is still reminded once, whoever is on it at the time;
 * a duty shift's reminder, cancellation and assignment notices are unchanged;
 * a signup on a sheet is confirmed by role and event;
 * the end summary reports the sheet's recorded time and does not promise it
@@ -21,9 +26,11 @@ Owner decisions, 2026-12-07. Pinned:
   a sheet, and read as before on a duty shift.
 """
 
+import json
 import re
 import uuid
 from datetime import timedelta
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy import select, text
@@ -34,6 +41,7 @@ from app.models.event_request import EventRequest, EventRequestStatus
 from app.models.notification import NotificationChannel, NotificationLog
 from app.models.training import Shift
 from app.services import email_template_service as templates
+from app.services.email_service import EmailService
 from app.services.event_request_service import (
     sync_calendar_event_cancelled,
     sync_staffing_shift_cancelled,
@@ -136,8 +144,23 @@ class TestTheEmailTemplates:
         assert context["shift_officer_label"] == "shift officer"
 
 
+async def _signed_up(
+    db: AsyncSession, shift_id: str, user_id: str, *, minutes_before_start: int
+) -> None:
+    """Date a seat to when it was taken, relative to the sheet's start."""
+    await db.execute(
+        text(
+            "UPDATE shift_assignments a JOIN shifts s ON s.id = a.shift_id "
+            "SET a.created_at = s.start_time - INTERVAL :minutes MINUTE "
+            "WHERE a.shift_id = :shift AND a.user_id = :user"
+        ),
+        {"minutes": minutes_before_start, "shift": shift_id, "user": user_id},
+    )
+
+
 async def _sheet(db: AsyncSession, org_id: str, *, with_event: bool) -> tuple[str, str]:
-    """An outreach sheet starting in 30 minutes with one volunteer on it."""
+    """An outreach sheet starting in 30 minutes with one volunteer on it,
+    who signed up the day before."""
     user_id = await _insert_user(db, org_id=org_id)
     shift_id, start, end = await _insert_shift(
         db, org_id=org_id, start_offset_minutes=30, duration_minutes=60
@@ -175,6 +198,7 @@ async def _sheet(db: AsyncSession, org_id: str, *, with_event: bool) -> tuple[st
     await _insert_assignment(
         db, org_id=org_id, shift_id=shift_id, user_id=user_id, position="volunteer"
     )
+    await _signed_up(db, shift_id, user_id, minutes_before_start=24 * 60)
     await db.flush()
     return shift_id, user_id
 
@@ -263,10 +287,12 @@ async def _event_reminded(
 
 
 async def _second_volunteer(db: AsyncSession, org_id: str, shift_id: str) -> str:
+    """A volunteer who took a seat 90 minutes before the sheet starts."""
     user_id = await _insert_user(db, org_id=org_id, username_prefix="late")
     await _insert_assignment(
         db, org_id=org_id, shift_id=shift_id, user_id=user_id, position="volunteer"
     )
+    await _signed_up(db, shift_id, user_id, minutes_before_start=90)
     await db.flush()
     return user_id
 
@@ -351,6 +377,150 @@ class TestTheReminder:
 
         notices = await _notices(db_session, org_id, "shift_reminder")
         assert [str(notice.recipient_id) for notice in notices] == [late]
+
+    async def test_a_volunteer_who_joins_after_the_sheets_reminder_is_reminded(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        shift_id, early = await _sheet(db_session, org_id, with_event=False)
+        await run_shift_reminders(db_session)
+        assert (await _row(db_session, shift_id)).activities["start_reminder_sent"]
+
+        late = await _second_volunteer(db_session, org_id, shift_id)
+        await run_shift_reminders(db_session)
+
+        notices = await _notices(db_session, org_id, "shift_reminder")
+        # The newcomer is reminded; the volunteer told on the first run is
+        # not messaged a second time.
+        assert sorted(str(notice.recipient_id) for notice in notices) == sorted(
+            [early, late]
+        )
+        (theirs,) = [n for n in notices if str(n.recipient_id) == late]
+        assert theirs.subject.startswith("Event Reminder — ")
+
+    async def test_a_late_volunteer_is_reminded_once_however_often_the_job_runs(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        shift_id, _ = await _sheet(db_session, org_id, with_event=False)
+        await run_shift_reminders(db_session)
+        await _second_volunteer(db_session, org_id, shift_id)
+
+        await run_shift_reminders(db_session)
+        await run_shift_reminders(db_session)
+
+        assert len(await _notices(db_session, org_id, "shift_reminder")) == 2
+
+    async def test_a_volunteer_who_joins_in_the_last_hour_is_not_reminded(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        shift_id, early = await _sheet(db_session, org_id, with_event=False)
+        await run_shift_reminders(db_session)
+
+        late = await _second_volunteer(db_session, org_id, shift_id)
+        await _signed_up(db_session, shift_id, late, minutes_before_start=59)
+        await run_shift_reminders(db_session)
+
+        notices = await _notices(db_session, org_id, "shift_reminder")
+        assert [str(notice.recipient_id) for notice in notices] == [early]
+
+    async def test_a_volunteer_who_joined_over_an_hour_ahead_is_reminded_by_a_late_run(
+        self, db_session: AsyncSession
+    ):
+        # The cut-off is when the seat was taken, not when the job runs: the
+        # sheet here starts in 30 minutes.
+        org_id = await _insert_org(db_session)
+        shift_id, _ = await _sheet(db_session, org_id, with_event=False)
+        await run_shift_reminders(db_session)
+
+        late = await _second_volunteer(db_session, org_id, shift_id)
+        await _signed_up(db_session, shift_id, late, minutes_before_start=61)
+        await run_shift_reminders(db_session)
+
+        notices = await _notices(db_session, org_id, "shift_reminder")
+        assert late in [str(notice.recipient_id) for notice in notices]
+
+    async def test_a_first_reminder_also_skips_a_last_hour_signup(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        shift_id, user_id = await _sheet(db_session, org_id, with_event=False)
+        await _signed_up(db_session, shift_id, user_id, minutes_before_start=45)
+
+        await run_shift_reminders(db_session)
+
+        assert await _notices(db_session, org_id, "shift_reminder") == []
+
+    async def test_a_late_volunteer_the_event_reminded_is_not_reminded_by_the_sheet(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        shift_id, early = await _sheet(db_session, org_id, with_event=True)
+        await run_shift_reminders(db_session)
+        late = await _second_volunteer(db_session, org_id, shift_id)
+        event = await _sheet_event(db_session, shift_id)
+        await _event_reminded(db_session, org_id, event, late)
+
+        await run_shift_reminders(db_session)
+
+        notices = await _notices(db_session, org_id, "shift_reminder")
+        assert [str(notice.recipient_id) for notice in notices] == [early]
+
+    async def test_the_copied_address_is_not_sent_the_roster_again(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        await db_session.execute(
+            text("UPDATE organizations SET settings = :settings WHERE id = :id"),
+            {
+                "id": org_id,
+                "settings": json.dumps(
+                    {"shift_reminders": {"cc_emails": ["chief@example.org"]}}
+                ),
+            },
+        )
+        shift_id, _ = await _sheet(db_session, org_id, with_event=False)
+
+        send = AsyncMock(return_value=(1, 0))
+        with patch.object(EmailService, "send_email", send):
+            await run_shift_reminders(db_session)
+            await _second_volunteer(db_session, org_id, shift_id)
+            await run_shift_reminders(db_session)
+
+        recipients = [call.kwargs["to_emails"] for call in send.await_args_list]
+        # Two volunteers, one email each, and one roster for the copy.
+        assert len(recipients) == 3
+        assert recipients.count(["chief@example.org"]) == 1
+
+    async def test_a_late_addition_to_a_duty_shift_is_not_reminded(
+        self, db_session: AsyncSession
+    ):
+        # Unchanged: a duty shift is reminded once, whoever is on it then.
+        org_id = await _insert_org(db_session)
+        shift_id, early = await _duty_shift(db_session, org_id)
+        await run_shift_reminders(db_session)
+
+        late = await _insert_user(db_session, org_id=org_id, username_prefix="late")
+        await _insert_assignment(
+            db_session, org_id=org_id, shift_id=shift_id, user_id=late
+        )
+        await run_shift_reminders(db_session)
+
+        notices = await _notices(db_session, org_id, "shift_reminder")
+        assert [str(notice.recipient_id) for notice in notices] == [early]
+
+    async def test_a_duty_shift_ignores_the_last_hour_cut_off(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        shift_id, user_id = await _duty_shift(db_session, org_id)
+        await _signed_up(db_session, shift_id, user_id, minutes_before_start=10)
+
+        await run_shift_reminders(db_session)
+
+        (notice,) = await _notices(db_session, org_id, "shift_reminder")
+        assert str(notice.recipient_id) == user_id
 
     async def test_a_reminder_for_the_events_old_times_does_not_count(
         self, db_session: AsyncSession
