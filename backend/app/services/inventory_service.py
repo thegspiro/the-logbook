@@ -5108,8 +5108,13 @@ class InventoryService:
         checked_out_by: UUID | str,
         expected_return_at: Optional[datetime] = None,
         reason: Optional[str] = None,
+        *,
+        commit: bool = True,
     ) -> Tuple[Optional[CheckOutRecord], Optional[str]]:
-        """Check out an item to a user"""
+        """Check out an item to a user.
+
+        ``commit=False`` behaves as on :meth:`assign_item_to_user`.
+        """
         try:
             # Lock the item row to prevent concurrent checkouts.
             # _get_item_locked, not an inline SELECT: see assign_item_to_user
@@ -5160,10 +5165,15 @@ class InventoryService:
                 performed_by=checked_out_by,
             )
 
+            if not commit:
+                await self.db.flush()
+                return checkout, None
             await self.db.commit()
             await self.db.refresh(checkout)
             return checkout, None
         except Exception as e:
+            if not commit:
+                raise
             await self.db.rollback()
             return None, str(e)
 
@@ -8468,7 +8478,7 @@ class InventoryService:
         variant_group_id: Optional[str],
         base_name: str,
         category_id: Optional[str],
-    ) -> Set[Tuple[str, str, str]]:
+    ) -> Set[Tuple[str, str, str, str]]:
         """Identities of the items already stocked under this product.
 
         Keyed through ``_variant_key`` — the catalog's own collapsing key —
@@ -8676,9 +8686,9 @@ class InventoryService:
             style_fields: Dict[str, Any] = {"style_attributes": attributes}
             self._settle_style_fields(style_fields)
 
-            combo_key = (
-                self._normalize_size_key(std_size.value if std_size else size),
-                (color or "").casefold(),
+            combo_key = self._normalized_variant_key(
+                size,
+                color,
                 ",".join(style_fields["style_attributes"] or []),
             )
             if combo_key in existing_keys:
@@ -11921,7 +11931,7 @@ class InventoryService:
         unit of the same serialized radio, say). ``item_ids`` lets the editor
         recognise those as this product and this variant.
         """
-        ids_by_variant: Dict[Tuple[str, str, str], List[str]] = {}
+        ids_by_variant: Dict[Tuple[str, str, str, str], List[str]] = {}
         for row in rows:
             ids_by_variant.setdefault(cls._variant_key(row), []).append(row.id)
         key_of = {row.id: cls._variant_key(row) for row in rows}
@@ -12469,6 +12479,7 @@ class InventoryService:
         search: Optional[str] = None,
         include_incompatible: bool = False,
         limit: int = 200,
+        quantity: Optional[int] = None,
     ) -> Optional[Dict[str, Any]]:
         """The rows a quartermaster may fulfil this request with, already judged.
 
@@ -12511,20 +12522,7 @@ class InventoryService:
         # category. A free-text request names neither, and leaves the whole
         # gear catalog eligible.
         narrowed = self._fulfillment_base_query(organization_id, search)
-        referenced: Optional[InventoryItem] = None
-        if req.item_id:
-            # Deliberately unfiltered by status/active: the row only has to be
-            # readable enough to compute an identity from. It may well have
-            # been retired since the member asked, which is precisely when
-            # offering its siblings matters.
-            referenced = (
-                await self.db.execute(
-                    select(InventoryItem).where(
-                        InventoryItem.id == req.item_id,
-                        InventoryItem.organization_id == str(organization_id),
-                    )
-                )
-            ).scalar_one_or_none()
+        referenced = await self._get_requested_variant(req)
 
         if req.item_id and referenced is not None:
             narrowed = self._narrow_to_variant_siblings(narrowed, referenced)
@@ -12538,20 +12536,16 @@ class InventoryService:
         compatible_items = list(
             (await self.db.execute(narrowed)).scalars().unique().all()
         )
-        if referenced is not None:
-            # The coarse SQL above cannot express the normalised size/colour/
-            # style comparison, so the exact identity is settled in Python
-            # against the same helper the catalog grouped by.
-            wanted_identity = self._variant_identity(referenced)
-            compatible_items = [
-                item
-                for item in compatible_items
-                if self._variant_identity(item) == wanted_identity
-            ]
+        wanted_quantity = max(int(quantity or req.quantity or 1), 1)
+        compatible_items = [
+            item
+            for item in compatible_items
+            if self._fulfillment_incompatibility(item, req, referenced, wanted_quantity)
+            is None
+        ]
         await self._attach_lot_stock(str(organization_id), compatible_items)
         compatible = [self._fulfillment_option(item) for item in compatible_items]
 
-        wanted_quantity = max(int(req.quantity or 1), 1)
         wanted_size = self._normalize_size_key(req.requested_size)
         wanted_qualifier = self._size_qualifier(req.requested_size)
         wanted_product = (req.item_name or "").strip().casefold()
@@ -12828,29 +12822,74 @@ class InventoryService:
         return ",".join(attributes)
 
     @classmethod
-    def _variant_key(cls, item: InventoryItem) -> Tuple[str, str, str]:
+    def _normalized_variant_key(
+        cls, size: Optional[str], color: Optional[str], style: str
+    ) -> Tuple[str, str, str, str]:
+        return (
+            cls._normalize_size_key(size),
+            (color or "").casefold(),
+            style,
+            cls._size_qualifier(size),
+        )
+
+    @classmethod
+    def _variant_key(cls, item: InventoryItem) -> Tuple[str, str, str, str]:
         """The variant a catalog row collapses into, within its product.
 
         Size, colour and style, normalised. Rows sharing this are one line to
         the member: ten serialized radios read as "7 available", not as ten
         indistinguishable rows.
         """
-        return (
-            cls._normalize_size_key(cls._item_stock_size_value(item)),
-            (item.color or "").casefold(),
+        return cls._normalized_variant_key(
+            cls._item_stock_size_value(item),
+            item.color,
             cls._style_identity(item),
         )
 
     @classmethod
-    def _variant_identity(cls, item: InventoryItem) -> Tuple[str, str, str, str]:
-        """Product and variant together — the row-set the catalog showed as one.
-
-        Both the catalog's collapsing and the fulfilment narrowing resolve
-        identity through this, so a request raised against one advertised
-        variant cannot be answered with a different set of rows than the
-        variant was counted from (CLAUDE.md pitfall #29).
-        """
+    def _variant_identity(cls, item: InventoryItem) -> Tuple[str, str, str, str, str]:
+        """Product and variant together — the row-set the catalog showed as one."""
         return (cls._product_key(item),) + cls._variant_key(item)
+
+    async def _get_requested_variant(
+        self, req: EquipmentRequest
+    ) -> Optional[InventoryItem]:
+        if not req.item_id:
+            return None
+        # A retired row can still identify the variant the member requested.
+        return (
+            await self.db.execute(
+                select(InventoryItem).where(
+                    InventoryItem.id == req.item_id,
+                    InventoryItem.organization_id == req.organization_id,
+                )
+            )
+        ).scalar_one_or_none()
+
+    @classmethod
+    def _fulfillment_incompatibility(
+        cls,
+        item: InventoryItem,
+        req: EquipmentRequest,
+        referenced: Optional[InventoryItem],
+        quantity: int,
+    ) -> Optional[str]:
+        if quantity > 1 and item.tracking_type != TrackingType.POOL:
+            return "A single individual item cannot fulfill multiple units"
+        if req.item_id and item.id != req.item_id:
+            if (
+                referenced is None
+                or item.organization_id != referenced.organization_id
+                or cls._variant_identity(item) != cls._variant_identity(referenced)
+            ):
+                return "Selected substitute is incompatible with the requested item/category"
+        elif (
+            not req.item_id and req.category_id and item.category_id != req.category_id
+        ):
+            return (
+                "Selected substitute is incompatible with the requested item/category"
+            )
+        return None
 
     @classmethod
     def _group_requestable(cls, items: List[InventoryItem]) -> List[Dict[str, Any]]:
@@ -13076,6 +13115,7 @@ class InventoryService:
         explicit checkout or assignment choice. The created record's id
         is stored on the request so the two are traceable to each other.
         """
+        committed = False
         try:
             # Read the request (row-locked) to validate it and pull the fields
             # needed to build the fulfillment.
@@ -13086,6 +13126,7 @@ class InventoryService:
                     EquipmentRequest.organization_id == str(organization_id),
                 )
                 .with_for_update()
+                .execution_options(populate_existing=True)
             )
             req = result.scalar_one_or_none()
             if not req:
@@ -13095,13 +13136,8 @@ class InventoryService:
             if status_val != RequestStatus.APPROVED.value:
                 return None, "Only approved requests can be fulfilled"
 
-            # Atomically claim the request before creating any issuance. The
-            # issue/checkout/assign calls below each commit, which releases the
-            # row lock taken above; the FOR UPDATE lock alone therefore leaves a
-            # window in which a concurrent fulfill could pass the APPROVED check
-            # and double-issue. A single-statement APPROVED -> FULFILLED flip is
-            # the real guard: rowcount == 0 means another caller already claimed
-            # it (or it is no longer APPROVED), so this caller must stop.
+            # Keep the claim, holding, and linkage in this transaction. No
+            # caller can observe FULFILLED before the holding and link exist.
             claim = await self.db.execute(
                 update(EquipmentRequest)
                 .where(
@@ -13115,164 +13151,104 @@ class InventoryService:
                     fulfilled_at=datetime.now(timezone.utc),
                 )
             )
-            await self.db.commit()
             if rows_affected(claim) == 0:
                 return None, "Only approved requests can be fulfilled"
 
-            # From here the request is claimed (FULFILLED). Any validation or
-            # issuance failure must release the claim back to APPROVED so the
-            # request can be fulfilled again.
             target_item_id = item_id or (UUID(req.item_id) if req.item_id else None)
             if not target_item_id:
-                await self._revert_fulfillment_claim(request_id, organization_id)
                 return None, "An item must be selected to fulfill this request"
 
             item = await self.get_item_by_id(target_item_id, organization_id)
             if not item:
-                await self._revert_fulfillment_claim(request_id, organization_id)
                 return None, "Selected item not found"
 
-            is_substitute = bool(req.item_id and str(target_item_id) != req.item_id)
-            wrong_category = bool(
-                not req.item_id
-                and req.category_id
-                and item.category_id != req.category_id
+            qty = quantity or req.quantity or 1
+            referenced = (
+                await self._get_requested_variant(req)
+                if req.item_id and item.id != req.item_id
+                else None
             )
-            if (is_substitute or wrong_category) and not (
+            incompatibility = self._fulfillment_incompatibility(
+                item, req, referenced, qty
+            )
+            if incompatibility and not (
                 substitution_override_reason and substitution_override_reason.strip()
             ):
-                await self._revert_fulfillment_claim(request_id, organization_id)
-                return None, (
-                    "Selected substitute is incompatible with the requested item/category; "
-                    "a documented substitution override is required"
+                return (
+                    None,
+                    f"{incompatibility}; a documented substitution override is required",
                 )
 
-            qty = quantity or req.quantity or 1
             requester_id = UUID(req.requester_id)
             chosen_fulfillment = self._enum_value(fulfillment_type)
             if chosen_fulfillment not in {"checkout", "assignment", "issuance"}:
-                await self._revert_fulfillment_claim(request_id, organization_id)
                 return None, "A valid fulfillment type is required"
             if (
                 item.tracking_type == TrackingType.POOL
                 and chosen_fulfillment != "issuance"
             ):
-                await self._revert_fulfillment_claim(request_id, organization_id)
                 return None, "Pool-tracked stock must be fulfilled through an issuance"
             if (
                 item.tracking_type != TrackingType.POOL
                 and chosen_fulfillment == "issuance"
             ):
-                await self._revert_fulfillment_claim(request_id, organization_id)
                 return (
                     None,
                     "Individual items must be fulfilled through a checkout or assignment",
                 )
 
-            reference_id: str
-            try:
-                if item.tracking_type == TrackingType.POOL:
-                    issuance, err = await self.issue_from_pool(
-                        item_id=target_item_id,
-                        user_id=requester_id,
-                        organization_id=organization_id,
-                        issued_by=fulfilled_by,
-                        quantity=qty,
-                        reason="Equipment request fulfillment",
-                        override_allowance=override_allowance,
-                    )
-                    actual_fulfillment_type = "issuance"
-                    reference_id = str(issuance.id) if issuance else ""
-                elif chosen_fulfillment == "checkout":
-                    checkout, err = await self.checkout_item(
-                        item_id=target_item_id,
-                        user_id=requester_id,
-                        organization_id=organization_id,
-                        checked_out_by=fulfilled_by,
-                        expected_return_at=expected_return_at,
-                        reason="Equipment request fulfillment",
-                    )
-                    actual_fulfillment_type = "checkout"
-                    reference_id = str(checkout.id) if checkout else ""
-                else:
-                    assignment, err = await self.assign_item_to_user(
-                        item_id=target_item_id,
-                        user_id=requester_id,
-                        organization_id=organization_id,
-                        assigned_by=fulfilled_by,
-                        # A return date makes this a loan, not a permanent
-                        # issue. The pool branch above already honours the date
-                        # by creating a checkout; on this branch both arguments
-                        # were omitted, so a date entered on the fulfil form was
-                        # silently dropped and the item was issued for good.
-                        assignment_type=(
-                            AssignmentType.TEMPORARY
-                            if expected_return_at
-                            else AssignmentType.PERMANENT
-                        ),
-                        expected_return_date=expected_return_at,
-                        reason="Equipment request fulfillment",
-                    )
-                    actual_fulfillment_type = "assignment"
-                    reference_id = str(assignment.id) if assignment else ""
-            except Exception:
-                await self._revert_fulfillment_claim(request_id, organization_id)
-                raise
-
-            if err:
-                await self._revert_fulfillment_claim(request_id, organization_id)
-                return None, err
-
-            # Issuance succeeded — stamp the fulfillment linkage on the request
-            # that we already flipped to FULFILLED.
-            await self.db.execute(
-                update(EquipmentRequest)
-                .where(
-                    EquipmentRequest.id == str(request_id),
-                    EquipmentRequest.organization_id == str(organization_id),
+            holding: ItemIssuance | CheckOutRecord | ItemAssignment | None
+            if chosen_fulfillment == "issuance":
+                holding, err = await self.issue_from_pool(
+                    item_id=target_item_id,
+                    user_id=requester_id,
+                    organization_id=organization_id,
+                    issued_by=fulfilled_by,
+                    quantity=qty,
+                    reason="Equipment request fulfillment",
+                    override_allowance=override_allowance,
+                    commit=False,
                 )
-                .values(
-                    fulfillment_type=actual_fulfillment_type,
-                    fulfillment_reference_id=reference_id,
+            elif chosen_fulfillment == "checkout":
+                holding, err = await self.checkout_item(
+                    item_id=target_item_id,
+                    user_id=requester_id,
+                    organization_id=organization_id,
+                    checked_out_by=fulfilled_by,
+                    expected_return_at=expected_return_at,
+                    reason="Equipment request fulfillment",
+                    commit=False,
                 )
-            )
+            else:
+                holding, err = await self.assign_item_to_user(
+                    item_id=target_item_id,
+                    user_id=requester_id,
+                    organization_id=organization_id,
+                    assigned_by=fulfilled_by,
+                    assignment_type=(
+                        AssignmentType.TEMPORARY
+                        if expected_return_at
+                        else AssignmentType.PERMANENT
+                    ),
+                    expected_return_date=expected_return_at,
+                    reason="Equipment request fulfillment",
+                    commit=False,
+                )
+
+            if err or holding is None:
+                return None, err or "No holding was created"
+
+            req.fulfillment_type = chosen_fulfillment
+            req.fulfillment_reference_id = str(holding.id)
             await self.db.commit()
-
-            refreshed = await self.db.execute(
-                select(EquipmentRequest).where(
-                    EquipmentRequest.id == str(request_id),
-                    EquipmentRequest.organization_id == str(organization_id),
-                )
-            )
-            return refreshed.scalar_one_or_none(), None
+            committed = True
+            return req, None
         except Exception as e:
-            await self.db.rollback()
             logger.error(f"Error fulfilling equipment request: {e}")
             return None, str(e)
-
-    async def _revert_fulfillment_claim(
-        self, request_id: UUID, organization_id: UUID | str
-    ) -> None:
-        """Release a FULFILLED claim back to APPROVED.
-
-        Called when the issuance/checkout/assignment that was supposed to
-        satisfy an atomically-claimed request fails, so the request does not
-        get stuck in FULFILLED with no fulfillment record behind it.
-        """
-        await self.db.execute(
-            update(EquipmentRequest)
-            .where(
-                EquipmentRequest.id == str(request_id),
-                EquipmentRequest.organization_id == str(organization_id),
-                EquipmentRequest.status == RequestStatus.FULFILLED,
-            )
-            .values(
-                status=RequestStatus.APPROVED,
-                fulfilled_by=None,
-                fulfilled_at=None,
-            )
-        )
-        await self.db.commit()
+        finally:
+            if not committed:
+                await self.db.rollback()
 
     # ============================================
     # Member Size Preferences Methods
