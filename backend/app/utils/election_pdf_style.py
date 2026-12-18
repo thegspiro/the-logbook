@@ -349,6 +349,7 @@ class _RowNamingTable(Table):
     _splitRows: Callable[..., List[Any]]
     _rowHeights: List[float]
     _cellStyles: List[List[Any]]
+    _colWidths: List[float]
     _width: float
 
     def split(self, availWidth: float, availHeight: float) -> List[Any]:
@@ -381,9 +382,15 @@ class _RowNamingTable(Table):
             pieces = self._split_naming_rows(availHeight, in_row)
             if pieces:
                 return pieces
+        if order[0]:
+            # Two cells of one row are each too tall for a page. Broken
+            # anywhere is better than not printed.
+            return self._split_naming_rows(availHeight, True, whole_names=False)
         return []
 
-    def _split_naming_rows(self, availHeight: float, in_row: bool) -> List[Any]:
+    def _split_naming_rows(
+        self, availHeight: float, in_row: bool, whole_names: bool = True
+    ) -> List[Any]:
         if in_row:
             # A row is centred, and ReportLab centres a broken row across
             # the break: the short cells print beside the foot of the first
@@ -396,6 +403,12 @@ class _RowNamingTable(Table):
         if len(pieces) != 2:
             return pieces
         head, tail = pieces
+        if in_row and whole_names:
+            # Near the foot of a page the break can fall inside a short cell
+            # too: a signer's wrapped name, half on each page. Refuse, so the
+            # row starts on the next page, where its short cells fit whole.
+            if sum(1 for cell in tail._cellvalues[self.repeatRows] if cell) > 1:
+                return []
         head._rest, tail._rest = self._rest, True
         continued = self._continued
         if continued is None:
@@ -406,14 +419,31 @@ class _RowNamingTable(Table):
         head._continued = continued[:kept]
         tail._continued = continued[:repeated] + continued[first:]
         again = continued[first] if in_row else None
-        if again is not None:
-            for column, cell in enumerate(again()):
-                if cell is not None:
+        cells = again() if again is not None else []
+        if cells and self._names_fit(cells, availHeight):
+            for column, cell in enumerate(cells):
+                if cell is not None and not tail._cellvalues[repeated][column]:
                     tail._cellvalues[repeated][column] = (cell,)
             # ReportLab fixed this row's height from the long cell's
             # remainder; a repeated cell that wraps may need more.
             tail._argH[repeated] = None
         return pieces
+
+    def _names_fit(self, cells: List[Any], availHeight: float) -> bool:
+        """Whether a row's repeated cells leave a page room for the row.
+
+        Each later page of a row starts with them. Cells taller than a page
+        would be broken in turn and repeated again on the page after, and the
+        row would never end; nothing a member or a step is called comes
+        near half a page, and past that the row goes unnamed.
+        """
+        frame = getattr(self, "_frame", None)
+        page = frame._aH if frame is not None else availHeight
+        widths: List[float] = self._colWidths
+        return all(
+            cell is None or cell.wrap(width, page)[1] <= page / 2
+            for cell, width in zip(cells, widths)
+        )
 
 
 def ruled_table(

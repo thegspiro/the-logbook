@@ -420,6 +420,63 @@ def test_each_page_of_a_long_amendment_reason_names_its_revision(length):
         assert "2 Alex Amender (continued)" in page
 
 
+@pytest.mark.parametrize("lines_before", range(40, 50))
+def test_a_long_reason_never_starts_beside_part_of_a_name(lines_before):
+    # A row too tall for a page starts in the space left on the current one.
+    # With only a line or two left, the break fell inside the author's
+    # wrapped name as well: the page the reason began on named half of them.
+    author = "María Fernanda de los Ángeles Hernández de la Cruz"
+    record = {
+        **RECORD,
+        "amendments": [
+            {
+                "revision": "2",
+                "by": "Jordan Captain",
+                "at": "Jan 21, 2026",
+                "reason": "\n".join(f"a{n}" for n in range(lines_before)),
+            },
+            {
+                "revision": "3",
+                "by": author,
+                "at": "Jan 22, 2026",
+                "reason": "\n".join(f"b{n}" for n in range(65)),
+            },
+        ],
+    }
+    carrying = _reason_pages(_pages(render_evaluation_pdf(record)), "b")
+
+    assert len(carrying) >= 2
+    assert author in carrying[0]
+    assert f"{author} (continued)" not in carrying[0]
+    for page in carrying[1:]:
+        assert f"{author} (continued)" in page
+
+
+def test_a_name_taller_than_a_page_is_printed_once_and_not_repeated():
+    # Nothing the API accepts is this long. The renderer takes what it is
+    # given, though, and repeating a name that itself runs past a page on
+    # every later page of its row never finished laying the row out.
+    name = _numbered_words("n", 5000)
+    reason = _numbered_words("r", 6000)
+    record = {
+        **RECORD,
+        "signatures": [
+            {
+                "label": "Chief review",
+                "name": name,
+                "disposition": "Refused to sign",
+                "comment": reason,
+                "signed_at": "Jan 22, 2026 9:15 AM EST",
+            }
+        ],
+    }
+    words = " ".join(_pages(render_evaluation_pdf(record))).split()
+
+    assert words.count("n1") == 1
+    assert words.count(name.split()[-1]) == 1
+    assert words.count(reason.split()[-1]) == 1
+
+
 def test_a_long_sign_off_reason_starts_beside_who_gave_it():
     # The row is centred when it fits a page. Centred across a page break,
     # the signer printed beside the foot of the first page of the reason.
