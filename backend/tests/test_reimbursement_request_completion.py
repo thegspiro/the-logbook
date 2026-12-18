@@ -372,6 +372,10 @@ class TestVerifying:
         dept["deputy"].status = UserStatus.RETIRED
         await db_session.flush()
         filed = await _approved(db_session, dept, questions=[])
+        seen = (await _get(db_session, dept["treasurer"], filed["id"])).json()
+        assert seen["canClaim"] is False
+        seen = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert seen["canClaim"] is True
         with patch(NOTICES, AsyncMock(return_value=1)):
             refused = await _claim(db_session, dept["treasurer"], filed["id"], [])
             assert refused.status_code == 400, refused.text

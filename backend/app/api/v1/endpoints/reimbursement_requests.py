@@ -322,7 +322,11 @@ async def _detail(
     )
     if open_to_claim(request):
         payload.missing_proof = missing_proof(request.request_type, request)
-    payload.can_claim = open_to_claim(request) and may_change
+    payload.can_claim = (
+        open_to_claim(request)
+        and may_change
+        and await service.may_send_claim(request, str(viewer.id))
+    )
     payload.can_verify = (
         awaiting_verification(request)
         and _manages(viewer)

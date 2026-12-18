@@ -859,9 +859,7 @@ class ReimbursementRequestService:
                     "Attach proof for ", missing, " before you send the claim"
                 )
             )
-        if str(claimer_id) != str(request.requested_by) and not (
-            await self._has_independent_reviewer(request, claimer_id)
-        ):
+        if not await self.may_send_claim(request, claimer_id):
             # Neither the member nor the sender may decide the claim, so a
             # claim sent for the member with nobody else to check it would
             # wait for ever: the member could not replace it, and the sender
@@ -880,11 +878,15 @@ class ReimbursementRequestService:
         logger.info("Completion claimed on reimbursement request {}", request.id)
         return await self._reloaded(request_id, org_id)
 
-    async def _has_independent_reviewer(
+    async def may_send_claim(
         self, request: ReimbursementRequest, claimer_id: str
     ) -> bool:
-        """Whether a current finance manager other than the member and the
-        sender could decide a claim the sender makes."""
+        """Whether this person's claim could be decided by someone: always
+        for the member, and for anyone claiming on the member's behalf only
+        while a current finance manager other than the two of them exists.
+        The detail's ``can_claim`` reads this too."""
+        if str(claimer_id) == str(request.requested_by):
+            return True
         directory = ApproverDirectory(self.db, str(request.organization_id))
         excluded = {str(request.requested_by), str(claimer_id)}
         return any(
