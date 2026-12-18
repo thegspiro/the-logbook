@@ -213,7 +213,8 @@ _DEADLINE_OFFSETS = {
 
 
 # Where each action falls in a request's life, to order a log whose times tie.
-_ACTION_ORDER = {
+# The evaluation figures order a request's log by it too.
+WAIVER_ACTION_ORDER = {
     AttendanceWaiverAction.SUBMITTED: 0,
     AttendanceWaiverAction.WITHDRAWN: 1,
     AttendanceWaiverAction.APPROVED: 1,
@@ -2923,7 +2924,9 @@ class AttendanceWaiverService:
             # before it hold whole seconds and can still tie; the lifecycle's
             # own order breaks those, as it always did.
             for log in actions.values():
-                log.sort(key=lambda a: (_utc(a.created_at), _ACTION_ORDER[a.action]))
+                log.sort(
+                    key=lambda a: (_utc(a.created_at), WAIVER_ACTION_ORDER[a.action])
+                )
         files: Dict[str, List[AttendanceWaiverAttachment]] = {}
         file_rows = await self.db.execute(
             select(AttendanceWaiverAttachment)

@@ -22,6 +22,7 @@ reason. That grade stands, and both are reported, so the record shows what the
 ratings came to and what the evaluator decided.
 """
 
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.schemas.evaluation import (
@@ -67,7 +68,10 @@ def _weighted(pairs: Weighted) -> Optional[float]:
     total = sum(weight for weight, _ in pairs)
     if not total:
         return None
-    return round(sum(weight * value for weight, value in pairs) / total, 1)
+    score = sum(weight * value for weight, value in pairs) / total
+    # Half-way always goes up. round() on the float sends 1.45 down and 2.45
+    # up, since neither is held exactly, and a grade range opens on x.5.
+    return float(Decimal(repr(round(score, 6))).quantize(Decimal("0.1"), ROUND_HALF_UP))
 
 
 def _result(

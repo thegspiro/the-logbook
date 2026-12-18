@@ -338,6 +338,24 @@ def test_a_record_prints_text_longer_than_a_page_in_full(field, text):
     assert _page_of(pages, f" {first} ") < _page_of(pages, f" {last}")
 
 
+def test_a_record_prints_a_list_figure_longer_than_a_page_in_full():
+    # A waiver history is one line per request with no cap, and a list figure
+    # is one cell of the Figures table. A busy year made that cell taller
+    # than a page and the PDF could not be made.
+    lines = [
+        f"Request{n}: Jan {n % 28 + 1}, 2025, Monthly drill, approved by "
+        "Jordan Captain, category work conflict, attachment on file"
+        for n in range(60)
+    ]
+    figure = ("Training session waiver history", "; ".join(lines))
+    pages = _pages(render_evaluation_pdf({**RECORD, "figures": [figure]}))
+    words = " ".join(pages).split()
+
+    assert words.count("Request0:") == 1
+    assert words.count("Request59:") == 1
+    assert _page_of(pages, "Request0:") < _page_of(pages, "Request59:")
+
+
 def test_a_preview_of_a_form_nobody_signs_has_no_signature_table():
     record = {
         **PREVIEW,

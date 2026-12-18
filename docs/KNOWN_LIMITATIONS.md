@@ -1892,6 +1892,59 @@ added; `elections.manage` is enough; eligibility follows the election chosen).
   same tally the ballot check uses, so a meeting held before a member's
   current stint is left out of both the count and their list.
 
+## Evaluations — What the 2026-12-18 Review Left for the Owner
+
+A review of member performance evaluations against the guide and the developer
+reference fixed what was plainly wrong (see the pull request). These are left
+as they are because the right behaviour is a choice.
+
+- **Figures can be updated after an amendment reopens an evaluation.** An
+  amendment keeps the figures taken at drafting, but **Update figures** is
+  offered again while the evaluator's part is open, and replaces them with
+  today's. Either an amended record keeps its original figures (refuse the
+  refresh on a revision above the first) or the refresh is allowed and the
+  amendment record should say the figures changed.
+- **The last review is missing while it is being amended.** The **Last review**
+  card and the goals copied into the next evaluation come from the latest
+  _finalized_ review. While last year's review is reopened by an amendment it is
+  in progress, so a draft made in that window gets no last review and no goals
+  to rate.
+- **Who is emailed is not always who can act.** "Evaluation Waiting on You" for
+  an approval also goes to a holder who signed another approval on the
+  evaluation and so cannot sign this one. Overdue notices and responses go to
+  `manage` holders found by position, which leaves out someone who holds only
+  the `*` grant. The person who amended is not sent the Amended email.
+- **A PDF that cannot be built stops a period's zip.** `GET /export-pdfs`
+  fails whole when one evaluation's PDF cannot be produced, instead of leaving
+  that one out and saying so.
+- **A stored PDF that cannot be deleted is still audited as removed.** Deletion
+  and amendment remove the stored file; a storage failure is logged, and the
+  audit entry reads as if the file went.
+- **The PDF and the screen format numbers differently.** The screen uses the
+  department's number format and long dates; the PDF prints plain numbers and
+  ISO expiry dates on certifications.
+- **A leave of absence covering the whole period still drafts.** Coverage
+  refuses a member who served no full month; a member on approved leave for the
+  entire period is drafted with empty coverage.
+- **Asking for the live grade needs `evaluations.conduct`.** `POST /grades` is
+  gated on conduct, view-all or manage, while a member writing their
+  self-evaluation needs none; their form does not show a live grade, so nothing
+  fails today.
+- **Two figures restate a rule another screen owns** (Pitfall #29):
+  `inventory.overdue_at_period_end` repeats the overdue-checkout condition, and
+  `training.requirements_met_pct` repeats the compliance loop, where the
+  reference says the data service "calls that code". They agree today.
+- **Compatibility code for data that does not exist.** With nothing deployed,
+  the readers for goals stored as plain text (before 2026-11-22), snapshots
+  without ranges or grade bands, and the nullable `period_id` left from one-off
+  evaluations could go. They are documented as deliberate, so they were kept.
+- **Smaller screen items not changed:** the builder accepts a negative band
+  "From" and an empty level label until the backend refuses the save; removing
+  a workflow step asks no confirmation; the amend, delete, calibration and
+  step-assignment dialogs drop what was typed on Escape; the edit form shows no
+  live weighted percentage on a form scored by weight; and the getting-started
+  checklist reads "to do" for who conducts until that list has loaded.
+
 ## Evaluations — The Signed-PDF Button Follows the Status Filter, the Zip Does Not (2026-11-23)
 
 Found by the November 22 – 23 documentation pass; not fixed, because the right
