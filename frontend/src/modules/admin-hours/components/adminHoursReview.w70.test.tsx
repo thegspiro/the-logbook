@@ -4,7 +4,7 @@
  * - The category form's fields had no accessible names; the colour swatches
  *   were nameless buttons; every category row's buttons read "Edit" /
  *   "Deactivate" alike.
- * - Pending Review's Approve / Reject / Edit and checkboxes did not say whose
+ * - Pending Review's Approve / Deny / Edit and checkboxes did not say whose
  *   entry they acted on.
  * - Entry statuses printed their raw code ("pending", "active").
  * - All Entries offered retired categories under the same name as live ones.
@@ -124,7 +124,7 @@ describe('Pending review (W70)', () => {
 
     const who = "Jordan Avery's Station Maintenance on 10/14/2026";
     expect(screen.getByRole('button', { name: `Approve ${who}` })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: `Reject ${who}` })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `Deny ${who}` })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `Edit ${who}` })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: `Select ${who}` })).toBeInTheDocument();
   });

@@ -70,7 +70,7 @@ describe('WriteOffsPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Damaged Helmet')).toBeInTheDocument();
     });
-    expect(screen.getByText('pending')).toBeInTheDocument();
+    expect(screen.getByText('Pending', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByText(/Jane Smith/)).toBeInTheDocument();
     expect(screen.getByText('Cracked shell from incident')).toBeInTheDocument();
     expect(screen.getByText(/SN-12345/)).toBeInTheDocument();
@@ -85,11 +85,24 @@ describe('WriteOffsPage', () => {
   });
 
   it('shows empty state when no write-offs', async () => {
+    const user = userEvent.setup();
     mockGetWriteOffRequests.mockResolvedValue([]);
     renderWithRouter(<WriteOffsPage />);
+    await screen.findByRole('heading', { name: 'No matching write-offs' });
+    await user.selectOptions(screen.getByLabelText('Filter by status'), '');
     await waitFor(() => {
       expect(screen.getByText('No Write-Offs')).toBeInTheDocument();
     });
+  });
+
+  it('says there are no matches when only another status has write-offs', async () => {
+    const user = userEvent.setup();
+    mockGetWriteOffRequests.mockResolvedValueOnce([]).mockResolvedValueOnce([makeWriteOff({ status: 'approved' })]);
+    renderWithRouter(<WriteOffsPage />);
+
+    expect(await screen.findByRole('heading', { name: 'No matching write-offs' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Filter by status'), '');
+    expect(await screen.findByText('Approved', { selector: 'span' })).toBeInTheDocument();
   });
 
   it('filters by status', async () => {
@@ -310,6 +323,7 @@ describe('WriteOffsPage — failed and overtaken loads', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('boom');
     expect(screen.queryByText('No Write-Offs')).not.toBeInTheDocument();
+    expect(screen.queryByText('No matching write-offs')).not.toBeInTheDocument();
     await user.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Damaged Helmet')).toBeInTheDocument();
   });

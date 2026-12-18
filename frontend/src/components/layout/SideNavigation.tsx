@@ -603,7 +603,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           ...(isModuleOn('storefront')
             ? [
                 {
-                  label: 'Store Admin',
+                  label: 'Department Store',
                   path: '/inventory/admin/store',
                   icon: Store,
                   permission: 'storefront.manage',

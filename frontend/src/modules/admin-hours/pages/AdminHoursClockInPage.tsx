@@ -18,6 +18,7 @@ import type {
 import { toAppError } from '../../../utils/errorHandling';
 import { formatTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
+import { entryStatusLabel } from '../utils/entryStatus';
 
 const AdminHoursClockInPage: React.FC = () => {
   const tz = useTimezone();
@@ -308,7 +309,7 @@ const AdminHoursClockInPage: React.FC = () => {
                   <span className="font-medium">Duration:</span> {formatDuration(clockOutData.durationMinutes)}
                 </p>
                 <p>
-                  <span className="font-medium">Status:</span> <span className="capitalize">{clockOutData.status}</span>
+                  <span className="font-medium">Status:</span> {entryStatusLabel(clockOutData.status)}
                 </p>
               </div>
             </div>

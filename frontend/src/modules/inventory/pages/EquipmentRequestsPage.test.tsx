@@ -270,7 +270,7 @@ describe('EquipmentRequestsPage', () => {
     await user.click(screen.getByText('Review'));
     const notesField = await screen.findByPlaceholderText(/Shown to the member on their request/);
     await user.type(notesField, 'Not available');
-    await user.click(screen.getByText('Decline'));
+    await user.click(screen.getByRole('button', { name: 'Deny' }));
     await waitFor(() => {
       expect(mockReviewEquipmentRequest).toHaveBeenCalledWith('req-1', {
         status: 'denied',
