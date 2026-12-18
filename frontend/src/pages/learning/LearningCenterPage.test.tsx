@@ -22,9 +22,10 @@ vi.mock('../../hooks/useEnabledModules', () => ({
   useEnabledModules: () => ({ isModuleOn, enabledModules: null, isLoading: modulesLoading }),
 }));
 
+let canManageEvents = true;
 vi.mock('../../stores/authStore', () => ({
   useAuthStore: (selector?: (state: Record<string, unknown>) => unknown) => {
-    const state = { user: { id: 'member-a' } };
+    const state = { user: { id: 'member-a' }, checkPermission: () => canManageEvents };
     return selector ? selector(state) : state;
   },
 }));
@@ -44,6 +45,7 @@ describe('LearningCenterPage', () => {
     useLearningProgressStore.setState({ userId: null, completed: {}, promptDismissed: false });
     isModuleOn.mockImplementation(() => true);
     modulesLoading = false;
+    canManageEvents = true;
   });
 
   it('lists a lesson per path with a link into it', () => {
@@ -79,6 +81,23 @@ describe('LearningCenterPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading available lessons');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Training: Submission to Credit' })).not.toBeInTheDocument();
+  });
+
+  it('shows the member crew lesson without counting coordinator tasks for a regular member', () => {
+    canManageEvents = false;
+    localStorage.setItem(
+      'logbook.learning-progress.v2.member-a',
+      JSON.stringify({ 'apparatus-events.template': true })
+    );
+
+    renderPage();
+
+    expect(screen.getByRole('heading', { name: 'Apparatus Events: Join a Crew' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Apparatus Events: Coordinate a Crew' })).not.toBeInTheDocument();
+    const memberTotal = learningPaths
+      .filter((path) => !path.requiredPermissions)
+      .reduce((sum, path) => sum + path.steps.length, 0);
+    expect(screen.getByText(`0 of ${memberTotal} tasks`)).toBeInTheDocument();
   });
 
   it('links the overall resume action and each in-progress lesson to the first unfinished task', () => {

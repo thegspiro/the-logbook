@@ -12,9 +12,13 @@ vi.mock('../../hooks/useEnabledModules', () => ({
   useEnabledModules: () => ({ isModuleOn, enabledModules: null, isLoading: modulesLoading }),
 }));
 
+let permissions: string[] = [];
 vi.mock('../../stores/authStore', () => ({
   useAuthStore: (selector?: (state: Record<string, unknown>) => unknown) => {
-    const state = { user: { id: 'member-a' } };
+    const state = {
+      user: { id: 'member-a' },
+      checkPermission: (permission: string) => permissions.includes(permission),
+    };
     return selector ? selector(state) : state;
   },
 }));
@@ -35,6 +39,7 @@ describe('LearningPathPage', () => {
     localStorage.clear();
     isModuleOn.mockImplementation(() => true);
     modulesLoading = false;
+    permissions = [];
     useLearningProgressStore.setState({ userId: null, completed: {}, promptDismissed: false });
   });
 
@@ -84,6 +89,42 @@ describe('LearningPathPage', () => {
     renderPath('not-a-lesson');
 
     expect(screen.getByRole('heading', { name: 'Learning Center' })).toBeInTheDocument();
+  });
+
+  it('keeps member signup guidance at its original link without coordinator tasks', () => {
+    renderPath('apparatus-events');
+
+    expect(screen.getByRole('heading', { name: 'Take a seat on an apparatus night' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Build a template for the crew' })).not.toBeInTheDocument();
+  });
+
+  it.each([[], ['events.manage'], ['apparatus_events.manage']].map((grants) => ({ grants })))(
+    'rejects a coordinator step deep link with insufficient permissions ($grants)',
+    ({ grants }) => {
+      permissions = grants;
+
+      renderPath('apparatus-events-coordinator#step-template');
+
+      expect(screen.getByRole('heading', { name: 'Learning Center' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Build a template for the crew' })).not.toBeInTheDocument();
+    }
+  );
+
+  it('opens the coordinator deep link and preserves checkmarks saved before the lesson split', async () => {
+    permissions = ['events.manage', 'apparatus_events.manage'];
+    const key = 'logbook.learning-progress.v2.member-a';
+    localStorage.setItem(key, JSON.stringify({ 'apparatus-events.template': true }));
+    const user = userEvent.setup();
+
+    renderPath('apparatus-events-coordinator#step-schedule');
+
+    expect(screen.getByRole('heading', { name: 'Schedule one night or many' })).toHaveFocus();
+    expect(screen.getByRole('checkbox', { name: 'Mark complete: Build a template for the crew' })).toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: 'Mark complete: Schedule one night or many' }));
+    expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual({
+      'apparatus-events.template': true,
+      'apparatus-events.schedule': true,
+    });
   });
 
   it('redirects a lesson whose module the department switched off', () => {

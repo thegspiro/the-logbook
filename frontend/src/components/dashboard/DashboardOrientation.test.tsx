@@ -11,9 +11,10 @@ vi.mock('../../hooks/useEnabledModules', () => ({
   useEnabledModules: () => ({ isModuleOn: () => true, enabledModules: null, isLoading: false }),
 }));
 
+let canManageEvents = true;
 vi.mock('../../stores/authStore', () => ({
   useAuthStore: (selector?: (state: Record<string, unknown>) => unknown) => {
-    const state = { user: { id: 'member-a' } };
+    const state = { user: { id: 'member-a' }, checkPermission: () => canManageEvents };
     return selector ? selector(state) : state;
   },
 }));
@@ -41,6 +42,7 @@ const completeEverything = () => {
 describe('DashboardOrientation', () => {
   beforeEach(() => {
     localStorage.clear();
+    canManageEvents = true;
     useLearningProgressStore.setState({ userId: null, completed: {}, promptDismissed: false });
   });
 
@@ -81,6 +83,14 @@ describe('DashboardOrientation', () => {
     const { container } = renderPrompt();
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('does not keep orientation open for inaccessible coordinator tasks', () => {
+    canManageEvents = false;
+    useLearningProgressStore.getState().loadFor('member-a');
+    learningPaths.filter((path) => !path.requiredPermissions).forEach(completePath);
+
+    expect(renderPrompt().container).toBeEmptyDOMElement();
   });
 
   it('stays gone after the member waves it off', async () => {
