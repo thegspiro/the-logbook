@@ -1352,6 +1352,9 @@ API under `/api/v1/scheduling/history-import`.
 
 ## Supply Tracking: the Shelf and the Truck as One Loop
 
+<!-- video: 04-chief-10-expiring.mp4 -->
+<!-- /video -->
+
 <!-- video: 8ab-tell-the-truck-vertical.mp4 -->
 <!-- /video -->
 

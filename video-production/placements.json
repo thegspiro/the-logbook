@@ -310,6 +310,16 @@
       "heading": "### Event Reminders"
     }
   ],
+  "04-chief-10-expiring": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Expiring on Apparatus \u2014 the supply officer's worklist"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Supply Tracking: the Shelf and the Truck as One Loop"
+    }
+  ],
   "05-officer-01-dashboard": [
     {
       "file": "docs/training/02-training.md",

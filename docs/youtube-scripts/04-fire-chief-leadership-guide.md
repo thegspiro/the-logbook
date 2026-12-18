@@ -1085,6 +1085,18 @@ in all four states — expiring with stock, expired, short of par, and reported
 used by a crew member. Without it this page is empty and the beat has nothing
 behind it.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-10-expiring`, with the
+screen directions corrected to the app. The page is under **Inventory
+Administration → Readiness & Compliance → Expiring on Apparatus**
+(`/inventory/admin/checklists/supply`), not Scheduling → Supply: it moved with
+the equipment pages. The "three summary pills" are four count chips that are
+also the filters — **All**, **Needs restock**, **Used or short**, **Expired**.
+What shows struck through is an expired **lot on the shelf**, in a row's lot
+list (tooltip "Expired — cannot be deployed"); an expired item on the truck
+carries a red **Expired** badge instead. The weekly notification is an email
+on Mondays at 07:15, with an in-app copy. The narration says "Under Inventory"
+and "every Monday morning" to match.]**
+
 > "You can also require that only rostered members check in, so attendance
 > matches the crew that actually worked. And if something needs fixing after a
 > shift is closed, an officer can reopen it, make the correction, and finalize

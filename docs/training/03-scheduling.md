@@ -3775,6 +3775,9 @@ reference only.
 
 #### Expiring on Apparatus — the supply officer's worklist
 
+<!-- video: 04-chief-10-expiring.mp4 -->
+<!-- /video -->
+
 Open **Administration → Inventory Admin** and select **Expiring on Apparatus**.
 A truck's own page also has **Open the supply worklist**.
 

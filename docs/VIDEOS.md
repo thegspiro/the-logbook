@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-221 videos, 0 with a link.
+222 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -130,6 +130,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `04-chief-09-reminders.mp4`: Who Gets Event Reminders
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Reminders and Notifications
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Event Reminders
+- `04-chief-10-expiring.mp4`: What's Expiring on Your Trucks
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Supply Tracking: the Shelf and the Truck as One Loop
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Expiring on Apparatus — the supply officer's worklist
 
 ## Training Officer, Part 1 (`05-training-officer-guide.md`)
 
