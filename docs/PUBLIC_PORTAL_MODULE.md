@@ -173,10 +173,10 @@ GET /api/public/v1/events/public
   published no location)
 ```
 
-The same router also serves `GET /api/public/v1/application-status/{token}`,
-`POST /api/public/v1/application-status/{token}/withdraw` (the prospective
-member's status page, authenticated by the emailed token and limited per IP,
-not by API key) and `GET /api/public/v1/health`.
+The same router also serves `GET /api/public/v1/health` and the
+[application status endpoints](PUBLIC_API_DOCUMENTATION.md#9-prospective-member-application-status)
+for viewing an application, downloading its upcoming meeting, or withdrawing
+it. Application status uses the emailed token, not an API key.
 
 ### Admin Endpoints (Internal Only)
 

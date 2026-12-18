@@ -4323,7 +4323,7 @@ Members → select → **Print ID Cards** produces a PDF with one page per card 
 
 **Fix**: Wait for the countdown timer to reach zero. The default cooldown is 30 seconds after 5 rapid attempts. The timer is displayed on the login form.
 
-**If the issue persists**: The backend also enforces IP-based and per-user rate limiting. If your IP has been temporarily locked out (30-minute lockout after exceeding the threshold), wait for the lockout period to expire or contact your administrator.
+**If the issue persists**: The backend also enforces IP-based and per-user rate limiting. A suspicious IP address is blocked for 15 minutes by default (`SUSPICIOUS_IP_BLOCK_SECONDS`). This is separate from the account lockout below.
 
 ---
 
@@ -4333,13 +4333,15 @@ The bundled proxies bound each address at `limit_conn 400` and the API zone at 5
 
 ---
 
-### Problem: "Account temporarily locked" error on login
+### Problem: Sign-in fails after repeated incorrect passwords
 
-**Cause**: Progressive rate limiting on the backend detected too many failed login attempts for this account.
+**Cause**: The backend can temporarily lock the account after repeated failed
+attempts. It returns the generic incorrect-credentials message by default;
+the explicit lockout message only appears with `ACCOUNT_LOCKOUT_REVEAL=true`.
 
 **Fix**:
 
-1. Wait 30 minutes for the automatic lockout to expire
+1. Wait for the account lockout to expire (15 minutes by default, configured by `ACCOUNT_LOCKOUT_DURATION_MINUTES`)
 2. Ensure you are using the correct credentials
 3. If you've forgotten your password, use the "Forgot Password" flow (also rate-limited, but separate from login)
 4. Contact your administrator if the lockout persists — they can review security alerts in the Security Monitoring dashboard
@@ -5596,7 +5598,7 @@ The Locations system serves as the universal "place picker" across all modules (
 1. **Create locations** via the Locations page or the Setup Wizard (Settings > Locations).
 2. **Find the display code** — each room card shows its kiosk URL (e.g., `/display/x7k9m2p3`). Click it to copy.
 3. **Bookmark on the tablet** — open the URL in the tablet's browser and add to home screen. No login required.
-4. **Create events at that location** — when events are scheduled in that room, the QR code appears automatically within the check-in window (1 hour before start until event end).
+4. **Create events at that location** — a room event's QR code appears only while its configured check-in window is open. With the default Flexible setting, this is 60 minutes before the event until it ends. With Strict, it does not appear before the event starts.
 
 ### Common Issues
 
