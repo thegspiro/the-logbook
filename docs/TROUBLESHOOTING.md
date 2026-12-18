@@ -2603,7 +2603,7 @@ A calendar month is "waived" if the leave covers **15 or more days** of that mon
 
 #### Equipment Request: The Member Was Not Told It Was Decided
 
-**Symptoms**: A quartermaster approved, declined or issued a member's request on **Inventory Admin → Gear Requests**, but the member says nothing arrived.
+**Symptoms**: A quartermaster approved, declined or issued a member's request on **Inventory Administration → Gear Requests**, but the member says nothing arrived.
 
 Since 2026-09-28 each decision sends the member a bell entry linking to **My Issued Gear**, a web push if push is configured, and an email (never a text). The request's status and the quartermaster's note are always visible on **My Issued Gear → My Requests**, whatever else fails.
 
@@ -3216,7 +3216,7 @@ no longer counts as met until the month ends.
   use one rule, so they should agree
 - Refresh the page to trigger a recalculation
 - Check individual requirement progress to identify which requirements are not met
-- Verify waiver adjustments are correctly applied (see Training Admin > Training Waivers tab)
+- Verify waiver adjustments are correctly applied (see **Training Administration > Overview > Training Waivers**)
 
 #### Certification Expiration Alerts Not Sent (Added 2026-02-23)
 
@@ -3416,9 +3416,9 @@ a record** until a training officer validates it. Until `validated_at` is set it
 credits no pipeline requirement, spends no attempt against `max_attempts`, and
 is excluded from `GET /summary` (pass rate, average score).
 
-**Fix**: An officer opens **Training Admin > Skills Testing > Tests**, filters
+**Fix**: An officer opens **Training Administration > Evaluations > Skills Test Records**, filters
 `pending_validation=true`, reads the scorecard, and clicks **Validate**. The
-count waiting is the **Needs Validation** card on the **Templates** tab (officers
+count waiting is the **Needs Validation** card on **Skills Test Templates** (officers
 only, shown even at 0); clicking it opens Test Records filtered to them.
 
 #### "You cannot validate a test you are the candidate in"
@@ -3610,8 +3610,8 @@ percentage = (total points earned across all sections / total possible points ac
 
 ### Summary Cards Issues
 
-The summary is the row of cards on **Training Admin > Skills Testing >
-Templates** _(corrected 2026-10-06 — there is no separate summary dashboard)_.
+The summary is the row of cards on **Training Administration > Evaluations >
+Skills Test Templates** _(corrected 2026-10-06 — there is no separate summary dashboard)_.
 
 #### Pass Rate or Avg Score Shows "—"
 
@@ -5578,7 +5578,7 @@ Expected: 10 system folders (SOPs, Policies, Forms & Templates, Reports, Trainin
 
 ### Nobody is acting on attendance requests
 
-**Cause**: A request notifies the event's **organizer** and **alternate** in-app and by email. When neither can take it (both have left, or the only one set is the member asking), it goes to the position chosen for that event type under **Manage Events → Event settings → Attendance → Attendance requests** (default **Secretary**), then the `secretary` position, then every `events.manage` holder. Email follows each recipient's **Event officer duties** preference, so someone who switched that off sees the request only in the notification bell and on the event page.
+**Cause**: A request notifies the event's **organizer** and **alternate** in-app and by email. When neither can take it (both have left, or the only one set is the member asking), it goes to the position chosen for that event type under **Events Administration → Event settings → Attendance → Attendance requests** (default **Secretary**), then the `secretary` position, then every `events.manage` holder. Email follows each recipient's **Event officer duties** preference, so someone who switched that off sees the request only in the notification bell and on the event page.
 
 **Solution**: Check the event's **Organized by** row, and **Transfer event** to someone active if the organizer has moved on — open requests move with it. A fallback recipient (the configured position or the Secretary) can decide the request they were sent from the event page without holding `events.manage`. Anyone holding `events.manage` can also decide a request from the event page, or see every waiting request at once on **Attendance Requests** (`/events/attendance-requests`) with **All events**.
 
@@ -5652,15 +5652,22 @@ two apart, or give one a building.
 **Causes**:
 
 1. The event is not assigned to this location (different `location_id` or uses free-text location)
-2. The event's check-in window hasn't opened yet (opens 1 hour before start)
-3. The event has been cancelled
-4. The event has ended (or was ended early by an admin)
+2. The event's check-in window hasn't opened yet. A **Flexible** or **Window**
+   event opens its **Minutes before start** ahead of the start (60 unless
+   changed); a **Strict** event opens when it starts
+3. The event has been cancelled, or is still a draft
+4. The event's check-in window has closed: a **Flexible** or **Strict** event
+   closes at its end (or when an admin ends it early); a **Window** event
+   closes its **Minutes after end** past the scheduled end (15 unless changed),
+   even if it was ended early
+5. The event's attendance has been finalized
 
 **Solutions**:
 
 - Verify the event's location is set to this room (not "Other Location" free-text)
-- Wait until 1 hour before the event start time
-- Check that the event is not cancelled in the Events list
+- Wait until the event's check-in window opens; check its **Check-In Window**
+  type and minutes on the event's edit page
+- Check that the event is not cancelled or a draft in the Events list
 
 ---
 

@@ -55,7 +55,7 @@ one cleanly"]**
 > which is a real decision, not a technical setting. And what to do when a result
 > shouldn't stand."
 
-**[TRANSITION: Training Admin]**
+**[TRANSITION: Training Administration]**
 
 ---
 
@@ -63,7 +63,7 @@ one cleanly"]**
 
 ### THE TEMPLATE (1:30 – 2:30)
 
-**[SCREEN: Training Admin > Skills Testing > Templates. Click New Template.]**
+**[SCREEN: Training Administration > Evaluations > Skills Test Templates. Click New Template.]**
 
 > "A template is a blank skill sheet. Give it a name, pick a category, set the
 > passing percentage, and set a time limit if the skill has one."
@@ -523,7 +523,7 @@ appears and the autosave indicator goes to "paused".]**
 
 ### THREE QUESTIONS (14:15 – 16:00)
 
-**[SCREEN: Training Admin > Configuration > the Skills-Test Results group.]**
+**[SCREEN: My Training > Member Visibility Settings > the Skills-Test Results group.]**
 
 > "So it's three separate questions now. **What** they see, **when** they see it,
 > and **who else** can."
@@ -900,11 +900,11 @@ Extracted from this script. Same format as Script 8: **Problem → Solution → 
 > whole thing — including every note you wrote. Sometimes that's not how you want
 > a failure to land."
 
-**[SCREEN: Training Admin > Configuration > Skills-Test Results; set When to "On
-release"]**
+**[SCREEN: My Training > Member Visibility Settings > Skills-Test Results; set When
+to "On release"]**
 
-> "Training Admin, Configuration, Skills-Test Results. Set **When** to 'on
-> release'."
+> "My Training, Member Visibility Settings, Skills-Test Results. Set **When** to
+> 'on release'."
 
 **[SCREEN: A completed result showing no visibility to the member]**
 

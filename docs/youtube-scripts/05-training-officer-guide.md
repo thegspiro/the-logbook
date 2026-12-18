@@ -273,7 +273,7 @@ open item". Do not narrate a pre-upgrade percentage as the current one.]**
 
 ### CREATING A TRAINING PROGRAM (5:00 – 6:30)
 
-**[SCREEN: Navigate to Training Admin → Curriculum → Programs. The department's
+**[SCREEN: Navigate to Training Administration → Curriculum → Programs. The department's
 existing programs are listed; click "New Pipeline."]**
 
 > "Programs live under **Curriculum**. That tab shows the programs you already
@@ -576,7 +576,7 @@ read-only **Training details** card; **Review and approve** is still on it.]**
 
 ### BULK RECORDING AFTER A CLASS (9:30 – 11:00)
 
-**[SCREEN: Navigate to Training Admin (TrainingAdminPage)]**
+**[SCREEN: Navigate to Training Administration (TrainingAdminPage)]**
 
 > "After running a training session — say you just did a department-wide CPR
 > class — you don't want to enter completions one member at a time. Use the
@@ -593,7 +593,7 @@ read-only **Training details** card; **Review and approve** is still on it.]**
 > "One click and everyone's records are updated. This is the fastest way to
 > process training after a class."
 
-**[SCREEN: Training Admin → Settings & Data → Import History, the preview
+**[SCREEN: Training Administration → Settings & Data → Import History, the preview
 step.]**
 
 > "Moving over from another system? **Import History**, under Settings and

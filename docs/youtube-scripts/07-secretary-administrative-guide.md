@@ -336,7 +336,7 @@ beside the title, then open the **Attendance** tab and show a row's menu.]**
 
 **[SCREEN: Show the Members Admin Hub with the roster overview]**
 
-**[SCREEN: Members → Membership Management. Open the "Filter by status"
+**[SCREEN: The Members page (headed "Members" since #5424). Open the "Filter by status"
 dropdown: All Statuses, Active, Inactive, On Leave, Retired, Archived]**
 
 > "The roster itself is the **Members** page, with status indicators. Filter
@@ -427,7 +427,8 @@ Pre-existing; found, not caused, by this window.]**
 
 ### ADMIN HOURS TRACKING (11:30 – 12:00)
 
-**[SCREEN: Navigate to Administrative Hours module]**
+**[SCREEN: Open **My Admin Hours** in the sidebar (the officer's review page is
+the separate **Admin Hours** item under Administration)]**
 
 > "If your department tracks administrative hours — time spent on paperwork,
 > meetings, phone calls, community outreach — the Admin Hours module lets you
@@ -460,8 +461,13 @@ Approve button refusing]**
 
 > "One rule worth knowing if you're the person who approves these: **you can't
 > approve your own hours.** Officers log time into the same pool they sign
-> off, so somebody else has to review yours. You can still reject or withdraw
+> off, so somebody else has to review yours. You can still deny or withdraw
 > your own entry — it's approving it that needs a second pair of eyes."
+
+**[PRODUCTION NOTE — 2026-12-18. Labels changed: the member's sidebar item is
+now **My Admin Hours** and the officer's is **Admin Hours** (#5430), and Pending
+Review's turn-down button reads **Deny**, not Reject (#5432). Footage showing
+two "Admin Hours" items or a Reject button needs re-shooting.]**
 
 **[TRANSITION: Documents section]**
 

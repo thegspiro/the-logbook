@@ -333,6 +333,13 @@ POST   /api/v1/inventory/transfer                        # Transfer serialized g
 POST   /api/v1/inventory/batch-return                    # Batch return
 ```
 
+`GET /inventory/lookup` passes each result through `_redact_holder`, as the
+items list does: without `inventory.manage`, another member's
+`assigned_to_user_id` and `assigned_to_name` come back empty; the caller's own
+gear and the scan fields are unchanged _(2026-12-18)_. `POST
+/inventory/nfc/resolve` and `/nfc/resolve-any` return the same item shape
+without that redaction.
+
 ### Allowances, Charges & Returns
 
 ```
@@ -565,10 +572,18 @@ GET    /api/v1/inventory/users/{id}/inventory            # User's full inventory
 
 - `GET /inventory/summary` reports `items_by_type` and `non_medical_items`
   counted as **rows**, unlike `total_items`, which sums quantities — so a
-  supply-line card matches the list it opens.
+  supply-line card matches the list it opens. `total_items` and `total_value`,
+  and each location's `total_quantity` and `total_value` on `/by-location`,
+  read `ready_on_hand` (in-date, unrecalled lot units for an item with lots,
+  `quantity` otherwise, plus in-date truck stock for a medical supply) rather
+  than the `quantity` column _(2026-12-18)_.
 - `GET /inventory/members-summary?userId=` keeps a named member in the
   result whatever their status; a departure clearance is created after the
   member is dropped and made inactive, and the list is otherwise active-only.
+  Its `overdue_count` uses `overdue_checkout_clause`, as the overdue tab and
+  dashboard tile do: a loan is overdue once `expected_return_at` has passed,
+  without waiting for the daily task's `is_overdue` flag, and an extended loan
+  is not _(2026-12-18)_.
 
 ### Departure Clearance
 
@@ -584,13 +599,21 @@ POST   /api/v1/inventory/clearances/{id}/complete        # Complete clearance
 A clearance opens as `initiated` and becomes `in_progress` once something
 comes back.
 
+Resolving a line locks the clearance, then the line, and commits the return
+and the resolution together. An assignment line passes its `source_id` to
+`unassign_item(..., assignment_id=...)`, which locks that exact assignment
+(scoped by organization, item and the clearance's member) instead of the
+item's newest active one; if it is already inactive the call succeeds and
+changes nothing, so a reissue of the same item is left alone
+_(2026-12-18)_.
+
 ### Gear Request Endpoints
 
 ```
 GET    /api/v1/inventory/requestable-catalog             # What a member may ask for (server-filtered for rank/position)
 POST   /api/v1/inventory/requests                        # Create request
 GET    /api/v1/inventory/requests                        # List requests
-GET    /api/v1/inventory/requests/{id}/fulfillment-options  # Rows that can fulfil it (inventory.manage)
+GET    /api/v1/inventory/requests/{id}/fulfillment-options  # Rows that can fulfil it (inventory.manage; ?quantity=, ?include_incompatible=)
 PUT    /api/v1/inventory/requests/{id}/review            # Approve/deny; body may carry notify_member (default true)
 PUT    /api/v1/inventory/requests/{id}/fulfill           # Fulfil an approved request
 ```

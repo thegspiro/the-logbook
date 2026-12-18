@@ -178,7 +178,7 @@ Outstanding** the form's rating for 40 h or more. The form builder's preview
 and its PDF print the same. An evaluation whose figures were taken before
 this date shows the band once its figures are updated. _(2026-12-17)_ Under
 the suggestion the evaluator also sees every band of the rule, lowest first,
-each with the rating it gives and the one the figure fell in shown in bold, so
+each with the rating it gives and the one the figure fell in highlighted, so
 they can see what a different figure would have suggested. The preview PDF
 prints the same list as **The form's scoring**. An evaluation whose figures
 were taken before this date shows the list once its figures are updated. The figures available are training hours, training

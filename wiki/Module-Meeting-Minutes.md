@@ -17,7 +17,9 @@ page.
 minutes API and takes the public minutes page down; no data is deleted.
 
 The pages are under **Governance** in the navigation: **Minutes** (`/minutes`)
-and **Action Items** (`/action-items`).
+and **Action Items** (`/action-items`). Both follow the Meeting Minutes switch:
+with it off, `/action-items` shows **Meeting Minutes is not enabled** and
+Quick Add no longer offers **Add an action item**.
 
 ## Meetings and minutes are two records
 
@@ -176,6 +178,9 @@ existed before keeps naming everyone until it changes the setting.
 - **How each member voted is never printed or published** — the PDF and the
   published copies show totals and the result only.
 - A motion can link to the election and ballot item that decided it.
+- A motion's result reads **Pending**, **Passed**, **Failed**, **Tabled** or
+  **Withdrawn**, capitalized on the badge as in the result picker; the badge
+  used to print the stored lowercase code.
 
 ## Election results
 

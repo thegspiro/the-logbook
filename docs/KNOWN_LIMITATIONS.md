@@ -964,6 +964,77 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the December 17 – 18 Documentation Pass (2026-12-18)
+
+Found while checking the docs against the code for #5347 to #5411. None was
+fixed in this pass, which changed documentation only. The guides describe
+each as it is.
+
+**Needs a fix or a decision:**
+
+- **A requester may see grant amounts** (#5394). The owner decision of
+  2026-12-16 says a requester sees grant line names only. The shared finance
+  detail payload sets `grant_warnings` for every viewer of a pending or
+  approved purchase request, check request or expense report
+  (`endpoints/finance.py`, `service.grant_warnings`, which takes no viewer),
+  and the pages render it, so a member opening their own request can read
+  "Budget line “X” would be $250.00 over its $5,000.00 budget." Found by
+  reading the code, not run. **Decision needed:** gate the field on
+  `finance.view`, `finance.approve` or `finance.manage`, or accept it.
+- **The NFC tag lookups still show other members' holders** (#5414).
+  #5414 redacts `assigned_to_user_id` in `GET /inventory/lookup` for a
+  member who is not staff. `POST /inventory/nfc/resolve` and
+  `/inventory/nfc/resolve-any` (`inventory.view`) return the item without
+  `_redact_holder`, so tapping a tag on another member's gear names its
+  holder. Applies only where inventory NFC tags are on.
+- **Volunteer setup time is not credited** (#5409). The signup sheet starts
+  at the arrival time, but credit is clamped to the event's scheduled start
+  (`outreach_sheet_credit._mirror`, `EventService._credited_check_in_time`),
+  so setup work counts only if an officer uses **Edit Times** on each
+  volunteer. The owner decision of 2026-12-17 ruled out cleanup time and did
+  not address setup. **Decision needed:** whether a sheet with a setup time
+  credits from the arrival time.
+- **Import CSV on Members** has the gap #5428 fixed for Add Member: a
+  `users.create` holder without `members.manage` sees the button, and
+  `/members/import` redirects to a hub tab that refuses them.
+- **A fleet NFC tag writer without `apparatus.view`** reaches Check-In QR
+  Codes (#5425) but gets no vehicle cards to write a tag from.
+- **Reimbursement requests stop at approval** (#5398). Approval holds no
+  budget and pays nothing; budget holds, next-year obligations, completion,
+  payout, expiry, service commitments and the training-requirement link are
+  deferred to later changes. The guides say so.
+- **A screening visit's price cannot be overridden yet** (#5405). The owner
+  decided the screening officer may override one visit's cost, with the
+  charge in a later change; nothing is charged from the prices yet.
+- **The dues summary's Members Paid and Members Waived count records**, not
+  members (#5426 fixed Members Overdue only).
+
+**Wording left mixed by the consistency rounds** (#5430, #5432):
+
+- Gear requests: the review button reads **Deny**; the status, filter, the
+  "Show Declined" button and the empty state still say **Declined**.
+- Admin hours review: the button reads **Deny**; the reason box, its refusal,
+  the toast and the status say "rejecting" / **Rejected**.
+- Two sidebar rows read **Department Store**: the member store (`/store`)
+  and, under Administration, the store console (`/inventory/admin/store`).
+- The command palette's section headings still read "Training Admin" and
+  "Store Admin".
+- A motion's vote-summary sentence prints lowercase result codes ("…
+  recorded as failed.") beside the capitalised badge.
+
+**Recorded as they are:**
+
+- **A passed knowledge-test attempt cannot be regraded**, and a credited one
+  is corrected on the requirement ("Passed or credited attempts cannot be
+  regraded here.").
+- **Knowledge-test placeholders are generated names** (`{{blank_…}}`), and
+  **Insert** adds them at the end of the question; the author moves them by
+  hand.
+- **Learning Center progress is kept in the browser** (owner choice, #5419),
+  so it does not follow a member to another device. The coordinator lesson
+  has no screenshots: the capture script signs in as the demo member, who
+  cannot open it.
+
 ## Found by the December 5 – 6 Documentation Pass (2026-12-06)
 
 Found while checking the docs against the code for #4955 to #4998. Neither was
@@ -12638,7 +12709,7 @@ each item's unit value once, where the module multiplies by quantity.
 **The decision:** take low stock and value from the inventory service, so both
 screens give one answer.
 
-✅ **Owner decision 2026-12-16: take low stock and value from the inventory service.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: take low stock and value from the inventory service.** Built 2026-12-18 (#5416, #5423): the report counts in-date, unrecalled lot units, tests each category with `<=` and multiplies value by units on hand, as `/inventory/summary` does. One difference remains: the report's **Low Stock** card counts _items_ in low categories, while Inventory's lists count _categories_.
 
 ### RPT2-32 — Calls on unapproved shift reports in Call Volume
 

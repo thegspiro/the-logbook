@@ -175,7 +175,7 @@ links to the **Medical Supply Categories** page it names.
 
 ### Naming
 
-The gear side is **Inventory** in navigation, with **Inventory Admin** as its
+The gear side is **Inventory** in navigation, with **Inventory Administration** as its
 administration hub; the screens under it keep the gear vocabulary a
 quartermaster uses — **My Issued Gear**, **Gear Requests**, **Gear Kits**.
 

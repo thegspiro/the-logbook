@@ -620,7 +620,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
       },
       async () => {
         await page.goto('/members');
-        await main.getByRole('heading', { name: 'Membership Management' }).waitFor({ timeout: 15_000 });
+        await main.getByRole('heading', { name: 'Members', exact: true }).waitFor({ timeout: 15_000 });
         await main.getByRole('link', { name: 'Taylor Brooks', exact: true }).waitFor();
         await settle(page);
       }
@@ -852,7 +852,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
       await toast.waitFor();
       await holdToast(page, toast);
       await expect(main.getByText(LOG_TEXT)).toBeVisible();
-      await expect(main.getByRole('button', { name: /^Reject Alex Tester's Records and Minutes/ })).toBeEnabled();
+      await expect(main.getByRole('button', { name: /^Deny Alex Tester's Records and Minutes/ })).toBeEnabled();
       await page.waitForTimeout(600);
     });
   });

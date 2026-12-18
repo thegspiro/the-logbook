@@ -1063,7 +1063,7 @@ test('capture 04-chief-06-scheduling', async ({ page }) => {
 
     await shot('settings', async () => {
       await toastsGone();
-      await tap(page, nav.getByRole('button', { name: 'Scheduling Admin', exact: true }));
+      await tap(page, nav.getByRole('button', { name: 'Scheduling Administration', exact: true }));
       await main.getByRole('heading', { name: 'Scheduling Administration', level: 1 }).waitFor({ timeout: 15_000 });
       await tap(page, area('Settings'));
       await expect(page).toHaveURL(/\/scheduling\/admin\/settings\/general$/);

@@ -17,7 +17,7 @@ available whenever Training is enabled for the department.
 
 A department records practical skills **either** as Skills Testing (the
 default) **or** as sign-offs on shift completion reports. The choice is made
-under **Training Admin → Settings & Data → Practical Skills**.
+under **Training Administration → Settings & Data → Practical Skills**.
 
 - Under **Shift report sign-offs**, the Skills Testing screens are hidden from
   Training Administration, the navigation and My Training, and the server
@@ -31,11 +31,11 @@ under **Training Admin → Settings & Data → Practical Skills**.
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every member        | **Training → Skills Testing** (`/training/skills-testing`): **Available Tests** and **My Results** (a finished or voided result opens `/training/my-skill-tests/:testId`; one still running resumes) |
 | Every member        | **My Training → Skills Tests**, each result opening read-only at `/training/my-skill-tests/:testId`                                                                                                  |
-| Training officers   | **Training Admin → Evaluations → Skills Test Templates** (the skill sheets plus the summary cards)                                                                                                   |
-| Training officers   | **Training Admin → Evaluations → Skills Test Records** (every official test, the validation queue and the export)                                                                                    |
+| Training officers   | **Training Administration → Evaluations → Skills Test Templates** (the skill sheets plus the summary cards)                                                                                          |
+| Training officers   | **Training Administration → Evaluations → Skills Test Records** (every official test, the validation queue and the export)                                                                           |
 | Visibility settings | **My Training → Member Visibility Settings → Skills-Test Results** (department default for what members see of a result)                                                                             |
 
-Training Admin is `/training/admin`, which requires `training.manage`.
+Training Administration is `/training/admin`, which requires `training.manage`.
 
 ## Permissions
 
@@ -63,7 +63,7 @@ a disclosure.
 
 ## Building a skill sheet
 
-**Training Admin → Evaluations → Skills Test Templates → New Template** (or
+**Training Administration → Evaluations → Skills Test Templates → New Template** (or
 **Add from library** to copy a ready-made starter sheet).
 
 1. **Template settings** — name, category, visibility (**All Members**,

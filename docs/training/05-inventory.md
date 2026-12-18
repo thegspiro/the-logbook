@@ -60,7 +60,7 @@ thing.
 27. [Departure Clearance](#departure-clearance)
 28. [NFPA 1851/1852 Compliance Tracking](#nfpa-18511852-compliance-tracking)
 29. [Impact Planner](#impact-planner)
-30. [Inventory Admin Hub](#inventory-admin-hub)
+30. [Inventory Administration Hub](#inventory-administration-hub)
 31. [Equipment Checklists](#equipment-checklists)
 32. [Medical Supplies](#medical-supplies)
 33. [Realistic Example: Departure Clearance for a Departing Member](#realistic-example-departure-clearance-for-a-departing-member)
@@ -75,13 +75,13 @@ thing.
 
 Members and quartermasters use different screens:
 
-| Screen                        | Who uses it                              | What it is for                                                                              |
-| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **My Issued Gear**            | Every member                             | Your own gear, your temporary loans, your requests and your sizes                           |
-| **Inventory** (the item list) | Officers who can manage inventory        | Every item in the department, with search, filters and sorting                              |
-| **Item detail**               | Officers, and members opening their gear | One item's full record: barcode, history, inspections, NFPA data                            |
-| **Storage Areas**             | Officers who can manage inventory        | Racks, shelves and bins inside each room                                                    |
-| **Inventory Administration**  | Quartermasters and some other officers   | The hub that links to every inventory tool. See [Inventory Admin Hub](#inventory-admin-hub) |
+| Screen                        | Who uses it                              | What it is for                                                                                                |
+| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **My Issued Gear**            | Every member                             | Your own gear, your temporary loans, your requests and your sizes                                             |
+| **Inventory** (the item list) | Officers who can manage inventory        | Every item in the department, with search, filters and sorting                                                |
+| **Item detail**               | Officers, and members opening their gear | One item's full record: barcode, history, inspections, NFPA data                                              |
+| **Storage Areas**             | Officers who can manage inventory        | Racks, shelves and bins inside each room                                                                      |
+| **Inventory Administration**  | Quartermasters and some other officers   | The hub that links to every inventory tool. See [Inventory Administration Hub](#inventory-administration-hub) |
 
 The item list needs the **Manage gear, uniforms and equipment** permission.
 Members do not browse the whole list. They see their own gear and ask for more
@@ -1067,7 +1067,7 @@ Below them:
   waiting to be received.
 - **Active Temporary Loans** is its own list, because a due date is something
   you must act on. Overdue loans are marked.
-- **My Requests** shows your gear requests with their status: Awaiting review,
+- **My Requests** shows your gear requests with their status: Pending,
   Approved, Declined or Issued. The quartermaster's note appears under a
   request ("Quartermaster: …").
 - **Request Equipment** and **My Sizes** are at the top.
@@ -1149,8 +1149,9 @@ the size you asked for, so the quartermaster knows exactly what you wanted.
 Needs the **Manage gear, uniforms and equipment** permission.
 
 1. Go to **Inventory Administration → Gear Requests**. The page opens on
-   **Awaiting review**. Switch **Filter by status** to **All** to see every
-   request.
+   **Pending**. Switch **Filter by status** to **All Statuses** to see every
+   request. An empty list says what it is filtered to, for example "No pending
+   requests."
 2. Select **Review** on a request. The window shows **Member asked for:**, the
    size (and says so if it is not a size you stock), how the item is tracked
    ("Tracked individually" or "Issued from bulk stock") and how many are on
@@ -1158,7 +1159,7 @@ Needs the **Manage gear, uniforms and equipment** permission.
 3. Optionally type **Review Notes**. They are shown to the member on their
    request, for example why it was declined or when to expect it.
 4. Choose one:
-   - **Decline**
+   - **Deny**
    - **Approve for later fulfillment**
    - **Approve & fulfill now**. When it is greyed out, hovering it explains:
      _"Nothing matching is on hand to issue right now — approve it and fulfil
@@ -1166,14 +1167,14 @@ Needs the **Manage gear, uniforms and equipment** permission.
 
 Members and quartermasters see the same status words:
 
-| Status              | Meaning                            |
-| ------------------- | ---------------------------------- |
-| **Awaiting review** | Not yet decided                    |
-| **Approved**        | Approved, waiting to be handed out |
-| **Declined**        | Turned down                        |
-| **Issued**          | Handed out. This is final          |
+| Status       | Meaning                            |
+| ------------ | ---------------------------------- |
+| **Pending**  | Not yet decided                    |
+| **Approved** | Approved, waiting to be handed out |
+| **Declined** | Turned down                        |
+| **Issued**   | Handed out. This is final          |
 
-![Review: Department Polo, for Nadia Belhaj's request in XXL: Size requested XXL, not a size the department stocks for this item, so Tracking reads Determined when fulfilled and Availability has no catalog item to count; the Review Notes box, and Decline, Approve for later fulfillment and Approve & fulfill now](./images/05-100-request-review-unstocked.png)
+![Review: Department Polo, for Nadia Belhaj's request in XXL: Size requested XXL, not a size the department stocks for this item, so Tracking reads Determined when fulfilled and Availability has no catalog item to count; the Review Notes box, and Deny, Approve for later fulfillment and Approve & fulfill now](./images/05-100-request-review-unstocked.png)
 
 ### Equipment Request Fulfillment
 
@@ -1190,20 +1191,46 @@ the request into an actual issuance, loan or assignment in one step.
 
    For a pool item the window opens on **Issuance**.
 
-3. Choose the item to issue from. The list offers every item of the variant the
-   member asked for (same product, size, colour and style), so what you can
-   fulfil from matches what the member was shown. The list is worked out across
-   your whole catalog. When it is shortened for display, it says so.
+3. Choose the item in **Item to fulfill with**. The list offers every item of
+   the variant the member asked for (same product, size, colour and style), so
+   what you can fulfil from matches what the member was shown. Any of them can
+   be issued without an override, not only the one the member picked. The list
+   is worked out across your whole catalog. When it is shortened for display,
+   it says so. Choosing an individual item while the method is **Issuance**
+   switches the method to **Assignment** for an ongoing request, or to
+   **Temporary loan** otherwise.
 4. Check **Quantity**. It starts at the quantity the member asked for. It must
    be a whole number of at least 1: a blank box or 0 is refused with "Enter a
    whole quantity of at least 1". (Before 2026-11-21 a blank box quietly issued
-   the full requested quantity.)
+   the full requested quantity.) Changing the quantity reloads the list: one
+   individual item cannot cover more than one unit, so above 1 only pool items
+   are offered, and an item you had chosen that no longer fits is cleared.
+   **Fulfill Request** stays greyed out while the list reloads.
 5. For a **Temporary loan**, set **Expected Return**, the day the item is due back.
    It must be in the future _(2026-12-10)_: a date today or earlier is
    refused, because the loan would be overdue the moment it was made. The field
    appears for a temporary loan only. A date typed before you switch the method to
    **Issuance** or **Assignment** is not sent.
-6. Confirm.
+6. Select **Fulfill Request**.
+
+**Issuing something other than what was asked for.** Tick **Override requested
+item/category compatibility** to list other active inventory, such as a
+different size, colour, style or product. **Substitution justification
+(required)** then appears; without a reason the save is refused with "Document
+a reason for the substitution override". The reason is kept in the audit log
+with the issue. Without the override, an item outside the request is refused
+with "Selected substitute is incompatible with the requested item/category".
+
+> **Screenshot needed** — The fulfil dialog for an approved request with
+> **Override requested item/category compatibility** ticked: the **Item to
+> fulfill with** list showing other inventory, the **Substitution
+> justification (required)** box filled in, and **Fulfill Request**. Save as
+> `images/05-166-fulfill-substitution-override.png`.
+
+**If the fulfilment fails.** The issue, the notice to the member and the
+request's change to **Issued** are saved together. If any part fails, none of
+it is saved: the request stays **Approved** with nothing issued, and you can
+try again.
 
 The request then shows **Issued** and a line saying how and when, for example
 "Fulfilled via issuance on 8/11/2026"; a loan reads "Fulfilled via temporary
@@ -3102,7 +3129,7 @@ members are over their issuance allowance**. Then:
 
 ---
 
-## Inventory Admin Hub
+## Inventory Administration Hub
 
 The **Inventory Administration** page links to every inventory tool. It is
 described as "Gear, uniforms and EMS supplies — stock, issuance, and what needs
@@ -3988,7 +4015,7 @@ and the completion is recorded in the audit log.
 Because no assigned or loaned item is left on FF Garcia's record, he drops off
 the **Former
 members still holding property** panel at the top of **Member Equipment** (and
-on **Members Admin → Member Management**), and no more return reminders go to
+on **Members Administration → Member Management**), and no more return reminders go to
 him.
 
 > **Tip.** If FF Garcia could not be reached and some items would never come
@@ -4264,9 +4291,9 @@ have moved, been renamed or work differently.
   are now one **Issued to Me** section, and the tiles read **Issued to me**,
   **Temporary loans** and **Pending requests**. The dashboard widget uses the
   same words.
-- **Gear request statuses** read **Awaiting review**, **Approved**,
-  **Declined** and **Issued** (they were Pending, Approved, Denied and
-  Fulfilled). The review button is **Decline**, not "Deny".
+- **Gear request statuses** read **Pending**, **Approved**, **Declined** and
+  **Issued** (they were Pending, Approved, Denied and Fulfilled). The review
+  button is **Deny**.
 - **The members page** is headed **Member Equipment**.
 - **The browser-print button on shared label pages** reads **Print in
   browser**, and the test button reads **Download test label**.

@@ -140,10 +140,22 @@ could not be checked." with **Check again**, instead of showing no banner.
 | Grace Period (days past expiration)    | Days past the due date that still count as compliant, read by the one deadline rule every screen uses (`screening_deadline`). Required; 0 means none. Default 30                                     |
 | Standard                               | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section), up to 120 characters. Shown as a badge on the list                                                              |
 | Required for duty                      | _(2026-12-14)_ Only requirements ticked here decide whether a member is cleared for duty. Shown as a red badge on the list. See [1a](#1a-duty-clearance-and-standards-2026-12-14)                    |
+| Cost per visit                         | What one visit costs the department, for a member no position price applies to. Optional; dollars and cents                                                                                          |
+| Prices for particular positions        | **Add a position price**: a position the department has, and its price. A member holding several is priced at the highest. A name that matches no position is refused ("No position named …")        |
+| Billing                                | **Per visit** (default), **Monthly** or **Quarterly** — how the clinic bills                                                                                                                         |
 | Active                                 | Only active requirements are graded                                                                                                                                                                  |
 
 **Deleting a requirement keeps its records.** They are unlinked from it and stay
 in each person's history.
+
+**Prices feed the Finance forecast only.** The form says _"Finance uses these
+prices to forecast screening costs. Nothing is charged from them yet."_
+**Finance → Reports → Screening costs** prices booked screenings and every
+current member's due screenings and renewals, by the month the clinic bills
+them (see [Finance](Module-Finance#reports)). Prices sit on the requirement,
+never on a member's record, and the report carries no names or results. A
+priced requirement shows a line on the list, such as "Cost: $150.00 per
+visit, Interior Firefighter $425.50. Billed quarterly."
 
 ### 1a. Duty clearance and standards _(2026-12-14)_
 
@@ -534,6 +546,17 @@ this page**, and its forms downloadable by the same token.
   counts under `determination`.
   The router is gated on the `medical_screening` module. Responses are
   snake_case.
+- **Costs** _(2026-12-17)_: `screening_requirements.standard_cost`
+  (`Numeric(10,2)`, nullable), `position_costs` (JSON, stored as
+  `[{"position_id", "position", "cost"}]` by `app/services/screening_costs.py`,
+  at most 50; an update replaces the list, null or `[]` clears it) and
+  `billing_cadence` (`per_visit` / `monthly` / `quarterly`, not null, server
+  default `per_visit`), migration `7ae174f4c2a9`.
+  `MedicalScreeningService.expected_visits` and `visit_cost` feed
+  `app/services/screening_cost_forecast.py`, served at
+  `GET /finance/reports/screening-costs` (`finance.view`); the category is
+  `organizations.settings.finance.screening_cost_budget_category_id`
+  (`GET`/`PUT /finance/settings/screening-costs`).
 - **Models:** `app/models/medical_screening.py` — `screening_requirements`,
   `screening_records` (exactly one of `user_id` / `prospect_id` on create;
   `requirement_id` is an encrypted reference with no foreign key, cleared in

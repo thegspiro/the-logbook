@@ -20,15 +20,15 @@
     {
       "id": "sidebar",
       "section": "What the secretary can reach",
-      "say": "Your position decides what you can open. As secretary, the Administration part of the sidebar adds Members, Manage Events, Forms and Comms, and Reports."
+      "say": "Your position decides what you can open. As secretary, the Administration part of the sidebar adds Members, Events Administration, Forms and Comms, and Reports."
     },
     {
       "id": "roster",
-      "say": "Member Management, under Members, is where you add members, edit their records and assign positions. Waivers and the ID scanner sit beside it."
+      "say": "Members Administration, under Members, is where you add members, edit their records and assign positions. Waivers and the ID scanner sit beside it."
     },
     {
       "id": "events",
-      "say": "Manage Events opens Events Administration, for creating events, taking attendance, and answering public event requests."
+      "say": "Events Administration is for creating events, taking attendance, and answering public event requests."
     },
     {
       "id": "minutes",

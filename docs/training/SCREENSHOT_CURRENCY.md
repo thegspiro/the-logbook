@@ -1,5 +1,53 @@
 # Screenshot currency
 
+## Queued by the December 17 – 18 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-17--18-2026).
+Nothing was captured by this pass. Every Create row with an id has a
+`> **Screenshot needed**` placeholder in its guide; ids were allocated per
+guide above the highest in use and none collide. The renamed Administration
+rows (#5424, #5430, #5432) make every sidebar shot stale.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 02 (knowledge tests) | Member test cards in the retake states (#5352) | Create `02-254-knowledge-test-retake-states` |
+| 02 (knowledge tests) | Grading Queue filtered by test, with **Review attempt** / **Unlock retake** (#5352) | Create `02-255-knowledge-grading-queue` |
+| LEARNING_CENTER_SCREENSHOTS | Apparatus Events: Join a Crew / Coordinate a Crew lesson steps (#5419) | Create lesson images (planned in the new table; needs a coordinator account for the second lesson) |
+| 11 | New Purchase Request with **Paid from grant** and **Grant budget line** chosen, Budget hidden (#5394) | Create `11-35-paid-from-grant-picker` |
+| 11 | **Add a reimbursement type** "EMT school": category, cost lines, preferred vendor, an "Only for other vendors" document, two limits (#5398) | Create `11-36-reimbursement-type-dialog` |
+| 11 | Draft reimbursement request page, **Before this can be submitted:** with a missing document and a limit, Submit disabled (#5398) | Create `11-37-reimbursement-request-blocked`|
+| 11 | **Finance > Reports > Screening costs**: summary with over-budget line, month table with an after-year-end row, requirement table (#5411) | Create `11-38-screening-costs-report` |
+| 11 | **QuickBooks Export → Grant accounts** with a **Missing account** line and the notice (#5394) | Create `11-39-grant-accounts` |
+| 12 | Grant **Expenditures** tab: a **Finance** row with request link beside a **Recorded outside Finance** row (#5394) | Create `12-29-expenditures-source` |
+| 13 | Requirement form **Cost** section: cost per visit, two position prices, Billing Quarterly (#5405, #5411 note) | Create `13-51-requirement-cost-section` |
+| 05 | Fulfil dialog with substitution override ticked (#5418) | Create `05-166-fulfill-substitution-override` |
+| 08 | Inventory Status report cards and rows (#5416, #5423) | Create `08-206-inventory-status-report` |
+| 16 | Integrations as a key manager only (#5425) | Create `16-39-integrations-key-manager-only` |
+| 04 | Create Event for a Station Tour with Volunteer Setup at 30 minutes and its hint (#5409) | Create `04-195-event-form-volunteer-setup` |
+| 04 | Outreach event page with "Volunteers arrive at … to set up" (#5409) | Create `04-196-event-volunteers-arrive` |
+| 02 | Evaluator's suggested rating, now with the band list beneath (#5407) | Replace `02-202-evaluation-suggested-range` |
+| 11 | `11-01-finance-dashboard`: the pending row now has four tiles (**Pending Reimbursement Requests**) and Quick Links gain Reimbursement Requests / Types (#5398) | Replace `11-01-finance-dashboard` |
+| 12 | `12-06-application-budget-tab`: **Reserved** summary card and column; **Class** column for finance managers (#5394) | Replace `12-06-application-budget-tab` |
+| 00 | Member links sidebar: **My Admin Hours** (#5430) | Replace `00-15-sidebar-member` |
+| 00 | Administration section rows renamed (#5424, #5430, #5432) | Replace `00-16-sidebar-admin` |
+| 00 | Officer sidebar showing Scheduling Admin / Inventory Admin (#5430) | Replace `00-26-sidebar-officer-operations` (its alt text also names the old rows; update the alt text when re-shot) |
+| 05 | Gear Requests filter/statuses and **Deny** button (#5430, #5432) | Replace `05-100-request-review-unstocked` (shows **Decline**) |
+| 02 (knowledge tests) | Officer review dialog (#5352: scenario context and original automatic grade added in later commits on the branch) | Check `02-159-knowledge-review` |
+| 02 | `wiki/images/evaluations-in-progress.png`, the evaluator's form with a suggested rating (#5407) | Check `evaluations-in-progress` |
+| 11 | `11-08-create-purchase-request`, `11-12-create-check-request`, `11-10-create-expense-report`: show **Paid from grant** when a grant is open (#5394) | Check |
+| 13 | `13-05-add-requirement` (new **Cost** section below the grace period), `13-02-requirements-tab` (cost line on a priced row) (#5405) | Check |
+| 05 | Gear request states (#5418) | Check `05-68-equipment-request-states` (unchanged list; fine unless restaged) |
+| 05 | Inventory dashboard alert cards (#5423) | Check `05-02-inventory-dashboard` (any value/quantity shown now uses lot units) |
+| 05 | Items filter bar / location cards (#5423) | Check `05-47-items-filter-bar`, `05-53-items-variant-capsules` if location cards with values are in frame |
+| 00 | Top bar now carries Evaluations and My ID Card icons (#5425) | Check `00-28-top-bar-more-menu` |
+| 18 | Console screenshots are page content, not nav | Check `18-02-store-admin` only if its frame includes the sidebar |
+| 01 | `/members` heading now "Members" (#5424) | Check `01-*` roster shots (alt text at 01:123 says "The Member Directory") |
+| 11 | **Create Check Request** button (#5430) | Check `11-12-create-check-request` |
+| 04 | Motion badge capitalised (#5432) | Check `04-76-minutes-prepared-acceptance-motion` |
+| 04 | Create Event from the Station Tour template: the starter now carries 15 minutes, so the schedule section shows Volunteer Setup (#5409) | Check `04-168-create-event-volunteer-signup` |
+| 04 | Template form's Volunteer Sign-Up section, which now ends with Volunteer Setup (#5409) | Check any template-form image showing that section (e.g. `04-167-event-templates-starter-gallery` is the gallery, likely unaffected) |
+| 04 | Member's view of an outreach sheet on the event page, whose header may now show the arrival line (#5409) | Check `04-109-event-volunteer-signup` |
+
 ## Queued by the December 16 – 17 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-16--17-2026).
