@@ -306,6 +306,38 @@ describe('EventDetailPage', () => {
   });
 
   describe('Event Details Display', () => {
+    it.each([
+      ['2030-04-16T03:00:00Z', 'to 10:00 PM'],
+      ['2030-04-16T06:30:00Z', 'to Tuesday, April 16, 2030 at 1:30 AM'],
+    ])('shows the end date only when the department day changes (%s)', async (end_datetime, label) => {
+      mockAuthState.user = {
+        id: 'member-1',
+        username: 'member',
+        email: 'member@example.test',
+        organization_id: 'org-1',
+        timezone: 'America/Chicago',
+        roles: [],
+        positions: [],
+        rank: null,
+        membership_type: null,
+        permissions: [],
+        is_active: true,
+        email_verified: true,
+        mfa_enabled: false,
+        password_expired: false,
+        must_change_password: false,
+      };
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        start_datetime: '2030-04-15T23:00:00Z',
+        end_datetime,
+      });
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText(label)).toBeInTheDocument();
+    });
+
     it('should display event title', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
 

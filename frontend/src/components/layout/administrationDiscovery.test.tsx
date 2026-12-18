@@ -194,7 +194,7 @@ describe('a check-in station operator can find the station', () => {
     await user.click(group as HTMLElement);
 
     expect(screen.getByRole('button', { name: /Check-In Station/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Member Management/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Members Administration/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Scan Member ID/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Waivers/ })).not.toBeInTheDocument();
   });
@@ -211,7 +211,7 @@ describe('a check-in station operator can find the station', () => {
     await user.click(trigger as HTMLElement);
 
     expect(screen.getByRole('link', { name: /Check-In Station/ })).toHaveAttribute('href', '/members/check-in-station');
-    expect(screen.queryByRole('link', { name: /Member Management/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Members Administration/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Scan Member ID/ })).not.toBeInTheDocument();
   });
 

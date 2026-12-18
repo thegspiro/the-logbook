@@ -71,6 +71,17 @@ describe('MembersAdminHub', () => {
       .getAllByRole('tab')
       .map((tab) => tab.id);
 
+  it('names the hub in the Administration breadcrumb', async () => {
+    mockCheckPermission.mockReturnValue(true);
+    renderAt('');
+
+    const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+    expect(trail.getByText('Administration')).toBeInTheDocument();
+    expect(trail.getByRole('link', { name: 'Members' })).toHaveAttribute('href', '/members');
+    expect(trail.getByText('Members Administration')).toHaveAttribute('aria-current', 'page');
+    await screen.findByText('Member management body');
+  });
+
   it('offers the create pages to a member who may create', async () => {
     mockCheckPermission.mockReturnValue(true);
     renderAt('?tab=add');

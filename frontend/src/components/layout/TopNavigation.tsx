@@ -335,7 +335,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                     },
                   ]
                 : []),
-              { label: 'Member Management', path: '/members/admin', permission: 'members.manage' },
+              { label: 'Members Administration', path: '/members/admin', permission: 'members.manage' },
               // Scanning resolves a card to a member profile, which the
               // backend serves to users.view or members.manage holders.
               { label: 'Scan Member ID', path: '/members/scan', anyPermission: ['users.view', 'members.manage'] },
