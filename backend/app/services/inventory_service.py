@@ -5811,9 +5811,9 @@ class InventoryService:
         ``skip`` / ``limit`` page the categories (by name) — the default is
         every category, as the dashboard reads it.
 
-        An item's shelf stock comes from its usable lots when it has any lot
-        at all, and from ``InventoryItem.quantity`` otherwise. Medical supplies
-        kept only on apparatus have no shelf stock. Lot bookkeeping never
+        An item's on-hand is read the way :meth:`get_low_stock_items_for_alerts`
+        reads it: from its in-date stock lots when it has any lot at all, and
+        from ``InventoryItem.quantity`` otherwise. Lot bookkeeping never
         touches ``quantity``, so summing that column alone read a category of
         lot-stocked supplies as empty whatever its lots held (W47-6)."""
         org_id = str(organization_id)
@@ -5839,12 +5839,7 @@ class InventoryService:
             .group_by(InventoryLot.inventory_item_id)
             .subquery()
         )
-        apparatus_only_medical = and_(
-            InventoryItem.apparatus_only.is_(True),
-            InventoryCategory.item_type.in_(MEDICAL_ITEM_TYPES),
-        )
         on_hand = case(
-            (apparatus_only_medical, 0),
             (
                 lot_totals.c.item_id.isnot(None),
                 func.coalesce(lot_totals.c.ready, 0),
@@ -5878,8 +5873,9 @@ class InventoryService:
         result = await self.db.execute(query)
         categories = result.all()
 
-        # The lowest shelf-stocked items of every category on the page, in
-        # one query. Reorder shortcuts must not link a truck-only supply.
+        # The lowest items of every category on the page in one query rather
+        # than one query per category: the page can be every category the
+        # department has.
         item_details: Dict[str, List[Dict[str, Any]]] = {}
         if categories:
             rank = (
@@ -5898,16 +5894,13 @@ class InventoryService:
                     on_hand.label("quantity"),
                     rank,
                 )
-                .join(
-                    InventoryCategory, InventoryCategory.id == InventoryItem.category_id
-                )
                 .outerjoin(lot_totals, lot_totals.c.item_id == InventoryItem.id)
                 .where(
                     InventoryItem.category_id.in_(
                         [category.id for category, _ in categories]
                     )
                 )
-                .where(InventoryItem.active.is_(True), ~apparatus_only_medical)
+                .where(InventoryItem.active.is_(True))
                 .subquery()
             )
             items_result = await self.db.execute(

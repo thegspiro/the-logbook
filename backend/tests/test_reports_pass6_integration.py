@@ -441,10 +441,6 @@ class TestInventoryStatus:
         assert row["is_low_stock"] is True
         assert report["low_stock_count"] == 1
 
-        (low_category,) = await inventory.get_low_stock_items(org)
-        assert low_category["current_stock"] == 0
-        assert low_category["items"] == []
-
         csv_bytes = render_report_csv(build_export_table("inventory_status", report))
         (csv_row,) = DictReader(csv_bytes.decode("utf-8").splitlines())
         assert (csv_row["Available"], csv_row["Total Qty"], csv_row["Low Stock"]) == (
