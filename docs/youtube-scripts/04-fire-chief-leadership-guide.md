@@ -314,6 +314,15 @@ and now open with the administration header: a trail starting "Administration
 and the title, with no icon beside it. Footage from before shows the Events
 header with an icon. Narration unchanged.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as its own guide,
+`04-chief-12-templates`. "Pre-fill all the fields so you just pick a date"
+holds for the event's own fields: a template sets the type, title,
+description, place, RSVP and attendance settings, and its length sets the end
+time an hour after the next full hour; the date is yours to pick. The
+recording creates the Monthly Business Meeting template beside an existing
+Weekly Drill Night, adds the Station Tour starter, and starts an event from
+it.]**
+
 ### MONITORING ATTENDANCE (8:00 – 9:00)
 
 **[SCREEN: Navigate to an event's detail page (EventDetailPage): the summary

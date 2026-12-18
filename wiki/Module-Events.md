@@ -1484,6 +1484,9 @@ large messages.
 
 ## Event Templates
 
+<!-- video: 04-chief-12-templates.mp4 -->
+<!-- /video -->
+
 `/events/templates` (`EventTemplatesPage`) lists templates with a create/edit
 modal (`EventTemplateForm`), active toggle and delete confirmation.
 

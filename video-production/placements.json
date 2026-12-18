@@ -330,6 +330,16 @@
       "heading": "## Analytics"
     }
   ],
+  "04-chief-12-templates": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Templates"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Event Templates"
+    }
+  ],
   "05-officer-01-dashboard": [
     {
       "file": "docs/training/02-training.md",

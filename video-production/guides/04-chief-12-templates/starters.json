@@ -1,0 +1,199 @@
+{
+  "_source": "Dumped from the backend on 2026-12-18 with no organization settings: list_starters(None, ['Weekly Drill Night']) and starter_template_data(None, get_starter('station_tour')) from app/services/event_template_starters.py, get_outreach_roles(None) and STAFFABLE_EVENT_TYPES as GET /event-requests/outreach-roles returns them.",
+  "starters": [
+    {
+      "key": "station_tour",
+      "name": "Station Tour",
+      "description": "A guided walk through the station and its apparatus for a school, scout or community group.",
+      "event_type": "public_education",
+      "default_duration_minutes": 60,
+      "default_volunteer_setup_minutes": 15,
+      "staffing_roles": [
+        {
+          "role": "tour_guide",
+          "count": 2,
+          "essential": true
+        },
+        {
+          "role": "greeter",
+          "count": 1,
+          "essential": false
+        }
+      ],
+      "roles_summary": "2 x Tour Guide, 1 x Greeter",
+      "unavailable_roles": [],
+      "already_added": false
+    },
+    {
+      "key": "school_visit",
+      "name": "School Fire Safety Visit",
+      "description": "A classroom or assembly visit: fire safety basics, gear demonstration and a look at the apparatus.",
+      "event_type": "public_education",
+      "default_duration_minutes": 90,
+      "default_volunteer_setup_minutes": 30,
+      "staffing_roles": [
+        {
+          "role": "educator",
+          "count": 2,
+          "essential": true
+        },
+        {
+          "role": "apparatus_operator",
+          "count": 1,
+          "essential": true
+        },
+        {
+          "role": "demonstrator",
+          "count": 1,
+          "essential": false
+        }
+      ],
+      "roles_summary": "2 x Educator, 1 x Apparatus Operator, 1 x Demonstrator",
+      "unavailable_roles": [],
+      "already_added": false
+    },
+    {
+      "key": "cpr_class",
+      "name": "CPR / First Aid Class",
+      "description": "A hands-on community class led by an instructor, with helpers at the practice stations.",
+      "event_type": "public_education",
+      "default_duration_minutes": 180,
+      "default_volunteer_setup_minutes": 30,
+      "staffing_roles": [
+        {
+          "role": "educator",
+          "count": 1,
+          "essential": true
+        },
+        {
+          "role": "facilitator",
+          "count": 2,
+          "essential": true
+        },
+        {
+          "role": "setup_teardown",
+          "count": 1,
+          "essential": false
+        }
+      ],
+      "roles_summary": "1 x Educator, 2 x Facilitator, 1 x Setup & Teardown",
+      "unavailable_roles": [],
+      "already_added": false
+    },
+    {
+      "key": "smoke_alarm_install",
+      "name": "Smoke Alarm Install Day",
+      "description": "Crews visit homes to fit smoke alarms and talk through a home escape plan.",
+      "event_type": "public_education",
+      "default_duration_minutes": 240,
+      "default_volunteer_setup_minutes": 60,
+      "staffing_roles": [
+        {
+          "role": "facilitator",
+          "count": 4,
+          "essential": true
+        },
+        {
+          "role": "educator",
+          "count": 2,
+          "essential": true
+        }
+      ],
+      "roles_summary": "4 x Facilitator, 2 x Educator",
+      "unavailable_roles": [],
+      "already_added": false
+    },
+    {
+      "key": "open_house",
+      "name": "Open House",
+      "description": "The station opens to the public: tours, demonstrations and apparatus on display.",
+      "event_type": "public_education",
+      "default_duration_minutes": 240,
+      "default_volunteer_setup_minutes": 60,
+      "staffing_roles": [
+        {
+          "role": "greeter",
+          "count": 2,
+          "essential": true
+        },
+        {
+          "role": "tour_guide",
+          "count": 3,
+          "essential": true
+        },
+        {
+          "role": "demonstrator",
+          "count": 2,
+          "essential": true
+        },
+        {
+          "role": "apparatus_operator",
+          "count": 2,
+          "essential": true
+        },
+        {
+          "role": "setup_teardown",
+          "count": 2,
+          "essential": false
+        }
+      ],
+      "roles_summary": "2 x Greeter, 3 x Tour Guide, 2 x Demonstrator, 2 x Apparatus Operator, 2 x Setup & Teardown",
+      "unavailable_roles": [],
+      "already_added": false
+    }
+  ],
+  "station_tour": {
+    "name": "Station Tour",
+    "description": "A guided walk through the station and its apparatus for a school, scout or community group.",
+    "event_type": "public_education",
+    "default_title": "Station Tour",
+    "default_description": "A guided walk through the station and its apparatus for a school, scout or community group.",
+    "default_duration_minutes": 60,
+    "default_volunteer_setup_minutes": 15,
+    "staffing_roles": [
+      {
+        "role": "tour_guide",
+        "count": 2,
+        "essential": true
+      },
+      {
+        "role": "greeter",
+        "count": 1,
+        "essential": false
+      }
+    ]
+  },
+  "outreach_roles": {
+    "roles": [
+      {
+        "value": "tour_guide",
+        "label": "Tour Guide"
+      },
+      {
+        "value": "educator",
+        "label": "Educator"
+      },
+      {
+        "value": "facilitator",
+        "label": "Facilitator"
+      },
+      {
+        "value": "demonstrator",
+        "label": "Demonstrator"
+      },
+      {
+        "value": "greeter",
+        "label": "Greeter"
+      },
+      {
+        "value": "apparatus_operator",
+        "label": "Apparatus Operator"
+      },
+      {
+        "value": "setup_teardown",
+        "label": "Setup & Teardown"
+      }
+    ],
+    "staffable_event_types": ["public_education", "fundraiser", "ceremony", "social", "recruitment"]
+  }
+}

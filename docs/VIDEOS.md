@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-223 videos, 0 with a link.
+224 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -136,6 +136,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `04-chief-11-analytics.mp4`: Attendance Trends
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Analytics
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Attendance Trends
+- `04-chief-12-templates.mp4`: Event Templates
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Event Templates
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Templates
 
 ## Training Officer, Part 1 (`05-training-officer-guide.md`)
 

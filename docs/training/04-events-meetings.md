@@ -1964,6 +1964,9 @@ credited automatically.
 
 ### Templates
 
+<!-- video: 04-chief-12-templates.mp4 -->
+<!-- /video -->
+
 A template saves the settings you use again and again — title, type,
 location, time, length, description and reminders.
 
