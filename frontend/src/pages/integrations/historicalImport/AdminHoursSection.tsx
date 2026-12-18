@@ -125,6 +125,7 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
       }. Rows already imported are skipped. You can undo this step afterwards.`,
       confirmLabel: 'Import entries',
       cancelLabel: 'Not yet',
+      variant: 'info',
     });
     if (!ok) return;
     await run(async () => {

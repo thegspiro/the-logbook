@@ -428,6 +428,7 @@ const HistoricalImportDetailPage: React.FC = () => {
       message: `Up to ${formatNumber(records)} shift and on-call rows go to shift review, split into batches by month. Rows already imported are left out. Nothing reaches the schedule until each batch is committed, and the settings above are locked while a batch is in review.`,
       confirmLabel: 'Send to review',
       cancelLabel: 'Not yet',
+      variant: 'info',
     });
     if (!ok) return;
     await run(async () => {

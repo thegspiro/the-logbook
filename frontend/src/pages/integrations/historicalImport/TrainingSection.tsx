@@ -124,6 +124,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
       }. ${formatNumber(preview.provider_matched)} rows a provider sync already recorded are left out. You can undo this step afterwards.`,
       confirmLabel: 'Import records',
       cancelLabel: 'Not yet',
+      variant: 'info',
     });
     if (!ok) return;
     await run(async () => {
