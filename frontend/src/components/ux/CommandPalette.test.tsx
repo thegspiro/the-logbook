@@ -280,6 +280,17 @@ describe('CommandPalette hub destinations', () => {
     expect(screen.getAllByRole('option', { name: /Create Event/ })).toHaveLength(1);
   });
 
+  it.each([[['users.create']], [['users.create', 'members.manage']]])(
+    'routes delegated member creation to the standalone form (%j)',
+    async (grants) => {
+      permissions.current = new Set(grants);
+      const user = await search('add member');
+      const option = screen.getByRole('option', { name: /Add Member/ });
+      await user.click(option);
+      expect(window.location.pathname).toBe('/members/add');
+    }
+  );
+
   // The department runs one practical-skills system; the other's screens are
   // hidden in the hub, so the palette must not offer a way round that.
   it('leaves out the skills-test screens for a shift sign-off department', async () => {

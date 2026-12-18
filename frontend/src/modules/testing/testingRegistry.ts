@@ -331,7 +331,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         anyPermission: MEMBERS_SETTINGS_EVOC_GATE,
       },
       { path: '/admin/members', label: 'Members admin (legacy URL)', redirectsTo: '/members/admin' },
-      { path: '/members/add', label: 'Add member (legacy URL)', redirectsTo: '/members/admin?tab=add' },
+      { path: '/members/add', label: 'Add member', permission: 'users.create' },
       { path: '/members/import', label: 'Import members (legacy URL)', redirectsTo: '/members/admin?tab=import' },
     ],
   },

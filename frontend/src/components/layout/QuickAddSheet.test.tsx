@@ -86,6 +86,19 @@ describe('QuickAddSheet', () => {
     expect(screen.getByRole('button', { name: /Create an event/ })).toBeInTheDocument();
   });
 
+  it('offers Add a member to a delegated creator', async () => {
+    mockPermissions = new Set(['users.create']);
+    renderSheet();
+    await userEvent.click(screen.getByRole('button', { name: /Add a member/ }));
+    expect(mockNavigate).toHaveBeenCalledWith('/members/add');
+  });
+
+  it('withholds Add a member from a roster manager without create', () => {
+    mockPermissions = new Set(['members.manage']);
+    renderSheet();
+    expect(screen.queryByRole('button', { name: /Add a member/ })).not.toBeInTheDocument();
+  });
+
   // anyPermission is OR logic, mirroring requiredAnyPermission on /members/scan.
   it.each(['users.view', 'members.manage'])('offers the scanner on %s alone', (permission) => {
     mockPermissions = new Set([permission]);

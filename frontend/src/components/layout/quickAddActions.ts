@@ -149,10 +149,10 @@ export const QUICK_ADD_ACTIONS: QuickAddAction[] = [
     id: 'add-member',
     label: 'Add a member',
     description: 'Create a record for a new member',
-    path: '/members/admin?tab=add',
+    path: '/members/add',
     icon: UserPlus,
     section: 'Department',
-    permission: 'members.manage',
+    permission: 'users.create',
   },
 ];
 

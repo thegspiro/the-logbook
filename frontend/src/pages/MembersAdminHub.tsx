@@ -98,7 +98,7 @@ const TabContent: React.FC<{ tab: MembersAdminTab; onMetricsSaved: () => void }>
     case 'former':
       return <MembersAdminPage population="former" />;
     case 'add':
-      return <AddMember />;
+      return <AddMember embedded />;
     case 'import':
       return <ImportMembers />;
     case 'qualifications':

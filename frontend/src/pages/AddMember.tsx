@@ -148,7 +148,7 @@ const toDraft = (data: MemberFormData): MemberDraft => {
   return kept;
 };
 
-const AddMember: React.FC = () => {
+const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const navigate = useNavigate();
   const tz = useTimezone();
   const { confirm } = useConfirm();
@@ -522,11 +522,11 @@ const AddMember: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Rendered only as the Add Member tab of Members Administration, whose
-          section nav already names it; the title stays for heading navigation
-          only. The old back link duplicated the form's own Cancel, which runs
-          the same unsaved-changes check. */}
-      <h2 className="sr-only">Add New Member</h2>
+      {embedded ? (
+        <h2 className="sr-only">Add New Member</h2>
+      ) : (
+        <h1 className="text-theme-text-primary text-2xl font-bold">Add New Member</h1>
+      )}
 
       <div data-page-main className="mx-auto max-w-4xl py-6 sm:py-8">
         <form
