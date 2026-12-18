@@ -419,7 +419,15 @@ const ReimbursementRequestFormPage: React.FC = () => {
             hint="The year whose budget pays it back. Choose next year's for a course that will be paid for then."
           >
             {(field) => (
-              <select {...field} {...register('fiscalYearId')} className="form-input">
+              <select
+                {...field}
+                {...register('fiscalYearId', {
+                  // A line belongs to one year: a choice made for the old
+                  // year is cleared, and the new year's picker asks again.
+                  onChange: () => setValue('budgetId', ''),
+                })}
+                className="form-input"
+              >
                 <option value="">Choose a year</option>
                 {years.map((fy) => (
                   <option key={fy.id} value={fy.id}>

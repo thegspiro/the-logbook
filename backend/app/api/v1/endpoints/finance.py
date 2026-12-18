@@ -1031,7 +1031,13 @@ async def list_budget_options(
     if request_type is None:
         raise HTTPException(status_code=404, detail="Request type not found")
     allowed = set(
-        await reimbursement_lines_for(db, org_id, fiscal_year_id, request_type)
+        await reimbursement_lines_for(
+            db,
+            org_id,
+            fiscal_year_id,
+            request_type,
+            charger_id=_requester_scope(current_user),
+        )
     )
     return [option for option in options if str(option["id"]) in allowed]
 

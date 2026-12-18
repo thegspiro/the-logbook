@@ -23,10 +23,14 @@ from the model, which already declares both columns. ``budgets`` is checked
 the same way before the key is added. Each step is also guarded on its
 result, so a re-run changes nothing. Names match the model's.
 
-**Downgrade** drops the key, the index and both columns. That loses which
-line each request was charged to and when it was held; the holds themselves
-stay in ``budgets.amount_encumbered``, which this migration never touches,
-and nothing in the previous release would release them.
+**Downgrade** first gives back every hold an approved request placed:
+each line's ``amount_encumbered`` drops by the total of the approved,
+held requests on it, floored at zero as ``_mutate_budget`` floors a
+release. The previous release has no other record of those holds, so
+leaving them would strand the money on the line for good. Then it drops
+the key, the index and both columns, which loses which line each request
+came out of; an upgrade adds the columns back empty, and a request approved
+before the downgrade is not held again.
 """
 
 from typing import Sequence, Union
@@ -84,9 +88,31 @@ def upgrade() -> None:
         )
 
 
+def _release_holds() -> None:
+    bind = op.get_bind()
+    held = bind.execute(
+        sa.text(
+            "SELECT budget_id, SUM(total_amount) AS held FROM reimbursement_requests "
+            "WHERE budget_held_at IS NOT NULL AND budget_id IS NOT NULL "
+            "AND status = 'approved' GROUP BY budget_id"
+        )
+    ).all()
+    for budget_id, amount in held:
+        bind.execute(
+            sa.text(
+                "UPDATE budgets SET amount_encumbered = "
+                "GREATEST(amount_encumbered - :amount, 0) WHERE id = :budget_id"
+            ),
+            {"amount": amount, "budget_id": budget_id},
+        )
+
+
 def downgrade() -> None:
     if not _has_table(TABLE):
         return
+    columns = _columns()
+    if {"budget_id", "budget_held_at"} <= columns and _has_table("budgets"):
+        _release_holds()
     if FK_NAME in _foreign_keys():
         op.drop_constraint(FK_NAME, TABLE, type_="foreignkey")
     if INDEX_NAME in _indexes():

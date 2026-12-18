@@ -1075,7 +1075,14 @@ nothing yet.
     existed takes the year's one matching line then), and refuses to start
     the year, naming each short line and its requests, when a line cannot
     hold what was promised.
-  - **Cancelled after approval**: the hold is released.
+  - **Cancelled after approval**: the hold is released, except in a locked
+    year, whose figures are final: there the cancel is refused and not
+    offered.
+  - The line candidates (picker, automatic choice, year start) are the same
+    set: in the type's category or below, under an active category, and open
+    to the member under the charge rules (`finance.manage` is exempt).
+  - The migration's downgrade releases every approved request's hold before
+    dropping the columns, leaving other holds on the line alone.
   - The line's activity lists a held request as `reimbursement_request`,
     encumbered. An approved request does not yet hold the year's lock back:
     nothing pays it until the payout change.

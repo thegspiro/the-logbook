@@ -264,7 +264,16 @@ async def _detail(
     )
     payload.can_edit = is_draft and may_change
     payload.can_submit = payload.can_edit
-    payload.can_cancel = request.status in OPEN_STATUSES and may_change
+    # A held request in a locked year cannot be cancelled: releasing its
+    # hold would change a figure the year's sign-off made final.
+    held_in_locked_year = (
+        request.budget_held_at is not None
+        and request.fiscal_year is not None
+        and request.fiscal_year.is_locked
+    )
+    payload.can_cancel = (
+        request.status in OPEN_STATUSES and may_change and not held_in_locked_year
+    )
     return payload
 
 
@@ -472,7 +481,10 @@ async def create_reimbursement_request(
     service = ReimbursementRequestService(db)
     try:
         created = await service.create_request(
-            str(current_user.organization_id), str(current_user.id), data
+            str(current_user.organization_id),
+            str(current_user.id),
+            data,
+            charger=_requester_scope(current_user),
         )
         await log_audit_event(
             db=db,

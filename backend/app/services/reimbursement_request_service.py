@@ -529,8 +529,16 @@ class ReimbursementRequestService:
             seen.add(key)
 
     async def create_request(
-        self, org_id: str, requested_by: str, payload: Any
+        self,
+        org_id: str,
+        requested_by: str,
+        payload: Any,
+        *,
+        charger: Optional[str],
     ) -> ReimbursementRequest:
+        """Start a draft as ``requested_by``. ``charger`` is whose charge
+        rules a chosen line is checked against: the requester, or None for
+        ``finance.manage``, as the line picker and an edit decide it."""
         request_type = await self._active_type(payload.request_type_id, org_id)
         await self._year_in_org(payload.fiscal_year_id, org_id)
         if payload.budget_id:
@@ -539,7 +547,7 @@ class ReimbursementRequestService:
                 payload.fiscal_year_id,
                 request_type,
                 payload.budget_id,
-                charger=requested_by,
+                charger=charger,
             )
         lines = _stored_lines(payload.cost_lines)
         self._check_lines(request_type, lines)
@@ -740,7 +748,9 @@ class ReimbursementRequestService:
         blocked = [r for r in results if r.mode == GATE_BLOCK]
         if blocked:
             raise ValueError(blocked[0].message)
-        await settle_line(self.db, org_id, request, request_type)
+        await settle_line(
+            self.db, org_id, request, request_type, charger_id=requester_scope
+        )
         await self.finance._assert_budget_open_for_new_charges(
             org_id, [request.budget_id]
         )
@@ -778,6 +788,10 @@ class ReimbursementRequestService:
             _raise_not_found("Reimbursement request", requester_scope)
         if request.status not in OPEN_STATUSES:
             raise ValueError("This request is already closed")
+        if request.budget_held_at is not None:
+            # Releasing the hold rewrites the line's encumbered figure, and a
+            # locked year's figures are final.
+            await self.finance.require_year_accepts(request.fiscal_year_id, org_id)
         await release_hold(self.finance, request)
         request.status = ReimbursementRequestStatus.CANCELLED
         # Close its chain the way a denial does, so it leaves every approver's

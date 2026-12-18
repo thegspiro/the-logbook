@@ -9,15 +9,20 @@ planned cost on that line, and holds it when the year starts. Cancelling an
 approved request gives the hold back.
 """
 
+import importlib.util
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from sqlalchemy import select
 
 from app.models.finance import (
     Budget,
     BudgetCategory,
     BudgetPlanningStage,
+    ChargeAccess,
     FiscalYear,
     FiscalYearStatus,
 )
@@ -270,6 +275,61 @@ class TestChoosingTheLine:
         assert moved.status_code == 200, moved.text
         assert moved.json()["budgetId"] is None
 
+    async def _sub(self, db, dept, name, **fields) -> BudgetCategory:
+        sub = BudgetCategory(
+            organization_id=dept["org_id"],
+            name=name,
+            parent_category_id=dept["category_id"],
+            **fields,
+        )
+        db.add(sub)
+        await db.flush()
+        return sub
+
+    async def test_a_line_in_an_inactive_category_is_not_counted(
+        self, db_session, dept
+    ):
+        line = await _line(db_session, dept, "5000.00")
+        retired = await self._sub(db_session, dept, "Old courses", is_active=False)
+        await _line(db_session, dept, "5000.00", category_id=retired.id)
+
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        submitted = await _submit(db_session, dept["alice"], filed["id"])
+        assert submitted.status_code == 200, submitted.text
+        assert submitted.json()["budgetId"] == line.id
+
+    async def test_a_line_the_member_may_not_charge_is_not_chosen_for_them(
+        self, db_session, dept
+    ):
+        kept = await self._sub(
+            db_session, dept, "Officer courses", charge_access=ChargeAccess.RESTRICTED
+        )
+        await _line(db_session, dept, "5000.00", category_id=kept.id)
+
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        submitted = await _submit(db_session, dept["alice"], filed["id"])
+        assert submitted.status_code == 200, submitted.text
+        assert submitted.json()["budgetId"] is None
+
+    async def test_a_finance_manager_may_file_on_a_restricted_line(
+        self, db_session, dept
+    ):
+        kept = await self._sub(
+            db_session, dept, "Officer courses", charge_access=ChargeAccess.RESTRICTED
+        )
+        line = await _line(db_session, dept, "5000.00", category_id=kept.id)
+        request_type = await _type(db_session, dept)
+        filed = await _file(
+            db_session,
+            dept,
+            request_type["id"],
+            user=dept["treasurer"],
+            budgetId=line.id,
+        )
+        assert filed["budgetId"] == line.id
+
     async def test_the_picker_offers_only_the_types_lines(self, db_session, dept):
         line = await _line(db_session, dept, "5000.00")
         other = BudgetCategory(organization_id=dept["org_id"], name="Apparatus")
@@ -287,6 +347,31 @@ class TestChoosingTheLine:
             )
         assert resp.status_code == 200, resp.text
         assert [row["id"] for row in resp.json()] == [line.id]
+
+
+class TestLockedYear:
+    async def test_a_held_request_in_a_locked_year_cannot_be_cancelled(
+        self, db_session, dept
+    ):
+        line = await _line(db_session, dept, "5000.00")
+        filed, resp = await _approved(db_session, dept)
+        assert resp.status_code == 204, resp.text
+        year = await db_session.get(FiscalYear, dept["fy_id"])
+        year.status = FiscalYearStatus.CLOSED
+        year.is_locked = True
+        await db_session.flush()
+
+        detail = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert detail["canCancel"] is False
+        async with _client(db_session, dept["alice"]) as client:
+            refused = await client.post(
+                f"/finance/reimbursement-requests/{filed['id']}/cancel"
+            )
+        assert refused.status_code == 400
+        assert "locked" in refused.json()["detail"]
+        assert (await _reread(db_session, Budget, line.id)).amount_encumbered == (
+            Decimal("1200.00")
+        )
 
 
 class TestPlannedInADraftYear:
@@ -366,3 +451,45 @@ class TestPlannedInADraftYear:
         current = await db.get(FiscalYear, dept["fy_id"])
         current.status = FiscalYearStatus.CLOSED
         await db.flush()
+
+
+class TestDowngrade:
+    async def test_downgrade_gives_back_only_the_reimbursement_holds(
+        self, db_session, dept
+    ):
+        """The previous release has no record of a request's hold, so the
+        downgrade releases it rather than strand it on the line; another
+        hold on the same line (a purchase request's $500) stays."""
+        line = await _line(db_session, dept, "5000.00")
+        line.amount_encumbered = Decimal("500.00")
+        await db_session.flush()
+        filed, resp = await _approved(db_session, dept)
+        assert resp.status_code == 204, resp.text
+        assert (await _reread(db_session, Budget, line.id)).amount_encumbered == (
+            Decimal("1700.00")
+        )
+
+        path = next(
+            Path(__file__)
+            .resolve()
+            .parents[1]
+            .glob("alembic/versions/*_0a59b9714001_*.py")
+        )
+        spec = importlib.util.spec_from_file_location("_rr_budget_holds", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        def release(sync_conn):
+            # Only the data step: the column drops are DDL, which MySQL
+            # commits implicitly, and would escape the test's rollback.
+            with Operations.context(MigrationContext.configure(sync_conn)):
+                module._release_holds()
+
+        connection = await db_session.connection()
+        await connection.run_sync(release)
+
+        assert (await _reread(db_session, Budget, line.id)).amount_encumbered == (
+            Decimal("500.00")
+        )

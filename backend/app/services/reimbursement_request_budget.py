@@ -42,7 +42,7 @@ from app.models.reimbursement_request import (
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
-from app.services.finance_budget_access import load_category_tree
+from app.services.finance_budget_access import held_position_ids, load_category_tree
 
 if TYPE_CHECKING:
     from app.services.finance_service import FinanceService
@@ -66,19 +66,37 @@ async def lines_for(
     org_id: str,
     fiscal_year_id: str,
     request_type: ReimbursementRequestType,
+    *,
+    charger_id: Optional[str],
 ) -> list[str]:
     """The ids of the lines a request of this type in this year may come out
-    of, in a stable order."""
+    of, in a stable order: in the type's category or below it, under an
+    active category, and open to ``charger_id`` (None for ``finance.manage``,
+    who may charge any line). The picker offers exactly these, and
+    ``settle_line`` counts exactly these, so a line the member is never
+    shown can neither be chosen for them nor stop their submission.
+    """
+    tree = await load_category_tree(db, org_id)
     categories = await type_category_ids(db, org_id, request_type)
-    query = select(Budget.id).where(
+    query = select(Budget.id, Budget.category_id, Budget.owner_position_id).where(
         Budget.organization_id == org_id,
         Budget.fiscal_year_id == fiscal_year_id,
     )
     if categories is not None:
         query = query.where(Budget.category_id.in_(sorted(categories)))
-    return [
-        str(budget_id) for budget_id in (await db.scalars(query.order_by(Budget.id)))
+    rows = [
+        row
+        for row in (await db.execute(query.order_by(Budget.id))).all()
+        if tree.is_effectively_active(str(row.category_id))
     ]
+    if charger_id and rows:
+        held = await held_position_ids(db, org_id, charger_id)
+        rows = [
+            row
+            for row in rows
+            if tree.rule(str(row.category_id)).allows(held, row.owner_position_id)
+        ]
+    return [str(row.id) for row in rows]
 
 
 async def check_line(
@@ -111,6 +129,8 @@ async def settle_line(
     org_id: str,
     request: ReimbursementRequest,
     request_type: ReimbursementRequestType,
+    *,
+    charger_id: Optional[str],
 ) -> None:
     """Fix the line a request being submitted comes out of.
 
@@ -124,7 +144,9 @@ async def settle_line(
             db, org_id, request.fiscal_year_id, request_type, request.budget_id
         )
         return
-    candidates = await lines_for(db, org_id, request.fiscal_year_id, request_type)
+    candidates = await lines_for(
+        db, org_id, request.fiscal_year_id, request_type, charger_id=charger_id
+    )
     if len(candidates) > 1:
         raise ValueError("Choose which budget line this request comes out of")
     if candidates:
@@ -212,12 +234,22 @@ async def hold_planned(
     by_line: dict[str, list[ReimbursementRequest]] = {}
     for request in planned:
         if not request.budget_id:
-            request_type = await db.get(
-                ReimbursementRequestType, request.request_type_id
+            request_type = await db.scalar(
+                select(ReimbursementRequestType).where(
+                    ReimbursementRequestType.id == request.request_type_id,
+                    ReimbursementRequestType.organization_id == org_id,
+                )
             )
             if request_type is None:
                 continue
-            candidates = await lines_for(db, org_id, fiscal_year_id, request_type)
+            # The requester's charge rules, as if they had chosen it.
+            candidates = await lines_for(
+                db,
+                org_id,
+                fiscal_year_id,
+                request_type,
+                charger_id=str(request.requested_by),
+            )
             if len(candidates) != 1:
                 # No line, or several and nobody chose: like a purchase
                 # request with no line, it holds nothing.
