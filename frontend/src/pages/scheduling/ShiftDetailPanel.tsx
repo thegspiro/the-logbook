@@ -419,7 +419,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   const [trainingPrograms, setTrainingPrograms] = useState<{ id: string; name: string }[]>([]);
 
   // Bulk assignment state — maps position name to selected user_id
-  const [bulkAssignments, setBulkAssignments] = useState<Record<string, string>>({});
+  // Keyed by the open seat's index in openPositions, not by its position:
+  // a crew with two open firefighter seats would otherwise share one entry,
+  // so choosing a member for either set both and only one was assigned.
+  const [bulkAssignments, setBulkAssignments] = useState<Record<number, string>>({});
 
   const apparatusPositions = useMemo(() => shift.apparatus_positions ?? [], [shift.apparatus_positions]);
   const hasApparatusPositions = apparatusPositions.length > 0;
@@ -981,7 +984,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   };
 
   const handleBulkAssign = async () => {
-    const entries = Object.entries(bulkAssignments).filter((pair): pair is [string, string] => Boolean(pair[1]));
+    const entries = Object.entries(bulkAssignments).flatMap(([seat, userId]) => {
+      const position = openPositions[Number(seat)];
+      return position && userId ? [[position, userId] as const] : [];
+    });
     if (entries.length === 0) {
       toast.error('Select at least one member');
       return;
@@ -3045,17 +3051,21 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       </h4>
                       <p className="text-theme-text-muted text-xs">Select a member for each open position.</p>
                       <div className="space-y-2">
-                        {openPositions.map((pos) => {
-                          const label = positionLabel(pos);
+                        {openPositions.map((pos, seat) => {
+                          // Two open seats of one position are numbered, so each
+                          // row and its select can be told apart.
+                          const sameKind = openPositions.filter((p) => p === pos).length;
+                          const ordinal = openPositions.slice(0, seat + 1).filter((p) => p === pos).length;
+                          const label = sameKind > 1 ? `${positionLabel(pos)} ${ordinal}` : positionLabel(pos);
                           return (
-                            <div key={pos} className="flex items-center gap-2">
+                            <div key={seat} className="flex items-center gap-2">
                               <span className="text-theme-text-secondary w-24 shrink-0 text-xs font-medium capitalize">
                                 {label}
                               </span>
                               <select
                                 aria-label={`Member for ${label}`}
-                                value={bulkAssignments[pos] ?? ''}
-                                onChange={(e) => setBulkAssignments((prev) => ({ ...prev, [pos]: e.target.value }))}
+                                value={bulkAssignments[seat] ?? ''}
+                                onChange={(e) => setBulkAssignments((prev) => ({ ...prev, [seat]: e.target.value }))}
                                 className={inputCls + ' py-1.5 text-xs'}
                               >
                                 <option value="">— skip —</option>

@@ -1953,3 +1953,51 @@ describe('ShiftDetailPanel — a community outreach sheet is an event', () => {
     expect(screen.getByText('Shift Officer')).toBeInTheDocument();
   });
 });
+
+describe('ShiftDetailPanel — filling two open seats of the same position', () => {
+  const twoFirefighters = {
+    ...shift,
+    shift_officer_id: 'officer-9',
+    shift_date: '2099-05-01',
+    start_time: '2099-05-01T08:00:00Z',
+    end_time: '2099-05-01T16:00:00Z',
+    apparatus_positions: [
+      { position: 'driver', required: true },
+      { position: 'firefighter', required: true },
+      { position: 'firefighter', required: true },
+    ],
+  };
+  const mockCreate = vi.mocked(schedulingService.createAssignment);
+
+  beforeEach(() => {
+    mockCreate.mockReset();
+    mockCreate.mockResolvedValue({} as never);
+    schedulingStoreState.members = [
+      { id: 'member-a', label: 'Avery Hale' },
+      { id: 'member-b', label: 'Blake Moss' },
+    ] as never;
+  });
+
+  afterEach(() => {
+    schedulingStoreState.members = [];
+    grantedPermissions.current = null;
+  });
+
+  it('assigns a different member to each seat', async () => {
+    grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={twoFirefighters as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /Fill All Open \(3\)/ }));
+    const seats = screen.getAllByRole('combobox', { name: /^Member for Firefighter/ });
+    expect(seats).toHaveLength(2);
+    await user.selectOptions(seats[0] as HTMLElement, 'member-a');
+    await user.selectOptions(seats[1] as HTMLElement, 'member-b');
+    expect(seats[0]).toHaveValue('member-a');
+    await user.click(screen.getByRole('button', { name: 'Assign 2 Members' }));
+
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(2));
+    expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-a', position: 'firefighter' });
+    expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-b', position: 'firefighter' });
+  });
+});
