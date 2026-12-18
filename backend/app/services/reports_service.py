@@ -5,6 +5,7 @@ Business logic for report generation including member roster,
 training summary, event attendance, and compliance reports.
 """
 
+from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple, TypeGuard
 from uuid import UUID
@@ -47,6 +48,7 @@ from app.models.user import (
 from app.services import event_attendance_rate as attendance_rule
 from app.services.call_tracking_service import CallTrackingService
 from app.services.import_provenance import admin_hours_imported, label_for
+from app.services.inventory_service import InventoryService
 from app.services.period_roster import members_during
 from app.services.training_compliance import (
     catch_up_deadline,
@@ -1271,13 +1273,13 @@ class ReportsService:
     ) -> Dict[str, Any]:
         """Generate an inventory status report with stock levels and assignments."""
         from app.models.inventory import InventoryCategory, InventoryItem, TrackingType
-        from app.services.inventory_service import InventoryService
 
+        org_id = str(organization_id)
         items_query = (
             select(InventoryItem)
             .options(selectinload(InventoryItem.category))
             .where(
-                InventoryItem.organization_id == str(organization_id),
+                InventoryItem.organization_id == org_id,
                 # A retired item is no longer stock.
                 InventoryItem.active.is_(True),
             )
@@ -1294,8 +1296,14 @@ class ReportsService:
 
         result = await self.db.execute(items_query)
         items = list(result.scalars().unique().all())
-        inventory = InventoryService(self.db)
-        ready_stock = await inventory.ready_on_hand(str(organization_id), items)
+        shelf_stock, _ = await InventoryService(self.db).ready_shelf_stock(
+            org_id, items
+        )
+
+        category_stock: Dict[str, int] = defaultdict(int)
+        for item in items:
+            if item.category_id is not None:
+                category_stock[item.category_id] += shelf_stock[item.id][0]
 
         report_entries = []
         low_stock_count = 0
@@ -1303,11 +1311,12 @@ class ReportsService:
         total_value = 0.0
 
         for item in items:
-            cat_name = item.category.name if item.category else None
+            category = item.category
+            cat_name = category.name if category else None
+            low_threshold = category.low_stock_threshold if category else None
 
-            # Issued units have already left ready stock.
-            on_hand_qty, _ = ready_stock[item.id]
-            available_qty = on_hand_qty
+            shelf_qty, _ = shelf_stock[item.id]
+            available_qty = shelf_qty
             issued_qty = item.quantity_issued or 0
             total_qty = available_qty + issued_qty
             is_assigned = item.assigned_to_user_id is not None
@@ -1315,8 +1324,12 @@ class ReportsService:
                 issued_qty = total_qty
                 available_qty = 0
 
-            is_low = inventory.is_at_or_below_reorder_point(
-                on_hand_qty, item.reorder_point
+            is_low = (
+                category is not None
+                and category.organization_id == org_id
+                and category.active
+                and low_threshold is not None
+                and category_stock[category.id] <= low_threshold
             )
             if is_low:
                 low_stock_count += 1
@@ -1325,7 +1338,7 @@ class ReportsService:
                 assigned_count += 1
 
             if item.current_value:
-                total_value += float(item.current_value) * on_hand_qty
+                total_value += float(item.current_value) * shelf_qty
 
             condition_val = (
                 item.condition.value
@@ -1350,7 +1363,7 @@ class ReportsService:
                     "assigned_quantity": issued_qty,
                     "available_quantity": available_qty,
                     "condition": condition_val,
-                    "minimum_stock": item.reorder_point,
+                    "minimum_stock": low_threshold,
                     "is_low_stock": is_low,
                     "last_audit_date": (
                         str(item.last_inspection_date)

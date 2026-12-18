@@ -63,6 +63,7 @@ from app.models.inventory import (
 from app.models.location import Location
 from app.models.operational_rank import OperationalRank
 from app.models.user import Position, User
+from app.schemas.column_bounds import INT32_MAX
 from app.schemas.inventory import (
     AllowanceCheckResponse,
     BatchReturnRequest,
@@ -4660,6 +4661,7 @@ async def get_request_fulfillment_options(
         description="Browse the whole gear catalog for a deliberate substitution",
     ),
     limit: int = Query(200, ge=1, le=500),
+    quantity: int | None = Query(None, ge=1, le=INT32_MAX),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
@@ -4682,6 +4684,7 @@ async def get_request_fulfillment_options(
         search=search,
         include_incompatible=include_incompatible,
         limit=limit,
+        quantity=quantity,
     )
     if result is None:
         raise HTTPException(

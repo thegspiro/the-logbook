@@ -41,11 +41,12 @@ forty job shirts a year.
 | ------------------------ | --------------------------------------------------------------- | ------------------- |
 | `/store`                 | Member storefront — browse the open window, build a cart, order | `storefront.view`   |
 | `/store/orders`          | My Orders — status, balance, payment buttons                    | `storefront.view`   |
-| `/inventory/admin/store` | Quartermaster console (6 tabs, selected by `?tab=`)             | `storefront.manage` |
+| `/inventory/admin/store` | Quartermaster console (four areas; links use `?tab=`)           | `storefront.manage` |
 | `/store/admin`           | Redirects to `/inventory/admin/store`, for bookmarks            | —                   |
 
-The admin console's tabs are Overview, Order Windows, Catalog, Orders,
-Payments, and Settings.
+**At a Glance** opens Overview, **Selling** contains Order Windows and
+Catalog, **Orders & Payments** contains Orders and Payments, and
+**Store Settings** opens Settings.
 
 **Backend:** `app/api/v1/endpoints/storefront.py` (routes),
 `app/services/storefront_service.py` (business logic),

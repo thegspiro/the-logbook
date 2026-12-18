@@ -3,13 +3,14 @@
 - The annual training report leaves deleted members out, counts hours from
   completed records only, and counts approved shift reports only.
 - The training summary counts completed hours only.
-- The inventory report reads ``quantity`` as the on-hand count, does not turn
-  an empty shelf into one unit, and leaves retired items out.
+- The inventory report reads ready shelf stock, does not turn an empty shelf
+  into one unit, and leaves retired items out.
 - The roster's join date is the member's hire date where there is one.
 - A filter of the wrong shape is ignored instead of raising.
 """
 
 import uuid
+from csv import DictReader
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -23,6 +24,8 @@ from app.models.inventory import (
     CheckOutRecord,
     InventoryCategory,
     InventoryItem,
+    InventoryLot,
+    InventoryLotRecall,
     ItemStatus,
     ItemType,
     TrackingType,
@@ -34,6 +37,8 @@ from app.models.training import (
     TrainingType,
 )
 from app.services.inventory_service import InventoryService
+from app.services.report_export import render_report_csv
+from app.services.report_tables import build_export_table
 from app.services.reports_service import ReportsService
 
 pytestmark = pytest.mark.integration
@@ -299,13 +304,6 @@ class TestInventoryStatus:
     async def test_quantities_are_on_hand_and_retired_items_are_left_out(
         self, db_session
     ):
-        from app.models.inventory import (
-            InventoryCategory,
-            InventoryItem,
-            ItemType,
-            TrackingType,
-        )
-
         org = await _org(db_session)
         category = InventoryCategory(
             organization_id=org,
@@ -356,6 +354,180 @@ class TestInventoryStatus:
         assert rows["Gloves M"]["total_quantity"] == 10
         assert rows["Gloves L"]["available_quantity"] == 0
         assert rows["Gloves L"]["total_quantity"] == 10
+
+    async def test_report_and_csv_use_ready_stock_and_category_thresholds(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        other_org = await _org(db_session)
+        stocked = InventoryCategory(
+            organization_id=org,
+            name="Gloves",
+            item_type=ItemType.CONSUMABLE,
+            low_stock_threshold=5,
+        )
+        at_threshold = InventoryCategory(
+            organization_id=org,
+            name="Gauze",
+            item_type=ItemType.CONSUMABLE,
+            low_stock_threshold=5,
+        )
+        db_session.add_all([stocked, at_threshold])
+        await db_session.flush()
+
+        def item(name, category_id, quantity, issued=0, org_id=org):
+            return InventoryItem(
+                organization_id=org_id,
+                category_id=category_id,
+                name=name,
+                tracking_type=TrackingType.POOL,
+                quantity=quantity,
+                quantity_issued=issued,
+            )
+
+        column = item("Column stock", stocked.id, 3, 2)
+        lot_backed = item("Lot stock", stocked.id, 0)
+        mixed = item("Mixed lots", at_threshold.id, 0, 3)
+        unusable = item("Unusable lots", at_threshold.id, 99, 2)
+        foreign = item("Other department", None, 50, org_id=other_org)
+        db_session.add_all([column, lot_backed, mixed, unusable, foreign])
+        await db_session.flush()
+
+        today = datetime.now(timezone.utc).date()
+
+        def lot(stock_item, number, quantity, expiry=None):
+            return InventoryLot(
+                organization_id=stock_item.organization_id,
+                inventory_item_id=stock_item.id,
+                lot_number=number,
+                quantity=quantity,
+                expiration_date=expiry,
+            )
+
+        db_session.add_all(
+            [
+                lot(lot_backed, "ready", 4),
+                lot(mixed, "ready", 5, today + timedelta(days=10)),
+                lot(mixed, "expired", 20, today - timedelta(days=10)),
+                lot(mixed, " RECALLED ", 30),
+                lot(unusable, "expired", 20, today - timedelta(days=10)),
+                lot(unusable, "recalled", 30),
+                lot(foreign, "ready", 50),
+                *[
+                    InventoryLotRecall(
+                        organization_id=org,
+                        inventory_item_id=stock_item.id,
+                        lot_number="Recalled",
+                        lot_number_key="recalled",
+                    )
+                    for stock_item in (mixed, unusable)
+                ],
+            ]
+        )
+        await db_session.flush()
+
+        report = await ReportsService(db_session).generate_report(
+            org, "inventory_status"
+        )
+        inventory_low = await InventoryService(db_session).get_low_stock_items(org)
+
+        expected = {
+            "Column stock": (5, 2, 3, False),
+            "Lot stock": (4, 0, 4, False),
+            "Mixed lots": (8, 3, 5, True),
+            "Unusable lots": (2, 2, 0, True),
+        }
+        assert {
+            row["name"]: (
+                row["total_quantity"],
+                row["assigned_quantity"],
+                row["available_quantity"],
+                row["is_low_stock"],
+            )
+            for row in report["entries"]
+        } == expected
+        assert report["total_items"] == 4
+        assert report["low_stock_count"] == 2
+        assert (
+            {r["category_name"] for r in report["entries"] if r["is_low_stock"]}
+            == {r["category_name"] for r in inventory_low}
+            == {"Gauze"}
+        )
+
+        csv_bytes = render_report_csv(build_export_table("inventory_status", report))
+        assert {
+            row["Item"]: (
+                row["Total Qty"],
+                row["Assigned"],
+                row["Available"],
+                row["Low Stock"],
+            )
+            for row in DictReader(csv_bytes.decode("utf-8").splitlines())
+        } == {
+            name: (str(total), str(issued), str(available), str(low).lower())
+            for name, (total, issued, available, low) in expected.items()
+        }
+
+    async def test_switching_to_apparatus_only_hides_retained_lots(self, db_session):
+        org = await _org(db_session)
+        category = InventoryCategory(
+            organization_id=org,
+            name="Medical supplies",
+            item_type=ItemType.MEDICAL,
+            low_stock_threshold=5,
+        )
+        db_session.add(category)
+        await db_session.flush()
+        supply = InventoryItem(
+            organization_id=org,
+            category_id=category.id,
+            name="Gauze",
+            tracking_type=TrackingType.POOL,
+            quantity=0,
+            quantity_issued=2,
+        )
+        db_session.add(supply)
+        await db_session.flush()
+        shelf_lot = InventoryLot(
+            organization_id=org, inventory_item_id=supply.id, quantity=12
+        )
+        db_session.add(shelf_lot)
+        await db_session.flush()
+
+        reports = ReportsService(db_session)
+        before = await reports.generate_report(org, "inventory_status")
+        assert before["entries"][0]["available_quantity"] == 12
+
+        inventory = InventoryService(db_session)
+        updated, error = await inventory.update_item(
+            uuid.UUID(supply.id),
+            org,
+            {"apparatus_only": True},
+            required_item_types=[ItemType.MEDICAL],
+        )
+        assert error is None
+        assert updated is not None
+        assert updated.apparatus_only is True
+        await db_session.refresh(shelf_lot)
+        assert shelf_lot.quantity == 12
+
+        breakdown = await inventory.stock_breakdown(org, [supply])
+        assert breakdown[supply.id]["shelf"] == 0
+
+        report = await reports.generate_report(org, "inventory_status")
+        (row,) = report["entries"]
+        assert row["available_quantity"] == breakdown[supply.id]["shelf"]
+        assert row["assigned_quantity"] == row["total_quantity"] == 2
+        assert row["is_low_stock"] is True
+        assert report["low_stock_count"] == 1
+
+        csv_bytes = render_report_csv(build_export_table("inventory_status", report))
+        (csv_row,) = DictReader(csv_bytes.decode("utf-8").splitlines())
+        assert (csv_row["Available"], csv_row["Total Qty"], csv_row["Low Stock"]) == (
+            "0",
+            "2",
+            "true",
+        )
 
     async def test_a_filter_of_the_wrong_shape_is_ignored(self, db_session):
         org = await _org(db_session)
@@ -409,7 +581,6 @@ class TestInventoryStatus:
                 quantity=5,
                 quantity_issued=2,
                 current_value=35,
-                reorder_point=5,
             )
         )
         await db_session.flush()
@@ -419,73 +590,8 @@ class TestInventoryStatus:
         )
         assert (report["low_stock_count"], report["total_value"]) == (1, 175)
         assert report["entries"][0]["is_low_stock"] is True
-
-    async def test_low_stock_matches_per_item_reorder_alerts(self, db_session):
-        org = await _org(db_session)
-        category = InventoryCategory(
-            organization_id=org,
-            name="Gloves",
-            item_type=ItemType.CONSUMABLE,
-            low_stock_threshold=5,
-        )
-        db_session.add(category)
-        await db_session.flush()
-        db_session.add_all(
-            [
-                InventoryItem(
-                    organization_id=org,
-                    category_id=category.id,
-                    name=f"Glove style {index}",
-                    tracking_type=TrackingType.POOL,
-                    quantity=5,
-                    reorder_point=point,
-                )
-                for index, point in enumerate((None, 5))
-            ]
-        )
-        await db_session.flush()
-
-        report = await ReportsService(db_session).generate_report(
-            org, "inventory_status", filters={"item_type": "consumable"}
-        )
-        inventory = InventoryService(db_session)
-        alerts = await inventory.get_low_stock_items_for_alerts(org)
-
-        assert await inventory.get_low_stock_items(org) == []
-        assert len(alerts) == report["low_stock_count"] == 1
-        assert [row["is_low_stock"] for row in report["entries"]] == [False, True]
-        assert [row["minimum_stock"] for row in report["entries"]] == [None, 5]
-
-    async def test_medical_low_stock_matches_supply_alerts(self, db_session):
-        org = await _org(db_session)
-        category = InventoryCategory(
-            organization_id=org,
-            name="Gauze",
-            item_type=ItemType.MEDICAL,
-        )
-        db_session.add(category)
-        await db_session.flush()
-        item = InventoryItem(
-            organization_id=org,
-            category_id=category.id,
-            name="Gauze",
-            tracking_type=TrackingType.POOL,
-            quantity=5,
-            reorder_point=5,
-        )
-        db_session.add(item)
-        await db_session.flush()
-
-        alerts = await InventoryService(db_session).get_low_stock_items_for_alerts(
-            org, item_types=[ItemType.MEDICAL]
-        )
-        report = await ReportsService(db_session).generate_report(
-            org, "inventory_status", filters={"item_type": "medical"}
-        )
-
-        assert [entry.id for entry, _, _ in alerts] == [item.id]
-        assert report["low_stock_count"] == 1
-        assert report["entries"][0]["is_low_stock"] is True
+        summary = await InventoryService(db_session).get_inventory_summary(org)
+        assert summary["total_value"] == report["total_value"]
 
     async def test_lot_stock_drives_availability_and_valuation(self, db_session):
         org = await _org(db_session)
@@ -495,7 +601,6 @@ class TestInventoryStatus:
             tracking_type=TrackingType.POOL,
             quantity=2,
             quantity_issued=1,
-            reorder_point=5,
             current_value=10,
         )
         db_session.add(item)
@@ -507,7 +612,6 @@ class TestInventoryStatus:
         )
 
         assert item.quantity == 0
-        assert await inventory.get_low_stock_items_for_alerts(org) == []
         report = await ReportsService(db_session).generate_report(
             org, "inventory_status"
         )
