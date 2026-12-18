@@ -43,6 +43,7 @@ from app.utils.election_pdf_style import (
     SIDE_MARGIN,
     VERTICAL_MARGIN,
     base_styles,
+    continued_band,
     esc,
     heading_band,
     key_value_table,
@@ -51,6 +52,7 @@ from app.utils.election_pdf_style import (
     page_footer,
     ruled_table,
     section,
+    under_heading,
 )
 from app.utils.pdf_fonts import BODY_FONT, BOLD_FONT
 from app.utils.pdf_running_header import HeadedDocTemplate, RunningHeader
@@ -379,6 +381,11 @@ def _layout(
     # the first so it never sits alone at the foot of a page, without
     # dragging the whole preview — which can run for pages — along with it.
     preview: List[Any] = []
+    preview_continued = continued_band("Ballot Preview", styles)
+
+    def kept(parts: List[Any]) -> KeepTogether:
+        return KeepTogether([under_heading(part, preview_continued) for part in parts])
+
     if not ballot_items:
         # Positional election without structured ballot items — group by position
         positions: List[str] = election.get("positions") or []
@@ -388,7 +395,7 @@ def _layout(
                     c for c in candidates if c.get("position") == position
                 ]
                 preview.append(
-                    KeepTogether(
+                    kept(
                         [
                             _subhead(esc(position), styles),
                             _candidate_list(pos_candidates, styles),
@@ -397,7 +404,7 @@ def _layout(
                 )
         elif candidates:
             preview.append(
-                KeepTogether(
+                kept(
                     [
                         _subhead("Candidates", styles),
                         _candidate_list(candidates, styles),
@@ -446,7 +453,7 @@ def _layout(
                         ]
                     )
                 )
-            preview.append(KeepTogether(item_parts))
+            preview.append(kept(item_parts))
     story.append(
         KeepTogether(
             [
@@ -480,6 +487,10 @@ def _layout(
             styles,
         )
     )
+
+    # The lists below stand under the Voter Eligibility band and run for
+    # pages, so they are not kept whole with it.
+    lists_from = len(story)
 
     # ---- Per-item eligibility ----
     # The counts above are election-level ("receives a ballot"); an
@@ -608,6 +619,11 @@ def _layout(
                     ]
                 )
             story.append(ruled_table(rows, [0.3, 0.42, 0.28], []))
+
+    eligibility_continued = continued_band("Voter Eligibility", styles)
+    story[lists_from:] = [
+        under_heading(part, eligibility_continued) for part in story[lists_from:]
+    ]
 
     # ---- Footer ----
     story += [

@@ -58,6 +58,15 @@ broke production documents.
    record text, as the minutes endpoint does.
 8. **Keep ink inside the print-safe area.** See "Printing" below; a test
    enforces it for every document.
+9. **A section that runs onto another page names itself there.** On the
+   documents styled by `election_pdf_style.py`, `section()` prints the
+   section's heading marked "(continued)" at the top of each later page it
+   reaches. These pages are handed round loose, and a page that begins
+   part-way through a table does not otherwise say which table. The
+   evaluation record, the certified results and the pre-meeting package all
+   do this _(2026-12-18)_. A list set out under a section's band but not
+   handed to `section()`, as the pre-meeting package's voter lists and ballot
+   preview are, goes through `under_heading()` for the same result.
 
 ## Printing
 

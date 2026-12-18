@@ -120,3 +120,58 @@ def test_every_page_is_numbered_and_names_the_election():
             f"Pre-Meeting Package · Annual Election · Page {number}"
             in page.extract_text()
         )
+
+
+def _pages(data, **kwargs) -> list[str]:
+    buf = render_pre_meeting_package_pdf(data, _meta(), **kwargs)
+    return [
+        " ".join(page.extract_text().split())
+        for page in PdfReader(BytesIO(buf.getvalue())).pages
+    ]
+
+
+def test_a_voter_list_names_its_section_on_each_page_it_runs_onto():
+    # The lists under Voter Eligibility run for pages, and each page is
+    # handed round loose: a page of names has to say what the names are.
+    data = _data()
+    data["roster"]["eligible"] = [
+        {"full_name": f"Member {n}", "membership_type": "active"} for n in range(150)
+    ]
+    data["roster"]["ineligible"] = [
+        {"full_name": f"Out {n}", "reason": "Dues unpaid"} for n in range(150)
+    ]
+    pages = _pages(data, include_ineligibility_detail=True)
+    start = next(n for n, page in enumerate(pages) if "Active members" in page)
+
+    assert len(pages) > start + 4
+    assert "Voter Eligibility (continued)" not in pages[start]
+    for page in pages[start + 1 :]:
+        assert "Voter Eligibility (continued)" in page
+
+
+def test_the_ballot_preview_names_itself_on_each_page_it_runs_onto():
+    data = _data()
+    data["ballot_items"] = [
+        {
+            "id": f"item{n}",
+            "title": f"Item {n}",
+            "position": f"Office {n}",
+            "description": "What this office does. " * 40,
+        }
+        for n in range(6)
+    ]
+    data["candidates"] = [
+        {"name": f"Cand {n}", "position": f"Office {n}", "statement": "Serve. " * 90}
+        for n in range(6)
+    ]
+    pages = _pages(data)
+    start = next(n for n, page in enumerate(pages) if "Ballot Preview (6" in page)
+    end = next(n for n, page in enumerate(pages) if "6. Item 5" in page)
+
+    assert end > start
+    for page in pages[start + 1 : end + 1]:
+        assert "Ballot Preview (continued)" in page
+
+
+def test_a_package_that_fits_its_pages_is_not_marked_continued():
+    assert "(continued)" not in _text(_reader())
