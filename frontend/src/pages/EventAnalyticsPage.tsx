@@ -347,13 +347,23 @@ export const EventAnalyticsPage: React.FC = () => {
                   {data.monthlyEventCounts.map((m) => {
                     const heightPct = Math.max(Math.round((m.count / maxMonthlyCount) * 100), 4);
                     return (
-                      <div key={m.month} className="flex h-full min-w-[36px] flex-1 flex-col items-center justify-end">
-                        <span className="text-theme-text-primary mb-1 text-xs font-medium">{m.count}</span>
-                        <div
-                          className="w-full rounded-t bg-blue-500 transition-all"
-                          style={{ height: `${heightPct}%` }}
-                          title={`${monthLabel(m.month)}: ${m.count} events`}
-                        />
+                      <div key={m.month} className="flex h-full min-w-[36px] flex-1 flex-col items-center">
+                        {/* The bars get their own area, and the count sits in
+                            the strip reserved above it. A percentage of the
+                            whole column, which also holds the labels, asked
+                            for more room than there was, and flexbox shrank
+                            the tall bars to one height: 3 and 4 drew level. */}
+                        <div className="flex min-h-0 w-full flex-1 flex-col justify-end pt-5">
+                          <div
+                            className="relative w-full rounded-t bg-blue-500 transition-all"
+                            style={{ height: `${heightPct}%` }}
+                            title={`${monthLabel(m.month)}: ${m.count} events`}
+                          >
+                            <span className="text-theme-text-primary absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-xs font-medium">
+                              {m.count}
+                            </span>
+                          </div>
+                        </div>
                         {/* Month over year: "Jan 2026" on one line is wider
                             than the 36px column and was cut to "Jan 2…". */}
                         <span className="text-theme-text-muted mt-1 flex flex-col items-center text-[10px] leading-tight">
