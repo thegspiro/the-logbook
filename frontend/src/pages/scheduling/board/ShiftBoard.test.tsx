@@ -250,6 +250,38 @@ describe('ShiftBoard', () => {
     expect(mockGetMonth).toHaveBeenCalledWith(2026, 9, undefined);
   });
 
+  it('opens a link to another month on the day in the link, not on today', async () => {
+    // Today (20 August) is not in April, so a panel left on it reads "No
+    // shifts scheduled" beside a month full of them.
+    mockGetMonth.mockResolvedValue([shift({ id: 'apr-01', shift_date: '2027-04-01' })]);
+    renderBoard({ visibleDate: new Date(2027, 3, 1, 12) });
+
+    await screen.findByText(/open seats this month/i);
+    // Only the desktop panel names the day until one is tapped.
+    expect(await screen.findByRole('heading', { name: 'Thursday, April 1' })).toBeInTheDocument();
+    expect(screen.getByText(/^1 shift\b/)).toBeInTheDocument();
+  });
+
+  it('opens a link to another week on the day in the link, not on today', async () => {
+    mockGetWeek.mockResolvedValue([shift({ id: 'apr-08', shift_date: '2027-04-08' })]);
+    renderBoard({ view: 'week', visibleDate: new Date(2027, 3, 8, 12) });
+
+    await screen.findByText(/open seats this week/i);
+    // Only the desktop panel names the day until one is tapped.
+    expect(await screen.findByRole('heading', { name: 'Thursday, April 8' })).toBeInTheDocument();
+    expect(screen.getByText(/^1 shift\b/)).toBeInTheDocument();
+  });
+
+  it('keeps today selected when the link is to the month today is in', async () => {
+    mockGetMonth.mockResolvedValue([shift({ id: 'aug-20', shift_date: '2026-08-20' })]);
+    renderBoard({ visibleDate: new Date(2026, 7, 3, 12) });
+
+    await screen.findByText(/open seats this month/i);
+    // Only the desktop panel names the day until one is tapped.
+    expect(await screen.findByRole('heading', { name: 'Thursday, August 20' })).toBeInTheDocument();
+    expect(screen.getByText(/^1 shift\b/)).toBeInTheDocument();
+  });
+
   it('selects the last day when paging into a shorter month', async () => {
     mockGetMonth.mockImplementation((_year: number, month: number) =>
       Promise.resolve([shift({ shift_date: month === 8 ? '2026-08-31' : '2026-09-30' })])
