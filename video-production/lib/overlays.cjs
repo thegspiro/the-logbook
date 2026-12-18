@@ -62,7 +62,7 @@ const LAYOUTS = GUIDE
   ? { h: guideLayout() }
   : {
       v: { W: 1080, H: 1920, screen: screenBox('v', SCREEN_SIZE), caption: { x: 60, y: 1700, w: 960, h: 200 } },
-      h: { W: 1920, H: 1080, screen: screenBox('h', SCREEN_SIZE), caption: { x: 120, y: 420, w: 960, h: 400 } },
+      h: { W: 1920, H: 1080, screen: screenBox('h', SCREEN_SIZE), caption: { x: 120, y: 500, w: 960, h: 480 } },
     };
 
 const page = (W, H, body, css = '') => `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -124,7 +124,7 @@ function endCard(fmt) {
 }
 
 // The 16:9 title sits left of the screen and above the caption box, which
-// leaves room for two lines. Without a width it ran on under the screen, and a
+// starts at y=500 to leave room for two lines (the second ends near y=476). Without a width it ran on under the screen, and a
 // third line would reach the caption, so a long title steps its size down
 // until it fits in two. Run once the fonts are in, as line breaks depend on them.
 const FIT_TITLE = `window.fitTitle = () => {
