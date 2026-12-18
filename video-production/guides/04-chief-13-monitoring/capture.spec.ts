@@ -288,7 +288,11 @@ function checkedInAt(p: Person): string | null {
   const early = ARRIVED.find(([who]) => who.id === p.id);
   if (early) return iso(zoned(TODAY, 18, early[1]));
   const later = LATER.indexOf(p);
-  if (later >= 0 && later < arrivedCount() - ARRIVED.length) return iso(NOW);
+  // Ten seconds apart, the newest last, so the feed (newest first) puts each
+  // new arrival on top rather than in roster order behind a shared timestamp.
+  if (later >= 0 && later < arrivedCount() - ARRIVED.length) {
+    return iso(new Date(NOW.getTime() - (LATER.length - later) * 10_000));
+  }
   return null;
 }
 const minutesEarly = (inAt: string) => {
