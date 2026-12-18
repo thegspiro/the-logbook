@@ -1293,7 +1293,7 @@ class ReportsService:
             )
 
         result = await self.db.execute(items_query)
-        items = result.scalars().unique().all()
+        items = list(result.scalars().unique().all())
         inventory = InventoryService(self.db)
         ready_stock = await inventory.ready_on_hand(str(organization_id), items)
 
