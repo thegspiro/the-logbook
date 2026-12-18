@@ -71,8 +71,9 @@ the 6 frontend-wide integrity specs (41 passed). Full write-up:
 
 **Next feature:** 01 (Auth & session lifecycle) — ⬜, once this PR merges.
 
-**PR (this pass, pass 23):** recorded once opened — see the next commit on
-this branch. The race guard (`gh api
+**PR (this pass, pass 23):**
+[#5421](https://github.com/thegspiro/the-logbook/pull/5421)
+(`claude/security-review-cross-cutting-p23`). The race guard (`gh api
 "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
 `claude/security-review-` heads) was re-run immediately before pushing and
 again immediately before opening the PR, and found no other open
