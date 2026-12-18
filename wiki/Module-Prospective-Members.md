@@ -228,6 +228,9 @@ still names is kept, which the old direct unlink did not check. No migration:
 
 ### Status page and conversion settings
 
+<!-- video: 04-chief-16-follow-up.mp4 -->
+<!-- /video -->
+
 - **Public Application Status Page** — "Let applicants check their
   application status through a public link". An Enable Status Page stage
   overrides this per applicant. **Show upcoming stages**, when off, shows the

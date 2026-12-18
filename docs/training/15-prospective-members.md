@@ -1328,6 +1328,9 @@ The count of applicants on each stage is in each column header on the board.
 
 ## Public Application Status Page
 
+<!-- video: 04-chief-16-follow-up.mp4 -->
+<!-- /video -->
+
 Applicants get a private link to check their application without signing in.
 
 - It shows their current stage, completed stages and next steps. When the
@@ -1431,6 +1434,9 @@ Application**.
 ---
 
 ## Follow-up Forms _(2026-10-29)_
+
+<!-- video: 04-chief-16-follow-up.mp4 -->
+<!-- /video -->
 
 A **Follow-up Form** stage emails the applicant a form you built in the Forms
 module. Use it to confirm what the interest form said and to ask more

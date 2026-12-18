@@ -849,6 +849,17 @@ Chapter 4. Applicant emails are editable templates under Prospective Members
 in Email Templates; switching one off stops it, except Application Follow-up
 Form and Application Contact Details Changed, which cannot be switched off.]**
 
+**[PRODUCTION NOTE — 2026-12-18. The Follow-up Form and "Your next step"
+beats are filmed as a third guide, `04-chief-16-follow-up`, about 1:10. It
+adds the stage in Pipeline Settings (Add Stage, Follow-up Form, a published
+form, "Advance the applicant when they submit the form" left on), opens the
+applicant's link pre-filled, corrects a phone number and submits, shows the
+answers in the Interview page's **Follow-up Forms** panel, and ends on a
+status page's **Your next step** card with **Add to calendar** and **Get
+directions**. The reminders and the coordinator's notice are not shown, and
+the view-all change (the "Second, who sees whom" paragraph) is not in any cut:
+it changes who sees a list, which a single signed-in recording cannot show.]**
+
 **[TRANSITION: Elections section]**
 
 ---

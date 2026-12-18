@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-227 videos, 0 with a link.
+228 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -149,6 +149,10 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Moving Applicants Through Stages
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Converting to a Full Member
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Converting
+- `04-chief-16-follow-up.mp4`: Follow-up Forms and Next Steps
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Follow-up Forms _(2026-10-29)_
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Public Application Status Page
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Status page and conversion settings
 
 ## Training Officer, Part 1 (`05-training-officer-guide.md`)
 
