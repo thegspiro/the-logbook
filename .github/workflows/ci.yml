@@ -567,7 +567,11 @@ jobs:
     # 55 from 2026-11-19: install-system-deps.sh's apt budget went from 4 to 10
     # minutes for ubuntu-26.04's slow ffmpeg download, and the MySQL leg already
     # takes up to 40 of the 45, so 45 would turn a slow mirror into a timeout.
-    timeout-minutes: 55
+    # 75 from 2026-12-18: the suite grew to 15,022 tests and the MySQL leg now
+    # takes 54 to 55 minutes on a healthy run. On #5450 every test had passed
+    # and the job was killed at 55m13s while pytest wrote its coverage report;
+    # the same job on another branch that hour passed in 53m57s.
+    timeout-minutes: 75
     # No `needs:` on another test job; `changes` is the only edge, and it
     # finishes in seconds. This job used to sit behind `needs: [backend-lint,
     # backend-test]` as a fail-fast guard — don't spend a database runner if
