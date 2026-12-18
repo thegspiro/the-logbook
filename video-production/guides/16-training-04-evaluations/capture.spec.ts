@@ -91,32 +91,59 @@ const RANKS = [
   { rank_code: 'firefighter', display_name: 'Firefighter', is_active: true },
 ];
 
-/** The backend's grading, kept running so each request answers at once. */
+/**
+ * The backend's grading, kept running so each request answers at once.
+ *
+ * `grades.py` imports the backend, so it needs an interpreter with the
+ * backend's packages installed: `VIDEO_BACKEND_PYTHON` names one (a backend
+ * virtualenv's python), else `python3` is used. If the helper exits or
+ * cannot start, every pending answer is refused with what it printed, rather
+ * than the capture waiting out its timeout.
+ */
 class Grader {
   private readonly child: ChildProcessWithoutNullStreams;
   private readonly lines: Interface;
-  private readonly waiting: ((line: string) => void)[] = [];
-  readonly ready: Promise<void>;
+  private readonly waiting: { resolve: (line: string) => void; reject: (error: Error) => void }[] = [];
+  private failure: Error | null = null;
+  private stderr = '';
+  readonly ready: Promise<string>;
 
   constructor() {
-    this.child = spawn('python3', [join(GUIDE, 'grades.py')], {
+    const python = process.env.VIDEO_BACKEND_PYTHON || 'python3';
+    this.child = spawn(python, [join(GUIDE, 'grades.py')], {
       cwd: ROOT,
       env: { ...process.env, PYTHONPATH: join(ROOT, 'backend') },
     });
-    this.child.stderr.on('data', (chunk: Buffer) => process.stderr.write(chunk));
+    this.child.stderr.on('data', (chunk: Buffer) => {
+      this.stderr = (this.stderr + chunk.toString()).slice(-2000);
+    });
     this.lines = createInterface({ input: this.child.stdout });
-    this.ready = new Promise((resolve) => this.waiting.push(() => resolve()));
-    this.lines.on('line', (line) => this.waiting.shift()?.(line));
+    this.ready = this.next();
+    this.lines.on('line', (line) => this.waiting.shift()?.resolve(line));
+    const fail = (why: string) => {
+      this.failure = new Error(
+        `grades.py ${why}. It needs the backend's Python packages: set VIDEO_BACKEND_PYTHON ` +
+          `to an interpreter that has them.\n${this.stderr}`
+      );
+      for (const pending of this.waiting.splice(0)) pending.reject(this.failure);
+    };
+    this.child.on('error', (error) => fail(`could not start ${python}: ${error.message}`));
+    this.child.on('exit', (code, signal) => fail(`exited (${signal ?? `code ${code}`})`));
+  }
+
+  private next(): Promise<string> {
+    if (this.failure) return Promise.reject(this.failure);
+    return new Promise((resolve, reject) => this.waiting.push({ resolve, reject }));
   }
 
   grade(body: string): Promise<string> {
-    return new Promise((resolve) => {
-      this.waiting.push(resolve);
-      this.child.stdin.write(`${body.replace(/\n/g, ' ')}\n`);
-    });
+    const answer = this.next();
+    this.child.stdin.write(`${body.replace(/\n/g, ' ')}\n`);
+    return answer;
   }
 
   stop(): void {
+    this.child.removeAllListeners('exit');
     this.lines.close();
     this.child.kill();
   }

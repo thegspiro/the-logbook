@@ -191,6 +191,41 @@ def test_an_unknown_file_in_the_links_is_refused(repo: Path) -> None:
         pv.run(repo, check=False)
 
 
+def test_a_links_file_without_its_columns_is_refused(repo: Path) -> None:
+    # A file exported with another header would otherwise read as empty and
+    # strip every link already placed.
+    (repo / "video-production" / "youtube-links.csv").write_text(
+        "file;youtube\n03-admin-15-id-cards.mp4;AbCdEfGhIjK\n"
+    )
+    with pytest.raises(pv.PlacementError, match="expected the columns"):
+        pv.run(repo, check=False)
+
+
+def test_a_header_only_links_file_is_accepted(repo: Path) -> None:
+    _links(repo, "")
+    pv.run(repo, check=False)
+
+
+def test_two_uploads_for_one_video_are_refused(repo: Path) -> None:
+    _links(
+        repo,
+        "8bo-new-badge-code-vertical.mp4,AbCdEfGhIjK\n"
+        "8bo-new-badge-code-horizontal.mp4,ZyXwVuTsRqP\n",
+    )
+    with pytest.raises(pv.PlacementError, match="line 2"):
+        pv.run(repo, check=False)
+
+
+def test_the_same_upload_named_twice_is_accepted(repo: Path) -> None:
+    _links(
+        repo,
+        "8bo-new-badge-code-vertical.mp4,AbCdEfGhIjK\n"
+        "8bo-new-badge-code,https://youtube.com/shorts/AbCdEfGhIjK\n",
+    )
+    pv.run(repo, check=False)
+    assert "shorts/AbCdEfGhIjK" in _page(repo)
+
+
 def test_a_missing_heading_is_refused(repo: Path) -> None:
     _placements(
         repo,

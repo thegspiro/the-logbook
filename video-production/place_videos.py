@@ -139,8 +139,18 @@ def load_links(path: Path, videos: dict[str, Video]) -> dict[str, str]:
             by_name[name] = video.id
             by_name[name[: -len(".mp4")]] = video.id
     links: dict[str, str] = {}
+    # The line each link came from, to name both when two disagree.
+    linked_at: dict[str, int] = {}
     with path.open(newline="", encoding="utf-8") as handle:
-        for number, row in enumerate(csv.DictReader(handle), start=2):
+        reader = csv.DictReader(handle)
+        # Without both columns every row reads as blank, and a run would strip
+        # every link already placed rather than report the file as wrong.
+        if not {"file", "youtube"}.issubset(reader.fieldnames or []):
+            raise PlacementError(
+                f"{path.name}: expected the columns 'file' and 'youtube', "
+                f"found {reader.fieldnames!r}"
+            )
+        for number, row in enumerate(reader, start=2):
             name = (row.get("file") or "").strip()
             target = (row.get("youtube") or "").strip()
             if not name and not target:
@@ -150,9 +160,19 @@ def load_links(path: Path, videos: dict[str, Video]) -> dict[str, str]:
             if not target:
                 continue
             try:
-                links[by_name[name]] = youtube_id(target)
+                found = youtube_id(target)
             except PlacementError as exc:
                 raise PlacementError(f"{path.name}:{number}: {exc}") from None
+            vid = by_name[name]
+            # A short's two renders name one video, so two different uploads
+            # for it cannot both be right; the later row must not win quietly.
+            if vid in links and links[vid] != found:
+                raise PlacementError(
+                    f"{path.name}:{number}: {vid} is already linked to "
+                    f"{links[vid]} on line {linked_at[vid]}, not {found}"
+                )
+            links[vid] = found
+            linked_at.setdefault(vid, number)
     return links
 
 
