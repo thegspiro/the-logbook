@@ -535,7 +535,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
         onDecided={() => void load()}
       />
 
-      {isDraft && (
+      {isDraft && !access.readOnly && (
         <div className="card p-6">
           <ApprovalRoutePreview
             entityType={ApprovalEntityType.REIMBURSEMENT_REQUEST}

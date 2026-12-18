@@ -42,7 +42,7 @@ from app.services.suspension_policy import (
     SUSPENDED_READ_ONLY,
     is_suspended,
     may_sign_in,
-    suspended_write_allowed,
+    suspended_request_allowed,
 )
 from app.utils.db_retry import is_transient_db_error
 from app.utils.password_expiry import is_password_expired, is_past_grace
@@ -559,7 +559,7 @@ async def get_current_user(
     # route itself would allow (see SUSPENDED_WRITE_ENDPOINTS).
     if is_suspended(user):
         endpoint = request.scope.get("endpoint")
-        if not suspended_write_allowed(request.method, endpoint):
+        if not suspended_request_allowed(request.method, endpoint):
             raise CodedHTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=SUSPENDED_READ_ONLY,

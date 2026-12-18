@@ -40,6 +40,7 @@ describe('useFinanceRequestAccess', () => {
   it('lets a current member raise and act on their own requests', () => {
     useAuthStore.setState({ user: member(['finance.request'], true) });
     const a = access();
+    expect(a.readOnly).toBe(false);
     expect(a.canRaise).toBe(true);
     expect(a.canActAsRequester('u-1')).toBe(true);
     expect(a.canActAsRequester('u-2')).toBe(false);
@@ -49,6 +50,7 @@ describe('useFinanceRequestAccess', () => {
   it('offers a suspended member nothing to change, their own requests included', () => {
     useAuthStore.setState({ user: member(['finance.request'], false) });
     const a = access();
+    expect(a.readOnly).toBe(true);
     expect(a.canRaise).toBe(false);
     expect(a.canActAsRequester('u-1')).toBe(false);
     expect(a.isOwn('u-1')).toBe(false);

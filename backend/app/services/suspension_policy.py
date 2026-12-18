@@ -37,9 +37,13 @@ SETTINGS_KEY = "suspension"
 #: ``finance.request`` is here so the member can still see the finance
 #: requests they submitted (owner decision 2026-12-18): it is the grant every
 #: finance request page reads, and those pages show a holder only their own
-#: requests. Filing a new one stays impossible, because every change a
-#: suspended member makes is refused in ``get_current_user`` unless its
-#: endpoint is in ``SUSPENDED_WRITE_ENDPOINTS``, and no finance endpoint is.
+#: requests. The grant also opens reads that are not the member's own records
+#: (restricted funds and their balances, the department's approval rules and
+#: approvers, budget lines), so for a suspended member it reaches only the
+#: handlers in ``SUSPENDED_FINANCE_READS``; see ``suspended_request_allowed``.
+#: Filing a new one stays impossible, because every change a suspended member
+#: makes is refused in ``get_current_user`` unless its endpoint is in
+#: ``SUSPENDED_WRITE_ENDPOINTS``, and no finance endpoint is.
 #:
 #: ``scheduling.swap`` is the one non-view grant, because trading is governed
 #: by the shifts switch rather than by a permission: the swap endpoints check
@@ -124,6 +128,40 @@ SUSPENDED_WRITE_ENDPOINTS = frozenset(
     }
 )
 _AUTH_MODULE = "app.api.v1.endpoints.auth"
+
+#: The finance endpoint modules a suspended member's ``finance.request`` opens.
+#: Every read in them is refused to a suspended member unless its handler is
+#: in ``SUSPENDED_FINANCE_READS``, so a read added later stays closed until
+#: someone decides it shows only the member's own records.
+_FINANCE = "app.api.v1.endpoints.finance"
+_REIMBURSEMENT = "app.api.v1.endpoints.reimbursement_requests"
+SUSPENDED_FINANCE_MODULES = frozenset({_FINANCE, _REIMBURSEMENT})
+
+#: The finance reads that show a ``finance.request`` holder only the requests
+#: they raised, and the files attached to them.
+SUSPENDED_FINANCE_READS = frozenset(
+    {
+        f"{_FINANCE}.list_purchase_requests",
+        f"{_FINANCE}.get_purchase_request",
+        f"{_FINANCE}.download_purchase_request_receipt",
+        f"{_FINANCE}.list_expense_reports",
+        f"{_FINANCE}.get_expense_report",
+        f"{_FINANCE}.download_expense_line_item_receipt",
+        f"{_FINANCE}.list_check_requests",
+        f"{_FINANCE}.get_check_request",
+        f"{_FINANCE}.download_check_request_receipt",
+        f"{_FINANCE}.list_advances",
+        f"{_FINANCE}.get_advance",
+        f"{_REIMBURSEMENT}.list_reimbursement_requests",
+        f"{_REIMBURSEMENT}.get_reimbursement_request",
+        f"{_REIMBURSEMENT}.download_reimbursement_document",
+    }
+)
+
+#: The suspended set as a document folder's restriction reads it. A folder
+#: restricted to ``finance.request`` holds the department's finance files, not
+#: the member's own requests, so the grant does not open it.
+SUSPENDED_FOLDER_PERMISSIONS = SUSPENDED_MEMBER_PERMISSIONS - {"finance.request"}
 _READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 SUSPENDED_READ_ONLY = (
@@ -160,6 +198,24 @@ def suspended_write_allowed(method: str, endpoint: Any) -> bool:
     if name.startswith(_AUTH_MODULE + "."):
         return True
     return name in SUSPENDED_WRITE_ENDPOINTS
+
+
+def suspended_request_allowed(method: str, endpoint: Any) -> bool:
+    """Whether a suspended member's request may go ahead, reads included.
+
+    Changes are decided by ``suspended_write_allowed``. A read is allowed
+    everywhere but the finance modules, where only ``SUSPENDED_FINANCE_READS``
+    are.
+    """
+    if not suspended_write_allowed(method, endpoint):
+        return False
+    if method.upper() not in _READ_METHODS:
+        return True
+    name = endpoint_name(endpoint)
+    module = name.rsplit(".", 1)[0] if name else ""
+    if module in SUSPENDED_FINANCE_MODULES:
+        return name in SUSPENDED_FINANCE_READS
+    return True
 
 
 @dataclass(frozen=True)

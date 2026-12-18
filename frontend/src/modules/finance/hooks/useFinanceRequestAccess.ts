@@ -14,6 +14,8 @@
  * the requests they submitted (owner decision 2026-12-18), and the server
  * refuses every change they try. `/auth/me` reports them `is_active: false`,
  * so nothing here offers them a change: no New, Edit, Submit, Cancel or claim.
+ * Nor does a page show them the approval route a draft would take: the server
+ * refuses a suspended member every finance read but their own records.
  */
 
 import { useAuthStore } from '../../../stores/authStore';
@@ -22,6 +24,8 @@ import { useAuthStore } from '../../../stores/authStore';
 export const FINANCE_REQUEST_READ_PERMISSIONS = ['finance.request', 'finance.view', 'finance.manage'];
 
 export interface FinanceRequestAccess {
+  /** Suspended: reads their own records and changes nothing. */
+  readOnly: boolean;
   /** May raise a new request ("New …" buttons). */
   canRaise: boolean;
   /** Runs the finance office's side: order, receive, pay, issue, void. */
@@ -49,6 +53,7 @@ export function useFinanceRequestAccess(): FinanceRequestAccess {
   const canRequest = checkPermission('finance.request');
 
   return {
+    readOnly: !mayChange,
     canRaise: mayChange && (canRequest || canManage),
     canManage,
     seesAllRequests: canManage || checkPermission('finance.view'),
