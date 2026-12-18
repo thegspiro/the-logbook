@@ -557,6 +557,30 @@ class TestTheEndpoints:
         }
         assert response.paid_by == "department"
 
+    async def test_reading_a_charge_is_audited(self, db_session, monkeypatch):
+        org, record = await _held_visit(db_session)
+        logged = []
+
+        async def _log(db, current_user, event_type, event_data):
+            logged.append((event_type, event_data))
+
+        monkeypatch.setattr(screening_ep, "_audit_phi_read", _log)
+
+        await screening_ep.get_record_charge(
+            record.id, db=db_session, current_user=_caller(org)
+        )
+
+        assert logged == [
+            (
+                "medical_screening.charge_viewed",
+                {
+                    "record_id": record.id,
+                    "record_user_id": record.user_id,
+                    "record_prospect_id": None,
+                },
+            )
+        ]
+
     async def test_another_departments_record_is_not_found(self, db_session):
         _, record = await _held_visit(db_session)
         elsewhere = await _org(db_session)

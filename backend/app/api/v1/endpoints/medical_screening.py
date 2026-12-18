@@ -588,12 +588,25 @@ async def get_record_charge(
     **Requires permission: medical_screening.manage**
     """
     service = MedicalScreeningService(db)
-    if await service.get_record(record_id, current_user.organization_id) is None:
+    record = await service.get_record(record_id, current_user.organization_id)
+    if record is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Screening record not found",
         )
     charge = await service.get_charge(record_id, current_user.organization_id)
+    # The charge says a named member had a visit on a day (MS-12): logged as
+    # the record read beside it is.
+    await _audit_phi_read(
+        db,
+        current_user,
+        "medical_screening.charge_viewed",
+        {
+            "record_id": record_id,
+            "record_user_id": record.user_id,
+            "record_prospect_id": record.prospect_id,
+        },
+    )
     return ScreeningChargeResponse.model_validate(charge) if charge else None
 
 
