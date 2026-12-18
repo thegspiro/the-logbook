@@ -284,7 +284,6 @@ class DepartureClearanceService:
             if disp == ClearanceLineDisposition.PENDING:
                 return None, "Cannot set disposition back to 'pending'"
 
-            # Load the line item — verify it belongs to the expected clearance
             result = await self.db.execute(
                 select(DepartureClearanceItem)
                 .where(
@@ -293,6 +292,8 @@ class DepartureClearanceService:
                     DepartureClearanceItem.organization_id == organization_id,
                 )
                 .options(selectinload(DepartureClearanceItem.clearance))
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
             line_item = result.scalar_one_or_none()
             if not line_item:
@@ -315,7 +316,7 @@ class DepartureClearanceService:
                 except ValueError:
                     return None, f"Invalid return_condition '{return_condition}'"
 
-            # --- Perform the underlying inventory operation ---
+            # Keep the line locked through the return and the resolution commit.
             from app.services.inventory_service import InventoryService
 
             inv_svc = InventoryService(self.db)
@@ -342,6 +343,7 @@ class DepartureClearanceService:
                         return_notes=resolution_notes,
                         expected_user_id=UUID(str(clearance.user_id)),
                         assignment_id=UUID(line_item.source_id),
+                        commit=False,
                     )
                     if err:
                         return None, f"Failed to unassign item: {err}"
@@ -357,6 +359,7 @@ class DepartureClearanceService:
                             if disp == ClearanceLineDisposition.RETURNED_DAMAGED
                             else None
                         ),
+                        commit=False,
                     )
                     if err:
                         return None, f"Failed to check in item: {err}"
@@ -368,6 +371,7 @@ class DepartureClearanceService:
                         returned_by=UUID(resolved_by),
                         return_condition=effective_condition,
                         return_notes=resolution_notes,
+                        commit=False,
                     )
                     if err:
                         return None, f"Failed to return pool item: {err}"

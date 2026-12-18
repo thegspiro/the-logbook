@@ -24,6 +24,7 @@ from contextlib import contextmanager
 
 import pytest
 from sqlalchemy import event, select, text
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.models.inventory import ClearanceLineDisposition, InventoryItem, ItemCondition
 from app.services.departure_clearance_service import DepartureClearanceService
@@ -167,6 +168,87 @@ class TestAClearanceLineOnlyReturnsWhatTheMemberHolds:
             )
         ).scalar_one()
         assert str(holder) == new_holder
+
+
+class TestResolvingAClearanceLineIsSerialized:
+    async def test_second_officer_cannot_overwrite_first_resolution(self, db_session):
+        org_id = await _org(db_session)
+        member = await _member(db_session, org_id)
+        first_officer = await _member(db_session, org_id)
+        second_officer = await _member(db_session, org_id)
+        inventory = InventoryService(db_session)
+        item, err = await inventory.create_item(
+            organization_id=uuid.UUID(org_id),
+            item_data={"name": "Helmet", "condition": "good", "status": "available"},
+            created_by=uuid.UUID(first_officer),
+        )
+        assert err is None
+        _, err = await inventory.assign_item_to_user(
+            item_id=uuid.UUID(item.id),
+            user_id=uuid.UUID(member),
+            organization_id=uuid.UUID(org_id),
+            assigned_by=uuid.UUID(first_officer),
+        )
+        assert err is None
+        clearances = DepartureClearanceService(db_session)
+        clearance, err = await clearances.initiate_clearance(
+            user_id=member,
+            organization_id=org_id,
+            initiated_by=first_officer,
+        )
+        assert err is None
+        line_id = str(clearance.line_items[0].id)
+
+        with _captured_sql(db_session) as statements:
+            first, err = await clearances.resolve_line_item(
+                clearance_item_id=line_id,
+                clearance_id=str(clearance.id),
+                organization_id=org_id,
+                resolved_by=first_officer,
+                disposition="returned",
+                return_condition="good",
+                resolution_notes="First officer received the helmet",
+            )
+        assert err is None
+        resolved_at = first.resolved_at
+
+        # Recreate an identity-map entry loaded by the second officer before
+        # the first committed, without making a pending write back to MySQL.
+        set_committed_value(first, "disposition", ClearanceLineDisposition.PENDING)
+        second, err = await clearances.resolve_line_item(
+            clearance_item_id=line_id,
+            clearance_id=str(clearance.id),
+            organization_id=org_id,
+            resolved_by=second_officer,
+            disposition="returned_damaged",
+            return_condition="damaged",
+            resolution_notes="Second officer's notes",
+        )
+        assert second is None
+        assert err == "Item already resolved as 'returned'"
+        await db_session.refresh(first)
+        assert first.disposition == ClearanceLineDisposition.RETURNED
+        assert first.return_condition == ItemCondition.GOOD
+        assert first.resolved_at == resolved_at
+        assert str(first.resolved_by) == first_officer
+        assert first.resolution_notes == "First officer received the helmet"
+
+        line_lock = next(
+            i
+            for i, sql in enumerate(statements)
+            if sql.startswith("SELECT")
+            and "FROM departure_clearance_items" in sql
+            and sql.endswith("FOR UPDATE")
+        )
+        line_update = next(
+            i
+            for i, sql in enumerate(statements)
+            if sql.startswith("UPDATE departure_clearance_items")
+        )
+        commit = next(
+            i for i, sql in enumerate(statements) if sql.startswith("RELEASE SAVEPOINT")
+        )
+        assert line_lock < line_update < commit
 
 
 class TestOpeningAClearanceIsSerializedPerMember:
