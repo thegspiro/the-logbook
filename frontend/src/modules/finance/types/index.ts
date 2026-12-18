@@ -429,6 +429,11 @@ export interface Budget {
    * only through a confirmed amendment.
    */
   amountEditable?: boolean;
+  /**
+   * Approved reimbursement requests on this line in a draft year: promised,
+   * and held on the line when the year starts.
+   */
+  amountPlanned?: MonetaryAmount;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -456,8 +461,8 @@ export interface MyBudgetsSummary {
   plansNextYear?: boolean;
 }
 
-/** What moved a line's totals: a purchase request, check request or expense item. */
-export type BudgetTransactionKind = 'purchase_request' | 'check_request' | 'expense_report';
+/** What moved a line's totals: a purchase, check or reimbursement request, or an expense item. */
+export type BudgetTransactionKind = 'purchase_request' | 'check_request' | 'expense_report' | 'reimbursement_request';
 
 /** `none` is a voided check — once spent, since reversed. */
 export type BudgetTransactionEffect = 'spent' | 'encumbered' | 'none';
@@ -2391,6 +2396,8 @@ export interface MemberYearRequest {
   submittedAt?: string | null;
 }
 
+export type ReimbursementBudgetHold = 'held' | 'planned';
+
 export interface ReimbursementRequestRecord {
   id: string;
   organizationId: string;
@@ -2409,6 +2416,16 @@ export interface ReimbursementRequestRecord {
   endDate?: string | null;
   costLines: ReimbursementCostLine[];
   totalAmount: MonetaryAmount;
+  /** The budget line it comes out of. */
+  budgetId?: string | null;
+  /** That line's picker label (detail responses only). */
+  budgetName?: string | null;
+  /**
+   * `held` once the total is held on the line; `planned` while an approved
+   * request waits for its draft year to start; null otherwise.
+   */
+  budgetHold?: ReimbursementBudgetHold | null;
+  budgetHeldAt?: string | null;
   status: ReimbursementRequestStatus;
   /** Warn gates the request failed when it was submitted. */
   gateWarnings: ReimbursementGateResult[];
@@ -2447,6 +2464,7 @@ export interface ReimbursementRequestCreatePayload {
   vendor?: string | undefined;
   startDate?: string | undefined;
   endDate?: string | undefined;
+  budgetId?: string | undefined;
   costLines: { label: string; amount: string }[];
 }
 
@@ -2458,5 +2476,6 @@ export interface ReimbursementRequestUpdatePayload {
   vendor?: string | null;
   startDate?: string | null;
   endDate?: string | null;
+  budgetId?: string | null;
   costLines?: { label: string; amount: string }[];
 }

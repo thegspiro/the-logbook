@@ -1573,9 +1573,17 @@ spend the money, to be paid back later — EMT school tuition, a certification
 course. The finance office sets up the kinds of reimbursement members may ask
 for, each with its own rules, documents and approval route.
 
-**Approval is where a request stops for now.** Approving one records the
-decision. It does not set money aside on a budget line and does not pay the
-member; nothing further happens on the request after it is approved.
+**Approving a request sets its money aside, but does not pay it yet.** In an
+active or closing year, approval holds the request's total on its budget line,
+the way an approved purchase request does; a line without enough left refuses
+the approval. In a **draft** year — next year's budget, still being planned —
+approval holds nothing yet: the request is listed as a planned cost on that
+year's **Budgets** page (_"$1,200 planned"_ under the line's Encumbered
+figure) and is held on its line when the year starts. A year cannot be
+started while one of its lines is too small for the requests approved against
+it; the message names the line and the requests, so raise the line or cancel a
+request first. Cancelling an approved request gives its hold back. Paying the
+member is not built yet.
 
 ### Request Numbers
 
@@ -1642,7 +1650,9 @@ choose another type"_).
    pays it back. Choose next year's for a course that will be paid for
    then."), a **Title**, the **Vendor or school**, and **Starts** / **Ends**
    if it is a course or event. The vendor box suggests the type's preferred
-   vendors and names the documents another vendor would need.
+   vendors and names the documents another vendor would need. If the year has
+   more than one budget line for the type (one per station, say), choose the
+   **Budget line** it comes out of; with one line it is used for you.
 3. Under **Costs**, enter an amount for each of the type's cost lines (or
    **Add a cost** of your own, if the type lists none), and say **Why it is
    needed**.

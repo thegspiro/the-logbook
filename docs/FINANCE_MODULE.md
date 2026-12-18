@@ -1023,10 +1023,10 @@ lifecycle change.
 ## Reimbursement requests _(2026-12-16)_
 
 Approval asked for **before** a member spends, to be paid back later (EMT
-school, say). This is the first of five planned changes; it covers request
-types, filing and approval. Budget holds, next-year obligations, completion,
-payout, expiry and service commitments are not built, so an approved request
-holds no budget and pays nothing.
+school, say). Five planned changes: the first covered request types, filing
+and approval; the second (2026-12-18) the budget hold. Completion, payout,
+expiry and service commitments are not built, so an approved request pays
+nothing yet.
 
 - **Models** (`app/models/reimbursement_request.py`, migration
   `5999bec5c672`, three new tables): `ReimbursementRequestType` (name unique
@@ -1054,8 +1054,31 @@ holds no budget and pays nothing.
   category and the amount; with none, a finance approver decides it by hand.
 - **Shared approval engine**: `ApprovalEntityType.REIMBURSEMENT_REQUEST` in
   the queue, route preview, notifications, second approval and
-  `DUAL_APPROVAL_TYPES`. Approval sets `approved` only; it charges no fund
-  and encumbers no budget.
+  `DUAL_APPROVAL_TYPES`. Approval charges no restricted fund; what it holds
+  on a budget line is below.
+- **Budget hold** (`app/services/reimbursement_request_budget.py`, migration
+  `0a59b9714001`; owner decisions 2026-12-16 and 2026-12-18). A request
+  carries `budget_id`, the line it comes out of: chosen on the form from
+  `GET /finance/budgets/options?reimbursement_type_id=…` (the year's lines in
+  the type's category and the categories below it), or, when none was chosen,
+  the year's one such line, settled at submit. Several lines and no choice
+  refuse the submit ("Choose which budget line this request comes out of");
+  none leaves the request with no line, holding nothing. A chosen line is
+  checked for year, category, the charge rules and an active category.
+  - **Active or closing year**: approval (`_finalize_approval`) encumbers
+    `total_amount` and stamps `budget_held_at`, under the line's hard ceiling,
+    so a line without room refuses the approval (409).
+  - **Draft year**: approval holds nothing. The request is a planned cost:
+    `BudgetResponse.amount_planned` per line, a note on **Budgets**, and
+    `budget_hold: "planned"` on the request. `activate_fiscal_year` holds
+    every planned request as the year starts (a request filed before its line
+    existed takes the year's one matching line then), and refuses to start
+    the year, naming each short line and its requests, when a line cannot
+    hold what was promised.
+  - **Cancelled after approval**: the hold is released.
+  - The line's activity lists a held request as `reimbursement_request`,
+    encumbered. An approved request does not yet hold the year's lock back:
+    nothing pays it until the payout change.
 - **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
   `GET /finance/reimbursement-types` (`finance.request`, `.view` or
   `.manage`), `POST`/`PUT`/`DELETE` (`finance.manage`; delete is 409 while

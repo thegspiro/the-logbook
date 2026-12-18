@@ -212,6 +212,10 @@ from app.services.grant_charges import (
     line_posting,
 )
 from app.services.my_dues import list_my_dues, recorder_names
+from app.services.reimbursement_request_budget import (
+    lines_for as reimbursement_lines_for,
+)
+from app.services.reimbursement_request_service import ReimbursementRequestService
 from app.services.restricted_funds import (
     KIND_CHECK,
     KIND_EXPENSE,
@@ -987,6 +991,7 @@ async def get_budget_summary(
 @router.get("/budgets/options", response_model=list[BudgetOptionResponse])
 async def list_budget_options(
     fiscal_year_id: str = Query(...),
+    reimbursement_type_id: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
         require_permission("finance.request", "finance.view", "finance.manage")
@@ -1000,18 +1005,35 @@ async def list_budget_options(
     The amount remaining is added only for ``finance.view`` / ``finance.manage``
     holders and for the owner of that line; every other member gets the label
     alone. The budget pages themselves stay behind the view grant.
+
+    ``reimbursement_type_id`` keeps only the lines a request of that type
+    may come out of: its budget category and the categories below it
+    (``reimbursement_request_budget.lines_for``, which the request writes
+    enforce too).
     """
     # Registered before `/budgets/{budget_id}` for the reason
     # get_budget_summary gives.
+    org_id = str(current_user.organization_id)
     service = FinanceService(db)
-    return await service.list_budget_options(
-        str(current_user.organization_id),
+    options = await service.list_budget_options(
+        org_id,
         fiscal_year_id,
         charger_id=_requester_scope(current_user),
         amounts_for=str(current_user.id),
         sees_all_amounts=user_has_permission(current_user, "finance.view")
         or user_has_permission(current_user, "finance.manage"),
     )
+    if not reimbursement_type_id:
+        return options
+    request_type = await ReimbursementRequestService(db).get_type(
+        reimbursement_type_id, org_id
+    )
+    if request_type is None:
+        raise HTTPException(status_code=404, detail="Request type not found")
+    allowed = set(
+        await reimbursement_lines_for(db, org_id, fiscal_year_id, request_type)
+    )
+    return [option for option in options if str(option["id"]) in allowed]
 
 
 @router.get("/my-budgets", response_model=list[MyBudgetResponse])

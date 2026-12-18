@@ -111,6 +111,24 @@ describe('BudgetsPage list (W61)', () => {
     expect(screen.getByRole('link', { name: 'Gear' })).toHaveClass('touch:min-h-11');
   });
 
+  it('shows what approved reimbursement requests have planned against a draft year', () => {
+    storeState.current = {
+      ...storeState.current,
+      budgets: [{ ...overspent, amountPlanned: '1200.00' }],
+    };
+    renderList();
+    expect(screen.getByRole('note')).toHaveTextContent(
+      "Approved reimbursement requests are planned against this year's lines for $1,200"
+    );
+    expect(screen.getByText('$1,200 planned')).toBeInTheDocument();
+  });
+
+  it('says nothing of planned costs when there are none', () => {
+    renderList();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(screen.queryByText(/planned/)).not.toBeInTheDocument();
+  });
+
   it('shows an overdrawn total in red', () => {
     renderList();
     const totals = screen.getByRole('row', { name: /^Total/ });

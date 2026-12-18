@@ -18,7 +18,8 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { fiscalYearService } from '../services/api';
+import { budgetService, fiscalYearService } from '../services/api';
+import { budgetOptionLabel, selectableBudgetOptions } from '../hooks/useRequestFormOptions';
 import { fiscalYearOptionLabel } from '../utils/fiscalYearLabel';
 import { reimbursementRequestService, reimbursementTypeService } from '../services/reimbursementApi';
 import { MAX_MONEY_AMOUNT, MAX_MONEY_MESSAGE } from '../utils/moneyLimits';
@@ -32,6 +33,7 @@ import { blankToNull } from '@/utils/formValues';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import {
   ReimbursementRequestStatus,
+  type BudgetOption,
   type FiscalYearOption,
   type ReimbursementRequestRecord,
   type ReimbursementRequestTypeRecord,
@@ -63,6 +65,7 @@ const formSchema = z
   .object({
     requestTypeId: z.string().min(1, 'Choose a request type'),
     fiscalYearId: z.string().min(1, 'Choose the budget year'),
+    budgetId: z.string(),
     title: z.string().trim().min(1, 'Title is required').max(TITLE_MAX),
     description: z.string().max(DESCRIPTION_MAX),
     vendor: z.string().max(VENDOR_MAX),
@@ -80,6 +83,7 @@ type FormData = z.infer<typeof formSchema>;
 const SERVER_FIELDS: Record<Exclude<keyof FormData, 'costLines'> | 'costLines', ServerFieldSpec> = {
   requestTypeId: { label: 'Request type' },
   fiscalYearId: { label: 'Budget year' },
+  budgetId: { label: 'Budget line' },
   title: { label: 'Title', maxLength: TITLE_MAX },
   description: { label: 'Description', maxLength: DESCRIPTION_MAX },
   vendor: { label: 'Vendor or school', maxLength: VENDOR_MAX },
@@ -91,6 +95,7 @@ const SERVER_FIELDS: Record<Exclude<keyof FormData, 'costLines'> | 'costLines', 
 const EMPTY: FormData = {
   requestTypeId: '',
   fiscalYearId: '',
+  budgetId: '',
   title: '',
   description: '',
   vendor: '',
@@ -155,6 +160,7 @@ const ReimbursementRequestFormPage: React.FC = () => {
     handleSubmit,
     watch,
     reset,
+    setValue,
     setError,
     setFocus,
     formState: { errors, isSubmitting },
@@ -178,6 +184,7 @@ const ReimbursementRequestFormPage: React.FC = () => {
           reset({
             requestTypeId: request.requestTypeId,
             fiscalYearId: request.fiscalYearId,
+            budgetId: request.budgetId ?? '',
             title: request.title,
             description: request.description ?? '',
             vendor: request.vendor ?? '',
@@ -210,6 +217,41 @@ const ReimbursementRequestFormPage: React.FC = () => {
     0
   );
 
+  // The lines a request of this type may come out of in the chosen year
+  // (the server's rule, reimbursement_request_budget.lines_for). With one or
+  // none there is nothing to choose: submitting uses the one line.
+  const fiscalYearId = watch('fiscalYearId');
+  const budgetId = watch('budgetId');
+  const [lineOptions, setLineOptions] = useState<BudgetOption[]>([]);
+  useEffect(() => {
+    if (!requestTypeId || !fiscalYearId) {
+      setLineOptions([]);
+      return undefined;
+    }
+    let current = true;
+    budgetService
+      .options(fiscalYearId, requestTypeId)
+      .then((options) => {
+        if (current) setLineOptions(options);
+      })
+      .catch(() => {
+        // The line is settled at submission when there is one; a failed
+        // list leaves the choice to that rather than blocking the draft.
+        if (current) setLineOptions([]);
+      });
+    const stop = () => {
+      current = false;
+    };
+    return stop;
+  }, [requestTypeId, fiscalYearId]);
+  const savedBudgetId = existing?.budgetId ?? null;
+  const offeredLines = selectableBudgetOptions(lineOptions, savedBudgetId);
+  useEffect(() => {
+    if (budgetId && lineOptions.length > 0 && !lineOptions.some((option) => option.id === budgetId)) {
+      setValue('budgetId', '');
+    }
+  }, [budgetId, lineOptions, setValue]);
+
   const chooseType = (typeId: string) => {
     replace(linesFor(types.find((t) => t.id === typeId)));
   };
@@ -239,6 +281,7 @@ const ReimbursementRequestFormPage: React.FC = () => {
         // Every field the form owns, with a cleared box sent as null (pitfall #1).
         saved = await reimbursementRequestService.update(existing.id, {
           fiscalYearId: data.fiscalYearId,
+          budgetId: blankToNull(data.budgetId),
           title: data.title.trim(),
           description: blankToNull(data.description),
           vendor: blankToNull(data.vendor),
@@ -251,6 +294,7 @@ const ReimbursementRequestFormPage: React.FC = () => {
         saved = await reimbursementRequestService.create({
           requestTypeId: data.requestTypeId,
           fiscalYearId: data.fiscalYearId,
+          budgetId: data.budgetId || undefined,
           title: data.title.trim(),
           description: data.description.trim() || undefined,
           vendor: data.vendor.trim() || undefined,
@@ -385,6 +429,26 @@ const ReimbursementRequestFormPage: React.FC = () => {
               </select>
             )}
           </FormField>
+
+          {offeredLines.length > 1 && (
+            <FormField
+              id="budgetId"
+              label="Budget line"
+              error={errors.budgetId?.message}
+              hint="This year has more than one line for this kind of request. Choose the one it comes out of before you submit."
+            >
+              {(field) => (
+                <select {...field} {...register('budgetId')} className="form-input">
+                  <option value="">Choose a line</option>
+                  {offeredLines.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {budgetOptionLabel(option)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
+          )}
 
           <FormField
             id="title"
