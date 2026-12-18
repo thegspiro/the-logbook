@@ -6398,7 +6398,839 @@ async function removeScreenshotAttendance(page) {
   await checkedApi(page, "DELETE", `/scheduling/attendance/${id}`);
 }
 
+// The guide's own example of a category that was removed.
+const REMOVED_CATEGORY_VALUE = "parade";
+
+async function removedCategoryMapping(page) {
+  const mappings = await checkedApi(page, "GET", "/admin-hours/event-mappings?include_inactive=true");
+  return mappings.find((mapping) => mapping.customCategory === REMOVED_CATEGORY_VALUE) ?? null;
+}
+
+const SETUP_TIME_EVENT_TITLE = "Station 2 Open House";
+
+async function setupTimeEvent(page) {
+  const events = await checkedApi(page, "GET", "/events?limit=500");
+  const event = events.find((candidate) => candidate.title === SETUP_TIME_EVENT_TITLE);
+  if (!event) throw new Error(`no "${SETUP_TIME_EVENT_TITLE}" event to give a setup time`);
+  return event;
+}
+
+// FulfillmentOption as the server sends it (snake_case). Not a row of the
+// demo database: see 05-166.
+const DEMO_SPARE_RADIO = {
+  item_id: "demo-spare-radio",
+  name: "Portable Radio (VHF spare)",
+  identifier: "XTS2500-0031",
+  size: null,
+  size_label: null,
+  status: "available",
+  tracking_type: "individual",
+  available: 1,
+  compatible: false,
+  matches_requested_size: false,
+};
+
+// No demo sign-in holds integrations.mcp_keys without integrations.manage:
+// only the IT Manager's wildcard carries it. 16-39 gives it to one member
+// through a position of its own, for the length of the shot.
+const KEY_MANAGER_ROLE_NAME = "Claude Key Manager";
+// Held here because a cleanup receives only its own page, the member's.
+let keyManagerAdminPage = null;
+
+async function keyManagerFixture(admin) {
+  const roles = await checkedApi(admin, "GET", "/roles");
+  const users = await checkedApi(admin, "GET", "/users");
+  const user = users.find((u) => u.username === DEMO_GEARLESS_CREDENTIALS.username);
+  if (!user) throw new Error("the gearless demo member is missing");
+  return { user, role: roles.find((r) => r.name === KEY_MANAGER_ROLE_NAME) ?? null };
+}
+
+async function claudeMcpRow(admin) {
+  const listed = await checkedApi(admin, "GET", "/integrations");
+  const rows = Array.isArray(listed) ? listed : (listed.integrations ?? []);
+  const row = rows.find((r) => r.integration_type === "claude-mcp");
+  if (!row) throw new Error("no claude-mcp integration row to connect");
+  return row;
+}
+
+async function openIntegrationsAsKeyManager(page, { lookupPage }) {
+  const admin = await lookupPage();
+  keyManagerAdminPage = admin;
+  const { user, role: existing } = await keyManagerFixture(admin);
+  const role = existing ?? (await checkedApi(admin, "POST", "/roles", {
+    name: KEY_MANAGER_ROLE_NAME,
+    description: "Issues and revokes the department's Claude service key.",
+    permissions: ["integrations.mcp_keys"],
+    priority: 0,
+    kind: "office",
+  }));
+  const granted = await apiFromPage(admin, "POST", `/users/${user.id}/roles/${role.id}`, {});
+  // 400 is "already holds it", left by a run whose cleanup did not finish.
+  if (granted.status !== 200 && granted.status !== 400) {
+    throw new Error(`granting ${KEY_MANAGER_ROLE_NAME} returned ${granted.status}`);
+  }
+  const row = await claudeMcpRow(admin);
+  // Connect refuses an integration that is already connected.
+  if (row.status !== "connected") {
+    await postIntegration(admin, `${row.id}/connect`, {
+      config: {
+        access_mode: "read_only",
+        expose_finance: false,
+        expose_medical_screening: false,
+        expose_full_schedule: false,
+      },
+    });
+  }
+  // The member's permissions are read when the app loads.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page
+    .getByTestId("integration-card-claude-mcp-delegated")
+    .getByRole("button", { name: "Service key" })
+    .click({ timeout: 20_000 });
+  const panel = page.getByTestId("mcp-key-panel");
+  await panel.getByText("Claude (MCP) service key", { exact: true }).waitFor({ timeout: 15_000 });
+  await panel.getByTestId("mcp-issue-key").waitFor({ timeout: 15_000 });
+  const cards = await page.locator('[data-testid^="integration-card-"]').count();
+  if (cards !== 1) {
+    throw new Error(`a key manager should see one card, the Claude (MCP) one; found ${cards}`);
+  }
+}
+
+async function removeKeyManager() {
+  if (!keyManagerAdminPage) return;
+  const admin = keyManagerAdminPage;
+  keyManagerAdminPage = null;
+  const row = await claudeMcpRow(admin);
+  if (row.status === "connected") await postIntegration(admin, `${row.id}/disconnect`);
+  const { user, role } = await keyManagerFixture(admin);
+  if (!role) return;
+  const released = await apiFromPage(admin, "DELETE", `/users/${user.id}/roles/${role.id}`);
+  // 404 is "does not have this role": the prepare stopped before granting it.
+  if (released.status !== 200 && released.status !== 404) {
+    throw new Error(`releasing ${KEY_MANAGER_ROLE_NAME} returned ${released.status}`);
+  }
+  await checkedApi(admin, "DELETE", `/roles/${role.id}`);
+}
+
+const BLOCKED_REIMBURSEMENT = {
+  typeName: "EMT school",
+  title: "EMT-Basic course, spring term",
+  vendor: "Oakville Community College",
+};
+
+/**
+ * The member's draft that 11-37 pictures: over its type's per-request limit
+ * and missing the type's required document. Finds both before creating
+ * either, because neither can be deleted afterwards.
+ */
+async function blockedReimbursementDraft(page, { lookupPage }) {
+  const admin = await lookupPage();
+  const types = await checkedApi(
+    admin,
+    "GET",
+    "/finance/reimbursement-types?includeInactive=true",
+  );
+  let type = types.find((t) => t.name === BLOCKED_REIMBURSEMENT.typeName);
+  if (!type) {
+    type = await checkedApi(admin, "POST", "/finance/reimbursement-types", {
+      name: BLOCKED_REIMBURSEMENT.typeName,
+      description: "Tuition and books for an EMT-Basic course.",
+      isActive: true,
+      costLines: [
+        { label: "Tuition", required: true },
+        { label: "Books", required: false },
+      ],
+      preferredVendors: [BLOCKED_REIMBURSEMENT.vendor],
+      documents: [
+        { label: "Course syllabus", required: true, nonPreferredOnly: false },
+        { label: "Price quote", required: true, nonPreferredOnly: true },
+      ],
+      gates: {
+        // A warning, so it never joins the blocking list in the picture.
+        minMembershipMonths: { value: 12, mode: "warn" },
+        maxPerRequest: { value: "1500.00", mode: "block" },
+      },
+    });
+  }
+
+  // The member's own page: the list answers with the caller's requests only,
+  // and a request is created as whoever asks.
+  const mine = await checkedApi(page, "GET", "/finance/reimbursement-requests?limit=100");
+  const existing = mine.find(
+    (r) => r.title === BLOCKED_REIMBURSEMENT.title && r.status === "draft",
+  );
+  if (existing) return existing;
+
+  const years = await checkedApi(page, "GET", "/finance/fiscal-years/options");
+  const year = years.find((y) => y.status === "active") ?? years[0];
+  if (!year) throw new Error("11-37: no fiscal year a request can be raised against");
+  return checkedApi(page, "POST", "/finance/reimbursement-requests", {
+    requestTypeId: type.id,
+    fiscalYearId: year.id,
+    title: BLOCKED_REIMBURSEMENT.title,
+    description: "EMT-Basic, January to May, two evenings a week.",
+    vendor: BLOCKED_REIMBURSEMENT.vendor,
+    startDate: departmentDate(24),
+    endDate: departmentDate(150),
+    costLines: [
+      { label: "Tuition", amount: "1850.00" },
+      { label: "Books", amount: "150.00" },
+    ],
+  });
+}
+
+// By screening_type. The two per-visit prices land in this budget year; a
+// monthly or quarterly bill for a December visit is dated 1 January, which
+// is what puts a row after the year's end.
+const SCREENING_SHOT_PRICES = {
+  physical_exam: { standard_cost: "150.00", billing_cadence: "per_visit" },
+  fitness_assessment: { standard_cost: "45.00", billing_cadence: "per_visit" },
+  vision_hearing: { standard_cost: "35.00", billing_cadence: "monthly" },
+  medical_clearance: { standard_cost: "95.00", billing_cadence: "quarterly" },
+};
+
+let screeningPricesRestore = null;
+
+async function priceScreeningRequirements(page) {
+  const requirements = await checkedApi(page, "GET", "/medical-screening/requirements");
+  // Kept from the first run only: a second run would otherwise record the
+  // shot's own prices as the ones to restore.
+  screeningPricesRestore ??= requirements.map((r) => ({
+    id: r.id,
+    standard_cost: r.standard_cost ?? null,
+    position_costs: r.position_costs ?? null,
+    billing_cadence: r.billing_cadence ?? "per_visit",
+  }));
+  for (const requirement of requirements) {
+    const price = SCREENING_SHOT_PRICES[requirement.screening_type];
+    if (!price) continue;
+    await checkedApi(page, "PUT", `/medical-screening/requirements/${requirement.id}`, price);
+  }
+}
+
+async function restoreScreeningPrices(page) {
+  if (!screeningPricesRestore) return;
+  for (const { id, ...original } of screeningPricesRestore) {
+    await checkedApi(page, "PUT", `/medical-screening/requirements/${id}`, original);
+  }
+  screeningPricesRestore = null;
+}
+
+// The one line left without accounts, so the notice counts exactly one.
+const GRANT_LINE_LEFT_UNSET = "Replacement PPE consumables";
+
+const GRANT_LINE_ACCOUNTS = {
+  equipment: "6400 Equipment",
+  training: "6600 Training",
+  supplies: "6200 Supplies",
+};
+
+let grantLineAccountsRestore = null;
+
+async function giveGrantLinesAccounts(page) {
+  const grants = await checkedApi(page, "GET", "/finance/grant-accounts");
+  const changed = [];
+  let leftOne = false;
+  for (const grant of grants) {
+    for (const line of grant.lines) {
+      // Only lines with nothing set are written, so cleanup can clear
+      // exactly these and never an account somebody chose.
+      if (line.qbAccountName || line.qbOffsetAccountName) continue;
+      if (!leftOne && line.name.startsWith(GRANT_LINE_LEFT_UNSET)) {
+        leftOne = true;
+        continue;
+      }
+      await checkedApi(page, "PUT", `/finance/grant-lines/${line.id}/posting`, {
+        qbAccountName: GRANT_LINE_ACCOUNTS[line.category] ?? "6900 Grant expense",
+        qbOffsetAccountName: "1010 Operating Checking",
+      });
+      changed.push(line.id);
+    }
+  }
+  if (!leftOne) {
+    throw new Error(`11-39: no grant line named "${GRANT_LINE_LEFT_UNSET}" to leave unset`);
+  }
+  grantLineAccountsRestore = [...(grantLineAccountsRestore ?? []), ...changed];
+}
+
+async function clearGrantLineAccounts(page) {
+  for (const id of grantLineAccountsRestore ?? []) {
+    // An explicit null clears; an omitted key would leave the account.
+    await checkedApi(page, "PUT", `/finance/grant-lines/${id}/posting`, {
+      qbAccountName: null,
+      qbOffsetAccountName: null,
+    });
+  }
+  grantLineAccountsRestore = null;
+}
+
+const GRANT_WITH_EXPENDITURES = "Fire Prevention & Safety Grant";
+const HAND_ENTERED_EXPENDITURE = "Smoke alarm installation kits";
+
+let handEnteredExpenditureRestore = null;
+
+async function grantWithBothExpenditureSources(page) {
+  const applications = await checkedApi(page, "GET", "/grants/applications");
+  const summary = applications.find(
+    (a) => a.grantProgramName === GRANT_WITH_EXPENDITURES,
+  );
+  if (!summary) throw new Error(`12-29: no application "${GRANT_WITH_EXPENDITURES}"`);
+  const application = await checkedApi(page, "GET", `/grants/applications/${summary.id}`);
+
+  const already = (application.expenditures ?? []).find(
+    (e) => e.description === HAND_ENTERED_EXPENDITURE,
+  );
+  const supplies = (application.budgetItems ?? []).find((b) => b.category === "supplies");
+  const manual =
+    already ??
+    (await checkedApi(page, "POST", `/grants/applications/${summary.id}/expenditures`, {
+      description: HAND_ENTERED_EXPENDITURE,
+      amount: "640.00",
+      expenditureDate: departmentDate(-9),
+      vendor: "Oakville Hardware Supply",
+      invoiceNumber: "INV-20417",
+      // Left off when the application has no supplies line: the key is
+      // optional and an unknown id is refused.
+      ...(supplies ? { budgetItemId: supplies.id } : {}),
+    }));
+  handEnteredExpenditureRestore = manual.id;
+
+  const requests = await checkedApi(page, "GET", "/finance/purchase-requests");
+  const request = requests.find((r) => r.requestNumber === "PR-2026-0001");
+  if (!request) throw new Error("12-29: purchase request PR-2026-0001 is not seeded");
+  const equipment = (application.budgetItems ?? []).find(
+    (b) => b.category === "equipment",
+  );
+
+  // A Finance row exists only once a request charged to the grant has been
+  // paid, and nothing in the demo has been: getting there takes a submit,
+  // two approvals and a payment, none of which can be undone. The
+  // application is the server's own; one row is added, standing for the
+  // seeded request whose number it carries.
+  await page.route(
+    new RegExp(`/api/v1/grants/applications/${summary.id}(\\?.*)?$`),
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({
+        response,
+        json: {
+          ...body,
+          expenditures: [
+            {
+              ...manual,
+              id: "demo-finance-expenditure",
+              description: request.title,
+              amount: request.estimatedAmount,
+              expenditureDate: departmentDate(-3),
+              vendor: request.vendor ?? null,
+              invoiceNumber: null,
+              budgetItemId: equipment?.id ?? null,
+              source: "finance",
+              financeEntityType: "purchase_request",
+              financeEntityId: request.id,
+              financeDocumentId: request.id,
+              financeDocumentNumber: request.requestNumber,
+              warnings: [],
+            },
+            ...(body.expenditures ?? []),
+          ],
+        },
+      });
+    },
+  );
+  return { applicationId: summary.id };
+}
+
+async function removeHandEnteredExpenditure(page) {
+  if (!handEnteredExpenditureRestore) return;
+  await checkedApi(page, "DELETE", `/grants/expenditures/${handEnteredExpenditureRestore}`);
+  handEnteredExpenditureRestore = null;
+}
+
 export const SHOTS = [
+  eventScreenshot("04-194-hour-tracking-removed-category", 1919, {
+    route: "/events/admin?tab=settings",
+    expect: "parade (removed category)",
+    alt: "Event settings, Hour Tracking: a card titled parade (removed category) mapping to Community Outreach at 100%, with its remove button",
+    // The row a removed category leaves behind: a mapping whose category is
+    // no longer listed. The demo has no custom categories to remove, and the
+    // create endpoint does not ask for the category to be listed.
+    prepare: async (page) => {
+      if (!(await removedCategoryMapping(page))) {
+        const categories = await checkedApi(page, "GET", "/admin-hours/categories");
+        const target = categories.find((category) => category.name === "Community Outreach");
+        if (!target) throw new Error("no Community Outreach admin hours category to map to");
+        await checkedApi(page, "POST", "/admin-hours/event-mappings", {
+          custom_category: REMOVED_CATEGORY_VALUE,
+          admin_hours_category_id: target.id,
+          percentage: 100,
+        });
+      }
+      await clickByName(/^Hour Tracking/)(page);
+      await page
+        .getByRole("group", { name: `${REMOVED_CATEGORY_VALUE} (removed category) mappings` })
+        .scrollIntoViewIfNeeded({ timeout: 15_000 });
+    },
+    cleanup: async (page) => {
+      const mapping = await removedCategoryMapping(page);
+      if (mapping) await checkedApi(page, "DELETE", `/admin-hours/event-mappings/${mapping.id}`);
+    },
+    fullPage: true,
+  }),
+  eventScreenshot("04-192-notifications-after-finalize", 2634, {
+    route: "/events",
+    nativePopup: "#notification-type",
+    // An <option> is never reported visible, so the select stands for the list.
+    expect: { selector: "#notification-type" },
+    alt: "The Messages tab of a finalized meeting with the Notification Type list open: Post-Event Follow-Up, Missed Event Notice and Check-In Confirmation, and no others",
+    // The seeder's finalized meeting, the one 04-60 edits.
+    prepare: async (page) => {
+      await openFirstFromApi(
+        "/events?limit=500",
+        (id) => `/events/${id}?tab=messages`,
+        "events",
+        (event) => event.title === "Apparatus Committee Meeting",
+      )(page);
+      const select = page.locator("#notification-type");
+      await select.waitFor({ timeout: 20_000 });
+      const offered = await select.locator("option").allTextContents();
+      const wanted = ["Post-Event Follow-Up", "Missed Event Notice", "Check-In Confirmation"];
+      if (offered.join("|") !== wanted.join("|")) {
+        throw new Error(`the finalized event offers ${offered.join(", ")}: is its attendance still finalized?`);
+      }
+    },
+  }),
+  eventScreenshot("04-193-public-requests-lead-time-error", 3044, {
+    route: "/events/admin?tab=settings",
+    // The Overview panel without the settings rail: the message is one small
+    // line, and a page-wide shot repeats 04-98 around it.
+    selector: 'div.space-y-6:has(> div > div > label[for="request-lead-time"])',
+    expect: "Enter a whole number from 0 to 365.",
+    alt: "Public Requests, Overview with 400 typed in Minimum Lead Time: Enter a whole number from 0 to 365 under the box, and days with no weeks count beside it",
+    // Never saved: the box commits on blur or Enter, and not while invalid.
+    prepare: async (page) => {
+      await openPublicRequestsPage(null)(page);
+      await page.locator("#request-lead-time").fill("400", { timeout: 15_000 });
+      await page.locator("#request-lead-time-error").waitFor({ timeout: 10_000 });
+      const beside = await page.locator("#request-lead-time + span").innerText();
+      if (beside.trim() !== "days") {
+        throw new Error(`expected no weeks count beside the box, found "${beside}"`);
+      }
+    },
+  }),
+  eventScreenshot("04-195-event-form-volunteer-setup", 4937, {
+    route: "/events/admin?tab=create",
+    // The Schedule section: the field and its hint are two lines of a form
+    // some 2,700px tall.
+    selector: 'section:has(> h2:has-text("Schedule"))',
+    expect: "the volunteer signup sheet starts at the arrival time",
+    allowEmptyState: '"No setup time" is an option of the Volunteer Setup list, not an empty page.',
+    alt: "Create Event's Schedule for a station tour starting at 10:00 AM, with Volunteer Setup set to 30 minutes before the start and its hint: Volunteers arrive at 9:30 AM. The public is told the start time, and the volunteer signup sheet starts at the arrival time",
+    // Nothing is submitted. Public Education because the field is offered
+    // only for event types that can have a signup sheet.
+    prepare: async (page) => {
+      await page.locator("#event-type").selectOption("public_education", { timeout: 15_000 });
+      await page.locator("#event-title").fill("Station Tour: Lincoln Elementary");
+      await page.locator("#start-datetime").fill(departmentDate(21));
+      await page.getByLabel("Start time hour").selectOption({ label: "10" });
+      await page.getByLabel("Start time minute").selectOption("00");
+      await page.getByLabel("Start time AM/PM").selectOption("AM");
+      await page.locator("#volunteer-setup-minutes").selectOption("30", { timeout: 15_000 });
+      await page.getByText("Volunteers arrive at 9:30 AM.", { exact: false }).waitFor({ timeout: 10_000 });
+      await page.evaluate(() => document.activeElement?.blur());
+    },
+  }),
+  eventScreenshot("04-196-event-volunteers-arrive", 4966, {
+    route: "/events",
+    viewport: { width: 1440, height: 1100 },
+    expect: "to set up",
+    alt: "The Station 2 Open House page: its date and time, and Volunteers arrive at 1:30 PM to set up beneath them",
+    // No seeded event has a setup time. Set for the shot on an event with no
+    // signup sheet, so nothing else moves, and cleared afterwards.
+    prepare: async (page) => {
+      const event = await setupTimeEvent(page);
+      await checkedApi(page, "PATCH", `/events/${event.id}`, { volunteer_setup_minutes: 30 });
+      await page.goto(new URL(`/events/${event.id}`, page.url()).toString(), {
+        waitUntil: "domcontentloaded",
+      });
+      await page.getByText(/Volunteers arrive at .+ to set up/).waitFor({ timeout: 20_000 });
+    },
+    cleanup: async (page) => {
+      const event = await setupTimeEvent(page);
+      await checkedApi(page, "PATCH", `/events/${event.id}`, { volunteer_setup_minutes: null });
+    },
+  }),
+  {
+    id: "05-166-fulfill-substitution-override",
+    doc: "05-inventory.md",
+    line: 1224,
+    anchor: "05-166-fulfill-substitution-override.png",
+    alt: "Fulfill: Portable Radio with Override requested item/category compatibility ticked: a spare radio chosen under Item to fulfill with and marked substitution, the Substitution justification (required) box filled in, and Fulfill Request",
+    route: "/inventory/admin/requests",
+    selector: '[data-testid="modal-panel"]',
+    viewport: { width: 1440, height: 1300 },
+    expect: "Substitution justification (required)",
+    // The demo department owns one radio and it is assigned, so the widened
+    // list holds nothing a quartermaster would issue in its place, and an
+    // item cannot be deleted once created. One spare radio is added to the
+    // server's own list for this shot; every other row is real.
+    beforeNavigate: (page) =>
+      page.route(/\/api\/v1\/inventory\/requests\/[^/]+\/fulfillment-options(\?.*)?$/, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const body = await response.json();
+        const widened =
+          new URL(route.request().url()).searchParams.get("include_incompatible") === "true";
+        return route.fulfill({
+          response,
+          json: widened ? { ...body, options: [DEMO_SPARE_RADIO, ...body.options] } : body,
+        });
+      }),
+    // Fulfill Request is never pressed.
+    prepare: async (page) => {
+      await page.selectOption("#status-filter", "approved");
+      await page
+        .locator("div.card-secondary")
+        .filter({ has: page.getByRole("heading", { name: "Portable Radio", exact: true }) })
+        .getByRole("button", { name: "Fulfill", exact: true })
+        .click({ timeout: 15_000 });
+      const dialog = page.locator('[data-testid="modal-panel"]');
+      await dialog.getByLabel("Override requested item/category compatibility").check();
+      const picker = dialog.locator("#fulfill-item");
+      await picker
+        .locator(`option[value="${DEMO_SPARE_RADIO.item_id}"]`)
+        .waitFor({ state: "attached", timeout: 10_000 });
+      await picker.selectOption(DEMO_SPARE_RADIO.item_id);
+      await dialog.locator("#fulfill-return").fill(departmentDate(14));
+      await dialog
+        .locator("#substitution-reason")
+        .fill("Requested radio is assigned out. Lending the VHF spare.");
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.waitForTimeout(400);
+    },
+  },
+  adminScreenshot("08-205-review-position-permissions", 736, {
+    route: "/settings/roles",
+    expect: "Review position permissions",
+    alt: "Role Management with the Review position permissions notice above the list: Member: storefront.view, storefront.order, with Review permissions beside it",
+    // The notice is for a department set up before the store's grants became
+    // defaults. Every seeded department has them, and removing them for real
+    // takes the store from every member, so the Member position is shown
+    // without the two in the list the page reads.
+    beforeNavigate: (page) => page.route("**/api/v1/roles", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const roles = await response.json();
+      const withheld = ["storefront.view", "storefront.order"];
+      return route.fulfill({ response, json: roles.map((role) => role.slug === "member"
+        ? { ...role, permissions: role.permissions.filter((permission) => !withheld.includes(permission)) }
+        : role) });
+    }),
+    prepare: async (page) => {
+      await page
+        .getByRole("button", { name: "Review permissions for Member", exact: true })
+        .waitFor({ timeout: 15_000 });
+    },
+  }),
+  adminScreenshot("08-206-inventory-status-report", 1194, {
+    route: "/reports",
+    viewport: { width: 1440, height: 1200 },
+    selector: '[role="dialog"].modal-panel',
+    expect: "Total Value",
+    alt: "The Inventory Status report: the Total Items, Low Stock, Assigned and Total Value cards above rows that include Bag Valve Mask, stocked in lots, and Bunker Coat, an assigned item reading Assigned 1 and Available 0",
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Inventory Status", exact: true }).locator("..")
+        .getByRole("button", { name: "Generate Report" }).click({ timeout: 20_000 });
+      const report = page.getByRole("dialog");
+      await report.getByText("Total Value", { exact: true }).waitFor({ timeout: 20_000 });
+      await report.getByRole("row", { name: /Bunker Coat/ }).waitFor({ timeout: 10_000 });
+      await report.getByRole("row", { name: /Bag Valve Mask/ }).waitFor({ timeout: 10_000 });
+    },
+  }),
+  {
+    id: "16-39-integrations-key-manager-only",
+    doc: "16-integrations.md",
+    line: 72,
+    anchor: "16-39-integrations-key-manager-only.png",
+    alt: "Integrations as a member who holds only Issue and revoke Claude MCP service keys: one Claude (MCP) card and the Claude (MCP) service key panel open beneath it, with no other integration cards",
+    route: "/integrations",
+    auth: "gearless",
+    expect: "Claude (MCP) service key",
+    // "No active key" is the panel's own line: no key is issued here.
+    allowEmptyState: "The key panel says there is no active key, which is true: none is issued.",
+    prepare: openIntegrationsAsKeyManager,
+    cleanup: removeKeyManager,
+    fullPage: true,
+  },
+  {
+    id: "11-35-paid-from-grant-picker",
+    doc: "11-finance.md",
+    line: 1535,
+    anchor: "11-35-paid-from-grant-picker.png",
+    alt: "New Purchase Request for a thermal imaging camera with Paid from grant set to Fire Prevention & Safety Grant and Grant budget line set to Thermal imaging cameras (4) (Equipment); the form has no Budget box",
+    route: "/finance/purchase-requests/new",
+    expect: { selector: "#pr-grantBudgetItemId-line" },
+    prepare: async (page) => {
+      // The form saves a draft by itself once it has a title and an amount,
+      // and a purchase request cannot be deleted. The save is answered here,
+      // as in 11-08, so the demo gains no draft.
+      await page.route(
+        /\/api\/v1\/finance\/purchase-requests(\/demo-draft)?(\?.*)?$/,
+        async (route) => {
+          const method = route.request().method();
+          if (method !== "POST" && method !== "PUT") return route.fallback();
+          const sent = route.request().postDataJSON() ?? {};
+          await route.fulfill({
+            status: method === "POST" ? 201 : 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              ...sent,
+              id: "demo-draft",
+              status: "draft",
+              requestNumber: "PR-DRAFT",
+            }),
+          });
+        },
+      );
+      await page.locator("#pr-title").fill("Thermal imaging camera for Engine 2");
+      await page.locator("#pr-vendor").fill("Atlantic Fire Equipment");
+      await page.locator("#pr-estimatedAmount").fill("8400");
+      await page
+        .locator("#pr-grantBudgetItemId")
+        .selectOption({ label: "Fire Prevention & Safety Grant" });
+      await page
+        .locator("#pr-grantBudgetItemId-line")
+        .selectOption({ label: "Thermal imaging cameras (4) (Equipment)" });
+      // The Budget box leaving is the point of the picture.
+      await page.locator("#pr-budgetId").waitFor({ state: "detached", timeout: 10_000 });
+      await page.mouse.move(5, 5);
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.waitForTimeout(300);
+    },
+    fullPage: true,
+  },
+  {
+    id: "11-36-reimbursement-type-dialog",
+    doc: "11-finance.md",
+    line: 1628,
+    anchor: "11-36-reimbursement-type-dialog.png",
+    alt: "Add a reimbursement type filled in for EMT school: budget category Training & Certification, cost lines Tuition (required) and Books, preferred vendor Oakville Community College, documents Course syllabus and Price quote with Price quote marked Only for other vendors, and two eligibility limits: 12 months of membership set to Let it through and tell the approvers, and $1,500.00 per request set to Stop it being submitted",
+    route: "/finance/settings/reimbursement-types",
+    // The dialog is taller than a laptop screen; the panel is capped at the
+    // viewport's height, so a tall viewport is what shows all of it.
+    viewport: { width: 1440, height: 2000 },
+    expect: "Only for other vendors",
+    prepare: async (page) => {
+      const dialog = page.getByRole("dialog");
+      // Enabled only once the category and chain pickers have loaded.
+      await page.getByRole("button", { name: "Add type" }).first().click({ timeout: 15_000 });
+      await dialog.locator('input[id$="-name"]').fill("EMT school");
+      await dialog
+        .getByLabel("What it covers")
+        .fill("Tuition and books for an EMT-Basic course.");
+      await dialog
+        .getByLabel("Budget category")
+        .selectOption({ label: "Training & Certification" });
+
+      // exact: the remove buttons are named "Remove cost line 1" and
+      // "Remove document 1", which a loose match would also take.
+      await dialog.getByRole("button", { name: "Add a cost line" }).click();
+      await dialog.getByLabel("Cost line 1", { exact: true }).fill("Tuition");
+      await dialog.getByRole("button", { name: "Add a cost line" }).click();
+      await dialog.getByLabel("Cost line 2", { exact: true }).fill("Books");
+      // Cost lines come before documents, so the first Required is Tuition's.
+      await dialog.getByLabel("Required", { exact: true }).first().check();
+
+      await dialog.getByLabel("Preferred vendors").fill("Oakville Community College");
+
+      await dialog.getByRole("button", { name: "Add a document" }).click();
+      await dialog.getByLabel("Document 1", { exact: true }).fill("Course syllabus");
+      await dialog.getByRole("button", { name: "Add a document" }).click();
+      await dialog.getByLabel("Document 2", { exact: true }).fill("Price quote");
+      await dialog.getByLabel("Only for other vendors").nth(1).check();
+
+      await dialog.getByLabel("Months of membership before a member may ask").check();
+      await dialog.getByLabel("Number (months)").fill("12");
+      // The only limit switched on so far, so the only such select.
+      await dialog
+        .getByLabel("When a request is over it")
+        .selectOption({ label: "Let it through and tell the approvers" });
+      // This one keeps the default, "Stop it being submitted".
+      await dialog.getByLabel("Most one request may ask for").check();
+      await dialog.getByLabel("Amount (dollars)").fill("1500.00");
+
+      await page.mouse.move(5, 5);
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.waitForTimeout(300);
+    },
+    selector: '[data-testid="modal-panel"]',
+  },
+  {
+    id: "11-37-reimbursement-request-blocked",
+    doc: "11-finance.md",
+    line: 1665,
+    anchor: "11-37-reimbursement-request-blocked.png",
+    alt: "A member's draft reimbursement request for an EMT-Basic course, $2,000.00. Before this can be submitted: lists Attach Course syllabus and that one request of this type may ask for up to $1,500.00 while this one asks for $2,000.00; Submit for Approval is disabled, and the Files section below has nothing attached",
+    route: "/finance/reimbursement-requests",
+    auth: "member",
+    // "No files attached." is the Files section the placeholder asks for.
+    allowEmptyState: true,
+    expect: "Before this can be submitted:",
+    // No cleanup: a reimbursement request cannot be deleted, and a type with
+    // a request cannot be either. Both are found on a second run, so the
+    // demo gains one type and one draft, once.
+    prepare: async (page, helpers) => {
+      const draft = await blockedReimbursementDraft(page, helpers);
+      await page.goto(
+        new URL(`/finance/reimbursement-requests/${draft.id}`, page.url()).href,
+      );
+      await page.locator("#rr-submit-blocked").waitFor({ timeout: 15_000 });
+      await page.getByText("Attach Course syllabus.").waitFor({ timeout: 10_000 });
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(300);
+    },
+    fullPage: true,
+  },
+  {
+    id: "11-38-screening-costs-report",
+    doc: "11-finance.md",
+    line: 2198,
+    anchor: "11-38-screening-costs-report.png",
+    alt: "Screening costs for the current budget year: Expected, Booked / due and Budget, with Expected costs exceed the budget under a Medical Screenings budget; the by-month table with January marked After the year ends, not in this year's total, and a Total for the year; and the by-requirement table with each requirement's visits and cost",
+    route: "/finance/reports?report=screening-costs",
+    expect: "Expected costs exceed the budget",
+    prepare: async (page) => {
+      await priceScreeningRequirements(page);
+      // The demo has no medical budget line, and one cannot be added for a
+      // shot: budget lines are never deleted and a line added to an adopted
+      // year starts at $0. The report is the server's own; only the budget
+      // it is compared with is supplied here.
+      await page.route(
+        /\/api\/v1\/finance\/reports\/screening-costs(\?.*)?$/,
+        async (route) => {
+          if (route.request().url().includes("format=csv")) return route.fallback();
+          const response = await route.fetch();
+          const report = await response.json();
+          await route.fulfill({
+            response,
+            json: {
+              ...report,
+              budgetCategoryId: "demo-medical-screenings",
+              budgetCategoryName: "Medical Screenings",
+              budgeted: "2500.00",
+            },
+          });
+        },
+      );
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page
+        .getByText("Expected costs exceed the budget")
+        .waitFor({ timeout: 20_000 });
+      await page
+        .getByText("After the year ends, not in this year's total")
+        .first()
+        .waitFor({ timeout: 10_000 });
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(300);
+    },
+    cleanup: async (page) => {
+      await restoreScreeningPrices(page);
+    },
+    fullPage: true,
+  },
+  {
+    id: "11-39-grant-accounts",
+    doc: "11-finance.md",
+    line: 2421,
+    anchor: "11-39-grant-accounts.png",
+    alt: "Grant accounts on the QuickBooks Export settings: each awarded grant's budget lines with their expense and offset accounts, one line marked Missing account under the notice 1 grant line is missing an account., and an Edit accounts and a Record outside spending button on every line",
+    route: "/finance/settings/quickbooks",
+    expect: "1 grant line is missing an account.",
+    prepare: async (page) => {
+      await giveGrantLinesAccounts(page);
+      // The section loaded before the accounts were written.
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const section = page.locator('section[aria-labelledby="grant-accounts-heading"]');
+      await section
+        .getByText("1 grant line is missing an account.")
+        .waitFor({ timeout: 15_000 });
+      await section.scrollIntoViewIfNeeded();
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(300);
+    },
+    cleanup: async (page) => {
+      await clearGrantLineAccounts(page);
+    },
+    selector: 'section[aria-labelledby="grant-accounts-heading"]',
+  },
+  {
+    id: "12-29-expenditures-source",
+    doc: "12-grants-fundraising.md",
+    line: 406,
+    anchor: "12-29-expenditures-source.png",
+    alt: "Expenditures tab of the Fire Prevention & Safety Grant with two rows: one whose Source is Finance with the purchase request number as a link, and one entered by hand reading Recorded outside Finance with Edit and Delete buttons",
+    route: "/grants",
+    expect: "Recorded outside Finance",
+    prepare: async (page) => {
+      const { applicationId } = await grantWithBothExpenditureSources(page);
+      await page.goto(new URL(`/grants/applications/${applicationId}`, page.url()).href);
+      await page
+        .getByRole("button", { name: "Expenditures", exact: true })
+        .click({ timeout: 15_000 });
+      await page.getByText("Recorded outside Finance").first().waitFor({ timeout: 15_000 });
+      await page.getByText("PR-2026-0001").first().waitFor({ timeout: 15_000 });
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(300);
+    },
+    cleanup: async (page) => {
+      await removeHandEnteredExpenditure(page);
+    },
+    fullPage: true,
+  },
+  {
+    id: "13-51-requirement-cost-section",
+    doc: "13-medical-screening.md",
+    line: 417,
+    anchor: "13-51-requirement-cost-section.png",
+    alt: "Cost section of the screening requirement form: the note that Finance uses these prices to forecast screening costs and nothing is charged from them yet, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly",
+    route: "/medical-screening",
+    viewport: { width: 1440, height: 1500 },
+    expect: "Finance uses these prices to forecast screening costs.",
+    prepare: async (page) => {
+      await clickByName(/add requirement/i)(page);
+      await page.locator("#req-cost").waitFor({ timeout: 10_000 });
+      await page.locator("#req-cost").fill("150.00");
+      await page.getByRole("button", { name: "Add a position price" }).click();
+      await page.getByLabel("Position 1", { exact: true }).fill("Firefighter");
+      await page.getByLabel("Price for position 1", { exact: true }).fill("425.50");
+      await page.getByRole("button", { name: "Add a position price" }).click();
+      await page.getByLabel("Position 2", { exact: true }).fill("EMT");
+      await page.getByLabel("Price for position 2", { exact: true }).fill("185.00");
+      await page.locator("#req-billing").selectOption("quarterly");
+      await page.evaluate(() => document.activeElement?.blur());
+      await page
+        .locator('fieldset:has(> legend:text-is("Cost"))')
+        .scrollIntoViewIfNeeded();
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(300);
+    },
+    selector: 'fieldset:has(> legend:text-is("Cost"))',
+  },
+  {
+    id: "13-50-medical-clearance-digest-email",
+    doc: "13-medical-screening.md",
+    line: 1294,
+    anchor: "13-50-medical-clearance-digest-email.png",
+    alt: "Medical Clearance Digest email at phone width: the subject Scheduled members who need medical clearance (3), the heading Medical Clearance for Upcoming Shifts, a greeting to the recipient, three members each with a shift date and seat, and the Open Medical Screening button",
+    // Sent by a daily task to the people who can view medical screening; no
+    // screen shows it. Rendered from the shipped template and photographed
+    // by email-shots.mjs.
+    capturedElsewhere:
+      "scripts/screenshots/render_medical_clearance_digest.py (see screenshot README)",
+  },
   knowledgeShot(
     "254-knowledge-test-retake-states",
     "Knowledge Tests as a member: Hose Loads and Deployment Quiz reading Retake cooldown with its Next eligible time, and Pump Operations Written Review reading Officer unlock needed, each under a Not passed result",
@@ -6409,6 +7241,7 @@ export const SHOTS = [
       auth: "member",
       selector: "ul.card-grid",
       expect: "Officer unlock needed",
+      allowEmptyState: '"No requirement credit recorded." is a line on each failed card, not an empty page.',
       prepare: async (page, helpers) => {
         const admin = await helpers.lookupPage();
         retakeDemoAdminPage = admin;
@@ -6546,7 +7379,7 @@ export const SHOTS = [
       const { unmatched_courses: unmatched } = await parsed.json();
       if (unmatched.length) await page.getByRole("button", { name: "Continue to Preview", exact: true }).click();
       await page.getByRole("button", { name: "Needs Review (1)", exact: true }).click();
-      await page.getByText(/^Needs review: Already recorded for /).waitFor({ timeout: 20_000 });
+      await page.getByText(/Needs review: Already recorded for /).first().waitFor({ timeout: 20_000 });
       await page.getByRole("button", { name: "Already Recorded (2)", exact: true }).waitFor();
     },
   },
@@ -7148,7 +7981,7 @@ export const SHOTS = [
     id: "01-100-suspension-settings",
     doc: "01-membership.md",
     line: 2463,
-    anchor: "the three switches **Suspended members may sign in**",
+    anchor: "01-100-suspension-settings.png",
     alt: "Members settings, Suspension: the three switches for what a suspended member may still do, with Suspended members may attend training and events turned on",
     route: "/members/admin/settings/suspension",
     expect: "Suspended members may sign in",

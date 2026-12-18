@@ -349,10 +349,7 @@ How it behaves:
   refusal could leave the rest unseated and show the officer an error for a
   shift that had in fact been created.
 
-> **Screenshot needed** — the **Give up this shift** dialog on a date that
-> belongs to a standing series, with **Also remove me from the rest of this
-> standing series** ticked and its line "Ends the series and gives up its
-> remaining dates." Save as `images/03-640-give-up-end-standing-series.png`.
+![The Give up this shift dialog on a date in a standing series: the warning that the crew drops by one, and Also remove me from the rest of this standing series ticked above Ends the series and gives up its remaining dates](./images/03-640-give-up-end-standing-series.png)
 
 ![The Add a standing shift dialog on a Tuesday night shift: every week, the horizon left at its default a year out, a preview of the dates it will claim, and the dialog's own action row in frame](./images/19-36-standing-shift-dialog.png)
 
@@ -2109,10 +2106,7 @@ outreach time is credited through the event, not the sheet.
 A cancelled shift keeps its **Shift Officer**, as a record of who was running
 it.
 
-> **Screenshot needed** — Shift Details on a shift one member has checked in
-> to, after **Cancel shift**: the confirmation still open and the error toast
-> "Unable to cancel shift. This shift has attendance recorded for …". Save as
-> `images/03-650-cancel-shift-attendance-refused.png`.
+![Shift Details after Cancel shift on a shift one member has checked in to: the confirmation still open, and the error Unable to cancel shift. This shift has attendance recorded for the member, with what to do instead](./images/03-650-cancel-shift-attendance-refused.png)
 
 #### Pass-down notes for the next crew
 

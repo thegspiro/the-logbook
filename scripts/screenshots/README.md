@@ -62,6 +62,15 @@ backend/.venv/bin/python scripts/screenshots/render_sample_waiver_reminder.py --
 node scripts/screenshots/email-shots.mjs training-waiver-reminder.html 02-186-decline-reminder-email
 ```
 
+The Medical Clearance Digest is sent by a daily task and the demo department
+marks no seat as needing clearance, so its email is rendered from the shipped
+template with sample members. No mail is sent and nothing is stored:
+
+```bash
+backend/.venv/bin/python scripts/screenshots/render_medical_clearance_digest.py > clearance-digest.html
+node scripts/screenshots/email-shots.mjs clearance-digest.html 13-50-medical-clearance-digest-email
+```
+
 To regenerate the sample report PDF with signature lines:
 
 ```bash

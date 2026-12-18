@@ -1916,10 +1916,7 @@ credited automatically.
 > they still credit events already in it. Its card is listed as, for example,
 > **parade (removed category)** so you can remove the mapping here.
 
-> **Screenshot needed** — **Event settings → Hour Tracking** with a mapping
-> on a custom category that has since been removed, its card titled
-> **… (removed category)** with its remove button. Save as
-> `images/04-194-hour-tracking-removed-category.png`.
+![Event settings, Hour Tracking: a card titled parade (removed category) mapping to Community Outreach at 100%, with its remove button](./images/04-194-hour-tracking-removed-category.png)
 
 > **Volunteers on an outreach signup sheet are credited here too**
 > _(2026-11-24)_. When a member checks in and out on the sheet in Scheduling,
@@ -2631,10 +2628,7 @@ check-in was confirmed.
 > published yet." Members cannot open a draft, so before this date the notice
 > led them to a page that said it did not exist. Publish the event first.
 
-> **Screenshot needed** — the **Messages** tab of an event whose attendance
-> is finalized, with the **Notification Type** list open showing only
-> **Post-Event Follow-Up**, **Missed Event Notice** and **Check-In
-> Confirmation**. Save as `images/04-192-notifications-after-finalize.png`.
+![The Messages tab of a finalized meeting with the Notification Type list open: Post-Event Follow-Up, Missed Event Notice and Check-In Confirmation, and no others](./images/04-192-notifications-after-finalize.png)
 
 **Where they arrive.** The bell at the top of the screen is a link straight
 to **Notifications → Inbox**, with a badge counting unread items. Event
@@ -3041,10 +3035,7 @@ card is named for public requests.
 
 ![Event settings, Public Requests, Overview: the Accept Public Requests switch, Minimum Lead Time, and the four numbered steps, each with its status](./images/04-98-public-requests-overview.png)
 
-> **Screenshot needed** — **Public Requests → Overview** with `400` typed in
-> **Minimum Lead Time**, showing _"Enter a whole number from 0 to 365."_
-> under the box and no weeks count beside it. Save as
-> `images/04-193-public-requests-lead-time-error.png`.
+![Public Requests, Overview with 400 typed in Minimum Lead Time: Enter a whole number from 0 to 365 under the box, and days with no weeks count beside it](./images/04-193-public-requests-lead-time-error.png)
 
 On a phone the sections become a scrollable strip of tabs, and every control
 is a full-size touch target.
@@ -3754,10 +3745,7 @@ The reason and category are left out, because either can be medical; they stay
 on the request page. Each page of the report you view, and each export, is
 recorded in the audit log.
 
-> **Screenshot needed** — **Meeting Attendance → Waiver report**: the meeting
-> date and **Status** filters, **Export CSV**, and a few rows of meeting
-> waiver requests with their deciders. Save as
-> `images/04-190-meeting-waiver-report.png`.
+![Meeting Attendance, Waiver report: the meeting date and Status filters, Export CSV, and rows of meeting waiver requests with who decided each](./images/04-190-meeting-waiver-report.png)
 
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
 
@@ -3851,9 +3839,7 @@ When the meetings were moved and the card asks whether you still need to be
 excused, **Withdraw all _n_** is there beside **Confirm** too: you do not have
 to confirm a moved meeting before withdrawing the series.
 
-> **Screenshot needed** — a business meeting's page with the member's
-> pending series request: the waiver card with **Withdraw request** and
-> **Withdraw all 3**. Save as `images/04-191-meeting-withdraw-all-series.png`.
+![A business meeting's page with the member's pending series request: the waiver card with Withdraw request and Withdraw all 3](./images/04-191-meeting-withdraw-all-series.png)
 
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
 
@@ -4934,11 +4920,7 @@ members staffing it should arrive to get ready.
   The starter templates come with one (15 minutes for a Station Tour, up to
   an hour for an Open House); edit the template to change it.
 
-> **Screenshot needed** — **Create Event** for a Station Tour with
-> **Volunteer Setup** set to 30 minutes before the start, its hint reading
-> "Volunteers arrive at … The public is told the start time, and the
-> volunteer signup sheet starts at the arrival time." Save as
-> `images/04-195-event-form-volunteer-setup.png`.
+![Create Event's Schedule for a station tour starting at 10:00 AM, with Volunteer Setup set to 30 minutes before the start and its hint: Volunteers arrive at 9:30 AM. The public is told the start time, and the volunteer signup sheet starts at the arrival time](./images/04-195-event-form-volunteer-setup.png)
 
 **What it changes**
 
@@ -4963,9 +4945,7 @@ members staffing it should arrive to get ready.
 
 There is no separate cleanup time: the sheet ends when the event does.
 
-> **Screenshot needed** — an outreach event's page with a setup time: the
-> date and time, and "Volunteers arrive at … to set up" beneath them. Save as
-> `images/04-196-event-volunteers-arrive.png`.
+![The Station 2 Open House page: its date and time, and Volunteers arrive at 1:30 PM to set up beneath them](./images/04-196-event-volunteers-arrive.png)
 
 **Editing a request's event on the calendar.** When an event came from a
 public request, changing its date, time or setup time on **Edit Event** (or

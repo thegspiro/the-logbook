@@ -1532,9 +1532,7 @@ spending. Do not also record it by hand on the grant.
 - A purchase request or check request charged to a grant shows **Paid from
   grant** with the grant and line on its page.
 
-> **Screenshot needed** — New Purchase Request with **Paid from grant** set to
-> a grant and **Grant budget line** chosen, the **Budget** box gone. Save as
-> `images/11-35-paid-from-grant-picker.png`.
+![New Purchase Request for a thermal imaging camera with Paid from grant set to Fire Prevention & Safety Grant and Grant budget line set to Thermal imaging cameras (4) (Equipment); the form has no Budget box](./images/11-35-paid-from-grant-picker.png)
 
 ### What happens on the grant
 
@@ -1625,11 +1623,7 @@ were filed under."_ Untick **Offered to members** instead. A draft of a type
 no longer offered cannot be submitted (_"EMT school is no longer offered;
 choose another type"_).
 
-> **Screenshot needed** — **Add a reimbursement type** for "EMT school": a
-> budget category, cost lines Tuition and Books, a preferred vendor, a
-> document marked **Only for other vendors**, and two eligibility limits, one
-> set to **Stop it being submitted**. Save as
-> `images/11-36-reimbursement-type-dialog.png`.
+![Add a reimbursement type filled in for EMT school: budget category Training & Certification, cost lines Tuition (required) and Books, preferred vendor Oakville Community College, documents Course syllabus and Price quote with Price quote marked Only for other vendors, and two eligibility limits: 12 months of membership set to Let it through and tell the approvers, and $1,500.00 per request set to Stop it being submitted](./images/11-36-reimbursement-type-dialog.png)
 
 ### Asking for a Reimbursement (members)
 
@@ -1662,10 +1656,7 @@ set to tell the approvers is listed under _"Its approvers will be told:"_; once
 submitted, the request keeps that list under _"When it was submitted, its
 approvers were told:"_.
 
-> **Screenshot needed** — a draft reimbursement request's page with **Before
-> this can be submitted:** listing a missing document and a limit, **Submit for
-> Approval** disabled, and the **Files** section. Save as
-> `images/11-37-reimbursement-request-blocked.png`.
+![A member's draft reimbursement request for an EMT-Basic course, $2,000.00. Before this can be submitted: lists Attach Course syllabus and that one request of this type may ask for up to $1,500.00 while this one asks for $2,000.00; Submit for Approval is disabled, and the Files section below has nothing attached](./images/11-37-reimbursement-request-blocked.png)
 
 **Withdrawing.** **Withdraw Request** closes your draft (_"Withdraw this
 request?"_). After submitting, **Cancel Request** closes it for good, while it
@@ -2195,11 +2186,7 @@ can be chosen; a chosen category that has since closed is shown as closed until
 you choose another, or **None**. Nothing is charged to the category: the
 setting only tells the report which budget to show.
 
-> **Screenshot needed** — **Finance > Reports > Screening costs** for the
-> current year: **Expected**, **Booked / due** and **Budget** with the
-> over-budget line, the by-month table with one month marked after the year
-> ends, and the by-requirement table. Save as
-> `images/11-38-screening-costs-report.png`.
+![Screening costs for the current budget year: Expected, Booked / due and Budget, with Expected costs exceed the budget under a Medical Screenings budget; the by-month table with January marked After the year ends, not in this year's total, and a Total for the year; and the by-requirement table with each requirement's visits and cost](./images/11-38-screening-costs-report.png)
 
 ### Running budget vs actual for a meeting
 
@@ -2418,11 +2405,7 @@ fundraising permission can still keep them. A finance manager who can open the
 grant can also set them from the **Posting accounts** button, and the class
 from the **Class** column, on the grant's **Budget** tab.
 
-> **Screenshot needed** — **Finance › QuickBooks Export**, **Grant accounts**:
-> two grants' lines, one marked **Missing account**, the
-> "1 grant line is missing an account." notice, and the **Edit accounts** and
-> **Record outside spending** buttons. Save as
-> `images/11-39-grant-accounts.png`.
+![Grant accounts on the QuickBooks Export settings: each awarded grant's budget lines with their expense and offset accounts, one line marked Missing account under the notice 1 grant line is missing an account., and an Edit accounts and a Record outside spending button on every line](./images/11-39-grant-accounts.png)
 
 ### The File
 
