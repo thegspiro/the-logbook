@@ -3392,13 +3392,16 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             if shift.shift_date
                             else "Unknown"
                         )
+                        # to_local, not astimezone: MySQL can hand these back
+                        # naive, and a naive value is UTC, not the server's
+                        # own zone.
                         start_str = (
-                            shift.start_time.astimezone(org_tz).strftime("%H:%M")
+                            to_local(shift.start_time, org_tz).strftime("%H:%M")
                             if shift.start_time
                             else ""
                         )
                         end_str = (
-                            shift.end_time.astimezone(org_tz).strftime("%H:%M")
+                            to_local(shift.end_time, org_tz).strftime("%H:%M")
                             if shift.end_time
                             else ""
                         )
@@ -3420,7 +3423,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             db, shift, org_id
                         )
                         if public_start is not None:
-                            public_str = public_start.astimezone(org_tz).strftime(
+                            public_str = to_local(public_start, org_tz).strftime(
                                 "%H:%M"
                             )
                             msg_lines[0] = (

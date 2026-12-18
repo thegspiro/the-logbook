@@ -315,6 +315,37 @@ class TestUpdateLocksOnChangeNotPresence:
     must still be able to save a finalized event: a presence check refused
     every such save, title fixes included."""
 
+    async def test_changing_the_setup_time_of_a_closed_event_is_refused(self):
+        """Volunteers were credited from the arrival time it set."""
+        event = _event(volunteer_setup_minutes=None)
+        svc = EventService(_mock_db(_one(event)))
+        payload = SimpleNamespace(
+            model_dump=lambda **_: {"volunteer_setup_minutes": 30}
+        )
+
+        with pytest.raises(ValueError, match=ATTENDANCE_LOCKED_PREFIX) as excinfo:
+            await svc.update_event("event-1", "org-1", payload)
+
+        assert "volunteer_setup_minutes" in str(excinfo.value)
+        assert event.volunteer_setup_minutes is None
+
+    def test_no_setup_time_reads_the_same_as_null_or_zero(self):
+        """The form sends null for none; an API caller may send 0."""
+        from app.services.event_service import changed_attendance_fields
+
+        stored_null = _event(volunteer_setup_minutes=None)
+        stored_zero = _event(volunteer_setup_minutes=0)
+
+        assert not changed_attendance_fields(
+            stored_null, {"volunteer_setup_minutes": 0}
+        )
+        assert not changed_attendance_fields(
+            stored_zero, {"volunteer_setup_minutes": None}
+        )
+        assert changed_attendance_fields(
+            stored_zero, {"volunteer_setup_minutes": 15}
+        ) == {"volunteer_setup_minutes"}
+
     async def test_unchanged_locked_fields_restated_with_a_title_fix_are_accepted(
         self,
     ):

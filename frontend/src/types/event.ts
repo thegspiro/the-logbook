@@ -514,6 +514,8 @@ export interface EventCreate {
 
 export interface EventUpdate {
   title?: string | undefined;
+  /** Minutes before the start that volunteers arrive; null clears it. */
+  volunteer_setup_minutes?: number | null | undefined;
   description?: string | null | undefined;
   event_type?: EventType | undefined;
   custom_category?: string | null | undefined;

@@ -118,7 +118,7 @@ from app.utils.org_timezone import (
     resolve_scheduling_timezone,
     to_local,
 )
-from app.utils.volunteer_setup import credited_from
+from app.utils.volunteer_setup import credited_from, setup_minutes
 
 if TYPE_CHECKING:
     # Typing only: training_session_service imports this module.
@@ -383,6 +383,10 @@ ATTENDANCE_SENSITIVE_UPDATE_FIELDS = frozenset(
         "check_in_minutes_after",
         "event_type",
         "custom_category",
+        # A signup-sheet volunteer is credited from the arrival time this sets
+        # (volunteer_setup.credited_from), so changing it on a closed event
+        # would move credit the ledger already holds.
+        "volunteer_setup_minutes",
     }
 )
 
@@ -424,6 +428,10 @@ def _effective_attendance_values(values: Dict[str, Any]) -> Dict[str, Any]:
     if effective["check_in_minutes_after"] is None:
         effective["check_in_minutes_after"] = DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER
     effective["require_checkout"] = bool(effective["require_checkout"])
+    # NULL and 0 both mean no setup time, and the form sends either.
+    effective["volunteer_setup_minutes"] = setup_minutes(
+        effective["volunteer_setup_minutes"]
+    )
     return effective
 
 
