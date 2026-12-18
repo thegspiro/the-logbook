@@ -3,10 +3,10 @@
 Application review A6, pass 6:
 
 - LIFE-8: resolving a departure-clearance line as returned unassigned the item
-  from whoever held it *now*. A clearance line records only the item id, so a
-  helmet taken back through the inventory screens and issued to another member
-  was silently unassigned from that member when the departed member's old
-  clearance line was later marked returned.
+  from whoever held it *now*. A helmet taken back through the inventory
+  screens and reissued was silently unassigned when the departed member's old
+  clearance line was later marked returned, instead of reconciling the original
+  assignment recorded on that line.
 - LIFE-9: opening a clearance checked for an open one and then inserted, with
   no lock, so two requests arriving together opened two clearances for one
   member.
@@ -25,7 +25,7 @@ from contextlib import contextmanager
 import pytest
 from sqlalchemy import event, select, text
 
-from app.models.inventory import InventoryItem
+from app.models.inventory import ClearanceLineDisposition, InventoryItem, ItemCondition
 from app.services.departure_clearance_service import DepartureClearanceService
 from app.services.inventory_service import InventoryService
 from app.services.member_archive_service import reactivate_member
@@ -81,56 +81,84 @@ def _captured_sql(db):
 
 
 class TestAClearanceLineOnlyReturnsWhatTheMemberHolds:
-    async def test_marking_returned_leaves_the_items_new_holder_alone(self, db_session):
+    @pytest.mark.parametrize("reissue_to_same_member", [False, True])
+    async def test_marking_returned_leaves_new_assignment_alone(
+        self, db_session, reissue_to_same_member
+    ):
         org_id = await _org(db_session)
         departing = await _member(db_session, org_id, status="dropped_voluntary")
-        new_holder = await _member(db_session, org_id)
+        quartermaster = await _member(db_session, org_id)
+        clearance_officer = await _member(db_session, org_id)
+        new_holder = departing if reissue_to_same_member else quartermaster
         inventory = InventoryService(db_session)
         item, _ = await inventory.create_item(
             organization_id=uuid.UUID(org_id),
-            item_data={"name": "Helmet", "condition": "good", "status": "available"},
+            item_data={
+                "name": "Helmet",
+                "serial_number": "HELMET-001",
+                "condition": "good",
+                "status": "available",
+            },
             created_by=uuid.UUID(departing),
         )
-        await inventory.assign_item_to_user(
+        original, err = await inventory.assign_item_to_user(
             item_id=uuid.UUID(item.id),
             user_id=uuid.UUID(departing),
             organization_id=uuid.UUID(org_id),
             assigned_by=uuid.UUID(departing),
         )
+        assert err is None
         clearances = DepartureClearanceService(db_session)
         clearance, err = await clearances.initiate_clearance(
             user_id=departing,
             organization_id=org_id,
-            initiated_by=new_holder,
+            initiated_by=quartermaster,
         )
         assert err is None
         line_id = clearance.line_items[0].id
+        assert str(clearance.line_items[0].source_id) == str(original.id)
 
-        # The quartermaster takes the helmet back through the inventory
-        # screens and issues it to someone else, outside the clearance.
         ok, err = await inventory.unassign_item(
             item_id=uuid.UUID(item.id),
             organization_id=uuid.UUID(org_id),
-            returned_by=uuid.UUID(new_holder),
+            returned_by=uuid.UUID(quartermaster),
+            return_condition=ItemCondition.GOOD,
+            return_notes="Returned at the inventory desk",
         )
         assert ok, err
-        await inventory.assign_item_to_user(
+        await db_session.refresh(original)
+        returned_date = original.returned_date
+        assert returned_date is not None
+        replacement, err = await inventory.assign_item_to_user(
             item_id=uuid.UUID(item.id),
             user_id=uuid.UUID(new_holder),
             organization_id=uuid.UUID(org_id),
-            assigned_by=uuid.UUID(new_holder),
+            assigned_by=uuid.UUID(quartermaster),
         )
+        assert err is None
 
         line, err = await clearances.resolve_line_item(
             clearance_item_id=str(line_id),
             clearance_id=str(clearance.id),
             organization_id=org_id,
-            resolved_by=new_holder,
-            disposition="returned",
+            resolved_by=clearance_officer,
+            disposition="returned_damaged",
+            resolution_notes="Reconciled on departure clearance",
         )
 
-        assert line is None
-        assert err is not None
+        assert err is None
+        assert line.disposition == ClearanceLineDisposition.RETURNED_DAMAGED
+        assert str(line.resolved_by) == clearance_officer
+        await db_session.refresh(original)
+        await db_session.refresh(replacement)
+        assert not original.is_active
+        assert original.returned_date == returned_date
+        assert str(original.returned_by) == quartermaster
+        assert original.return_condition == ItemCondition.GOOD
+        assert original.return_notes == "Returned at the inventory desk"
+        assert replacement.is_active
+        assert replacement.returned_date is None
+        assert replacement.returned_by is None
         holder = (
             await db_session.execute(
                 select(InventoryItem.assigned_to_user_id)

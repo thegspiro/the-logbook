@@ -4349,6 +4349,7 @@ class InventoryService:
         return_notes: Optional[str] = None,
         expected_user_id: Optional[UUID] = None,
         *,
+        assignment_id: Optional[UUID] = None,
         commit: bool = True,
     ) -> Tuple[bool, Optional[str]]:
         """Unassign an item from its current user.
@@ -4356,6 +4357,9 @@ class InventoryService:
         If *expected_user_id* is provided, the operation will fail when the
         item is assigned to a different user — preventing stale-read races
         in batch operations.
+
+        With *assignment_id*, only that exact assignment for *expected_user_id*
+        is eligible. An inactive match is a successful no-op.
 
         ``commit=False`` leaves the transaction open for a caller that must
         finish more work atomically with the return (a member's permanent
@@ -4370,6 +4374,28 @@ class InventoryService:
             if not item:
                 return False, "Item not found"
 
+            assignment = None
+            assignment_query = select(ItemAssignment).where(
+                ItemAssignment.item_id == str(item_id),
+                ItemAssignment.organization_id == str(organization_id),
+            )
+            if assignment_id is not None:
+                if expected_user_id is None:
+                    return False, "Expected user is required for an exact assignment"
+                result = await self.db.execute(
+                    assignment_query.where(
+                        ItemAssignment.id == str(assignment_id),
+                        ItemAssignment.user_id == str(expected_user_id),
+                    )
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+                assignment = result.scalar_one_or_none()
+                if assignment is None:
+                    return False, "Assignment not found for the item and expected user"
+                if not assignment.is_active:
+                    return True, None
+
             if not item.assigned_to_user_id:
                 return False, "Item is not currently assigned"
 
@@ -4381,15 +4407,13 @@ class InventoryService:
             # Capture user_id before clearing assignment (needed for auto-archive check)
             previous_user_id = str(item.assigned_to_user_id)
 
-            # Update current active assignment
-            result = await self.db.execute(
-                select(ItemAssignment)
-                .where(ItemAssignment.item_id == str(item_id))
-                .where(ItemAssignment.is_active.is_(True))
-                .order_by(ItemAssignment.assigned_date.desc())
-                .limit(1)
-            )
-            assignment = result.scalar_one_or_none()
+            if assignment_id is None:
+                result = await self.db.execute(
+                    assignment_query.where(ItemAssignment.is_active.is_(True))
+                    .order_by(ItemAssignment.assigned_date.desc())
+                    .limit(1)
+                )
+                assignment = result.scalar_one_or_none()
 
             if assignment:
                 assignment.is_active = False

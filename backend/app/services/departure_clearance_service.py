@@ -334,10 +334,6 @@ class DepartureClearanceService:
                     # lookup itself would report for it.
                     if not line_item.item_id:
                         return None, "Failed to unassign item: Item not found"
-                    # The line records only the item, which may since have
-                    # been taken back through the inventory screens and issued
-                    # to someone else; without the expected holder this would
-                    # unassign it from them.
                     success, err = await inv_svc.unassign_item(
                         item_id=UUID(line_item.item_id),
                         organization_id=UUID(organization_id),
@@ -345,6 +341,7 @@ class DepartureClearanceService:
                         return_condition=effective_condition,
                         return_notes=resolution_notes,
                         expected_user_id=UUID(str(clearance.user_id)),
+                        assignment_id=UUID(line_item.source_id),
                     )
                     if err:
                         return None, f"Failed to unassign item: {err}"
