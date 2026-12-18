@@ -699,13 +699,26 @@ class TestDonorNamesWaiting:
         assert mailer.sends == []
 
     @pytest.mark.parametrize("status", [CampaignStatus.DRAFT, CampaignStatus.PAUSED])
-    async def test_a_campaign_that_can_still_be_listed_does(
+    async def test_a_draft_or_paused_campaign_brings_no_notice(
         self, db_session, dept, mailer, status
     ):
         await _named_gift(
             db_session, await _names_campaign(db_session, dept, status=status)
         )
+        assert await waiting_names(db_session, dept["org_id"]) == []
+        assert await _run(db_session, dept) == 0
+        assert mailer.sends == []
+
+    async def test_names_held_back_while_paused_are_told_once_it_is_active(
+        self, db_session, dept, mailer
+    ):
+        campaign = await _names_campaign(db_session, dept, status=CampaignStatus.PAUSED)
+        await _named_gift(db_session, campaign)
+        assert await _run(db_session, dept) == 0
+        campaign.status = CampaignStatus.ACTIVE.value
+        await db_session.flush()
         assert await _run(db_session, dept) == 2
+        assert len(_names_sends(mailer)) == 1
 
     @pytest.mark.parametrize(
         "gift_fields",
