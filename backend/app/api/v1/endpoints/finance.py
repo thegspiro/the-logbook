@@ -6292,13 +6292,10 @@ async def upload_expense_line_item_receipt(
             status_code=400,
             detail="A receipt can't be attached to a report in this status",
         )
-    # A closing year takes nothing new from members; the finance office may
-    # still file the evidence for what it is settling. A locked year takes
-    # nothing at all.
+    # A locked year takes nothing at all; a closing year still takes receipts,
+    # from members and the finance office alike.
     try:
-        await FinanceService(db).require_year_accepts(
-            er.fiscal_year_id, org_id, action="new" if requester else "finish"
-        )
+        await FinanceService(db).require_year_accepts(er.fiscal_year_id, org_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     item = await _locked_expense_line_item(db, er, item_id)

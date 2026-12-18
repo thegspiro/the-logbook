@@ -229,13 +229,13 @@ When the year ends, the Treasurer closes it in two steps. Once the end date has 
 
 **1. Begin year-end close.** Select **Begin year-end close** on the active year and confirm. The year's badge reads **Closing**. From now on:
 
-- No new purchase requests, expense reports or check requests can be raised or submitted against it.
+- Members can still raise, edit and submit purchase requests, expense reports, check requests and reimbursement requests against it, for the last purchases that arrive while the books close. A request draws on the budget only once it is approved, and every submitted request must be decided, and paid or cancelled, before the year can be locked.
 - What was already submitted can still be approved, and what was approved can still be paid, issued, voided or cancelled.
 - Budget amendments are still allowed.
 
 If you began the close by mistake, **Reopen** makes it the active year again (as long as no other year has been started).
 
-**2. Lock it.** Once everything is settled, select **Lock**. The dialog lists anything still open — submitted requests awaiting a decision, approved purchases or reports not yet paid, approved checks not yet issued — each linked so you can finish it. The lock stays disabled until the list is empty. Below it, the year's **cash advances still outstanding** are listed apart, with what each member still owes and whether it is overdue. They do **not** stop the lock: a member can still account for an advance, or hand back the cash, after the year is locked. Use the list to see what may have to go on a member's W-2. Then enter your **reconciliation notes** (for example, _"Reconciled to the June 30 bank statement; reviewed by the audit committee"_) and select **Lock the year**.
+**2. Lock it.** Once everything is settled, select **Lock**. The dialog lists anything still open — submitted requests awaiting a decision (reimbursement requests included), approved purchases or reports not yet paid, approved checks not yet issued — each linked so you can finish it. The lock stays disabled until the list is empty. Below it, the year's **cash advances still outstanding** are listed apart, with what each member still owes and whether it is overdue. They do **not** stop the lock: a member can still account for an advance, or hand back the cash, after the year is locked. Use the list to see what may have to go on a member's W-2. Then enter your **reconciliation notes** (for example, _"Reconciled to the June 30 bank statement; reviewed by the audit committee"_) and select **Lock the year**.
 
 A locked year's badge reads **Closed**, and its row shows _"Locked {date} · {notes}"_ with who locked it kept on record. A locked year cannot be reopened, nothing in it can be paid or changed, and its budget amounts are final. A line's notes, station and owner can still be edited. A draft year cannot be locked.
 
@@ -2555,7 +2555,7 @@ The Falls Church Fire Department operates on a July 1 -- June 30 fiscal year. In
 
 At the June board meeting the board adopts FY 2027, and the Treasurer clicks **Record adoption** on FY 2027 in **Finance > Settings** with the meeting date and motion number. On July 1, the Treasurer:
 
-1. **Begins FY 2026's year-end close:** select **Begin year-end close** on FY 2026. Nothing new can be submitted against it, but its last bills can still be paid.
+1. **Begins FY 2026's year-end close:** select **Begin year-end close** on FY 2026. Late requests can still be filed against it until it is locked, and its last bills can still be paid.
 2. **Starts FY 2027:** select **Start the year** on FY 2027. It becomes active and each line owner is emailed their adopted amounts.
 3. **Generates member dues:** Open **Finance > Dues**, find the annual dues schedule, and select **Generate Dues**. Every active member receives a Pending dues record for $150 due August 1.
 4. **Checks the dashboard:** Open **Finance** and verify the dashboard shows the new fiscal year's budgets with $0 spent and $0 encumbered.

@@ -305,7 +305,13 @@ export interface FiscalYearLockPayload {
 /** A request still in flight at a year's close. */
 export interface FiscalYearOpenItem {
   /** For `budget_amendment`, `entityId` is the budget line, not the amendment. */
-  kind: 'purchase_request' | 'expense_report' | 'check_request' | 'budget_amendment' | 'cash_advance';
+  kind:
+    | 'purchase_request'
+    | 'expense_report'
+    | 'check_request'
+    | 'reimbursement_request'
+    | 'budget_amendment'
+    | 'cash_advance';
   entityId: string;
   number: string;
   description: string;

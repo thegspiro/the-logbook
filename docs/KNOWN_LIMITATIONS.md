@@ -1002,13 +1002,6 @@ each as it is.
   `/inventory/nfc/resolve-any` (`inventory.view`) return the item without
   `_redact_holder`, so tapping a tag on another member's gear names its
   holder. Applies only where inventory NFC tags are on.
-- **Volunteer setup time is not credited** (#5409). The signup sheet starts
-  at the arrival time, but credit is clamped to the event's scheduled start
-  (`outreach_sheet_credit._mirror`, `EventService._credited_check_in_time`),
-  so setup work counts only if an officer uses **Edit Times** on each
-  volunteer. The owner decision of 2026-12-17 ruled out cleanup time and did
-  not address setup. **Decision needed:** whether a sheet with a setup time
-  credits from the arrival time.
 - **Import CSV on Members** has the gap #5428 fixed for Add Member: a
   `users.create` holder without `members.manage` sees the button, and
   `/members/import` redirects to a hub tab that refuses them.

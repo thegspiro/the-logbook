@@ -78,9 +78,11 @@ vi.mock('../store/financeStore', () => ({
 
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
+const auth = vi.hoisted(() => ({ isActive: true }));
 vi.mock('@/stores/authStore', () => ({
-  useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean; user: { id: string } }) => unknown) =>
-    selector({ checkPermission: (p) => p === 'finance.request', user: { id: 'u-alice' } }),
+  useAuthStore: (
+    selector: (s: { checkPermission: (p: string) => boolean; user: { id: string; is_active: boolean } }) => unknown
+  ) => selector({ checkPermission: (p) => p === 'finance.request', user: { id: 'u-alice', is_active: auth.isActive } }),
 }));
 
 import ReimbursementRequestFormPage from './ReimbursementRequestFormPage';
@@ -160,6 +162,7 @@ const renderAt = (path: string) =>
   );
 
 beforeEach(() => {
+  auth.isActive = true;
   for (const mock of Object.values(api)) mock.mockReset();
   api.listTypes.mockResolvedValue([EMT]);
   api.yearOptions.mockResolvedValue([{ id: 'fy-1', name: 'FY 2026', status: 'active' }]);
@@ -302,6 +305,26 @@ describe("the request's page", () => {
       await screen.findByText('Edit the request to remove Books: this request type no longer lists it.')
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit for Approval' })).toBeDisabled();
+  });
+
+  it('shows a draft the route it would take when submitted', async () => {
+    api.getRequest.mockResolvedValue(request());
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByRole('heading', { name: 'Who will approve this' })).toBeInTheDocument();
+    await waitFor(() => expect(api.routePreview).toHaveBeenCalledWith('rr-1'));
+  });
+
+  it('shows a suspended member their draft, with no route and nothing to change', async () => {
+    // The server refuses a suspended member the route preview and every change
+    // (owner decision 2026-12-18), so the page asks for neither.
+    auth.isActive = false;
+    api.getRequest.mockResolvedValue(request({ canEdit: false, canSubmit: false, canCancel: false }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('EMT-Basic course')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit for Approval' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Who will approve this' })).not.toBeInTheDocument();
   });
 
   it('submits a draft with nothing missing', async () => {

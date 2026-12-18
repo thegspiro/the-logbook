@@ -63,6 +63,7 @@ from app.services.reimbursement_request_service import (
     retired_cost_lines,
     vendor_is_preferred_now,
 )
+from app.services.suspension_policy import is_suspended
 from app.utils import download_names
 from app.utils.org_timezone import resolve_scheduling_timezone
 
@@ -236,11 +237,15 @@ async def _detail(
     payload.awaiting_second_approval = finance.is_awaiting_second_approval(
         ENTITY, request, records
     )
-    own = str(request.requested_by) == str(viewer.id)
-    manages = _manages(viewer)
-    payload.can_edit = is_draft and (own or manages)
+    # A suspended member reads their own requests but changes nothing:
+    # get_current_user refuses every change they try (owner decision
+    # 2026-12-18), so none is offered.
+    may_change = not is_suspended(viewer) and (
+        str(request.requested_by) == str(viewer.id) or _manages(viewer)
+    )
+    payload.can_edit = is_draft and may_change
     payload.can_submit = payload.can_edit
-    payload.can_cancel = request.status in OPEN_STATUSES and (own or manages)
+    payload.can_cancel = request.status in OPEN_STATUSES and may_change
     return payload
 
 

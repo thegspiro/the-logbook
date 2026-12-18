@@ -487,7 +487,7 @@ class ReimbursementRequestService:
         )
         if found is None:
             raise ValueError("Fiscal year not found")
-        await self.finance.require_year_accepts(fiscal_year_id, org_id, action="new")
+        await self.finance.require_year_accepts(fiscal_year_id, org_id)
 
     @staticmethod
     def _check_lines(request_type: ReimbursementRequestType, lines: list[dict]) -> None:
@@ -556,11 +556,9 @@ class ReimbursementRequestService:
         if request.status != ReimbursementRequestStatus.DRAFT:
             raise ValueError("Only a draft request can be edited")
         # The year it is filed under, whether or not this edit replaces it: a
-        # closing or locked year takes no edited requests, as the other
-        # request editors refuse. A replacement year is checked below.
-        await self.finance.require_year_accepts(
-            request.fiscal_year_id, org_id, action="new"
-        )
+        # locked year takes no edited requests, as the other request editors
+        # refuse. A replacement year is checked below.
+        await self.finance.require_year_accepts(request.fiscal_year_id, org_id)
         for required in ("title", "fiscal_year_id", "cost_lines"):
             if required in changes and changes[required] is None:
                 raise ValueError(
@@ -657,9 +655,7 @@ class ReimbursementRequestService:
             )
         if request.status != ReimbursementRequestStatus.DRAFT:
             raise ValueError("Only a draft request can be submitted")
-        await self.finance.require_year_accepts(
-            request.fiscal_year_id, org_id, action="new"
-        )
+        await self.finance.require_year_accepts(request.fiscal_year_id, org_id)
         lines = list(request.cost_lines or [])
         if total_of(lines) <= 0:
             raise ValueError("Enter the amount you are asking for before submitting")
