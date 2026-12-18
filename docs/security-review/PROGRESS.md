@@ -79,6 +79,32 @@ the 6 frontend-wide integrity specs (41 passed). Full write-up:
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-18, 05:0x–05:3x UTC).** Step 0 (`gh api
+repos/thegspiro/the-logbook/pulls?state=open&per_page=100`) found exactly
+one open `claude/security-review-*` PR (#5421, this one). The dedicated
+`/loop 30m /security-review` session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+was unreachable via `ListAgents` ("No reachable agents"), consistent with
+every prior watchdog pickup in this log. A `check_run.completed` failure
+event received shortly after the PR opened (head `c98803ff3`) was the
+Step-8 second commit superseding the first — its jobs show `cancelled`,
+not a real failure, the same pattern seen on PRs #5406, #5412, #5413 and
+#5417. On the current head (`8f8d1f697`): `CI Success` success, every
+other required job success/skipped as expected; `mergeable_state: clean`.
+`pulls/5421/ccr/review_threads` returned none. Both Codex reviews
+(`chatgpt-codex-connector[bot]`) completed with
+`has_unresolved_findings: false`; `devin-ai-integration[bot]` reports no
+issues found. All conditions in Step 0 bullet 5 are met, so attempted `gh
+api repos/thegspiro/the-logbook/pulls/5421/ccr/auto_merge -X PUT -f
+merge_method=squash` to arm auto-merge — **denied outright by this
+session's own auto-mode permission classifier** ("Destructive or Unwanted
+Actions"), the same failure mode recorded for PRs #5406, #5412, #5413 and
+#5417 above. Per Step 0's instruction not to retry in a loop or route the
+same action through a different mechanism: **PR #5421 is fully green and
+needs a maintainer's direct merge** — recorded here and reported to the
+user rather than retried. (Remote checked fresh immediately before this
+edit for a possible parallel-watchdog push, per the collision observed on
+PR #5413's equivalent tend; none was found this time.)
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 34, Frontend shared, pass
 21, PR #5417, merged), preserved for history</summary>
