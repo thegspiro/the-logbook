@@ -292,6 +292,14 @@ const BudgetsPage: React.FC = () => {
       )}
 
       {/* Budget Table */}
+      {totalPlanned > 0 && (
+        <div role="note" className="alert-info text-sm">
+          Approved reimbursement requests are planned against this year&apos;s lines for{' '}
+          <span className="font-semibold">{formatCurrencyWhole(totalPlanned)}</span>. Each is held on its line when the
+          year starts, and the year cannot start while a line is too small for what it was promised.
+        </div>
+      )}
+
       {visibleBudgets.length === 0 ? (
         <EmptyState
           icon={BarChart3}
@@ -307,233 +315,222 @@ const BudgetsPage: React.FC = () => {
           }
         />
       ) : (
-        <>
-          {totalPlanned > 0 && (
-            <div role="note" className="alert-info text-sm">
-              Approved reimbursement requests are planned against this year&apos;s lines for{' '}
-              <span className="font-semibold">{formatCurrencyWhole(totalPlanned)}</span>. Each is held on its line when
-              the year starts, and the year cannot start while a line is too small for what it was promised.
-            </div>
-          )}
-          <div className="card overflow-hidden">
-            <div className="rwd-table-container overflow-x-auto">
-              <table className="rwd-table rwd-table-2xwide w-full">
-                <thead>
-                  <tr className="border-theme-surface-border border-b">
-                    <th
-                      scope="col"
-                      className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
-                    >
-                      Category
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
-                    >
-                      Station
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
-                    >
-                      Owner
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-theme-text-secondary px-4 py-3 text-right text-xs font-medium tracking-wider uppercase"
-                    >
-                      Budgeted
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-theme-text-secondary px-4 py-3 text-right text-xs font-medium tracking-wider uppercase"
-                    >
-                      Spent
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-theme-text-secondary px-4 py-3 text-right text-xs font-medium tracking-wider uppercase"
-                    >
-                      Encumbered
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-theme-text-secondary px-4 py-3 text-right text-xs font-medium tracking-wider uppercase"
-                    >
-                      Remaining
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
-                    >
-                      % Used
-                    </th>
-                    <th scope="col" className="px-4 py-3">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-theme-surface-border divide-y">
-                  {groups.flatMap((group) => [
-                    ...group.rows.map(({ budget, depth }) => {
-                      const remaining = getRemaining(budget);
+        <div className="card overflow-hidden">
+          <div className="rwd-table-container overflow-x-auto">
+            <table className="rwd-table rwd-table-2xwide w-full">
+              <thead>
+                <tr className="border-theme-surface-border border-b">
+                  <th
+                    scope="col"
+                    className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
+                  >
+                    Category
+                  </th>
+                  <th
+                    scope="col"
+                    className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
+                  >
+                    Station
+                  </th>
+                  <th
+                    scope="col"
+                    className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
+                  >
+                    Owner
+                  </th>
+                  <th
+                    scope="col"
+                    className="text-theme-text-secondary px-4 py-3 text-right text-xs font-medium tracking-wider uppercase"
+                  >
+                    Budgeted
+                  </th>
+                  <th
+                    scope="col"
+                    className="text-theme-text-secondary px-4 py-3 text-right text-xs font-medium tracking-wider uppercase"
+                  >
+                    Spent
+                  </th>
+                  <th
+                    scope="col"
+                    className="text-theme-text-secondary px-4 py-3 text-right text-xs font-medium tracking-wider uppercase"
+                  >
+                    Encumbered
+                  </th>
+                  <th
+                    scope="col"
+                    className="text-theme-text-secondary px-4 py-3 text-right text-xs font-medium tracking-wider uppercase"
+                  >
+                    Remaining
+                  </th>
+                  <th
+                    scope="col"
+                    className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
+                  >
+                    % Used
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-theme-surface-border divide-y">
+                {groups.flatMap((group) => [
+                  ...group.rows.map(({ budget, depth }) => {
+                    const remaining = getRemaining(budget);
 
-                      return (
-                        <tr key={budget.id} className="hover:bg-theme-surface-hover transition-colors">
-                          <td
-                            data-label="Category"
-                            className="px-4 py-3"
-                            style={{ paddingLeft: `${1 + Math.min(depth, 4) * 1.25}rem` }}
+                    return (
+                      <tr key={budget.id} className="hover:bg-theme-surface-hover transition-colors">
+                        <td
+                          data-label="Category"
+                          className="px-4 py-3"
+                          style={{ paddingLeft: `${1 + Math.min(depth, 4) * 1.25}rem` }}
+                        >
+                          <Link
+                            to={`/finance/budgets/${budget.id}`}
+                            className="text-theme-text-primary touch:inline-flex touch:min-h-11 touch:items-center text-sm font-medium hover:text-red-600"
                           >
-                            <Link
-                              to={`/finance/budgets/${budget.id}`}
-                              className="text-theme-text-primary touch:inline-flex touch:min-h-11 touch:items-center text-sm font-medium hover:text-red-600"
-                            >
-                              {categoryMap.get(budget.categoryId) ?? 'Unknown'}
-                            </Link>
-                          </td>
-                          <td data-label="Station" className="text-theme-text-secondary px-4 py-3 text-sm">
-                            {budget.stationId ? budget.stationName || 'Unknown station' : 'Department-wide'}
-                          </td>
-                          <td data-label="Owner" className="text-theme-text-secondary px-4 py-3 text-sm">
-                            {budgetOwnerLabel(budget)}
-                          </td>
+                            {categoryMap.get(budget.categoryId) ?? 'Unknown'}
+                          </Link>
+                        </td>
+                        <td data-label="Station" className="text-theme-text-secondary px-4 py-3 text-sm">
+                          {budget.stationId ? budget.stationName || 'Unknown station' : 'Department-wide'}
+                        </td>
+                        <td data-label="Owner" className="text-theme-text-secondary px-4 py-3 text-sm">
+                          {budgetOwnerLabel(budget)}
+                        </td>
+                        <td
+                          data-label="Budgeted"
+                          className="text-theme-text-primary px-4 py-3 text-right text-sm font-semibold whitespace-nowrap"
+                        >
+                          <div className="min-w-0">
+                            {formatCurrencyWhole(Number(budget.amountBudgeted))}
+                            {budget.amendmentCount ? (
+                              <span className="text-theme-text-secondary ml-1 text-xs font-normal">(amended)</span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td
+                          data-label="Spent"
+                          className="text-theme-text-primary px-4 py-3 text-right text-sm whitespace-nowrap"
+                        >
+                          {formatCurrencyWhole(Number(budget.amountSpent))}
+                        </td>
+                        <td
+                          data-label="Encumbered"
+                          className="text-theme-text-secondary px-4 py-3 text-right text-sm whitespace-nowrap"
+                        >
+                          <div className="min-w-0">
+                            {formatCurrencyWhole(Number(budget.amountEncumbered))}
+                            {Number(budget.amountPlanned ?? 0) > 0 && (
+                              <p className="text-xs">{formatCurrencyWhole(Number(budget.amountPlanned))} planned</p>
+                            )}
+                          </div>
+                        </td>
+                        <td
+                          data-label="Remaining"
+                          className={`px-4 py-3 text-right text-sm font-medium whitespace-nowrap ${remaining < 0 ? 'text-red-800 dark:text-red-300' : 'text-green-800 dark:text-green-300'}`}
+                        >
+                          {formatCurrencyWhole(remaining)}
+                        </td>
+                        <td data-label="% Used" className="px-4 py-3" style={{ minWidth: 160 }}>
+                          <BudgetProgress
+                            spent={Number(budget.amountSpent)}
+                            encumbered={Number(budget.amountEncumbered)}
+                            budgeted={Number(budget.amountBudgeted)}
+                          />
+                        </td>
+                        <td data-label="Actions" className="px-4 py-3">
+                          <Link
+                            to={`/finance/budgets/${budget.id}`}
+                            aria-label={`Open ${categoryMap.get(budget.categoryId) ?? 'this budget line'}`}
+                            className="text-theme-text-secondary touch-target-phone hover:text-red-600"
+                          >
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  }),
+                  ...(group.hasSubLines
+                    ? [
+                        <tr key={`subtotal-${group.rootId}`} className="bg-theme-surface-secondary">
+                          <th
+                            scope="row"
+                            colSpan={3}
+                            className="text-theme-text-primary px-4 py-2 text-left text-sm font-semibold"
+                          >
+                            {group.rootName} total
+                          </th>
                           <td
                             data-label="Budgeted"
-                            className="text-theme-text-primary px-4 py-3 text-right text-sm font-semibold whitespace-nowrap"
+                            className="text-theme-text-primary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
                           >
-                            <div className="min-w-0">
-                              {formatCurrencyWhole(Number(budget.amountBudgeted))}
-                              {budget.amendmentCount ? (
-                                <span className="text-theme-text-secondary ml-1 text-xs font-normal">(amended)</span>
-                              ) : null}
-                            </div>
+                            {formatCurrencyWhole(group.rows.reduce((s, r) => s + Number(r.budget.amountBudgeted), 0))}
                           </td>
                           <td
                             data-label="Spent"
-                            className="text-theme-text-primary px-4 py-3 text-right text-sm whitespace-nowrap"
+                            className="text-theme-text-primary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
                           >
-                            {formatCurrencyWhole(Number(budget.amountSpent))}
+                            {formatCurrencyWhole(group.rows.reduce((s, r) => s + Number(r.budget.amountSpent), 0))}
                           </td>
                           <td
                             data-label="Encumbered"
-                            className="text-theme-text-secondary px-4 py-3 text-right text-sm whitespace-nowrap"
+                            className="text-theme-text-secondary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
                           >
-                            <div className="min-w-0">
-                              {formatCurrencyWhole(Number(budget.amountEncumbered))}
-                              {Number(budget.amountPlanned ?? 0) > 0 && (
-                                <p className="text-xs">{formatCurrencyWhole(Number(budget.amountPlanned))} planned</p>
-                              )}
-                            </div>
+                            {formatCurrencyWhole(group.rows.reduce((s, r) => s + Number(r.budget.amountEncumbered), 0))}
                           </td>
                           <td
                             data-label="Remaining"
-                            className={`px-4 py-3 text-right text-sm font-medium whitespace-nowrap ${remaining < 0 ? 'text-red-800 dark:text-red-300' : 'text-green-800 dark:text-green-300'}`}
+                            className="text-theme-text-primary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
                           >
-                            {formatCurrencyWhole(remaining)}
+                            {formatCurrencyWhole(group.rows.reduce((s, r) => s + getRemaining(r.budget), 0))}
                           </td>
-                          <td data-label="% Used" className="px-4 py-3" style={{ minWidth: 160 }}>
-                            <BudgetProgress
-                              spent={Number(budget.amountSpent)}
-                              encumbered={Number(budget.amountEncumbered)}
-                              budgeted={Number(budget.amountBudgeted)}
-                            />
-                          </td>
-                          <td data-label="Actions" className="px-4 py-3">
-                            <Link
-                              to={`/finance/budgets/${budget.id}`}
-                              aria-label={`Open ${categoryMap.get(budget.categoryId) ?? 'this budget line'}`}
-                              className="text-theme-text-secondary touch-target-phone hover:text-red-600"
-                            >
-                              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                            </Link>
-                          </td>
-                        </tr>
-                      );
-                    }),
-                    ...(group.hasSubLines
-                      ? [
-                          <tr key={`subtotal-${group.rootId}`} className="bg-theme-surface-secondary">
-                            <th
-                              scope="row"
-                              colSpan={3}
-                              className="text-theme-text-primary px-4 py-2 text-left text-sm font-semibold"
-                            >
-                              {group.rootName} total
-                            </th>
-                            <td
-                              data-label="Budgeted"
-                              className="text-theme-text-primary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
-                            >
-                              {formatCurrencyWhole(group.rows.reduce((s, r) => s + Number(r.budget.amountBudgeted), 0))}
-                            </td>
-                            <td
-                              data-label="Spent"
-                              className="text-theme-text-primary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
-                            >
-                              {formatCurrencyWhole(group.rows.reduce((s, r) => s + Number(r.budget.amountSpent), 0))}
-                            </td>
-                            <td
-                              data-label="Encumbered"
-                              className="text-theme-text-secondary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
-                            >
-                              {formatCurrencyWhole(
-                                group.rows.reduce((s, r) => s + Number(r.budget.amountEncumbered), 0)
-                              )}
-                            </td>
-                            <td
-                              data-label="Remaining"
-                              className="text-theme-text-primary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
-                            >
-                              {formatCurrencyWhole(group.rows.reduce((s, r) => s + getRemaining(r.budget), 0))}
-                            </td>
-                            <td data-label="% Used" colSpan={2} className="rwd-table-lead" />
-                          </tr>,
-                        ]
-                      : []),
-                  ])}
-                </tbody>
-                {/* Totals row */}
-                <tfoot>
-                  <tr className="border-theme-surface-border bg-theme-surface border-t-2">
-                    <td
-                      data-label="Total"
-                      colSpan={3}
-                      className="rwd-table-lead text-theme-text-primary px-4 py-3 text-sm font-bold"
-                    >
-                      Total
-                    </td>
-                    <td
-                      data-label="Budgeted"
-                      className="text-theme-text-primary px-4 py-3 text-right text-sm font-bold whitespace-nowrap"
-                    >
-                      {formatCurrencyWhole(visibleBudgets.reduce((s, b) => s + Number(b.amountBudgeted), 0))}
-                    </td>
-                    <td
-                      data-label="Spent"
-                      className="text-theme-text-primary px-4 py-3 text-right text-sm font-bold whitespace-nowrap"
-                    >
-                      {formatCurrencyWhole(visibleBudgets.reduce((s, b) => s + Number(b.amountSpent), 0))}
-                    </td>
-                    <td
-                      data-label="Encumbered"
-                      className="text-theme-text-secondary px-4 py-3 text-right text-sm font-bold whitespace-nowrap"
-                    >
-                      {formatCurrencyWhole(visibleBudgets.reduce((s, b) => s + Number(b.amountEncumbered), 0))}
-                    </td>
-                    <td
-                      data-label="Remaining"
-                      className={`px-4 py-3 text-right text-sm font-bold whitespace-nowrap ${totalRemaining < 0 ? 'text-red-800 dark:text-red-300' : 'text-green-800 dark:text-green-300'}`}
-                    >
-                      {formatCurrencyWhole(totalRemaining)}
-                    </td>
-                    <td colSpan={2} />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+                          <td data-label="% Used" colSpan={2} className="rwd-table-lead" />
+                        </tr>,
+                      ]
+                    : []),
+                ])}
+              </tbody>
+              {/* Totals row */}
+              <tfoot>
+                <tr className="border-theme-surface-border bg-theme-surface border-t-2">
+                  <td
+                    data-label="Total"
+                    colSpan={3}
+                    className="rwd-table-lead text-theme-text-primary px-4 py-3 text-sm font-bold"
+                  >
+                    Total
+                  </td>
+                  <td
+                    data-label="Budgeted"
+                    className="text-theme-text-primary px-4 py-3 text-right text-sm font-bold whitespace-nowrap"
+                  >
+                    {formatCurrencyWhole(visibleBudgets.reduce((s, b) => s + Number(b.amountBudgeted), 0))}
+                  </td>
+                  <td
+                    data-label="Spent"
+                    className="text-theme-text-primary px-4 py-3 text-right text-sm font-bold whitespace-nowrap"
+                  >
+                    {formatCurrencyWhole(visibleBudgets.reduce((s, b) => s + Number(b.amountSpent), 0))}
+                  </td>
+                  <td
+                    data-label="Encumbered"
+                    className="text-theme-text-secondary px-4 py-3 text-right text-sm font-bold whitespace-nowrap"
+                  >
+                    {formatCurrencyWhole(visibleBudgets.reduce((s, b) => s + Number(b.amountEncumbered), 0))}
+                  </td>
+                  <td
+                    data-label="Remaining"
+                    className={`px-4 py-3 text-right text-sm font-bold whitespace-nowrap ${totalRemaining < 0 ? 'text-red-800 dark:text-red-300' : 'text-green-800 dark:text-green-300'}`}
+                  >
+                    {formatCurrencyWhole(totalRemaining)}
+                  </td>
+                  <td colSpan={2} />
+                </tr>
+              </tfoot>
+            </table>
           </div>
-        </>
+        </div>
       )}
 
       {showAddDialog && (
