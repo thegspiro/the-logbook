@@ -20,10 +20,18 @@ stays out.
 import uuid
 
 import pytest
-from sqlalchemy import text
+from fastapi import BackgroundTasks, HTTPException
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.inventory import EquipmentRequest, ItemVariantGroup
+from app.api.v1.endpoints.inventory import (
+    fulfill_equipment_request,
+    review_equipment_request,
+)
+from app.models.audit import AuditLog
+from app.models.inventory import EquipmentRequest, ItemIssuance, ItemVariantGroup
+from app.models.user import User
+from app.schemas.inventory import EquipmentRequestFulfill, EquipmentRequestReview
 from app.services.inventory_service import InventoryService
 
 pytestmark = [pytest.mark.integration]
@@ -115,6 +123,17 @@ def _ids(result):
     return {option["item_id"] for option in result["options"]}
 
 
+async def _approve_request(db_session, request_id, user):
+    result = await review_equipment_request(
+        request_id=request_id,
+        review_data=EquipmentRequestReview(status="approved", notify_member=False),
+        background_tasks=BackgroundTasks(),
+        db=db_session,
+        current_user=user,
+    )
+    assert result["status"] == "approved"
+
+
 class TestVariantSiblingsAreOffered:
 
     async def test_a_duplicate_pool_row_is_offered_alongside_the_named_one(
@@ -163,6 +182,29 @@ class TestVariantSiblingsAreOffered:
         # The catalog advertised 11 for this variant; the row the request
         # happened to name holds 2. Before the widening this read False.
         assert result["can_fulfill_now"] is True
+
+        user = await db_session.get(User, user_id)
+        request_id = uuid.UUID(req.id)
+        await _approve_request(db_session, request_id, user)
+        fulfilled = await fulfill_equipment_request(
+            request_id=request_id,
+            fulfill_data=EquipmentRequestFulfill(
+                item_id=uuid.UUID(twin.id), fulfillment_type="issuance"
+            ),
+            background_tasks=BackgroundTasks(),
+            db=db_session,
+            current_user=user,
+        )
+
+        issuance = await db_session.get(
+            ItemIssuance, fulfilled["fulfillment_reference_id"]
+        )
+        assert issuance.item_id == twin.id
+        assert issuance.quantity_issued == 9
+        await db_session.refresh(named)
+        await db_session.refresh(twin)
+        assert named.quantity == 2
+        assert twin.quantity == 0
 
     async def test_serialized_rows_of_one_variant_are_all_offered(
         self, db_session, org_and_member
@@ -255,7 +297,7 @@ class TestTheNarrowingStillHolds:
             color="Navy",
             variant_group_id=group.id,
         )
-        await _item(
+        substitute = await _item(
             svc,
             org_id,
             user_id,
@@ -270,6 +312,45 @@ class TestTheNarrowingStillHolds:
         result = await svc.get_fulfillment_options(uuid.UUID(req.id), uuid.UUID(org_id))
 
         assert _ids(result) == {named.id}
+
+        request_id, substitute_id = uuid.UUID(req.id), uuid.UUID(substitute.id)
+        user = await db_session.get(User, user_id)
+        await _approve_request(db_session, request_id, user)
+
+        async def submit(reason=None):
+            return await fulfill_equipment_request(
+                request_id=request_id,
+                fulfill_data=EquipmentRequestFulfill(
+                    item_id=substitute_id,
+                    fulfillment_type="issuance",
+                    substitution_override_reason=reason,
+                ),
+                background_tasks=BackgroundTasks(),
+                db=db_session,
+                current_user=await db_session.get(User, user_id),
+            )
+
+        with pytest.raises(HTTPException) as exc:
+            await submit()
+        assert exc.value.status_code == 400
+        assert "documented substitution override" in exc.value.detail
+
+        reason = "Member requested the smaller size at pickup"
+        fulfilled = await submit(reason)
+        issuance = await db_session.get(
+            ItemIssuance, fulfilled["fulfillment_reference_id"]
+        )
+        assert issuance.item_id == str(substitute_id)
+        audit = (
+            await db_session.execute(
+                select(AuditLog).where(
+                    AuditLog.user_id == user_id,
+                    AuditLog.event_type == "equipment_request_fulfilled",
+                )
+            )
+        ).scalar_one()
+        assert audit.event_data["fulfillment_reference_id"] == issuance.id
+        assert audit.event_data["substitution_override_reason"] == reason
 
     async def test_a_different_colour_is_not_offered(self, db_session, org_and_member):
         org_id, user_id = org_and_member
