@@ -106,6 +106,31 @@ describe('DashboardOrganizationWidgets', () => {
     expect(screen.getByText(/This month/)).not.toHaveTextContent('Community engagement');
   });
 
+  it.each([false, true])('shows Finance data with finance.view=%s and links only with access', async (canView) => {
+    signIn(canView ? ['finance.manage', 'finance.view'] : ['finance.manage']);
+    getWidgets.mockResolvedValue(
+      widgets({
+        finance: {
+          dues_due: 120,
+          dues_paid: 100,
+          overdue_dues: 1,
+          cash_in: 100,
+          cash_out: 50,
+          net_cash_flow: 50,
+          budgeted: 100,
+          spent: 50,
+          encumbered: 0,
+        },
+      })
+    );
+    renderWithRouter(<DashboardOrganizationWidgets />);
+
+    await screen.findByRole('heading', { name: 'Dues' });
+    expect(screen.queryByRole('link', { name: /^Dues / })?.getAttribute('href')).toBe(
+      canView ? '/finance?period=month#dues' : undefined
+    );
+  });
+
   it('applies a saved order, hidden card and custom title', async () => {
     getPulseLayout.mockResolvedValue(
       pulse({

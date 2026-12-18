@@ -43,6 +43,7 @@ import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRe
 import { useHoursBoardNav } from '../../hooks/useHoursBoardNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
 import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
+import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/routes';
 
 interface TopNavigationProps {
   departmentName: string;
@@ -183,7 +184,10 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
     theme === 'dark' ? 'Dark' : theme === 'light' ? 'Light' : theme === 'high-contrast' ? 'High Contrast' : 'System';
   const ThemeIcon = themeIcon;
 
-  const hasAnyAdminPermission = canOpenAdministrationSection(checkPermission, { checkInStationOn: isNfcCardsOn });
+  const hasAnyAdminPermission = canOpenAdministrationSection(checkPermission, {
+    checkInStationOn: isNfcCardsOn,
+    integrationsOn: isModuleOn('integrations'),
+  });
 
   // Build the divider sentinel used between Admin sub-groups
   const DIV: SubNavItem = { label: '', path: '', isDivider: true };
@@ -400,7 +404,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               },
               ...(isModuleOn('forms') ? [{ label: 'Forms', path: '/forms', permission: 'forms.manage' }] : []),
               ...(isModuleOn('integrations')
-                ? [{ label: 'Integrations', path: '/integrations', permission: 'settings.manage' }]
+                ? [{ label: 'Integrations', path: '/integrations', anyPermission: [...INTEGRATIONS_ENTRY_PERMISSIONS] }]
                 : []),
               ...(isModuleOn('reports')
                 ? [
@@ -840,6 +844,35 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                     )}
                   </a>
                 )}
+                {[
+                  ...(isModuleOn('reports')
+                    ? [
+                        {
+                          label: 'Evaluations',
+                          path: EVALUATIONS_HOME_PATH,
+                          active: evaluationsActive,
+                          Icon: ClipboardCheck,
+                        },
+                      ]
+                    : []),
+                  ...(myIdCardPath
+                    ? [{ label: 'My ID Card', path: myIdCardPath, active: myIdCardActive, Icon: CreditCard }]
+                    : []),
+                ].map(({ label, path, active, Icon }) => (
+                  <a
+                    key={path}
+                    href={path}
+                    onClick={(e) => handleNavigation(path, e)}
+                    className={`focus:ring-theme-focus-ring rounded-md p-2 transition-colors focus:ring-2 focus:outline-hidden ${
+                      active ? 'text-theme-text-primary' : 'text-theme-text-secondary hover:bg-theme-surface-hover'
+                    }`}
+                    title={label}
+                    aria-label={label}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                ))}
                 <a
                   href="/account"
                   onClick={(e) => handleNavigation('/account', e)}

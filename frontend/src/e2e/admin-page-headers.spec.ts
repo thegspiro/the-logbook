@@ -43,6 +43,7 @@ const ADMIN_PERMISSIONS = [
   'finance.configure_approvals',
   'history.manage',
   'compliance.manage',
+  'integrations.manage',
   'integrations.historical_import',
   'finance.view',
   'finance.approve',

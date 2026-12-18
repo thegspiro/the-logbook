@@ -141,6 +141,7 @@ describe('AddMember', { timeout: 20_000 }, () => {
   it('ties each refusal to its field, announces it, and moves focus to the summary of them', async () => {
     const user = userEvent.setup();
     renderWithRouter(<AddMember />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Add New Member' })).toBeInTheDocument();
     await waitFor(() => expect(mockGetRoles).toHaveBeenCalled());
 
     const firstName = screen.getByLabelText(/^First Name/);

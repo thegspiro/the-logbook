@@ -35,18 +35,25 @@ const BUILT_IN_TITLES: Record<PulseCardId, string> = {
 interface CardContent {
   value: string;
   detail: string;
-  to: string;
+  to: string | undefined;
 }
 
-function Card({ title, value, detail, to }: { title: string; value: string; detail: string; to: string }) {
+function Card({ title, value, detail, to }: { title: string; value: string; detail: string; to: string | undefined }) {
   // Every card covers the one period the section header names, so a per-card
   // badge repeated it eight times and wrapped narrow titles onto two lines.
-  return (
-    <Link to={to} className="card block p-4 transition-shadow hover:shadow-md">
+  const content = (
+    <>
       <h3 className="text-theme-text-primary text-sm font-semibold">{title}</h3>
       <p className="text-theme-text-primary mt-3 text-2xl font-bold tabular-nums">{value}</p>
       <p className="text-theme-text-muted mt-1 text-xs">{detail}</p>
+    </>
+  );
+  return to ? (
+    <Link to={to} className="card block p-4 transition-shadow hover:shadow-md">
+      {content}
     </Link>
+  ) : (
+    <div className="card p-4">{content}</div>
   );
 }
 
@@ -55,7 +62,11 @@ function Card({ title, value, detail, to }: { title: string; value: string; deta
  * null — no permission, or the department switched the module off — yields no
  * card, whatever a saved layout says.
  */
-function availableCards(data: MainDashboardWidgets, period: WidgetPeriod): Partial<Record<PulseCardId, CardContent>> {
+function availableCards(
+  data: MainDashboardWidgets,
+  period: WidgetPeriod,
+  canViewFinance: boolean
+): Partial<Record<PulseCardId, CardContent>> {
   const f = data.finance;
   const g = data.fundraising;
   const c = data.community;
@@ -67,17 +78,17 @@ function availableCards(data: MainDashboardWidgets, period: WidgetPeriod): Parti
     cards.dues = {
       value: formatCurrencyWhole(f.dues_paid),
       detail: `${formatCurrencyWhole(f.dues_due)} due · ${f.overdue_dues} overdue`,
-      to: `/finance?period=${period}#dues`,
+      to: canViewFinance ? `/finance?period=${period}#dues` : undefined,
     };
     cards.cash_flow = {
       value: formatCurrencyWhole(f.net_cash_flow),
       detail: `${formatCurrencyWhole(f.cash_in)} in · ${formatCurrencyWhole(f.cash_out)} out`,
-      to: `/finance?period=${period}#cash-flow`,
+      to: canViewFinance ? `/finance?period=${period}#cash-flow` : undefined,
     };
     cards.budget_threshold = {
       value: `${budgeted > 0 ? Math.round(((spent + encumbered) / budgeted) * 100) : 0}%`,
       detail: `${formatCurrencyWhole(f.spent)} spent · ${formatCurrencyWhole(f.encumbered)} committed`,
-      to: `/finance?period=${period}#budget-health`,
+      to: canViewFinance ? `/finance?period=${period}#budget-health` : undefined,
     };
   }
   if (g) {
@@ -117,6 +128,7 @@ function availableCards(data: MainDashboardWidgets, period: WidgetPeriod): Parti
 
 export default function DashboardOrganizationWidgets() {
   const { confirm } = useConfirm();
+  const canViewFinance = useAuthStore((state) => state.checkPermission('finance.view'));
   // The same pair the server accepts on /dashboard/pulse-layout/default.
   const canSetDepartmentDefault = useAuthStore(
     (state) => state.checkPermission('settings.manage') || state.checkPermission('organization.update_settings')
@@ -170,7 +182,7 @@ export default function DashboardOrganizationWidgets() {
 
   if (!data || (!data.finance && !data.fundraising && !data.community)) return null;
 
-  const available = availableCards(data, period);
+  const available = availableCards(data, period, canViewFinance);
   const availableIds = new Set(Object.keys(available) as PulseCardId[]);
   const layoutCards: PulseCardPreference[] =
     pulse?.layout.cards ??

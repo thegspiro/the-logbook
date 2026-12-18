@@ -22,7 +22,14 @@ describe('useFacilitiesAccess permission contract', () => {
     {
       label: 'edit',
       permissions: ['facilities.view', 'facilities.edit'],
-      expected: { canManage: false, canCreate: true, canEdit: true, canDelete: false, canMaintenance: true },
+      expected: {
+        canManage: false,
+        canCreate: false,
+        canCreateSubresources: true,
+        canEdit: true,
+        canDelete: false,
+        canMaintenance: true,
+      },
     },
     {
       label: 'maintenance',

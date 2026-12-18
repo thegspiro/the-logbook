@@ -18,6 +18,8 @@
  */
 
 import { FACILITY_ENTRY_PERMISSIONS } from '../facilities/routes';
+import { APPARATUS_ENTRY_PERMISSIONS } from '../apparatus/routes';
+import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../integrations/routes';
 import { MEDICAL_VIEW_PERMISSIONS } from '../medical-supplies/routes';
 import { LEGAL_DOCUMENTS_PERMISSIONS } from '../governance/routes';
 import { VIEW_OTHER_MEMBER_ID_CARD_PERMISSIONS } from '../../utils/memberIdCardAccess';
@@ -49,6 +51,7 @@ export interface TestPageEntry {
   permission?: string;
   /** `requiredAnyPermission` on the route — any one of these opens it. */
   anyPermission?: readonly string[];
+  additionalAnyPermission?: readonly string[];
   /** `requiredRole` on the route. */
   role?: string;
   /** `requiredModule` — the organization must have this module switched on. */
@@ -94,7 +97,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/settings/account', label: 'Account settings (legacy URL)', redirectsTo: '/account' },
       { path: '/governance/org-chart', label: 'Org Chart' },
       { path: '/governance/legal', label: 'Legal Documents', anyPermission: LEGAL_DOCUMENTS_PERMISSIONS },
-      { path: '/action-items', label: 'Action Items' },
+      { path: '/action-items', label: 'Action Items', module: 'minutes' },
       { path: '/documents', label: 'Documents', note: 'Folder tree, upload, permissions on a folder' },
     ],
   },
@@ -328,7 +331,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         anyPermission: MEMBERS_SETTINGS_EVOC_GATE,
       },
       { path: '/admin/members', label: 'Members admin (legacy URL)', redirectsTo: '/members/admin' },
-      { path: '/members/add', label: 'Add member (legacy URL)', redirectsTo: '/members/admin?tab=add' },
+      { path: '/members/add', label: 'Add member', permission: 'users.create' },
       { path: '/members/import', label: 'Import members (legacy URL)', redirectsTo: '/members/admin?tab=import' },
     ],
   },
@@ -967,7 +970,8 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/apparatus/:id/edit',
         label: 'Edit apparatus',
-        anyPermission: ['apparatus.edit', 'apparatus.manage'],
+        anyPermission: APPARATUS_ENTRY_PERMISSIONS,
+        additionalAnyPermission: ['apparatus.edit', 'apparatus.manage'],
         module: 'apparatus',
       },
       {
@@ -1613,11 +1617,16 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         permission: 'positions.manage_permissions',
         note: 'Where the gates on every other row here are granted',
       },
-      { path: '/integrations', label: 'Integrations', permission: 'settings.manage', module: 'integrations' },
+      {
+        path: '/integrations',
+        label: 'Integrations',
+        anyPermission: INTEGRATIONS_ENTRY_PERMISSIONS,
+        module: 'integrations',
+      },
       {
         path: '/integrations/:integrationId',
         label: 'Integration detail',
-        permission: 'settings.manage',
+        permission: 'integrations.manage',
         module: 'integrations',
       },
       {

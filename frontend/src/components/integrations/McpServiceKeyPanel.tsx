@@ -7,9 +7,7 @@
  * endpoint URL beside it, which is everything an MCP client needs.
  *
  * Issuing and revoking need `integrations.mcp_keys`; the rest of the panel
- * is readable by anyone who can open the Integrations screen. The screen
- * itself sits behind `settings.manage`, so a delegated key manager holds
- * that in addition — the key permission alone reaches nothing.
+ * is readable with `integrations.manage` or `integrations.mcp_keys`.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';

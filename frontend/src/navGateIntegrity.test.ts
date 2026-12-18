@@ -401,13 +401,18 @@ describe('Quick Add offers only what its routes will open', () => {
       module: null,
       exists: true,
     });
+    expect(routeGate(sources, '/members/add')).toEqual({
+      permissions: ['users.create'],
+      module: null,
+      exists: true,
+    });
     expect(routeGate(sources, '/training/submit')).toEqual({ permissions: [], module: 'training', exists: true });
     expect(routeGate(sources, '/inventory/admin/requests')).toEqual({
       permissions: ['inventory.manage'],
       module: 'inventory',
       exists: true,
     });
-    expect(routeGate(sources, '/action-items')).toEqual({ permissions: [], module: null, exists: true });
+    expect(routeGate(sources, '/action-items')).toEqual({ permissions: [], module: 'minutes', exists: true });
     expect(routeGate(sources, '/no/such/route')).toEqual({ permissions: [], module: null, exists: false });
   });
 

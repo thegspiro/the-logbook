@@ -6,6 +6,11 @@ import { useLocation } from 'react-router';
 import NotificationCard from './NotificationCard';
 import type { NotificationLogRecord } from '../services/adminServices';
 
+let disabledModule: string | undefined;
+vi.mock('../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({ isModuleOn: (key: string) => key !== disabledModule, isLoading: false }),
+}));
+
 function makeNotification(overrides: Partial<NotificationLogRecord> = {}): NotificationLogRecord {
   return {
     id: 'notif-1',
@@ -39,9 +44,34 @@ async function expand(user: ReturnType<typeof userEvent.setup>) {
 
 describe('NotificationCard', () => {
   beforeEach(() => {
+    disabledModule = undefined;
     vi.clearAllMocks();
     window.history.pushState({}, '', '/notifications');
   });
+
+  it.each(['shift_reminder', 'shift_validation'])(
+    'offers the %s checklist only with Inventory on',
+    async (category) => {
+      const user = userEvent.setup();
+      const notification = makeNotification({
+        category,
+        action_url: '/scheduling/checkin?shift=1',
+        metadata: { shift_end_time: new Date().toISOString() },
+      });
+      const { unmount } = renderWithRouter(
+        <NotificationCard notification={notification} onMarkRead={vi.fn()} onTogglePin={vi.fn()} />
+      );
+      await expand(user);
+      expect(screen.getByRole('button', { name: 'Start Checklist' })).toBeInTheDocument();
+      unmount();
+
+      disabledModule = 'inventory';
+      renderWithRouter(<NotificationCard notification={notification} onMarkRead={vi.fn()} onTogglePin={vi.fn()} />);
+      await expand(user);
+      expect(screen.getByRole('button', { name: 'View Shift' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Start Checklist' })).not.toBeInTheDocument();
+    }
+  );
 
   describe('category label', () => {
     it('maps a notification-log category onto its display group', async () => {
@@ -182,6 +212,66 @@ describe('NotificationCard', () => {
 
       expect(window.location.pathname).toBe('/training/submit');
     });
+
+    it('keeps an old Training notification readable but hides its link when Training is off', async () => {
+      disabledModule = 'training';
+      const user = userEvent.setup();
+      renderWithRouter(
+        <NotificationCard
+          notification={makeNotification({
+            category: 'training_submission_update',
+            action_url: '/training/submit',
+          })}
+          onMarkRead={vi.fn()}
+          onTogglePin={vi.fn()}
+        />
+      );
+
+      await expand(user);
+      expect(screen.getByText('Training')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'View My Submissions' })).not.toBeInTheDocument();
+    });
+
+    it.each([true, false])("gates a link to a member's training history on Training (Training on: %s)", async (on) => {
+      disabledModule = on ? undefined : 'training';
+      const user = userEvent.setup();
+      renderWithRouter(
+        <NotificationCard
+          notification={makeNotification({
+            category: 'training',
+            action_url: '/members/user-9/training',
+          })}
+          onMarkRead={vi.fn()}
+          onTogglePin={vi.fn()}
+        />
+      );
+
+      await expand(user);
+      expect(screen.queryAllByRole('button', { name: 'View Member' })).toHaveLength(on ? 1 : 0);
+    });
+
+    it.each([true, false])(
+      'gates the Scheduling buttons independently of the checklist (Scheduling on: %s)',
+      async (on) => {
+        disabledModule = on ? undefined : 'scheduling';
+        const user = userEvent.setup();
+        renderWithRouter(
+          <NotificationCard
+            notification={makeNotification({
+              category: 'shift_validation',
+              action_url: '/scheduling?shift=shift-1',
+              metadata: { shift_id: 'shift-1', shift_end_time: new Date().toISOString() },
+            })}
+            onMarkRead={vi.fn()}
+            onTogglePin={vi.fn()}
+          />
+        );
+
+        await expand(user);
+        expect(screen.getByRole('button', { name: 'Start Checklist' })).toBeInTheDocument();
+        expect(screen.queryAllByRole('button', { name: /^(View Shift|File Report)$/ })).toHaveLength(on ? 2 : 0);
+      }
+    );
   });
 
   describe('read state', () => {

@@ -1458,7 +1458,6 @@ The `WebSocketManager` (`core/websocket_manager.py`) manages connections per org
 | `/onboarding/admin-user`       | `/onboarding/system-owner`                       |
 | `/onboarding/module-selection` | `/onboarding/modules`                            |
 | `/admin/members`               | `/members/admin`                                 |
-| `/members/add`                 | `/members/admin?tab=add`                         |
 | `/members/import`              | `/members/admin?tab=import`                      |
 | `/events/new`                  | `/events/admin?tab=create`                       |
 | `/training/officer`            | `/training/admin?page=dashboard&tab=overview`    |

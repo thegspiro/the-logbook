@@ -100,6 +100,18 @@ describe('CommandPalette module gating', () => {
     expect(window.location.pathname).toBe('/facilities');
   });
 
+  it.each(['locations.manage_nfc_tags', 'apparatus.manage_nfc_tags'])('offers QR Codes on %s alone', async (grant) => {
+    permissions.current = new Set([grant]);
+    enabledModules.current = new Set(['members']);
+    const user = userEvent.setup();
+    renderWithRouter(<CommandPalette />);
+    open();
+
+    await user.type(screen.getByRole('combobox', { name: 'Search commands' }), 'Check-In QR Codes');
+    await user.click(screen.getByText('Check-In QR Codes'));
+    expect(window.location.pathname).toBe('/locations/qr-codes');
+  });
+
   it('offers a module command when the module is on', () => {
     enabledModules.current = ALL;
     renderWithRouter(<CommandPalette />);
@@ -267,6 +279,17 @@ describe('CommandPalette hub destinations', () => {
     await search('create event');
     expect(screen.getAllByRole('option', { name: /Create Event/ })).toHaveLength(1);
   });
+
+  it.each([[['users.create']], [['users.create', 'members.manage']]])(
+    'routes delegated member creation to the standalone form (%j)',
+    async (grants) => {
+      permissions.current = new Set(grants);
+      const user = await search('add member');
+      const option = screen.getByRole('option', { name: /Add Member/ });
+      await user.click(option);
+      expect(window.location.pathname).toBe('/members/add');
+    }
+  );
 
   // The department runs one practical-skills system; the other's screens are
   // hidden in the hub, so the palette must not offer a way round that.

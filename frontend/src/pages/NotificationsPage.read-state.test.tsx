@@ -10,6 +10,9 @@ import { notificationsService } from '../services/api';
 const decrement = vi.fn();
 
 vi.mock('../services/api', () => ({
+  organizationService: {
+    getEnabledModules: vi.fn().mockResolvedValue({ configured: false, enabled_modules: [] }),
+  },
   notificationsService: {
     getMyNotifications: vi.fn(),
     markMyNotificationRead: vi.fn(),
