@@ -83,6 +83,11 @@ _PLAIN_COLUMNS = [
         ["token", "preceptor_email"],
     ),
     (
+        "event_rsvps",
+        "id",
+        ["dietary_restrictions", "accessibility_needs"],
+    ),
+    (
         "users",
         "id",
         [

@@ -1149,10 +1149,11 @@ stands.
   from an RSVP 30 days after its event ends (one period for every
   department, not a setting); saving Event Needs updates the member's RSVPs
   to events not yet over; and an attendance export is written to the audit
-  log before the file is made. Still as it was: the RSVP's copies are plain
-  `String(500)` columns, while the profile's are `EncryptedText`. Encrypting
-  them needs a migration over existing rows and was not part of these
-  decisions.
+  log before the file is made. The RSVP's copies were plain `String(500)` columns then,
+  while the profile's were `EncryptedText`.
+  **Owner decision of 2026-12-14:** encrypt them too. Since migration
+  `447f2eb8d66f` both are `EncryptedText`, and the rows already stored were
+  encrypted in place (EV-32, closed).
 
   **Correction (2026-12-05, security review EV-16 pass 19):** "They are
   encrypted" above is true only of the profile mirror
@@ -1167,7 +1168,8 @@ stands.
   it is about who may read the data over the API, not about storage — but it
   was reasoned about on an inaccurate premise for the specific columns it
   touches. See `docs/security-review/EV-16-events-requests.md` (EV-32) for
-  the open owner decision on whether to encrypt them too.
+  the finding. Closed 2026-12-18: the owner decided to encrypt them, and
+  migration `447f2eb8d66f` does.
 
 - **The Medical Screening documents folder is never created for an existing
   department** (#4863). The folder is added only to `SYSTEM_FOLDERS`

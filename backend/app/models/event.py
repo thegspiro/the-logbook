@@ -521,11 +521,15 @@ class EventRSVP(Base):
     notes: Mapped[Optional[str]] = mapped_column(
         Text, nullable=True
     )  # Special requests, dietary restrictions, etc.
+    # Encrypted at rest, like the profile copies they are filled from (EV-32,
+    # owner decision 2026-12-14): an accessibility need can be medical. The
+    # database cannot read the text, so nothing may compare or TRIM these in
+    # SQL; ``IS NULL`` still works. The 500-character limit is the schemas'.
     dietary_restrictions: Mapped[Optional[str]] = mapped_column(
-        String(500), nullable=True
+        EncryptedText, nullable=True
     )
     accessibility_needs: Mapped[Optional[str]] = mapped_column(
-        String(500), nullable=True
+        EncryptedText, nullable=True
     )
 
     # Tracking
