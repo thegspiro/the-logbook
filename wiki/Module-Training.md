@@ -217,6 +217,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 
 ### Session attendance and the Chief's override
 
+<!-- video: 04-chief-20-override.mp4 -->
+<!-- /video -->
+
 `session_attendance` (2026-11-04) is met by attending `required_attendance_pct`
 of the sessions linked to it that were held in its window. Sessions link through
 `training_session_requirements`, so one drill can count toward several

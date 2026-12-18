@@ -290,6 +290,9 @@ _(2026-12-01)_ If more than one draft year is open and you switch **Fiscal year*
 
 ### Reviewing Budget Requests (Treasurer)
 
+<!-- video: 04-chief-19-second-person.mp4 -->
+<!-- /video -->
+
 As a finance manager, open **Finance > Budget requests** (or **Review requests** on the draft year's row in **Finance > Settings**). You are emailed each time an owner submits a request (_"Budget request to review: {line} ({amount})"_).
 
 1. Pick the draft **Fiscal year** if there is more than one. The page shows the deadline and whether owners can still change requests.

@@ -1138,6 +1138,9 @@ The second appears only once the first is ticked. A
 
 ### A guest QR code for an event with no kiosk room _(2026-10-25)_
 
+<!-- video: 04-chief-21-guest-qr.mp4 -->
+<!-- /video -->
+
 The second code used to exist only on a room's kiosk display, so an event held
 at an outside venue had no guest code at all. An event now has its own. Anyone
 with **events.manage** sees **Guest check-in QR code** on the event's QR page

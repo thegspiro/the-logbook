@@ -279,6 +279,17 @@ seconds; fold into the pending Chapter 3 re-timing. The two switches in the
 beat above are unchanged. Guests are not counted in event attendance — the card
 says so.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-21-guest-qr`. On the
+event's QR page the Guest Check-In card has **Print Guest QR Code** and **Reset
+code**, but not **Show full size**: that button is on the event page's copy of
+the card, where it links to this page. The narration leaves it out. The public
+guest page is shown at a recruitment event: an applicant's email is answered
+"Is this you, Taylor Q.?", **Yes, check me in** signs them in against the
+application, and a walk-in's email gets "We couldn't find you. Please see a
+member of staff to sign in." **Add guest** is narrated over that, since
+`04-chief-03-events` already shows the dialog. Both QR codes on screen are
+decoys and the link reads a `.invalid` address.]**
+
 ### EVENT TEMPLATES (7:00 – 8:00)
 
 **[SCREEN: Navigate to Events → Templates (EventTemplatesPage)]**
@@ -430,6 +441,15 @@ reading **Met by the Chief's override**.]**
 **[PRODUCTION NOTE — 2026-11-05. New, about 1:15 (2026-11-04). The Matrix and
 the Counts toward attendance badge are Training Officer territory too — Scripts
 05 and 16.]**
+
+**[PRODUCTION NOTE — 2026-12-18. The override half is filmed as
+`04-chief-20-override`: Training Admin → Compliance Matrix, a member at "2 of 3
+sessions" on a Session Attendance requirement, **Chief override** with the
+dates pre-filled from the requirement's period, a reason, **Record override**,
+then the cell reading **Met by the Chief's override** with "2 of 3 sessions"
+still shown and **Revoke** beside the override. The tick box is named in the
+narration rather than shown. The Counts toward attendance half is left to the
+Training Officer scripts, as the note above says.]**
 
 ### EVENT ANALYTICS (9:00 – 10:00)
 
@@ -1287,6 +1307,14 @@ showing the screening tile reading 'unknown']**
 > and file a ticket. A tile that says it can't tell you is answering the
 > question."
 
+**[PRODUCTION NOTE — 2026-12-18. Recorded as `04-chief-18-admin-numbers`. The
+card does not print the word "unknown": it shows a dash (`—`, `UNKNOWN_VALUE`
+in `admin_hub_service.py`), and the members attention queue is empty for that
+account. The narration says "a dash". The metrics settings are the page's
+**Settings** tab, under **Headline metrics**; the scope switch is "Apply these
+four metrics to everyone who can see this page", and "keep their own" is that
+switch turned off. The video saves the department default with the switch on.]**
+
 ### THE STAFFING TILES ON YOUR DASHBOARD (ADDED 2026-08-24)
 
 **[SCREEN: The dashboard, showing the seven scheduling tiles]**
@@ -1296,6 +1324,13 @@ showing the screening tile reading 'unknown']**
 > special operations."
 
 **[SCREEN: Click one; show the schedule opening already filtered]**
+
+**[PRODUCTION NOTE — 2026-12-18. Not filmed. The click-through does not do
+what this beat says: the tile opens the right Scheduling tab at today's date,
+but nothing on that page reads the tile's station, platoon, window or
+special-operations filter, so the schedule is not filtered. This is recorded in
+`docs/KNOWN_LIMITATIONS.md` under "Dashboard Staffing Tiles — The Schedule Does
+Not Open Filtered" for an owner decision. Film this beat once that is settled.]**
 
 > "Click any of them and the schedule opens already filtered to what that
 > number counted. That's the part that matters — a number you then have to go
@@ -1389,6 +1424,16 @@ Budget requests and IP exceptions have no new screen; the refusal appears as a
 message on **Record decision**. Reimbursement approvals already refuse the
 requester in the same way.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-19-second-person`, on
+Finance → Budget requests (`/finance/budget-requests/review`) as the
+Treasurer. Record decision on the Treasurer's own request, and then on a line
+the Treasurer position owns, is refused in the API's words: "You cannot decide
+a request for a line you own or a request you submitted. Another finance
+manager has to decide it." A request someone else made, for someone else's
+line, is approved. The minutes half is narrated over the list rather than shown
+again: `07-secretary-02-publishing` films the waiting notice, Adopt Minutes and
+the meeting reading Approved.]**
+
 ### GRANT MONEY GOES THROUGH FINANCE (added 2026-12-18)
 
 **[SCREEN: Finance → a new purchase request: **Paid from grant** set to an
@@ -1451,6 +1496,12 @@ hours**.]**
 **[PRODUCTION NOTE — 2026-12-16. New, about 50 seconds (#5383). Needs officers
 with **members.manage** or **settings.manage** to set up; see guide 01, "Hours
 Board".]**
+
+**[PRODUCTION NOTE — 2026-12-18. Recorded as `04-chief-17-hours-board`, about
+1:20. The settings screen saves each change as it is made, so the video has no
+Save step. **Ranked by** and **Places** sit under **Order**, after the time
+frame; the video shows them before adding the list. The board is shown on the
+Officers tab, which carries a "Leadership only" badge.]**
 
 ### USING DATA FOR DECISIONS (24:15 – 25:15)
 

@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-230 videos, 0 with a link.
+238 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -114,6 +114,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `03-admin-17-salesforce.mp4`: Salesforce Service-Account Sync
   - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Choose an Authentication Method
   - Placed in [Integration-Salesforce.md](../wiki/Integration-Salesforce.md) › Key Features
+- `03-admin-18-email-methods.mp4`: Gmail Service Account and Cloudflare Email
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Gmail and Microsoft 365
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Cloudflare
 
 ## Fire Chief & Department Leadership (`04-fire-chief-leadership-guide.md`)
 
@@ -160,6 +163,21 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Follow-up Forms _(2026-10-29)_
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Public Application Status Page
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Status page and conversion settings
+- `04-chief-17-hours-board.mp4`: Year-End Awards: The Hours Board
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Setting Up Lists
+  - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Who sees what
+- `04-chief-18-admin-numbers.mp4`: The Numbers at the Top of Every Admin Page
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Choosing the metrics
+  - Placed in [Administration-Pages.md](../wiki/Administration-Pages.md) › The metrics row
+- `04-chief-19-second-person.mp4`: Decisions That Need a Second Person
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Reviewing Budget Requests (Treasurer)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Next year's budget
+- `04-chief-20-override.mp4`: The Chief's Override
+  - Placed in [02-training.md](../docs/training/02-training.md) › The Chief's override of a session attendance requirement
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Session attendance and the Chief's override
+- `04-chief-21-guest-qr.mp4`: The Guest Code on the Event's Own QR Page
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › What the guest sees
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › A guest QR code for an event with no kiosk room _(2026-10-25)_
 
 ## Training Officer, Part 1 (`05-training-officer-guide.md`)
 
@@ -199,6 +217,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `6-member-08-your-scope.mp4`: Your Dashboard and Your Data
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › What's on the dashboard
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data
+- `6-member-09-hours-board.mp4`: The Hours Board
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Reading the Board
+  - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Screens
 
 ## Secretary & Administrative Officer (`07-secretary-administrative-guide.md`)
 
@@ -353,8 +374,8 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [02-training.md](../docs/training/02-training.md) › Running a Cohort
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Running a cohort
 - `8bt-waiting-on-vertical.mp4`: Who Is This Approval Waiting On?
-  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
   - Placed in [11-finance.md](../docs/training/11-finance.md) › The Approvals screen
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
 - `8bu-finalized-typo-vertical.mp4`: Fix a Typo on a Finalized Event
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Editing a finalized event
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Editing a finalized event
@@ -394,11 +415,11 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices
 - `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
-  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Reversing a Waiver
-- `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Recording Payments
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
 - `8r-push-vertical.mp4`: Department Alerts on Your Lock Screen
   - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Turning On Push
 - `8s-bottom-bar-vertical.mp4`: Everything's Within Thumb Reach
@@ -575,6 +596,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Exports
 - `13-store-08-workflow-counts.mp4`: Counts That Open the Queue
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Working the Orders
+- `13-store-09-open-banner.mp4`: The Ordering Is Open Banner
+  - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Identity
+  - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Order windows
 - `13a-pay-from-phone-vertical.mp4`: Pay Your Store Order From Your Phone
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Paying (Member View)
   - Placed in [STOREFRONT_PAYPAL.md](../docs/STOREFRONT_PAYPAL.md) › Payment buttons (all methods)

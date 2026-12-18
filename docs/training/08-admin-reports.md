@@ -848,6 +848,9 @@ same way:
 
 ### Choosing the metrics
 
+<!-- video: 04-chief-18-admin-numbers.mp4 -->
+<!-- /video -->
+
 The metrics row shows four numbers. Three are the department's choice. **The
 fourth is always the count the Needs attention list is about**, so a page can
 never hide the number its own list is measuring.
@@ -2715,6 +2718,9 @@ template editor; it uses whatever platform is saved here.
 
 #### Gmail and Microsoft 365
 
+<!-- video: 03-admin-18-email-methods.mp4 -->
+<!-- /video -->
+
 **Gmail** and **Microsoft 365** with **App Password** need only the From
 address and an app password. The server address, port and encryption come from a
 fixed preset that both sending and **Test Connection** use.
@@ -2809,6 +2815,9 @@ your provider sits underneath it.
 ![Settings → Email with SMTP (any provider) selected and the Fastmail preset applied — the credential line naming the provider, and the host, port and encryption it filled in](./images/20-11-settings-email-smtp-preset.png)
 
 #### Cloudflare
+
+<!-- video: 03-admin-18-email-methods.mp4 -->
+<!-- /video -->
 
 Choose **Cloudflare**, then enter:
 

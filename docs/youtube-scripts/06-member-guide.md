@@ -995,6 +995,11 @@ board switched on under Members Settings → Hours Board and at least one list
 open to **Every member**; an ordinary member does not see **Leadership only**
 lists. See guide 01, "Hours Board".]**
 
+**[PRODUCTION NOTE — 2026-12-18. Recorded as `6-member-09-hours-board` as an
+ordinary member, with an All Members and a Firefighters list open to every
+member and an Officers list kept to leadership, which the member does not see.
+The board in the video is ranked by **Total hours** with medals.]**
+
 ### VOTING IN ELECTIONS (18:30 – 19:30)
 
 **[SCREEN: Navigate to Elections. Show an active election.]**

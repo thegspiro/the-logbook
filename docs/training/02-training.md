@@ -2013,6 +2013,9 @@ and untick **Retired** if retired members should no longer be graded on it.
 
 ### The Chief's override of a session attendance requirement
 
+<!-- video: 04-chief-20-override.mp4 -->
+<!-- /video -->
+
 Waiving a missed drill stays routine and goes through
 a [training waiver](#waivers). An override is the rare exception: the
 Chief counts a member as meeting the requirement over dates the Chief chooses,

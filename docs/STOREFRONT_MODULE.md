@@ -114,6 +114,9 @@ out in the same second get distinct numbers rather than one of them getting a 50
 <!-- video: 13-store-03-windows.mp4 -->
 <!-- /video -->
 
+<!-- video: 13-store-09-open-banner.mp4 -->
+<!-- /video -->
+
 <!-- video: 13d-close-the-window-vertical.mp4 -->
 <!-- /video -->
 
@@ -775,8 +778,10 @@ the UPDATE. See CLAUDE.md pitfall 12.
 
 The admin dashboard now consumes organization-scoped activity and status counts
 from the storefront summary response and applies the same status vocabulary to
-order-list filters. `show_store_open_banner` is persisted in store settings and
-controls navigation/banner presentation. Members may PATCH `/api/v1/store/orders/mine/{order_id}/payment-method`
+order-list filters. `show_open_order_banner` is persisted in store settings and
+controls only the member store's order-window card: off, the card drops its
+check mark and the words "is open". It closes no window and does not take the
+store offline. Members may PATCH `/api/v1/store/orders/mine/{order_id}/payment-method`
 on their own order; this records an external method and does not settle payment.
 Canonical product locks prevent option/variant spellings from creating distinct
 locks. Notification and test-send responses never include recipient addresses.

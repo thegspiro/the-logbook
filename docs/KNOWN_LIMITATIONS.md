@@ -964,6 +964,39 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Dashboard Staffing Tiles — The Schedule Does Not Open Filtered (Found While Filming, 2026-12-18)
+
+The seven **Scheduling Operations** tiles on the dashboard
+(`components/dashboard/SchedulingWidgets.tsx`) are each counted from the
+tile's own saved filters: a horizon of 7 to 90 days, and optionally one
+station and one platoon. A click opens `/scheduling` with those filters in the
+query string (`horizon_days`, `station_id`, `platoon`, and
+`special_operations=true` on the Special Operations tile), and each tile's
+accessible name ends "View filtered schedule."
+
+Nothing on the scheduling page reads those four parameters. It honours `tab`
+and `date` only, so a tile opens the right tab at today's date and shows
+**every** shift there: all stations, all platoons, special operations or not,
+and the page's own week or month rather than the tile's window. A captain whose
+tile counts 3 open slots at Station 2 lands on a list of every open slot in the
+department. Chapter 6 of the Fire Chief guide (THE STAFFING TILES ON YOUR
+DASHBOARD) says the schedule "opens already filtered to what that number
+counted", so that beat has not been filmed.
+
+Closing it is a feature rather than a fix. The Schedule, Open Shifts, Requests
+and Shift Reports tabs load their data four different ways, and none of them
+offers a station, platoon or special-operations filter today. A screen would
+need to apply the filter and also show it, with a way to clear it, or a member
+would be looking at a partial schedule with nothing to say so.
+
+**Decision needed:**
+
+- **Build the filters.** Each destination tab honours the tile's parameters
+  and shows a "Filtered to …" chip with a Clear control. Then film the beat as
+  scripted.
+- **Or narrow the promise.** The tile opens the relevant tab at today's date,
+  its accessible name drops "filtered", and the script says so.
+
 ## Found by the December 17 – 18 Documentation Pass (2026-12-18)
 
 Found while checking the docs against the code for #5347 to #5411. None was

@@ -1,0 +1,49 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — YEAR-END AWARDS: THE HOURS BOARD",
+  "series": "Fire Chief Guide",
+  "chapter": "Chapter 7",
+  "title": "Year-End Awards: The Hours Board",
+  "callout": "A new list starts as Leadership only",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "switch",
+      "section": "Setting it up",
+      "say": "Picking the top responder used to mean a weekend with spreadsheets. In Members Settings, under Hours Board, turn on Show the board, and every member gets an Hours Board in their menu."
+    },
+    {
+      "id": "time-frame",
+      "say": "Set when your award year starts, and how long each board covers. Then choose the order: ranked by total hours here, with medals for the top three."
+    },
+    {
+      "id": "add-list",
+      "say": "Set up a list for each award. Add list, and name it Officers. A new list starts as Leadership only, so nobody else sees it until you switch it to Every member."
+    },
+    {
+      "id": "ranks",
+      "say": "Narrow it by member class, rank or position. Here, the officer ranks. Leadership means anyone who manages settings or the roster, or can run reports. Every change saves as you make it."
+    },
+    {
+      "id": "board",
+      "section": "The board",
+      "say": "On the board, each list is a tab. The Officers tab is marked Leadership only, ranked by total hours, with each member's shift, training and admin hours, and calls."
+    },
+    {
+      "id": "figures",
+      "say": "The figures are the same ones your evaluations use, so the board and a member's evaluation never disagree. Other agency hours can be shown, but they're never added to the total."
+    },
+    {
+      "id": "outro",
+      "say": "There's no export yet. For a file, run the Annual Training Report or Hours by Position."
+    }
+  ]
+}

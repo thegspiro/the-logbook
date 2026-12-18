@@ -3582,6 +3582,9 @@ away for everyone. Nothing about members' hours changes.
 
 ### Setting Up Lists
 
+<!-- video: 04-chief-17-hours-board.mp4 -->
+<!-- /video -->
+
 Each list is a tab on the board, so you can rank officers, firefighters and
 administrative members separately. A new board has one list, **All
 Members**, open to every member.
@@ -3613,6 +3616,9 @@ so you can untick it. Renaming a rank's code carries the lists along with it.
 > Save as `images/01-111-hours-board-lists.png`.
 
 ### Reading the Board
+
+<!-- video: 6-member-09-hours-board.mp4 -->
+<!-- /video -->
 
 Open **Hours Board** in the menu (`/members/hours-board`). The page says
 "Credited hours and calls for each member", followed by the dates of the

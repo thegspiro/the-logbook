@@ -271,6 +271,16 @@
       "heading": "## Key Features"
     }
   ],
+  "03-admin-18-email-methods": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### Gmail and Microsoft 365"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### Cloudflare"
+    }
+  ],
   "04-chief-01-dashboard": [
     {
       "file": "docs/training/08-admin-reports.md",
@@ -410,6 +420,56 @@
     {
       "file": "wiki/Module-Prospective-Members.md",
       "heading": "### Status page and conversion settings"
+    }
+  ],
+  "04-chief-17-hours-board": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Setting Up Lists"
+    },
+    {
+      "file": "wiki/Module-Hours-Board.md",
+      "heading": "## Who sees what"
+    }
+  ],
+  "04-chief-18-admin-numbers": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Choosing the metrics"
+    },
+    {
+      "file": "wiki/Administration-Pages.md",
+      "heading": "## The metrics row"
+    }
+  ],
+  "04-chief-19-second-person": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Reviewing Budget Requests (Treasurer)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Next year's budget"
+    }
+  ],
+  "04-chief-20-override": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### The Chief's override of a session attendance requirement"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Session attendance and the Chief's override"
+    }
+  ],
+  "04-chief-21-guest-qr": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### A guest QR code for an event with no kiosk room _(2026-10-25)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### What the guest sees"
     }
   ],
   "05-officer-01-dashboard": [
@@ -998,6 +1058,16 @@
       "heading": "## Working the Orders"
     }
   ],
+  "13-store-09-open-banner": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Identity"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "## Order windows"
+    }
+  ],
   "13a-pay-from-phone": [
     {
       "file": "docs/training/18-storefront.md",
@@ -1536,6 +1606,16 @@
     {
       "file": "docs/training/17-privacy-data-rights.md",
       "heading": "## Downloading Your Data"
+    }
+  ],
+  "6-member-09-hours-board": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Reading the Board"
+    },
+    {
+      "file": "wiki/Module-Hours-Board.md",
+      "heading": "## Screens"
     }
   ],
   "8a-rsvp": [

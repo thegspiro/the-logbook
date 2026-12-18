@@ -144,6 +144,9 @@ until all of them are fixed. Leaving the page with unsaved changes asks first.
 
 ### Identity
 
+<!-- video: 13-store-09-open-banner.mp4 -->
+<!-- /video -->
+
 The **Storefront** section holds:
 
 | Field                                  | Notes                      |

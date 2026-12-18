@@ -18,6 +18,9 @@ Every administration page now opens with:
 
 ## The metrics row
 
+<!-- video: 04-chief-18-admin-numbers.mp4 -->
+<!-- /video -->
+
 Three of the four slots are the department's choice. **The fourth is always the
 count the attention queue is about**, and it is not stored at all — a page
 cannot be configured into hiding the number its own queue is measuring.

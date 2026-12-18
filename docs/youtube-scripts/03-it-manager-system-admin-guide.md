@@ -888,6 +888,21 @@ member preview.]**
 
 ### EMAIL CONFIGURATION (24:30 – 25:30)
 
+> **Production note:** (2026-12-18) Recorded in two videos.
+> `03-admin-06-integrations` has the link-address card, the SMTP presets,
+> "Not configured" and Test Connection. `03-admin-18-email-methods` has the rest:
+>
+> - Gmail's **Service account**, with an invented key file, its client ID and
+>   the three steps, the master-key warning, Test Connection, and a save. Saving
+>   a service account asks for the step-up code first, which the script does
+>   not mention.
+> - The Cloudflare fields and their Test Connection. The video does not save
+>   Cloudflare: Oakville stays on Gmail.
+> - "Sending a test email" is Email Templates' **Send Test to Me**. Test
+>   Connection on Settings → Email sends nothing on any platform.
+> - The Twilio, ballot-email and deployment-wide Cloudflare beats are not
+>   filmed: they are environment settings, not on this screen.
+
 > "If you didn't set up email during onboarding, this is where you do it. Go
 > to **Administration > Organization Settings**, click the **Email** tab, and
 > select your platform."

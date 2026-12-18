@@ -997,6 +997,9 @@ Guest sign-in stays editable on a finalized event.
 
 ### What the guest sees
 
+<!-- video: 04-chief-21-guest-qr.mp4 -->
+<!-- /video -->
+
 `/display/:code/events/:eventId/guest` — a public sign-in page, outside the app
 shell. At an event **without** the pipeline switch it is a form that asks for first and last name (required) and, optionally, email, phone,
 the organization they are with, and why they came. Nothing more: a walk-in should
