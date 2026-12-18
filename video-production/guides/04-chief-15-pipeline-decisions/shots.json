@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — PROSPECTIVE MEMBERS PIPELINE",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 4",
+  "title": "Pipeline Decisions",
+  "callout": "Who moved, who didn't, and why",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "select",
+      "section": "Bulk advance",
+      "say": "Twelve recruits finished orientation this month. Select them on the board, and move them as a group."
+    },
+    {
+      "id": "bulk",
+      "say": "Advance Selected moves everyone who can move, and names anyone who can't, with the reason. Here, ten advanced, and two were skipped because their checklists aren't finished. Nobody goes missing without a word."
+    },
+    {
+      "id": "meeting",
+      "section": "Meeting stages",
+      "say": "A meeting stage that names its event is an attendance requirement. Jordan has to have been at the business meeting, and that event's attendance has to be finalized."
+    },
+    {
+      "id": "refused",
+      "say": "So Advance refuses, and says why: Jordan checked in, but nobody has closed the meeting out. Not a bulk advance, not one click on one card. Tell your event organizers to finalize, and recruits like Jordan move on their own."
+    },
+    {
+      "id": "vote",
+      "section": "The membership vote",
+      "say": "If your pipeline has a membership vote, the result is binding. Casey was voted down, and the stage won't move. Reject or withdraw the application, or hold a new vote."
+    },
+    {
+      "id": "signoffs",
+      "section": "Sign-offs",
+      "say": "When a stage needs an officer's approval, it waits on the Sign-offs page for each officer it names. Taylor is waiting on the chief. Sign, add a note if you like, and the stage is complete."
+    },
+    {
+      "id": "convert",
+      "section": "Convert to Member",
+      "say": "Now Taylor can become a member. Convert waits until every required stage is done, and the officer converting chooses how the new member gets a password: emailed a temporary one, set now and handed over, or set later."
+    },
+    {
+      "id": "converted",
+      "say": "Their application carries over to their new member record, and a welcome email goes out with a temporary password."
+    }
+  ]
+}

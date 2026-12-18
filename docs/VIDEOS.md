@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-226 videos, 0 with a link.
+227 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -145,6 +145,10 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `04-chief-14-pipeline.mp4`: The Applicant Pipeline
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › The Kanban Board
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Working the pipeline
+- `04-chief-15-pipeline-decisions.mp4`: Pipeline Decisions
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Moving Applicants Through Stages
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Converting to a Full Member
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Converting
 
 ## Training Officer, Part 1 (`05-training-officer-guide.md`)
 

@@ -721,6 +721,24 @@ filming. The settings card is reached by picking the pipeline from the list on
 Pipeline Settings first. The bulk advance and the beats after it are not in
 this cut.]**
 
+**[PRODUCTION NOTE — 2026-12-18. The bulk advance, the meeting stage, the
+membership vote, Sign-offs and Convert to Member are filmed as a second guide,
+`04-chief-15-pipeline-decisions`, about 1:40, on a six-stage example pipeline
+whose vote stage comes before a Chief's Sign-off. The bulk advance's result is
+two notices: "Advanced 10 applicants", and "Skipped 2:" with each name and the
+server's reason (here, a checklist short of its five items). The meeting
+refusal is the server's text for an applicant who checked in at an event
+nobody has finalized; the narration keeps "tell your event organizers to
+finalize" and drops the history lines (the old single-click exemption, the
+pre-August false success). The vote beat shows the drawer's "was not elected"
+banner and Advance refusing, as the 2026-09-24 correction asks; Convert is not
+in that frame. Conversion's refusal names the unfinished stage, not who still
+has to sign, so the narration does not claim it does: the Sign-offs page is
+where the signers find it, and the recording signs there as the chief. The
+password choices are the dialog's three: email a temporary password, set one
+now, or set it later. The Follow-up Form, view-all and public status page
+beats are not in either cut.]**
+
 **[SCREEN: Select twelve applicants; run a bulk advance; the itemized result
 appears — ten advanced, two named and skipped with reasons.]**
 

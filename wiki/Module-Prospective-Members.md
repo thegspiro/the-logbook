@@ -347,6 +347,9 @@ where they were, and **Purge Selected** deletes them permanently.
 
 ### Converting
 
+<!-- video: 04-chief-15-pipeline-decisions.mp4 -->
+<!-- /video -->
+
 **Convert** opens two steps — **Review Applicant**, then **Set Up Account**.
 Member class and starting status are pre-filled from the pipeline's
 conversion rule, the target position from the application. **How will they get

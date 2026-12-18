@@ -509,6 +509,9 @@ address:
 
 ## Moving Applicants Through Stages
 
+<!-- video: 04-chief-15-pipeline-decisions.mp4 -->
+<!-- /video -->
+
 ### Advancing to Next Stage
 
 <!-- video: 8bv-checklist-advance-vertical.mp4 -->
@@ -976,6 +979,9 @@ and who has signed. A stage that needs several approvers names each by office
 ![The Sign as Chief dialog naming the applicant and stage, with an optional Note and the Sign and Not now buttons](./images/15-26-sign-off-dialog.png)
 
 ## Converting to a Full Member
+
+<!-- video: 04-chief-15-pipeline-decisions.mp4 -->
+<!-- /video -->
 
 When an applicant has completed the pipeline, convert them to a member.
 

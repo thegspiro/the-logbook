@@ -360,6 +360,20 @@
       "heading": "## Working the pipeline"
     }
   ],
+  "04-chief-15-pipeline-decisions": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "## Moving Applicants Through Stages"
+    },
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "## Converting to a Full Member"
+    },
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "### Converting"
+    }
+  ],
   "05-officer-01-dashboard": [
     {
       "file": "docs/training/02-training.md",
