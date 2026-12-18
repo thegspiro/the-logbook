@@ -2387,5 +2387,15 @@
       "file": "docs/training/02-knowledge-tests.md",
       "heading": "## Grade an attempt"
     }
+  ],
+  "09-pipelines-officer-05-training-seats": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Training shifts: a training seat for the driver or officer"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### The shift detail panel"
+    }
   ]
 }

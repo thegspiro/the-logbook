@@ -542,6 +542,9 @@ _(2026-11-21, #4531)_.
 
 ### The shift detail panel
 
+<!-- video: 09-pipelines-officer-05-training-seats.mp4 -->
+<!-- /video -->
+
 - **Per-shift officer authority** — the officer named on a shift can manage its
   crew, attendance, calls, close-out and cancellation without a department-wide
   `scheduling.manage`/`assign` grant. Editing or deleting the shift itself

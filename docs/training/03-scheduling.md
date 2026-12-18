@@ -2163,6 +2163,9 @@ the chosen program, ready for the evaluator to finish.
 
 #### Training shifts: a training seat for the driver or officer
 
+<!-- video: 09-pipelines-officer-05-training-seats.mp4 -->
+<!-- /video -->
+
 A member working towards the driver or officer seat cannot hold that seat
 until they finish their program. A **training shift** gives them a seat of
 their own beside it. The qualified driver or officer still holds the real

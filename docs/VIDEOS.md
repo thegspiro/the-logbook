@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-254 videos, 0 with a link.
+255 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -483,6 +483,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `09-pipelines-officer-04-alerts.mp4`: Alerts, Expired Enrollments, and Your Pipeline Routine
   - Placed in [02-training.md](../docs/training/02-training.md) › When an Enrollment Runs Out of Time
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Enrollment expiry and reopen
+- `09-pipelines-officer-05-training-seats.mp4`: Training Shifts: A Seat for the Driver Candidate
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › The shift detail panel
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Training shifts: a training seat for the driver or officer
 
 ## Training Pipelines, Member's Guide (`10-training-pipelines-member-guide.md`)
 
