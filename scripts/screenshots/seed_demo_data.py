@@ -15830,6 +15830,7 @@ class Seeder:
         self._link_elections_to_meetings(elections)
         self._seed_nominations(elections)
         self._seed_closed_election(elections, minutes or [])
+        self._retire_lapsed_open_elections(elections)
         self._seed_open_election(elections)
         self._seed_restricted_election(elections)
         self._seed_membership_vote_election(elections)
@@ -16117,6 +16118,48 @@ class Seeder:
         return None
 
     OPEN_ELECTION_TITLE = "Line Officer Election — 2027 Term"
+
+    def _retire_lapsed_open_elections(self, elections: list[dict]) -> None:
+        """Delete an election seeded to be open that has since run out.
+
+        Three elections exist to be pictured taking votes, each seeded to close
+        within a week. Past that date the app closes them, and the seeders
+        below, finding the title already there, left them closed: the unmarked
+        ballot (04-42), the ballot send (14-24) and the vote receipt (14-27)
+        then had no open election to open.
+
+        Deleted and seeded again rather than reopened. Reopening is refused for
+        an anonymous election that holds a vote, which the Lieutenant election
+        does once 14-27 has been captured, and where it is allowed it leaves a
+        rollback on the election's own history for every later shot to show.
+        """
+        now = iso(NOW)
+        for election in list(elections):
+            if pick(election, "title") not in (
+                self.OPEN_ELECTION_TITLE,
+                self.RESTRICTED_ELECTION_TITLE,
+                self.POST_NOMINATION_ELECTION,
+            ):
+                continue
+            ended = str(pick(election, "end_date", "endDate") or "")
+            closed = str(pick(election, "status") or "").lower() == "closed"
+            if not (closed and ended and ended <= now):
+                continue
+            try:
+                self.api.call(
+                    "DELETE",
+                    f"/elections/{pick(election, 'id')}",
+                    {
+                        "reason": (
+                            "Demo election past its closing date; "
+                            "seeded again so it is open."
+                        )
+                    },
+                )
+            except ApiError as exc:
+                self.blocked.append(f"retire lapsed election: {exc}")
+                continue
+            elections.remove(election)
 
     # Two candidates and a separate yes/no question, so one ballot shows both
     # controls a voter meets: a candidate choice and an approval vote.

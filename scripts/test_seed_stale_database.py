@@ -194,5 +194,91 @@ class TestTheComplianceStatesFindAMemberWithoutRecords(unittest.TestCase):
         ]
 
 
+class DeletingApi:
+    """Records each DELETE and refuses the ones it is told to."""
+
+    def __init__(self, refuse: bool = False) -> None:
+        self.refuse = refuse
+        self.deleted: list[tuple[str, dict]] = []
+
+    def call(self, method: str, path: str, payload: dict):
+        assert method == "DELETE", method
+        if self.refuse:
+            raise seed.ApiError(method, path, 409, "has runoff election(s)")
+        self.deleted.append((path, payload))
+        return {}
+
+
+class TestAnOpenElectionPastItsClosingDateIsSeededAgain(unittest.TestCase):
+    PAST = seed.iso(seed.NOW - timedelta(days=14))
+    AHEAD = seed.iso(seed.NOW + timedelta(days=3))
+
+    def _retire(self, elections: list[dict], refuse: bool = False):
+        api = DeletingApi(refuse)
+        seeder = seed.Seeder(api, "http://127.0.0.1:3001")
+        seeder._retire_lapsed_open_elections(elections)
+        return api, seeder
+
+    def test_each_lapsed_open_election_is_deleted_and_dropped_from_the_list(self):
+        titles = [
+            seed.Seeder.OPEN_ELECTION_TITLE,
+            seed.Seeder.RESTRICTED_ELECTION_TITLE,
+            seed.Seeder.POST_NOMINATION_ELECTION,
+        ]
+        elections = [
+            {"id": f"e-{i}", "title": title, "status": "closed", "end_date": self.PAST}
+            for i, title in enumerate(titles)
+        ]
+        api, seeder = self._retire(elections)
+        assert [path for path, _ in api.deleted] == [
+            "/elections/e-0",
+            "/elections/e-1",
+            "/elections/e-2",
+        ]
+        # The API refuses a non-draft delete without a reason of ten characters.
+        assert all(len(payload["reason"]) >= 10 for _, payload in api.deleted)
+        # Gone from the list, so the seeders that follow create them afresh.
+        assert elections == []
+        assert seeder.blocked == []
+
+    def test_elections_meant_to_be_closed_or_still_running_are_left_alone(self):
+        elections = [
+            {
+                "id": "e-closed",
+                "title": seed.Seeder.CLOSED_ELECTION_TITLE,
+                "status": "closed",
+                "end_date": self.PAST,
+            },
+            {
+                "id": "e-open",
+                "title": seed.Seeder.OPEN_ELECTION_TITLE,
+                "status": "open",
+                "end_date": self.AHEAD,
+            },
+            {
+                "id": "e-closed-early",
+                "title": seed.Seeder.RESTRICTED_ELECTION_TITLE,
+                "status": "closed",
+                "end_date": self.AHEAD,
+            },
+        ]
+        api, _ = self._retire(elections)
+        assert api.deleted == []
+        assert len(elections) == 3
+
+    def test_a_refused_delete_is_reported_and_the_election_kept(self):
+        elections = [
+            {
+                "id": "e-0",
+                "title": seed.Seeder.OPEN_ELECTION_TITLE,
+                "status": "closed",
+                "end_date": self.PAST,
+            }
+        ]
+        _, seeder = self._retire(elections, refuse=True)
+        assert len(elections) == 1
+        assert len(seeder.blocked) == 1
+
+
 if __name__ == "__main__":
     unittest.main()
