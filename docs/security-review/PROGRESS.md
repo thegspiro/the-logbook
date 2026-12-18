@@ -54,9 +54,12 @@ to pass 20. Full write-up:
 **Next feature:** 00 (Cross-cutting baseline) — this closes rotation lap
 "pass 21" at every row `✅`, once this PR merges.
 
-**PR (this pass, pass 21):** TBD — opening now; this row will be updated
-with the PR number and branch in a follow-up commit on the same branch, per
-Step 8.
+**PR (this pass, pass 21):** [#5417](https://github.com/thegspiro/the-logbook/pull/5417)
+(`claude/security-review-frontend-shared-p21`). The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 33, Core infrastructure,
