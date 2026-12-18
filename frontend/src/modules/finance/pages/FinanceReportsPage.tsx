@@ -942,8 +942,9 @@ const ScreeningCosts: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYe
                       </tr>
                     </thead>
                     <tbody className="divide-theme-surface-border divide-y">
+                      {/* Visits linked to no requirement share an empty id, one row per cadence. */}
                       {data.requirements.map((row) => (
-                        <tr key={row.requirementId}>
+                        <tr key={`${row.requirementId}-${row.billingCadence}`}>
                           <td data-label="Requirement" className={`rwd-table-lead ${tdClass}`}>
                             {row.name}
                           </td>
