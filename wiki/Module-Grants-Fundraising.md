@@ -358,8 +358,9 @@ email kind:
   partial or overdue, and a balance still owed: 14 days and 1 day before the
   due date, to the active `fundraising.manage` holders. The donor is never
   emailed.
-- **Donor names waiting for review** on a campaign marked for the public
-  website, set to show names and not completed or cancelled: one email a day
+- **Donor names waiting for review** on an Active campaign marked for the
+  public website and set to show names (a Draft or Paused campaign's names
+  are counted once it is Active): one email a day
   to the active `fundraising.manage` holders with the number waiting on each
   campaign and no name. A member is sent it only when a name is waiting that
   no earlier notice to them covered. The Campaigns page shows the same count

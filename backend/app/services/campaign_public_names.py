@@ -39,13 +39,10 @@ DECLINED = "declined"
 #: ``FundraisingCampaign.public_donor_display`` for a campaign that lists names.
 DISPLAY_NAMES = "names"
 
-# A campaign in one of these states is listed on the website or can still be.
-# A completed or cancelled one never is again, so its names wait on nobody.
-_CAN_BE_LISTED = (
-    CampaignStatus.DRAFT.value,
-    CampaignStatus.ACTIVE.value,
-    CampaignStatus.PAUSED.value,
-)
+# Owner decision, 2026-12-18: only an Active campaign's names count as
+# waiting. A Draft or Paused one's are held back until it is made Active;
+# they are counted, and its managers told, from then.
+_COUNTS_AS_WAITING = CampaignStatus.ACTIVE.value
 
 #: The most gifts one campaign's review list returns, the most names the
 #: public website reads for one campaign, and the most one batch decides.
@@ -130,9 +127,8 @@ async def list_names(
 async def waiting_names(db: AsyncSession, organization_id: str) -> list[dict[str, Any]]:
     """The names waiting for review, by campaign, for this department.
 
-    Only a campaign that is marked for the public website, set to show names
-    and not yet completed or cancelled: on any other, a waiting name changes
-    nothing the public sees. A campaign with none waiting is left out.
+    Only a campaign that is Active, marked for the public website and set to
+    show names. A campaign with none waiting is left out.
 
     Both the count on the Campaigns page and the daily email read this, so
     they cannot disagree about what is waiting.
@@ -144,7 +140,7 @@ async def waiting_names(db: AsyncSession, organization_id: str) -> list[dict[str
             FundraisingCampaign.public_page_enabled.is_(True),
             FundraisingCampaign.active.is_(True),
             FundraisingCampaign.public_donor_display == DISPLAY_NAMES,
-            FundraisingCampaign.status.in_(_CAN_BE_LISTED),
+            FundraisingCampaign.status == _COUNTS_AS_WAITING,
         )
         .order_by(FundraisingCampaign.name, FundraisingCampaign.id)
     )
