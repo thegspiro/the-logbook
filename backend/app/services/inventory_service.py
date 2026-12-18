@@ -8454,7 +8454,7 @@ class InventoryService:
         variant_group_id: Optional[str],
         base_name: str,
         category_id: Optional[str],
-    ) -> Set[Tuple[str, str, str]]:
+    ) -> Set[Tuple[str, str, str, str]]:
         """Identities of the items already stocked under this product.
 
         Keyed through ``_variant_key`` — the catalog's own collapsing key —
@@ -8662,9 +8662,9 @@ class InventoryService:
             style_fields: Dict[str, Any] = {"style_attributes": attributes}
             self._settle_style_fields(style_fields)
 
-            combo_key = (
-                self._normalize_size_key(std_size.value if std_size else size),
-                (color or "").casefold(),
+            combo_key = self._normalized_variant_key(
+                size,
+                color,
                 ",".join(style_fields["style_attributes"] or []),
             )
             if combo_key in existing_keys:
@@ -11907,7 +11907,7 @@ class InventoryService:
         unit of the same serialized radio, say). ``item_ids`` lets the editor
         recognise those as this product and this variant.
         """
-        ids_by_variant: Dict[Tuple[str, str, str], List[str]] = {}
+        ids_by_variant: Dict[Tuple[str, str, str, str], List[str]] = {}
         for row in rows:
             ids_by_variant.setdefault(cls._variant_key(row), []).append(row.id)
         key_of = {row.id: cls._variant_key(row) for row in rows}
@@ -12799,26 +12799,33 @@ class InventoryService:
         return ",".join(attributes)
 
     @classmethod
-    def _variant_key(cls, item: InventoryItem) -> Tuple[str, str, str]:
+    def _normalized_variant_key(
+        cls, size: Optional[str], color: Optional[str], style: str
+    ) -> Tuple[str, str, str, str]:
+        return (
+            cls._normalize_size_key(size),
+            (color or "").casefold(),
+            style,
+            cls._size_qualifier(size),
+        )
+
+    @classmethod
+    def _variant_key(cls, item: InventoryItem) -> Tuple[str, str, str, str]:
         """The variant a catalog row collapses into, within its product.
 
         Size, colour and style, normalised. Rows sharing this are one line to
         the member: ten serialized radios read as "7 available", not as ten
         indistinguishable rows.
         """
-        return (
-            cls._normalize_size_key(cls._item_stock_size_value(item)),
-            (item.color or "").casefold(),
+        return cls._normalized_variant_key(
+            cls._item_stock_size_value(item),
+            item.color,
             cls._style_identity(item),
         )
 
     @classmethod
-    def _variant_identity(cls, item: InventoryItem) -> Tuple[str, str, str, str]:
-        """Product and variant together — the row-set the catalog showed as one.
-
-        Fulfilment also checks size qualifiers, which the catalog's stock
-        grouping deliberately buckets together.
-        """
+    def _variant_identity(cls, item: InventoryItem) -> Tuple[str, str, str, str, str]:
+        """Product and variant together — the row-set the catalog showed as one."""
         return (cls._product_key(item),) + cls._variant_key(item)
 
     async def _get_requested_variant(
@@ -12844,8 +12851,6 @@ class InventoryService:
             referenced is not None
             and item.organization_id == referenced.organization_id
             and cls._variant_identity(item) == cls._variant_identity(referenced)
-            and cls._size_qualifier(cls._item_stock_size_value(item))
-            == cls._size_qualifier(cls._item_stock_size_value(referenced))
         )
 
     @classmethod

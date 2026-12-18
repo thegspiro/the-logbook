@@ -354,17 +354,25 @@ class TestTheNarrowingStillHolds:
         category = await _category(svc, org_id, user_id, name="Boots")
         group = await _group(db_session, org_id, name="Station Boot")
         stock = {"name": "Station Boot", "variant_group_id": group.id}
-        wide = await _item(svc, org_id, user_id, category, size="10 (wide)", **stock)
-        regular = await _item(svc, org_id, user_id, category, size="10", **stock)
+        wide = await _item(
+            svc, org_id, user_id, category, size="10 (wide)", quantity=2, **stock
+        )
+        regular = await _item(
+            svc, org_id, user_id, category, size="10", quantity=9, **stock
+        )
+        user = await db_session.get(User, user_id)
+        (product,) = await svc.get_requestable_catalog(org_id, user=user)
+        assert {v["size"]: v["available"] for v in product["variants"]} == {
+            "10": 9,
+            "10 (wide)": 2,
+        }
         req = await _request(db_session, org_id, user_id, category, wide)
         request_id, regular_id = uuid.UUID(req.id), uuid.UUID(regular.id)
 
         options = await svc.get_fulfillment_options(request_id, org_id)
         assert _ids(options) == {wide.id}
 
-        await _approve_request(
-            db_session, request_id, await db_session.get(User, user_id)
-        )
+        await _approve_request(db_session, request_id, user)
         args = {
             "request_id": request_id,
             "organization_id": org_id,
