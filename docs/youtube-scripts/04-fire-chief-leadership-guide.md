@@ -708,6 +708,19 @@ ahead of an applicant's current stage (migration 99b16109d44c), so an applicant
 no longer shows chips for stages they haven't reached — retake any older
 drawer [SCREEN] that does.]**
 
+**[PRODUCTION NOTE — 2026-12-18. The beats above, from the opening through the
+settings card, are filmed as their own guide, `04-chief-14-pipeline`, about
+1:20. It drops the "before August 2026" history line: the board's reach is
+narrated as it is now, up to two hundred applicants with a notice past that.
+The stages are the pipeline's own names, so the recording uses an example
+department's (Application Received, Background Check, Orientation Checklist,
+Officer Interview, Membership Vote) rather than the list in the narration. On a
+tablet the table shows each applicant as a card, and its page arrows now have
+names a screen reader can read ("Previous page", "Next page"), fixed while
+filming. The settings card is reached by picking the pipeline from the list on
+Pipeline Settings first. The bulk advance and the beats after it are not in
+this cut.]**
+
 **[SCREEN: Select twelve applicants; run a bulk advance; the itemized result
 appears — ten advanced, two named and skipped with reasons.]**
 

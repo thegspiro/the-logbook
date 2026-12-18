@@ -293,6 +293,9 @@ way is purged after that setting's grace period like any other.
 
 ## Working the pipeline
 
+<!-- video: 04-chief-14-pipeline.mp4 -->
+<!-- /video -->
+
 ### Bringing applicants in
 
 - **Add Applicant** on `/prospective-members`.

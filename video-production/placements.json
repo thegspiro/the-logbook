@@ -224,7 +224,7 @@
     },
     {
       "file": "docs/training/16-integrations.md",
-      "heading": "## Claude (MCP) \u2014 asking questions of your Logbook"
+      "heading": "## Claude (MCP) — asking questions of your Logbook"
     }
   ],
   "03-admin-14-brute-force": [
@@ -313,7 +313,7 @@
   "04-chief-10-expiring": [
     {
       "file": "docs/training/03-scheduling.md",
-      "heading": "#### Expiring on Apparatus \u2014 the supply officer's worklist"
+      "heading": "#### Expiring on Apparatus — the supply officer's worklist"
     },
     {
       "file": "wiki/Module-Scheduling.md",
@@ -348,6 +348,16 @@
     {
       "file": "wiki/Module-Events.md",
       "heading": "### Manager check-in and monitoring"
+    }
+  ],
+  "04-chief-14-pipeline": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "## The Kanban Board"
+    },
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "## Working the pipeline"
     }
   ],
   "05-officer-01-dashboard": [
@@ -999,7 +1009,7 @@
   "13g-unpaid-rule": [
     {
       "file": "docs/training/18-storefront.md",
-      "heading": "### Unpaid orders \u2014 your department's rule"
+      "heading": "### Unpaid orders — your department's rule"
     },
     {
       "file": "docs/STOREFRONT_MODULE.md",
@@ -1159,7 +1169,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "## Who Sees a Result \u2014 Disclosure Settings"
+      "heading": "## Who Sees a Result — Disclosure Settings"
     }
   ],
   "15-skills-06-release": [
@@ -1175,7 +1185,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "## Withdrawing a Result \u2014 Void, Cancel, Delete"
+      "heading": "## Withdrawing a Result — Void, Cancel, Delete"
     }
   ],
   "15-skills-08-practice": [
@@ -1225,7 +1235,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "## Withdrawing a Result \u2014 Void, Cancel, Delete"
+      "heading": "## Withdrawing a Result — Void, Cancel, Delete"
     }
   ],
   "15c-deliver-in-person": [
@@ -1235,7 +1245,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "### When they see it \u2014 Release"
+      "heading": "### When they see it — Release"
     }
   ],
   "15d-scores-only": [
@@ -1245,7 +1255,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "### What the member sees \u2014 Results disclosure"
+      "heading": "### What the member sees — Results disclosure"
     }
   ],
   "15e-autosave": [
@@ -1585,7 +1595,7 @@
   "8am-org-chart": [
     {
       "file": "wiki/Module-Governance-Org-Chart.md",
-      "heading": "# Governance \u2014 Organizational Chart"
+      "heading": "# Governance — Organizational Chart"
     },
     {
       "file": "docs/training/08-admin-reports.md",
@@ -1705,7 +1715,7 @@
     },
     {
       "file": "docs/training/07-documents-forms.md",
-      "heading": "#### Which emails are required \u2014 Member Emails & Texts"
+      "heading": "#### Which emails are required — Member Emails & Texts"
     }
   ],
   "8az-compliance-box": [
@@ -1955,7 +1965,7 @@
   "8g-two-factor": [
     {
       "file": "docs/MFA.md",
-      "heading": "### Enrollment (My Account \u2192 Security)"
+      "heading": "### Enrollment (My Account → Security)"
     },
     {
       "file": "docs/training/00-getting-started.md",
@@ -2085,7 +2095,7 @@
     },
     {
       "file": "docs/training/02-training.md",
-      "heading": "### Freshness Window \u2014 \"taken within the last N days\""
+      "heading": "### Freshness Window — \"taken within the last N days\""
     }
   ],
   "8z-course-ids": [

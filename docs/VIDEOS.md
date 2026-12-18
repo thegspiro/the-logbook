@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-225 videos, 0 with a link.
+226 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -142,6 +142,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `04-chief-13-monitoring.mp4`: Monitoring Attendance
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager check-in and monitoring
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Monitoring Check-Ins
+- `04-chief-14-pipeline.mp4`: The Applicant Pipeline
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › The Kanban Board
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Working the pipeline
 
 ## Training Officer, Part 1 (`05-training-officer-guide.md`)
 
@@ -266,8 +269,8 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Choosing which items to label
   - Placed in [Module-Label-Printing.md](../wiki/Module-Label-Printing.md) › Printing labels
 - `8at-close-out-vertical.mp4`: Applicants Move When You Close the Event Out
-  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Stage types
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Stage Types
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Stage types
 - `8au-whos-going-vertical.mp4`: Who's Going, and Your Place on the Waitlist
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Who's going
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who's going, RSVP and the waitlist
@@ -341,8 +344,8 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Editing a finalized event
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Editing a finalized event
 - `8bv-checklist-advance-vertical.mp4`: Tick the Checklist, Then Advance
-  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Day to day
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Advancing to Next Stage
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Day to day
 - `8bw-hours-board-vertical.mp4`: Who Ran the Most Calls This Year?
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Hours for Year-End Awards: the Hours Board _(2026-12-16)_
   - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Settings

@@ -611,6 +611,9 @@ This is for recovery only:
 
 ## The Kanban Board
 
+<!-- video: 04-chief-14-pipeline.mp4 -->
+<!-- /video -->
+
 The page opens on the **Active Pipeline** tab, with applicants shown as **cards
 on a kanban board**: one column per stage. The other tabs are **Inactive
 Applications**, **Rejected**, **Withdrawn** and **Converted**.
