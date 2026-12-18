@@ -15,7 +15,11 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from app.api.v1.endpoints.knowledge_tests import evidence_rules, retake_status
+from app.api.v1.endpoints.knowledge_tests import (
+    _attempt_response,
+    evidence_rules,
+    retake_status,
+)
 from app.schemas.knowledge_test import CONFIG_MODELS, QuestionWrite
 from app.services.knowledge_test_draw import (
     DrawError,
@@ -403,6 +407,16 @@ def test_nothing_secret_is_delivered(qtype):
         assert secret not in body, f"{qtype} leaks {secret}: {body}"
 
 
+def test_delivers_individual_lock_policy_before_first_answer():
+    from app.schemas.knowledge_test import QuestionDelivered
+
+    entry = {**_entry("open_ended"), "locked_progression": True}
+    question = QuestionDelivered(**delivered(entry))
+    assert question.locked_progression is True
+    assert question.locked is False
+    assert question.scenario is None
+
+
 @pytest.mark.parametrize(
     "qtype", sorted(t for t in CASES if t not in ("open_ended", "file_upload"))
 )
@@ -518,6 +532,54 @@ def test_officer_grade_is_bounded_and_keeps_the_automatic_one():
     overridden = apply_officer_grade(result, 1, "Accepted", "o")
     assert overridden["auto_points"] == 0.0
     assert overridden["correct"] is True
+
+
+@pytest.mark.parametrize("officer", [False, True])
+def test_attempt_review_only_serializes_original_automatic_points_for_officers(officer):
+    overridden = _entry("single_choice")
+    untouched = _entry("single_choice")
+    answers = {entry["id"]: ["g"] for entry in (overridden, untouched)}
+    results = grade_attempt([overridden, untouched], answers)
+    results[overridden["id"]] = apply_officer_grade(
+        results[overridden["id"]], 1, "Accepted", "officer"
+    )
+    when = datetime.now(timezone.utc)
+    attempt = SimpleNamespace(
+        id=uuid.uuid4(),
+        test_id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        status="submitted",
+        attempt_number=1,
+        started_at=when,
+        submitted_at=when,
+        reviewed_at=when,
+        expires_at=None,
+        score=50,
+        passed=False,
+        credited=False,
+        credit_note=None,
+        passing_score=70,
+        points_earned=1,
+        points_possible=2,
+        show_correct_answers=True,
+        questions_snapshot=[overridden, untouched],
+        answers=answers,
+        question_results=results,
+    )
+    test = SimpleNamespace(name="Test", instructions=None)
+    viewer = SimpleNamespace(
+        positions=[SimpleNamespace(permissions=["training.manage"])] if officer else [],
+        rank=None,
+    )
+
+    reviewed = _attempt_response(attempt, test, viewer, "Member").model_dump()["review"]
+    assert reviewed[0]["points_awarded"] == 1
+    assert reviewed[0]["feedback"] == "Accepted"
+    if officer:
+        assert reviewed[0]["auto_points"] == 0
+    else:
+        assert "auto_points" not in reviewed[0]
+    assert "auto_points" not in reviewed[1]
 
 
 def test_attempt_totals_and_pending():

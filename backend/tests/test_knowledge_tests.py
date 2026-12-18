@@ -310,6 +310,7 @@ class TestSitting:
                 "config",
                 "image_url",
                 "scenario",
+                "locked_progression",
                 "locked",
             }
             # A choice question's config carries nothing; the key is the
