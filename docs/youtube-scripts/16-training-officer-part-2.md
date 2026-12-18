@@ -74,6 +74,12 @@ assumes they exist."]**
 
 ## CHAPTER 2: Skills Testing (1:15 – 5:15)
 
+**[PRODUCTION NOTE — 2026-12-18. Not filmed as a Part 2 cut. The script asks for a
+summary, and the Skills Testing series already films every beat in depth:
+`15-skills-01-sheet` (templates), `15-skills-02-running` (conducting a test),
+`15-skills-03-validate` and `15-skills-09-member` (records and results). Link
+those here rather than re-shooting a shorter version of them.]**
+
 ### WHAT IS SKILLS TESTING? (1:15 – 2:15)
 
 **[SCREEN: Navigate to Skills Testing (SkillsTestingPage)]**
@@ -587,6 +593,9 @@ re-time Chapter 4 and the clip table when it is re-recorded.]**
 
 ### MULTI-CLASS COURSES & COHORTS (9:15 – 10:45)
 
+**[PRODUCTION NOTE — 2026-12-18. Not filmed as a Part 2 cut: this summarizes Script 14,
+filmed as `14-cohorts-01-syllabus` and `14-cohorts-02-generate`. Link those.]**
+
 > "That works beautifully for a single class. But what about a recruit school?
 > Fifteen classes, over two months, every one a different subject. Are you
 > going to build fifteen events by hand — and then do it again next spring?"
@@ -665,6 +674,9 @@ Cohort Detail page with the full class timeline]**
 > flow into their pipeline. One screen instead of an afternoon."
 
 ### WHEN PLANS CHANGE (10:45 – 11:15)
+
+**[PRODUCTION NOTE — 2026-12-18. Not filmed as a Part 2 cut: `14-cohorts-03-changes`
+films Reschedule and Shift remaining. Link it.]**
 
 > "And they will. Your SCBA instructor calls out. Weather kills a live-fire
 > night. Somebody joins two weeks late."
@@ -892,6 +904,10 @@ handles…": the transcriber hears the product name as "law book".]**
 ## AUGUST 14 RELEASE INSERTS — HONEST SKILL STATE AND LINKED SESSIONS
 
 ### Add to Skills Testing — 1:00
+
+**[PRODUCTION NOTE — 2026-12-18. Not filmed separately, per the note to keep Script 15
+canonical: the timer and two-examiner beats are `15-skills-04-conflict`, and
+the export beat is `6-member-08-your-scope`.]**
 
 > "A failed step can cost points without automatically failing the entire test;
 > critical criteria and the configured passing rule still control the result.

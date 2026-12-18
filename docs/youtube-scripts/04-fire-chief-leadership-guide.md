@@ -650,6 +650,9 @@ on the conduct list and the **Hand over open work** preview with a
 
 ### MEMBER ID CARDS (12:00 – 12:30)
 
+**[PRODUCTION NOTE — 2026-12-18. No chief-specific cut. The cards are filmed for
+administrators as `03-admin-15-id-cards`; link that video here.]**
+
 **[SCREEN: Navigate to Member ID Card page (MemberIdCardPage)]**
 
 > "The platform can generate member ID cards. These are printable cards with the
