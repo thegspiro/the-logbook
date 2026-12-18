@@ -452,7 +452,12 @@ export async function recordShots(
     await refuseOrigin('after its action');
     index += 1;
     // A still per shot, for reviewing a capture without playing the video.
-    await page.screenshot({ path: join(stillsDir, `${index}-${id}.png`), scale: 'css' });
+    // Taken off camera: while Chromium renders the still at CSS scale, the
+    // screencast sends frames at that size too, and the compositor drew each
+    // one as the page shrunk into a corner on black.
+    await offCamera(async () => {
+      await page.screenshot({ path: join(stillsDir, `${index}-${id}.png`), scale: 'css' });
+    });
     const hold = (durations[id] ?? 0) + GAP - (Date.now() - t0) / 1000;
     if (hold > 0) await page.waitForTimeout(hold * 1000);
     await refuseOrigin('by the end of its hold');

@@ -1280,6 +1280,7 @@ async function mockPositions(page: Page) {
   // The shell's own reads: no notices, the shipped session timeout, and
   // scheduling as setup left it, with nothing stored yet.
   await page.route('**/api/v1/system-notices', (route) => json(route, []));
+  await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   await page.route('**/api/v1/auth/session-settings', (route) => json(route, { session_timeout_minutes: 60 }));
   await page.route('**/api/v1/scheduling/settings**', (route) =>
     json(route, {
