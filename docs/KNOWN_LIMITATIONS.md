@@ -656,15 +656,12 @@ An installation can now publish a website for its department's community
   (2026-12-09) exists only while the campaign is listed: a completed campaign
   has no page to look back on (owner decision). Its address cannot be chosen
   or changed; it is cut from the name the campaign was first given.
-- **Open, for the owner: a named gift from an anonymous donor still shows its
-  `donor_name` to view-only members** (found in review, 2026-12-09; older
-  than that review). `present_donation` hides a gift's identity from a
-  `fundraising.view` caller when the gift itself is marked anonymous, and does
-  not look at whether the linked donor asked to be. The wording a donor asked
-  to be shown under (`public_name_requested`) does not share the gap: no
-  view-only caller is sent it at all. Closing it for `donor_name` means
-  loading each gift's donor wherever gifts are listed; the decision is whether
-  a donor's flag should hide every gift of theirs from view-only members. ✅ **Owner decision 2026-12-16: a donor's anonymous flag hides every gift of theirs from view-only members.** Recorded, not yet built.
+- **A gift from an anonymous donor is shown to view-only members without its
+  donor** (owner decision 2026-12-16; built 2026-12-18). A donor's anonymous
+  flag hides every gift of theirs from a `fundraising.view` caller, whether
+  or not the gift itself was marked anonymous: the name, email, donor and
+  pledge links are withheld and the gift reads as anonymous. The amount, date
+  and campaign stay, and `fundraising.manage` sees the gift as recorded.
 - **A news post is a title and plain text** (2026-11-30): no pictures and
   no formatting. The RSS feed (2026-12-09) carries each post's opening lines,
   not its whole text, and exists only once the website's address is set. A published post can be given a time to appear
