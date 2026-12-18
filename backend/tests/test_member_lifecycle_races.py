@@ -21,11 +21,13 @@ and the existence check is itself a locking read (CLAUDE.md pitfall #27).
 
 import uuid
 from contextlib import contextmanager
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import event, select, text
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.core.database import database_manager
 from app.models.inventory import ClearanceLineDisposition, InventoryItem, ItemCondition
 from app.services.departure_clearance_service import DepartureClearanceService
 from app.services.inventory_service import InventoryService
@@ -249,6 +251,86 @@ class TestResolvingAClearanceLineIsSerialized:
             i for i, sql in enumerate(statements) if sql.startswith("RELEASE SAVEPOINT")
         )
         assert line_lock < line_update < commit
+
+    @pytest.mark.usefixtures("_initialize_database")
+    async def test_resolving_different_lines_counts_both_returns(self):
+        sessions = database_manager.session_factory
+        async with sessions() as setup:
+            org_id = await _org(setup)
+            await setup.commit()
+
+        try:
+            async with sessions() as setup:
+                member = await _member(setup, org_id)
+                first_officer = await _member(setup, org_id)
+                second_officer = await _member(setup, org_id)
+                inventory = InventoryService(setup)
+                for name, value in [("Helmet", "25.00"), ("Coat", "75.00")]:
+                    item, err = await inventory.create_item(
+                        organization_id=uuid.UUID(org_id),
+                        item_data={"name": name, "current_value": Decimal(value)},
+                        created_by=uuid.UUID(first_officer),
+                    )
+                    assert err is None
+                    _, err = await inventory.assign_item_to_user(
+                        item_id=uuid.UUID(item.id),
+                        user_id=uuid.UUID(member),
+                        organization_id=uuid.UUID(org_id),
+                        assigned_by=uuid.UUID(first_officer),
+                    )
+                    assert err is None
+                clearance, err = await DepartureClearanceService(
+                    setup
+                ).initiate_clearance(
+                    user_id=member,
+                    organization_id=org_id,
+                    initiated_by=first_officer,
+                )
+                assert err is None
+                clearance_id = clearance.id
+
+            async with sessions() as earlier_reader, sessions() as first_resolver:
+                second = DepartureClearanceService(earlier_reader)
+                # Start the second officer's snapshot before the first returns gear.
+                stale = await second.get_clearance(clearance_id, org_id)
+                assert stale.items_outstanding == 2
+                assert stale.value_outstanding == Decimal("100.00")
+                line_ids = {line.item_name: line.id for line in stale.line_items}
+                _, err = await DepartureClearanceService(
+                    first_resolver
+                ).resolve_line_item(
+                    line_ids["Helmet"], clearance_id, org_id, first_officer, "returned"
+                )
+                assert err is None
+
+                _, err = await second.resolve_line_item(
+                    line_ids["Coat"], clearance_id, org_id, second_officer, "returned"
+                )
+                assert err is None
+
+            async with sessions() as verify:
+                final = await DepartureClearanceService(verify).get_clearance(
+                    clearance_id, org_id
+                )
+                assert final.items_outstanding == 0
+                assert final.items_cleared == 2
+                assert final.value_outstanding == Decimal("0.00")
+        finally:
+            async with sessions() as cleanup:
+                for table in (
+                    "inventory_notification_queue",
+                    "departure_clearances",
+                    "inventory_items",
+                    "users",
+                ):
+                    await cleanup.execute(
+                        text(f"DELETE FROM {table} WHERE organization_id = :org"),
+                        {"org": org_id},
+                    )
+                await cleanup.execute(
+                    text("DELETE FROM organizations WHERE id = :org"), {"org": org_id}
+                )
+                await cleanup.commit()
 
 
 class TestOpeningAClearanceIsSerializedPerMember:

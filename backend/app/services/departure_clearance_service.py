@@ -284,6 +284,10 @@ class DepartureClearanceService:
             if disp == ClearanceLineDisposition.PENDING:
                 return None, "Cannot set disposition back to 'pending'"
 
+            clearance = await self._get_clearance_locked(clearance_id, organization_id)
+            if not clearance:
+                return None, "Clearance line item not found"
+
             result = await self.db.execute(
                 select(DepartureClearanceItem)
                 .where(
@@ -291,7 +295,6 @@ class DepartureClearanceService:
                     DepartureClearanceItem.clearance_id == clearance_id,
                     DepartureClearanceItem.organization_id == organization_id,
                 )
-                .options(selectinload(DepartureClearanceItem.clearance))
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
@@ -302,7 +305,6 @@ class DepartureClearanceService:
             if line_item.disposition != ClearanceLineDisposition.PENDING:
                 return None, f"Item already resolved as '{line_item.disposition.value}'"
 
-            clearance = line_item.clearance
             if clearance.status in (
                 ClearanceStatus.COMPLETED,
                 ClearanceStatus.CLOSED_INCOMPLETE,
@@ -418,15 +420,7 @@ class DepartureClearanceService:
         status becomes 'closed_incomplete'.
         """
         try:
-            result = await self.db.execute(
-                select(DepartureClearance)
-                .where(
-                    DepartureClearance.id == clearance_id,
-                    DepartureClearance.organization_id == organization_id,
-                )
-                .options(selectinload(DepartureClearance.line_items))
-            )
-            clearance = result.scalar_one_or_none()
+            clearance = await self._get_clearance_locked(clearance_id, organization_id)
             if not clearance:
                 return None, "Clearance not found"
 
@@ -438,7 +432,7 @@ class DepartureClearanceService:
 
             pending_count = sum(
                 1
-                for li in clearance.line_items
+                for li in await self._get_clearance_lines_locked(clearance)
                 if li.disposition == ClearanceLineDisposition.PENDING
             )
 
@@ -465,6 +459,7 @@ class DepartureClearanceService:
 
             await self.db.commit()
             await self.db.refresh(clearance)
+            await self.db.refresh(clearance, ["line_items"])
 
             # After completing clearance, check if auto-archive should trigger
             from app.services.member_archive_service import check_and_auto_archive
@@ -587,20 +582,43 @@ class DepartureClearanceService:
     # Internal helpers
     # ------------------------------------------------------------------
 
+    async def _get_clearance_locked(
+        self, clearance_id: str, organization_id: str
+    ) -> Optional[DepartureClearance]:
+        # Both resolving and completing a clearance lock the parent first.
+        result = await self.db.execute(
+            select(DepartureClearance)
+            .where(
+                DepartureClearance.id == clearance_id,
+                DepartureClearance.organization_id == organization_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
+    async def _get_clearance_lines_locked(
+        self, clearance: DepartureClearance
+    ) -> List[DepartureClearanceItem]:
+        # A plain read would still use the pre-lock REPEATABLE READ snapshot.
+        result = await self.db.execute(
+            select(DepartureClearanceItem)
+            .where(
+                DepartureClearanceItem.clearance_id == clearance.id,
+                DepartureClearanceItem.organization_id == clearance.organization_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return list(result.scalars().all())
+
     async def _recalculate_clearance(self, clearance: DepartureClearance) -> None:
         """Recalculate summary counts from line items."""
-        result = await self.db.execute(
-            select(DepartureClearanceItem).where(
-                DepartureClearanceItem.clearance_id == clearance.id
-            )
-        )
-        items = result.scalars().all()
-
         cleared = 0
         pending = 0
         value_outstanding = Decimal("0")
 
-        for li in items:
+        for li in await self._get_clearance_lines_locked(clearance):
             if li.disposition == ClearanceLineDisposition.PENDING:
                 pending += 1
                 value_outstanding += Decimal(str(li.item_value or 0))
