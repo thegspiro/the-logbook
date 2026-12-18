@@ -93,6 +93,18 @@ typecheck and lint both clean (the worktree had no `node_modules` — a fresh
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-18, ~12:02 UTC):** CI finished green on the current
+head (`4cfc9e05`) — all required jobs `success`, `CI Success` itself
+`success` — `mergeable_state: clean`, and `pulls/5435/ccr/review_threads`
+returned `[]` (Codex and Devin had both already commented with no
+findings). Per Step 0's tend path, attempted to arm auto-merge: `gh api
+repos/thegspiro/the-logbook/pulls/5435/ccr/auto_merge -X PUT -f
+merge_method=squash` returned HTTP 422, `"Pull request is in clean status"`
+— the same edge case as PR #5431's tend: GitHub treats an already-mergeable
+PR as having nothing left to schedule. Per the skill, saying this once
+rather than retrying the call: **PR #5435 is fully green and needs a
+maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 03, Public surface &
 webhooks, pass 22, PR #5434, merged), preserved for history</summary>
