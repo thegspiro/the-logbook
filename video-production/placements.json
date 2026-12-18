@@ -321,6 +321,12 @@
       "heading": "### Problem: Startup is blocked complaining about unverified TLS"
     }
   ],
+  "03-admin-23-folder-rights": [
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### Built-in folders"
+    }
+  ],
   "04-chief-01-dashboard": [
     {
       "file": "docs/training/08-admin-reports.md",

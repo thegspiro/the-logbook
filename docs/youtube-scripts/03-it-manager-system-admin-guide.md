@@ -2040,6 +2040,16 @@ written."]**
 > "What I'd actually do is tell whoever handles separations where the reports
 > live now, and have a think about who's been able to read them until today."
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `03-admin-23-folder-rights`,
+"Who Opens the Built-in Folders", as the app now stands rather than as an
+upgrade. The folder is named Member Separations and opens to members who can
+manage member profiles, not to leadership in general: the Treasurer, who
+manages documents, does not see it. The video shows the Fire Chief's thirteen
+folders, the letter in Member Separations, each folder's read-only Module
+rights in Manage folder, the Treasurer's view with Finance and without
+Member Separations, and a firefighter's ten. The migration that moved the
+reports out of Reports is release history and is not filmed.]**
+
 #### 3. PUBLISHED EVENT-REQUEST FORMS KEEP WORKING
 
 **[SCREEN: Events → Settings → Public Requests → Overview, the accept-public-requests toggle]**

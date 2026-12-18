@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-248 videos, 0 with a link.
+249 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -129,6 +129,8 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `03-admin-22-preflight.mp4`: Ask Before You Restart
   - Placed in [UPGRADING.md](../docs/UPGRADING.md) › Check the configuration before you restart
   - Placed in [TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md) › Problem: Startup is blocked complaining about unverified TLS
+- `03-admin-23-folder-rights.mp4`: Who Opens the Built-in Folders
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Built-in folders
 
 ## Fire Chief & Department Leadership (`04-fire-chief-leadership-guide.md`)
 
@@ -254,8 +256,8 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Documents, Forms & Communications
 - `07-secretary-07-elections.mp4`: Elections, Messages and the Public Portal
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Public Portal Configuration
-  - Placed in [14-elections.md](../docs/training/14-elections.md) › Elections Overview
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Department Messages
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › Elections Overview
 - `07-secretary-08-email-templates.mp4`: Email Templates
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Email Templates
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Email Templates (2026-08-07)
