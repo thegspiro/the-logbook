@@ -22,7 +22,7 @@ from app.services.event_service import EventService
 @pytest.fixture(autouse=True)
 def _new_york(monkeypatch):
     monkeypatch.setattr(
-        "app.services.event_service.resolve_scheduling_timezone",
+        "app.services.event_service.resolve_reporting_timezone",
         AsyncMock(return_value=ZoneInfo("America/New_York")),
     )
 

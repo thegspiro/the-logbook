@@ -488,6 +488,7 @@ SECRET_KEY=                 # openssl rand -hex 32
 ENCRYPTION_KEY=             # openssl rand -hex 32
 ENCRYPTION_SALT=            # openssl rand -hex 16
 DB_PASSWORD=                # Strong password
+MYSQL_ROOT_PASSWORD=        # Separate strong password required by Docker Compose
 REDIS_PASSWORD=             # Strong password
 ALLOWED_ORIGINS=            # http://your-domain.com
 FRONTEND_URL=               # https://your-domain.com (links in emails)

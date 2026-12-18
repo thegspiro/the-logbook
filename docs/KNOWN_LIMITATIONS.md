@@ -802,6 +802,37 @@ Import, its `links.*` permission prefix does not point at an existing
 feature row — pick one (an Administration-hub utility, or its own row) rather
 than leaving SEC-00 to re-review it unclaimed every lap.
 
+## The Hours Board — No Rotation Row Owns It Either (Security Review SEC-00 pass 23, 2026-12-18)
+
+A new module, `app/api/v1/endpoints/hours_board.py` (2 routes) and
+`app/services/hours_board_service.py` (members' yearly hours and calls, for
+awards — owner decisions, 2026-12-16), landed this lap with no feature row
+covering it. Read whole this pass and found sound: every route org-scopes
+through the caller's own organization, a leadership-only list is left out
+for a viewer holding none of `LEADERSHIP_PERMISSIONS`, the board is
+rate-limited and refused to a suspended member, the cached figures strip a
+member anonymized or deleted since they were computed on every view, and the
+settings write locks the organization row and deep-copies the JSON column
+before reassigning it (Pitfalls #12/#27).
+
+Unlike CRR, Historical Data Import or (this same pass) the new
+reimbursement-requests module, its permission model does not point at a
+single existing row the way theirs did: it reads figures
+`EvaluationDataService.compute` already derives for Feature 29 (Reports &
+analytics, which owns Evaluations), configures itself through
+`organizations.settings` the way a Feature 07 (Users & organizations)
+setting would, and its frontend sits under `pages/members/` rather than a
+dedicated module. Pick a home — Feature 07 for the member-status/suspension
+tie, or Feature 29 since it is built entirely on that feature's own data
+source — rather than leaving SEC-00 to re-discover it unclaimed next lap.
+
+**`app/api/v1/endpoints/reimbursement_requests.py` landed the same lap and
+did not need this treatment** — its own docstring says it is "Mounted under
+`/finance` with the Finance module gate," so it was folded directly into
+Feature 05 (Finance & approvals)'s declared scope in `PROGRESS.md` rather
+than flagged here. See `SEC-00-cross-cutting-baseline.md`'s **Pass 23**
+section for both modules' full seven-dimension read.
+
 ## CI — What a Pull Request No Longer Runs (Owner Decisions, 2026-11-19)
 
 Until this date every pull request and every merge to `main` started all 22 CI

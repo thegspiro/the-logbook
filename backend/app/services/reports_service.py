@@ -5,6 +5,7 @@ Business logic for report generation including member roster,
 training summary, event attendance, and compliance reports.
 """
 
+from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple, TypeGuard
 from uuid import UUID
@@ -47,6 +48,7 @@ from app.models.user import (
 from app.services import event_attendance_rate as attendance_rule
 from app.services.call_tracking_service import CallTrackingService
 from app.services.import_provenance import admin_hours_imported, label_for
+from app.services.inventory_service import InventoryService
 from app.services.period_roster import members_during
 from app.services.training_compliance import (
     catch_up_deadline,
@@ -56,6 +58,7 @@ from app.services.training_compliance import (
 from app.services.training_record_source import record_sources
 from app.services.training_waiver_service import fetch_org_waivers, leave_months_in
 from app.utils.apparatus_ref import resolve_apparatus_labels
+from app.utils.event_queries import published_event_clause
 from app.utils.hours import (
     hours_from_minutes,
     round_hours_exact,
@@ -248,9 +251,16 @@ class ReportsService:
         status_filter = (filters or {}).get("status")
         if status_filter:
             try:
-                query = query.where(User.status == UserStatus(status_filter))
+                status = UserStatus(status_filter)
             except ValueError:
                 pass
+            else:
+                statuses = (
+                    ACTIVE_ACCOUNT_STATUSES
+                    if status == UserStatus.ACTIVE
+                    else (status,)
+                )
+                query = query.where(User.status.in_(statuses))
 
         result = await self.db.execute(query)
         users = result.scalars().all()
@@ -567,8 +577,7 @@ class ReportsService:
         # leaves them out of its rate too.
         events_query = select(Event).where(
             Event.organization_id == str(organization_id),
-            Event.is_cancelled.is_not(True),
-            Event.is_draft.is_not(True),
+            published_event_clause(),
         )
 
         range_start, range_end = local_range_utc(start_date, end_date, tz)
@@ -1270,13 +1279,14 @@ class ReportsService:
         filters: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Generate an inventory status report with stock levels and assignments."""
-        from app.models.inventory import InventoryCategory, InventoryItem
+        from app.models.inventory import InventoryCategory, InventoryItem, TrackingType
 
+        org_id = str(organization_id)
         items_query = (
             select(InventoryItem)
             .options(selectinload(InventoryItem.category))
             .where(
-                InventoryItem.organization_id == str(organization_id),
+                InventoryItem.organization_id == org_id,
                 # A retired item is no longer stock.
                 InventoryItem.active.is_(True),
             )
@@ -1292,7 +1302,13 @@ class ReportsService:
             )
 
         result = await self.db.execute(items_query)
-        items = result.scalars().unique().all()
+        items = list(result.scalars().unique().all())
+        stock = await InventoryService(self.db).stock_breakdown(org_id, items)
+
+        category_stock: Dict[str, int] = defaultdict(int)
+        for item in items:
+            if item.category_id is not None:
+                category_stock[item.category_id] += stock[item.id]["shelf"]
 
         report_entries = []
         low_stock_count = 0
@@ -1300,26 +1316,37 @@ class ReportsService:
         total_value = 0.0
 
         for item in items:
-            cat_name = item.category.name if item.category else None
-            low_threshold = item.category.low_stock_threshold if item.category else None
+            category = item.category
+            cat_name = category.name if category else None
+            low_threshold = category.low_stock_threshold if category else None
 
-            # `quantity` is the on-hand count; issuing lowers it and raises
-            # `quantity_issued`. Subtracting the issued units again reported
-            # 6 on hand with 4 issued as 2 available, and `or 1` turned an
-            # empty shelf into one unit.
-            available_qty = item.quantity or 0
+            item_stock = stock[item.id]
+            shelf_qty = item_stock["shelf"]
+            available_qty = shelf_qty
             issued_qty = item.quantity_issued or 0
             total_qty = available_qty + issued_qty
+            is_assigned = item.assigned_to_user_id is not None
+            if item.tracking_type == TrackingType.INDIVIDUAL and is_assigned:
+                issued_qty = total_qty
+                available_qty = 0
 
-            is_low = low_threshold is not None and available_qty < low_threshold
+            is_low = (
+                category is not None
+                and category.organization_id == org_id
+                and category.active
+                and low_threshold is not None
+                and category_stock[category.id] <= low_threshold
+            )
             if is_low:
                 low_stock_count += 1
 
-            if item.assigned_to_user_id:
+            if is_assigned:
                 assigned_count += 1
 
             if item.current_value:
-                total_value += float(item.current_value)
+                total_value += float(item.current_value) * (
+                    shelf_qty + item_stock["apparatus"]
+                )
 
             condition_val = (
                 item.condition.value
@@ -2071,13 +2098,14 @@ class ReportsService:
         )
 
         # ── Events ──
+        event_scope = (
+            Event.organization_id == org_id,
+            Event.start_datetime >= range_start,
+            Event.start_datetime < range_end,
+            published_event_clause(),
+        )
         events_result = await self.db.execute(
-            select(func.count(Event.id)).where(
-                Event.organization_id == org_id,
-                Event.start_datetime >= range_start,
-                Event.start_datetime < range_end,
-                Event.is_cancelled.is_(False),
-            )
+            select(func.count(Event.id)).where(*event_scope)
         )
         total_events = events_result.scalar() or 0
 
@@ -2087,11 +2115,7 @@ class ReportsService:
             .where(
                 EventRSVP.organization_id == org_id,
                 EventRSVP.checked_in.is_(True),
-                # RPT-5: bound check-ins to the report period like total_events
-                # above — this metric was counting all-time while the rest of
-                # the department overview is period-scoped.
-                Event.start_datetime >= range_start,
-                Event.start_datetime < range_end,
+                *event_scope,
             )
         )
         total_checkins = checkins_result.scalar() or 0

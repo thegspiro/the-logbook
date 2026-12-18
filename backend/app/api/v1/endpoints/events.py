@@ -6,7 +6,7 @@ Endpoints for event management including events, RSVPs, and attendance tracking.
 
 import copy
 import uuid as uuid_lib
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from datetime import timezone as dt_timezone
 from typing import Any, Dict, List, Optional, Sequence, Set
 from uuid import UUID
@@ -1353,8 +1353,8 @@ def mandatory_rsvp_window_days(org_settings: Any) -> int:
 
 @router.get("/analytics/summary", response_model=AnalyticsSummary)
 async def get_analytics_summary(
-    start_date: Optional[datetime] = None,
-    end_date: Optional[datetime] = None,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("analytics.view", "events.manage")),
 ):

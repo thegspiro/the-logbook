@@ -12,7 +12,7 @@ import { useEnabledModules } from './useEnabledModules';
 const NO_PROGRESS: Record<string, boolean> = Object.freeze({});
 
 export interface LearningProgress {
-  /** Paths the organization has the modules for. */
+  /** Paths the organization has the modules for and the member can access. */
   visiblePaths: LearningPath[];
   /** True until the enabled-module lookup settles, either way. */
   modulesLoading: boolean;
@@ -36,7 +36,9 @@ export interface LearningProgress {
  * count the same steps and update together.
  */
 export function useLearningProgress(): LearningProgress {
-  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const user = useAuthStore((state) => state.user);
+  const userId = user?.id ?? null;
+  const checkPermission = useAuthStore((state) => state.checkPermission);
   const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
   const storeUserId = useLearningProgressStore((state) => state.userId);
   const storedCompleted = useLearningProgressStore((state) => state.completed);
@@ -60,7 +62,11 @@ export function useLearningProgress(): LearningProgress {
   const completed = isCurrentMember ? storedCompleted : NO_PROGRESS;
   const promptDismissed = isCurrentMember ? storedDismissed : false;
 
-  const visiblePaths = learningPaths.filter((path) => !path.module || isModuleOn(path.module));
+  const visiblePaths = learningPaths.filter(
+    (path) =>
+      (!path.module || (!modulesLoading && isModuleOn(path.module))) &&
+      (!path.requiredPermissions || path.requiredPermissions.every(checkPermission))
+  );
 
   // Only steps the member can actually reach count toward the total. A step
   // behind a disabled module is not work they are failing to do.

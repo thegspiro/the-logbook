@@ -1,17 +1,4 @@
-"""
-Regression guard: equipment-request fulfillment must claim the request
-atomically, not merely row-lock the read.
-
-fulfill_equipment_request checks status == APPROVED, creates an
-issuance/checkout/assignment, and marks the request FULFILLED. The
-issue/checkout/assign calls commit internally, which releases the SELECT ...
-FOR UPDATE lock *before* the status is flipped — so the lock alone leaves a
-window for two concurrent fulfills to both pass the APPROVED check and
-double-issue. The real guard is a single-statement APPROVED -> FULFILLED
-UPDATE; if it affects zero rows, another caller won the race and this one
-must abort. These tests capture both the locked read and the atomic claim,
-without needing a real database.
-"""
+"""Unit guards for the locking read and conditional fulfillment claim."""
 
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -37,6 +24,7 @@ async def test_fulfillment_request_select_is_row_locked():
 
     db = MagicMock()
     db.execute = AsyncMock(side_effect=capture_execute)
+    db.rollback = AsyncMock()
     service = InventoryService(db)
 
     req, error = await service.fulfill_equipment_request(
@@ -74,6 +62,7 @@ async def test_fulfillment_aborts_when_claim_lost_to_concurrent_call():
     db = MagicMock()
     db.execute = AsyncMock(side_effect=[select_result, claim_result])
     db.commit = AsyncMock()
+    db.rollback = AsyncMock()
     service = InventoryService(db)
 
     out, error = await service.fulfill_equipment_request(
@@ -87,3 +76,5 @@ async def test_fulfillment_aborts_when_claim_lost_to_concurrent_call():
     assert out is None
     assert error == "Only approved requests can be fulfilled"
     assert db.execute.await_count == 2  # locked select + the failed claim only
+    db.commit.assert_not_awaited()
+    db.rollback.assert_awaited_once()

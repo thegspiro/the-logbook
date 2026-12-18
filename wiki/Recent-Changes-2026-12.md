@@ -5,6 +5,18 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Documentation QA follow-up: December 18, 2026
+
+See the [engineering audit](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#documentation-qa-follow-up-december-18-2026).
+
+- [Onboarding](Onboarding) now shows the required encryption-key step, which
+  modules are always on, and the current communication choices.
+- The guides now point to **My Account → Security** for personal MFA and to
+  **Categories** for [Admin Hours](Module-Admin-Hours) QR printing. The
+  Notifications and Admin Hours tab lists match the app.
+- The setup guides now list the required MySQL root password for Docker
+  Compose and explain how to point Vite at a different backend port.
+
 ## Recent changes: December 16 – 17, 2026
 
 The engineering audit is
