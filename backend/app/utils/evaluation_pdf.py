@@ -120,6 +120,25 @@ def _multiline(text: Any) -> str:
     return esc(text).replace("\n", "<br/>")
 
 
+def _row_named_again(
+    what: Any, who: Any, styles: Dict[str, Any], mark: int = 0
+) -> Callable[[], List[Any]]:
+    """The first two cells of a sign-off or amendment row, for a later page.
+
+    These pages are filed and handed round loose. A reason that runs onto a
+    second page must still say whose it is, or it reads as a statement
+    nobody made. *mark* is the cell that says "(continued)": the revision
+    column is too narrow to hold the word unbroken.
+    """
+
+    def cells() -> List[Any]:
+        texts = [esc(what), esc(who)]
+        texts[mark] += " (continued)"
+        return [Paragraph(text, styles["cell"]) for text in texts]
+
+    return cells
+
+
 def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, int]:
     """One layout pass: the PDF bytes, before PDF/A, and its page count.
 
@@ -392,7 +411,11 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
     # submitted, not signed. A record always prints the table, empty or not.
     if not (preview and record.get("signatures") is None):
         signature_rows: List[List[Any]] = [["Step", "Signed by", "Signature", "Date"]]
+        signature_continued: List[Optional[Callable[[], List[Any]]]] = [None]
         for sig in record.get("signatures") or []:
+            signature_continued.append(
+                _row_named_again(sig.get("label"), sig.get("name"), styles)
+            )
             disposition = esc(sig.get("disposition"))
             if sig.get("comment"):
                 disposition += f"<br/><i>Reason:</i> {_multiline(sig.get('comment'))}"
@@ -420,7 +443,11 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
                 "Signatures",
                 [
                     ruled_table(
-                        signature_rows, [0.22, 0.24, 0.32, 0.22], [], split_rows=True
+                        signature_rows,
+                        [0.22, 0.24, 0.32, 0.22],
+                        [],
+                        split_rows=True,
+                        continued=signature_continued,
                     ),
                     Spacer(1, 6),
                     Paragraph(signature_note, styles["small"]),
@@ -431,7 +458,13 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
     amendments = record.get("amendments") or []
     if amendments:
         amendment_rows: List[List[Any]] = [["Revision", "Amended by", "Date", "Reason"]]
+        amendment_continued: List[Optional[Callable[[], List[Any]]]] = [None]
         for amendment in amendments:
+            amendment_continued.append(
+                _row_named_again(
+                    amendment.get("revision"), amendment.get("by"), styles, mark=1
+                )
+            )
             amendment_rows.append(
                 [
                     Paragraph(esc(amendment.get("revision")), styles["cell"]),
@@ -445,7 +478,11 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
                 "Amendments",
                 [
                     ruled_table(
-                        amendment_rows, [0.12, 0.22, 0.22, 0.44], [], split_rows=True
+                        amendment_rows,
+                        [0.12, 0.22, 0.22, 0.44],
+                        [],
+                        split_rows=True,
+                        continued=amendment_continued,
                     ),
                     Spacer(1, 6),
                     Paragraph(

@@ -323,11 +323,105 @@ def panel(paragraphs: List[Paragraph]) -> Table:
     )
 
 
+class _RowNamingTable(Table):
+    """A ruled table whose rows still say what they are after a page break.
+
+    A row taller than a page is broken inside itself, and ReportLab prints
+    each short cell once: the later pages carry the long cell alone, under
+    the column headings, with nothing naming the row it belongs to. This
+    table puts the cells a caller supplies for that row into those gaps.
+
+    ``_continued`` holds, for each row, a callable returning the row's cells
+    for a later page (``None`` where a column stays as ReportLab left it), or
+    ``None`` for a row with nothing to repeat. ReportLab builds the pieces of
+    a split table itself and copies no attribute of ours to them, so each
+    split hands the list on, cut to match the piece's rows.
+    """
+
+    _continued: Optional[List[Optional[Callable[[], List[Any]]]]] = None
+    # True of what a break left for the pages after it.
+    _rest = False
+
+    # Table's own, which the reportlab stubs leave out. Declared, not
+    # assigned, so the names still resolve to Table's at run time.
+    _calc: Callable[[float, float], None]
+    _getFirstPossibleSplitRowPosition: Callable[..., int]
+    _splitRows: Callable[..., List[Any]]
+    _rowHeights: List[float]
+    _cellStyles: List[List[Any]]
+    _width: float
+
+    def split(self, availWidth: float, availHeight: float) -> List[Any]:
+        if not self.splitInRow:
+            return super().split(availWidth, availHeight)
+        self._calc(availWidth, availHeight)
+        if self._width > availWidth:
+            return super().split(availWidth, availHeight)
+        # ReportLab breaks between rows first and, failing that, inside one.
+        # It fails whenever the first row left does not fit the space left on
+        # the page, so a row that would fit the next page whole was cut in
+        # two, the second part under column headings of its own. What is left
+        # of a table after a break therefore breaks a row only when the row
+        # is too tall for any page, and otherwise moves on. The table as it
+        # was built keeps ReportLab's order: it stands under its heading
+        # band, which it must not leave behind by moving on alone.
+        order = [False, True]
+        frame = getattr(self, "_frame", None)
+        if frame is not None:
+            row = self._getFirstPossibleSplitRowPosition(availHeight, ignoreSpans=1)
+            headings = sum(self._rowHeights[: self.repeatRows])
+            if (
+                self.repeatRows <= row < len(self._rowHeights)
+                and headings + self._rowHeights[row] > frame._aH
+            ):
+                order = [True, False]
+            elif self._rest:
+                order = [False]
+        for in_row in order:
+            pieces = self._split_naming_rows(availHeight, in_row)
+            if pieces:
+                return pieces
+        return []
+
+    def _split_naming_rows(self, availHeight: float, in_row: bool) -> List[Any]:
+        if in_row:
+            # A row is centred, and ReportLab centres a broken row across
+            # the break: the short cells print beside the foot of the first
+            # page instead of beside the first line of the long one.
+            row = self._getFirstPossibleSplitRowPosition(availHeight, ignoreSpans=1)
+            if row < len(self._cellStyles):
+                for style in self._cellStyles[row]:
+                    style.valign = "TOP"
+        pieces = self._splitRows(availHeight, doInRowSplit=int(in_row))
+        if len(pieces) != 2:
+            return pieces
+        head, tail = pieces
+        head._rest, tail._rest = self._rest, True
+        continued = self._continued
+        if continued is None:
+            return pieces
+        repeated: int = self.repeatRows
+        kept = len(head._cellvalues)
+        first = kept - 1 if in_row else kept
+        head._continued = continued[:kept]
+        tail._continued = continued[:repeated] + continued[first:]
+        again = continued[first] if in_row else None
+        if again is not None:
+            for column, cell in enumerate(again()):
+                if cell is not None:
+                    tail._cellvalues[repeated][column] = (cell,)
+            # ReportLab fixed this row's height from the long cell's
+            # remainder; a repeated cell that wraps may need more.
+            tail._argH[repeated] = None
+        return pieces
+
+
 def ruled_table(
     data: List[List[Any]],
     fractions: List[float],
     bold_rows: List[int],
     split_rows: bool = False,
+    continued: Optional[List[Optional[Callable[[], List[Any]]]]] = None,
 ) -> Table:
     """A ruled table under a bold header row, columns sized as fractions.
 
@@ -338,7 +432,10 @@ def ruled_table(
     looking for, such as the winners.
 
     *split_rows* lets a cell taller than a page break inside itself, as in
-    :func:`padded`.
+    :func:`padded`. *continued* then names such a row on its later pages: one
+    entry per row of *data*, each a callable returning the cells to print
+    there (``None`` to leave a column alone), or ``None`` for a row with
+    nothing to repeat.
     """
     commands: List[Any] = [
         ("FONTNAME", (0, 0), (-1, 0), BOLD_FONT),
@@ -355,13 +452,15 @@ def ruled_table(
     ]
     for row in bold_rows:
         commands.append(("FONTNAME", (0, row), (-1, row), BOLD_FONT))
-    return Table(
+    table = _RowNamingTable(
         data,
         colWidths=[CONTENT_WIDTH * f for f in fractions],
         repeatRows=1,
         style=body_table_style(commands),
         splitInRow=1 if split_rows else 0,
     )
+    table._continued = continued
+    return table
 
 
 def key_value_table(rows: List[List[Any]], label_fraction: float = 0.35) -> Table:

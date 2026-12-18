@@ -2,6 +2,7 @@
 members typed, states that an acknowledgement is not agreement, and leaves
 out what was recorded for audit only."""
 
+import re
 from io import BytesIO
 
 import pytest
@@ -336,6 +337,126 @@ def test_a_record_prints_text_longer_than_a_page_in_full(field, text):
     assert words.count(first) == 1
     assert words.count(last) == 1
     assert _page_of(pages, f" {first} ") < _page_of(pages, f" {last}")
+
+
+def _reason_pages(pages: list[str], prefix: str) -> list[str]:
+    """The pages carrying any of a reason's numbered words."""
+    return [
+        page
+        for page in pages
+        if any(re.fullmatch(prefix + r"\d+", word) for word in page.split())
+    ]
+
+
+def _top_of(pdf: bytes, page_number: int, word: str) -> float:
+    """How high on a page, in points from its foot, *word* is first printed."""
+    found: list[float] = []
+
+    def visit(text, cm, tm, _font, _size):
+        if word in text.split():
+            found.append(cm[5] + tm[5])
+
+    PdfReader(BytesIO(pdf)).pages[page_number - 1].extract_text(visitor_text=visit)
+    return max(found)
+
+
+# 2000 characters is the longest reason a field accepts and fills two
+# pages. The longer one is not reachable through the API; it is here because
+# a row that breaks twice is where the later pages lose track of their row.
+@pytest.mark.parametrize("length", [2000, 6000])
+def test_each_page_of_a_long_sign_off_reason_names_who_gave_it(length):
+    # A filed record is handed round as loose pages. A refusal reason on a
+    # page that does not say who refused is a statement nobody made.
+    reason = _numbered_words("r", length)
+    record = {
+        **RECORD,
+        "signatures": [
+            {**RECORD["signatures"][0], "label": "Evaluator sign-off"},
+            {
+                "label": "Chief review",
+                "name": "Sam Signer",
+                "disposition": "Refused to sign",
+                "comment": reason,
+                "signed_at": "Jan 22, 2026 9:15 AM EST",
+            },
+        ],
+    }
+    pdf = render_evaluation_pdf(record)
+    carrying = _reason_pages(_pages(pdf), "r")
+
+    assert len(carrying) >= 2
+    assert "Chief review" in carrying[0]
+    assert "Sam Signer" in carrying[0]
+    assert "Chief review (continued)" not in carrying[0]
+    for page in carrying[1:]:
+        assert "Chief review (continued)" in page
+        assert "Sam Signer" in page
+    assert " ".join(carrying).split().count("r1") == 1
+    # One set of column headings to a page: a row too tall for any page is
+    # broken where it stands, not restarted under headings of its own.
+    assert all(page.count("Signed by") == 1 for page in carrying)
+
+
+@pytest.mark.parametrize("length", [2000, 6000])
+def test_each_page_of_a_long_amendment_reason_names_its_revision(length):
+    reason = _numbered_words("r", length)
+    record = {
+        **RECORD,
+        "amendments": [
+            {
+                "revision": "2",
+                "by": "Alex Amender",
+                "at": "Jan 21, 2026",
+                "reason": reason,
+            }
+        ],
+    }
+    carrying = _reason_pages(_pages(render_evaluation_pdf(record)), "r")
+
+    assert len(carrying) >= 2
+    assert "Alex Amender" in carrying[0]
+    assert "(continued)" not in carrying[0]
+    for page in carrying[1:]:
+        assert "2 Alex Amender (continued)" in page
+
+
+def test_a_long_sign_off_reason_starts_beside_who_gave_it():
+    # The row is centred when it fits a page. Centred across a page break,
+    # the signer printed beside the foot of the first page of the reason.
+    record = {
+        **RECORD,
+        "signatures": [
+            {
+                "label": "Chief review",
+                "name": "Sam Signer",
+                "disposition": "Refused to sign",
+                "comment": _LONG_REASON,
+                "signed_at": "Jan 22, 2026 9:15 AM EST",
+            }
+        ],
+    }
+    pdf = render_evaluation_pdf(record)
+    pages = _pages(pdf)
+    first = pages.index(_reason_pages(pages, "r")[0]) + 1
+
+    assert abs(_top_of(pdf, first, "Signer") - _top_of(pdf, first, "Refused")) < 2
+
+
+def test_a_sign_off_row_that_fits_a_page_is_never_broken():
+    # Enough rows to fill several pages, none of them taller than one. A row
+    # that did not fit the foot of a page was cut in two there, the second
+    # part under a repeat of the column headings.
+    signatures = [
+        {**RECORD["signatures"][0], "comment": "Disagrees with the rating. " * times}
+        for times in (1, 6, 20)
+    ] * 6
+    pages = _pages(render_evaluation_pdf({**RECORD, "signatures": signatures}))
+    carrying = [page for page in pages if "Signed by" in page]
+
+    assert len(carrying) >= 3
+    assert all(page.count("Signed by") == 1 for page in carrying)
+    assert sum(page.count("Refused to sign") for page in carrying) == 18
+    assert "(continued)" not in " ".join(pages)
 
 
 def test_a_preview_of_a_form_nobody_signs_has_no_signature_table():
