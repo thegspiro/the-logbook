@@ -1,9 +1,208 @@
 # Security Review — Permissions & Roles
 
-**Prefix:** `PERM` · **Iteration:** 02 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup) · **PR:** #1805 (pass 1), #2136 (pass 3), #2391 (pass 4), #2538 (pass 5), #2596 (pass 6), #2933 (pass 7), #3097 (pass 8), #3212 (pass 9), #3398 (pass 10), #3557 (pass 11, the header's own "this PR" placeholder was never filled in after merge; corrected here), #3685 (pass 12), #3803 (pass 13, same stale-placeholder correction applied here), #3871 (pass 14), #4022 (pass 15), #4348 (pass 16, same stale-placeholder correction applied here), #4633 (pass 17, same stale-placeholder correction applied here), #4714 (pass 18, same stale-placeholder correction applied here), #4853 (pass 19), #4919 (pass 20, same stale-placeholder correction applied here), #TBD (pass 21)
+**Prefix:** `PERM` · **Iteration:** 02 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup), 2026-12-18 (pass 22, watchdog pickup) · **PR:** #1805 (pass 1), #2136 (pass 3), #2391 (pass 4), #2538 (pass 5), #2596 (pass 6), #2933 (pass 7), #3097 (pass 8), #3212 (pass 9), #3398 (pass 10), #3557 (pass 11, the header's own "this PR" placeholder was never filled in after merge; corrected here), #3685 (pass 12), #3803 (pass 13, same stale-placeholder correction applied here), #3871 (pass 14), #4022 (pass 15), #4348 (pass 16, same stale-placeholder correction applied here), #4633 (pass 17, same stale-placeholder correction applied here), #4714 (pass 18, same stale-placeholder correction applied here), #4853 (pass 19), #4919 (pass 20, same stale-placeholder correction applied here), #5071 (pass 21, the header's own "#TBD" placeholder was never filled in after merge; corrected here), #TBD (pass 22)
 
 Passes are recorded in this one file rather than a new `PERM<n>-02-*.md` per
 lap, matching what passes 2 and 3 already did here. Newest pass first.
+
+---
+
+## Pass 22 (2026-12-18, watchdog pickup) — 0 fixed, 0 new findings; the department-level suspended-sign-in switch (owner decision 2026-12-16, PR #5328) re-verified sound from the permission-mechanism side, and a new `scheduling.assign_outreach` seeded grant (Pitfall #23) verified sound
+
+Step 0 found 0 open PRs with a head branch starting `claude/security-review-`
+(re-checked fresh against `origin/main`). The dedicated loop session for this
+rotation (`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable; this is a
+watchdog pickup.
+
+**Baseline:** `d6935b6b4` (PR #5070's merge, pass 21's own head). **Head:**
+`094032c08d` (PR #5429's merge — Feature 01's own pass 22, Auth & session
+lifecycle — which is `origin/main` at the start of this iteration). 2113
+commits between them (1571 non-merge).
+
+### Route inventory — re-enumerated by AST, not diffed
+
+Ran the same AST walk over the four endpoint files: **28 routes, unchanged**
+— `roles.py` (13), `operational_ranks.py` (7), `officers.py` (3),
+`org_chart.py` (5). `check_route_permissions.py --strict`: **365** routes
+app-wide (up from 355 at pass 21, entirely from other rows' own work across
+2113 commits), 0 errors, 0 warnings.
+
+### What changed since pass 21's baseline
+
+`git diff --stat d6935b6b4..HEAD` against every file/pair this feature
+tracks is non-empty in exactly four: `app/api/dependencies.py` (+316/-),
+`app/core/permissions.py` (+58/-), `app/services/officer_service.py`
+(+23/-2), `app/services/operational_rank_service.py` (+46), and the frontend
+`pages/RoleManagementPage.tsx` (+165/-12). `roles.py`/`role_service.py`,
+`operational_ranks.py`, `officers.py`, `org_chart.py`/`org_chart_service.py`/
+`schemas/org_chart.py`/`models/org_chart.py`, `admin_continuity_service.py`,
+and the other four tracked frontend files (`OfficersPanel.tsx`,
+`OrgChartNodeModal.tsx`, `OrgChartPage.tsx`, `OrgChartDiagram.tsx`) are
+byte-identical to pass 21.
+
+- **`dependencies.py` — the department-level suspended-sign-in switch (owner
+  decision 2026-12-16, PR #5328), reviewed in full by Feature 01's own pass 22
+  from the auth/session side; re-reviewed here from the permission-mechanism
+  side, since `_collect_user_permissions` is this feature's own choke point.**
+  Read the whole diff, not the commit list:
+  - `_collect_user_permissions` now returns the fixed
+    `SUSPENDED_MEMBER_PERMISSIONS` set (read-only + `scheduling.swap`, from
+    `app/services/suspension_policy.py`) for a live suspended user, instead of
+    the position/rank-derived set. Every authorization choke point this
+    feature owns routes through it — `user_has_permission`, `PermissionChecker`,
+    `AllPermissionChecker`, `require_permission`/`require_all_permissions` all
+    call it with no bypass, confirmed by reading each in
+    `dependencies.py:592-800` — so the reduction is uniform, not
+    per-call-site.
+  - **New `retained_user_permissions(user)`** returns the full, un-reduced
+    set. Traced every call site (`grep -rn` found exactly three): itself
+    (not a bypass — it's the definition), `evaluate_mfa_requirement`'s
+    `is_privileged` check (correct: a suspended officer's MFA requirement
+    must survive the suspension, since it governs the account the moment
+    reinstatement restores their grants, not what they can do meanwhile), and
+    `users.py:1420`'s `_enforce_account_reset_ceiling` — read in full: the
+    _caller's_ side of that ceiling check still uses the reduced
+    `_collect_user_permissions`, and only the _target's_ side uses the
+    retained set, which is the correct direction (a stronger member being
+    temporarily suspended must not drop within a weaker manager's reach to
+    reset their credentials). **Verified good** — this is exactly the
+    property Feature 01's pass 22 described, independently re-derived here
+    from the call graph rather than taken on its word.
+  - **Confirmed `get_current_user` itself enforces `may_sign_in`**, not only
+    `get_current_active_user`: `auth_service.get_user_from_token` (the method
+    `get_current_user` calls to resolve the user) returns `None` unless
+    `may_sign_in(self.db, user)` holds (`auth_service.py:1050`), so a
+    suspended user whose department has not opted in never resolves to a
+    valid `User` at all — `get_current_active_user`'s own `may_sign_in` check
+    is redundant defense-in-depth on the same dependency chain, not a second,
+    divergent gate. This matters for this feature because `PermissionChecker`
+    depends on `get_current_user`, not `get_current_active_user` — if the
+    enforcement lived only in the latter, every `require_permission(...)` OR
+    gate in `roles.py`/`operational_ranks.py`/`officers.py`/`org_chart.py`
+    would have been reachable by a suspended member regardless of the
+    switch.
+  - **`SUSPENDED_WRITE_ENDPOINTS` is a deny-by-default allowlist** named by
+    `module.qualname`, not by URL template — read in full, 29 entries, none
+    inside this feature's four endpoint files, so a suspended member who is
+    allowed to sign in still cannot reach any role/rank/officer/org-chart
+    mutation (`get_current_user` 403s before the permission layer is ever
+    reached). Confirmed the gate runs on the resolved route handler
+    (`request.scope.get("endpoint")`), which cannot be spoofed by the request
+    path.
+  - **`_enforce_role_grant_ceiling`** (`users.py:1216`, the privilege-
+    escalation guard for role assignment — Feature 07's file, but load-bearing
+    for `roles.py`) compares the caller's `_collect_user_permissions` against
+    the literal `role.permissions` being granted, never against a target
+    user's resolved permissions — so the suspension change does not touch it
+    at all. Checked to rule out a theory that a suspended admin's reduced
+    permission set could somehow widen what they're allowed to grant; it
+    cannot, because the ceiling never reads the target's permission set in
+    the first place.
+
+- **`core/permissions.py` — a new `scheduling.assign_outreach` permission,
+  seeded to the `public_outreach` position in place of the `scheduling.assign`
+  it previously inherited from managing events (owner decision 2026-12-12).**
+  Checked the companion migration,
+  `20261212_1610_b7d2f4a91c35_narrow_outreach_assignment_to_sheets.py`,
+  against Pitfall #23's full checklist: scoped to `is_system = True` and the
+  frozen `_SLUGS = ("public_outreach",)` tuple; the direction is a narrowing
+  (revokes `scheduling.assign` unconditionally, adds the sheet-only grant only
+  in its place, never to a row that didn't hold the wider one or that already
+  holds a wildcard covering both), which is the safe direction per
+  `docs/rules/migrations.md` — a department that deliberately widened this
+  position loses the extra reach, which an administrator can re-grant, rather
+  than a narrower stored row being silently widened; idempotent (`_narrow`/
+  `_widen` are both no-ops on a second run); the downgrade restores exactly
+  what the prior revision (`e14ad4643db8`, confirmed frozen, not edited) left.
+  **Verified good** — read the full migration file. Also verified the new
+  permission is wired, not merely seeded (Pitfall #19): `scheduling.py`'s
+  `_may_assign_on_sheet` (outside this feature's scope, but load-bearing for
+  the grant this feature defines) reads the flag off the shift the request
+  resolved — `getattr(shift, "is_outreach", False)` — never off caller-supplied
+  request data, so the sheet-only grant cannot be carried onto a duty shift by
+  what the request sends.
+  - **New `holds_duty`/`pick_duty_holders`** (same file) decide who receives
+    officer-duty email, not who may act — a different question, used only by
+    the new `dependencies.duty_holders`, which `officer_service.py` calls for
+    notification routing. Does not touch `permission_matches` or any
+    authorization choke point; `require_permission`/`user_has_permission` are
+    unchanged. **Verified good** — no new authorization path, a routing
+    improvement only.
+
+- **`officer_service.py` and `operational_rank_service.py` — both are
+  concurrency fixes, not permission-scope changes.** `officer_service.py`
+  takes a locking re-read of the organization row
+  (`with_for_update().execution_options(populate_existing=True)`) before
+  rewriting the officer-directory JSON, closing a lost-update race against a
+  concurrent settings save (reads the row the way Pitfall #27 asks — a
+  locking read, not a plain one, under REPEATABLE READ). `operational_rank_
+service.py` adds the same organization-row lock ahead of rank-row locks in
+  `update_rank`/`reorder_ranks`, and extends `_apply_rank_rename` to rewrite
+  the Hours Board's rank-code filters inside `settings`, using
+  `copy.deepcopy()` before reassignment (Pitfall #12) and
+  `flag_modified(org, "settings")`. Both confirmed org-scoped throughout —
+  every query filters `organization_id`, and the Hours Board rewrite is keyed
+  to the one organization whose rank was renamed. Neither changes who may
+  call these methods or what they're permitted to touch. **Verified good.**
+
+- **`RoleManagementPage.tsx` — a UI-only change: checkboxes now read wildcard
+  grants (`*`, `<module>.*`) as matching the permissions they cover, mirroring
+  the backend's `permission_matches`.** Traced `grants()`/`moduleWildcardOf()`
+  against `permission_matches` (`core/permissions.py:1281-1308`) line by line:
+  global wildcard, exact match, module wildcard — the same three levels, same
+  order, same result. `handleToggleCategory`'s "select all" branch removes both
+  the individual permissions **and** any module wildcard covering them
+  (`!wildcards.has(p)`), so unchecking a wildcarded category can't leave the
+  wildcard behind to silently re-widen what was just narrowed on save.
+  `handleTogglePermission`'s single-permission uncheck against a held module
+  wildcard expands it into the module's other permissions minus the one
+  unchecked, which narrows what's sent, never widens it. The new "Review
+  position permissions" / "Review two membership positions" banners are
+  read-only nudges (what differs from a fresh department's defaults); they
+  change no request payload. The server's own ceiling check
+  (`_enforce_role_grant_ceiling`) remains the authority on save regardless of
+  what the form displays. **Verified good** — no path from this diff lets a
+  saved role end up with more than what the user explicitly selected.
+
+### Mechanism re-check (dependencies.py / core/permissions.py)
+
+`permission_matches`, `PermissionChecker`/`AllPermissionChecker`, and
+`_has_permission` are unchanged apart from `_collect_user_permissions`
+gaining the suspension branch (additive, and covered above) and
+`ALL_PERMISSIONS` gaining the one new permission.
+
+### Re-verified, not re-derived
+
+- **PERM-1 through PERM-13** — all remain fixed/closed/resolved; none of
+  their underlying files changed beyond what's covered above.
+- **Baseline grants** — `member`/`firefighter` entries in `DEFAULT_POSITIONS`
+  are unchanged; the new `scheduling.assign_outreach` grant reaches only
+  `public_outreach`, confirmed by reading the full `DEFAULT_POSITIONS` diff
+  hunk, not by name alone.
+- **`tests/permissionless_route_baseline.txt`** entries for this feature's
+  four files are unchanged in count and content (`roles.py` x5,
+  `operational_ranks.py` x2, `org_chart.py` x1), consistent with those files
+  being byte-identical to pass 21.
+
+### Completion gate
+
+| Check                                                                                        | Result                                                     |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin, via `python3 -m` to avoid PATH shadowing)    | ✅ 0 violations                                            |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                     | ✅ clean, 4068 files unchanged                             |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                  | ✅ clean                                                   |
+| `python3 scripts/validate_migrations.py --strict`                                            | ✅ single head `7ae174f4c2a9`, 919 revisions               |
+| `python3 scripts/check_route_permissions.py --strict`                                        | ✅ 365 routes, 0 errors, 0 warnings                        |
+| Scoped backend tests (`-k "permission or role or officer or org_chart or operational_rank"`) | ✅ 2023 passed, 1 pre-existing skip (`py_vapid`), 0 failed |
+| `cd frontend && npm run typecheck`                                                           | ✅ 0 errors                                                |
+| `cd frontend && npm run lint`                                                                | ✅ 0 errors, 0 warnings                                    |
+
+No fixes needed this pass — every real change since pass 21's baseline was
+already correct, landed by other work. 0 new findings. All 13 numbered
+findings (PERM-1 through PERM-13) remain fixed/closed/resolved.
+
+Row 02 → ✅ (pending this PR's merge); next is Feature 03 (Public surface &
+webhooks) — re-check `gh api .../pulls` fresh rather than trusting this note.
 
 ---
 
