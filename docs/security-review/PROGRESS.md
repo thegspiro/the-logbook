@@ -82,6 +82,17 @@ src/modules/finance` (83 files, 998 passed).
 
 **Next feature:** 06 (Elections & ballots) — ⬜, once this PR merges.
 
+**PR (this pass, pass 22):**
+[#5436](https://github.com/thegspiro/the-logbook/pull/5436)
+(`claude/security-review-finance-approvals-pass22` — the plain
+`claude/security-review-finance-approvals` name has merged eight times
+before for this same feature, so per CLAUDE.md Pitfall #24 this pass used a
+pass-numbered name instead). The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 04, Storefront &
 payments, pass 22, PR #5435, merged), preserved for history</summary>
