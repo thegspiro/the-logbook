@@ -99,12 +99,16 @@ Everything runs on a single EC2 instance — the application, database, and Redi
 
 ### Recommended Instance Types
 
-| Instance    | vCPUs | RAM  | Profile  | Monthly Cost (approx.) |
-| ----------- | ----- | ---- | -------- | ---------------------- |
-| `t3.micro`  | 2     | 1 GB | minimal  | ~$8                    |
-| `t3.small`  | 2     | 2 GB | minimal  | ~$15                   |
-| `t3.medium` | 2     | 4 GB | standard | ~$30                   |
-| `t3.large`  | 2     | 8 GB | full     | ~$60                   |
+| Instance    | vCPUs | RAM  | Profile    | Monthly Cost (approx.) |
+| ----------- | ----- | ---- | ---------- | ---------------------- |
+| `t3.micro`  | 2     | 1 GB | not enough | ~$8                    |
+| `t3.small`  | 2     | 2 GB | not enough | ~$15                   |
+| `t3.medium` | 2     | 4 GB | standard   | ~$30                   |
+| `t3.large`  | 2     | 8 GB | full       | ~$60                   |
+
+> **Under 4 GB is not enough.** The low-memory override shrinks the application
+> to about 1 GB, but ClamAV alone uses 1.5–3 GB, so plan for at least 3 GB in
+> total (see [Memory Profiles](../../wiki/Deployment-Docker.md#memory-profiles)).
 
 > **Tip**: Use `t3.medium` for most fire department deployments. Enable **T3 Unlimited** if you expect occasional traffic spikes during incidents.
 

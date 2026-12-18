@@ -280,7 +280,9 @@ addresses. See [Environment Variables](wiki/Configuration-Environment.md).
 After starting the containers:
 
 1. Open your public HTTPS URL in production, or `http://localhost:3000` for a local trial
-2. Complete the onboarding wizard (organization setup, admin account)
+2. Complete the onboarding wizard. Set up the organization, create the
+   administrator account, and confirm offline storage of the encryption key
+   and salt.
 3. Configure modules and settings as needed
 4. Add locations via the Location Setup Wizard (enables kiosk displays)
 5. Set up email notifications (optional)
@@ -328,6 +330,7 @@ ARMv7 (32-bit) hosts cannot run the stack: the ClamAV image every profile requir
 
 ### Deployment
 
+- [One Install per Department](docs/DEPARTMENT_INSTALLS.md) — Standing up and running each department's own install
 - [General Deployment Guide](docs/DEPLOYMENT.md) — Overview of all deployment methods
 - [AWS Deployment](docs/deployment/aws.md) — EC2, RDS, and ElastiCache
 - [Azure Deployment](docs/deployment/azure.md) — Azure VM, Azure Database for MySQL, and Azure Managed Redis
@@ -369,21 +372,21 @@ ARMv7 (32-bit) hosts cannot run the stack: the ClamAV image every profile requir
 
 ## Technology Stack
 
-| Layer              | Technologies                                      |
-| ------------------ | ------------------------------------------------- |
-| **Backend**        | Python 3.13, FastAPI, SQLAlchemy (async), Alembic |
-| **Frontend**       | React 19, TypeScript, Tailwind CSS                |
-| **Database**       | MySQL 8.0+                                        |
-| **Cache**          | Redis 7+                                          |
-| **Search**         | Elasticsearch (optional)                          |
-| **File Storage**   | Local, S3, Azure Blob, Google Cloud Storage       |
-| **Authentication** | OAuth 2.0 (Google, Microsoft), TOTP-based MFA     |
+| Layer              | Technologies                                                    |
+| ------------------ | --------------------------------------------------------------- |
+| **Backend**        | Python 3.13, FastAPI, SQLAlchemy (async), Alembic               |
+| **Frontend**       | React 19, TypeScript, Tailwind CSS                              |
+| **Database**       | MySQL 8.0+                                                      |
+| **Cache**          | Redis 7+                                                        |
+| **Search**         | Elasticsearch (optional)                                        |
+| **File Storage**   | Local, S3, Azure Blob, Google Cloud Storage                     |
+| **Authentication** | OAuth 2.0 (Google, Microsoft), passkey or authenticator-app MFA |
 
 ## Security & Compliance
 
 - **Password Security** — Argon2id hashing (OWASP recommended)
 - **Encryption** — AES-256 at rest for sensitive data, TLS 1.3 in transit
-- **Multi-Factor Authentication** — TOTP-based 2FA
+- **Multi-Factor Authentication** — passkeys or TOTP authenticator apps
 - **Tamper-Proof Audit Logs** — Blockchain-inspired hash chain with enforced 7-year retention (signed archives before purge) and optional off-host shipping to a SIEM
 - **Session Security** — JWT with automatic timeout
 - **Rate Limiting** — Brute force protection (5 failed attempts = 15-minute lockout by default; wrong two-factor codes count toward it)

@@ -488,7 +488,7 @@ async def training_officers(db: AsyncSession, organization_id: str) -> List[User
     Also the recipients of the automatic-enrollment-skipped notice
     (``TrainingProgramService.notify_officers_enrollment_skipped``).
     """
-    from app.core.permissions import permission_matches_any
+    from app.core.permissions import pick_duty_holders
 
     result = await db.execute(
         select(User)
@@ -498,14 +498,11 @@ async def training_officers(db: AsyncSession, organization_id: str) -> List[User
         .where(User.email.isnot(None))
         .options(selectinload(User.roles))
     )
-    officers: List[User] = []
-    for user in result.scalars().all():
-        granted: set[str] = set()
-        for role in user.roles or []:
-            granted.update(role.permissions or [])
-        if permission_matches_any(TRAINING_OFFICER_PERMISSIONS, granted):
-            officers.append(user)
-    return officers
+    return pick_duty_holders(
+        result.scalars().all(),
+        TRAINING_OFFICER_PERMISSIONS,
+        lambda user: {p for role in user.roles or [] for p in role.permissions or []},
+    )
 
 
 def _course_lines(

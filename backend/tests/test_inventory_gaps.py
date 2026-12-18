@@ -646,6 +646,7 @@ class TestEquipmentRequestFulfillment:
         )
         db_session.add(req)
         await db_session.flush()
+        await db_session.commit()
 
         fulfilled, err = await svc.fulfill_equipment_request(
             request_id=uuid.UUID(req.id),
@@ -682,6 +683,7 @@ class TestEquipmentRequestFulfillment:
         )
         db_session.add(req)
         await db_session.flush()
+        await db_session.commit()
 
         fulfilled, err = await svc.fulfill_equipment_request(
             request_id=uuid.UUID(req.id),

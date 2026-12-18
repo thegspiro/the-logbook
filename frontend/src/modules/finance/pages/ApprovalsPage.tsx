@@ -31,7 +31,7 @@ import { useFinanceStore } from '../store/financeStore';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
-import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { formatDate, formatDateCustom } from '@/utils/dateFormatting';
 import { useTimezone } from '@/hooks/useTimezone';
 import { useConfirm } from '@/contexts/ConfirmContext';
@@ -40,6 +40,7 @@ import type { PendingApproval, UnroutedApproval } from '../types';
 import { ApprovalDecisionDialog } from '../components/ApprovalDecisionDialog';
 import { LateLinesBadge } from '../components/LateLinesBadge';
 import { FundShortfallBadge } from '../components/FundShortfallBadge';
+import { GrantWarningsNotice } from '../components/GrantWarningsNotice';
 import type { ApprovalDecision } from '../components/ApprovalDecisionDialog';
 import { APPROVAL_ENTITY_LABELS, approvalEntityPath } from '../components/approvalEntities';
 
@@ -50,16 +51,20 @@ const PageHeader: React.FC = () => {
   // override, come from the API.
   const isApprovalsAdmin = useAuthStore((s) => s.checkPermission('finance.configure_approvals'));
   return (
-    <div>
-      <h1 className="text-theme-text-primary text-2xl font-bold">Approvals</h1>
-      <p className="text-theme-text-secondary mt-1 text-sm">Requests waiting on you.</p>
-      {isApprovalsAdmin && (
-        <p className="text-theme-text-secondary mt-1 text-sm">
-          As an approvals administrator you also see steps assigned to other people. To approve or deny one of those,
-          you must give a reason, which is recorded in the audit log.
-        </p>
-      )}
-    </div>
+    <AdminPageHeader
+      title="Approvals"
+      description={
+        <>
+          <span className="block">Requests waiting on you.</span>
+          {isApprovalsAdmin && (
+            <span className="mt-1 block">
+              As an approvals administrator you also see steps assigned to other people. To approve or deny one of
+              those, you must give a reason, which is recorded in the audit log.
+            </span>
+          )}
+        </>
+      }
+    />
   );
 };
 
@@ -291,6 +296,11 @@ const ManualDecisions: React.FC = () => {
                       <FundShortfallBadge shortfall={row.fundShortfall} />
                     </div>
                   )}
+                  {(row.grantWarnings ?? []).length > 0 && (
+                    <div className="mt-1">
+                      <GrantWarningsNotice warnings={row.grantWarnings} />
+                    </div>
+                  )}
                 </td>
                 <td data-label="Type" className="text-theme-text-secondary px-4 py-3 text-sm whitespace-nowrap">
                   {APPROVAL_ENTITY_LABELS[row.entityType]}
@@ -349,7 +359,6 @@ const ApprovalsPage: React.FC = () => {
   if (!loaded) {
     return (
       <div className="space-y-6">
-        <Breadcrumbs />
         <PageHeader />
         <SkeletonPage rows={5} showStats={false} />
       </div>
@@ -358,7 +367,6 @@ const ApprovalsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
       <PageHeader />
 
       {error && (
@@ -428,6 +436,11 @@ const ApprovalsPage: React.FC = () => {
                       {row.fundShortfall && (
                         <div className="mt-1">
                           <FundShortfallBadge shortfall={row.fundShortfall} />
+                        </div>
+                      )}
+                      {(row.grantWarnings ?? []).length > 0 && (
+                        <div className="mt-1">
+                          <GrantWarningsNotice warnings={row.grantWarnings} />
                         </div>
                       )}
                     </td>

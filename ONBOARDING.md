@@ -38,14 +38,14 @@ The health check includes auto-retry with exponential backoff (up to 20 attempts
 
 ### 3. Onboarding Steps
 
-The progress indicator contains 11 steps. Email configuration and file-storage
+The progress indicator contains 12 steps. Email configuration and file-storage
 configuration are conditional sub-pages within their respective steps, so the
 number of screens a user sees depends on the services they select.
 
-Only the first two — Organization Setup and System Owner Creation — are
-required; `complete_onboarding` enforces exactly those, and every other step
-has a Skip. The order puts identity second so the rest of setup runs against a
-real signed-in account, and leaves the steps that need credentials from
+The first three steps are required: Organization Setup, System Owner Creation,
+and Encryption Key. The remaining steps are optional. The order puts identity
+second so the rest of setup runs against a real signed-in account, and
+leaves the steps that need credentials from
 elsewhere (email, file storage, sign-in) until the end.
 
 #### Step 1: Organization Setup
@@ -69,10 +69,17 @@ elsewhere (email, file storage, sign-in) until the end.
 - Membership Number is optional — all other fields are required
 - Automatically assigns Super Admin access
 
-#### Step 3: Module Selection
+#### Step 3: Encryption Key
+
+Store a copy of the server's `ENCRYPTION_KEY` and `ENCRYPTION_SALT` somewhere
+separate from the server and its backups. In **Keep the Encryption Key Safe**,
+confirm the copy is stored and choose **Confirm and Continue**. This step
+cannot be skipped.
+
+#### Step 4: Module Selection
 
 - Choose which modules to enable:
-  - **Core** (always on): Member Management, Events & RSVP, Documents & Files, Custom Forms
+  - **Core**: Member Management, Events & RSVP, and Documents & Files are always on. Custom Forms can be skipped.
   - **Operations**: Training & Certifications, Inventory, Medical Supplies, Shift Scheduling, Apparatus & Fleet, Facilities Management, Department Store
   - **Governance**: Elections & Voting, Meeting Minutes, Reports & Analytics
   - **Communication**: In-App Notifications, Public Information
@@ -82,7 +89,7 @@ elsewhere (email, file storage, sign-in) until the end.
   Fundraising, HR & Payroll, Incidents, Medical Screening and the Testing
   Checklist — are turned on later under **Settings → Modules**
 
-#### Step 4: Ranks & Positions
+#### Step 5: Ranks & Positions
 
 - Set the membership ladder — the stages a member progresses through, the years
   each takes, and what each one confers: voting in elections, holding office,
@@ -96,28 +103,28 @@ elsewhere (email, file storage, sign-in) until the end.
 - A position left unselected is not created — except the System Owner's own and
   the baseline Member position, which are always kept
 
-#### Step 5: Stations
+#### Step 6: Stations
 
 - Confirm the headquarters created from the organization mailing address
 - Add any additional stations (optional)
 
-#### Step 6: Apparatus
+#### Step 7: Apparatus
 
 - Add apparatus and minimum staffing requirements (optional)
 
-#### Step 7: IT & Backup Contacts
+#### Step 8: IT & Backup Contacts
 
 - Optional — **Skip for now** saves an empty step _(2026-09-27)_
 - Configure IT team contacts and backup access information
 - Each contact may be given an operational rank, applied when their account is
   created at completion
 
-#### Step 8: Email Platform Choice
+#### Step 9: Email Platform Choice
 
 - Select email service: Gmail, Microsoft 365, Cloudflare Email, Self-Hosted (SMTP), or Skip
 - If a service is selected, proceeds to email configuration
 
-#### Step 9: File Storage Choice
+#### Step 10: File Storage Choice
 
 - Select file storage: Local, Amazon S3, Google Drive, OneDrive / SharePoint, or Other
 
@@ -127,7 +134,7 @@ elsewhere (email, file storage, sign-in) until the end.
 > Drive so its files sit somewhere the server is not should treat that as still
 > to do after setup, not done by it.
 
-#### Step 10: Sign-In Method
+#### Step 11: Sign-In Method
 
 - Select authentication method: Local passwords, Google, Microsoft, or Authentik
 
@@ -138,7 +145,7 @@ elsewhere (email, file storage, sign-in) until the end.
 > who forgets theirs needs an administrator to reset it. Choose Local unless
 > you are setting up Google or Microsoft.
 
-#### Step 11: Navigation Choice
+#### Step 12: Navigation Choice
 
 - Choose between Top Bar or Left Sidebar navigation layout
 
@@ -313,17 +320,18 @@ The onboarding module is designed to be integrated with a frontend wizard:
 /onboarding/prepare             → What setup will ask for (pre-flight, collects nothing)
 /onboarding/start               → Step 1: Organization Setup      (required)
 /onboarding/system-owner        → Step 2: System Owner Creation   (required)
-/onboarding/modules             → Step 3: Module Selection
-/onboarding/positions           → Step 4: Ranks & Positions
-/onboarding/stations            → Step 5: Stations
-/onboarding/apparatus           → Step 6: Apparatus
-/onboarding/it-team             → Step 7: IT & Backup Contacts
-/onboarding/email-platform      → Step 8: Email Platform Choice
-/onboarding/email-config        → Step 8a: Email Configuration (if a service is selected)
-/onboarding/file-storage        → Step 9: File Storage Choice
-/onboarding/file-storage-config → Step 9a: File Storage Configuration (if a cloud service is selected)
-/onboarding/authentication      → Step 10: Sign-In Method
-/onboarding/navigation-choice   → Step 11: Navigation Choice — last step, so it
+/onboarding/encryption-key      → Step 3: Encryption Key          (required)
+/onboarding/modules             → Step 4: Module Selection
+/onboarding/positions           → Step 5: Ranks & Positions
+/onboarding/stations            → Step 6: Stations
+/onboarding/apparatus           → Step 7: Apparatus
+/onboarding/it-team             → Step 8: IT & Backup Contacts
+/onboarding/email-platform      → Step 9: Email Platform Choice
+/onboarding/email-config        → Step 9 sub-page: Email Configuration (if a service is selected)
+/onboarding/file-storage        → Step 10: File Storage Choice
+/onboarding/file-storage-config → Step 10 sub-page: File Storage Configuration (if a cloud service is selected)
+/onboarding/authentication      → Step 11: Sign-In Method
+/onboarding/navigation-choice   → Step 12: Navigation Choice — last step, so it
                                   calls POST /onboarding/complete
 /onboarding/complete            → Summary, then → /setup (Department Setup checklist)
 
@@ -434,7 +442,7 @@ Stores post-onboarding tasks:
 
 **Cause**: Trying to create admin user before organization
 
-**Solution**: Complete Step 3 (Organization) before Step 4 (Admin User)
+**Solution**: Complete step 1 (Organization Setup) before step 2 (System Owner Creation).
 
 ### Password Validation Failed
 

@@ -1508,7 +1508,7 @@ const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQu
           <div className="mb-4 flex items-center space-x-2">
             <Filter className="text-theme-text-muted h-4 w-4" />
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="form-input-sm">
-              <option value="">All statuses</option>
+              <option value="">All Statuses</option>
               <option value={SubmissionStatus.PENDING_REVIEW}>Pending Review</option>
               <option value={SubmissionStatus.APPROVED}>Approved</option>
               <option value={SubmissionStatus.REJECTED}>Rejected</option>

@@ -144,7 +144,7 @@ export const ExternalShiftsReview: React.FC<ExternalShiftsReviewProps> = ({
           </label>
           <select
             id="external-shifts-status"
-            className="form-input w-40"
+            className="form-input w-auto"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
           >

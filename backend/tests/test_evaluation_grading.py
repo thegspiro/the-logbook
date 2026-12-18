@@ -21,6 +21,7 @@ from app.schemas.evaluation import (
     TemplateDefinition,
     definition_publish_errors,
 )
+from app.services.evaluation_document_service import _grade_lines, _standing
 from app.services.evaluation_grading import (
     describe_calculated,
     grade_content,
@@ -166,6 +167,33 @@ class TestEvaluatorGrades:
         assert ops["reason"] == "Led the warehouse fire."
         # The overall counts Operations at the grade that stands: 0.6*5 + 0.4*4.
         assert result["overall"]["score"] == 4.6
+
+    def test_a_grade_named_at_its_calculated_level_is_reported_as_confirmed(self):
+        untouched = _grade({"scene": 3, "safety": 3})["sections"][0]
+        assert untouched["confirmed"] is False
+        assert _standing(untouched) == "3.0 of 5 — Meets expectations"
+        assert _grade_lines(untouched) == {
+            "calculated": "3.0 of 5 — Meets expectations"
+        }
+
+        named = _grade({"scene": 3, "safety": 3}, section_grades={"ops": {"level": 3}})[
+            "sections"
+        ][0]
+        assert named["confirmed"] is True
+        assert _standing(named) == (
+            "3.0 of 5 — Meets expectations (confirmed by the evaluator)"
+        )
+        assert _grade_lines(named) == {
+            "calculated": "3.0 of 5 — Meets expectations",
+            "confirmed": "confirmed by the evaluator",
+        }
+
+        changed = _grade(
+            {"scene": 3, "safety": 3},
+            section_grades={"ops": {"level": 5, "reason": "Led the rescue."}},
+        )["sections"][0]
+        assert changed["confirmed"] is False
+        assert "confirmed" not in _grade_lines(changed)
 
     def test_naming_the_calculated_grade_is_not_a_change(self):
         result = _grade(

@@ -16,6 +16,7 @@ import type {
   DataEntry,
   EvaluationDataSource,
   EvaluationPartKind,
+  ScoringBandLine,
   GoalEntry,
   GoalRating,
   GoalResult,
@@ -49,6 +50,8 @@ interface EvaluationFormProps {
   suggested: Record<string, number>;
   /** The scoring range behind each suggestion, in the server's words. */
   suggestedRanges?: Record<string, string> | undefined;
+  /** Every range of an item's scoring rule, as the server worded them. */
+  scoringBands?: Record<string, ScoringBandLine[]> | undefined;
   overallLevels: ScaleLevel[];
   /** Evaluator items the calibrator flagged to revisit. */
   flagged?: string[] | undefined;
@@ -92,6 +95,7 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
   sources,
   suggested,
   suggestedRanges = {},
+  scoringBands = {},
   overallLevels,
   flagged = [],
   grades = null,
@@ -301,12 +305,27 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
     const exampleNeeded = rating !== null && item.require_example_for.includes(rating);
     const justify = evaluator && needsJustification(answer, suggestion);
     const ratingLabel = levels.find((l) => l.value === rating)?.label;
+    // A goal review with no earlier goals asks nothing of this member, so it
+    // is set apart from the items that do rather than left looking unanswered.
+    const notAsked = item.tool === 'goal_review' && goals.length === 0;
 
     return (
       <li key={item.key} className="border-theme-surface-border border-t pt-4 first:border-t-0 first:pt-0">
-        <fieldset disabled={readOnly}>
-          <legend className="text-theme-text-primary font-medium">
+        <fieldset
+          disabled={readOnly}
+          className={
+            notAsked
+              ? 'border-theme-surface-border bg-theme-surface-secondary rounded-lg border border-dashed p-3'
+              : undefined
+          }
+        >
+          <legend className={`font-medium ${notAsked ? 'text-theme-text-secondary px-1' : 'text-theme-text-primary'}`}>
             {item.label}
+            {notAsked && (
+              <span className="badge bg-theme-surface text-theme-text-secondary ml-2 align-middle">
+                Not asked on this review
+              </span>
+            )}
             {flaggedKeys.has(item.key) && (
               <span className="badge ml-2 bg-amber-500/15 align-middle text-amber-900 dark:text-amber-200">
                 Flagged at calibration
@@ -331,6 +350,19 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
                 </span>
               )}
             </p>
+          )}
+          {source && suggestion !== undefined && (scoringBands[item.key]?.length ?? 0) > 0 && (
+            <ul aria-label={`How ${item.label} is scored`} className="text-theme-text-secondary mt-1 text-sm">
+              {(scoringBands[item.key] ?? []).map((band) => (
+                <li
+                  key={band.range}
+                  aria-current={band.matched ? 'true' : undefined}
+                  className={band.matched ? 'text-theme-text-primary font-medium' : undefined}
+                >
+                  {levels.find((l) => l.value === band.score)?.label ?? band.score}: {band.range}
+                </li>
+              ))}
+            </ul>
           )}
 
           {scored &&

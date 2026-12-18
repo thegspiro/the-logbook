@@ -1082,9 +1082,14 @@ test('capture 07-secretary-00-intro', async ({ page }) => {
       // nothing that needs settings.manage or another officer's grant.
       await centre(page, nav.getByText('Administration', { exact: true }));
       for (const id of ['Members', 'Forms-Comms']) await expect(group(id)).toBeVisible();
-      await expect(navButton('Manage Events')).toBeVisible();
+      await expect(navButton('Events Administration')).toBeVisible();
       await expect(navButton('Reports')).toBeVisible();
-      for (const absent of ['Department Setup', 'Organization Settings', 'Scheduling Admin', 'Training Admin']) {
+      for (const absent of [
+        'Department Setup',
+        'Organization Settings',
+        'Scheduling Administration',
+        'Training Administration',
+      ]) {
         await expect(navButton(absent)).toHaveCount(0);
       }
       await page.waitForTimeout(900);
@@ -1096,7 +1101,7 @@ test('capture 07-secretary-00-intro', async ({ page }) => {
         await expect(navButton(name)).toBeVisible();
       }
       const table = main.getByRole('table', { name: 'Members and their positions' });
-      await go(navButton('Member Management'), /\/members\/admin$/, table);
+      await go(navButton('Members Administration'), /\/members\/admin$/, table);
       await expect(page.getByRole('heading', { name: 'Members Administration' })).toBeVisible();
       await expect(main.getByRole('button', { name: 'Add Member' }).first()).toBeVisible();
       await expect(table.getByRole('button', { name: 'Manage positions for Alex Tester' })).toBeVisible();
@@ -1109,7 +1114,7 @@ test('capture 07-secretary-00-intro', async ({ page }) => {
 
     await shot('events', async () => {
       const attention = page.getByRole('group', { name: 'Needs attention' });
-      await go(navButton('Manage Events'), /\/events\/admin$/, attention);
+      await go(navButton('Events Administration'), /\/events\/admin$/, attention);
       await expect(page.getByRole('heading', { name: 'Events Administration' })).toBeVisible();
       await expect(page.getByText('1 public event request awaiting a reply')).toBeVisible();
       await page.waitForTimeout(600);
@@ -1158,17 +1163,18 @@ test('capture 07-secretary-00-intro', async ({ page }) => {
     await shot('grants', async () => {
       // Forms & Comms holds only what the position opens: no Email Templates
       // (settings.manage), Suggestion Boxes (suggestions.manage) or
-      // Department Messages (notifications.manage); and Admin Hours appears
-      // once, as the secretary's own log, not as the approval page.
+      // Department Messages (notifications.manage); and only the secretary's
+      // own log, My Admin Hours, appears, not the Admin Hours approval page.
       await openGroup('Forms-Comms');
       await expect(navButton('Photo Use Consent')).toBeVisible();
       for (const absent of ['Email Templates', 'Suggestion Boxes', 'Department Messages', 'Member Emails & Texts']) {
         await expect(navButton(absent)).toHaveCount(0);
       }
-      await expect(navButton('Admin Hours')).toHaveCount(1);
+      await expect(navButton('Admin Hours')).toHaveCount(0);
+      await expect(navButton('My Admin Hours')).toHaveCount(1);
       await centre(page, group('Forms-Comms'));
       await page.waitForTimeout(1500);
-      await centre(page, navButton('Admin Hours'));
+      await centre(page, navButton('My Admin Hours'));
     });
 
     await shot('ahead', async () => {

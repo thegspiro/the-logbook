@@ -35,6 +35,7 @@ from app.models.user import Organization, PasswordHistory, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
 from app.services.passkey_service import has_second_factor
+from app.services.suspension_policy import may_sign_in
 from app.utils.password_expiry import is_password_expired
 from app.utils.sql_results import rows_affected
 
@@ -624,7 +625,7 @@ class AuthService:
             )
             user = user_result.scalar_one_or_none()
 
-            if not user or not user.is_active:
+            if user is None or not await may_sign_in(self.db, user):
                 return None, None
 
             # Create new token pair
@@ -976,7 +977,8 @@ class AuthService:
         1. The JWT is valid and not expired
         2. A matching session exists in the database (not logged out)
         3. The session has not expired
-        4. The user is active and not deleted
+        4. The account may hold a session (``may_sign_in`` — active, or
+           suspended with the department's sign-in switch on) and not deleted
 
         Args:
             token: Access token
@@ -1045,7 +1047,7 @@ class AuthService:
             )
             user = result.scalar_one_or_none()
 
-            return user if user and user.is_active else None
+            return user if await may_sign_in(self.db, user) else None
 
         except Exception as e:
             from app.utils.db_retry import is_transient_db_error

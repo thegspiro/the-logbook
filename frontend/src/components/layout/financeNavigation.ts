@@ -6,7 +6,7 @@
  * once every member could raise their own requests (`finance.request`): a
  * member had no way to find the pages that are now theirs. Each entry carries
  * the gate of the route it opens (a nav gate is a subset of its route's), so a
- * member holding only `finance.request` sees their three request lists and
+ * member holding only `finance.request` sees their four request lists and
  * nothing that would answer Access Denied.
  *
  * "My Budgets" is the one entry a permission cannot decide: it lists the
@@ -82,6 +82,12 @@ export function financeNavItems(
     {
       label: mine('Check Requests', 'My Check Requests', seesAllRequests),
       path: '/finance/check-requests',
+      anyPermission: [...FINANCE_REQUEST_READ_PERMISSIONS],
+    },
+    {
+      // Asked for before the money is spent, such as for EMT school.
+      label: mine('Reimbursement Requests', 'My Reimbursement Requests', seesAllRequests),
+      path: '/finance/reimbursement-requests',
       anyPermission: [...FINANCE_REQUEST_READ_PERMISSIONS],
     },
     { label: 'Approvals', path: '/finance/approvals', anyPermission: ['finance.approve'] },

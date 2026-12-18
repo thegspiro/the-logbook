@@ -3,8 +3,8 @@
 ``GET /training/reports/user/{id}`` lists a member's requirements as met or
 pending. The card behind it (``get_compliance_summary``, through
 ``tally_standing``) counts a requirement in its catch-up period or a session
-requirement with no session held yet neither way, and grades nobody who is
-no longer a current member or is exempt from compliance. The report listed
+requirement with no session held yet neither way, and grades a member who is
+no longer current only through their last day of service. The report listed
 those as pending and graded those members, so the same member read
 differently on the two (TR2-31, Pitfall #29).
 """
@@ -138,18 +138,53 @@ async def test_a_requirement_in_its_catch_up_period_is_not_pending(db_session):
     assert catching_up not in met | pending
 
 
-@pytest.mark.parametrize(
-    ("status", "exempt"),
-    [("retired", False), ("dropped_voluntary", False), ("active", True)],
-)
-async def test_a_member_the_card_does_not_grade_is_not_graded(
-    db_session, status, exempt
+@pytest.mark.parametrize("status", ["retired", "dropped_voluntary"])
+async def test_a_former_member_is_graded_to_their_departure_as_the_card_is(
+    db_session, status
 ):
+    # Owner decision 2026-12-15: a member who has left is graded through
+    # their last day of service. Hours logged after it do not count.
     org_id = await _org(db_session)
-    user_id = await _member(db_session, org_id, status=status, exempt=exempt)
-    await _requirement(db_session, org_id, "hours")
+    user_id = await _member(db_session, org_id, status=status)
+    hours = await _requirement(db_session, org_id, "hours")
+    today = datetime.now(timezone.utc).date()
+    left = today - timedelta(days=1)
+    await db_session.execute(
+        text("UPDATE users SET status_changed_at = :at WHERE id = :id"),
+        {
+            "at": datetime(left.year, left.month, left.day, 12),
+            "id": user_id,
+        },
+    )
+    await db_session.execute(
+        text(
+            "INSERT INTO training_records (id, organization_id, user_id, "
+            "course_name, training_type, status, completion_date, "
+            "hours_completed, created_at, updated_at) VALUES (:id, :org, :uid, "
+            "'Drill', 'continuing_education', 'completed', :cd, 24, :now, :now)"
+        ),
+        {
+            "id": str(uuid.uuid4()),
+            "org": org_id,
+            "uid": user_id,
+            "cd": today,
+            "now": datetime.now(timezone.utc),
+        },
+    )
 
     met, pending = await _report(db_session, org_id, user_id)
 
     assert met == set()
-    assert pending == set()
+    assert pending == {hours}
+
+
+async def test_an_exempt_member_is_graded_as_the_card_grades_them(db_session):
+    # Owner decision 2026-12-15: an exempt member is graded and labelled
+    # Exempt, on the card and so here.
+    org_id = await _org(db_session)
+    user_id = await _member(db_session, org_id, exempt=True)
+    hours = await _requirement(db_session, org_id, "hours")
+
+    met, pending = await _report(db_session, org_id, user_id)
+
+    assert pending == {hours}

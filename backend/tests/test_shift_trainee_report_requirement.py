@@ -208,3 +208,86 @@ class TestTheOverrideRequest:
                 )
 
         assert refused.value.status_code == 403
+
+
+@pytest.mark.integration
+class TestAnOverrideIsRecordedOnlyWhenItWaivedSomething:
+    """The audit log said "override" for a close-out that needed none."""
+
+    async def test_an_override_with_a_report_missing_is_one(self, db_session):
+        org_id, officer, _trainee, shift = await _scene(db_session, REQUIRED)
+        service = SchedulingService(db_session)
+
+        _, error = await service.finalize_shift(
+            shift.id,
+            org_id,
+            finalized_by_user_id=officer,
+            override_missing_reports=True,
+        )
+
+        assert error is None
+        assert service.last_finalize_waived_reports is True
+        assert service.last_finalize_waived_checks is False
+
+    async def test_an_override_with_nothing_missing_is_not(self, db_session):
+        org_id, officer, _trainee, shift = await _scene(
+            db_session, REQUIRED, trainee_seat=False
+        )
+        service = SchedulingService(db_session)
+
+        _, error = await service.finalize_shift(
+            shift.id,
+            org_id,
+            finalized_by_user_id=officer,
+            override_missing_reports=True,
+            override_incomplete_checks=True,
+        )
+
+        assert error is None
+        assert service.last_finalize_waived_reports is False
+        assert service.last_finalize_waived_checks is False
+
+
+@pytest.mark.unit
+class TestTheCloseOutAudit:
+    async def _close_out(self, *, waived_reports, waived_checks):
+        from app.api.v1.endpoints import scheduling as endpoints
+
+        admin = SimpleNamespace(
+            id="admin-1", organization_id="org-1", username="ada", roles=[]
+        )
+        body = ShiftFinalizeRequest(
+            override_missing_reports=True,
+            report_override_reason="Trainee left early",
+            override_incomplete_checks=True,
+        )
+        service = SimpleNamespace(
+            finalize_shift=AsyncMock(return_value=(SimpleNamespace(id="s-1"), None)),
+            last_finalize_waived_reports=waived_reports,
+            last_finalize_waived_checks=waived_checks,
+        )
+        audit = AsyncMock()
+        with patch.object(
+            endpoints, "SchedulingService", return_value=service
+        ), patch.object(
+            endpoints, "_authorize_shift_management", AsyncMock()
+        ), patch.object(
+            endpoints, "user_has_permission", return_value=True
+        ), patch.object(
+            endpoints, "_enrich_shifts", AsyncMock(return_value=["shift"])
+        ), patch.object(
+            endpoints, "log_audit_event", audit
+        ):
+            await endpoints.finalize_shift(
+                uuid.uuid4(), body=body, db=AsyncMock(), current_user=admin
+            )
+        return [call.kwargs["event_type"] for call in audit.await_args_list]
+
+    async def test_an_override_that_waived_nothing_is_not_audited(self):
+        assert await self._close_out(waived_reports=False, waived_checks=False) == []
+
+    async def test_each_override_that_waived_something_is(self):
+        assert await self._close_out(waived_reports=True, waived_checks=True) == [
+            "shift_finalized_report_override",
+            "shift_finalized_check_override",
+        ]

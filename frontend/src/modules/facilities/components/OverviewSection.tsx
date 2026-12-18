@@ -346,7 +346,7 @@ function OverviewViewMode({ facility, tz }: { facility: Facility; tz: string }) 
       {address && (
         <div className="flex items-start gap-2.5">
           <MapPin className="text-theme-text-muted mt-0.5 h-4 w-4 shrink-0" />
-          <div>
+          <div className="min-w-0 wrap-break-word">
             <p className="text-theme-text-primary text-sm">{address}</p>
             {facility.addressLine2 && <p className="text-theme-text-secondary text-sm">{facility.addressLine2}</p>}
             {facility.county && <p className="text-theme-text-muted mt-0.5 text-xs">{facility.county} County</p>}

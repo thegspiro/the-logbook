@@ -5,17 +5,29 @@ Request and response schemas for the medical screening endpoints.
 """
 
 from datetime import date, datetime, time
-from typing import Any, Dict, List, Literal, Optional, overload
+from decimal import Decimal
+from typing import Any, Dict, List, Literal, Optional, Sequence, overload
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.medical_screening import ScreeningStatus, ScreeningType
+from app.models.medical_screening import (
+    ScreeningBillingCadence,
+    ScreeningStatus,
+    ScreeningType,
+)
 from app.schemas.base import UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.services.screening_costs import stored_position_costs
 from app.utils.rich_text import FORMAT_HTML, html_to_text, sanitize_html
 
 _SCREENING_TYPES = {e.value for e in ScreeningType}
 _SCREENING_STATUSES = {e.value for e in ScreeningStatus}
+_BILLING_CADENCES = {e.value for e in ScreeningBillingCadence}
+
+#: The largest price a ``Numeric(10, 2)`` column holds.
+MAX_SCREENING_COST = Decimal("99999999.99")
+#: More rows than any department has positions; a bound, not a target.
+MAX_POSITION_COSTS = 50
 
 
 @overload
@@ -52,6 +64,45 @@ def _validate_enum(value: Optional[str], valid: set[str], field: str) -> Optiona
 # --- Screening Requirement Schemas ---
 
 
+class ScreeningPositionCost(BaseModel):
+    """What one visit costs for a member holding ``position``.
+
+    ``position`` is a position's name or slug, matched as ``applies_to_roles``
+    is. The service refuses one the department does not have, so a typo cannot
+    quietly price a member at the standard cost instead. ``position_id``, when
+    sent, names the position directly and wins over ``position``: a form
+    resending a price it was given keeps working after the position is renamed.
+    """
+
+    position_id: Optional[str] = Field(None, max_length=36)
+    position: str = Field(..., min_length=1, max_length=100)
+    cost: Decimal = Field(..., ge=0, le=MAX_SCREENING_COST, decimal_places=2)
+
+    @field_validator("position")
+    @classmethod
+    def _strip_position(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("Position is required")
+        return stripped
+
+
+class ScreeningPositionCostResponse(ScreeningPositionCost):
+    """A saved position price, named as the position is named now.
+
+    ``position_removed`` marks a price whose position no longer exists: its
+    ``position`` is the name it had when the price was saved, and saving the
+    requirement with it still there is refused until the row is removed or
+    repointed, so the price never moves to another position on its own.
+    """
+
+    position_removed: bool = False
+
+
+def _cadence(value: Optional[str]) -> Optional[str]:
+    return _validate_enum(value, _BILLING_CADENCES, "billing_cadence")
+
+
 class ScreeningRequirementBase(BaseModel):
     """Base schema for a screening requirement."""
 
@@ -78,6 +129,41 @@ class ScreeningRequirementBase(BaseModel):
         description="Days past due before non-compliant.",
         le=INT32_MAX,
     )
+    required_for_duty: bool = Field(
+        default=False,
+        description="Whether this requirement decides if a member is cleared "
+        "for duty.",
+    )
+    standard_reference: Optional[str] = Field(
+        None,
+        max_length=120,
+        description='Where the requirement comes from, e.g. "NFPA 1582" or a '
+        "state code section.",
+    )
+    standard_cost: Optional[Decimal] = Field(
+        None,
+        ge=0,
+        le=MAX_SCREENING_COST,
+        decimal_places=2,
+        description="What one visit costs, for a member no position price "
+        "applies to. Null: not priced.",
+    )
+    # Sequence rather than List so the response can narrow the entry type.
+    position_costs: Optional[Sequence[ScreeningPositionCost]] = Field(
+        None,
+        max_length=MAX_POSITION_COSTS,
+        description="Prices for members holding particular positions; a "
+        "member holding several is charged the highest.",
+    )
+    billing_cadence: str = Field(
+        default=ScreeningBillingCadence.PER_VISIT.value,
+        description="How often the clinic bills: per_visit, monthly, quarterly",
+    )
+
+    @field_validator("standard_reference")
+    @classmethod
+    def _blank_reference_is_none(cls, v: Optional[str]) -> Optional[str]:
+        return (v.strip() or None) if v is not None else None
 
 
 class ScreeningRequirementCreate(ScreeningRequirementBase):
@@ -87,6 +173,11 @@ class ScreeningRequirementCreate(ScreeningRequirementBase):
     @classmethod
     def _valid_screening_type(cls, v: str) -> str:
         return _validate_enum(v, _SCREENING_TYPES, "screening_type")
+
+    @field_validator("billing_cadence")
+    @classmethod
+    def _valid_cadence(cls, v: str) -> str:
+        return _validate_enum(v, _BILLING_CADENCES, "billing_cadence")
 
 
 class ScreeningRequirementUpdate(BaseModel):
@@ -99,11 +190,31 @@ class ScreeningRequirementUpdate(BaseModel):
     applies_to_roles: Optional[List[str]] = None
     is_active: Optional[bool] = None
     grace_period_days: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    required_for_duty: Optional[bool] = None
+    standard_reference: Optional[str] = Field(None, max_length=120)
+    standard_cost: Optional[Decimal] = Field(
+        None, ge=0, le=MAX_SCREENING_COST, decimal_places=2
+    )
+    # Replaces the whole list; null or [] clears it.
+    position_costs: Optional[List[ScreeningPositionCost]] = Field(
+        None, max_length=MAX_POSITION_COSTS
+    )
+    billing_cadence: Optional[str] = None
 
     @field_validator("screening_type")
     @classmethod
     def _valid_screening_type(cls, v: Optional[str]) -> Optional[str]:
         return _validate_enum(v, _SCREENING_TYPES, "screening_type")
+
+    @field_validator("billing_cadence")
+    @classmethod
+    def _valid_cadence(cls, v: Optional[str]) -> Optional[str]:
+        return _cadence(v)
+
+    @field_validator("standard_reference")
+    @classmethod
+    def _blank_reference_is_none(cls, v: Optional[str]) -> Optional[str]:
+        return (v.strip() or None) if v is not None else None
 
 
 class ScreeningRequirementResponse(ScreeningRequirementBase, UTCResponseBase):
@@ -111,10 +222,34 @@ class ScreeningRequirementResponse(ScreeningRequirementBase, UTCResponseBase):
 
     id: str
     organization_id: str
+    standard_component_key: Optional[str] = Field(
+        None,
+        description="The standard-library component this requirement was "
+        "adopted from, or None for one the department wrote itself.",
+    )
     created_at: datetime
     updated_at: datetime
 
+    position_costs: Sequence[ScreeningPositionCostResponse] = Field(
+        default_factory=list
+    )
+
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("position_costs", mode="before")
+    @classmethod
+    def _stored_position_costs(cls, v: Any) -> List[Dict[str, Any]]:
+        # Untyped JSON: a row written some other way reads as the entries it
+        # holds in the canonical shape, never as a 500 on the whole list.
+        return [
+            {"position_id": p.position_id, "position": p.position, "cost": p.cost}
+            for p in stored_position_costs(v)
+        ]
+
+
+#: A member's duty clearance: every duty requirement that applies to them is
+#: met, one is not, or none applies. Never carries which requirement.
+DutyClearanceState = Literal["cleared", "not_cleared", "not_applicable"]
 
 
 # --- Screening Record Schemas ---
@@ -374,11 +509,22 @@ class MyComplianceSummary(BaseModel):
     which they open deliberately.
     """
 
-    total_requirements: int
-    compliant_count: int
-    non_compliant_count: int
-    expiring_soon_count: int
-    is_fully_compliant: bool
+    member_view: Literal["determination", "standing", "full"] = Field(
+        default="standing",
+        description="What the department shows members about their own "
+        "screenings. Under 'determination' every count below is None and only "
+        "duty_clearance is reported.",
+    )
+    duty_clearance: DutyClearanceState = Field(
+        default="not_applicable",
+        description="Whether the member is cleared for duty: every requirement "
+        "marked required for duty that applies to them is met.",
+    )
+    total_requirements: Optional[int] = None
+    compliant_count: Optional[int] = None
+    non_compliant_count: Optional[int] = None
+    expiring_soon_count: Optional[int] = None
+    is_fully_compliant: Optional[bool] = None
     days_until_next_expiration: Optional[int] = Field(
         default=None,
         description=(
@@ -425,6 +571,13 @@ class MyScreeningItem(BaseModel):
 class MyScreenings(BaseModel):
     """The member's own requirements, and whether hours can be claimed."""
 
+    member_view: Literal["determination", "standing", "full"] = Field(
+        default="standing",
+        description="What the department shows members about their own "
+        "screenings. Under 'determination' items is always empty and the "
+        "member cannot book or mark screenings themselves.",
+    )
+    duty_clearance: DutyClearanceState = "not_applicable"
     items: List[MyScreeningItem]
     claims_admin_hours: bool = Field(
         description="The department credits physicals to an admin-hours "
@@ -719,3 +872,76 @@ class ScreeningInfoPageResponse(UTCResponseBase):
     documents_folder_id: Optional[str] = None
     # For the officer's edit form. Never set on an applicant's page.
     admin_hours_category_id: Optional[str] = None
+
+
+# --- Department settings and standards (owner, 2026-12-14) ---
+
+
+class MedicalScreeningSettings(BaseModel):
+    """The department's medical-screening settings."""
+
+    member_view: Literal["determination", "standing", "full"] = Field(
+        description="What members see about their own screenings: only "
+        "whether they are cleared for duty, their requirements and due dates, "
+        "or also their own records with results."
+    )
+
+
+class StandardComponentResponse(BaseModel):
+    """One component of a standard, and whether this department adopted it."""
+
+    key: str
+    name: str
+    screening_type: str
+    description: str
+    frequency_months: Optional[int] = None
+    adopted_requirement_id: Optional[str] = None
+
+
+class ScreeningStandardResponse(BaseModel):
+    """A standard a department may adopt requirements from."""
+
+    key: str
+    name: str
+    reference: str
+    note: str
+    components: List[StandardComponentResponse]
+
+
+class StandardComponentChoice(BaseModel):
+    key: str = Field(..., min_length=1, max_length=64)
+    required_for_duty: bool = False
+
+
+class StandardAdoption(BaseModel):
+    """The components of a standard a department adopts."""
+
+    components: List[StandardComponentChoice] = Field(..., min_length=1)
+
+
+class StandardAdoptionResult(BaseModel):
+    created: List[ScreeningRequirementResponse]
+    skipped: List[str] = Field(
+        default_factory=list,
+        description="Component keys already adopted, left untouched.",
+    )
+
+
+class SeatClearanceResponse(BaseModel):
+    """One member in a seat that needs medical clearance, and their state."""
+
+    assignment_id: str
+    user_id: str
+    position: str
+    state: DutyClearanceState
+
+
+class ShiftClearanceResponse(BaseModel):
+    """The badges for a shift's gated seats (owner decisions, 2026-12-14).
+
+    Only for holders of ``medical_screening.view``. Empty while enforcement is
+    off or no seat is gated.
+    """
+
+    enforcement: Literal["off", "warn", "block"]
+    seats: List[SeatClearanceResponse] = Field(default_factory=list)

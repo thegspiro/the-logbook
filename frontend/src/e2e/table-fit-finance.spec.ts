@@ -256,6 +256,24 @@ const EXPORT_LOGS = INDEXES.map((i) => ({
   importedByName: i === 2 ? name(0) : null,
 }));
 
+// A grant line per row: long grant titles and line names, subaccount paths,
+// one line missing an account (its badge) and every class.
+const GRANT_ACCOUNTS = [
+  {
+    grantId: 'grant-1',
+    grantTitle: 'Assistance to Firefighters Grant FY2026 — Self-Contained Breathing Apparatus Replacement',
+    status: 'active',
+    lines: INDEXES.map((i) => ({
+      id: `grant-line-${i}`,
+      name: line(i),
+      category: ['equipment', 'training', 'contractual'][i],
+      qbAccountName: i === 1 ? null : 'Grant Expenses:Federal Awards:Personal Protective Equipment',
+      qbOffsetAccountName: 'Operating Checking — First Community Bank x4821',
+      functionalClass: [null, 'program', 'management_general'][i],
+    })),
+  },
+];
+
 // =============================================================================
 // Helpers
 // =============================================================================
@@ -397,6 +415,25 @@ test.describe('QuickBooks export history table', () => {
       const table = tableWithHeader(page, 'In QuickBooks');
       await table.waitFor();
       await expectTableFitsItsCard(table, 'QuickBooks export history table');
+    });
+  }
+});
+
+// Grant accounts: each grant line's posting accounts, its class picker and
+// its two actions.
+test.describe('QuickBooks grant accounts table', () => {
+  for (const viewport of [{ name: 'iPhone 390x844', width: 390, height: 844 }, ...TABLE_FIT_VIEWPORTS]) {
+    test(`/finance/settings/quickbooks — ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await signIn(page, { permissions: PERMISSIONS });
+      await serve(page, '/api/v1/finance/export/readiness', { categories: [], unmatchedMappingIds: [] });
+      await serve(page, '/api/v1/finance/export/mappings', []);
+      await serve(page, '/api/v1/finance/export/logs', []);
+      await serve(page, '/api/v1/finance/grant-accounts', GRANT_ACCOUNTS);
+      await page.goto('/finance/settings/quickbooks');
+      const table = tableWithHeader(page, 'Grant line');
+      await table.waitFor();
+      await expectTableFitsItsCard(table, 'Grant accounts table');
     });
   }
 });

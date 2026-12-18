@@ -59,6 +59,7 @@ import {
 import { descendantIds, orderCategoryTree } from '../utils/budgetCategoryTree';
 import { FiscalYearLockDialog } from '../components/FiscalYearLockDialog';
 import { BudgetRequestReminderSettingsCard } from '../components/BudgetRequestReminderSettingsCard';
+import { ScreeningCostSettingsCard } from '../components/ScreeningCostSettingsCard';
 import { PLANNING_STAGE_LABELS } from '../utils/budgetRequests';
 import { blankToNull } from '@/utils/formValues';
 import type { ServerFieldSpec } from '@/utils/serverFieldErrors';
@@ -1445,6 +1446,8 @@ const FiscalYearSettingsPage: React.FC = () => {
           </div>
 
           <BudgetRequestReminderSettingsCard />
+
+          <ScreeningCostSettingsCard categories={budgetCategories} />
         </>
       )}
 

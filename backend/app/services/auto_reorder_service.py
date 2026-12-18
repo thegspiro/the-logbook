@@ -175,13 +175,22 @@ class AutoReorderService:
         is_medical = category is not None and category.item_type in MEDICAL_ITEM_TYPES
         domain = DOMAIN_MEDICAL if is_medical else DOMAIN_GEAR
 
+        every_audience = await _stock_alert_audiences(self.db, organization_id)
         audiences = {
             domains: users
-            for domains, users in (
-                await _stock_alert_audiences(self.db, organization_id)
-            ).items()
+            for domains, users in every_audience.items()
             if domain in domains
         }
+        # Somebody who can open the reorder queue must hear about it. When the
+        # medical owners all hold only inventory.manage_medical, add whoever
+        # covers gear (the wildcard holders when nobody owns gear by name):
+        # the notice names one item, so it discloses no gear stock to them.
+        if not any(DOMAIN_GEAR in domains for domains in audiences):
+            audiences.update(
+                (domains, users)
+                for domains, users in every_audience.items()
+                if DOMAIN_GEAR in domains
+            )
 
         for domains, users in audiences.items():
             # The reorder queue needs inventory.manage, which is what puts gear
@@ -242,4 +251,9 @@ class AutoReorderService:
                 f"{reorder.quantity_requested} requested. It is waiting in the "
                 "reorder queue for approval."
             ),
+            db=self.db,
+            template_type="inventory_auto_reorder",
         )
+        # The message-history rows the send wrote: the reorder itself
+        # committed before this was called.
+        await self.db.commit()

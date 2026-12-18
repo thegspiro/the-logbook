@@ -34,6 +34,17 @@ hero photographs: the owner chose fixed sections with switches.
   such an event now gives a draft titled `Community outreach event` with no
   description or location (`EventService.duplicate_event`), since a copy is
   not linked to the request.
+  _(2026-12-16, #5378)_ One rule now serves every anonymous reader
+  (`app/services/public_events.py`): the website, the public calendar API
+  and the Public Portal's `GET /api/public/v1/events/public`. The portal
+  kept its own query until then, listed **Public Education** only, and
+  published an outreach request's title and description verbatim; it now
+  lists all four types and the **Community outreach event** form, with its
+  `limit`/`offset` paging. A place picked from the department's locations
+  is now published by its name on all three; before, only the free-text
+  **Other** box was read, so an open house at a station showed no place.
+  Owner decision 2026-12-16 (PP2-11), not yet built: a public event stays
+  listed until it ends, not until it starts.
 - **News** lists published posts newest first, ten to a page, each with a page
   of its own at `/news/<address>`. The home page shows the latest three.
 - **Join us** shows the department's join text and, optionally, a button to a
@@ -145,7 +156,8 @@ audited (which fields changed, not the text).
   it.
 - No pictures or formatting.
 - The screen lists only the 50 most recently written posts, with no paging
-  (an open item in `docs/KNOWN_LIMITATIONS.md`).
+  (`docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to add a
+  **Load more** control, not yet built).
 - Creating, editing and deleting are audited by post id, address and state,
   not the text.
 
@@ -164,7 +176,9 @@ from whatever already fronts the installation: Nginx Proxy Manager, SWAG,
 Traefik, Caddy, a Cloudflare Tunnel or a load balancer. A host-installed nginx
 or the Compose `production` profile uses
 `infrastructure/nginx/public-site.conf.example`, added by hand; `setup-ssl.sh`
-does not request a certificate for the second hostname.
+does not request a certificate for the second hostname. The owner accepted
+this for 1.0 on 2026-12-16; [Installation → After Installing](Installation#after-installing)
+gives the steps.
 
 The listener accepts only `GET` and `HEAD` and reaches nothing but the
 website: not the API, not the members' application, and no shared cookie. Its

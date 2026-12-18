@@ -229,7 +229,9 @@ deployment-wide rather than per-organization:
   the other workers through `geoip_sync`). The cost the owner accepted:
   with no tenant context, one department's exception admits that address for
   every request. An exception is not tied to the member's status, so it keeps
-  working after they leave until it lapses or is revoked (SEC7-7, open);
+  working after they leave until it lapses or is revoked (SEC7-7; owner
+  decision 2026-12-15, not yet built: refuse approval for a member who is not
+  current and revoke on leaving; the allow decision is unchanged);
   sign-in is still required
 - **Lapsed approvals read as expired** _(2026-12-01, SEC7-F3)_. Exception
   responses carry `effective_status`, computed from `valid_until` by the same
@@ -237,7 +239,8 @@ deployment-wide rather than per-organization:
   **Revoke** on a lapsed row. The stored `approval_status` stays `approved`
   because the daily `expire_old_exceptions` sweep fails on its first lapsed
   row (`performed_by="system"` against a NOT NULL foreign key to `users.id`;
-  SEC7-6, open, needs a migration). Enforcement compares `valid_until` itself
+  SEC7-6; the owner approved the nullable `performed_by` migration on
+  2026-12-15, not yet built). Enforcement compares `valid_until` itself
   and is unaffected
 - **A block or unblock applies at once** _(2026-12-01, SEC7-1)_. The lookup
   cache holds only an address's country; whether that country is blocked is
@@ -302,7 +305,10 @@ The Logbook includes security features designed with HIPAA requirements in mind 
 
 - ✅ **TLS 1.2+**: Encrypted data in transit (the bundled nginx accepts TLS 1.2 and 1.3)
 - ✅ **Integrity Controls**: Hash verification for transmitted data
-- ✅ **End-to-End Encryption**: For sensitive communications
+- **No end-to-end encryption.** The server decrypts what it stores, so data
+  is protected in transit (TLS) and its sensitive fields at rest (AES-256), not
+  end to end. The app footer said "End-to-end encrypted" until 2026-12-13; it
+  now reads "Encrypted in transit · Sensitive fields encrypted at rest"
 
 ### HIPAA Security Rule - Administrative Safeguards
 
@@ -676,7 +682,7 @@ The Logbook supports public-facing forms that can be accessed without authentica
 - **Phone fields**: Character whitelist (digits, +, -, parentheses, spaces only)
 - **Number fields**: Range validation against configured min/max values
 - **Select/Radio/Checkbox fields**: Values validated against the form's allowed options (prevents arbitrary value injection)
-- **Regex patterns**: Optional custom validation patterns per field, matched against the whole answer. The match has no time limit and runs on the request's event loop, so an admin-written pattern with nested repetition (`(a+)+$`) lets one public submission stall every request on that worker; the submit rate limit does not help, since the cost is inside one request. Open owner decision, raised to MED on 2026-12-04 (FORM2-37 in `docs/KNOWN_LIMITATIONS.md`)
+- **Regex patterns**: Optional custom validation patterns per field, matched against the whole answer. The match has no time limit and runs on the request's event loop, so an admin-written pattern with nested repetition (`(a+)+$`) lets one public submission stall every request on that worker; the submit rate limit does not help, since the cost is inside one request. Raised to MED on 2026-12-04; owner decision 2026-12-16, not yet built: run each match off the event loop with a time limit, refusing the answer with "we couldn't check this answer" on timeout (FORM2-37 in `docs/KNOWN_LIMITATIONS.md`)
 
 #### Rate Limiting
 

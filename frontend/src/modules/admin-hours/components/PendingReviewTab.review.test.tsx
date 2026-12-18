@@ -6,7 +6,7 @@
  * - Its Category and Description labels named nothing.
  * - The bulk selection kept entries already approved or rejected one by one,
  *   so "Approve 2 Selected" counted an entry no longer on the screen.
- * - Approve, Reject and bulk approve took a second tap while the first was in
+ * - Approve, Deny and bulk approve took a second tap while the first was in
  *   flight: a success toast, then an error for the same entry.
  * - Approving the last entry on a later page left the officer on an empty page
  *   reading "No entries pending review" while other pages still held some.
@@ -183,12 +183,12 @@ describe('a second tap while a review is in flight', () => {
     const request = held();
     reviewEntry.mockReturnValueOnce(request.promise);
     renderWithRouter(<PendingReviewTab />);
-    fireEvent.click(screen.getByRole('button', { name: `Reject ${jordan}` }));
+    fireEvent.click(screen.getByRole('button', { name: `Deny ${jordan}` }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Reason for rejecting' }), {
       target: { value: 'Not on the roster' },
     });
 
-    const reject = screen.getByRole('button', { name: 'Reject' });
+    const reject = screen.getByRole('button', { name: 'Deny' });
     fireEvent.click(reject);
     fireEvent.click(reject);
     await act(async () => {

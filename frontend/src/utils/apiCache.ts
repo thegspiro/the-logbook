@@ -42,6 +42,7 @@ const UNCACHEABLE_PREFIXES = [
   '/notifications/logs', // delivery logs: recipient identities (PII)
   '/email-templates/scheduled', // scheduled emails: recipient PII
   '/email-templates/member-email-opt-outs', // which named members turned off which emails (per-member preferences)
+  '/hours-board', // members' names beside their hours; which lists a member sees depends on their grants, and a settings save must show at once
   '/officers', // office holders: member names, emails, phone numbers (PII)
   '/nfc-tags', // member ID card credentials: names, card state, usage (PII + security)
   '/nfc-activity', // card taps by room and by event: who checked in where and when (PII)
@@ -87,6 +88,7 @@ const UNCACHEABLE_PREFIXES = [
   '/training/skills-testing/tests', // per-member skills-test scores + evaluator notes (PHI)
   '/training/skills-testing/candidates', // disambiguating member references for training officers
   '/training/knowledge-tests', // answer keys (officers) and members' test scores
+  '/training/knowledge-test-library', // reusable question banks with their answer keys (officers)
   '/training/skill-evaluations', // evaluator_members on list + detail: a specific-users evaluator
   // rule's permitted evaluators, resolved to id + display_name (PII), even though the rest of the
   // row is an org-wide skill definition (no trailing slash so GET /training/skill-evaluations list

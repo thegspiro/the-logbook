@@ -175,3 +175,27 @@ def test_the_ballot_preview_names_itself_on_each_page_it_runs_onto():
 
 def test_a_package_that_fits_its_pages_is_not_marked_continued():
     assert "(continued)" not in _text(_reader())
+
+
+def test_two_thirds_prints_its_name_and_no_stale_percentage():
+    # A two-thirds bar is an exact fraction. A percentage left over from an
+    # earlier supermajority choice is not its bar and must not print as one.
+    data = _data(victory_condition="two_thirds", victory_percentage=67)
+    data["ballot_items"].append(
+        {
+            "id": "bylaws",
+            "title": "Bylaw Amendment",
+            "vote_type": "approval",
+            "victory_condition": "two_thirds",
+            "victory_percentage": 67,
+        }
+    )
+    text = _text(_reader(data))
+    assert "Two-thirds of votes cast" in text
+    assert "Passes by: Two-thirds of votes cast" in text
+    assert "67%" not in text
+
+
+def test_a_supermajority_still_prints_its_percentage():
+    data = _data(victory_condition="supermajority", victory_percentage=75)
+    assert "Supermajority (75%)" in _text(_reader(data))

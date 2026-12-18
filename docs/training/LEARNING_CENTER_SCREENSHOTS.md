@@ -8,7 +8,8 @@ first; eleven screenshots have since been captured and attached (see
 
 ## Where things stand
 
-The six lessons (Getting Started, Phone, Events, Training, Scheduling, Gear) are
+The eight lessons (Getting Started, Phone, Events, Apparatus Events: Join a
+Crew, Apparatus Events: Coordinate a Crew, Training, Scheduling, Gear) are
 data in `learningPaths.ts` and were written with **no images**, deliberately: the
 frontend image copies only `frontend/`, so the guide library and its 766 images
 are not in the build, and the service worker precaches only `css`, `html` and
@@ -60,6 +61,21 @@ Re-confirm each against the current build before reusing it.
 | `checkin`        | `/events/:id/check-in` after tapping **Check In to This Event** | **You’re Checked In**; then the **Check Out of This Event** state                                  | `04-54-training-check-in-confirmation`, `04-04-event-qr-code` | 1   | The check-out state is not pictured                                |
 | `missed-checkin` | `/events/:id` for an event whose check-in closed, no check-in   | **I was there**; the pending state with **Withdraw request**                                       | `04-52-attendance-request-prompt`                             | 1   | No for the prompt; the pending-with-Withdraw state is worth adding |
 
+### Apparatus Events
+
+Two lessons since #5419. **Join a Crew** is for every member where Events is
+on. **Coordinate a Crew** is shown only to a member holding both
+`events.manage` and `apparatus_events.manage`; anyone else does not see it in
+the index, it does not count toward their progress, and a link to it does not
+open. Its shots therefore need a coordinator's account, not the demo member's,
+and `learning-center.mjs` signs in only as the demo member. Neither lesson has
+a picture yet.
+
+| Lesson / step                           | Screen and viewer                                              | Show                                                          | Guide image | Pri | Needs a new capture? |
+| --------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------- | ----------- | --- | -------------------- |
+| Join a Crew, `take-seat`                | An apparatus event's page, member                              | The crew seats with an open one to take                       | not checked | 1   | Yes                  |
+| Coordinate a Crew, `template`–`confirm` | The apparatus event screens, coordinator with both permissions | One shot of the step a coordinator is most likely to stall on | not checked | 2   | Yes                  |
+
 ### Training
 
 | Step      | Screen and viewer                                  | Show                                                                                 | Guide image                                           | Pri | Needs a new capture?                                     |
@@ -97,8 +113,9 @@ lessons themselves.
 Twenty-eight images in `frontend/public/lesson-images/` (about 700 KB), taken as
 the ordinary demo member by
 [`scripts/screenshots/learning-center.mjs`](../../scripts/screenshots/learning-center.mjs)
-and attached to a step through its `screenshots` list. Every step now has at
-least one. Shots are cropped to the part of the screen the step is about.
+and attached to a step through its `screenshots` list. Every step of the six
+original lessons has at least one except the Events lesson's `browse` step;
+the two Apparatus Events lessons have none. Shots are cropped to the part of the screen the step is about.
 
 Most are the live app against the seeded demo. These six show a state the demo
 cannot reach, so the script mocks the one answer that produces it. The screen

@@ -867,6 +867,7 @@ const StorageAreasPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <OperationsPageHeader
+        adminHeader
         underHub="/inventory/admin"
         icon={Warehouse}
         title="Storage Areas"

@@ -41,16 +41,16 @@ _rules_ and the member notification inbox are covered under
 
 ## Pages
 
-| Page                        | Route                                         | Audience    | Permission                                                                                                                              |
-| --------------------------- | --------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Messages (inbox)            | `/messages`                                   | All members | Authenticated                                                                                                                           |
-| Department Messages (admin) | `/communications/messages`                    | Officers    | `notifications.manage`                                                                                                                  |
-| Email Templates             | `/communications/email-templates`             | Admins      | `settings.manage` (every backend route it calls also accepts `organization.update_settings`; open, MSG2-26)                             |
-| ↳ **Footers** tab           | `/communications/email-templates?tab=footers` | Admins      | `settings.manage` **or** `organization.update_settings` _(2026-08-10; linkable 2026-08-11)_                                             |
-| Suggestions                 | `/suggestions`                                | All members | Authenticated — the **Review** tab appears only for a box's reviewers _(2026-09-23)_                                                    |
-| Suggestion Box Management   | `/communications/suggestion-boxes`            | Admins      | `suggestions.manage` — configures boxes, **does not read them** _(2026-09-23)_                                                          |
-| Member Emails & Texts       | `/communications/member-emails`               | Admins      | View: `settings.manage`, `organization.update_settings` or `notifications.manage`; make an email required: the first two _(2026-09-28)_ |
-| Member Email Opt-Outs       | `/communications/member-emails/opt-outs`      | Admins      | `settings.manage`, `organization.update_settings` or `notifications.manage` — read-only _(2026-11-05)_                                  |
+| Page                        | Route                                         | Audience    | Permission                                                                                                                                                               |
+| --------------------------- | --------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Messages (inbox)            | `/messages`                                   | All members | Authenticated                                                                                                                                                            |
+| Department Messages (admin) | `/communications/messages`                    | Officers    | `notifications.manage`                                                                                                                                                   |
+| Email Templates             | `/communications/email-templates`             | Admins      | `settings.manage` (every backend route it calls also accepts `organization.update_settings`; MSG2-26, owner decision 2026-12-16 to open the screen to it, not yet built) |
+| ↳ **Footers** tab           | `/communications/email-templates?tab=footers` | Admins      | `settings.manage` **or** `organization.update_settings` _(2026-08-10; linkable 2026-08-11)_                                                                              |
+| Suggestions                 | `/suggestions`                                | All members | Authenticated — the **Review** tab appears only for a box's reviewers _(2026-09-23)_                                                                                     |
+| Suggestion Box Management   | `/communications/suggestion-boxes`            | Admins      | `suggestions.manage` — configures boxes, **does not read them** _(2026-09-23)_                                                                                           |
+| Member Emails & Texts       | `/communications/member-emails`               | Admins      | View: `settings.manage`, `organization.update_settings` or `notifications.manage`; make an email required: the first two _(2026-09-28)_                                  |
+| Member Email Opt-Outs       | `/communications/member-emails/opt-outs`      | Admins      | `settings.manage`, `organization.update_settings` or `notifications.manage` — read-only _(2026-11-05)_                                                                   |
 
 Members also see messages needing their attention (unread, unacknowledged, or
 persistent) on the **dashboard** "Department Messages" card and in the
@@ -183,7 +183,12 @@ when changed (an expired message can now be edited), and a published message's
 audience is re-resolved only when its stored audience changes. Open items from
 that review (MSG2-12 to MSG2-16) are in `docs/KNOWN_LIMITATIONS.md`; the one
 officers meet first is that a **Leave** or **Inactive** status target reaches
-nobody.
+nobody. The owner decided all five on 2026-12-16, none built yet: retire a
+retry whose channel no longer applies and count the limit only on a real
+send (MSG2-12), remove the unreachable statuses from the picker (MSG2-13),
+standing notices follow the roster with a per-member Dashboard clear
+(MSG2-14), leave the author out of the audience (MSG2-15), and ask for
+re-acknowledgment only when the editor ticks "ask again" (MSG2-16).
 
 ## Recent Changes (2026-07-17)
 
@@ -262,7 +267,9 @@ scheduled emails; every immediate send dropped them (defect D1).
   their own copies without buttons, category or the decider's note), the
   pre-meeting package, and _(2026-12-02)_ the medical templates
   `screening_scheduled` and, _(2026-12-05)_, `screening_appointment_reminder`
-  and `screening_expiry_reminder` (`RECIPIENT_ONLY_TYPES`). The editor says so on a credential template: _"This
+  and `screening_expiry_reminder`, with _(2026-12-07)_
+  `screening_appointment_day_of` and _(2026-12-15)_
+  `medical_clearance_digest` (`RECIPIENT_ONLY_TYPES`). The editor says so on a credential template: _"This
   email carries a password, a sign-in or reset link, a ballot link or an
   applicant's private link, so it is never copied to anyone."_
 - _(2026-12-06)_ **Scheduling** an email (`POST /email-templates/schedule`)
@@ -313,16 +320,26 @@ Three more templates under **Training & Certifications**, all never copied,
 sent without a message-history copy, and muted by the member's **Training and
 certification reminders** choice:
 
-| Template                                   | Type                             | Sent                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Medical Screening Appointment Reminder** | `screening_appointment_reminder` | Task `medical_screening_appointment_reminders` (checked hourly, sending between 06:00 and 12:00 department time since 2026-12-09): the day before a member's or applicant's scheduled screening (applicants since 2026-12-07). Subject "Reminder: your appointment is tomorrow"                      |
-| **Medical Screening Day-Of Reminder**      | `screening_appointment_day_of`   | _(2026-12-07)_ The same task, the morning of an appointment that got no day-before reminder (booked after the previous morning's reminders, or skipped as just confirmed). Not sent when booked that same day or once the appointment time has passed. Subject "Reminder: your appointment is today" |
-| **Medical Screening Due Reminder**         | `screening_expiry_reminder`      | Daily task `medical_screening_expiry_reminders`: 90, 60, 30 and 7 days before a screening falls due. Subject "A medical screening is due soon"                                                                                                                                                       |
+| Template                                   | Type                             | Sent                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Medical Screening Appointment Reminder** | `screening_appointment_reminder` | Task `medical_screening_appointment_reminders` (checked hourly, sending between 06:00 and 12:00 department time since 2026-12-09): the day before a member's or applicant's scheduled screening (applicants since 2026-12-07). Subject "Reminder: your appointment is tomorrow"                               |
+| **Medical Screening Day-Of Reminder**      | `screening_appointment_day_of`   | _(2026-12-07)_ The same task, the morning of an appointment that got no day-before reminder (booked after the previous morning's reminders, or skipped as just confirmed). Not sent when booked that same day or once the appointment time has passed. Subject "Reminder: your appointment is today"          |
+| **Medical Screening Due Reminder**         | `screening_expiry_reminder`      | Daily task `medical_screening_expiry_reminders`: 90, 60, 30 and 7 days before a screening falls due. Subject "A medical screening is due soon"                                                                                                                                                                |
+| **Medical Clearance Digest**               | `medical_clearance_digest`       | _(2026-12-15)_ Daily task `medical_clearance_digest`, to everyone who can view medical screening: members in seats marked as needing medical clearance over the next 14 days who will not be cleared on the day. Names member, date and seat only. Subject "Scheduled members who need medical clearance (N)" |
 
 The due reminder used to be fixed wording linking to the dashboard; its
 default now links to the physicals information page and lists the office
 posted there. Switched off, a due reminder is marked sent with nothing going
 out, so switching it back on sends no backlog.
+
+_(2026-12-15)_ **Editing the medical emails.** The five medical templates (the
+scheduled screening email, the three reminders and the clearance digest) can
+be edited, switched off or given attachments only by someone who can view
+medical screening as well as manage settings; anyone else is told so when they
+save. Their HTML may link only to this system's own address, a placeholder on
+its own, `mailto:` or `tel:`, as the welcome and reset emails already may.
+**Reset to default** still needs only the settings permission. The digest
+cannot be scheduled by hand, and its subject may not carry the member list.
 
 ### Recruitment pause emails _(2026-12-04)_
 
@@ -524,7 +541,8 @@ editor until the library has loaded _(2026-11-30, MSG2-17)_. After a failed
 load it shows "The footers could not be loaded, so they cannot be edited yet."
 with **Try again**; before, it opened an empty editor whose save deleted every
 footer but the one just added. The save still carries no concurrency check, so
-two admins saving at once overwrite each other (MSG2-25, open). _(2026-12-11,
+two admins saving at once overwrite each other (MSG2-25; owner decision
+2026-12-16 to add a version check, not yet built). _(2026-12-11,
 MSG2-39)_ It now takes the organization row lock that the member email policy
 writers take, so a footer save can no longer write an older email policy back
 over a newer one, and it writes an `email_footers_updated` audit event
@@ -537,7 +555,8 @@ The **Scheduled** tab likewise says "The scheduled emails could not be loaded,
 so any still queued are not shown." with **Try again** after a failed load,
 instead of "No scheduled emails yet" _(2026-11-30, MSG2-20)_. The scheduled
 task sends, then stamps `SENT`, holding the row lock through the SMTP send, so
-a cancel during a slow batch can time out (MSG2-24, open).
+a cancel during a slow batch can time out (MSG2-24; owner decision
+2026-12-16 to stamp a sending state first, not yet built).
 
 _(2026-12-11, MSG2-41)_ A scheduled email whose **To (comma-separated emails)**,
 **CC (comma-separated)** or **BCC (comma-separated)** list is too long to store (each list is kept encrypted in a 65,535-byte `TEXT` column)
@@ -647,7 +666,8 @@ centred at the top, a solid tab in the notice's accent naming its category with
 one piece of urgency on the right (a deadline or time limit), the title on a
 card tinted with the accent, the white message card, any callout cards under it,
 and a centred footer. Mail apps that honour `prefers-color-scheme` (Apple Mail,
-Outlook.com) get a dark rendering. Welcome emails are green; red is kept for
+Outlook.com) get a dark rendering, unless the department chose **Always
+light** ([2026-12-13](#light-or-dark-mail-and-the-previews-appearance-switch-2026-12-13)). Welcome emails are green; red is kept for
 official notices.
 
 - **Migration `15c5bc7700aa` reset every stored template of a shipped type**,
@@ -725,6 +745,147 @@ card, whenever the address is loopback or station-only. Startup logs a
 non-blocking warning for a station-only `FRONTEND_URL` when email is on. Detail
 in
 [EMAIL_DELIVERABILITY](https://github.com/thegspiro/the-logbook/blob/main/docs/EMAIL_DELIVERABILITY.md#links-inside-emails-2026-09-24).
+
+## Light or dark mail, and the preview's Appearance switch _(2026-12-13)_
+
+**Department setting (#5214).** Every email carries a `prefers-color-scheme:
+dark` stylesheet, so a reader whose mail app is in dark mode sees it dark.
+The **Footers** tab now opens with a **Light and dark mode** card:
+**Follow the reader's device** (the default, recommended) or **Always light**.
+It saves on change, with no Save button, and is read-only without permission.
+
+- Stored as `settings["email_appearance"]`; anything other than `light`
+  reads as `auto`, so a department that never chose keeps today's mail.
+- `email_theme.apply_email_appearance` removes the dark
+  `<style data-inline="false">` block and sets the `color-scheme` meta to
+  `light only`. `EmailService` applies it at both points a message is
+  finished (`send_email`, `build_batch_message`), before CSS inlining, so
+  every sender, test sends included, follows it. The preview endpoint applies
+  it too.
+- Gmail's apps and classic Outlook recolour mail themselves either way; the
+  card says so.
+- The save locks the organization row, deep-copies the settings JSON and
+  writes an `email_appearance_updated` audit event (category `settings`) with
+  the value before and after.
+
+```
+GET    /api/v1/email-templates/appearance     # { appearance: "auto" | "light" }
+PUT    /api/v1/email-templates/appearance     # settings.manage or organization.update_settings
+```
+
+**Preview switch (#5211).** The preview iframe answered
+`prefers-color-scheme` from the device, so an admin on a dark-mode laptop
+always saw the dark rendering while using the app in Light. The preview now
+rewrites the built-in stylesheet's dark media query to `@media all` /
+`@media not all` and starts on the app's theme (the root `dark` class).
+**Appearance:** **Light** / **Dark** above the subject line overrides it, and
+the pick survives an app theme change. The switch shows only when the
+document has a dark rendering: not in plain-text mode, and not when the
+department sends **Always light**.
+
+## Template wording and store plain text _(2026-12-13)_
+
+**Three wording fixes (#5212).** A review of all the default templates found
+three that said something wrong:
+
+- **Ballot Eligibility Summary** sent the secretary to "Organization
+  Settings > Membership Tiers"; it now says **Members > Settings > Membership
+  Tiers**, and its plain text names the Meeting Attendance panel as the HTML
+  did.
+- **Meeting Waiver Requested / Decided / Withdrawn** labelled the business
+  meeting "Session" (the training workflow's word); the fact row now reads
+  **Meeting**. Their descriptions no longer say "not sent until the meeting
+  workflow is available": the workflow is live.
+- **Leave Cover: Stand-in Named / Cleared** led with who set the cover up,
+  which read "Captain Lopez named you to decide leave requests in Captain
+  Lopez's place". The stand-in's duty now leads ("You have been named to
+  decide leave requests in … place … {{set_by_name}} set this up.").
+
+Migration `a27f674ca8d2` rewrites a stored row of those six types only when
+its subject and both bodies still match the previous default exactly; edited
+rows are untouched.
+
+**Store plain text (#5213).** The ten **Store —** templates' plain-text part
+was one sentence ("Order ORD-2026-0042 has a balance of $53.00."), with no
+items, pay link or window details. Each computed `_html` variable now has a
+`_text` twin (`items_table_text`, `payment_block_text`,
+`receipt_footer_text`, `window_extra_text`, `member_notes_text`,
+`cancellation_reason_text`, …) made by `fragment_text()`; a pay button keeps
+its URL. The default text bodies lay out the same parts as the HTML, and
+`storefront_notification_service._send` builds the text part from the
+department's edited text body, or else the default, filled from the same
+context, closing up blank runs left by an empty part. Migration
+`f162a6a51a9c` rewrites `text_body` only where it is exactly the previous
+default; subject and HTML are never touched.
+
+**History rows for a partly refused send (#5185).** A bulk send whose mail
+server refused some addresses used to be one SENT row naming every address.
+It is now two rows: a SENT row naming the addresses that went and a FAILED
+row naming the rest, "Failed to deliver to N of M recipient(s)". The
+Recipients tab therefore counts only members actually sent to. The weekly
+security report and the admin-only folder digest are now sent with
+`EmailService(organization=…)`, so they use the department's mail settings
+and carry its `organization_id` in History; the store's **Send this to me**
+records its `sent_by`, so Recipients leaves it out like **Send Test to Me**.
+
+**Every outgoing email is recorded (#5259, 2026-12-15).** `send_email` writes
+a `message_history` row only when the caller passes `db=`, and 24 senders did
+not; `send_batch` (election ballots) never wrote history. The daily low-stock
+alert was the reported case. Now:
+
+- **Senders pass their session and a `template_type` label**, shown in
+  History's Type column: the inventory scheduled tasks (`inventory_low_stock`,
+  `inventory_shelf_audit_due`, `inventory_overdue_checkout`,
+  `inventory_nfpa_retirement`, `inventory_supply_expiration`), auto reorder,
+  the inventory change digest, property return reminders and officer summary,
+  organizer transfer, attendance requests, event-request assignee and message
+  emails, apparatus seat requests, shift-generation skips, external shift
+  hours, attendance waivers, cert escalation, skills test results (labelled
+  `skills_evaluation_results`, so the Recipients tab hides its names), the
+  finance approval link and the member-dropped email. Labels matching a real
+  `EmailTemplateType` pass `apply_template_copies=False`: recording a send is
+  no reason to start adding the template's default CC/BCC.
+- **Ballots** are recorded by `record_batch_history()` after
+  `send_batch(messages)`, whose signature is unchanged (one SENT and one
+  FAILED row per subject and copy list; raw `(recipients, mime)` pairs are
+  read from their headers, RFC 2047 subjects decoded). A test ballot records
+  the requesting officer as `sent_by`, so the Recipients tab skips its
+  `[TEST]` row. _(2026-12-15, #5310)_ `_smtp_send_batch` reads the
+  refused-address dict `sendmail` returns: a message whose **primary**
+  recipient was refused is reported `False` even when a copy address (a
+  ballot's proxy holder) was accepted, so it is logged FAILED with the copy on
+  the row; a refused copy-only address does not fail the message (SMTP only;
+  election ballots are the one `send_batch` caller). And when the connection or login fails before
+  any message goes, `send_ballot_emails` records the whole batch as FAILED and
+  commits before re-raising, so History keeps the failure the callers' rollback
+  used to erase.
+- **`send_email(..., history_organization_id=)`** names the department for the
+  finance approval email, which is sent without an organization on purpose.
+- **`record_history(...)`** records results afterwards in a fresh session, for
+  the member-dropped email, which must hold no DB connection during delivery.
+- **A commit follows the send loop** wherever nothing committed after it
+  (several inventory tasks, auto reorder, organizer transfer, seat requests,
+  shift notices; the shelf-audit and overdue-checkout tasks also on an
+  all-failed run), because the scheduler never commits after a runner.
+- **Stored subjects** have links and bare `token=` values replaced with
+  `[link]` (a ballot subject can carry `{{ballot_url}}`, whose fragment is the
+  voter's live token) and are capped at the column's 500 characters.
+- **Left out on purpose:** the three medical screening notices, because the
+  history row keeps the subject unencrypted and their subjects can name the
+  member's screening.
+
+`tests/test_email_history_coverage.py` sweeps `app/` with the AST and fails on
+any `send_email` / `send_batch` call without `db=` that is not in `ALLOWED`
+with a reason, and on a stale allowlist entry.
+
+**Deleting a template attachment (#5243, 2026-12-15).** `delete_attachment`
+used to unlink the stored file before the row's delete committed, so a failed
+commit left an attachment row naming a missing file and broke every send of
+that template. It now deletes the row and queues the confined path
+(`StorageArea.EMAIL_ATTACHMENTS`, reason `EMAIL_ATTACHMENT_DELETED`) on
+`pending_file_deletions` in one commit, then removes the file. A removal that
+fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
+204 rather than 500. A file another row still names is kept.
 
 ## Member emails and notification stacks _(2026-09-28)_
 
@@ -866,7 +1027,8 @@ notification no longer reads as read on one tab and unread on the next.
 
 Still open, in `docs/KNOWN_LIMITATIONS.md`: skills-test results (for example
 "Failed (62%)") and a void reason appear in the push text on the lock screen
-(NOTIF2-22), and one failing event can make the reminder task email an
+(NOTIF2-22; owner decision 2026-12-16: generic push text, the detail stays
+in-app, not yet built), and one failing event can make the reminder task email an
 organization's event reminders again on its next run (NOTIF2-27).
 
 ## Long notification lists could skip a notification while you paged _(2026-09-05)_

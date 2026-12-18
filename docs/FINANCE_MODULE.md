@@ -774,20 +774,26 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
 - **No automatic close.** Starting a year never closes the current one; it is
   refused (400, naming the active year) until that year's close is begun. The
   start date is compared with the department's today (`resolve_org_today`).
-- **What each status admits** (`FinanceService._require_year_accepts`, read
+- **What each status admits** (`FinanceService.require_year_accepts`, read
   under a share lock on the year's row so it waits out a lock that is
-  landing). _New_ — create, edit, add a line item to, or submit a purchase
-  request, expense report or check request — needs a draft or active year.
-  _Finish_ — mark ordered/received/paid, cancel, pay an expense report, issue
-  or void a check — needs only a year that is not locked, so a closing year
-  settles its last bills. Approvals are not gated: a locked year has nothing
+  landing). Every request action — create, edit, add a line item to, submit,
+  mark ordered/received/paid, cancel, pay, issue or void — needs only a year
+  that is not locked. A closing year takes late requests _(owner decision
+  2026-12-18)_: last purchases arrive while the books close, a request draws
+  on the budget only once approved, and every submitted one holds the lock
+  back until it is settled. `GET /fiscal-years/options` offers a closing year
+  until it is locked, and the request forms label it **(Closing)**. Approvals are not gated: a locked year has nothing
   left to approve, which the lock's open-items rule guarantees. Budget
   amendments keep their own rule (refused only when locked).
 - **Open items** (`GET /fiscal-years/{id}/open-items`): purchase requests
   `submitted`, `pending_approval`, `approved`, `ordered` or `received`;
   expense reports and check requests `submitted`, `pending_approval` or
-  `approved`. Drafts are not open items — they moved no money and can no
-  longer be submitted. Each item carries `blocksLock`. The lock re-reads the
+  `approved`; reimbursement requests `pending_approval` (an approved one is a
+  promise to pay later, not money in flight). Drafts are not open items — they
+  moved no money, and once the year is locked they can no longer be submitted.
+  The lock reads them with NOWAIT locking reads, so a submission that
+  committed while it waited for the year is seen, and a request being changed
+  at that moment refuses the lock with "try again" rather than waiting. Each item carries `blocksLock`. The lock re-reads the
   list under the year's row lock and refuses while any blocking item is
   left, naming the count and the first five numbers.
 - **Outstanding cash advances** _(owner decision 2026-11-01, built
@@ -829,9 +835,8 @@ Receipts**, linked by `receipt_document_id`, migration `c0bf0b155719`).
   A draft has no approvers. Everyone else gets 404. Before this, the approvals
   queue linked an approver without `finance.manage` to a report that answered 404.
 - **The year's close.** Attaching a receipt also passes
-  `require_year_accepts`: a member's (`new`) is refused in a closing or locked
-  year; a finance manager's (`finish`) only in a locked one, so the office can
-  file evidence for what it is settling.
+  `require_year_accepts`, which refuses it only in a locked year: a closing
+  year still takes late reports, so it takes their receipts too.
 - **Screen.** _Expense report_ disables **Submit for Approval** while any line
   has no receipt, with the count of lines still missing one beside it.
 
@@ -966,6 +971,106 @@ voided in the period, paid expense reports line by line — grouped by class,
 then by budget category, with subtotals. The three classes are always listed;
 unclassified only when there is some, and the screen says how much. Payments
 with no budget line appear under no category. CSV via `SafeCsvWriter`.
+
+## Grant spending _(2026-12-16)_
+
+A purchase request, check request or expense line can be charged to a grant
+budget line ("Paid from grant" on each form) instead of a department budget
+line or a fund. All writes to a grant line caused by Finance live in
+`backend/app/services/grant_charges.py`, inside the same transaction as the
+lifecycle change.
+
+- **Reserve at approval, spend at payment.** Approval reserves the amount in
+  the line's `amount_committed`. Payment (purchase request marked paid, check
+  issued, expense report paid) moves it to `amount_spent` by writing one
+  `GrantExpenditure` with `source = finance`, unique on the Finance document it
+  came from, so a payment retried writes one row. A void, cancel, denial or
+  unsettle reverses whichever stage the document had reached.
+- **Overspending warns; it never blocks.** The form shows what the line
+  has left and the payment response carries the warnings.
+- **Open grants only.** A line is chargeable while its grant is `awarded`,
+  `active` or `reporting`. A grant closed between approval and payment still
+  settles: closing stops new charges, not old ones. Submitting a draft counts
+  as a new charge, as it does for a department budget line, so a draft saved
+  while the grant was open can still be edited but is refused at submission
+  once the grant closes.
+- **Exclusive with the other two targets.** `grant_budget_item_id` cannot be
+  combined with `budget_id` or `fund_campaign_id`, on a document or an
+  expense line; an update that would combine them is refused (400).
+- **Not for advances or reimbursements.** Both are refused a grant line.
+- **The payment day** is taken in the organization's timezone.
+- **The picker** is `GET /finance/grant-lines`, open to `finance.request`,
+  `finance.view`, `finance.approve` and `finance.manage`. It returns line and
+  grant names only, no amounts. A form with a grant picked and none of its
+  lines refuses to save, on the line select, rather than saving the document
+  charged to nothing.
+- **Posting accounts sit on the grant line.** `GET /finance/grant-accounts`
+  lists the lines and `PUT /finance/grant-lines/{id}/posting` (`finance.manage`)
+  sets `qb_account_name`, `qb_offset_account_name` and `functional_class`. The
+  screen is **Finance › QuickBooks export › Grant accounts**; the grant detail
+  page has a posting dialog for the same fields.
+- **QuickBooks export** groups grant-charged spending by grant line, using
+  each line's own account, offset account and class.
+- **Functional class.** A payment's class is its own override, else its grant
+  line's class, else its budget category's. A grant charge carries no budget
+  line, so a grant payment is reported **Unclassified** in the functional
+  expense report unless the line has a functional class (or the document has
+  its own override).
+- **Deleting.** A grant line that has charges cannot be deleted (409). A
+  grant application cannot be deleted at all, so there is no application-level
+  guard.
+
+## Reimbursement requests _(2026-12-16)_
+
+Approval asked for **before** a member spends, to be paid back later (EMT
+school, say). This is the first of five planned changes; it covers request
+types, filing and approval. Budget holds, next-year obligations, completion,
+payout, expiry and service commitments are not built, so an approved request
+holds no budget and pays nothing.
+
+- **Models** (`app/models/reimbursement_request.py`, migration
+  `5999bec5c672`, three new tables): `ReimbursementRequestType` (name unique
+  per org, `is_active`, optional `budget_category_id` and
+  `approval_chain_id`, `cost_lines`, `preferred_vendors`, `documents`,
+  `gates`), `ReimbursementRequest` (numbered `RR-YYYY-NNNN` per fiscal year;
+  statuses `draft`, `pending_approval`, `approved`, `denied`, `cancelled`;
+  `gate_warnings` frozen at submit) and `ReimbursementRequestDocument` (a file
+  in Documents, with the label of the type's document it answers).
+- **Gates** (`app/services/reimbursement_request_gates.py`, the one
+  definition read by the form, the detail page and submit):
+  `allowed_statuses`, `min_membership_months` (credited service from
+  `MemberServiceHistoryService.service_since_for`), `max_per_request`,
+  `max_per_member_per_year`, `max_requests_per_year`. Each is `block` or
+  `warn`. The yearly gates count the member's other requests of the type in
+  the fiscal year that are `pending_approval` or `approved`, with a locking
+  read (CLAUDE.md pitfall #27).
+- **Submit** (`ReimbursementRequestService.submit_request`) re-checks the
+  type is active, the year accepts new requests, the total is above zero,
+  every cost line is one the type lists, required cost lines have amounts,
+  required documents are attached (a document marked `non_preferred_only` only
+  when the vendor is not preferred), then the gates; the first `block` gate's
+  message is the 400. The chain is the type's own if it is active and applies
+  to reimbursement requests, else `resolve_approval_chain` for the type's
+  category and the amount; with none, a finance approver decides it by hand.
+- **Shared approval engine**: `ApprovalEntityType.REIMBURSEMENT_REQUEST` in
+  the queue, route preview, notifications, second approval and
+  `DUAL_APPROVAL_TYPES`. Approval sets `approved` only; it charges no fund
+  and encumbers no budget.
+- **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
+  `GET /finance/reimbursement-types` (`finance.request`, `.view` or
+  `.manage`), `POST`/`PUT`/`DELETE` (`finance.manage`; delete is 409 while
+  requests use the type); `GET /finance/reimbursement-requests` (a caller
+  without `finance.view`/`.manage` sees only their own), create, update
+  (draft only), submit, cancel (requester while open, or `finance.manage`),
+  attach (requester while draft or pending; `finance.manage` while open) and
+  detach (draft only).
+- **Documents**: a file attached to a request past draft cannot be deleted
+  from Documents ("This document is attached to reimbursement request …,
+  which is past draft; the request keeps it as its record, so it cannot be
+  deleted").
+- **Screens**: `/finance/reimbursement-requests` (list, new, `:id`, `:id/edit`)
+  and `/finance/settings/reimbursement-types`; a dashboard count and quick
+  links.
 
 ## Restricted funds _(2026-10-13)_
 
@@ -1336,14 +1441,15 @@ All three are in `app/services/finance_report_service.py`
 (`FinanceReportService`). Every query filters `organization_id`; a fiscal year
 belonging to another department answers 404.
 
-| Endpoint                                                            | What it returns                                                                                   |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `GET /finance/reports/budget-vs-actual?fiscal_year_id&as_of&format` | each budget line of the year, through `as_of` (default: the department's today), with a total row |
-| `GET /finance/reports/amendment-log?fiscal_year_id&format`          | every amendment on the year's lines, oldest first, with who entered, approved and decided it      |
-| `GET /finance/reports/payments-register?start&end&format`           | every payment dated in the period, oldest first, with a total; at most 366 days (400 beyond that) |
-| `GET /finance/reports/expense-summary-by-member?start&end&format`   | what each member was reimbursed in the period _(2026-11-06)_                                      |
-| `GET /finance/reports/dues-delinquency?start&end&format`            | dues falling due in the period: collection totals, and each member overdue today _(2026-11-06)_   |
-| `GET /finance/reports/purchases-by-vendor?fiscal_year_id&format`    | the year's approved and paid purchase requests, by vendor _(2026-11-06)_                          |
+| Endpoint                                                            | What it returns                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /finance/reports/budget-vs-actual?fiscal_year_id&as_of&format` | each budget line of the year, through `as_of` (default: the department's today), with a total row                                                                                                                                          |
+| `GET /finance/reports/amendment-log?fiscal_year_id&format`          | every amendment on the year's lines, oldest first, with who entered, approved and decided it                                                                                                                                               |
+| `GET /finance/reports/payments-register?start&end&format`           | every payment dated in the period, oldest first, with a total; at most 366 days (400 beyond that)                                                                                                                                          |
+| `GET /finance/reports/expense-summary-by-member?start&end&format`   | what each member was reimbursed in the period _(2026-11-06)_                                                                                                                                                                               |
+| `GET /finance/reports/dues-delinquency?start&end&format`            | dues falling due in the period: collection totals, and each member overdue today _(2026-11-06)_                                                                                                                                            |
+| `GET /finance/reports/purchases-by-vendor?fiscal_year_id&format`    | the year's approved and paid purchase requests, by vendor _(2026-11-06)_                                                                                                                                                                   |
+| `GET /finance/reports/screening-costs?fiscal_year_id&format`        | expected medical screening costs from today to the year's end, by billing month and requirement, against the chosen category's budget _(2026-12-17)_; in `screening_cost_forecast.py`, see `MEDICAL_SCREENING_MODULE.md` "Screening costs" |
 
 **Budget vs actual, through a date.** The report answers "where did this line
 stand at the end of the day on `as_of`", in the department's timezone
@@ -1467,7 +1573,7 @@ Budget categories are the department's own; none are seeded.
 - `PUT/DELETE /finance/budget-categories/{id}`
 - `GET/POST /finance/budgets`
 - `GET/PUT /finance/budgets/{id}`
-- `GET /finance/budgets/summary` (aggregated budget-vs-actual)
+- `GET /finance/budgets/summary` (aggregated budget-vs-actual). `percentUsed` is spent plus encumbered over total budgeted, two decimals, as on every budget line and as `totalRemaining` counts it _(2026-12-14, #5252; it was spent alone, so 20% spent and 30% committed read 20% used beside 50% left)_
 
 **Register in:** `backend/app/api/v1/api.py` — `api_router.include_router(finance.router, prefix="/finance", tags=["finance"])`
 
@@ -1932,7 +2038,7 @@ Enums:
 - `GET /finance/dues/{id}/payments` _(2026-08-02)_ — the payment ledger, oldest first. Each row carries `recordedByName` _(2026-11-06)_, the display name of whoever recorded it (null when that account is gone or nobody did, as for a Zeffy payment credited before 2026-11-21; one a treasurer confirmed since then carries the treasurer). `finance.view` or `finance.manage`; a `finance.view` holder sees only their own, because the handler narrows to the caller for anyone without `finance.manage`. The only place earlier payments can be read back, since the dues record itself carries only the derived total and the newest payment's detail
 - `POST /finance/dues/{id}/waive` — locks the row; refuses (400) dues already `WAIVED` ("These dues are already waived.") so a repeat cannot overwrite who waived, when and why. Reverse with `unwaive` to re-record
 - `POST /finance/dues/{id}/unwaive` _(2026-08-02; reason handling reversed 2026-08-13)_ — reverse a waiver. `finance.manage`, reason required. Restores whatever the ledger says (PENDING / PARTIAL / PAID) and writes a `finance.dues_waiver_reversed` audit event. **Free-text reasons are kept out of the immutable audit log**: the original waive reason is erased from the record and _not_ copied into the event (it may carry personal information that must remain eligible for privacy scrubbing) — the event records only the dues id and restored status
-- `GET /finance/dues/summary` (collection rates, outstanding totals). `total_waived` is `waived_portion` summed: amount due less amount paid for each `WAIVED` record, never below zero _(2026-11-27; it was the whole amount due, which double-counted money paid before the waiver and could take `total_outstanding` negative)_. `total_outstanding = expected − collected − waived`; `collection_rate = collected ÷ expected`, waived dues still in the denominator. Needs only `finance.view` and is department-wide, while `GET /finance/dues` narrows a non-manager to their own rows (KNOWN_LIMITATIONS, FIN2-9)
+- `GET /finance/dues/summary` (collection rates, outstanding totals). `total_waived` is `waived_portion` summed: amount due less amount paid for each `WAIVED` record, never below zero _(2026-11-27; it was the whole amount due, which double-counted money paid before the waiver and could take `total_outstanding` negative)_. `total_outstanding = expected − collected − waived`; `collection_rate = collected ÷ expected`, waived dues still in the denominator. Needs only `finance.view` and is department-wide, while `GET /finance/dues` narrows a non-manager to their own rows (KNOWN_LIMITATIONS, FIN2-9). `members_overdue` counts distinct members with an effectively overdue record (`effective_dues_status`), the same count as the delinquency report _(2026-12-17; it counted records, so a member with two overdue bills counted twice)_; `members_paid` and `members_waived` still count records
 - `GET /finance/my-dues` _(2026-11-06)_ — the caller's own dues, any signed-in member, no permission: schedule name, `amountDue` (including any late fee charged), `amountPaid`, `balance`, effective `status`, `dueDate`, `lateFeeApplied`, a late fee still to come (`lateFeeAmount`, `lateFeeAfter`) and the payments. Status and fee come from `effective_dues_status` and `late_fee_deadline`, the rules the Treasurer's list and the late-fee task use (`app/services/my_dues.py`)
 
 **Schedule terms** _(owner decision 2026-11-01, built 2026-11-06; `app/services/dues_terms.py`)_. A schedule's grace period, late fee, fiscal year and membership types apply once `dues_schedules.terms_effective_at` is set — on create, and on the first save of a schedule that existed at upgrade (migration `ba80cc574948` leaves those NULL, so they keep billing every active member and charging nothing until saved):
@@ -1978,8 +2084,8 @@ Pages:
 `finance.view`. Returns `FinanceDashboardResponse`:
 
 - `budgetHealth`: total budgeted, spent, encumbered and remaining, percent used
-  and the category breakdown for the active fiscal year (zeros when none is
-  active)
+  (spent plus encumbered) and the category breakdown for the active fiscal
+  year, from `get_budget_summary` (zeros when none is active)
 - `pendingApprovalsCount`, with `pendingPurchaseRequests`,
   `pendingExpenseReports` and `pendingCheckRequests` — requests in
   `pending_approval`
@@ -2236,9 +2342,12 @@ Already tracks:
 
 ### Grants-Fundraising (`backend/app/models/grant.py`)
 
-- Dashboard pulls grant fund balances (`amount_awarded - amount_spent`)
-- Grant expenditures can optionally link to budget categories via shared `BudgetItemCategory`
-- Grant budget items already track `amount_budgeted`, `amount_spent`, `federal_share`, `local_match`
+- Grant spending runs through Finance: see
+  [Grant spending](#grant-spending-2026-12-16). The Finance dashboard carries
+  no grant figures; a grant's balance is read on the grant's own page.
+- Grant budget items track `amount_budgeted`, `amount_spent`,
+  `amount_committed`, `federal_share` and `local_match`;
+  `amount_remaining = amount_budgeted − amount_spent − amount_committed`.
 
 ### Other Modules
 

@@ -73,7 +73,34 @@ All endpoints require `integrations.manage` permission, except the OAuth
 POST   /public/v1/webhooks/salesforce/{integration_id}   # Salesforce outbound message receiver
 ```
 
-Rate limited: 30 requests/minute per IP with 5-minute lockout. Validates HMAC-SHA256 signature using per-integration `webhook_secret`.
+Rate limited: 30 requests/minute per IP (60-second sliding window, no
+lockout beyond it). Every delivery must be signed with the per-integration
+`webhook_secret`; unsigned or stale deliveries get `401`.
+
+#### Signing a delivery _(2026-12-16)_
+
+The sender (the department's Apex callout or middleware) sends two headers:
+
+| Header                   | Value                                                                |
+| ------------------------ | -------------------------------------------------------------------- |
+| `X-Salesforce-Timestamp` | Current Unix time in whole seconds, e.g. `1797391586`                |
+| `X-Salesforce-Signature` | `sha256=` + lowercase hex HMAC-SHA256 of `"{timestamp}." + raw body` |
+
+The timestamp must be within 5 minutes of the server's clock. It is part of the
+signed input, so a captured delivery stops verifying after that and cannot be
+replayed to put old contact details back. An identical delivery inside the
+window is acknowledged as a duplicate and not applied again.
+
+```apex
+String ts = String.valueOf(Datetime.now().getTime() / 1000);
+Blob mac = Crypto.generateMac('HmacSHA256', Blob.valueOf(ts + '.' + body),
+                              Blob.valueOf(webhookSecret));
+req.setHeader('X-Salesforce-Timestamp', ts);
+req.setHeader('X-Salesforce-Signature', 'sha256=' + EncodingUtil.convertToHex(mac));
+req.setBody(body);
+```
+
+A signature over the body alone (the scheme before 2026-12-16) is refused.
 
 ---
 
@@ -187,7 +214,7 @@ Set the strategy in the integration config, e.g. `{ "match_strategy": "email_las
 ```
 1. Salesforce fires outbound message on Contact change
 2. POST /public/v1/webhooks/salesforce/{integration_id}
-3. HMAC-SHA256 signature validated against integration webhook_secret
+3. Timestamp checked (±5 min) and HMAC-SHA256 of `"{timestamp}." + body` validated against integration webhook_secret
 4. Contact payload parsed and mapped to Logbook member fields
 5. Matched to an existing member (Logbook external ID, then email)
 6. The member's contact/demographic fields are updated (see below)
@@ -249,22 +276,24 @@ is pushed or pulled on a schedule, whatever the direction.
 
 ## Edge Cases
 
-| Scenario                                                         | Behavior                                                                                                                                                                                                                            |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Salesforce API rate limit exceeded during sync                   | Sync pauses, retries with exponential backoff, logs partial progress                                                                                                                                                                |
-| Webhook received for unmapped Salesforce object                  | Event logged and skipped; no error returned to Salesforce                                                                                                                                                                           |
-| Inbound Contact matches no existing member                       | Counted as `unmatched` and skipped — never auto-creates a member                                                                                                                                                                    |
-| Salesforce `Title` differs from the member's Logbook rank        | Ignored inbound — rank never syncs Salesforce → Logbook. The two may diverge permanently until the next outbound push re-asserts the Logbook value; a contact whose only difference is `Title` counts as `unchanged`, not `updated` |
-| Salesforce Contact deleted                                       | Logged and ignored — never deletes or deactivates the Logbook member                                                                                                                                                                |
-| Inbound value is empty                                           | Skipped — an empty Salesforce value never blanks an existing Logbook field                                                                                                                                                          |
-| Salesforce field mapping references nonexistent field            | Mapping validation on save rejects invalid field references                                                                                                                                                                         |
-| OAuth token expires mid-sync                                     | Auto-refresh token and retry the request once                                                                                                                                                                                       |
-| Member already exists in Salesforce (no Logbook external ID yet) | Matched by the configured strategy (email / email+lastname) and **adopted** — the Logbook ID is stamped on and the record updated, never duplicated                                                                                 |
-| Target org is missing a custom field referenced by a mapping     | Field is dropped at write time and reported in `skipped_fields`; the record still saves (unless `graceful_fields` is disabled)                                                                                                      |
-| Custom fields for external IDs not yet created                   | Readiness check reports `external_id_fields_ready: false`; Contacts still de-dup by email, but Events/Tasks may duplicate until the fields exist                                                                                    |
-| Refresh-token rotation is on in the Connected App                | Not supported (INT2-27, open): `salesforce_service.py` never reads `refresh_token` from a refresh response, so the stored token stops working after its first use. Keep rotation off                                                |
+| Scenario                                                         | Behavior                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Salesforce API rate limit exceeded during sync                   | Sync pauses, retries with exponential backoff, logs partial progress                                                                                                                                                                                                        |
+| Webhook received for unmapped Salesforce object                  | Event logged and skipped; no error returned to Salesforce                                                                                                                                                                                                                   |
+| Inbound Contact matches no existing member                       | Counted as `unmatched` and skipped — never auto-creates a member                                                                                                                                                                                                            |
+| Salesforce `Title` differs from the member's Logbook rank        | Ignored inbound — rank never syncs Salesforce → Logbook. The two may diverge permanently until the next outbound push re-asserts the Logbook value; a contact whose only difference is `Title` counts as `unchanged`, not `updated`                                         |
+| Salesforce Contact deleted                                       | Logged and ignored — never deletes or deactivates the Logbook member                                                                                                                                                                                                        |
+| Inbound value is empty                                           | Skipped — an empty Salesforce value never blanks an existing Logbook field                                                                                                                                                                                                  |
+| Salesforce field mapping references nonexistent field            | Mapping validation on save rejects invalid field references                                                                                                                                                                                                                 |
+| OAuth token expires mid-sync                                     | Auto-refresh token and retry the request once                                                                                                                                                                                                                               |
+| Member already exists in Salesforce (no Logbook external ID yet) | Matched by the configured strategy (email / email+lastname) and **adopted** — the Logbook ID is stamped on and the record updated, never duplicated                                                                                                                         |
+| Target org is missing a custom field referenced by a mapping     | Field is dropped at write time and reported in `skipped_fields`; the record still saves (unless `graceful_fields` is disabled)                                                                                                                                              |
+| Custom fields for external IDs not yet created                   | Readiness check reports `external_id_fields_ready: false`; Contacts still de-dup by email, but Events/Tasks may duplicate until the fields exist                                                                                                                            |
+| Refresh-token rotation is on in the Connected App                | Not supported (INT2-27; owner decision 2026-12-16, not yet built: store a new refresh token from a refresh response): `salesforce_service.py` never reads `refresh_token` from a refresh response, so the stored token stops working after its first use. Keep rotation off |
 
-**The OAuth flow is weaker than the calendar flows** (INT2-26, open): the state
+**The OAuth flow is weaker than the calendar flows** (INT2-26; owner
+decision 2026-12-16, not yet built: bring it into line with the calendar
+flows): the state
 token names no administrator, the callback does not re-check
 `integrations.manage` (the calendar flows use `may_still_manage`), the state is
 not single-use within its 10 minutes, and the `salesforce.oauth.connected`

@@ -9,6 +9,7 @@
  * blocks anything: a department sometimes acts by consent or by acclamation.
  */
 
+import { MOTION_STATUS_LABELS } from '../utils/motionStatus';
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Gavel } from 'lucide-react';
@@ -28,12 +29,7 @@ const ACCEPTANCES: { value: MotionAcceptance; label: string }[] = [
   { value: 'as_revised', label: 'As revised' },
 ];
 
-const RESULTS: { value: MotionStatus; label: string }[] = [
-  { value: 'passed', label: 'Passed' },
-  { value: 'failed', label: 'Failed' },
-  { value: 'tabled', label: 'Tabled' },
-  { value: 'withdrawn', label: 'Withdrawn' },
-];
+const RESULTS = ['passed', 'failed', 'tabled', 'withdrawn'] as const;
 
 const RESULT_BADGE: Record<MotionStatus, string> = {
   pending: 'bg-theme-surface-secondary text-theme-text-primary',
@@ -146,7 +142,9 @@ export const SectionMotion: React.FC<SectionMotionProps> = ({
           <div className="text-theme-text-muted mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
             <span>Moved by: {motion.moved_by || 'not recorded'}</span>
             <span>Seconded by: {motion.seconded_by || 'not recorded'}</span>
-            <span className={`rounded-sm px-2 py-0.5 font-medium ${RESULT_BADGE[motion.status]}`}>{motion.status}</span>
+            <span className={`rounded-sm px-2 py-0.5 font-medium ${RESULT_BADGE[motion.status]}`}>
+              {MOTION_STATUS_LABELS[motion.status]}
+            </span>
           </div>
           {motion.acceptance && motion.status === 'passed' && (
             <p className="text-theme-text-primary mt-1 text-xs font-medium">
@@ -237,8 +235,8 @@ export const SectionMotion: React.FC<SectionMotionProps> = ({
                 className="form-input"
               >
                 {RESULTS.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
+                  <option key={r} value={r}>
+                    {MOTION_STATUS_LABELS[r]}
                   </option>
                 ))}
               </select>

@@ -31,9 +31,16 @@ interface ApprovalRoutePreviewProps {
   amount: number;
   /** The budget line chosen, which can select a category's own chain. */
   budgetId?: string | undefined;
+  /**
+   * Asks a saved record's own preview instead, for a record whose chain is
+   * chosen by more than its amount and budget line (a reimbursement request
+   * type can name its chain). Keep it stable (`useCallback`): a new function
+   * asks again.
+   */
+  load?: (() => Promise<unknown>) | undefined;
 }
 
-export const ApprovalRoutePreview: React.FC<ApprovalRoutePreviewProps> = ({ entityType, amount, budgetId }) => {
+export const ApprovalRoutePreview: React.FC<ApprovalRoutePreviewProps> = ({ entityType, amount, budgetId, load }) => {
   const [route, setRoute] = useState<RoutePreview | null>(null);
   const [failed, setFailed] = useState(false);
   const ready = Number.isFinite(amount) && amount > 0;
@@ -46,8 +53,7 @@ export const ApprovalRoutePreview: React.FC<ApprovalRoutePreviewProps> = ({ enti
     // A slower answer for an earlier amount must not replace a later one.
     let current = true;
     const timer = setTimeout(() => {
-      approvalChainService
-        .routePreview({ entityType, amount: amount.toFixed(2), budgetId })
+      (load ? load() : approvalChainService.routePreview({ entityType, amount: amount.toFixed(2), budgetId }))
         .then((next: unknown) => {
           if (!current) return;
           if (!isRoute(next)) throw new Error('Not an approval route');
@@ -65,7 +71,7 @@ export const ApprovalRoutePreview: React.FC<ApprovalRoutePreviewProps> = ({ enti
       current = false;
       clearTimeout(timer);
     };
-  }, [entityType, amount, budgetId, ready]);
+  }, [entityType, amount, budgetId, ready, load]);
 
   if (!ready) return null;
 

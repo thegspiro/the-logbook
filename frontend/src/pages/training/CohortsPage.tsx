@@ -18,8 +18,14 @@ import { formatDate } from '../../utils/dateFormatting';
 import { COHORT_STATUS_COLORS, COHORT_STATUS_LABELS } from '../../constants/enums';
 import { getErrorMessage } from '../../utils/errorHandling';
 import type { CourseCohort } from '../../types/training';
-import { Breadcrumbs } from '../../components/ux';
+import type { BreadcrumbItem } from '../../components/ux/Breadcrumbs';
+import { AdminPageHeader } from '../../components/admin/AdminPageHeader';
 import { TrainingPageHeader } from '../../components/training/TrainingPageHeader';
+
+const WIZARD_TRAIL: BreadcrumbItem[] = [
+  { label: 'Training', path: '/training' },
+  { label: 'Training Administration', path: '/training/admin' },
+];
 
 interface CohortsPageProps {
   embedded?: boolean;
@@ -49,11 +55,14 @@ export const CohortsPage: React.FC<CohortsPageProps> = ({ embedded = false }) =>
 
   if (showWizard) {
     return (
-      <div className={embedded ? '' : 'mx-auto max-w-4xl px-4 py-8'}>
+      <div className={embedded ? '' : 'max-w-4xl px-4 pb-8'}>
         {/* The wizard replaces the whole page, so the trail belongs here too —
             otherwise the only way out of a focused flow is its own Cancel. */}
-        {!embedded && <Breadcrumbs underHub="/training/admin" />}
-        <h2 className="text-theme-text-primary mb-6 text-xl font-semibold">New cohort</h2>
+        {embedded ? (
+          <h2 className="text-theme-text-primary mb-6 text-xl font-semibold">New cohort</h2>
+        ) : (
+          <AdminPageHeader title="New cohort" breadcrumbs={WIZARD_TRAIL} className="mb-6" />
+        )}
         <CohortWizard
           onCancel={() => setShowWizard(false)}
           onComplete={(cohort) => {
@@ -74,7 +83,7 @@ export const CohortsPage: React.FC<CohortsPageProps> = ({ embedded = false }) =>
 
   return (
     <div className={embedded ? '' : 'min-h-screen'}>
-      <div data-page-main className={embedded ? '' : 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8'}>
+      <div data-page-main className={embedded ? '' : 'max-w-7xl px-4 pb-8 sm:px-6 lg:px-8'}>
         {/* Embedded, this is a Training Administration tab under the hub's own
             header, where a strip and trail would sit within the very hub the
             trail points at. */}
@@ -85,6 +94,7 @@ export const CohortsPage: React.FC<CohortsPageProps> = ({ embedded = false }) =>
           </div>
         ) : (
           <TrainingPageHeader
+            adminHeader
             icon={GraduationCap}
             title="Course Cohorts"
             subtitle="Scheduled runs of your multi-class courses"

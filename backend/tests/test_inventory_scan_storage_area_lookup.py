@@ -11,10 +11,20 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 
-from app.api.v1.endpoints.inventory import lookup_item_by_code
-from app.models.inventory import InventoryItem, StorageArea, StorageLocationType
-from app.models.user import Organization
+from app.api.dependencies import get_current_user
+from app.api.v1.endpoints.inventory import lookup_item_by_code, router
+from app.core.database import get_db
+from app.core.permissions import DEFAULT_POSITIONS
+from app.models.inventory import (
+    InventoryItem,
+    ItemStatus,
+    StorageArea,
+    StorageLocationType,
+)
+from app.models.user import Organization, User
 from app.services.inventory_service import InventoryService
 
 pytestmark = pytest.mark.integration
@@ -39,6 +49,56 @@ async def _make_area(db, org, name, barcode, is_active=True):
     db.add(area)
     await db.flush()
     return area
+
+
+def _viewer(org_id, *permissions, user_id=None):
+    return SimpleNamespace(
+        id=user_id or str(uuid.uuid4()),
+        organization_id=org_id,
+        positions=[SimpleNamespace(permissions=permissions)],
+        rank=None,
+    )
+
+
+@pytest.fixture
+async def assigned_radio(db_session):
+    org = await _make_org(db_session)
+    shelf = await _make_area(db_session, org, "Radio shelf", "SA-0008")
+    holder = User(
+        organization_id=org.id,
+        username=f"holder-{uuid.uuid4().hex}",
+        email=f"{uuid.uuid4().hex}@example.test",
+        first_name="Jordan",
+        last_name="Avery",
+        password_hash="x",
+    )
+    db_session.add(holder)
+    await db_session.flush()
+    item = InventoryItem(
+        organization_id=org.id,
+        name="Assigned radio",
+        barcode="RAD-ASSIGNED",
+        status=ItemStatus.ASSIGNED,
+        active=True,
+        assigned_to_user_id=holder.id,
+        storage_area_id=shelf.id,
+    )
+    db_session.add(item)
+    await db_session.flush()
+    return item
+
+
+async def _lookup(db_session, viewer, code):
+    app = FastAPI()
+    app.include_router(router, prefix="/inventory")
+    app.dependency_overrides[get_db] = lambda: db_session
+    app.dependency_overrides[get_current_user] = lambda: viewer
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.get("/inventory/lookup", params={"code": code})
+    assert response.status_code == 200, response.text
+    return response.json()
 
 
 class TestFindStorageAreasByCode:
@@ -89,7 +149,7 @@ class TestLookupEndpoint:
     async def test_a_shelf_label_comes_back_as_a_storage_area(self, db_session):
         org = await _make_org(db_session)
         shelf = await _make_area(db_session, org, "Glove shelf", "SA-0007")
-        user = SimpleNamespace(organization_id=org.id)
+        user = _viewer(org.id, "inventory.view")
 
         response = await lookup_item_by_code(
             code="SA-0007", limit=20, db=db_session, current_user=user
@@ -117,7 +177,7 @@ class TestLookupEndpoint:
             )
         )
         await db_session.flush()
-        user = SimpleNamespace(organization_id=org.id)
+        user = _viewer(org.id, "inventory.view")
 
         response = await lookup_item_by_code(
             code="RAD-1", limit=20, db=db_session, current_user=user
@@ -125,3 +185,55 @@ class TestLookupEndpoint:
 
         assert [r.item.name for r in response.results] == ["Radio"]
         assert response.storage_areas == []
+
+
+class TestLookupHolderVisibility:
+    @pytest.mark.parametrize("caller", ["member", "self", "manager"])
+    async def test_holder_visibility(self, db_session, assigned_radio, caller):
+        radio = assigned_radio
+        permissions = list(DEFAULT_POSITIONS["member"]["permissions"])
+        if caller == "manager":
+            permissions.append("inventory.manage")
+        viewer = _viewer(
+            radio.organization_id,
+            *permissions,
+            user_id=radio.assigned_to_user_id if caller == "self" else None,
+        )
+
+        payload = await _lookup(db_session, viewer, radio.barcode)
+
+        assert payload["total"] == 1
+        (hit,) = payload["results"]
+        assert hit["item"]["id"] == radio.id
+        assert hit["matched_field"] == "barcode"
+        assert hit["matched_value"] == radio.barcode
+        assert hit["item"]["assigned_to_user_id"] == (
+            None if caller == "member" else radio.assigned_to_user_id
+        )
+        assert hit["item"]["assigned_to_name"] is None
+
+    async def test_another_organization_gets_no_match(self, db_session, assigned_radio):
+        other = await _make_org(db_session)
+        viewer = _viewer(other.id, "inventory.view", "inventory.manage")
+
+        payload = await _lookup(db_session, viewer, assigned_radio.barcode)
+
+        assert payload == {"results": [], "total": 0, "storage_areas": []}
+
+    async def test_check_submitter_gets_item_and_storage_area_without_holder(
+        self, db_session, assigned_radio
+    ):
+        radio = assigned_radio
+        viewer = _viewer(
+            radio.organization_id, "inventory.view", "inventory.check_submit"
+        )
+
+        payload = await _lookup(db_session, viewer, radio.barcode)
+
+        (hit,) = payload["results"]
+        item = hit["item"]
+        assert item["id"] == radio.id
+        assert item["name"] == radio.name
+        assert item["storage_area_id"] == radio.storage_area_id
+        assert item["assigned_to_user_id"] is None
+        assert item["assigned_to_name"] is None

@@ -87,7 +87,10 @@ beside the built-in types.
 **Finding an event:**
 
 - **Upcoming** and **Past** switch between events still to come and events
-  that have ended. Every member can see past events.
+  that have ended. Every member can see past events. A past event's card
+  shows how many members answered **Going** as "_N_ replied going". It is the
+  RSVP count, not attendance _(2026-12-13; it used to read "N attended")_. Open
+  the event to see who checked in.
 - The **Search events...** box matches an event's title, location or
   category.
 - **My Events** shows events you have responded to, plus any that still need
@@ -124,11 +127,7 @@ ends goes back to **Check-in open** for those minutes. Before this change an
 event read **Happening now** from the moment its early check-in opened, which
 could be an hour before anyone arrived.
 
-> **Screenshot needed** (`04-163-needs-you-check-in-open.png`): the Events
-> list with an event whose check-in opened before its start. The **Needs You**
-> band row reads "Check-in is open for _event_" with **Check-in closes at …**
-> and **Check In**, and the event's card shows the green **Check-in open**
-> strip.
+![The Needs You band offers early check-in for Thursday Skills Review, with the closing time and a green Check-in open strip on its event card](./images/04-163-needs-you-check-in-open.png)
 
 **How far ahead a mandatory event asks for your answer** _(2026-11-17)_. An
 unanswered mandatory event joins the band, with the card's **Response needed**
@@ -344,6 +343,16 @@ after it ends."
 > expected. It drives the deadline and the reminders sent to people who have
 > not answered. You can still respond to an event that does not require it.
 
+**A training session ahead of your phase** _(2026-12-13)_. When you tap
+**Going** on a card in the events list for a training-program session in a phase ahead of
+yours, The Logbook asks **RSVP anyway?** with the reason. **RSVP** answers
+Going; **Not now** saves nothing. This is the same warning the RSVP form gives.
+Before, the card's **Going** only said "Could not save your RSVP". If you
+agree while offline, your answer is queued with that agreement and is not
+refused again when it is sent.
+
+![Quick Going opens the RSVP anyway confirmation for a drill ahead of the member's training phase](./images/04-176-quick-going-phase-gate.png)
+
 **Series RSVP.** On a recurring event you can answer for **every event in the
 series** at once. Each occurrence is checked on its own: its capacity, guests
 and deadline apply as if you had answered it separately. If you answer
@@ -364,7 +373,7 @@ accessibility needs are on the attendance list; see
 
 | Setting                | Where                                                        | Starts as                    |
 | ---------------------- | ------------------------------------------------------------ | ---------------------------- |
-| The department default | **Manage Events → Settings → Attendance**                    | **Only event managers**      |
+| The department default | **Events Administration → Settings → Attendance**                    | **Only event managers**      |
 | One event's choice     | **Who can see who's going** in the event's **RSVP Settings** | **Use organization default** |
 
 On an event, **Everyone in the department** or **Only event managers**
@@ -381,8 +390,8 @@ overrides the default in either direction.
    waitlist."
 3. When places free up — someone changes to **Not Going**, brings fewer
    guests, or an officer removes a **Going** attendee — the people at the
-   front of the queue are moved to **Going**, in the order they answered.
-   Several places can promote several people at once.
+   front of the queue are moved to **Going**, in the order they joined the
+   waitlist. Several places can promote several people at once.
 4. You are told in the app and by email (_"You're off the waitlist: …"_, with
    the event's time and place and a link to it).
 
@@ -396,9 +405,34 @@ email required. Its wording is the **Off the Waitlist** template under
 > when you answer, rather than blocking the queue. If an event is already over
 > its limit, nobody is moved off it; it simply admits nobody new.
 
-> **What if an officer raises the limit?** Raising **Max Attendees** does not
-> promote anyone from the waitlist by itself. The next place that frees up
-> does.
+**Your place in line** _(2026-12-15)_:
+
+- You join the line when your answer becomes **Waitlisted**. A member who
+  answered **Not Going** last week and asks for a seat today joins behind
+  everyone already waiting. Before, the line went by each member's first
+  answer of any kind, so that member jumped ahead of people who had been
+  waiting for days.
+- Changing your answer while you wait (a note, or the number of guests) keeps
+  your place.
+- If you are **Going** and ask to bring more guests than there is room for,
+  you give up your seat, go on the waitlist as before, and join the back of
+  the line.
+- If you are **Going** on an event that is over its limit (an organizer
+  lowered **Max Attendees** or added people by hand), you keep your seat when
+  you edit your answer, as long as you do not ask for more seats than you
+  already hold. Before, any edit, even adding a note or bringing fewer guests,
+  moved you to the waitlist.
+
+> **What if an officer raises or removes the limit?** _(2026-12-15)_ Saving a
+> higher **Max Attendees**, or clearing it, moves members off the waitlist at
+> once, in queue order, until the next party does not fit (or, with no limit,
+> until nobody is waiting). Each is told as above. This applies to one event
+> and to every occurrence a series edit changes. Nobody is moved on a draft or
+> on an event that has ended; a series edit that also moves the occurrences
+> judges "ended" by their new times. Before this date a raised limit left
+> members waiting beside empty seats until somebody else gave one up, and a
+> removed limit left them **Waitlisted** for good. Lowering the limit moves
+> nobody.
 
 **RSVP Activity (officers).** On the **Attendance** tab, under the attendance
 list, officers see a collapsible **RSVP Activity** feed listing every change, such as "John Smith changed from Maybe to Going at
@@ -411,8 +445,10 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
 - Each attendee is one line: their name (with "+2 guests" if they are bringing
   any), their answer, and **Check In** if they answered **Going** and have not
   been. Once checked in, **Checked In** takes the place of **Going**, with the
-  **In**, **Out** and **Duration** figures; any other answer keeps its badge
-  beside **Checked In**. On a phone the times sit on a line under the name.
+  **In**, **Out** and **Duration** figures. _(2026-12-15)_ Checking a member in
+  makes their answer **Going**, so a **Maybe** or waitlisted member who came
+  reads **Checked In** too; another badge beside **Checked In** means the
+  member changed their own answer afterwards. On a phone the times sit on a line under the name.
 - The **⋮** button at the end of the line shows the member's email and holds
   **Edit Times** and **Remove**. **Remove** asks "Remove _name_?" with **Yes**
   and **No** on the line before it does anything. Before this change every
@@ -451,6 +487,12 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
   Before, both showed there and answered "Cannot send reminders for an
   unpublished event".
   Reminders are not offered on a cancelled or finalized event.
+  _(2026-12-16)_ **Remind All Members** leaves out members on leave for the
+  event who have not answered **Going** or **Maybe**, as the guide's
+  [Event Reminders](#event-reminders) rule says; before, it reached every
+  active member. When nobody is due a reminder, the message reads "There is
+  nobody to remind: every member has already responded." (or "There is
+  nobody to remind." for **Remind All Members**) instead of a count of 0.
 
 ![Event attendance list with each member's RSVP and check-in state](./images/04-10-event-attendance.png)
 
@@ -505,11 +547,7 @@ this change no screen showed it.
 > **Hint:** for a meal head count, read the **Requests** line, or select
 > **Has a request** and open the **⋮** on each line.
 
-> **Screenshot needed** (`04-153-attendance-requests-summary.png`): the
-> **Attendance** tab of an event that asks about food, with one member
-> checked in, **Requests:** 2 dietary, 1 accessibility above the list and the filter row reading **All**,
-> **Checked in**, **Not checked in** and **Has a request (3)**, with **Has a
-> request** selected.
+![The attendance roster is filtered to three members with requests, with two dietary and one accessibility request and one check-in](./images/04-153-attendance-requests-summary.png)
 
 #### Who asked to be excused _(2026-12-05)_
 
@@ -690,7 +728,12 @@ your department shares it.
    Checked Out**).
 
 If you check in without having answered the RSVP, The Logbook records you as
-**Going**.
+**Going**. _(2026-12-15)_ The same is true if you had answered **Maybe** or
+**Not Going**, or were on the waitlist: being checked in makes your answer
+**Going**, by any route (the QR code, an ID card, an officer's **Check In**, or
+an arrival time an officer enters). Before, the old answer stayed, so you were
+credited hours but left out of the event's checked-in count, and the
+attendance rate could read over 100%.
 
 On a **Training** event linked to a training session that writes records, the
 confirmation adds a **Training Record** notice: _"Your attendance will be
@@ -715,6 +758,12 @@ On the form they read "Flexible - Opens before the start, closes when the
 event ends", "Strict - Only while the event is running" and "Window - Opens
 before the start, closes after the end". A Window event's second number is
 **Minutes after end**.
+
+**Minutes after end can be 0** _(2026-12-15)_, so check-in closes the moment
+the event ends. Clearing the box also saves 0, as **Minutes before start**
+already did. Before, the form turned a 0 into 15: an event saved with 0 showed
+15 when you edited it, and typing 0 saved 15. The same form is used for
+training sessions.
 
 **Lead time on a new event.** A new Flexible event opens check-in 60 minutes
 before the start. If a business meeting you have RSVP'd to ends less than an hour
@@ -832,6 +881,14 @@ events whose check-in window is open in that room:
 The event's own check-in window and rules still apply. Tapping needs Chrome on
 Android over a secure connection, as above.
 
+**A room offers an event for its whole check-in window** _(2026-12-18)_. The
+room's kiosk display, its NFC tag and ID-card taps at its kiosk all look for
+events the same way. A **Window** event stays on them for its **Minutes after
+end**, counted from its scheduled end even when an officer ended the event
+early. Before, the room dropped a Window event the moment it ended, while
+members using the event's own QR code could still check in. An event whose
+attendance has been finalized leaves the room straight away.
+
 ### ID-card check-in at a room kiosk
 
 A room's public kiosk display can also accept **member ID card taps**, from an
@@ -925,7 +982,12 @@ Monitoring Dashboard**. It shows:
 
 - who has checked in, and their check-in and check-out times;
 - the total attendee count;
-- members who said **Going** but have not checked in.
+- members who said **Going** but have not checked in;
+- **Avg Check-In Time**: how many minutes before (or after) the start members
+  checked in, on average. _(2026-12-15)_ An average of exactly zero now reads
+  **0m** **before event start**; it used to read **N/A**. A roster checked in
+  by an officer after the start averages zero, because those check-ins are
+  recorded at the scheduled start.
 
 _(2026-11-27)_ If the dashboard cannot reach the server it keeps the last
 figures on screen and adds "Not updating: …" with the reason, then carries on
@@ -944,6 +1006,8 @@ weak connection it blinked every ten seconds.
 > targets.
 
 An officer-edited time is marked "(times edited)" on the attendance list.
+The mark appears only when the check-in time was edited; changing just the
+check-out time does not add it.
 
 _Added 2026-11-10._ **Recording one member after check-in has closed.** On an
 event whose check-in window is over (and that is neither finalized nor
@@ -964,10 +1028,18 @@ correction to the start can therefore send one reminder twice; that is accepted.
 **Excused drills leave "missed".** A drill covered by an active training waiver
 no longer shows under a member's missed mandatory events: a blanket waiver, or one
 naming a requirement the session counts toward, excuses it for the waiver's dates.
-A waiver naming other requirements leaves the drill listed.
+A waiver naming other requirements leaves the drill listed. An approved request
+to be excused from the event itself takes it off the list too. _(2026-12-16)_
+That now includes a mandatory **business meeting** the Chief or President
+excused the member from; before, only an excused training session left the
+list, so an excused meeting stayed in the member's **Needs You** band as
+missed.
+
 **Edit Times** shows the exact minutes it will save: a member who tapped in at
-9:07 shows as 9:07. Pick the quarter hour you mean, and the duration under the
-pickers shows what will be credited.
+9:07 shows as 9:07. Pick the quarter hour you mean. The **Duration** under
+the pickers is only the difference between the two times as typed: it is not
+the figure that will be credited, and it can show a negative number for a
+check-out before the check-in, which the save then refuses.
 
 #### Members who check in early
 
@@ -1181,6 +1253,13 @@ An applicant who signs in this way has the event linked to their card. The pipel
 card's **Linked Events** panel names the open house, its date and its type,
 so at the next pipeline review you can see where each lead came from.
 
+The event's **Prospective Members** card lists the applicants linked this way.
+While it is empty it says "No applicants have signed in at this event yet.
+Applicants already in the pipeline who sign in with the email they applied with
+will appear here." The kiosk adds nobody to the pipeline: only **Add guest**
+opens a new card _(2026-12-13; the empty card used to say any guest who signed
+in with an email would appear)_.
+
 ![The prospect opened by a guest sign-in, its Linked Events panel naming the open house](./images/04-34-guest-prospect-card.png)
 
 ### Edge cases
@@ -1201,7 +1280,10 @@ so at the next pipeline review you can see where each lead came from.
 > three things, in this order: the event has **Allow guest (non-member)
 > sign-in** ticked; the event is assigned to **that room**; and the display is
 > showing the event you think it is. The guest code belongs to the event, not
-> the room, so an event without the setting shows the member code alone.
+> the room, so an event without the setting shows the member code alone. The
+> event's **Guest Check-In** card names the same switch when it is off
+> _(2026-12-13; it used to call it "Allow guest check-in", which is not on the
+> form)_.
 
 ---
 
@@ -1211,7 +1293,7 @@ so at the next pipeline review you can see where each lead came from.
 permission).
 
 Select **Create Event** on the Events page. It opens the **Create Event** tab
-of **Manage Events**.
+of **Events Administration**.
 
 1. Optionally pick a template under **Start from a Template** — _"Pick a
    template to pre-fill common settings, or start blank. A Training template
@@ -1249,7 +1331,7 @@ of **Manage Events**.
 > **Training** as the event type, or a template marked **(Training)**, swaps
 > this form for a step-by-step one — **Event Details**, **Training Info**,
 > **Settings**, **Review** — in place, carrying over everything you have typed.
-> It is the same form as Training Admin's **Create Session**, with the course,
+> It is the same form as Training Administration's **Create Session**, with the course,
 > instructor, credit hours, certification and sign-off on **Training Info**. A
 > note at the top says **Switched to the training form**, with a **Change back
 > to …** button; picking another type also brings the single-page form back,
@@ -1267,6 +1349,14 @@ of **Manage Events**.
 > occurrence's start, and every occurrence keeps that same lead time before
 > its own start — a deadline two days before the first drill closes RSVPs two
 > days before each drill.
+
+> **Changing the start moves the RSVP deadline** _(2026-12-16)_. When you
+> change **Start** on the form, the **RSVP Deadline** moves by the same amount,
+> as the end time does, so it keeps its place ahead of the new start: a
+> deadline two days before at 5:00 PM is still two days before at 5:00 PM,
+> across a daylight-saving change too. Before, it stayed where it was, so an
+> event moved a month later closed RSVPs a month early. Check the deadline
+> after moving the start if you want it somewhere else.
 
 > **Attaching files** _(2026-10-31)_. Files are attached from the event's own
 > page, not this form. If you can manage events, its **Overview** has an
@@ -1286,7 +1376,9 @@ of **Manage Events**.
 > **Check it yourself (EV2-41):** saving an edit still writes back the event's
 > other stored settings (its custom fields) as they were when you opened the
 > form, so a change made elsewhere while it was open can be undone. Avoid
-> leaving the edit form open for long.
+> leaving the edit form open for long. The owner decided on 2026-12-16 that
+> a save will send the custom fields only when the form changed them; that
+> is not built yet.
 
 **Mandatory attendance.** Ticking **Mandatory attendance** opens **Mandatory
 for**, with two choices _(2026-11-11)_: **All members**, or **Only these member
@@ -1442,7 +1534,9 @@ carries the saved value in, like every other template setting.
 > leaves out inactive members. **No reminders** stops reminders even if
 > reminder times are still set; to turn them back on, choose an audience and
 > a time. Choosing an audience does not guarantee an email: each member's own
-> preferences still apply.
+> preferences still apply. **All active members** also reaches members who
+> answered **Not Going**; whether it should is a question with the owner
+> (EV2-103).
 
 ### Markdown Descriptions
 
@@ -1577,6 +1671,15 @@ page then says "This event was ended early."
 > **What if the event's scheduled end has already passed?** **End Event** is
 > no longer offered. Use **Finalize Attendance** instead (below).
 
+> **What if the event has not started yet?** **End Event** is refused with
+> "Cannot end an event that has not started yet" _(2026-12-15)_. This can
+> happen when the event page was left open and the event was then moved later.
+> The start that counts is the recorded actual start (see **Record Times**),
+> or the scheduled start when none is recorded, so an event recorded as
+> starting early can be ended before its scheduled start. Before, ending an
+> event early stored an end before its start, gave every member who had
+> checked in early 0 minutes, and locked attendance before the event began.
+
 ### Finalizing attendance
 
 Once an event has ended, the event page offers **Finalize Attendance**.
@@ -1586,7 +1689,21 @@ recording an end time also finalizes attendance.
 
 > **Correcting only the start of an event still running?** **Record Times**
 > opens with the scheduled end already filled in. Clear the end before you
-> save, or the save closes check-in and finalizes attendance.
+> save; a save with that end is refused while it is still in the future (see
+> below). The owner decided on 2026-12-16 that the end will be filled in only
+> once the event is over or has a recorded end; that is not built yet.
+
+**What Record Times refuses** _(2026-12-15)_:
+
+- **A time still to come.** "Actual times cannot be in the future." While an
+  event is running its scheduled end is still ahead, so a save with that end
+  filled in is refused rather than finalizing everyone up to a time not yet
+  reached. Before, it was accepted, and on a Training event it was saved even
+  though the finalize it promised was refused.
+- **An end at or before the scheduled start, with no actual start.** "Actual
+  end time must be after the event's start. If the event began early, record
+  its actual start time too." Before, such an end finalized every member at
+  zero minutes.
 
 Soon after an event ends, its organizer and alternate (or its creator, if
 neither can be reached) get a notification asking them to check the attendance
@@ -1594,6 +1711,16 @@ and close it out.
 
 **Finalizing closes the event.** The roster is fixed and hours are credited.
 Members who checked in but never checked out are credited to the event's end.
+
+**A check-out after the end counts only to the end** _(2026-12-15)_. A member
+who taps out late is credited up to the event's end (its actual end when one
+is recorded), and finalizing settles every tapped time again against the end
+it finalizes with, so extending the end later gives back the minutes it had
+cut. A member who left early keeps exactly what they tapped, and a time you
+corrected by hand stands. The roster's **Duration** shows the minutes
+finalizing will credit, and the correction window opens on the credited
+times, so correcting only the check-in leaves the credited check-out as it
+was.
 
 **Reopening.** Reopening a finalized event needs the **Reopen finalized event
 attendance** permission. It is deliberately separate from managing events, so
@@ -1648,7 +1775,7 @@ Any event with type **Training** credits its attendees' training records when
 its attendance is finalized — however the event was created.
 
 1. Create the event with type **Training** — on **Create Event**, or under
-   Training Admin → **Records → Sessions** (**Create Session**). Both open the
+   Training Administration → **Records → Sessions** (**Create Session**). Both open the
    same step-by-step training-event form _(2026-11-11)_.
 2. On its **Training Info** step, choose the course — **No course yet (filed
    under the event title)**, **From the Course Library**, or a **One-off course
@@ -1690,9 +1817,11 @@ whatever you did.
 3. otherwise from their check-in to the event's end.
 
 A member with no time to credit — added after the event with no times set,
-say — gets no record, and the finalize message names them so you can set their
-times. Reopen, correct and finalize again: the record is updated in place,
-never duplicated.
+say — gets no record, and the finalize message names them: "No time to credit
+for: _names_ — reopen attendance, set their times with Edit Times, then finalize
+again". Do it in that order, because **Edit Times** is hidden while attendance
+is finalized _(2026-12-13; the message used to put setting times first)_. The
+record is updated in place, never duplicated.
 
 If the event's training session needs a training officer's confirmation,
 finalizing sends the attendance to training officers instead. Members see the
@@ -1709,7 +1838,7 @@ credited only once an officer approves.
 already self-reported the class (and it was approved), or an officer entered
 it by hand, finalizing does not merge the two or take the other record over.
 When both name the same library course, or their names match once case,
-spacing and punctuation are ignored, the pair appears under Training Admin →
+spacing and punctuation are ignored, the pair appears under Training Administration →
 **Records → Possible Double Credit** and in the hub's **Needs attention**
 list. Until you choose **Keep both** or void one of the two records, the
 member's hours count twice. Finalizing again does not raise the same pair a
@@ -1753,7 +1882,7 @@ compliance requirements.
 
 **Setting it up:**
 
-1. Go to **Manage Events → Settings → Hour Tracking**.
+1. Go to **Events Administration → Settings → Hour Tracking**.
 2. In the **Add Mapping** row, pick an event source and an admin hours
    category, set the percentage of attendance to credit, and select **Add**.
 3. Each event source becomes a card listing its categories, with a badge
@@ -1770,6 +1899,27 @@ credited automatically.
 
 > **What if no mapping is set for an event type?** Its attendance is not
 > credited to admin hours.
+
+> **An event in a custom category with its own mapping** _(2026-12-16)_ is
+> credited by that category's mapping **instead of** its event type's, so one
+> hour is never credited twice. An event whose custom category has no mapping
+> is credited by its event type's, as before. Until this date a custom
+> category's mapping was offered here but never used: every event has a type,
+> and the type's mapping always won. The hours estimate on the event's card
+> follows the same rule.
+>
+> **Adding a second mapping from one source to the same category is
+> refused:** _"This source already maps to that category. Change the existing
+> mapping's percentage instead."_ A mapping you switched off counts too.
+>
+> **A category removed from Custom Event Categories keeps its mappings**, and
+> they still credit events already in it. Its card is listed as, for example,
+> **parade (removed category)** so you can remove the mapping here.
+
+> **Screenshot needed** — **Event settings → Hour Tracking** with a mapping
+> on a custom category that has since been removed, its card titled
+> **… (removed category)** with its remove button. Save as
+> `images/04-194-hour-tracking-removed-category.png`.
 
 > **Volunteers on an outreach signup sheet are credited here too**
 > _(2026-11-24)_. When a member checks in and out on the sheet in Scheduling,
@@ -1847,10 +1997,7 @@ so renaming or deactivating your copy offers the starter again. A suggested
 role your department does not have is named on the card ("Leaves out …,
 which is not in your outreach roles.") and left out of the copy.
 
-> **Screenshot needed** (`04-167-event-templates-starter-gallery.png`): the
-> **Event Templates** page's **Starter templates** gallery, with **Station
-> Tour** reading **In your templates** and the other four cards each showing
-> their length, roles and **Add**.
+![Five outreach starter templates, with Station Tour already in the department's templates](./images/04-167-event-templates-starter-gallery.png)
 
 **Making one:**
 
@@ -1873,7 +2020,8 @@ choose it from **Create from Template** in the Events page's **⋯** menu.
 **Check it yourself (EV2-40):** a template chosen from the **⋯** menu opens
 **Create Event** and fills the form once the template has loaded. Anything you
 type before that is lost, so wait for the template's title to appear before
-you start.
+you start. The owner decided on 2026-12-16 that the form will appear only once
+the template has loaded; that is not built yet.
 
 **Managing them** (Events page → **⋯** → **Event Templates**):
 
@@ -2007,11 +2155,13 @@ the events list. On any occurrence's page:
 | Scenario                                    | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Monthly by weekday, **5th**                 | Months with no fifth such weekday are skipped. _(2026-11-27)_ A series used to stop at the first two months in a row without one                                                                                                                                                                                                                                                                                                                                              |
+| Annually by weekday, **5th**                | Years whose month has no fifth such weekday are skipped. _(2026-12-15)_ A series used to stop at the first such year: "5th Friday of January" from 2027 to 2035 made one event                                                                                                                                                                                                                                                                                              |
 | Monthly or annual by weekday, **Last**      | Uses the last such weekday of the month, whether the month has four or five of them                                                                                                                                                                                                                                                                                                                                                                                           |
+| A start date the pattern does not fall on   | The start date is always the first event, and the pattern applies from the second. "Monthly, 2nd Tuesday" started on a Wednesday makes that Wednesday first. "Annually, 4th Monday of July" started in January makes the January date and then July of the **next** year, skipping this year's July. Nothing warns you, so pick a start date that fits the pattern. Which rule should apply is an owner decision (EV2-74 in [`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md)) |
 | Monthly on the 31st                         | Falls on the last day of shorter months, and goes back to the 31st in longer ones. _(2026-11-27)_ A rolling series does too; its added months used to stay on the 28th after the first February                                                                                                                                                                                                                                                                               |
 | Annual event on 29 February                 | Falls on 28 February in other years, and goes back to the 29th in leap years                                                                                                                                                                                                                                                                                                                                                                                                  |
 | A series using a booked room                | Creating a series does not check the room for double-booking. Check the room's calendar yourself. A later "This and all future events" edit that moves the series or changes its room does check every occurrence it moves (2026-11-23)                                                                                                                                                                                                                                       |
-| Series spanning a daylight-saving change    | Each occurrence keeps its local time — a 7:00 PM drill stays at 7:00 PM                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Series spanning a daylight-saving change    | Each occurrence keeps its local time — a 7:00 PM drill stays at 7:00 PM, and its RSVP deadline keeps its lead. _(2026-12-15)_ A deadline that the clock change would put after the start (for example, half an hour before a start just after the skipped hour) is set to the start instead |
 | Editing a series with finalized occurrences | Refused when the save would change a finalized occurrence's times, type, category or check-in rules — for example "(2 of 3 finalized occurrences would change)". Since 2026-11-23 only the fields you changed are sent, so a description-only edit goes through, from an open or a finalized occurrence. Changing the type, category, check-in rules or times is still refused while a later finalized occurrence would take the change; edit those occurrences one at a time |
 | Cancelling or deleting a series             | Refused whenever any occurrence is finalized                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Duplicating an occurrence                   | Makes a stand-alone event. The recurrence is not copied. A Training event's training details and **Counts toward attendance** links are copied, but not its finalized attendance (2026-11-11)                                                                                                                                                                                                                                                                                 |
@@ -2032,6 +2182,11 @@ Events**. Building templates and scheduling nights need the **Manage apparatus
 event templates** permission (`apparatus_events.manage`). Taking a seat needs
 **Sign up for crew seats** (`apparatus_events.signup`), which every position
 that can see events has by default.
+
+In the Learning Center, **Apparatus Events: Join a Crew** covers member signup.
+**Apparatus Events: Coordinate a Crew** covers setup and follow-through and is
+shown only to members who have both **Manage events** (`events.manage`) and
+**Manage apparatus event templates** (`apparatus_events.manage`).
 
 ### Before you start
 
@@ -2181,6 +2336,12 @@ Things the crew card does not yet stop, so check them yourself _(2026-11-30)_:
   can count the same person twice.
 - A member can still give up a seat after the night has ended.
 
+The owner decided all three on 2026-12-15; none is built yet. Overlapping
+seats will be refused, with an officer override. A seated member's RSVP will
+count as a volunteer RSVP, the RSVP screen will show the seat instead of
+asking, and a released seat will be offered to the event's waitlist. Giving
+up a seat will close at the night's start, as signing up does.
+
 ![The second Santamobile night's apparatus crew shows two of three essential seats filled and the optional Elf seats](./images/04-119-apparatus-crew-card-essential.png)
 
 ### Approving sign-ups (coordinators)
@@ -2238,6 +2399,20 @@ off, and it is never a text. The card then shows when the crew was last
 messaged and what was said. The button appears once someone holds a seat, and
 stays after the night so you can send a thank-you.
 
+The **Message crew** box says how many members it goes to. Type the message
+(up to 2,000 characters) and select **Send to crew**; it stays greyed out until
+there is text. A confirmation such as "Messaged 4 crew members." follows. If
+email is not set up, the notices still go and the confirmation says no email
+went out. A night switched back to a draft is refused with "This night is a
+draft. Publish it before messaging the crew.", because members cannot open a
+draft. A member who has left the department is skipped even if they still hold
+a seat, and is not counted. Sending again is allowed; check the "Crew last
+messaged" line first.
+
+![Message crew, with a note to the night's three crew members typed in, explains it goes to this night's crew by email and in the app](./images/04-170-apparatus-message-crew.png)
+
+![The apparatus crew card shows when Morgan Bell last messaged the three crew members and what the message said](./images/04-175-apparatus-night-message-crew.png)
+
 ### Emailing members about open seats
 
 On a night's event page, **Email members** on the **Apparatus & Crew** card
@@ -2282,7 +2457,11 @@ After the night, it appears under **Needs confirmation**. Open it and finish
 the way you finish any event: correct any times, add anyone who helped
 without signing up, then **Finalize Attendance**. The crew's hours post to the
 template's **Admin Hours** category **instead of** the category the event type
-normally maps to — never both. Whether an entry is approved straight away or
+normally maps to — never both. That applies to members **seated on the
+crew** only: anyone else who checked in, such as a helper you added who held
+no seat, is credited by the event type's usual category, as on any other
+event. A member removed from their seat before you finalize falls back to the
+event type's category too _(2026-12-16)_. Whether an entry is approved straight away or
 waits for review follows that category's own approval setting.
 
 ### Staffing a public request with an apparatus
@@ -2314,11 +2493,7 @@ down. Manage the crew on that event's page.
 > someone who has it adds a crew from the request's **Apparatus Crew**
 > section.
 
-> **Screenshot needed** (`04-165-request-crew-carried-over.png`): a public
-> request re-scheduled after a postponement to a date TBD, its **Apparatus
-> Crew** section showing the crew back on the new calendar event,
-> and **Comments & Activity** showing "Brought the apparatus crew over from the
-> postponed date, with every seat open".
+![The rescheduled outreach request links to the apparatus crew with every seat open, and the activity log records the carryover](./images/04-165-request-crew-carried-over.png)
 
 > **Moving a request that has a crew.** When you schedule or postpone it to a
 > new date, the apparatus is checked on that date. If it is already on another
@@ -2372,6 +2547,16 @@ the **Period** you choose:
 > figure down. **Top Events by Attendance** still lists upcoming events, at 0%
 > until they happen.
 
+**The Period runs to the end of its last day** _(2026-12-18)_, in your
+department's time zone, as the reports do. Before, an evening event on the
+last day of the period could be left out, so this page counted fewer events
+than the **Event Attendance** report for the same dates. Draft and cancelled
+events are not counted.
+
+_(2026-12-15)_ The **Event Attendance** report on the Reports page now grades
+attendance the same way, so the two agree. See
+[Event Attendance report](./08-admin-reports.md#available-report-types).
+
 ![Event analytics page with summary cards and attendance charts](./images/04-08-event-analytics.png)
 
 ---
@@ -2414,14 +2599,42 @@ The inbox entry arrives either way.
 
 ![Event notification panel with its type and audience controls](./images/04-11-event-notifications.png)
 
+**What a notice says has to be true of the member** _(2026-12-16)_:
+
+- **Missed Event Notice** can be sent only once the event has ended. Before
+  then the send is refused: "A missed event notice can be sent once the event
+  has ended." Whatever audience you pick, it skips every member who checked
+  in.
+- **Check-In Confirmation** goes only to members who checked in, whatever
+  audience you pick.
+- If nobody in the audience would receive the notice, nothing is sent and the
+  message reads "Nobody in that audience would receive this notice." Your
+  text stays in the box, so you can pick another audience. Before, the panel
+  reported the notice as sent to nobody and cleared your text.
+
+Before this date a **Missed Event Notice** to **All members** told members
+who had checked in that they missed the event, and a **Check-In
+Confirmation** to **All members** told members who never came that their
+check-in was confirmed.
+
+> **After attendance is finalized** _(2026-12-16)_, the **Messages** tab is
+> still there, and the **Notification Type** list offers only **Post-Event
+> Follow-Up**, **Missed Event Notice** and **Check-In Confirmation**. **End
+> Event** finalizes attendance in the same step, so before this date the
+> panel disappeared just when these notices became useful.
+>
 > **What if the event is cancelled?** Notifications cannot be sent for a
-> cancelled event, or once its attendance is finalized. The **Messages** tab
-> is not shown on either.
+> cancelled event, and the **Messages** tab is not shown.
 >
 > **What if it is a draft?** _(2026-12-01)_ The **Notifications** panel is
 > still shown on a draft, but sending is refused: "This event has not been
 > published yet." Members cannot open a draft, so before this date the notice
 > led them to a page that said it did not exist. Publish the event first.
+
+> **Screenshot needed** — the **Messages** tab of an event whose attendance
+> is finalized, with the **Notification Type** list open showing only
+> **Post-Event Follow-Up**, **Missed Event Notice** and **Check-In
+> Confirmation**. Save as `images/04-192-notifications-after-finalize.png`.
 
 **Where they arrive.** The bell at the top of the screen is a link straight
 to **Notifications → Inbox**, with a badge counting unread items. Event
@@ -2487,7 +2700,10 @@ the last column, so a spreadsheet that reads columns by position keeps working.
 **Notify members who RSVP'd Going or Maybe**. **Keep Event** backs out.
 
 With **Notify** ticked, those members are told in the app and by email, with
-the reason. Only current members (active or probationary) are told; a member
+the reason. _(2026-12-15)_ Members on the **waitlist** are told too, though the
+box names only **Going** and **Maybe**: everyone who has not declined hears
+that the event is off. Before, a member waiting for a seat heard nothing.
+Only current members (active or probationary) are told; a member
 who has since left is not. The email's wording is the **Event Cancelled** template under
 **Communications → Email Templates**. A member can turn the email off under
 **Settings → Notifications → Event changes and cancellations**; the in-app
@@ -2502,9 +2718,20 @@ notifies no one even when it is ticked. **Cancel Selected** notifies no one
 either.
 
 **Changing an event.** When you change an event's title, start or end time, or
-location, members who answered **Going** or **Maybe** are told in the app and
-by an "Event Updated" email showing the new time and place. The email follows
-the same **Event changes and cancellations** switch. To move an event that has
+location, members who answered **Going** or **Maybe**, and _(2026-12-16)_
+members on the **waitlist**, are told in the app and by an "Event Updated"
+email showing the new time and place. The email follows the same **Event
+changes and cancellations** switch.
+
+- _(2026-12-16)_ Picking a different place from the department's location
+  list counts as a change of location. Before, only a typed location did, so moving an
+  event from Station 1 to Station 2 with the picker told nobody.
+- The notice names what changed in a fixed order, for example "start time,
+  location". Saving without changing any of these sends nothing.
+- No notice is sent while the event is a draft, because members cannot open
+  it.
+- A "this and future events" edit of a series sends no notice at all. That is
+  an open item (EV2-94 in [`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md)). To move an event that has
 already started taking check-ins, use
 [Postpone](#postponing-an-event-to-a-new-time-2026-11-10) instead: it clears
 the attendance recorded for the old time.
@@ -2512,6 +2739,15 @@ the attendance recorded for the old time.
 A cancelled event stays on the calendar with its attendance intact, and reads
 "This event has been cancelled. Reason: …". A finalized event cannot be
 cancelled.
+
+> **An event that was finalized and then reopened** still carries the admin
+> hours and training credit its first close-out gave. Cancelling or deleting
+> it takes them back, for one event or _(2026-12-15)_ for every occurrence a
+> **Cancel Entire Series** or a series delete removes. Before this date the
+> series choices took back the training credit only, so attendees kept admin
+> hours for occurrences that were cancelled or no longer existed. An
+> admin-hours entry somebody has since edited by hand in **Admin Hours** is
+> left alone.
 
 ### Postponing an event to a new time _(2026-11-10)_
 
@@ -2526,6 +2762,8 @@ finalized.
 2. Give a **Reason** (10 to 500 characters).
 3. Leave **Tell members who RSVP'd Going or Maybe, with the old and new time**
    ticked to send them an in-app notice and an email with the reason.
+   _(2026-12-15)_ Members on the waitlist are told as well, though the label
+   does not say so.
 4. Select **Postpone Event**.
 
 What happens:
@@ -2535,6 +2773,10 @@ What happens:
   produced are removed, so attendance starts afresh at the new time. If anyone
   is checked in, the dialog says how many will need to check in again.
 - Reminders go out again for the new time.
+- _(2026-12-15)_ An **RSVP deadline** moves with the event and keeps the same
+  lead before the start: a deadline the evening before stays the evening
+  before the new date. Before, it stayed on the old date, so RSVPs were
+  closed for the whole time the event was moved by.
 - The event's page shows a **Postponed** badge and "Postponed from _original
   time_ — _reason_". The events list shows a **Postponed** badge too; its
   tooltip gives the original date. A cancelled event shows only **Cancelled**.
@@ -2700,9 +2942,10 @@ another device.
 
 **Who can do this:** officers who can manage events.
 
-The **Manage Events** entry in the sidebar opens the Events page. Its **⋯**
-menu links to **Event Settings**; the **Create Event** button opens the
-creation tab. Both are pages of **Events Administration**, which is laid out
+The **Events Administration** entry in the sidebar's Administration section
+opens **Events Administration**. On the Events page, the **⋯** menu links to
+**Event Settings** and the **Create Event** button opens the creation tab;
+both are pages of Events Administration, which is laid out
 like Training, Scheduling and Inventory Administration: four area cards, and
 under them a strip of the chosen area's pages with a line naming the open one.
 
@@ -2732,6 +2975,19 @@ they showed only the trail. The trail for **Event Templates** and
 **Attendance Trends** no longer passes through Events Administration, and
 **QR Code Analytics** names the event rather than "Event".
 
+**Officer pages in the Events section use the administration header**
+_(2026-12-14)_. **Event Templates**, **Attendance Trends**, **Youth Firesetter
+Cases**, and an event's **Edit**, **Check-In Monitoring** and analytics pages
+are open only to officers. Each now opens, top to bottom, with a trail that
+starts **⌂ › Administration › Events** (an event's own pages add the event's
+name), the row of Events sections, the small **ADMINISTRATION** label, and the
+page title with its buttons. The title no longer has an icon beside it.
+Member pages in the section (the events list, an event's page, **Attendance
+Requests**, **CRR Activities**) keep the Events header. See
+[Every administration page has the same header](./08-admin-reports.md#breadcrumbs).
+
+![Event Templates at laptop width, with the Administration breadcrumb and Event Templates selected in the Events sections row](./images/04-187-officer-page-admin-header.png)
+
 ![A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status](./images/04-121-outreach-request-header.png)
 
 **The top of the page.** Like every administration page, it opens with four
@@ -2743,16 +2999,17 @@ and who may see the list, is covered in
 
 **The Event settings sections:**
 
-| Section              | What it holds                                                                   |
-| -------------------- | ------------------------------------------------------------------------------- |
-| **Visibility**       | Which event types and categories appear as filters (**Event Type Visibility**)  |
-| **Categories**       | Your **Custom Event Categories** and their colours                              |
-| **Attendance**       | _"Who sees who's going; who takes requests"_, and **Mandatory event responses** |
-| **Hour Tracking**    | Mapping events to admin hours                                                   |
-| **Public Requests**  | Everything about outreach events the public asks for — see below                |
-| **CRR Catalogue**    | Community risk reduction activities, their counts and tags                      |
-| **Outreach Goals**   | Yearly targets for outreach figures and CRR counts                              |
-| **Headline Metrics** | The four numbers at the top of the page                                         |
+| Section                | What it holds                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Visibility**         | Which event types and categories appear as filters (**Event Type Visibility**)                                                                               |
+| **Categories**         | Your **Custom Event Categories** and their colours                                                                                                           |
+| **Attendance**         | _"Who sees who's going; who takes requests"_, and **Mandatory event responses**                                                                              |
+| **Hour Tracking**      | Mapping events to admin hours                                                                                                                                |
+| **Public Requests**    | Everything about outreach events the public asks for — see below                                                                                             |
+| **Outreach Reminders** | _(2026-12-13)_ The **Roles still open** and **Close-out** reminders: on or off, and how many days — see [Outreach reminders](#outreach-reminders-2026-12-13) |
+| **CRR Catalogue**      | Community risk reduction activities, their counts and tags                                                                                                   |
+| **Outreach Goals**     | Yearly targets for outreach figures and CRR counts                                                                                                           |
+| **Headline Metrics**   | The four numbers at the top of the page                                                                                                                      |
 
 **Mandatory event responses** _(2026-11-17)_, at the foot of **Attendance**,
 sets **Ask for a response … days before the event**: how close a mandatory
@@ -2783,6 +3040,11 @@ nobody is assigned to waits until someone notices it. The Events hub's Settings
 card is named for public requests.
 
 ![Event settings, Public Requests, Overview: the Accept Public Requests switch, Minimum Lead Time, and the four numbered steps, each with its status](./images/04-98-public-requests-overview.png)
+
+> **Screenshot needed** — **Public Requests → Overview** with `400` typed in
+> **Minimum Lead Time**, showing _"Enter a whole number from 0 to 365."_
+> under the box and no weeks count beside it. Save as
+> `images/04-193-public-requests-lead-time-error.png`.
 
 On a phone the sections become a scrollable strip of tabs, and every control
 is a full-size touch target.
@@ -2845,6 +3107,10 @@ opening its own dialog.
 ### Creating Minutes
 
 1. Select **Record Minutes** (**Record First Minutes** on an empty page).
+   While a search or meeting-type filter is applied and nothing matches, the
+   list says "No meetings match this search or filter." instead of the
+   empty-page card _(2026-12-13)_. Clear the search or choose all types to see
+   every meeting.
 2. Fill in **Meeting Title** and **Meeting Date** — both required; **Start
    Recording** stays disabled until there is a date. Optionally add **Meeting
    Type**, **Called By**, **Meeting Time**, **Location** and **Initial
@@ -2872,7 +3138,8 @@ Record each formal motion with:
 - the motion text;
 - the mover;
 - the seconder;
-- the result (Passed, Failed, Tabled).
+- the result (**Passed**, **Failed**, **Tabled** or **Withdrawn**; until one
+  is recorded it reads **Pending**).
 
 **The vote and what it suggests.** A vote can be entered as totals or as a roll
 call, with the threshold the motion needed (majority of votes cast, majority of
@@ -3057,7 +3324,24 @@ count.
 _(2026-11-26)_ A quorum set as a **number of members** is met at that number or
 more, like a percentage. A fractional number rounds up (2.5 needs 3), and the
 requirement is never less than one member. Before, it rounded down. Adopted minutes keep the quorum they were adopted with; a draft is
-recounted the next time its quorum is checked. A proxy is not "present": they do
+recounted the next time its quorum is checked.
+
+_(2026-12-15)_ Each quorum check now also records the bar it was measured
+against: the number required and how it was worked out (for example "50.0% of
+40 active members = 20 required"). Adopted minutes keep that bar with their
+result, and it is sealed into the approved version. Before, the result was
+kept but the number required was worked out again from today's member list,
+so a department that had grown since could have an adopted record reading
+"quorum met, 20 present, 30 required". Minutes adopted before this change
+still use today's figure. The minutes page itself shows only **Met** or **Not
+Met** and the count present.
+
+If your department turns quorum checking off, a draft's earlier result is
+cleared the next time its roll is saved: the minutes page, the printed minutes
+and the published copy then say nothing about quorum, rather than **Met**.
+Adopted minutes are never changed this way.
+
+A proxy is not "present": they do
 not vote in a roll call. A line already recorded as a proxy stays editable after
 proxies are switched off, but no longer counts. A department set up from
 2026-11-05 starts with the roll listing **present members only**; existing
@@ -3183,7 +3467,11 @@ and adopt them at the next meeting. The screen now follows that order:
   suggestions, a count of open ones on each section, and **Accept** or
   **Decline** (with a note). To work accepted changes in, click **Recall to
   Draft** (suggestions are kept), edit, and circulate again, which emails
-  members again. **Return for Changes** sends the minutes back as rejected.
+  members again. **Return for Changes** opens **Return Minutes for Changes**;
+  give a reason and select **Send back**. The minutes then read **Returned for
+  changes**, on their own page as on the list, with your reason under **What
+  needs to change:** _(2026-12-13; the minutes page used to badge them
+  "Rejected", head the reason "Rejection Reason:" and confirm with "Reject")_.
 - **Adopting.** **Adopt Minutes** opens **Adopt these minutes**: the date the
   body voted (**When the body voted**), the minutes of the meeting at which it
   voted, and whether they were adopted **as amended** (ticked for you when any
@@ -3212,7 +3500,10 @@ bold, italic, underline, two heading levels, bulleted and numbered lists, block
 quotes and links. Nothing else (no tables, pictures or colours) is accepted, and
 that is what the printed copy and the copy published to Documents can show.
 Sections written before the editor stay plain text, exactly as typed, until
-someone edits them.
+someone edits them. Selecting a toolbar button with the mouse leaves the
+cursor in the text, so you can keep typing straight away _(2026-12-13; before,
+the first keys after a click could be lost, and a lone letter such as `e` could
+trigger a page shortcut and leave the minutes unsaved)_.
 
 **Keeping the record.** Under the minutes themselves, these panels start folded
 and show their count ("Motions (3)"); open one to add to it. Attendance, the
@@ -3266,10 +3557,12 @@ again, members see only the versions approved after the change. The earlier
 version, sealed while the minutes were executive, holds the closed-session
 record and is shown only to members who manage minutes.
 
-> **Check it yourself (MM7-8, open):** nothing stops a reopened set of
+> **Check it yourself (MM7-8):** nothing stops a reopened set of
 > executive minutes being changed to another meeting type and approved, which
 > then shows them to every member who can read minutes. Check the meeting
-> type before approving minutes you reopened.
+> type before approving minutes you reopened. The owner decided on
+> 2026-12-16 that the meeting type will be locked once any version of the
+> minutes is approved; that is not built yet.
 
 ![Minutes Settings, Signatures: the Recording Secretary and Presiding Officer slots, each open to anyone who manages minutes](./images/04-74-minutes-settings-signatures.png)
 
@@ -3299,7 +3592,9 @@ server; rebuild the backend image (see [`UPGRADING.md`](../UPGRADING.md)).
 ## Action Items
 
 Select **Action Items** in the sidebar for one list of every task assigned
-from meetings and minutes. _(2026-11-06)_ Officers who manage meetings can
+from meetings and minutes. The page, and **Add an action item** in Quick Add,
+are there only while your department uses Meeting Minutes; with it off the
+page reads "Meeting Minutes is not enabled". _(2026-11-06)_ Officers who manage meetings can
 add, edit and complete meeting items here, the list is paged with totals, and
 **open** and **overdue** mean the same here as on the dashboard and in Minutes.
 
@@ -3437,11 +3732,32 @@ This dashboard and the voting-eligibility check count meetings the same way.
 **Not yet on this screen:** granting a waiver for one meeting. Waivers are
 granted from the meeting.
 
-> **Check it yourself (MM7-9, open):** a meeting card's **Attendance
+> **Check it yourself (MM7-9):** a meeting card's **Attendance
 > Waivers** list on the Minutes page shows every waiver granted for that
 > meeting, including one for a member who was also marked present or was on
 > leave that day. This dashboard counts that member as attended or on leave,
-> not waived, so the two can disagree. Go by the dashboard.
+> not waived, so the two can disagree. Go by the dashboard. The owner
+> decided on 2026-12-16 that the list will mark such a waiver as superseded,
+> by the dashboard's rule; that is not built yet.
+
+### Business-meeting waiver report _(2026-12-15)_
+
+**Who can do this:** members who manage meetings (`meetings.manage`).
+
+**Meeting Attendance → Waiver report** (`/minutes/attendance/waiver-report`)
+lists every business-meeting waiver request and what became of it: the
+member, the meeting and its date, the status, when it was asked, and who
+decided it and when. Filter by meeting dates and status; **Export CSV**
+downloads the same rows, with times on the department's clock.
+
+The reason and category are left out, because either can be medical; they stay
+on the request page. Each page of the report you view, and each export, is
+recorded in the audit log.
+
+> **Screenshot needed** — **Meeting Attendance → Waiver report**: the meeting
+> date and **Status** filters, **Export CSV**, and a few rows of meeting
+> waiver requests with their deciders. Save as
+> `images/04-190-meeting-waiver-report.png`.
 
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
 
@@ -3466,7 +3782,8 @@ rather than showing nothing _(2026-12-02)_.
 excused** while the deadline is open, and the same card shows the request
 afterwards: waiting, approved or not approved. A question from an officer is
 answered on that card, and a moved meeting is confirmed or withdrawn there
-too, since meetings have no list like My Training's.
+too, since meetings have no list like My Training's. A series is withdrawn
+there as well (see "Withdrawing a whole series of meeting requests" below).
 
 **Deciding.** Everyone who decides is emailed a link to the request. The list
 of requests waiting for you is **Governance → Waiver Requests**, which appears
@@ -3517,6 +3834,26 @@ meeting request.
   Opening a second request from a notification or the back button while one
   is on screen starts afresh: a note or question typed on the first is not
   carried over. Both apply to training waiver requests too.
+
+### Withdrawing a whole series of meeting requests _(2026-12-15)_
+
+Meetings have no list like My Training's, so a series is withdrawn from a
+meeting's page. When the request on that page was made for several meetings
+of a series in one go, and two or more of them are still waiting, the card
+has **Withdraw all _n_** beside **Withdraw request**. You confirm first, in a
+dialog titled **Withdraw _n_ requests?** that names every date, with
+**Withdraw all** and **Keep them**. Only the waiting requests named are
+withdrawn; one already decided stays as it is, and the toast says how many
+were left that way. Each is withdrawn as withdrawing it alone would be, so you
+can ask again for any of them before its deadline. The officers your requests
+reached get **one** email for the batch, naming every meeting withdrawn.
+When the meetings were moved and the card asks whether you still need to be
+excused, **Withdraw all _n_** is there beside **Confirm** too: you do not have
+to confirm a moved meeting before withdrawing the series.
+
+> **Screenshot needed** — a business meeting's page with the member's
+> pending series request: the waiver card with **Withdraw request** and
+> **Withdraw all 3**. Save as `images/04-191-meeting-withdraw-all-series.png`.
 
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
 
@@ -3624,8 +3961,9 @@ waiting requests together, with **Approve all**: the requests are approved
 earliest first, any that cannot be (past the member's limit, for example) stay
 waiting with the reason shown, and the member gets one notice and one email for
 the batch. Approving a meeting this way writes each waiver onto its minutes
-record, as approving it alone does; see [Training — approving a whole series at
-once](./02-training.md) for the rest. When a
+record, as approving it alone does. A series that runs past the loaded list
+offers **Show all sessions** to load the rest of it first _(2026-12-15)_; see
+[Training — approving a whole series at once](./02-training.md) for the rest. When a
 leave of absence covers the meeting you cannot ask, because the leave already
 excuses it; the **Notes** box then starts filled in with _"On an approved
 leave of absence"_, which you can change. The **Can't** button on the
@@ -3655,10 +3993,12 @@ The email is an **Event reminders** email, which members can turn off under
 reminder in the app stays. Nothing is sent while the department's meeting
 waiver policy is off. It never repeats the RSVP note.
 
-> **Check it yourself (MM7-10, open):** the reminder is sent once per member
+> **Check it yourself (MM7-10):** the reminder is sent once per member
 > per meeting, and not again if the meeting is later moved. A reminder sent
 > before a reschedule can therefore name the old deadline; the meeting's page
-> always shows the current one.
+> always shows the current one. The owner decided on 2026-12-16 that a
+> reschedule will send a fresh reminder with the new deadline; that is not
+> built yet.
 
 ![The meeting waiver reminder email shows the deadline in the subject and an Ask to Be Excused button](./images/04-139-meeting-decline-reminder-email.png)
 
@@ -3676,6 +4016,21 @@ open for at least seven days from that notice, too. Before, correcting the
 start of a meeting held more than a week earlier reopened the request already
 overdue, so it expired within the hour and the member never had a chance to
 answer.
+
+_(2026-12-15)_ Two days before a request's last open day, and again on that
+day, the people it was sent to get a friendly list of the requests of theirs
+that close then, in the app and by email, from 8:00 in your department's
+timezone. The email follows each decider's **Event officer duties** email
+switch (training session lists follow **Training officer duties**). A request
+waiting on the member to confirm a moved meeting is left off; one made after a
+list was due is left off that list. The same list covers training sessions; see [Training](./02-training.md#requests-nobody-decides-close-after-seven-days-2026-11-13).
+
+On the last day, the Chief and the President also get a list of the meeting
+requests still undecided that close that day, unless they were already sent
+them or the request is their own. _(2026-12-16)_ That includes a request made
+on its last day, which they hear about as soon as it is filed. A member whose request waits on them, to
+answer a question or confirm a moved meeting, gets the same two reminders and
+a link to the meeting's page.
 
 ### Requests from the Chief or the President _(2026-11-13)_
 
@@ -3766,7 +4121,7 @@ scheduling and communication.
 
 **Who can do this:** officers who can manage events.
 
-1. Go to **Manage Events → Settings → Public Requests**. It opens on the
+1. Go to **Events Administration → Settings → Public Requests**. It opens on the
    **Overview**.
 2. On the **Overview**, switch on **Accept Public Requests**. It controls
    **both** ways a request arrives: the public request form and any Forms
@@ -3774,6 +4129,10 @@ scheduling and communication.
    creating requests. Publishing such a form from the Forms screen while it
    is off asks **Publish this form?** and says so. Choose **Not yet**, turn
    this on, and publish again. Set **Minimum Lead Time** here too.
+   _(2026-12-16)_ It saves when you leave the box or press Enter, not on
+   every keystroke, and the box is locked for the moment a save is under way.
+   Anything but a whole number from 0 to 365 shows _"Enter a whole number
+   from 0 to 365."_ under the box and is not saved.
 3. Under **Types & roles**, add the kinds of outreach you offer. Select **Add
    Type** and enter a short key (for example `fire_safety_demo`) and a label
    (for example "Fire Safety Demonstration"). These are the choices on the
@@ -3885,6 +4244,15 @@ email, as for one you complete by hand, and the request's activity reads
 **Mark completed** is offered only once the event's date has passed; before
 then it is refused with "This event has not happened yet".
 
+**The completion email is the thank-you** _(2026-12-13)_. The built-in
+**Event Request Status** email now ends, for a completed request, with "Thank
+you for having _your department_. We hope everyone enjoyed the visit, and we
+would be glad to come back." Every other status still ends "Thank you for
+your request." There is no separate thank-you email. If your department
+edited the **Event Request Status** template before this change, its wording
+was left as you wrote it; add the `{{closing}}` fill-in field where the last
+line should go to get the new ending, or reset the template.
+
 Beside it, **Email requester** sends one of your email templates or opens your
 own email app. **More** holds the rest:
 
@@ -3926,12 +4294,21 @@ On the request's page you can also:
    and **Location / Room** (or "Off-site or none"), then select **Confirm &
    Create Calendar Event**. This creates a **Public Education** event on the
    department calendar. A room that is already booked at that time is
-   refused. _(2026-11-22)_ Under the two dates, **Quick Duration** buttons —
+   refused. Selecting the button twice, or a second officer scheduling the
+   same request at the same moment, creates one event: the second attempt
+   is refused, because the request is already scheduled _(2026-12-13)_.
+   _(2026-11-22)_ Under the two dates, **Quick Duration** buttons —
    **1 hour**, **2 hours**, **4 hours**, **8 hours** — set the end from the
    start, as on the event form. They are greyed out until a start is set.
 
    **What the public sees** _(2026-12-07)_. A **Public Education** event is
-   listed on your public website's Events page. For an event scheduled from a
+   listed on your public website's Events page, as are **Fundraiser**,
+   **Ceremony** and **Social** events. _(2026-12-16)_ The Public Portal feed
+   for a website you host elsewhere now follows the same rules; before, it
+   listed Public Education events only and published a request's details in
+   full. An event held at one of your department's locations now shows that
+   location's name to the public; before, only a place typed in **Other**
+   was shown. For an event scheduled from a
    request, that listing reads only **Community outreach event** with its
    date and time: no description, location or room. The event's own title
    and description name the requester and repeat what they wrote on the
@@ -3970,19 +4347,31 @@ On the request's page you can also:
    **Apparatus Crew** as well, or instead — see
    [Staffing a public request with an apparatus](#staffing-a-public-request-with-an-apparatus).
 5. **Add comments** for internal notes. The requester never sees them.
-6. **Copy status link**, under **Contact**, to send to the requester. A
+6. **Email status link** or **Copy status link**, under **Contact**, to give
+   the requester their private status page. _(2026-12-13)_ **Email status
+   link** is shown only when the requester gave an email address. It asks
+   **Email the status link?**, naming who gets it and at which address, with
+   an optional **Note** (for example "We look forward to seeing your
+   group."). Select **Send link** to send it, or **Not now**. The requester
+   gets one email, **Your _type_ request**, with the link and your note.
+   Afterwards the page reads "Status link emailed _date and time_", and the
+   request's activity records who sent it. You can send it again later. A
    request entered by a coordinator also says **Came in by:** Phone call,
    Email, In person or Other, and the activity log says who entered it. When
-   the requester gave no email, **Contact** reads **No email given**, and
-   **Email requester** offers their phone number instead.
+   the requester gave no email, **Contact** reads **No email given**,
+   **Email status link** is not offered, and **Email requester** offers their
+   phone number instead.
+
+   ![An outreach request's Email the status link dialog shows the recipient, optional note, and Send link and Not now buttons](./images/04-186-email-status-link-dialog.png)
 
 ![An outreach request on its own page: the breadcrumb back to Outreach Requests, the Schedule event, Email requester and More buttons, the next step, and a part-done checklist](./images/04-102-event-request-page.png)
 
 > **Send the requester their status link yourself.** Neither the confirmation
 > screen nor the default acknowledgement email gives the requester the status
-> page. Copying it from here is the only way they get it. This is deliberate
-> (reaffirmed 2026-11-21): you decide whether and when a group gets the link,
-> for example not before you know you can take the request on. The one
+> page. Emailing it or copying it from here is the only way they get it. This
+> is deliberate (reaffirmed 2026-11-21 and 2026-12-12): you decide whether and
+> when a group gets the link, for example not before you know you can take
+> the request on. Nothing sends it automatically. The one
 > exception comes at the end: once the request is **Completed**, the built-in
 > **Completed** email links to the status page to ask for feedback, if your
 > department has set a feedback form (see
@@ -4062,11 +4451,7 @@ Events created as a repeating series open no sheets; open each from its own
 page. If a sheet cannot be opened, the event is still saved and its roles
 wait on the **Volunteer staffing** card for you to open.
 
-> **Screenshot needed** (`04-168-create-event-volunteer-signup.png`): **Create
-> Event** for a **Public Education** event started from the Station Tour
-> template, its **Volunteer Sign-Up** section filled with two Tour Guides
-> (essential) and one Greeter (optional), and the line "Members can sign up
-> for these roles as soon as the event is created."
+![Create Event from the Station Tour template shows two essential Tour Guide roles and one optional Greeter](./images/04-168-create-event-volunteer-signup.png)
 
 The card then lists every seat on the sheet, one row each, the way the shift
 crew board does _(2026-11-23)_: the member holding it, or **Open position**
@@ -4078,11 +4463,17 @@ open and red while none is, and how many seats are still open.
 
 - **Assign someone**, on an open seat, seats a member you choose in that
   seat's role. It is shown to officers who can assign shifts (the same
-  permission the crew board uses). The built-in **Community Outreach
-  Manager** position has that permission _(2026-12-12)_; it covers duty
-  shifts as well as signup sheets.
+  permission the crew board uses), and to anyone holding **Assign members
+  to community outreach signup sheets**, which the built-in **Community
+  Outreach Manager** position has _(2026-12-12)_. That permission seats and
+  removes members on community outreach signup sheets only, not on duty
+  shifts: on a duty shift its holder is treated like any other member. A department that wants them to assign duty shifts too adds
+  **Assign members to shifts** to the position on the positions screen.
 - **Give up my spot**, on your own seat, asks first (**Give up your spot?**,
   with **Keep it**) and then opens the seat again.
+- **Offer to someone…** (on a phone, **Offer**), on your own seat, hands it
+  to a named colleague instead, and keeps it until they accept. See
+  [Signing up to volunteer at an outreach event](#signing-up-to-volunteer-at-an-outreach-event-2026-11-22).
 
 Members sign up on the event's page or from **Scheduling → Open Shifts**
 (see [Signing up to volunteer at an outreach event](#signing-up-to-volunteer-at-an-outreach-event-2026-11-22)),
@@ -4112,7 +4503,9 @@ becomes an open shift under **Scheduling → Open Shifts**, which members can
 see, its note opening "Community outreach: _event title_" ("Recruitment:
 _event title_" for a recruitment event, since 2026-12-12), before the event is
 published. Open signups after publishing if the event should stay private
-until then.
+until then. The owner decided on 2026-12-16 that signups may be opened on a
+draft but stay hidden from members until the event is published; that is not
+built yet.
 
 - **An event scheduled from a request** is staffed from the request; it
   cannot open a sheet of its own. Once the request's sheet is open, the card
@@ -4122,7 +4515,18 @@ until then.
   2026-11-23 the card said "This event came from a public request, so its
   volunteers are arranged there.")_
 - **Moving the event**, by editing its time or with **Postpone**, moves its
-  sheet with it. **Cancelling or deleting the
+  sheet with it, and anyone on the sheet's waiting list who is free at the
+  new time can be signed up. _(2026-12-12)_ The sheet's date and times always
+  follow the event: changing them on the sheet in **Scheduling** is refused
+  with "This signup sheet follows its event. Change the date and time on the
+  event and the sheet moves with it." (A request's sheet follows the event
+  the request was scheduled as; before the request is on the calendar the
+  message names the event request, whose confirmed date you change
+  instead.) Other changes to the sheet, such as its notes or lead, still
+  save. _(2026-12-17)_ To give volunteers setup time, set **Volunteer Setup**
+  on the event (see
+  [Volunteer setup time](#volunteer-setup-time-2026-12-17) below).
+  **Cancelling or deleting the
   event** stands the sheet down and tells the members who had signed up.
   **Cancel Entire Series** and deleting a series do the same for every
   occurrence that had a sheet _(2026-11-21)_.
@@ -4133,7 +4537,7 @@ until then.
 
 **Who can do this:** officers who can manage events.
 
-**Manage Events → Settings → Outreach Goals** sets targets for the calendar
+**Events Administration → Settings → Outreach Goals** sets targets for the calendar
 year: how many **Events held**, **People reached** or **Member hours**, or how
 much of any CRR count (for example, **Smoke alarm install · Alarms installed**:
 200). The three year buttons across the top are last year, this year and
@@ -4166,7 +4570,7 @@ the Overview's goals card when no goal is set, opens this screen.
 **Who can do this:** officers who can manage events — usually the Community
 Outreach Manager.
 
-**Manage Events → Settings → CRR Catalogue** lists the community risk
+**Events Administration → Settings → CRR Catalogue** lists the community risk
 reduction activities your department records, what each one counts, and the
 risks and priority populations they are tagged with. Activities are recorded
 against it under [CRR Activities](#crr-activities).
@@ -4216,7 +4620,7 @@ manage events. Only the Community Outreach Manager, the chiefs, the president
 and system administrators (anyone holding every permission) see a resident's
 details.
 
-**Events → CRR Activities** (also **Manage Events → Community Outreach → CRR
+**Events → CRR Activities** (also **Events Administration → Community Outreach → CRR
 Activities**) lists the community risk reduction work your department has
 recorded, newest first, filtered by **Activity type** and **When**.
 
@@ -4262,10 +4666,7 @@ at a resident's home, a home safety survey:
 
 ![The CRR activity list shows a repeat visit to a fictional address and an earlier visit without that badge](./images/04-127-crr-repeat-visit-card.png)
 
-> **Screenshot needed** (`04-164-crr-edit-repeat-visit.png`): **Edit** on a
-> CRR activity whose street address has just been changed to a fictional
-> address visited before, with the notice "This address has 2 other visits on
-> record, most recently on …" under the resident details.
+![Edit CRR activity shows two other visits to the newly entered fictional street address and the date of the latest visit](./images/04-164-crr-edit-repeat-visit.png)
 
 **At an event,** an outreach event's page has a **CRR activities** card on
 its **Staffing & outreach** tab:
@@ -4305,7 +4706,7 @@ first name and age, the guardian's details and the notes are stored
 encrypted.
 
 **Events → Youth Firesetter Cases** (in the strip of Events pages; anyone who
-also manages events finds it under **Manage Events → Community Outreach**)
+also manages events finds it under **Events Administration → Community Outreach**)
 lists your department's juvenile firesetter intervention referrals, newest
 referral first. It opens on **Open** cases; **Closed** and **All** switch the
 list.
@@ -4371,10 +4772,9 @@ greeter — rather than which seat you ride. On the Events page, an event still
 short of volunteers carries a **Volunteers needed · 3 open** badge
 _(2026-12-11)_, and selecting it opens the event on its signup sheet.
 
-> **Screenshot needed** (`04-169-events-list-volunteers-needed.png`): an
-> Events list card for an upcoming outreach event with the **Volunteers
-> needed · 3 open** badge. There
-> are three places to sign up, and they all work the same way:
+![An upcoming outreach event card with the Volunteers needed · 3 open badge](./images/04-169-events-list-volunteers-needed.png)
+
+There are three places to sign up, and they all work the same way:
 
 - **On the event's page.** An outreach event with an open sheet shows a
   **Volunteer staffing** card with one row per seat _(2026-11-23)_, on the
@@ -4438,6 +4838,34 @@ example "You are number 2 in line for Tour Guide."
   schedule, an open seat held for the line is not offered for signup; the
   signup box says to join the waiting list from the event page.
 
+![The volunteer staffing card shows two filled Tour Guide seats and a waiting list with the signed-in member second](./images/04-171-volunteer-waiting-list.png)
+
+**Offering your spot to a colleague** _(2026-12-12)_. If you can no longer
+come but know who could take your place, your own seat
+on the event's page has **Offer to someone…** (on a phone, **Offer**) beside
+**Give up my spot**. It opens the same window the schedule board uses,
+**Give up this event**, with **Offer it to someone specific** already
+chosen:
+
+1. Select **Continue**. The window lists the members who are available and
+   qualified that day.
+2. Choose a colleague and select **Send offer to _name_**.
+3. The window reads "Offer sent to _name_" and "You are still on the roster
+   until _name_ accepts."
+
+You keep the seat until they accept, so it is never left empty. When they
+accept, they take your seat and are marked **Going**, and you go back to
+**Not going**. If nobody accepts, the seat stays yours. An offer can be made
+only while member signups are open, because the colleague accepts it as if
+signing up; after that, selecting the button says signups have closed and
+to ask a duty officer to reassign your seat. To drop the seat without naming anyone, use
+**Give up my spot**. The offer needs the swap permission every member holds
+by default; a member without it does not see the button.
+
+![The member's Tour Guide seat offers Give up my spot and Offer to someone](./images/04-172-offer-spot-from-event.png)
+
+![The Give up this event dialog shows available members with Lee Park selected for the handoff](./images/04-172-offer-spot-from-event-dialog.png)
+
 Officers who can manage events see the organizer's **Volunteer staffing** card
 on the event instead, with the same seat rows. An officer seating someone else from the shift's **Assign someone to this shift**
 form chooses a **Role** rather than a position; **Fill All Open** is not
@@ -4466,7 +4894,10 @@ you a second one when the event's has reached you:
 
 - **Reminders.** The sheet reminds only volunteers the event has not already
   reminded for its current time, such as someone who signed up after the
-  event's last reminder went out, or everyone when the event sends none.
+  event's last reminder went out, or everyone when the event sends none. On
+  an event with a [volunteer setup time](#volunteer-setup-time-2026-12-17),
+  the sheet reminds every volunteer, because only its reminder gives the
+  arrival time.
 - **Cancellations.** If the event is cancelled with notices on, its notice is
   the one you get. If only the sheet is cancelled, from **Scheduling**, the
   event still stands, and every volunteer gets **Volunteer Seat Cancelled**,
@@ -4480,12 +4911,85 @@ after the sheet's own reminder has gone out is not reminded by the sheet.
 
 ![A member sees two filled seats, two open Tour Guide seats and an optional seat on an outreach volunteer sheet](./images/04-109-event-volunteer-signup.png)
 
+### Volunteer setup time _(2026-12-17)_
+
+An outreach event has two times. The **start** is what the public and the
+requester are told. **Volunteer Setup** is how long before the start the
+members staffing it should arrive to get ready.
+
+**Where you set it**
+
+- **On the event.** On **Create Event** or **Edit Event**, under the start
+  and end, pick **Volunteer Setup**: No setup time, or 15 minutes up to 2
+  hours before the start. The form then reads, for example, "Volunteers
+  arrive at 9:30 AM. The public is told the start time, and the volunteer
+  signup sheet starts at the arrival time." The field appears for event
+  types that can have a volunteer signup sheet. It is not offered while you
+  create a recurring series, which opens no sheets; set it on each
+  occurrence afterwards.
+- **On a public request.** The **Schedule Event** form has the same
+  **Volunteer Setup** choice next to the start and end.
+- **On a template.** An outreach template's **Volunteer Sign-Up** section has
+  **Volunteer Setup**, and an event made from the template starts with it.
+  The starter templates come with one (15 minutes for a Station Tour, up to
+  an hour for an Open House); edit the template to change it.
+
+> **Screenshot needed** — **Create Event** for a Station Tour with
+> **Volunteer Setup** set to 30 minutes before the start, its hint reading
+> "Volunteers arrive at … The public is told the start time, and the
+> volunteer signup sheet starts at the arrival time." Save as
+> `images/04-195-event-form-volunteer-setup.png`.
+
+**What it changes**
+
+- The volunteer signup sheet starts at the arrival time and ends when the
+  event ends, so volunteers are scheduled from setup onwards. **Their hours
+  are still credited from the event's start**, as for any member who checks
+  in early: setup time is not counted on its own. To credit a volunteer's
+  setup, use **Edit Times** on their line of the event's attendance list (see
+  [Members who check in early](#members-who-check-in-early)).
+- The event page shows "Volunteers arrive at 9:30 AM to set up" under the
+  date and time. A request shows **Volunteers arrive** under its confirmed
+  date.
+- The email asking the membership for help adds a **Volunteers arrive** line
+  under **When**.
+- Change the setup time later on **Edit Event** and the sheet moves to the
+  new arrival time. Members keep their seats.
+- Volunteers on the sheet get the signup sheet's reminder, which gives the
+  arrival time, even when the event's own reminder (which gives the public
+  start) has already reached them. Without a setup time a volunteer the event
+  reminded is not reminded a second time.
+- **Save as Template** on the event carries its setup time into the template.
+
+There is no separate cleanup time: the sheet ends when the event does.
+
+> **Screenshot needed** — an outreach event's page with a setup time: the
+> date and time, and "Volunteers arrive at … to set up" beneath them. Save as
+> `images/04-196-event-volunteers-arrive.png`.
+
+**Editing a request's event on the calendar.** When an event came from a
+public request, changing its date, time or setup time on **Edit Event** (or
+with **Postpone**) now also updates the request's confirmed date and moves the
+request's signup sheet. The request's activity records "The calendar entry was
+changed; the confirmed date and volunteer setup time follow it". The requester
+is not emailed by this; tell them from the request if the public time changed.
+If someone is scheduling, postponing or opening the sheet on that request at
+the same moment, the save is refused with "The request this event came from
+is being changed right now. Try again in a moment." and nothing is changed;
+save again once they are done.
+
+Moving a request takes an event manager. A training manager, who can edit a
+Training event without being one, is refused when the change would move the
+date, time or volunteer setup time of an event that came from a request: "This
+event came from a public request, so its date, time and volunteer setup time
+are changed by an event manager." Their other edits to that event still save.
+
 ### The Outreach Overview
 
 **Who can do this:** officers who can manage events — usually the Community
 Outreach Manager.
 
-**Manage Events → Community Outreach → Overview** is the outreach manager's
+**Events Administration → Community Outreach → Overview** is the outreach manager's
 home page, and the page the **Community Outreach** card opens on. It gathers
 what the other outreach pages hold, and links into them; nothing is edited on
 it.
@@ -4530,7 +5034,7 @@ events.
 
 **Who can do this:** officers who can manage events.
 
-**Manage Events → Community Outreach → Outreach Impact** reports what the
+**Events Administration → Community Outreach → Outreach Impact** reports what the
 department's public outreach reached. Choose a period across the top: **This
 month**, **This quarter**, **This year** (the default), **Last 12 months** or
 **All time**. The **Community engagement** card on the dashboard opens this
@@ -4637,18 +5141,48 @@ has started and is not cancelled. A headcount can be recorded or changed after
 the event's attendance is finalized: it is a count of the public, not members'
 credited time.
 
-If an outreach event ends without a headcount, the next morning its organizer
-and alternate are emailed and sent a notification asking for one, with a link
-to the event. Only those who can manage events are asked; when neither of them
-can, the officer who created the event is asked instead, and when nobody can,
-nobody is. Each event is reminded about once, and only events that ended in
-the last 14 days. Postponing an event lets it be reminded about again after
-its new date.
+#### Outreach reminders _(2026-12-13)_
 
-The email is the **Guest Headcount Reminder** template under **Communications →
-Email Templates → Events & Scheduling**, where a department can reword it or
-switch it off. A member
-can stop receiving it by turning off **Event officer duties** in their email
+Two reminders keep an outreach event from being short of people beforehand
+or left without its record afterwards. Both are an email and a bell
+notification with a link to the event, and both go to the event's organizer
+and alternate, and to every **Community Outreach Manager**. Only those who can
+manage events are asked; when neither the organizer nor the alternate can,
+the officer who created the event is asked instead. Each event is reminded
+about once by each.
+
+- **Roles still open**, before the event. Three days before an outreach event
+  (by default), if its volunteer signup sheet still has open seats in a role
+  marked **Essential**, the email **_Event_ still needs volunteers** lists
+  them, for example "Still needed: 2 x Educator, 1 x Greeter". From the event
+  page you can then **Email the Membership** or **Assign someone**. Optional
+  roles never trigger it, and an event with no sheet, a draft or a cancelled
+  event is not reminded about. Postponing the event, or editing it to a new
+  start, lets it be reminded about again before the new date.
+- **Close-out**, after the event. The morning after an outreach event ends
+  (by default), if its guest headcount or **How it went** is still not
+  recorded, the email **Close out _event_** says which is missing ("Still to
+  record: The guest headcount and how it went"). Only events that ended in
+  the last 14 days are reminded about. Postponing an event lets it be
+  reminded about again after its new date. _(Before 2026-12-13 this was the
+  guest headcount reminder: it asked only for the headcount and went only to
+  the organizer and alternate.)_
+
+**Switching them and choosing the day.** **Events Administration → Settings →
+Outreach Reminders** has a switch for each, **Roles still open** and
+**Close-out**, both on to start with. With a reminder on, **When** sets how
+many days before (or after) the event it goes, a whole number from 1 to 30;
+it saves when you leave the box or press Enter.
+
+![Outreach reminders enabled for essential roles still open three days before an event and close-out one day after](./images/04-173-outreach-reminders-settings.png)
+
+The wording is the **Outreach Roles Still Open** and **Outreach Close-out
+Reminder** templates (the second was called **Guest Headcount Reminder**)
+under **Communications → Email Templates → Events & Scheduling**, where a
+department can reword either or switch its email off. A close-out template
+your department edited before the change keeps its wording; add
+`{{still_missing}}` to name what is missing. A member can stop receiving
+either email by turning off **Event officer duties** in their email
 preferences; the notification still arrives.
 
 #### Recording how it went _(2026-11-21)_
@@ -4674,6 +5208,22 @@ you chose, in its own card under the figures, and **Export CSV** gains three
 columns: **Materials handed out**, **Photos** and **Outcome**. The printed
 summary does not include them.
 
+**Do not publish photos** _(2026-12-12)_. When the close-out records **Photos
+taken, without consent — do not publish**, an amber **Do not publish photos**
+badge (with a crossed-out camera) appears wherever someone might pick out
+pictures for a newsletter or a post:
+
+- in the event page's header, for everyone who can see the event;
+- on the event's row under **Recent outreach events** in Outreach Impact;
+- beside the event in the **Print summary** list, as "Do not publish photos";
+- in **Export CSV**, where the **Photos** column reads "Without consent — do
+  not publish" (it read "Without consent" before).
+
+It is a warning, not a block: nothing in The Logbook publishes photos, so
+whoever runs the department's social media still has to act on it.
+
+![The Pre-K station tour event header showing the amber Do not publish photos badge](./images/04-174-no-photo-consent-badge.png)
+
 ![The How it went card on the pre-K station tour: the outcome note, Engine 1 ticked under Apparatus that attended, two materials handed out with their counts, and Photos taken, with the host's consent chosen](./images/04-106-outreach-closeout.png)
 
 ![The Materials handed out card on Outreach Impact for this year: each item recorded at an event's close-out with the total handed out](./images/04-107-materials-handed-out.png)
@@ -4688,7 +5238,7 @@ from **Forms**, so you write your own and choose when each one appears: a
 question can show only when an earlier answer equals a value, contains it, or
 is at least or at most a number.
 
-To turn it on, open **Manage Events → Settings → Public Requests → Handling**
+To turn it on, open **Events Administration → Settings → Public Requests → Handling**
 and find **Feedback From Requesters**:
 
 1. Choose a published form as the **Feedback form**, or select **Create the
@@ -4760,11 +5310,7 @@ fails, the page says the note could not be saved and the box stays open
 with what you typed, so you can try again. A rating above the low range has
 no follow-up panel.
 
-> **Screenshot needed** (`04-166-feedback-follow-up-edit-note.png`): a
-> low-rated response marked followed up, with **Edit note** selected: the
-> member's name and time still shown above, the **What was done** box filled
-> with the current note and the hint "Who followed up and when stay as they
-> are.", and **Save note** and **Cancel** below it.
+![The requester feedback card shows who followed up and when, the existing note being edited, and Save note and Cancel](./images/04-166-feedback-follow-up-edit-note.png)
 
 In the **Feedback** list, low ratings not yet followed up come first, then the
 ones already followed up, marked **Low rating · followed up**. Only members
@@ -4801,7 +5347,7 @@ reword it, edit **Requester Feedback Received** under **Email Templates**.
 
 ### Public Request Form
 
-The quickest way to make the public form is **Manage Events → Settings →
+The quickest way to make the public form is **Events Administration → Settings →
 Public Requests → Request form** → **Generate Event Request Form**. It creates a public form
 already connected to the request pipeline.
 
@@ -4842,6 +5388,13 @@ The form collects:
 - special requests.
 
 Every field on the form is announced by its label to screen readers.
+
+**A request sent twice opens one request** _(2026-12-13)_. A double tap on
+**Submit**, or the same answers sent again after a dropped connection, gets the
+same confirmation and status link as the first and files nothing new: one
+request, one confirmation email. This holds even for a form you built with
+both a membership-interest and an **Event Request** integration. Changed
+answers count as a new request.
 
 ### Public Status Page
 
@@ -4938,8 +5491,8 @@ She fills it in:
 
 She selects **Submit** and the form thanks her.
 
-Lt. Chen copies the request's status link from the request and emails it to
-Maria (see [Managing Requests](#managing-requests)). Maria's status page
+Lt. Chen selects **Email status link** on the request, so Maria gets her
+status link by email (see [Managing Requests](#managing-requests)). Maria's status page
 shows:
 
 ```
@@ -4961,7 +5514,7 @@ Date Preference: October 7 or October 8
 Lt. Chen gets an email about the new request from Lincoln Elementary School
 PTA.
 
-She opens **Manage Events → Community Outreach → Outreach Requests** and selects the
+She opens **Events Administration → Community Outreach → Outreach Requests** and selects the
 new request. Its page shows Maria's full submission, the pipeline task checklist,
 and the action buttons.
 
@@ -5094,12 +5647,12 @@ Scheduled Date: October 7, 9:00 AM
 
 | Scenario                                | What happens                                                                          |
 | --------------------------------------- | ------------------------------------------------------------------------------------- |
-| Check-in without an RSVP                | You are recorded as **Going** and checked in                                          |
+| Check-in without an RSVP                | You are recorded as **Going** and checked in. So is a member who answered **Maybe** or **Not Going**, or was waitlisted (2026-12-15) |
 | Scanning again while checked in         | The page offers **Check Out of This Event**                                           |
 | Check-out without a check-in            | "Cannot check out without checking in first."                                         |
 | Checking out twice                      | "You have already checked out of this event."                                         |
 | Check-in to a cancelled event           | "Event has been cancelled."                                                           |
-| Check-in after attendance is finalized  | Refused, with the finalized-attendance message                                        |
+| Check-in after attendance is finalized  | Refused, with the finalized-attendance message |
 | An officer checks in someone already in | "Already checked in." Use **Edit Times** on the attendance list to change their times |
 
 ### RSVP Behavior
@@ -5111,7 +5664,7 @@ Scheduled Date: October 7, 9:00 AM
 | A choice the event does not offer        | Refused. Events offer only the choices their organizer ticked (for example no **Maybe**)                                                                                                         |
 | **Going** on a full event                | You are put on the waitlist. There is no error: **Your RSVP** reads **Waitlisted**                                                                                                               |
 | Series RSVP on a series with full events | Each occurrence is handled on its own. You are waitlisted on the full ones                                                                                                                       |
-| Waitlist promotion                       | Happens when seats are released: a **Going** member changes their answer or brings fewer guests, or an officer removes a **Going** attendee. Raising the limit does not promote anyone by itself |
+| Waitlist promotion                       | Happens when seats are released: a **Going** member changes their answer or brings fewer guests, or an officer removes a **Going** attendee. Raising or removing the limit also promotes (2026-12-15) |
 
 ---
 
@@ -5129,7 +5682,7 @@ Scheduled Date: October 7, 9:00 AM
 | Training records not created from an event                | Records are written when a **Training** event's attendance is **finalized** — not at check-in, and not for other event types. A member with no time to credit is named in the finalize message. If the session needs officer confirmation, records complete when a training officer approves |
 | End Event button is missing                               | It shows only while the event is running. After the scheduled end, use **Finalize Attendance**                                                                                                                                                                                               |
 | Minutes not showing attendees                             | Minutes made from an event take attendees from check-ins, not RSVPs. Make sure members checked in                                                                                                                                                                                            |
-| Event request form not showing outreach types             | Add outreach types under **Manage Events → Settings → Public Requests → Types & roles**. At least one is needed                                                                                                                                                                              |
+| Event request form not showing outreach types             | Add outreach types under **Events Administration → Settings → Public Requests → Types & roles**. At least one is needed                                                                                                                                                                              |
 | A published request form is not creating requests         | Switch on **Accept Public Requests** under **Settings → Public Requests → Overview**                                                                                                                                                                                                         |
 | Submitted request not appearing for coordinator           | The coordinator needs permission to manage events. Check their position in Role Management                                                                                                                                                                                                   |
 | Room double-booking error when scheduling or saving       | Another event already has that room at that time. Choose a different room or time                                                                                                                                                                                                            |
@@ -5142,7 +5695,7 @@ Scheduled Date: October 7, 9:00 AM
 | Calendar view not showing events                          | Check the month — use the arrows. The calendar also follows the type filter                                                                                                                                                                                                                  |
 | Attendance Trends shows no data                           | You need the **View analytics and dashboards** permission. Widen the **Period**                                                                                                                                                                                                              |
 | Template picker shows no templates                        | No active templates exist. Create one, or switch a deactivated one back on, under **Event Templates**                                                                                                                                                                                        |
-| Waitlist not promoting anyone                             | Promotion happens only when seats are released. Raising the limit does not promote by itself                                                                                                                                                                                                 |
+| Waitlist not promoting anyone                             | Promotion happens when seats are released, or when the limit is raised or removed. The next member in line may bring more guests than the free seats; nobody behind them is moved ahead |
 | CSV import skipped rows                                   | The result lists each skipped row with its reason. Fix those rows and import them again                                                                                                                                                                                                      |
 | Draft event visible to members                            | It was published. Drafts are visible only to officers who can manage events, and Training drafts to training managers                                                                                                                                                                        |
 | Non-respondent reminder reached someone who answered      | **Non-respondents only** leaves out everyone who answered Going, Not Going or Maybe. Refresh the page and check their answer                                                                                                                                                                 |
@@ -5161,7 +5714,9 @@ have moved, been renamed or work differently.
 ### Renamed or moved
 
 - **"Events Admin" is now Manage Events** in the sidebar. It opens the Events
-  page; creating events and the settings are reached from there. The settings
+  page; creating events and the settings are reached from there. The entry
+  has since been renamed **Events Administration**, in the Administration
+  section, and opens its own hub. The settings
   tab is **Event settings** (it was "Events settings" or "Event Module
   Settings").
 - **Event Analytics is Attendance Trends**, reached from the Events page's
@@ -5191,6 +5746,11 @@ have moved, been renamed or work differently.
     Request** on the public status page (was "Never mind").
 - **NFC tags** are written from **Set up an NFC tag → Write tag** on the QR
   code page.
+- **The Guest Headcount Reminder email is the Outreach Close-out Reminder**
+  _(2026-12-13)_. It also asks for **How it went**, also goes to the
+  Community Outreach Managers, and is switched and timed under **Event
+  settings → Outreach Reminders**. See
+  [Outreach reminders](#outreach-reminders-2026-12-13).
 - **Event types:** there are no "Community" or "Work Detail" types. The list
   is Business Meeting, Public Education, Training, Social, Fundraiser,
   Ceremony, Recruitment and Other.
@@ -5228,6 +5788,11 @@ have moved, been renamed or work differently.
   **Review Request**, **Assign Coordinator**, **Confirm Date** and **Arrange
   Volunteers** — and cannot be ticked by hand. A tick you made by hand on one
   of them before is replaced by what the request's state says.
+- **The Community Outreach Manager assigns on signup sheets only**
+  _(2026-12-12)_. For a few days the position could assign duty shifts too;
+  it now seats members on community outreach signup sheets and nowhere else.
+- **A signup sheet's date and time are changed on its event** _(2026-12-12)_,
+  not in Scheduling, which refuses the change.
 - **The Minutes page links to the minutes** under each meeting, and the
   meeting's book icon opens existing minutes rather than starting another
   draft.

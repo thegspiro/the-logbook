@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13h (Chapter 6, Record How They Actually Paid)",
+  "title": "They Said Venmo and Paid Cash — Record It Right",
+  "callout": "Wrong method = treasurer short, nobody knows why.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member picked Venmo at checkout, then handed you cash at drill.",
+      "caption": "Said Venmo, paid cash"
+    },
+    {
+      "id": "paidby",
+      "say": "Open the order. The paid by box is where you say how the money actually came in.",
+      "caption": "Paid by"
+    },
+    {
+      "id": "treasurer",
+      "say": "Leave it on Venmo, and your treasurer comes up one payment short on the Venmo statement, with nothing to go on.",
+      "caption": "Or the treasurer is short"
+    },
+    {
+      "id": "markpaid",
+      "say": "Set it to cash, then mark it paid in full. A few seconds here saves an evening later.",
+      "caption": "Cash, paid in full"
+    },
+    {
+      "id": "filter",
+      "say": "That's what makes the method filter worth having. Checking your bank statement? Show just the Zelle orders.",
+      "caption": "Filter by method"
+    }
+  ]
+}

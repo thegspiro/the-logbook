@@ -79,7 +79,7 @@ from app.services.shift_evaluation_template_service import INACTIVE_FORM_MESSAGE
 from app.services.training_compliance import (
     RequirementEvaluation,
     evaluate_member_requirement_detail,
-    get_org_include_current_month,
+    get_org_month_rules,
     load_credited_shift_dates,
     load_evaluation_credits,
     load_graded_records,
@@ -3588,7 +3588,7 @@ class TrainingProgramService:
                 .all()
             }
             today = await resolve_org_today(self.db, org_id)
-            include_current = await get_org_include_current_month(self.db, org_id)
+            include_current, count_excluded = await get_org_month_rules(self.db, org_id)
             records_by_user: Dict[str, list] = {}
             for record in await load_graded_records(
                 self.db,
@@ -3638,6 +3638,7 @@ class TrainingProgramService:
                     today,
                     waivers=waivers_by_user.get(str(member.id), []),
                     org_include_current_month=include_current,
+                    count_excluded_month=count_excluded,
                     join_date=member_join_date(member),
                     shift_dates=shifts_by_user.get(str(member.id), []),
                     evaluation_credits=evaluations_by_user.get(str(member.id), {}),
@@ -3716,6 +3717,7 @@ class TrainingProgramService:
         enforce_prerequisites: bool = True,
         test_attempt_source: Optional[dict] = None,
         keep_enrollment_completion: bool = False,
+        test_passing_score: Optional[float] = None,
     ) -> Tuple[Optional[RequirementProgress], Optional[str]]:
         """
         Update progress on a specific requirement
@@ -3727,6 +3729,8 @@ class TrainingProgramService:
         ``test_attempt_source`` is merged into the attempt a ``test_score``
         records, so an online knowledge test's attempt can be told apart from
         an officer-entered one (``{"source": "online_test", ...}``).
+        ``test_passing_score`` is the mark that attempt froze when it started,
+        judged instead of the requirement's current one.
 
         Authorization: when ``acting_user_id`` is supplied (a member-initiated
         request), the member may only update progress on their own enrollment
@@ -3939,11 +3943,12 @@ class TrainingProgramService:
                     f"Maximum attempts ({max_attempts}) reached for this test",
                 )
 
-            threshold = (
-                requirement.passing_score
-                if requirement is not None and requirement.passing_score is not None
-                else 70.0
-            )
+            if test_passing_score is not None:
+                threshold = test_passing_score
+            elif requirement is not None and requirement.passing_score is not None:
+                threshold = requirement.passing_score
+            else:
+                threshold = 70.0
             passed = updates.test_score >= threshold
 
             notes = copy.deepcopy(progress.progress_notes or {})

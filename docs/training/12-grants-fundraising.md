@@ -45,10 +45,10 @@ settings. Beneath it are **Dashboard**, **Opportunities**, **Applications**,
 
 Two permissions control the module. The Role Management screen lists them as:
 
-| Permission                | What it allows                                                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **View fundraising data** | Open every page: the dashboard, opportunities, applications, campaigns, donors, donations, pledges, events and reports                      |
-| **Manage fundraising**    | Adding and changing opportunities, applications, budget items, expenditures, tasks, notes, campaigns, donors, donations, pledges and events |
+| Permission                | What it allows                                                                                                                |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **View fundraising data** | Open every page: the dashboard, opportunities, applications, campaigns, donors, donations, pledges, events and reports        |
+| **Manage fundraising**    | Adding and changing opportunities, applications, budget items, tasks, notes, campaigns, donors, donations, pledges and events |
 
 The two permissions are separate. **Manage fundraising** does not include
 viewing. An officer who has only **Manage fundraising** cannot open the
@@ -56,9 +56,17 @@ dashboard, the lists or the reports. Give officers who run fundraising **both**
 permissions.
 
 Members with view access only do not see the add and edit buttons — **New
-Campaign**, **Add Donor**, **New Application**, **Add Budget Item**, **Record
-Expenditure**, **Add Task**, **Add Note** and the rest. Those appear only for
-officers who can manage fundraising.
+Campaign**, **Add Donor**, **New Application**, **Add Budget Item**, **Add
+Task**, **Add Note** and the rest. Those appear only for officers who can
+manage fundraising.
+
+**Grant spending is a Finance permission.** Recording, editing or deleting an
+expenditure by hand (**Record Expenditure**), and setting a budget line's
+posting accounts and class, need the Finance manager permission ("Manage
+budgets, fiscal years, categories, and process payments"), usually held by the
+Treasurer. **Manage fundraising** alone no longer covers them: most grant
+spending now arrives from Finance on its own (see [Spending Recorded by
+Finance](#spending-recorded-by-finance)).
 
 ---
 
@@ -189,6 +197,10 @@ To see retired programs, tick **Show retired**. They are marked **Retired** and
 have no **Start Application** button. Select **Reinstate** on one to bring it
 back.
 
+An opportunity cannot be deleted. Retire it instead. _(2026-12-12)_ The
+unused delete behind the scenes was removed too, so nothing can delete a
+program and leave the applications started from it without one (#5178).
+
 ![The opportunities library with Show retired ticked: the department's programs, each card with its edit (pencil) and Retire buttons and Start Application, and the Volunteer Fire Assistance Grant marked Retired with Reinstate and no Start Application](./images/12-03-opportunities.png)
 
 ---
@@ -262,6 +274,13 @@ it is in now:
 | Denied                                    | Researching (try again next cycle)             |
 | Closed                                    | Reporting (a report asked for after closeout)  |
 
+**An application cannot be deleted.** Its budget lines, expenditures,
+compliance tasks and notes are the records a grant audit asks for, so they are
+kept. An application that went nowhere moves to **Denied**; one that is over
+moves to **Closed**. Both take it out of the working stages. _(2026-12-12)_
+The unused delete behind the scenes, which removed all of those records with
+the application, was taken out (#5178).
+
 So a submitted application cannot slip back into drafting, and a closed grant
 cannot return to Researching. Any other move is refused with a message naming
 the stages that are allowed. A **new** application can start at any stage —
@@ -315,15 +334,31 @@ On the **Budget** tab, select **Add Budget Item** and enter:
 | **Description** | What the money is for                                                                              |
 | **Amount**      | Planned spending on this line                                                                      |
 
-The tab shows **Total Budgeted**, **Total Spent** and **Remaining**, overall and
-for each line. Spending on a line is added up from the expenditures linked to
-it.
+The tab shows **Total Budgeted**, **Reserved** ("Approved in Finance, not yet
+paid"), **Total Spent** and **Remaining**, and the table gives each line's
+**Budgeted**, **Reserved**, **Spent**, **Remaining** and **Progress**.
+Spending on a line is added up from the expenditures linked to it.
+**Remaining** is budgeted less spent less reserved, so money approved in
+Finance but not yet paid is already off it.
+
+Finance managers also see a **Class** column, for the line's functional class
+in the Finance reports, and a **Posting accounts** button on each line, for
+the QuickBooks accounts its spending posts to. See
+[Grant Accounts](./11-finance.md#grant-accounts).
 
 _(2026-11-06)_ Each line has **Edit** and **Delete** buttons for people with
 **Manage fundraising**, so a wrong category or amount no longer needs a new line.
-Deleting a line asks you to confirm.
+Deleting a line asks you to confirm. A line that any Finance request is charged
+to cannot be deleted: _"Finance documents, including closed ones, are charged
+to this grant line, so it cannot be deleted."_
 
 ### Expenditures
+
+Spending paid through Finance is recorded here on its own (see below). Record
+by hand only money spent outside Finance, such as a purchase the county made or
+a funder paying a vendor directly. **Record Expenditure** needs the Finance
+manager permission; the same entry can be made from **Record outside
+spending** under Grant accounts in Finance.
 
 On the **Expenditures** tab, record spending against the budget:
 
@@ -347,7 +382,31 @@ still appears after a save.
 
 _(2026-11-06)_ A recorded expenditure has **Edit** and **Delete** buttons too.
 Deleting one asks you to confirm with **Delete expenditure**, and the totals
-fall by that amount.
+fall by that amount. Only hand-entered expenditures have them.
+
+### Spending Recorded by Finance
+
+When a purchase request, check request or expense line is charged to one of
+this grant's budget lines in Finance (see
+[Paying From a Grant](./11-finance.md#paying-from-a-grant)):
+
+1. **Approval reserves it.** Once the request is fully approved its amount
+   shows under **Reserved** on the line and comes off **Remaining**.
+2. **Payment records it.** When the treasurer pays it, the reservation becomes
+   an expenditure on the **Expenditures** tab, with the date it was paid.
+3. **Undoing it undoes the grant too.** A denial, cancellation, voided check or
+   reversed payment takes back whatever was reserved or recorded.
+
+The **Source** column says where each expenditure came from: **Finance** with
+the request number, linked to the request, or **Recorded outside Finance**. A
+Finance row has no **Edit** or **Delete**; it changes only through its Finance
+request. Changing it through the API is refused with _"This spending was
+recorded by (request) (number); change it there."_
+
+> **Screenshot needed** — a grant's **Expenditures** tab with one row whose
+> **Source** is **Finance** and a request number link, beside a hand-entered
+> row reading **Recorded outside Finance** with its **Edit** and **Delete**
+> buttons. Save as `images/12-29-expenditures-source.png`.
 
 ![Grant application budget tab with budgeted, spent, and remaining columns](./images/12-06-application-budget-tab.png)
 
@@ -417,7 +476,9 @@ these as tasks on the **Compliance & Follow-Up** tab.
 
 You set a task's status yourself from the list on each task. **Mark Complete**
 records the completion date (the department's date) and adds an entry to the
-**Activity Log**. A task does not become **Overdue** by itself.
+**Activity Log**. A task's status does not become **Overdue** by itself,
+although the [Grant Report](#grant-report) counts an open task past its due
+date as overdue.
 _(2026-12-01)_ The button greys out while the completion saves, so a double
 click no longer records it twice.
 
@@ -467,6 +528,15 @@ dates and frequency, then move it to Awarded, or add the tasks yourself with
    **Add Task**.
 3. Change a task's status as the work moves along, and select **Mark Complete**
    when it is done.
+4. _(2026-12-12)_ To take a task off the grant, select the bin (**Delete**)
+   at the end of its row. "Delete this compliance task?" asks first, and
+   reminds you to mark the task complete instead if the work was actually
+   done. Select **Delete task**, or **Keep it** to back out. Use it for a
+   task added by mistake, or a duplicate of one created at the award. A
+   deleted task is gone; it is not kept as completed. Only people who can
+   manage fundraising see the button.
+
+![Compliance task deletion confirmation with Keep it and Delete task](./images/12-27-compliance-task-delete.png)
 
 ### Task Reminders
 
@@ -559,6 +629,31 @@ did not give for a stated purpose."
 
 ![Fundraising campaign detail with the goal progress bar and donations](./images/12-09-campaign-detail.png)
 
+### Removing a campaign entered by mistake _(2026-12-12)_
+
+**Required Permission:** Manage fundraising
+
+Each campaign card has a bin (**Remove campaign**) beside its pencil. It is
+for a campaign created by mistake, such as a duplicate or a test, that nothing
+has been recorded against.
+
+1. Select the bin on the campaign's card.
+2. "Remove this campaign?" explains that the campaign will disappear from the
+   campaign list, the dashboard and the campaign pickers, and **cannot be
+   brought back from the app**.
+3. Select **Remove campaign**, or **Keep it** to back out.
+
+A campaign that has been used cannot be removed. If it has donations, pledges,
+fundraising events, a Zeffy fundraiser link, a linked grant application, or a
+Finance purchase request, expense line or check request charged to it, the
+removal is refused and the message names what is in the way, for example "This
+campaign has donations and pledges recorded against it, so it cannot be
+removed. Set its status to Completed or Cancelled instead." To end a campaign
+that was used, change its **Status** to **Completed** or **Cancelled**; its
+totals, donations and restricted-fund balance keep working.
+
+![Campaign card with edit and remove controls behind the Remove this campaign confirmation](./images/12-28-campaign-remove.png)
+
 ### Showing a campaign on the public website _(2026-12-05)_
 
 **Required Permission:** Manage fundraising
@@ -609,16 +704,12 @@ were on the Support page.
   before the upgrade were given an address by it.
 - **The page follows the same rules as the Support page.** It is there only
   while the campaign is listed. The moment the campaign is paused, completed,
-  cancelled, unmarked or deleted, or **List fundraising goals** or the Support
+  cancelled, unmarked or removed, or **List fundraising goals** or the Support
   page is switched off, the address shows "Page not found".
-- A deleted campaign keeps its address, so the address can never come to show
+- A removed campaign keeps its address, so the address can never come to show
   a different campaign.
 
-> **Screenshot needed** (`12-25-campaign-public-page.png`): a campaign's own
-> page on the public website (`/support/<address>`), with its name and
-> description, the amount raised and progress bar, the **Give with …**
-> buttons, the **With thanks to** list of approved names, and **All the ways
-> to support us** at the foot.
+![The public Rescue equipment fund page shows the amount raised, progress, giving links and approved donor names](./images/12-25-campaign-public-page.png)
 
 - **It is listed only while it is Active.** A draft, paused, completed or
   cancelled campaign is not listed, and its card says "Listed there only while
@@ -650,14 +741,11 @@ were on the Support page.
   what each choice was before and after. _(Corrected 2026-12-10: until this
   date the **Donors** choice was the one setting left out of the record; it
   is now written with the rest.)_
-- **An Active campaign is listed even past its end date** (GF2-32, open).
-  Change its status when it ends.
+- **An Active campaign is listed even past its end date** (GF2-32).
+  Change its status when it ends. The owner decided on 2026-12-16 that the
+  Support page will hide a campaign outside its dates; that is not built yet.
 
-> **Screenshot needed** (`12-22-campaign-public-website.png`): the **Public
-> website** dialog for a campaign, with **Show this campaign on the public
-> website** ticked, **Show the amount raised** and **Show a progress bar**
-> ticked under **Figures the public may see**, and **Say nothing about
-> donors** chosen under **Donors**.
+![Campaign website settings show the amount and progress bar without identifying donors](./images/12-22-campaign-public-website.png)
 
 #### Approving donor names _(2026-12-06)_
 
@@ -708,8 +796,9 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
 
 A new gift's name does not reach the website until someone approves it, so
 The Logbook now tells your fundraising managers when names are waiting. It
-counts names only on a campaign that is marked for the public website, set to
-**Show the names you have approved**, and not Completed or Cancelled.
+counts names only on a campaign that is Active, marked for the public website
+and set to **Show the names you have approved**. Names on a Draft or Paused
+campaign are counted once you make it Active.
 Anonymous gifts are never counted.
 
 - **On the Campaigns page.** A note at the top says how many donor names are
@@ -730,18 +819,9 @@ Anonymous gifts are never counted.
   email preferences. A member can turn it off, unless your department has
   made those reminders required.
 
-> **Screenshot needed** (`12-24-campaign-names-waiting.png`): the
-> **Campaigns** page as a fundraising manager, with the note "… donor names
-> are waiting for review in … campaigns" at the top and a **2 names to
-> review** badge beside one campaign's **Public website** button.
+![Campaigns shows a donor-name review summary and a badge for two names beside Public website](./images/12-24-campaign-names-waiting.png)
 
-<!-- Screenshot needed:
-The Public website dialog for a campaign with Show the names you have approved
-chosen under Donors, and Names to review below it: three names, one Approved and
-two Waiting for review ticked, with "2 selected", Approve selected and Decline
-selected.
-12-23-campaign-donor-names.png
--->
+![Campaign donor-name review shows one approved name and two selected names waiting for review](./images/12-23-campaign-donor-names.png)
 
 ### Edge Cases
 
@@ -749,6 +829,7 @@ selected.
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A campaign passes its goal or its end date      | Nothing changes by itself. The campaign keeps its status                                                                                                                                                          |
 | A campaign's status needs to change             | Use the **Status** list on the campaign's card (managers only). Nothing moves it by itself                                                                                                                        |
+| A campaign cannot be removed                    | _(2026-12-12)_ Something is recorded against it. Set its status to **Completed** or **Cancelled** instead. See [Removing a campaign entered by mistake](#removing-a-campaign-entered-by-mistake-2026-12-12)       |
 | A donation is not linked to a campaign          | It does not count toward any campaign's total                                                                                                                                                                     |
 | The list cannot be loaded                       | _(2026-12-01)_ The page says _"The campaigns could not be loaded."_ with **Try again**. Before, it looked like you had no campaigns                                                                               |
 | A marked campaign is not on the website         | It must be **Active**, the website's **List fundraising goals** must be on, and the Support page must be on. See [Showing a campaign on the public website](#showing-a-campaign-on-the-public-website-2026-12-05) |
@@ -814,12 +895,15 @@ gift is dated the day it was given.
 | Duplicate donors          | The Logbook does not spot duplicates, and they cannot be merged. Search before adding                                                                                                        |
 | The list cannot be loaded | _(2026-12-01)_ The page says _"The donors could not be loaded."_ with **Try again**, instead of "No donors yet"                                                                              |
 
-> **Check it yourself (GF2-28, open): the Zeffy payments list names the
+> **Check it yourself (GF2-28): the Zeffy payments list names the
 > payer.** **Grants & Fundraising → Zeffy → Payments** shows each payer's name
 > to anyone with view access, including the payer of a gift marked anonymous.
 > The donation's note also carries the Zeffy tax-receipt address. If your
 > department promises anonymous donors that no member will see their name,
-> keep view access to fundraising to the people who may.
+> keep view access to fundraising to the people who may. The owner decided on
+> 2026-12-16 that the payer and receipt will be hidden on anonymous gifts from
+> view-only members, and the receipt address no longer copied into the note;
+> that is not built yet.
 
 ---
 
@@ -859,10 +943,7 @@ gift is dated the day it was given.
    - **Notes**
 3. Select **Record donation**. You return to the Donations list.
 
-> **Screenshot needed** (`12-26-donation-public-name.png`): the **Record
-> Donation** form's donor section with **Anonymous** unticked and **Name to
-> show publicly (optional)** filled in as "The Smith Family", its hint text
-> beneath.
+![Record Donation shows The Smith Family as the requested public name and explains that names are reviewed](./images/12-26-donation-public-name.png)
 
 The form has no place for a recurring-gift schedule, a check number or a
 transaction ID. Put a check number in **Notes**.
@@ -1184,9 +1265,7 @@ The confirmation is recorded in the member's payment history under your name,
 and in the audit log. Dues payments credited automatically before 2026-11-21
 stay as they were.
 
-> **Screenshot needed** (`12-21-zeffy-confirm-dues.png`): the **Confirm member
-> dues** window for a membership payment, with the payer's email suggestion
-> pre-selected under **Member**, the hint below it, and **Credit dues**.
+![Confirm member dues with the suggested member already selected and Credit dues available](./images/12-21-zeffy-confirm-dues.png)
 
 ### Refunds and Disputes
 
@@ -1205,13 +1284,15 @@ A dispute the department loses is treated like a full refund. A refund made
 more than seven days after the sale reaches The Logbook only if the Zeffy
 webhook is set up; ask your administrator if **Instant updates** reads _Off_.
 
-> **Check it yourself (GF2-27, open): Zeffy puts back a hand edit to its own
+> **Check it yourself (GF2-27): Zeffy puts back a hand edit to its own
 > donations.** If you edit a donation that Zeffy created — marking it
 > **Refunded** for a refund made outside Zeffy or a bounced transfer, or
 > correcting its amount — the next webhook or hourly sync sets it back to
 > Zeffy's figure and **Completed**, for seven days after the sale. It then
 > counts again toward the campaign, the donor and any pledge. Make refunds in
-> Zeffy, and check the donation the next day after any hand correction.
+> Zeffy, and check the donation the next day after any hand correction. The
+> owner decided on 2026-12-16 that the sync will change a donation only when
+> Zeffy's own figure changed; that is not built yet.
 
 ### What a Zeffy Payment Looks Like Elsewhere
 
@@ -1258,10 +1339,12 @@ The **Grants** tab shows:
 - **Total Applications**, **Total Requested** and **Total Awarded**
 - **Awarded / Denied** and **Success Rate**
 - **Total Spent**
-- **Compliance Summary** — tasks by status. **Overdue** here counts only
-  tasks whose status you set to Overdue; an open task past its due date is
-  counted as pending, although the dashboard lists it as past due
-  and the reminders treat it as late
+- **Compliance Summary** — tasks by status. **Overdue** counts the tasks you
+  marked Overdue and every open task (Pending or In Progress) whose due date
+  has passed; **Pending** counts the open tasks not yet past due. A task due
+  today is not yet overdue. _(2026-12-14)_ Before, an open task past its due
+  date was counted as pending, so a financial report a month late left
+  Overdue at 0
 - **Spending by Category** — spending against budget lines. An expenditure
   with no budget line is in **Total Spent** but in no category, so the
   categories can add up to less
@@ -1398,6 +1481,12 @@ Lt. Walsh files the final closeout report:
 If you are following older notes, an older recording or an SOP, these things
 work differently from what they may say.
 
+- **Grant spending is entered in Finance now.** Older material has a
+  fundraising officer record every grant purchase with **Record
+  Expenditure**. Charge it on the Finance request instead (**Paid from
+  grant**); the grant records it when the treasurer pays. **Record
+  Expenditure** is now for money spent outside Finance and needs the Finance
+  manager permission.
 - **Buttons were renamed.** **Start Application** (was Apply), **Add Budget
   Item** (was Add Item), **Save Changes** (was Update Application), **Clear
   filters** (was Clear). The application summary reads **Match Amount** (was
@@ -1412,6 +1501,11 @@ work differently from what they may say.
   promise reminders about opportunity or application deadlines. The Logbook
   does not send them. See [Task Reminders](#task-reminders) and
   [Pledge Reminders](#pledge-reminders) for what is sent.
+- **Campaigns and compliance tasks can be removed from their screens**
+  _(2026-12-12)_. Older notes may say neither could be. A campaign can be
+  removed only if nothing is recorded against it. Opportunities and
+  applications still cannot be deleted: retire an opportunity, and move an
+  application to **Denied** or **Closed**.
 - **Zeffy dues payments are no longer credited by themselves** _(2026-11-21)_.
   Older material says a membership payment is credited to the member matched
   by email, and that an unmatched one shows **No member match**. Every dues

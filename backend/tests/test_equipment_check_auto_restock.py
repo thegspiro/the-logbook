@@ -235,6 +235,49 @@ class TestTheReorderEmailAudience:
             ("ems",): "/medical-supplies",
         }
 
+    async def test_a_medical_item_also_reaches_someone_who_can_approve(self):
+        # The medical owner holds only inventory.manage_medical and cannot open
+        # the reorder queue, so whoever covers gear is told as well.
+        db = AsyncMock()
+        db.scalar = AsyncMock(return_value=SimpleNamespace(id="org-1"))
+        item = SimpleNamespace(
+            name="Saline",
+            reorder_point=10,
+            category=SimpleNamespace(item_type=ItemType.MEDICAL),
+        )
+        audiences = {
+            frozenset({"medical"}): [_officer("ems", "ems@x.test")],
+            frozenset({"gear"}): [_officer("it", "it@x.test")],
+        }
+        send = AsyncMock(return_value=(1, 0))
+        bell = AsyncMock(return_value=1)
+        with patch(
+            "app.services.scheduled_tasks._stock_alert_audiences",
+            AsyncMock(return_value=audiences),
+        ), patch("app.services.officer_alert_copies.add_in_app_copies", bell), patch(
+            "app.services.email_service.EmailService"
+        ) as email_cls, patch(
+            "app.services.email_policy.department_required_kinds",
+            return_value=frozenset(),
+        ), patch(
+            "app.services.email_service.wrap_email_body",
+            side_effect=lambda org, title, body, **kw: body,
+        ):
+            email_cls.return_value.send_email = send
+            await AutoReorderService(db)._notify(
+                "org-1", item, SimpleNamespace(id="ro-3", quantity_requested=20), 4
+            )
+
+        assert send.await_args.kwargs["to_emails"] == ["ems@x.test", "it@x.test"]
+        bells = {
+            tuple(c.kwargs["recipient_ids"]): c.kwargs["action_url"]
+            for c in bell.await_args_list
+        }
+        assert bells == {
+            ("ems",): "/medical-supplies",
+            ("it",): "/inventory/admin/reorder",
+        }
+
     async def test_nobody_to_tell_sends_nothing(self):
         db = AsyncMock()
         db.scalar = AsyncMock(return_value=SimpleNamespace(id="org-1"))

@@ -1,5 +1,259 @@
 # Script currency
 
+## 2026-12-18 pass
+
+**Edited:**
+
+- **04 Fire chief.** New segment "Grant Money Goes Through Finance" in Chapter
+  7, before the Hours Board, with a production note: **Paid from grant**, the
+  **Reserved** card, Finance-sourced expenditures, the overspend warning that
+  never blocks (#5394). Evaluations beat: production note and optional line for
+  the scoring-band list under each suggested rating (#5407). Event Templates
+  beat: production note and optional line for each starter's **Volunteer
+  Setup** time (#5409). "Manage Events → Settings → Attendance" now reads
+  **Events Administration** (#5430).
+- **06 Member.** New December inserts: Knowledge Tests in Chapter 4 and
+  Reimbursement Requests in Chapter 7, with a production note (#5352, #5398).
+  The August insert's leader tab is **My Department**, not "Organization"
+  (#5408). Gear requests under My Requests read **Pending**, not "Awaiting
+  review" (#5430).
+- **07 Secretary.** Admin Hours beat: the sidebar item is **My Admin Hours**,
+  the review button **Deny**; production note (#5430, #5432). The roster cue
+  names the page heading **Members**, not "Membership Management" (#5424).
+- **08 Quick tips.** New shorts **8BX: Your Written Test Is Waiting on an
+  Officer** (#5352) and **8BY: Ask Before You Pay for That Class** (#5398).
+  8AU and the 8J editor note use **Events Administration** and **Inventory
+  Administration** (#5430).
+- **13 Department store.** Review-queue cue: Administration → **Department
+  Store** → Payments; the menu no longer says Store Admin (#5432).
+- **16 Training officer part 2.** New December insert "Online Knowledge Tests",
+  about 1:00, after Skills Testing (#5347, #5352). The August "Add to Training
+  Events" narration now matches the filmed `16-training-03-links`: "mismatched
+  links are rejected" is cut (the phase is deliberately not checked against the
+  program), and so is the unverified program-deletion claim (#5410).
+- **Video guides** (`video-production/guides`): capture locators follow the
+  renamed menu items (**Events / Training / Scheduling / Inventory / Members
+  Administration**, **My Admin Hours**), the **Members** page heading and
+  Pending Review's **Deny**, in `03-admin-02-members`, `03-admin-03-positions`,
+  `03-admin-05-modules`, `03-admin-10-quick-reference`,
+  `04-chief-01-dashboard`, `04-chief-06-scheduling`, `04-chief-07-reports`,
+  `07-secretary-00-intro`, `07-secretary-05-roster` and
+  `07-secretary-09-weekly`. Narration (`shots.json`) changed to the new
+  labels in `03-admin-02-members` (hub), `03-admin-05-modules` (events-open,
+  training-open, sched-open), `03-admin-10-quick-reference` (reset-open),
+  `07-secretary-00-intro` (sidebar, roster, events) and
+  `07-secretary-05-roster` (hub, log, own). Shot ids unchanged (#5424, #5430,
+  #5432).
+
+**Not edited, needs re-capture:** every guide listed above, since the old
+footage shows "Manage Events", "Training Admin", "Scheduling Admin",
+"Inventory Admin", "Member Management" or "Membership Management" in the
+sidebar or heading, and its narration changed. The capture specs were updated
+but not run (no app or browser in this pass); run `make-short.sh <id> --check`
+for each. Any script footage of the Admin Hours approval page showing
+**Reject**, of the gear-request "Awaiting review" badge, or of the event form
+without **Volunteer Setup**, is out of date.
+
+**Checked, nothing needed:** the #5410 and #5408 videos
+(`03-admin-12-operations`, `03-admin-13-claude`, `03-admin-14-brute-force`,
+`03-admin-15-id-cards`, `01-install-05-tls-upgrades`, `16-training-03-links`,
+`6-member-08-your-scope`, `15k-deduct-not-fail`, `15e-autosave`) and the
+production notes #5410 added to script 03: rate limits, lockout and throttle
+defaults, CAPTCHA scope, `integrations.mcp_keys`, the ID Cards page title,
+tabs, 180-day list, 3–84 month retention, **Recent taps**, and **Edit training
+details** all match the code. 05 (waiver escalation at filing, #5392, is not
+narrated; training submissions still say **Reject**), 11 (pipeline knowledge
+test requirement unchanged), the apparatus-events video guide (the Learning
+Center lesson split, #5419, is not narrated), and nothing narrates the
+inventory report, lot stock, fulfilment, clearance or lookup fixes (#5414 –
+#5418), the kiosk Window-mode allowance (#5427), screening cost and forecast
+(#5405, #5411) or the totals fixes (#5423, #5426). "Training Admin", "Events
+Admin" and "Members Admin" remain as spoken shorthand in scripts 03 – 16; they
+were never the exact menu labels and are left alone.
+
+## 2026-12-17 pass
+
+**Edited:**
+
+- **04 Fire chief.** New segment "Year-end awards: the Hours Board" in
+  Chapter 7, before "Using Data for Decisions", with a production note; shoot
+  with `01-112` once captured (#5383).
+- **06 Member.** New segment "The Hours Board" after Member Directory (#5383).
+- **08 Quick tips.** New short **8BW: Who Ran the Most Calls This Year?**
+  (#5383).
+- **12 Elections.** Ch. 4 per-item overrides: shoot the override on an
+  Approve/Deny item; ranked races take no override (#5375). Ch. 15 recording
+  the tally: the ballot count is required for share-bar and multi-seat races
+  (#5391). Ch. 16 ties and short 12o: co-winners now applies to candidate
+  races only, a tied motion fails (#5368). Ch. 11: the ELEC2-21 note says
+  decided, partly built.
+- **Video guide `apparatus-events`** (`docs/training/video-scripts`): scene 9
+  narration adds that attendees without a crew seat are credited by the event
+  type's category (#5395). Voice-over only; the silent recording is unchanged.
+
+**Not edited, needs re-capture:** any tie footage in script 12 (chapter 16,
+short 12o) shot on a motion now shows a result the app no longer gives.
+
+**Checked, nothing needed:** 01 and 03 (the startup migration lock is still
+described correctly; the per-department install is not narrated), 05 and 07
+(no beat on waiver escalation, lead time, hour mapping or public listing).
+
+## 2026-12-16 pass
+
+**Edited:**
+
+- **03 IT manager.** Backup Strategy beat: the restore drill now runs on a
+  scratch MySQL server inside the backup container, never the live database,
+  and a failed drill fails the run. Production note: the on-screen `backup`
+  service shows `BACKUP_VERIFY_LOCAL` and `mem_limit`, not
+  `MYSQL_ROOT_PASSWORD`; Unraid templates unchanged (#5341).
+- **05 Training officer.** Import History editor note: the new filters,
+  **Already Recorded** and **Needs Review**, and the accepted hour formats
+  (#5290).
+- **12 Elections.** Voting Methods and Victory Conditions gain **Two-thirds**
+  (#5276); per-item override names its label; token voting starts with
+  nothing selected; the nomination-deadline claim is cut (no screen sets one);
+  decline after accept; paper counts are votes, not ballots; ranked-choice
+  last-place tie rule; shorts 12j and the nominations short updated (#5223,
+  #5299).
+- **16 Training officer part 2.** Evaluation Period production note: the
+  excluded-month choice, **Waits until the month closes** / **Counts now**;
+  re-shoot with `02-250` (#5335).
+- **Video guide `16-compliance-02-configure`** (`shots.json`): narration
+  mentions the excluded-month choice; shot ids unchanged.
+
+**Not edited, needs re-capture:** video guides `12-elections-02-ballot` (shot
+"override" tells a bylaw item to use a 67% supermajority) and
+`12-elections-01-setup` (shot "other-rules" shows the old menu) should use
+**Two-thirds**; narration and capture spec change together. Script 08's 8AN
+production note is out of date (#5223). `16-compliance-02-configure` says "a
+month leave covers entirely is always excused", which the one-month floor the
+owner decided (TR2-5) will contradict once it is built.
+
+**Checked, nothing needed:** 01 (rc.2 already), 04 (close-out override still
+logged with a reason; RSVP settings), 06 (waitlist and standing-shift beats),
+07, 08 (8AU), 13 (no tax-rate beat), 15.
+
+## 2026-12-15 pass
+
+**Edited:**
+
+- **03 IT manager.** Recipients-tab beat: production note for #5259. Every
+  email is now in History, test ballots are no longer counted, and By position
+  counts may differ. Narration unchanged.
+- **04 Fire chief.** Event Templates beat: the officer event pages now open
+  with the Administration header and no icon; re-shoot the page tops (#5237).
+  Event Analytics narration: the caution that upcoming RSVPs count as no-shows
+  had been wrong since W21-6 and is replaced with the ended-events rule. The
+  Reports beat now describes Event Attendance as who came out of who said they
+  were going, and says it agrees with the dashboard (#5269).
+- **05 Training officer.** Matrix production note (quarter-hour totals, a met
+  cell draws a full bar, a just-lapsed certificate reads Lapsed); Import
+  History note (error rows are not imported; negative hours are an error)
+  (#5241, #5268, #5270).
+- **06 Member.** Requirement card, monthly panel and upcoming list show
+  quarter-hour totals (#5241, #5268).
+- **12 Elections.** Reading the Results: last-place ties broken by earlier
+  rounds (#5255); the percentage bar is checked on the vote count and shares
+  are cut to two decimals, in the email too (#5249).
+- **16 Training officer part 2.** Evaluation Period beat: this month's hours
+  wait until the month closes, and certificate expiry is checked against today
+  (#5268, #5270).
+
+**Not edited:** no script covers medical screening requirements, the Physicals
+page, seat clearance or the generation skip notice (#5244, #5246, #5275). A
+beat would fit script 03 or 04. 07, 08, 09, 10, 13 and 14 were checked and
+need nothing.
+
+## 2026-12-14 pass
+
+**Edited:**
+
+- **01 Installing.** Production notes on the RAM table and profile callout:
+  the 1–2 GB tier is gone (about 3 GB floor, because of ClamAV). `TZ` is the
+  bundled database container's clock. The Raspberry Pi command is now the
+  `COMPOSE_FILE` line including `docker-compose.prod.yml`, for a Pi 4/5 with
+  4 GB and a 64-bit OS (#5151).
+- **02 First-time setup.** Logo is PNG or JPG; the File Storage step no longer
+  recommends OneDrive to Microsoft 365 departments; the Authentik beat is out
+  of date (Authentik works over OpenID Connect, with redirect URIs); the tier
+  ladder copy no longer says it decides voting (#5151).
+- **03 IT manager.** Error Monitor beat rewritten (no traceback on production
+  entries; "Scheduled task: …"); Department Setup counts current members and
+  the integrations step completes; backup notices; `inventory.*` boxes now
+  show the wildcard (#5151). Two notes for the new administration header:
+  Edit Member / Audit History and Historical Import lost their back links
+  (#5234).
+- **05 Training officer.** The Expiring Certifications beat narrated a
+  certification-type filter and CSV export the tab does not have; rewritten,
+  with a note on the Warning window and renewed cards. Note under the
+  requirement form: Required Hours is Hours-only, **One Time** badge, **Every
+  2 years** (#5151).
+- **09 Pipelines officer.** Reversing an approval: credit applied on approval
+  now comes off with the void; film on a build from 2026-12-13 or later.
+- **10 Pipelines member.** The Expired chip printed as the raw code "expired"
+  before 2026-12-13.
+- **12 Elections.** Overrides cue now "pick the member", not "paste user ID";
+  proxy chapter uses the name pickers, and "the proxy holder gets notified" was
+  wrong (the absent member is emailed; the holder is copied on the ballot
+  email); roster counting of uncovered offices; Preview Ballot lists them;
+  auto-open hint (#5151).
+- **13 Department store.** The email preview was blank before 2026-12-13;
+  refilm, including Short 13k (#5151).
+- **14 Cohorts.** **Credit this class?** is no longer red (#5151).
+- **15 Skills testing.** Void dialog wording on a pending submission. Chapter
+  3.5 and Short 15J can no longer film a refusal on an officer's own result,
+  because the buttons are gone; film the "This is your own result…" panel or
+  the "Another officer decides this one" row (#5151).
+- **16 Training officer part 2.** The Forecast's fifth card is **Certs Expiring
+  in 90 Days**, formerly "At Risk" (#5151).
+
+**Flagged, not edited:**
+
+- **01, Chapter 6** checks `localhost:3001/docs` and `/health`, which the
+  production override does not expose (`ENABLE_DOCS=false`, 3001 not
+  published). The produced guide `video-production/guides/01-install-04-verify`
+  already departs from it; the chapter needs a rewrite.
+- **01, 03, 12:** each produced guide's `capture.spec.ts` lists further
+  departures from its script; the scripts carry no "Produced:" pointer.
+- **07** (~line 312, Historical Import): footage shows the old header if the
+  top of the page is in frame (#5234). Minutes return now confirms **Send
+  back** and reads **Returned for changes**; narration is fine, check the
+  footage (#5151).
+
+## 2026-12-13 pass
+
+**Edited:**
+
+- **03 IT manager, Audit Logs.** Production note: the **Export** button
+  (#5181) and the new download events (#5176).
+- **04 Fire Chief, report export shot.** Production note: a fourth button,
+  **Google Sheets**, appears when a reports folder is set (#5201).
+- **05 Training officer.** The waiver note now says the queue groups a series
+  under **Approve all**; do not narrate "decided on its own" over the queue
+  (#5192).
+- **07 Secretary.** Production note with a re-record line: "press **Copy status
+  link** and send it yourself" is incomplete now that **Email status link**
+  exists (#5193).
+- **08 Quick tips, footer-library short.** The Footers tab now opens with the
+  **Light and dark mode** card, so old footage is out of date (#5214).
+- **12 Elections.** Production note and optional beat: a level ranked-choice
+  final round is a tie; footage of a lopsided result from a tied count is wrong
+  (#5189).
+- **13 Department store, Chapter 4.** A beat of about 15 seconds on **Cancel
+  window** and **Delete**, with a production note (#5180).
+- **16 Training officer part 2.** Two production notes: **Required** on the
+  monthly emails takes effect only on **Save Configuration**, with the
+  nobody-holds warning (#5194); a training-record qualification's button is
+  now **Withdraw** (#5186).
+
+**Flagged, not edited:**
+
+- **16.** Chapter timings still need re-timing if the optional inserts are
+  used (as for the 2026-12-11 and 2026-12-12 passes).
+- `docs/training/video-scripts/apparatus-events.md` was already updated by
+  #5198 for **Message crew**.
+
 ## 2026-12-12 pass
 
 **Edited:**
@@ -160,7 +414,8 @@ Ubuntu 24.04, and no `alembic upgrade head` in the update steps.
 - **07 Secretary, public website (about line 915).** An event scheduled from a
   request shows only as **Community outreach event** (#5010).
 - **No script covers** history stations, the donor names-waiting notice, the
-  day-of screening reminder, or the 1.0.0-rc.1 release images beyond 01.
+  day-of screening reminder, or the release images (first published as
+  1.0.0-rc.2) beyond 01.
 
 ## 2026-12-07 pass
 

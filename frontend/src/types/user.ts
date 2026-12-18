@@ -278,6 +278,19 @@ export interface AppearanceSettings {
   navigation_layout: 'top' | 'left';
 }
 
+/**
+ * What a suspension stops a member from doing. Every switch defaults to off,
+ * which keeps a suspended member out of the app, events and shifts.
+ */
+export interface SuspensionSettings {
+  /** Suspended members may sign in, to their own records only. */
+  may_sign_in: boolean;
+  /** Suspended members may RSVP to, be added to and check in to training and events. */
+  may_attend_events: boolean;
+  /** Suspended members may sign up for and be assigned to shifts. */
+  may_work_shifts: boolean;
+}
+
 /** Department-wide Forms settings. */
 export interface FormsSettings {
   /** The department's own websites (exact https origins) allowed to embed its forms. */
@@ -614,6 +627,29 @@ export interface CrewMember {
   membership_number: string | null;
   /** When the current assignment began. */
   supervised_since: string;
+}
+
+/** One current member on the reporting-lines chart (`GET /users/reporting-lines`). */
+export interface ReportingLineMember {
+  id: string;
+  name: string;
+  rank: string | null;
+  station: string | null;
+  membership_number: string | null;
+  /** Who they report to today; null at the top of a line or outside every line. */
+  supervisor_id: string | null;
+  /** When the assignment in effect today began, when it names a current member. */
+  supervised_since: string | null;
+  /** Today's assignment names someone who is no longer a current member. */
+  supervisor_not_current: boolean;
+  /** On a loop in today's lines (rows written before loops were refused). */
+  in_loop: boolean;
+}
+
+export interface ReportingLines {
+  /** The department's today, which every line is read on. */
+  as_of: string;
+  members: ReportingLineMember[];
 }
 
 /** A current member who may be named as a supervisor. */

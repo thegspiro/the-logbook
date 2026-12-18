@@ -66,11 +66,15 @@ from app.schemas.organization import (
     OrganizationSettingsUpdate,
     SetupChecklistItem,
     SetupChecklistResponse,
+    SuspensionSettings,
     decrypt_settings_secrets,
 )
 from app.services import file_storage_service as file_storage
 from app.services import remote_storage
 from app.services.branding_service import reset_branding_cache
+from app.services.member_shift_release_service import (
+    release_seats_the_suspension_policy_forbids,
+)
 from app.services.org_template_service import OrgTemplateService
 from app.services.organization_service import OrganizationService
 from app.services.upload_scanning import scan_and_validate_logo
@@ -253,6 +257,15 @@ async def update_organization_settings(
             ),
             confirm_delegated_email_change=lambda: ensure_stepup(db, token),
         )
+        # The suspension section can be saved here as well as on its own
+        # screen, and either way seats it no longer allows are released.
+        if "suspension" in settings_dict:
+            await release_seats_the_suspension_policy_forbids(
+                db,
+                organization_id=str(current_user.organization_id),
+                performed_by_id=str(current_user.id),
+                performed_by_username=current_user.username,
+            )
 
         await log_audit_event(
             db=db,
@@ -983,6 +996,67 @@ async def update_appearance_settings(
         )
 
         return appearance_settings
+
+
+@router.patch("/settings/suspension", response_model=SuspensionSettings)
+async def update_suspension_settings(
+    suspension_settings: SuspensionSettings,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission(
+            "settings.manage", "organization.update_settings", "members.manage"
+        )
+    ),
+):
+    """
+    Update what a suspension stops a member from doing
+
+    Three switches, each off by default: suspended members may sign in (to
+    their own records only, with no officer permissions), may attend training
+    and events, and may be scheduled for shifts. The whole section is written
+    on every save, so an omitted switch is turned off rather than left as it
+    was.
+
+    Open to ``members.manage`` as well as the settings grants: whoever runs
+    the roster is who suspends members, and the screen sits in Members
+    Settings beside leave of absence.
+
+    This endpoint requires any of:
+    - settings.manage
+    - organization.update_settings
+    - members.manage
+
+    **Authentication and permission required**
+    """
+    org_service = OrganizationService(db)
+
+    settings_dict = {"suspension": suspension_settings.model_dump(exclude_unset=False)}
+
+    async with handle_service_errors("Failed to update suspension settings"):
+        await org_service.update_organization_settings(
+            current_user.organization_id, settings_dict
+        )
+        await release_seats_the_suspension_policy_forbids(
+            db,
+            organization_id=str(current_user.organization_id),
+            performed_by_id=str(current_user.id),
+            performed_by_username=current_user.username,
+        )
+
+        await log_audit_event(
+            db=db,
+            event_type="organization_settings_updated",
+            event_category="administration",
+            severity="warning",
+            event_data={
+                "settings_changed": ["suspension"],
+                **settings_dict["suspension"],
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+
+        return suspension_settings
 
 
 @router.patch("/settings/forms", response_model=FormsSettings)

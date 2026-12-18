@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13c (Chapter 5, \"I've sent payment\")",
+  "title": "\"I've Sent Payment\" Doesn't Mean Paid",
+  "callout": "Reporting a payment isn't paying.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You sent the money. So why doesn't your store order say paid?",
+      "caption": "Sent, but not paid?"
+    },
+    {
+      "id": "report",
+      "say": "After you send it, tap I've sent payment, and add the reference from your app.",
+      "caption": "I've sent payment"
+    },
+    {
+      "id": "badge",
+      "say": "Now read the badge. Reported, needs verification. Not paid.",
+      "caption": "Needs verification"
+    },
+    {
+      "id": "claim",
+      "say": "Saying you paid is a claim, not a receipt. It puts your order in a queue for somebody to check.",
+      "caption": "A claim, not a receipt"
+    },
+    {
+      "id": "queue",
+      "say": "On the quartermaster's side, the order shows your reference, and a reminder to check the department account.",
+      "caption": "The quartermaster checks"
+    },
+    {
+      "id": "confirm",
+      "say": "Once the money is there, they mark it paid in full. If it never arrived, Not received sends it back to owing.",
+      "caption": "Then it's paid"
+    },
+    {
+      "id": "paid",
+      "say": "That's not distrust. It's the difference between your record and the bank's.",
+      "caption": "Your record, then the bank's"
+    }
+  ]
+}

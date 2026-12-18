@@ -51,6 +51,7 @@ export type { IntegrationConfig } from './trainingServices';
 export { eventService, eventRequestService } from './eventServices';
 export { apparatusEventService } from './apparatusEventServices';
 export { memberAudienceService } from './memberAudienceService';
+export { hoursBoardService } from './hoursBoardService';
 // NOTE: Inventory types are temporarily co-located with eventServices due to
 // extraction boundary overlap. They will be moved in a follow-up cleanup.
 export type {

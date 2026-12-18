@@ -72,6 +72,9 @@ app/api/v1/endpoints/apparatus.py::list_driver_exception_approvers
 # Approving a series (2026-12-12) is approve for each pending request of one
 # submission: the series is read org- and workflow-scoped (another
 # department's is a 404) and its decider is checked as for one request.
+# Withdrawing a series (2026-12-15) is withdraw for each pending request of
+# one submission: read org- and workflow-scoped, the member's alone (403 for a
+# decider, 404 for anyone else), as withdraw is.
 app/api/v1/endpoints/attendance_waiver_requests.py::add_attendance_waiver_attachments
 app/api/v1/endpoints/attendance_waiver_requests.py::approve_attendance_waiver_request
 app/api/v1/endpoints/attendance_waiver_requests.py::approve_attendance_waiver_series
@@ -93,6 +96,7 @@ app/api/v1/endpoints/attendance_waiver_requests.py::submit_attendance_waiver_req
 app/api/v1/endpoints/attendance_waiver_requests.py::submit_attendance_waiver_series
 app/api/v1/endpoints/attendance_waiver_requests.py::submit_attendance_waiver_series_with_attachments
 app/api/v1/endpoints/attendance_waiver_requests.py::withdraw_attendance_waiver_request
+app/api/v1/endpoints/attendance_waiver_requests.py::withdraw_attendance_waiver_series
 
 app/api/v1/endpoints/auth.py::change_password
 app/api/v1/endpoints/auth.py::check_authentication
@@ -144,6 +148,10 @@ app/api/v1/endpoints/elections.py::cast_proxy_vote
 app/api/v1/endpoints/elections.py::cast_vote
 app/api/v1/endpoints/elections.py::check_eligibility
 app/api/v1/endpoints/elections.py::get_member_ballot
+# A member's own typical voting eligibility (2026-12-15): takes no member id
+# and answers only for the caller, reloaded inside their own organization.
+# The secretary's override reason is not in the response.
+app/api/v1/endpoints/elections.py::get_my_election_eligibility
 app/api/v1/endpoints/elections.py::list_my_proxy_authorizations
 app/api/v1/endpoints/elections.py::submit_member_ballot
 
@@ -293,6 +301,14 @@ app/api/v1/endpoints/finance.py::withdraw_budget_request
 app/api/v1/endpoints/forms.py::member_lookup
 app/api/v1/endpoints/forms.py::submit_form
 
+# Hours board (2026-12-16): the department switches it on for every member
+# (owner decision). Scoped to the caller's organization; names members, ranks
+# and figures only, never contact details; a list kept to leadership is left
+# out unless the caller holds settings.manage, members.manage or reports.view.
+# The status route returns only whether the board is on.
+app/api/v1/endpoints/hours_board.py::get_hours_board
+app/api/v1/endpoints/hours_board.py::get_hours_board_status
+
 app/api/v1/endpoints/integrations.py::list_connected_integration_status
 # Weather banner (2026-10-29): read by every member's dashboard. Filtered to
 # the caller's organization, and returns only the National Weather Service's
@@ -317,6 +333,11 @@ app/api/v1/endpoints/inventory.py::upsert_my_size_preferences
 app/api/v1/endpoints/ip_security.py::get_my_exceptions
 app/api/v1/endpoints/ip_security.py::request_ip_exception
 
+# Evidence on an attempt: _load_attempt scopes it to the caller's organization
+# and, for upload and delete, to the member sitting it; a download is the
+# member's own or an officer's (training.manage, checked in the handler).
+app/api/v1/endpoints/knowledge_tests.py::delete_evidence
+app/api/v1/endpoints/knowledge_tests.py::download_evidence
 app/api/v1/endpoints/knowledge_tests.py::get_attempt
 app/api/v1/endpoints/knowledge_tests.py::get_knowledge_test
 app/api/v1/endpoints/knowledge_tests.py::list_attempts
@@ -324,6 +345,8 @@ app/api/v1/endpoints/knowledge_tests.py::list_knowledge_tests
 app/api/v1/endpoints/knowledge_tests.py::save_answers
 app/api/v1/endpoints/knowledge_tests.py::start_attempt
 app/api/v1/endpoints/knowledge_tests.py::submit_attempt
+# The member sitting the attempt only (_load_attempt owner_only, org-scoped).
+app/api/v1/endpoints/knowledge_tests.py::upload_evidence
 
 app/api/v1/endpoints/labels.py::generate_labels
 app/api/v1/endpoints/labels.py::get_label_preset
@@ -359,6 +382,11 @@ app/api/v1/endpoints/medical_screening.py::complete_my_screening
 app/api/v1/endpoints/medical_screening.py::list_my_screenings
 app/api/v1/endpoints/medical_screening.py::set_my_appointment
 
+# A member's own screening records (2026-12-14). Scoped to the caller by
+# construction: it reads only current_user's records in their own organization,
+# and refuses with 403 unless the department set the member view to full record.
+app/api/v1/endpoints/medical_screening.py::list_my_records
+
 # Business-meeting waiver requests (2026-11-11): the same engine and the same
 # scoping as attendance_waiver_requests.py above, bound to the meeting
 # workflow. Deciders are the chosen positions, then the Secretary, then
@@ -373,6 +401,7 @@ app/api/v1/endpoints/medical_screening.py::set_my_appointment
 # member's alone, as for training. Attention answers only about the caller.
 # Submitting a series acts only on current_user, as for training (2026-12-10).
 # Approving a series needs may_decide on it, as for training (2026-12-12).
+# Withdrawing a series is the member's alone, as for training (2026-12-15).
 app/api/v1/endpoints/meeting_waiver_requests.py::approve_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::approve_meeting_waiver_series
 app/api/v1/endpoints/meeting_waiver_requests.py::confirm_meeting_waiver_request
@@ -389,6 +418,7 @@ app/api/v1/endpoints/meeting_waiver_requests.py::respond_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::submit_meeting_waiver_request
 app/api/v1/endpoints/meeting_waiver_requests.py::submit_meeting_waiver_series
 app/api/v1/endpoints/meeting_waiver_requests.py::withdraw_meeting_waiver_request
+app/api/v1/endpoints/meeting_waiver_requests.py::withdraw_meeting_waiver_series
 
 app/api/v1/endpoints/member_badges.py::get_member_badge
 
@@ -443,6 +473,13 @@ app/api/v1/endpoints/organizations.py::get_organization_settings
 app/api/v1/endpoints/organizations.py::get_setup_checklist
 app/api/v1/endpoints/organizations.py::preview_next_membership_id
 
+# Added 2026-12-16. A reimbursement request is read through _readable_request:
+# the caller's own request, anyone's with finance.view or finance.manage, or one
+# FinanceService.reviews_entity says they decide (a member a step names, who
+# need hold no finance grant, or an eligible second approver). Anyone else gets
+# 404. The download resolves the attachment through that same check first.
+app/api/v1/endpoints/reimbursement_requests.py::download_reimbursement_document
+app/api/v1/endpoints/reimbursement_requests.py::get_reimbursement_request
 app/api/v1/endpoints/roles.py::check_admin_access
 app/api/v1/endpoints/roles.py::get_my_permissions
 app/api/v1/endpoints/roles.py::get_my_roles

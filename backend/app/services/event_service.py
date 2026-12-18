@@ -19,6 +19,7 @@ from typing import (
     Any,
     Collection,
     Dict,
+    Iterable,
     List,
     Optional,
     Sequence,
@@ -31,6 +32,7 @@ from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import and_, case, func, or_, select, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -40,7 +42,6 @@ from app.models.admin_hours import EVENT_TYPES_WITHOUT_ADMIN_HOURS, AdminHoursCa
 from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
     AttendanceWaiverStatus,
-    AttendanceWaiverWorkflow,
 )
 from app.models.event import (
     EVENT_LIFECYCLE_CUSTOM_FIELD_KEYS,
@@ -86,6 +87,7 @@ from app.schemas.training_session import (
     TrainingSessionAttach,
     TrainingSessionDetailsUpdate,
 )
+from app.services import event_attendance_rate as attendance_rule
 from app.services.admin_hours_service import AdminHoursService
 from app.services.email_policy import (
     EmailKind,
@@ -97,7 +99,13 @@ from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
 from app.services.notifications_service import NotificationsService
 from app.services.public_events import PUBLIC_OUTREACH_TITLE, private_outreach_event
+from app.services.suspension_policy import (
+    SUSPENDED_FROM_EVENTS,
+    load_suspension_policy,
+    may_attend_events,
+)
 from app.utils.event_attachments import validate_attachments_for_org
+from app.utils.event_queries import published_event_clause
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
 from app.utils.org_scoping import is_in_org
@@ -105,9 +113,12 @@ from app.utils.org_timezone import (
     format_in_org_timezone,
     local_and_utc_dates,
     local_date,
+    local_range_utc,
+    resolve_reporting_timezone,
     resolve_scheduling_timezone,
     to_local,
 )
+from app.utils.volunteer_setup import credited_from, setup_minutes
 
 if TYPE_CHECKING:
     # Typing only: training_session_service imports this module.
@@ -192,8 +203,19 @@ def rsvp_deadline_at(
     absolute deadline closed RSVPs for every later occurrence on the first
     one's date. The result is naive UTC when the start is, matching how
     ``_generate_recurrence_dates`` hands occurrences back.
+
+    The deadline never crosses the start. A wall-clock time in the hour the
+    clock skips going forward, or in the hour it repeats going back, is read
+    with the offset from before the change, which put a deadline "half an hour
+    before a 3am start" half an hour after it. Such a deadline is the start.
     """
+    start = _utc_instant(occurrence_start)
     deadline = _stored_time(_wall_time(occurrence_start, tz) + lead, tz)
+    crossed_the_start = (lead <= timedelta(0) and deadline > start) or (
+        lead >= timedelta(0) and deadline < start
+    )
+    if crossed_the_start:
+        deadline = start
     return (
         deadline.replace(tzinfo=None) if occurrence_start.tzinfo is None else deadline
     )
@@ -217,6 +239,35 @@ MAX_WAITLIST_PROMOTIONS_PER_RELEASE = 50
 # goes away — one event or a whole series, the same words.
 CANCELLED_SHEET_REASON = "The outreach event this covered was cancelled."
 DELETED_SHEET_REASON = "The outreach event this covered was deleted."
+
+
+# A waitlisted member is waiting to hear whether a seat opens, so an event
+# called off or moved is news to them as much as to a member who is Going.
+TOLD_OF_A_CHANGE = (RSVPStatus.GOING, RSVPStatus.MAYBE, RSVPStatus.WAITLISTED)
+
+
+def members_to_tell_of_a_change(rsvps: Iterable[Any]) -> List[str]:
+    """The members a cancellation or postponement notice goes to: everyone
+    who has not declined."""
+    return [str(rsvp.user_id) for rsvp in rsvps if rsvp.status in TOLD_OF_A_CHANGE]
+
+
+def rsvp_deadline_after_move(
+    deadline: Optional[datetime],
+    old_start: datetime,
+    new_start: datetime,
+    tz: ZoneInfo,
+) -> Optional[datetime]:
+    """Where an RSVP deadline belongs once its event moves to ``new_start``.
+
+    The deadline keeps its wall-clock lead before the start, the rule a series
+    follows for each occurrence. Left on its old date, a postponed event's
+    RSVPs stayed closed for the whole time it had been moved by.
+    """
+    if deadline is None:
+        return None
+    lead = rsvp_deadline_lead(deadline, _wall_time(old_start, tz), tz)
+    return rsvp_deadline_at(new_start, lead, tz)
 
 
 def rsvp_seats(rsvp: Any) -> int:
@@ -311,6 +362,7 @@ class SeriesPhaseGateWarning(Exception):
 # The start every "check-in window closed" refusal shares, so a caller can
 # tell that refusal apart without matching the whole sentence.
 CHECK_IN_CLOSED_PREFIX = "Check-in has closed for this event."
+DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER = 15
 
 ATTENDANCE_LOCKED_PREFIX = "ATTENDANCE_LOCKED::"
 
@@ -331,6 +383,10 @@ ATTENDANCE_SENSITIVE_UPDATE_FIELDS = frozenset(
         "check_in_minutes_after",
         "event_type",
         "custom_category",
+        # A signup-sheet volunteer is credited from the arrival time this sets
+        # (volunteer_setup.credited_from), so changing it on a closed event
+        # would move credit the ledger already holds.
+        "volunteer_setup_minutes",
     }
 )
 
@@ -370,8 +426,12 @@ def _effective_attendance_values(values: Dict[str, Any]) -> Dict[str, Any]:
             15 if window == CheckInWindowType.WINDOW.value else 60
         )
     if effective["check_in_minutes_after"] is None:
-        effective["check_in_minutes_after"] = 15
+        effective["check_in_minutes_after"] = DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER
     effective["require_checkout"] = bool(effective["require_checkout"])
+    # NULL and 0 both mean no setup time, and the form sends either.
+    effective["volunteer_setup_minutes"] = setup_minutes(
+        effective["volunteer_setup_minutes"]
+    )
     return effective
 
 
@@ -548,6 +608,10 @@ class EventService:
         # caller that reached it through end_event or record_actual_times,
         # whose return shapes predate the training report.
         self.last_finalize_outcome: Optional[FinalizeOutcome] = None
+        # Whether this caller may reschedule the public request an event came
+        # from. The endpoints clear it for an editor admitted without
+        # events.manage; see RequestMoveNotAllowedError.
+        self.may_move_requests = True
         # What the most recent edit's training details changed, session by
         # session, for the audit entry: the form restates every field on each
         # save, so what was sent says nothing about what changed.
@@ -563,6 +627,9 @@ class EventService:
         # stood down by ``complete_deferred_writes`` once the batch commits
         # (``cancel_shift`` commits on its own, so it cannot run inside it).
         self._deferred_sheet_stand_downs: List[Tuple[str, str]] = []
+        # Events whose capacity a ``defer_commit=True`` update raised or
+        # removed; their waitlists are admitted once the batch has committed.
+        self._deferred_capacity_openings: List[str] = []
         # Who the last ``cancel_event`` on this instance sent its notice to.
         # A request's signup sheet is cancelled by the request, not by the
         # event, and reads this to leave those members out of its own notice.
@@ -960,7 +1027,7 @@ class EventService:
                 }
             )
 
-        await self._annotate_list_items(items, organization_id)
+        await self._annotate_list_items(items, organization_id, user_id)
 
         return items
 
@@ -1049,6 +1116,9 @@ class EventService:
 
         Approved includes a denial the Chief overrode. The grading rule is the
         same: the excusal names the event (training_compliance._waiver_excuses).
+        Either kind of request counts. A member excused from a mandatory
+        business meeting can no more clear it by responding than one excused
+        from a drill, and the request names its event whichever it is.
         """
         if not event_ids:
             return set()
@@ -1056,8 +1126,6 @@ class EventService:
             select(AttendanceWaiverRequest.event_id).where(
                 AttendanceWaiverRequest.organization_id == str(organization_id),
                 AttendanceWaiverRequest.user_id == str(user_id),
-                AttendanceWaiverRequest.workflow
-                == AttendanceWaiverWorkflow.TRAINING_SESSION,
                 AttendanceWaiverRequest.status == AttendanceWaiverStatus.APPROVED,
                 AttendanceWaiverRequest.event_id.in_(event_ids),
             )
@@ -1214,7 +1282,10 @@ class EventService:
         return True
 
     async def _annotate_list_items(
-        self, items: List[Dict[str, Any]], organization_id: UUID | str
+        self,
+        items: List[Dict[str, Any]],
+        organization_id: UUID | str,
+        user_id: UUID | str | None = None,
     ) -> None:
         """Attach the derived fields the member-facing list renders.
 
@@ -1227,8 +1298,11 @@ class EventService:
 
         admin_hours = AdminHoursService(self.db)
         mappings = await admin_hours.get_active_mappings_by_source(str(organization_id))
+        # Per viewer: a crew's own category is credited only to its seats.
         crew_categories = await admin_hours.crew_hour_category_overrides(
-            str(organization_id), [str(item["event"].id) for item in items]
+            str(organization_id),
+            [str(item["event"].id) for item in items],
+            str(user_id) if user_id else None,
         )
 
         for item in items:
@@ -1244,7 +1318,10 @@ class EventService:
             item["hour_category_label"] = hour_category_label
 
     async def resolve_credited_hours(
-        self, event: Event, organization_id: UUID | str
+        self,
+        event: Event,
+        organization_id: UUID | str,
+        user_id: UUID | str | None = None,
     ) -> Tuple[Optional[float], Optional[str]]:
         """One event's credited hours, for the detail screen.
 
@@ -1256,7 +1333,9 @@ class EventService:
         mappings = await admin_hours.get_active_mappings_by_source(str(organization_id))
         crew_category = (
             await admin_hours.crew_hour_category_overrides(
-                str(organization_id), [str(event.id)]
+                str(organization_id),
+                [str(event.id)],
+                str(user_id) if user_id else None,
             )
         ).get(str(event.id))
         return self._resolve_credited_hours(event, mappings, crew_category)
@@ -1270,8 +1349,8 @@ class EventService:
         """Hours this event's scheduled duration would credit, and to what.
 
         Resolution order mirrors ``AdminHoursService.get_mappings_for_event``
-        exactly — event_type wins, custom_category applies only when the event
-        has no type — so the number on the card is the number
+        exactly — a mapped custom_category wins, then event_type — so the
+        number on the card is the number
         ``credit_event_attendance`` will award. It is an estimate in one
         respect the card must not overstate: the real credit is the *attended*
         duration settled at check-out, not the scheduled one.
@@ -1290,12 +1369,12 @@ class EventService:
             # An apparatus night credits its own category in place of the
             # event-type mapping — AdminHoursService.crew_hour_category_overrides.
             matched = [(100, crew_category.name)]
-        elif event_type:
-            matched = mappings.get(("event_type", event_type))
-        elif event.custom_category:
-            matched = mappings.get(("custom_category", event.custom_category))
         else:
-            matched = None
+            matched = (
+                mappings.get(("custom_category", event.custom_category))
+                if event.custom_category
+                else None
+            ) or (mappings.get(("event_type", event_type)) if event_type else None)
 
         if not matched:
             return None, None
@@ -1437,9 +1516,12 @@ class EventService:
         old_title = event.title
         old_start = event.start_datetime
         old_end = event.end_datetime
+        cap_sent = "max_attendees" in update_data
+        old_cap = event.max_attendees if cap_sent else None
         for field, value in update_data.items():
             setattr(event, field, value)
         self._forget_sent_reminders_if_moved(event, old_start)
+        capacity_opened = cap_sent and self._capacity_opened(old_cap, event)
 
         training_follow_up = await self._follow_training_changes(
             event, was_training, old_title, organization_id
@@ -1470,6 +1552,8 @@ class EventService:
             if training_follow_up:
                 self._deferred_reversals.append(training_follow_up)
             self._deferred_waiver_notices.extend(waiver_notices)
+            if capacity_opened:
+                self._deferred_capacity_openings.append(str(event.id))
             return event
 
         await self.db.commit()
@@ -1480,6 +1564,21 @@ class EventService:
             )
         await self._send_waiver_notices(waiver_notices, organization_id)
         await self._retry_moved_sheet_waitlists()
+        # After the commit: each promotion locks the event row and commits on
+        # its own, as it does when a member releases a seat.
+        if capacity_opened:
+            await self.admit_from_waitlist(event.id, organization_id)
+            # Each promotion re-reads this row with populate_existing and no
+            # relationships, which unloads location_obj on the object the
+            # endpoint serializes; an async session cannot lazy-load it there.
+            reread = await self.db.execute(
+                select(Event)
+                .where(Event.id == str(event_id))
+                .where(Event.organization_id == str(organization_id))
+                .options(selectinload(Event.location_obj))
+                .execution_options(populate_existing=True)
+            )
+            event = reread.scalar_one()
 
         return event
 
@@ -1653,6 +1752,9 @@ class EventService:
         for sheet_id, reason in sheets:
             await self._stand_down_own_staffing(sheet_id, organization_id, reason)
         await self._retry_moved_sheet_waitlists()
+        opened, self._deferred_capacity_openings = self._deferred_capacity_openings, []
+        for opened_event_id in opened:
+            await self.admit_from_waitlist(opened_event_id, organization_id)
 
     async def publish_event(
         self, event_id: UUID, organization_id: UUID | str
@@ -1956,6 +2058,7 @@ class EventService:
         updated_count = 0
 
         training_follow_ups = []
+        capacity_opened: List[str] = []
         previous_titles: Dict[str, str] = {}
         previous_starts: Dict[str, Optional[datetime]] = {}
         previous_times: List[Tuple[Event, Optional[datetime], Optional[datetime]]] = []
@@ -1966,6 +2069,8 @@ class EventService:
             old_start = event.start_datetime
             previous_starts[str(event.id)] = old_start
             previous_times.append((event, old_start, event.end_datetime))
+            cap_sent = "max_attendees" in update_data
+            old_cap = event.max_attendees if cap_sent else None
             for field, value in update_data.items():
                 if field == "custom_fields":
                     value = self._with_own_lifecycle_markers(event, value)
@@ -1979,10 +2084,16 @@ class EventService:
                 start_wall = _wall_time(event.start_datetime, tz) + shift
                 event.start_datetime = _stored_time(start_wall, tz)
                 event.end_datetime = _stored_time(start_wall + length, tz)
-                # Each occurrence's own signup sheet moves with it, as it
-                # does when one event is edited; left behind, its volunteers
-                # stayed booked for the old time.
+            # Each occurrence's own signup sheet moves with it, as it does
+            # when one event is edited; left behind, its volunteers stayed
+            # booked for the old time. A new volunteer setup time moves the
+            # sheet too, with the public start and end where they were.
+            if times_change or "volunteer_setup_minutes" in update_data:
                 await self._move_own_staffing(event, organization_id)
+            # After the move: whether an occurrence has ended is judged at
+            # the times this save leaves it with, not the ones it had.
+            if cap_sent and self._capacity_opened(old_cap, event):
+                capacity_opened.append(str(event.id))
             self._forget_sent_reminders_if_moved(event, old_start)
             if "rsvp_deadline" in timing:
                 event.rsvp_deadline = (
@@ -2023,6 +2134,8 @@ class EventService:
             )
             await self._send_waiver_notices(waiver_notices, organization_id)
             await self._retry_moved_sheet_waitlists()
+            for opened_event_id in capacity_opened:
+                await self.admit_from_waitlist(opened_event_id, organization_id)
 
         return updated_count
 
@@ -2105,13 +2218,7 @@ class EventService:
         # down, so the sheet's own notice can leave exactly these members out
         # and tell the rest: with notices off, that is everyone on it.
         notify_ids = (
-            [
-                str(rsvp.user_id)
-                for rsvp in rsvps_to_notify
-                if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
-            ]
-            if send_notifications
-            else []
+            members_to_tell_of_a_change(rsvps_to_notify) if send_notifications else []
         )
         self.cancellation_told = list(notify_ids)
         await self._stand_down_own_staffing(
@@ -2299,6 +2406,11 @@ class EventService:
             guest.checked_in_at = None
 
         old_end = event.end_datetime
+        if event.rsvp_deadline is not None:
+            tz = await resolve_scheduling_timezone(self.db, organization_id)
+            event.rsvp_deadline = rsvp_deadline_after_move(
+                event.rsvp_deadline, old_start, new_start, tz
+            )
         event.start_datetime = new_start
         event.end_datetime = new_end
         event.actual_start_time = None
@@ -2328,11 +2440,7 @@ class EventService:
             event.updated_by = str(postponed_by)
         event.updated_at = now
 
-        notify_ids = [
-            str(rsvp.user_id)
-            for rsvp in event.rsvps
-            if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
-        ]
+        notify_ids = members_to_tell_of_a_change(event.rsvps)
         # A postponement is never a correction of a held session: it did not
         # happen, so its waiver approvals always reopen (owner decision
         # 2026-11-30).
@@ -2429,7 +2537,14 @@ class EventService:
                     select(User.id)
                     .where(User.organization_id == str(organization_id))
                     .where(User.id.in_(ordered))
-                    .where(User.is_active)
+                    .where(User.deleted_at.is_(None))
+                    .where(
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).event_statuses()
+                        )
+                    )
                 )
             )
             .scalars()
@@ -2466,7 +2581,14 @@ class EventService:
                     .where(User.id.in_(ids))
                     # Current members only (pitfall #32): leaving never removes
                     # an RSVP, so a retired member's id still arrives here.
-                    .where(User.is_active)
+                    .where(User.deleted_at.is_(None))
+                    .where(
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).event_statuses()
+                        )
+                    )
                 )
             )
             .scalars()
@@ -2666,7 +2788,7 @@ class EventService:
                 )
             )
 
-        pending_reversals = await self._void_training_credit_before_removal(
+        pending_reversals = await self._revoke_series_attendance_credit(
             list(events), organization_id
         )
         waiver_notices = await self._void_waiver_requests(
@@ -2840,6 +2962,7 @@ class EventService:
             # when the officer publishes it (open_planned_staffing). Nobody
             # who signed up for the source is carried over.
             staffing_roles=copy.deepcopy(source_event.staffing_roles),
+            volunteer_setup_minutes=source_event.volunteer_setup_minutes,
             # Explicitly NOT copying: RSVPs, cancellation state, actual times, recurrence
         )
 
@@ -3095,11 +3218,26 @@ class EventService:
     async def _move_own_staffing(
         self, event: Event, organization_id: UUID | str
     ) -> None:
-        """Keep an event's own signup sheet on its time (owner decision,
-        2026-11-20). Inside the event's transaction; a request-owned sheet is
-        moved by the request's own sync instead."""
+        """Keep the signup sheet that staffs an event on the event's time.
+
+        Inside the event's transaction. An event's own sheet (owner decision,
+        2026-11-20) is moved directly. An event a public request was scheduled
+        onto keeps its sheet on the request, so the request's confirmed date
+        and volunteer setup time are brought onto the event's and the request's
+        own sync moves the sheet (owner decision, 2026-12-17)."""
         # getattr: callers in tests hand in plain stand-ins without the column.
         if not getattr(event, "staffing_shift_id", None):
+            # No sheet of its own, so any sheet is its request's. Only a real
+            # event has a request to look up.
+            if isinstance(event, Event):
+                from app.services.event_request_service import follow_calendar_event
+
+                await follow_calendar_event(
+                    self.db,
+                    event,
+                    event.updated_by,
+                    may_move_request=getattr(self, "may_move_requests", True),
+                )
             return
         from app.services.event_staffing_service import move_event_staffing
 
@@ -3242,7 +3380,7 @@ class EventService:
             if str(parent.id) in deleting:
                 self.db.expire(parent, ["recurrence_children"])
 
-        pending_reversals = await self._void_training_credit_before_removal(
+        pending_reversals = await self._revoke_series_attendance_credit(
             list(events), organization_id
         )
         waiver_notices = await self._void_waiver_requests(
@@ -3540,6 +3678,18 @@ class EventService:
         if event.is_draft:
             return None, "Cannot RSVP to an unpublished event"
 
+        # A suspended member may still say they are not coming; anything that
+        # holds or asks for a place waits on the department's switch.
+        rsvp_status = getattr(rsvp_data.status, "value", rsvp_data.status)
+        if rsvp_status != RSVPStatus.NOT_GOING.value:
+            member = await self.db.get(User, str(user_id))
+            if (
+                member is not None
+                and str(member.organization_id) == str(organization_id)
+                and not await may_attend_events(self.db, member)
+            ):
+                return None, SUSPENDED_FROM_EVENTS
+
         rsvp_data = self._without_unasked_needs(event, rsvp_data)
 
         # No requires_rsvp gate here, deliberately. That flag means "a response
@@ -3578,6 +3728,15 @@ class EventService:
             .where(EventRSVP.user_id == str(user_id))
         )
         existing_rsvp = existing_result.scalar_one_or_none()
+        # The seats this row holds decide below whether a going member keeps
+        # them without a capacity check, and the read above answers from a
+        # snapshot that can predate the event row lock. So a row that exists
+        # is re-read by its key under a lock. The lookup itself is left plain
+        # on purpose: a locking read that finds no row locks the index gap
+        # instead, and two first responses to different events sharing that
+        # gap would deadlock at their inserts.
+        if existing_rsvp is not None:
+            await self.db.refresh(existing_rsvp, with_for_update=True)
 
         # The count every guest/capacity check below must use: the incoming
         # value when the client actually sent one (a new RSVP always counts
@@ -3769,7 +3928,15 @@ class EventService:
             # the event at all was already refused above, before this function
             # touched the session.)
             requested_seats = member_seat + effective_guest_count
-            would_fit = occupied_seats + requested_seats <= event.max_attendees
+            # A going member who asks for no more seats than they hold keeps
+            # them. An event goes over its cap when an organizer lowers it or
+            # adds attendees by hand, and without this every edit by somebody
+            # already going (a note, or fewer guests) found no room and moved
+            # them to the waitlist.
+            would_fit = (
+                occupied_seats + requested_seats <= event.max_attendees
+                or 0 < requested_seats <= previous_seats
+            )
 
             # EV-24: a member resubmitting an RSVP that is *already* waitlisted
             # (editing notes, say) reaches this same capacity check the modal
@@ -3822,6 +3989,16 @@ class EventService:
             if (not would_fit or queue_jump) and not volunteer:
                 # Auto-waitlist instead of rejecting
                 rsvp.status = RSVPStatus.WAITLISTED
+                # The queue is ordered on responded_at, here and in
+                # promote_from_waitlist. A row that joins the queue from
+                # another status joins it now: left alone, a member who
+                # declined last week and asks for a seat today would be
+                # promoted ahead of everyone who has waited since.
+                if (
+                    existing_rsvp is not None
+                    and old_status != RSVPStatus.WAITLISTED.value
+                ):
+                    rsvp.responded_at = datetime.now(dt_timezone.utc)
 
         # Flush to ensure rsvp.id is available for history record
         await self.db.flush()
@@ -4016,8 +4193,67 @@ class EventService:
             )
         return items
 
-    async def promote_from_waitlist(
+    @staticmethod
+    def _capacity_opened(old_cap: Optional[int], event: Event) -> bool:
+        """Whether a save's capacity change should admit the event's waitlist.
+
+        The cap was raised or removed, on an event members can still act on:
+        a draft's notices would tell members about an event they cannot see,
+        and an event that has ended is past confirming anyone for.
+        """
+        if not old_cap:
+            return False
+        new_cap = event.max_attendees
+        if new_cap and new_cap <= old_cap:
+            return False
+        if event.is_draft:
+            return False
+        ends = EventService._as_utc(event.end_datetime)
+        return ends is not None and ends > datetime.now(dt_timezone.utc)
+
+    async def admit_from_waitlist(
         self, event_id: UUID | str, organization_id: UUID | str
+    ) -> int:
+        """Promote from the waitlist until the queue stops moving.
+
+        For a change that opens several seats at once (a raised or removed
+        capacity). Each promotion is its own locked decision and commit, so
+        this is the same rule a released seat follows, applied until the head
+        of the queue no longer fits. Returns how many members were admitted.
+        """
+        # Each promotion takes one member off the waitlist, so the number
+        # waiting now is the most this can do. Bounded for the reason
+        # MAX_WAITLIST_PROMOTIONS_PER_RELEASE exists, but not by that figure:
+        # a removed cap can rightly admit more than fifty.
+        waiting = await self._waitlist_size(event_id, organization_id)
+        admitted = 0
+        for _ in range(waiting):
+            if not await self.promote_from_waitlist(event_id, organization_id):
+                break
+            admitted += 1
+        return admitted
+
+    async def _waitlist_size(
+        self, event_id: UUID | str, organization_id: UUID | str
+    ) -> int:
+        """How many responses are on an event's waitlist now."""
+        waiting: int = (
+            await self.db.execute(
+                select(func.count())
+                .select_from(EventRSVP)
+                .where(EventRSVP.event_id == str(event_id))
+                .where(EventRSVP.organization_id == str(organization_id))
+                .where(EventRSVP.status == RSVPStatus.WAITLISTED)
+            )
+        ).scalar_one()
+        return waiting
+
+    async def promote_from_waitlist(
+        self,
+        event_id: UUID | str,
+        organization_id: UUID | str,
+        *,
+        passing_over: Collection[str] = (),
     ) -> Optional[EventRSVP]:
         """
         Promote the earliest waitlisted RSVP for an event to 'going'.
@@ -4036,8 +4272,12 @@ class EventService:
             .execution_options(populate_existing=True)
         )
         event = event_result.scalar_one_or_none()
-        if not event or not event.max_attendees:
+        if not event:
             return None
+        # No cap means no seat to wait for, so everyone waiting is admissible.
+        # Returning here instead left members waitlisted for good on an event
+        # whose cap an organizer had removed, and made Promote a no-op.
+        cap: Optional[int] = event.max_attendees or None
 
         # Nobody is promoted onto a closed roster. This runs unattended from
         # remove_attendee too, so it returns quietly rather than erroring.
@@ -4063,13 +4303,41 @@ class EventService:
         # here rather than checking after the fetch is what actually lets the
         # queue move: the head of the line becomes the earliest *promotable*
         # party, instead of an impossible one that blocks everyone behind it.
-        result = await self.db.execute(
+        head_of_queue = (
             select(EventRSVP)
             .where(EventRSVP.event_id == str(event_id))
             .where(EventRSVP.organization_id == str(organization_id))
             .where(EventRSVP.status == RSVPStatus.WAITLISTED)
-            .where(1 + EventRSVP.guest_count <= event.max_attendees)
-            .order_by(EventRSVP.responded_at.asc(), EventRSVP.id.asc())
+            # Only a member who may attend is handed the seat: a suspended
+            # member waits until the department allows it, rather than taking
+            # a place they cannot use from somebody behind them (and a member
+            # who has left never gets one, pitfall #32).
+            .where(
+                EventRSVP.user_id.in_(
+                    select(User.id).where(
+                        User.organization_id == str(organization_id),
+                        User.deleted_at.is_(None),
+                        User.status.in_(
+                            (
+                                await load_suspension_policy(self.db, organization_id)
+                            ).event_statuses()
+                        ),
+                    )
+                )
+            )
+        )
+        if cap is not None:
+            head_of_queue = head_of_queue.where(
+                1 + EventRSVP.guest_count <= event.max_attendees
+            )
+        if passing_over:
+            # Responses an officer has just moved to the waitlist by hand:
+            # the seats they gave up are not theirs to take straight back.
+            head_of_queue = head_of_queue.where(
+                EventRSVP.id.notin_([str(rsvp_id) for rsvp_id in passing_over])
+            )
+        result = await self.db.execute(
+            head_of_queue.order_by(EventRSVP.responded_at.asc(), EventRSVP.id.asc())
             .limit(1)
             .with_for_update()
         )
@@ -4078,29 +4346,30 @@ class EventService:
         if not waitlisted_rsvp:
             return None
 
-        # Verify there is actually capacity before promoting. Locking read:
-        # the event row lock does not refresh this transaction's REPEATABLE
-        # READ snapshot, so a plain read can miss an RSVP committed since.
-        # Seats, not rows — must match create_or_update_rsvp's arithmetic, or a
-        # party of three gets promoted into a one-seat gap the RSVP path
-        # correctly refused.
-        occupied_result = await self.db.execute(
-            select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
-            .where(EventRSVP.event_id == str(event_id))
-            .where(EventRSVP.status == RSVPStatus.GOING)
-            .with_for_update()
-        )
-        occupied_seats = occupied_result.scalar() or 0
+        if cap is not None:
+            # Verify there is actually capacity before promoting. Locking read:
+            # the event row lock does not refresh this transaction's REPEATABLE
+            # READ snapshot, so a plain read can miss an RSVP committed since.
+            # Seats, not rows — must match create_or_update_rsvp's arithmetic, or a
+            # party of three gets promoted into a one-seat gap the RSVP path
+            # correctly refused.
+            occupied_result = await self.db.execute(
+                select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
+                .where(EventRSVP.event_id == str(event_id))
+                .where(EventRSVP.status == RSVPStatus.GOING)
+                .with_for_update()
+            )
+            occupied_seats = occupied_result.scalar() or 0
 
-        # Whoever is first in line stays first in line. Skipping past a party
-        # that does not fit *yet* to promote a smaller one behind them would
-        # silently reorder the queue and contradict the position the member was
-        # shown. (A party that can never fit was already excluded by the query
-        # above — that is a different case, and the only one worth passing
-        # over.)
-        needed_seats = rsvp_seats(waitlisted_rsvp)
-        if occupied_seats + needed_seats > event.max_attendees:
-            return None
+            # Whoever is first in line stays first in line. Skipping past a party
+            # that does not fit *yet* to promote a smaller one behind them would
+            # silently reorder the queue and contradict the position the member was
+            # shown. (A party that can never fit was already excluded by the query
+            # above — that is a different case, and the only one worth passing
+            # over.)
+            needed_seats = rsvp_seats(waitlisted_rsvp)
+            if occupied_seats + needed_seats > cap:
+                return None
 
         waitlisted_rsvp.status = RSVPStatus.GOING
         waitlisted_rsvp.updated_at = datetime.now(dt_timezone.utc)
@@ -4425,12 +4694,20 @@ class EventService:
         status: str = "going",
         checked_in: bool = False,
         notes: Optional[str] = None,
+        *,
+        fill_freed_seats: bool = True,
     ) -> Tuple[Optional[EventRSVP], Optional[str]]:
         """
         Manager adds an attendee to an event and optionally marks them checked in.
 
         This allows managers to add someone who had trouble logging in, or
         to retroactively give credit for attendance.
+
+        ``fill_freed_seats=False`` leaves the waitlist alone for a caller
+        setting many answers at once, who reads ``freed_seats`` on each row
+        returned and calls ``fill_freed_seats`` once at the end. Promoting
+        between rows confirmed, and notified, a member the same batch was
+        about to change.
         """
         # Verify event exists and belongs to organization
         event_result = await self.db.execute(
@@ -4462,6 +4739,9 @@ class EventService:
         if not user:
             return None, "User not found in organization"
 
+        if not await may_attend_events(self.db, user):
+            return None, SUSPENDED_FROM_EVENTS
+
         # Check if RSVP already exists
         existing_result = await self.db.execute(
             select(EventRSVP)
@@ -4473,10 +4753,32 @@ class EventService:
         now = datetime.now(dt_timezone.utc)
 
         was_update = existing_rsvp is not None
+        new_status = RSVPStatus(status)
+        was_going = False
+        # A member recorded as present is made Going below whatever answer
+        # was sent, so that answer gives up nothing.
+        stays_present = checked_in or bool(existing_rsvp and existing_rsvp.checked_in)
 
         if existing_rsvp:
-            # Update existing RSVP
-            existing_rsvp.status = RSVPStatus(status)
+            was_going = existing_rsvp.status == RSVPStatus.GOING
+            # The queue is ordered on responded_at, so a member put on the
+            # waitlist joins at the back, as on the member's own path; one
+            # already waiting keeps their place.
+            if (
+                not stays_present
+                and new_status == RSVPStatus.WAITLISTED
+                and existing_rsvp.status != RSVPStatus.WAITLISTED
+            ):
+                existing_rsvp.responded_at = now
+            # Only a Going or waitlisted response carries guests; left on a
+            # Maybe or Not going row they come back as seats nobody asked for
+            # when the answer next changes.
+            if not stays_present and new_status in (
+                RSVPStatus.NOT_GOING,
+                RSVPStatus.MAYBE,
+            ):
+                existing_rsvp.guest_count = 0
+            existing_rsvp.status = new_status
             if notes is not None:
                 existing_rsvp.notes = notes
             existing_rsvp.updated_at = now
@@ -4494,7 +4796,7 @@ class EventService:
                 organization_id=organization_id,
                 event_id=event_id,
                 user_id=user_id,
-                status=RSVPStatus(status),
+                status=new_status,
                 guest_count=0,
                 notes=notes,
                 responded_at=now,
@@ -4506,6 +4808,9 @@ class EventService:
             self.db.add(rsvp)
 
         if rsvp.checked_in:
+            # Whatever answer was sent with it: a member recorded as present
+            # is Going (see _mark_present).
+            self._mark_present(rsvp)
             # As check_in_attendee: the placeholder a self check-in starts
             # (W80-14). It skips a member who already holds the record.
             await self.db.flush()
@@ -4520,7 +4825,42 @@ class EventService:
         # Not a mapped column; lost when the object is detached.
         rsvp.was_update = was_update
 
+        # The seats a Going member gave up go to the waitlist, as they do when
+        # the member changes their own answer or is removed. Also transient.
+        rsvp.freed_seats = bool(
+            was_going and rsvp.status != RSVPStatus.GOING and event.max_attendees
+        )
+        if fill_freed_seats and rsvp.freed_seats:
+            await self.fill_freed_seats(event_id, organization_id, moved=[rsvp])
+
         return rsvp, None
+
+    async def fill_freed_seats(
+        self,
+        event_id: UUID | str,
+        organization_id: UUID | str,
+        *,
+        moved: Collection[EventRSVP] = (),
+    ) -> None:
+        """Promote from the waitlist into seats ``manager_add_attendee`` freed.
+
+        ``moved`` are the responses that call changed. Any of them now on the
+        waitlist is passed over: an officer who moves a Going member to the
+        waitlist was otherwise answered with that member promoted straight
+        back into the seat they had just given up, and told a spot had opened.
+        They keep their place in the queue for the next seat that opens.
+        """
+        passing_over = [
+            str(rsvp.id) for rsvp in moved if rsvp.status == RSVPStatus.WAITLISTED
+        ]
+        # Bounded by the waitlist, as admit_from_waitlist is, and not by
+        # MAX_WAITLIST_PROMOTIONS_PER_RELEASE: one request can set 200
+        # members to Not going and free more than fifty seats.
+        for _ in range(await self._waitlist_size(event_id, organization_id)):
+            if not await self.promote_from_waitlist(
+                event_id, organization_id, passing_over=passing_over
+            ):
+                break
 
     async def override_rsvp_attendance(
         self,
@@ -4576,6 +4916,12 @@ class EventService:
         if check_in and check_out and check_out <= check_in:
             return None, "Override check-out time must be after check-in time"
 
+        # A correction to one time stores no minutes: it is credited when read
+        # (credited_minutes), from the corrected time and the member's other
+        # tap, so a later change to the event's end still moves it. Stored
+        # minutes are only ever chosen on purpose or derived from two
+        # corrected times, which nothing else moves, so "differs from the
+        # pair's span" below reliably means chosen.
         # A duration auto-derived from the previous pair of override times
         # stops describing anything once either time is cleared, yet it would
         # still outrank the remaining clock when finalize credits training and
@@ -4605,6 +4951,7 @@ class EventService:
         # If overriding check-in time, also mark as checked in
         if override_fields.get("override_check_in_at"):
             rsvp.checked_in = True
+            self._mark_present(rsvp)
             if not rsvp.checked_in_at:
                 rsvp.checked_in_at = override_fields["override_check_in_at"]
 
@@ -4933,6 +5280,9 @@ class EventService:
         if not user:
             return None, "User not found in organization"
 
+        if not await may_attend_events(self.db, user):
+            return None, SUSPENDED_FROM_EVENTS
+
         # Get or create RSVP
         rsvp_result = await self.db.execute(
             select(EventRSVP)
@@ -4957,6 +5307,7 @@ class EventService:
             return None, "Already checked in"
 
         rsvp.checked_in = True
+        self._mark_present(rsvp)
         # An officer checking a member in is vouching for their attendance, so
         # credit runs from the scheduled start even when the officer works
         # through the list after the event began (owner decision, 2026-11-16).
@@ -5088,6 +5439,32 @@ class EventService:
 
         if attendance_is_finalized(event):
             return None, attendance_locked_error("recording actual times")
+
+        # These record what happened. An end still to come would finalize now,
+        # crediting every member to a time that has not been reached, and on a
+        # Training event it was saved while the finalize it promised refused.
+        now = datetime.now(dt_timezone.utc)
+        for sent in (actual_start_time, actual_end_time):
+            sent_at = self._as_utc(sent)
+            if sent_at is not None and sent_at > now:
+                return None, "Actual times cannot be in the future"
+
+        # With no actual start, the scheduled one is where credit runs from
+        # (_credited_check_in_time). An end at or before it finalizes everyone
+        # at zero minutes behind the lock, the pair End Event refuses too.
+        scheduled_start = self._as_utc(event.start_datetime)
+        ends_at = self._as_utc(actual_end_time)
+        if (
+            ends_at is not None
+            and actual_start_time is None
+            and event.actual_start_time is None
+            and scheduled_start is not None
+            and ends_at <= scheduled_start
+        ):
+            return None, (
+                "Actual end time must be after the event's start. If the event "
+                "began early, record its actual start time too."
+            )
 
         # Validate the resulting pair, including a previously recorded value when
         # this request updates only one side of the interval.
@@ -5347,6 +5724,24 @@ class EventService:
             await self._complete_request_after_finalize(event, finalized_by)
             return outcome
 
+        # A tap-out after the end counts only to the end. The tap was clamped
+        # to the end known when it landed; the end may since have moved either
+        # way (an event that ran late and was ended later, an actual end
+        # recorded after the fact, or the scheduled end extended past a tap it
+        # had capped), so every tapped duration is settled again against the
+        # final end. A member who left before it gets back exactly what they
+        # tapped, and a manager's override stands.
+        for rsvp in attended:
+            if (
+                rsvp.override_duration_minutes is not None
+                or rsvp.override_check_in_at is not None
+                or rsvp.override_check_out_at is not None
+            ):
+                continue
+            tapped = self.tapped_minutes(event, rsvp, effective_end)
+            if tapped is not None:
+                rsvp.attendance_duration_minutes = tapped
+
         updated_count = 0
         for rsvp in rsvps:
             # Credit runs from the scheduled start, not from whenever the tap
@@ -5414,6 +5809,11 @@ class EventService:
         for rsvp in admin_credited:
             try:
                 await self.credit_admin_hours_for_rsvp(event, rsvp, effective_end)
+            except DBAPIError:
+                # A deadlock rolls back the whole transaction, taking the
+                # credits already written and the close stamp with it.
+                # Finalize must fail rather than go on and report success.
+                raise
             except Exception:
                 logger.exception("Failed to credit admin hours for RSVP {}", rsvp.id)
 
@@ -5585,6 +5985,21 @@ class EventService:
         if event is None:
             return []
         return await self._void_training_credit_before_removal([event], organization_id)
+
+    async def _revoke_series_attendance_credit(
+        self, events: List[Event], organization_id: UUID | str
+    ) -> List[Tuple[Any, Tuple[str, Optional[str]]]]:
+        """``_revoke_event_attendance_credit`` for occurrences cancelled or
+        deleted together.
+
+        The series doors voided the training credit and left the admin hours,
+        so an occurrence that had been finalized and reopened kept every
+        attendee's hours after it was cancelled or deleted with its series.
+        """
+        await AdminHoursService(self.db).delete_event_attendance_entries_for_events(
+            [str(e.id) for e in events], str(organization_id)
+        )
+        return await self._void_training_credit_before_removal(events, organization_id)
 
     @staticmethod
     def _stamp_attendance_finalized(
@@ -5823,6 +6238,14 @@ class EventService:
 
         if event.actual_end_time:
             return None, 0, "Event has already ended"
+
+        # The page offers End Event only while the event runs; the route had
+        # no such check. An end at or before the start is the pair
+        # record_actual_times refuses, and the finalize below would credit
+        # every early check-in zero minutes and lock the roster.
+        started_at = self._as_utc(event.actual_start_time or event.start_datetime)
+        if started_at is not None and now <= started_at:
+            return None, 0, "Cannot end an event that has not started yet"
 
         # Record actual start time if not already set
         if not event.actual_start_time:
@@ -6109,6 +6532,18 @@ class EventService:
         flag: bool = event.event_type == EventType.TRAINING
         return flag
 
+    @staticmethod
+    def _mark_present(rsvp: EventRSVP) -> None:
+        """A member who is checked in is Going, whatever they answered before.
+
+        Finalize credits every checked-in row. The event's checked-in count
+        reads Going rows only, and the attendance rate divides every check-in
+        by the Going answers, so a Maybe or a waitlisted member who came was
+        left out of the first and pushed the second past 100%. An approved
+        attendance request and the signup-sheet mirror set the same answer.
+        """
+        rsvp.status = RSVPStatus.GOING
+
     @classmethod
     def effective_end(cls, event: Event) -> Optional[datetime]:
         """When the event's attendance stops counting: the recorded actual end,
@@ -6129,7 +6564,9 @@ class EventService:
         1. A manager's override (Edit Times writes one from the two times it
            is given). An explicit override of 0 means no credit and is honoured
            as such — ``is not None``, not truthiness, or a 0 would fall through
-           to the member's measured time.
+           to the member's measured time. A correction to one time stores no
+           minutes, and is measured here from it and the other credited time
+           (``override_span``).
         2. The measured duration — a real check-out, or End Event's bulk
            check-out — which is ``attendance_duration_minutes`` once set.
            Finalize also stores the duration it derives there, so after the
@@ -6141,15 +6578,65 @@ class EventService:
         None when there is nothing to measure from — no credited check-in, or
         no end.
         """
-        if rsvp.override_duration_minutes is not None:
-            return max(0, int(rsvp.override_duration_minutes))
-        if rsvp.attendance_duration_minutes is not None:
-            return max(0, int(rsvp.attendance_duration_minutes))
+        measured = cls.measured_minutes(event, rsvp, effective_end)
+        if measured is not None:
+            return measured
         start = cls._credited_check_in_time(event, rsvp)
         end = cls._as_utc(effective_end)
         if start is None or end is None:
             return None
         return max(0, int((end - start).total_seconds() / 60))
+
+    @classmethod
+    def measured_minutes(
+        cls,
+        event: Event,
+        rsvp: EventRSVP,
+        effective_end: Optional[datetime],
+    ) -> Optional[int]:
+        """Tiers 1 and 2 of ``credited_minutes``: the minutes a member has
+        been corrected or measured to, without the span to the event's end
+        that tier 3 assumes for a member still checked in.
+
+        A correction to one time is measured from it and the member's other
+        tap (``override_span``), ahead of the tapped duration it corrects.
+        The roster shows this, so it reads what finalize will credit.
+        """
+        if rsvp.override_duration_minutes is not None:
+            return max(0, int(rsvp.override_duration_minutes))
+        span = cls.override_span(event, rsvp, effective_end)
+        if span is not None:
+            return span
+        # A tap-out is stored capped at the end known when it landed; finalize
+        # measures it again against the end it finalizes with, and so does
+        # this, or the roster understates a member after the end is extended.
+        tapped = cls.tapped_minutes(event, rsvp, effective_end)
+        if tapped is not None:
+            return tapped
+        if rsvp.attendance_duration_minutes is not None:
+            return max(0, int(rsvp.attendance_duration_minutes))
+        return None
+
+    @classmethod
+    def tapped_minutes(
+        cls,
+        event: Event,
+        rsvp: EventRSVP,
+        effective_end: Optional[datetime],
+    ) -> Optional[int]:
+        """Minutes from the credited check-in to the member's own check-out,
+        counted only to ``effective_end``, floored at 0. None without a
+        check-out or a credited check-in. Finalize stores this for every
+        tapped row without an override; the roster reports it before then.
+        """
+        tap = cls._as_utc(rsvp.checked_out_at)
+        if tap is None:
+            return None
+        check_in_time = cls._credited_check_in_time(event, rsvp)
+        if check_in_time is None:
+            return None
+        counted_to = cls.counted_check_out(tap, effective_end)
+        return max(0, int((counted_to - check_in_time).total_seconds() / 60))
 
     @staticmethod
     def event_training_record_query(
@@ -6228,7 +6715,76 @@ class EventService:
         override = cls._as_utc(rsvp.override_check_out_at)
         if override is not None and override > check_in_time:
             return override
-        return cls._as_utc(rsvp.checked_out_at) or effective_end
+        tap = cls._as_utc(rsvp.checked_out_at)
+        if tap is None:
+            return effective_end
+        return cls.counted_check_out(tap, effective_end)
+
+    @classmethod
+    def override_span(
+        cls,
+        event: Event,
+        rsvp: EventRSVP,
+        effective_end: Optional[datetime],
+    ) -> Optional[int]:
+        """Minutes credited by a manager's corrected time or times.
+
+        From the credited check-in (the override, else the tap clamped to the
+        scheduled start) to the credited check-out (the override, else the tap
+        clamped to ``effective_end``), floored at 0. None when no time is
+        overridden, or when the other end is unknown: a corrected check-in
+        for a member still checked in runs to the end, like any other.
+        """
+        override_out = cls._as_utc(rsvp.override_check_out_at)
+        if rsvp.override_check_in_at is None and override_out is None:
+            return None
+        start = cls._credited_check_in_time(event, rsvp)
+        end = override_out
+        if end is None:
+            tap = cls._as_utc(rsvp.checked_out_at)
+            if tap is None:
+                return None
+            end = cls.counted_check_out(tap, effective_end)
+        if start is None:
+            return None
+        return max(0, int((end - start).total_seconds() / 60))
+
+    @classmethod
+    def counted_check_out(
+        cls, tap: datetime, effective_end: Optional[datetime]
+    ) -> datetime:
+        """Where a member's own check-out stops counting: the tap, or the
+        event's end if they tapped out after it.
+
+        The other end of the clamp ``_credited_check_in_time`` puts on an early
+        tap (owner decision 2026-12-15). A member who leaves partway through is
+        credited to when they left; one who lingers, or forgets until the car
+        park, is credited to the end. A manager's override is not a tap and is
+        never clamped.
+        """
+        tap = cls._as_utc(tap) or tap
+        end = cls._as_utc(effective_end)
+        return min(tap, end) if end is not None else tap
+
+    @classmethod
+    def credited_check_out_time(
+        cls, event: Event, rsvp: EventRSVP
+    ) -> Optional[datetime]:
+        """The check-out this member is credited to, for display.
+
+        The override if a manager set one, otherwise the member's own tap
+        clamped back to the event's end (``counted_check_out``); None when they
+        have not checked out. The Edit Times dialog pre-fills it: an override
+        is never clamped, so pre-filling a tap after the end turned an
+        unchanged save into credit for the minutes past it (pitfall #29).
+        """
+        override = cls._as_utc(rsvp.override_check_out_at)
+        if override is not None:
+            return override
+        tap = cls._as_utc(rsvp.checked_out_at)
+        if tap is None:
+            return None
+        return cls.counted_check_out(tap, cls.effective_end(event))
 
     @classmethod
     def credited_check_in_time(
@@ -6271,7 +6827,10 @@ class EventService:
         if checked_in_at is None:
             return None
 
-        scheduled_start = cls._as_utc(event.start_datetime)
+        # The scheduled start, or for a signup-sheet volunteer at an event
+        # with a setup time the earlier arrival time they were asked to work
+        # from (owner decision, 2026-12-17).
+        scheduled_start = credited_from(event, rsvp)
         if scheduled_start is None:
             return checked_in_at
         return max(checked_in_at, scheduled_start)
@@ -6323,7 +6882,7 @@ class EventService:
             minutes_after = (
                 event.check_in_minutes_after
                 if event.check_in_minutes_after is not None
-                else 15
+                else DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER
             )
             check_in_start = _ensure_utc(event.start_datetime) - timedelta(
                 minutes=minutes_before
@@ -6461,6 +7020,13 @@ class EventService:
         if not user:
             return None, "User not found in organization", None
 
+        # Checking in is attendance; checking out only records when a member
+        # who is already there left, so a suspension that lands mid-event (or
+        # a switch turned off since) must not stop their departure being
+        # recorded and their hours being measured from it.
+        if not is_checkout and not await may_attend_events(self.db, user):
+            return None, SUSPENDED_FROM_EVENTS, None
+
         # Soft pipeline phase gate — warn (overridable) when checking in to a
         # session ahead of the member's current phase. Not applied on checkout.
         if not is_checkout and not override:
@@ -6518,12 +7084,14 @@ class EventService:
             rsvp.checked_out_at = now
 
             # Calculate attendance duration, credited from the scheduled start
-            # rather than from an early tap (see _credited_check_in_time). A
+            # rather than from an early tap (see _credited_check_in_time), and
+            # to the event's end rather than a late one (counted_check_out). A
             # member who tapped in forty minutes early and out on time attended
             # the event, not the parking lot.
             check_in_time = self._credited_check_in_time(event, rsvp)
             if check_in_time:
-                duration = (now - check_in_time).total_seconds() / 60
+                counted_to = self.counted_check_out(now, self.effective_end(event))
+                duration = (counted_to - check_in_time).total_seconds() / 60
                 rsvp.attendance_duration_minutes = max(0, int(duration))
 
             await self.db.commit()
@@ -6537,6 +7105,7 @@ class EventService:
             return rsvp, "ALREADY_CHECKED_IN", None
 
         rsvp.checked_in = True
+        self._mark_present(rsvp)
         rsvp.checked_in_at = now
         # Record how far ahead of the scheduled start this landed, so the
         # event's manager is shown who tapped in early instead of having to
@@ -6709,7 +7278,14 @@ class EventService:
         eligible_members_result = await self.db.execute(
             select(func.count(User.id))
             .where(User.organization_id == str(organization_id))
-            .where(User.is_active)
+            .where(User.deleted_at.is_(None))
+            .where(
+                User.status.in_(
+                    (
+                        await load_suspension_policy(self.db, organization_id)
+                    ).event_statuses()
+                )
+            )
         )
         total_eligible_members = eligible_members_result.scalar() or 0
 
@@ -6795,7 +7371,11 @@ class EventService:
             "early_check_in_count": len(early_check_ins),
             "early_check_in_threshold_minutes": self.EARLY_CHECK_IN_WARNING_MINUTES,
             "avg_check_in_time_minutes": (
-                round(avg_check_in_time, 2) if avg_check_in_time else None
+                # ``is not None``: an officer's check-ins are recorded at the
+                # start, so an average of exactly zero is an ordinary answer.
+                round(avg_check_in_time, 2)
+                if avg_check_in_time is not None
+                else None
             ),
             "last_check_in_at": last_check_in_at,
         }
@@ -7226,10 +7806,17 @@ class EventService:
                 and month is not None
             ):
                 # e.g., 4th Monday of July every year
+                # Years without the ordinal are skipped, as months are above: a
+                # fifth Friday of January is missing three years in a row, and
+                # stopping at the first of them ended the series while its
+                # stored end date said otherwise.
                 y = current.year + 1
-                candidate = self._nth_weekday_of_month(
-                    y, month, weekday, week_ordinal, current
-                )
+                candidate = None
+                while candidate is None and y <= recurrence_end_date.year:
+                    candidate = self._nth_weekday_of_month(
+                        y, month, weekday, week_ordinal, current
+                    )
+                    y += 1
                 if candidate is None:
                     break
                 current = candidate
@@ -7679,7 +8266,12 @@ class EventService:
         members_result = await self.db.execute(
             select(User.id).where(
                 User.organization_id == str(organization_id),
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(
+                    (
+                        await load_suspension_policy(self.db, organization_id)
+                    ).event_statuses()
+                ),
             )
         )
         all_member_ids = [str(row[0]) for row in members_result.all()]
@@ -7741,8 +8333,8 @@ class EventService:
     async def get_analytics_summary(
         self,
         organization_id: UUID | str,
-        start_date: Optional[datetime] = None,
-        end_date: Optional[datetime] = None,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> Dict[str, Any]:
         """Return aggregated analytics for the attendance trends dashboard.
 
@@ -7751,31 +8343,23 @@ class EventService:
         and top events by attendance.
         """
 
-        # Base filter: org, not cancelled, not draft
+        tz = await resolve_reporting_timezone(self.db, organization_id)
+        range_start, range_end = local_range_utc(start_date, end_date, tz)
         base_filter = [
             Event.organization_id == str(organization_id),
-            Event.is_cancelled.is_(False),
-            Event.is_draft.is_(False),
+            published_event_clause(),
         ]
-        if start_date:
-            base_filter.append(Event.start_datetime >= start_date)
-        if end_date:
-            base_filter.append(Event.start_datetime <= end_date)
+        if range_start is not None:
+            base_filter.append(Event.start_datetime >= range_start)
+        if range_end is not None:
+            base_filter.append(Event.start_datetime < range_end)
 
         # 1) Total events
         total_q = select(func.count(Event.id)).where(*base_filter)
         total_events = (await self.db.execute(total_q)).scalar() or 0
 
         # 2) RSVP / check-in aggregates
-        rsvp_filter = [
-            EventRSVP.organization_id == str(organization_id),
-            Event.is_cancelled.is_(False),
-            Event.is_draft.is_(False),
-        ]
-        if start_date:
-            rsvp_filter.append(Event.start_datetime >= start_date)
-        if end_date:
-            rsvp_filter.append(Event.start_datetime <= end_date)
+        rsvp_filter = [*base_filter, EventRSVP.organization_id == str(organization_id)]
 
         agg_q = (
             select(
@@ -7793,30 +8377,27 @@ class EventService:
 
         # W21-6 (owner decision): "Avg Attendance Rate" is the mean of each
         # past event's own rate, over events that have ended and had anyone
-        # Going. Pooling every check-in over every Going RSVP counted an
-        # upcoming event's Going members as no-shows, so the figure fell
-        # whenever members RSVP'd ahead, and was not an average at all. The
-        # per-event rate is the same checked-in / Going ratio Top Events
-        # reports below.
-        going_expr = func.sum(case((EventRSVP.status == RSVPStatus.GOING, 1), else_=0))
-        checked_in_expr = func.sum(case((EventRSVP.checked_in.is_(True), 1), else_=0))
+        # Going. The rule lives in event_attendance_rate, which the event
+        # attendance report reads too, so the two cannot drift.
+        going_expr = attendance_rule.going_count()
         per_event_q = (
             select(
                 going_expr.label("going_count"),
-                checked_in_expr.label("checked_in_count"),
+                attendance_rule.checked_in_count().label("checked_in_count"),
             )
             .join(Event, Event.id == EventRSVP.event_id)
-            .where(*rsvp_filter, Event.end_datetime <= datetime.now(dt_timezone.utc))
+            .where(
+                *rsvp_filter, attendance_rule.ended_by(datetime.now(dt_timezone.utc))
+            )
             .group_by(Event.id)
             .having(going_expr > 0)
         )
-        per_event_rates = [
-            (r.checked_in_count or 0) / r.going_count
+        avg_attendance_rate = attendance_rule.average_attendance_rate(
+            attendance_rule.checked_in_share(
+                int(r.going_count), int(r.checked_in_count or 0)
+            )
             for r in (await self.db.execute(per_event_q)).all()
             if r.going_count
-        ]
-        avg_attendance_rate = (
-            sum(per_event_rates) / len(per_event_rates) if per_event_rates else 0.0
         )
         check_in_rate = checked_in_count / total_rsvps if total_rsvps > 0 else 0.0
 
@@ -7872,7 +8453,6 @@ class EventService:
         # rather than with EXTRACT in SQL: that reads the UTC month, which files
         # a 9 PM meeting on the 31st under the next month, and MySQL's
         # CONVERT_TZ needs time-zone tables an installation may not have loaded.
-        tz = await resolve_scheduling_timezone(self.db, organization_id)
         starts = (
             await self.db.execute(select(Event.start_datetime).where(*base_filter))
         ).scalars()
@@ -7902,7 +8482,7 @@ class EventService:
                 ),
             )
             .join(EventRSVP, EventRSVP.event_id == Event.id)
-            .where(*base_filter)
+            .where(*rsvp_filter)
             .group_by(Event.id, Event.title, Event.event_type, Event.start_datetime)
             .having(
                 func.sum(case((EventRSVP.status == RSVPStatus.GOING, 1), else_=0)) > 0
@@ -7952,6 +8532,8 @@ class EventService:
         notification_type: str,
         target: str = "all",
         message: Optional[str] = None,
+        *,
+        recipients: Optional[Collection[str]] = None,
     ) -> Tuple[int, str]:
         """
         Build a recipient list for an event notification and log it.
@@ -7964,6 +8546,9 @@ class EventService:
             target: Target audience — all, going, not_responded,
                     checked_in, not_checked_in.
             message: Optional custom message body.
+            recipients: The members to send to, in place of ``target``, for
+                a caller that has already decided who is due the notice
+                (Send reminders). Still limited to current members.
 
         Returns:
             Tuple of (recipients_count, human-readable summary message).
@@ -7988,12 +8573,25 @@ class EventService:
         # reminders refuses one for the same reason (EV2-15).
         if event.is_draft:
             raise ValueError("This event has not been published yet.")
+        if notification_type == "missed_event":
+            # Nobody has missed an event that is not over. The panel offers
+            # every kind of notice at any time.
+            ended_at = self._as_utc(self.effective_end(event))
+            if ended_at is None or ended_at > datetime.now(dt_timezone.utc):
+                raise ValueError(
+                    "A missed event notice can be sent once the event has ended."
+                )
 
         # Fetch all active members
         members_result = await self.db.execute(
             select(User.id).where(
                 User.organization_id == str(organization_id),
-                User.is_active,
+                User.deleted_at.is_(None),
+                User.status.in_(
+                    (
+                        await load_suspension_policy(self.db, organization_id)
+                    ).event_statuses()
+                ),
             )
         )
         all_member_ids = {str(row[0]) for row in members_result.all()}
@@ -8052,6 +8650,29 @@ class EventService:
                 and uid not in checked_in_ids
                 and uid in all_member_ids
             ]
+
+        if recipients is not None:
+            # The caller's list, not a second answer to "who": Send reminders
+            # leaves out members on leave, and the audience "all" does not.
+            recipient_ids = [
+                str(uid) for uid in recipients if str(uid) in all_member_ids
+            ]
+
+        # Two kinds say something about the member, so the audience picked
+        # cannot widen them past the members it is true of: "you missed it"
+        # is not sent to anyone who checked in, and "your check-in has been
+        # confirmed" only to those who did.
+        present = {uid for uid, r in rsvp_by_user.items() if r.checked_in}
+        if notification_type == "missed_event":
+            recipient_ids = [uid for uid in recipient_ids if uid not in present]
+        elif notification_type == "check_in_confirmation":
+            recipient_ids = [uid for uid in recipient_ids if uid in present]
+
+        if not recipient_ids:
+            # Reported as sent, a notice that reached nobody cleared the
+            # organizer's message from the panel; a refusal leaves it there
+            # to send to another audience.
+            raise ValueError("Nobody in that audience would receive this notice.")
 
         type_labels = {
             "announcement": "Announcement",

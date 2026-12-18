@@ -225,7 +225,10 @@ Every way a member leaves or returns is covered, including ones added later:
 the trigger is the member's status or deletion changing, not the screen that
 changed it. The intent is recorded in the same database transaction; Google is
 called just after it commits, so a Google failure never blocks the departure
-and a cancelled one never reaches Google. Anything left unfinished — a worker
+and a cancelled one never reaches Google. _(2026-12-13)_ "Commits" means the
+whole request's transaction: before, finishing an inner savepoint (an audit
+write uses one) counted as a commit, so a permanent delete that was then rolled
+back could still suspend the account of a member who still exists. Anything left unfinished — a worker
 restart, Google being down — is picked up by the
 `google_workspace_suspension_sync` scheduled task every 15 minutes (a failed
 account is retried at most every 15 minutes), and the member's profile shows

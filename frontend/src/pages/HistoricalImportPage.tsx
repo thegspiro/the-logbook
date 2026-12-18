@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { trainingService } from '../services/api';
 import type {
+  HistoricalImportParsedRow,
   HistoricalImportParseResponse,
   UnmatchedCourse,
   CourseMappingEntry,
@@ -273,7 +274,11 @@ const UploadStep: React.FC<UploadStepProps> = ({ onParsed, matchBy, onMatchByCha
             <p className="text-theme-text-primary mb-1 font-medium">Optional Columns</p>
             <ul className="text-theme-text-muted space-y-0.5">
               <li>
-                <code>hours</code>, <code>training_type</code>
+                <code>hours</code> (or <code>duration</code>: <code>2</code>, <code>1:30</code>, <code>90 min</code>),{' '}
+                <code>training_type</code>
+              </li>
+              <li>
+                <code>start_time</code> and <code>end_time</code> - when a row has both, its hours come from them
               </li>
               <li>
                 <code>certification_number</code>, <code>expiration_date</code>
@@ -324,6 +329,7 @@ interface MapCoursesStepProps {
   onMappingsChange: (mappings: CourseMappingEntry[]) => void;
   onNext: () => void;
   onBack: () => void;
+  checking: boolean;
 }
 
 const MapCoursesStep: React.FC<MapCoursesStepProps> = ({
@@ -333,6 +339,7 @@ const MapCoursesStep: React.FC<MapCoursesStepProps> = ({
   onMappingsChange,
   onNext,
   onBack,
+  checking,
 }) => {
   const [courseSearch, setCourseSearch] = useState<Record<string, string>>({});
 
@@ -526,8 +533,8 @@ const MapCoursesStep: React.FC<MapCoursesStepProps> = ({
         >
           <ArrowLeft className="mr-1 inline h-4 w-4" /> Back
         </button>
-        <button onClick={onNext} className="btn-primary px-6">
-          Continue to Preview <ArrowRight className="ml-1 inline h-4 w-4" />
+        <button onClick={onNext} disabled={checking} aria-busy={checking} className="btn-primary px-6">
+          {checking ? 'Checking rows…' : 'Continue to Preview'} <ArrowRight className="ml-1 inline h-4 w-4" />
         </button>
       </div>
     </div>
@@ -539,29 +546,69 @@ const MapCoursesStep: React.FC<MapCoursesStepProps> = ({
 interface PreviewStepProps {
   parseResult: HistoricalImportParseResponse;
   courseMappings: CourseMappingEntry[];
+  onImportAnywayChange: (rowNumber: number, importAnyway: boolean) => void;
   onConfirm: () => void;
   onBack: () => void;
   confirming: boolean;
 }
 
-const PreviewStep: React.FC<PreviewStepProps> = ({ parseResult, courseMappings, onConfirm, onBack, confirming }) => {
+type PreviewFilter = 'all' | 'matched' | 'review' | 'recorded' | 'unmatched' | 'errors';
+
+/** A row the confirm step will import, as the server decides it (the preview mirrors that rule). */
+const isReady = (r: HistoricalImportParsedRow): boolean =>
+  r.member_matched && r.errors.length === 0 && !r.duplicate_reason && !r.review_reason;
+
+const PreviewStep: React.FC<PreviewStepProps> = ({
+  parseResult,
+  courseMappings,
+  onImportAnywayChange,
+  onConfirm,
+  onBack,
+  confirming,
+}) => {
   const [showAll, setShowAll] = useState(false);
-  const [filterType, setFilterType] = useState<'all' | 'matched' | 'unmatched' | 'errors'>('all');
+  const [filterType, setFilterType] = useState<PreviewFilter>('all');
 
   const skippedCourses = new Set(
     courseMappings.filter((m) => m.action === 'skip').map((m) => m.csv_course_name.toLowerCase())
   );
 
+  const needsReview = (r: HistoricalImportParsedRow): boolean =>
+    r.member_matched && r.errors.length === 0 && !r.duplicate_reason && !!r.review_reason;
+
   const rows = parseResult.rows.filter((row) => {
-    if (filterType === 'matched') return row.member_matched && !row.errors.length;
+    if (filterType === 'matched') return isReady(row);
+    if (filterType === 'review') return needsReview(row);
+    if (filterType === 'recorded') return !!row.duplicate_reason;
     if (filterType === 'unmatched') return !row.member_matched;
     if (filterType === 'errors') return row.errors.length > 0;
     return true;
   });
 
+  // A row with an error, one already recorded, and one held for review that
+  // nobody has chosen to import are all refused by the confirm step, so none
+  // of them counts toward "Will Import".
   const importableRows = parseResult.rows.filter(
-    (r) => r.member_matched && !skippedCourses.has(r.course_name.toLowerCase())
+    (r) =>
+      !skippedCourses.has(r.course_name.toLowerCase()) && (isReady(r) || (needsReview(r) && r.import_anyway === true))
   );
+
+  const filterCounts: Record<PreviewFilter, number> = {
+    all: parseResult.rows.length,
+    matched: parseResult.rows.filter(isReady).length,
+    review: parseResult.rows.filter(needsReview).length,
+    recorded: parseResult.rows.filter((r) => !!r.duplicate_reason).length,
+    unmatched: parseResult.rows.filter((r) => !r.member_matched).length,
+    errors: parseResult.rows.filter((r) => r.errors.length > 0).length,
+  };
+  const filterLabels: Record<PreviewFilter, string> = {
+    all: 'All',
+    matched: 'Ready',
+    review: 'Needs Review',
+    recorded: 'Already Recorded',
+    unmatched: 'No Match',
+    errors: 'Errors',
+  };
 
   const displayRows = showAll ? rows : rows.slice(0, 50);
 
@@ -618,7 +665,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({ parseResult, courseMappings, 
 
       {/* Filter buttons */}
       <div className="flex flex-wrap gap-2">
-        {(['all', 'matched', 'unmatched', 'errors'] as const).map((f) => (
+        {(['all', 'matched', 'review', 'recorded', 'unmatched', 'errors'] as const).map((f) => (
           <button
             key={f}
             onClick={() => setFilterType(f)}
@@ -628,11 +675,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({ parseResult, courseMappings, 
                 : 'border-theme-surface-border text-theme-text-muted hover:border-theme-text-muted'
             }`}
           >
-            {f === 'all' && `All (${parseResult.rows.length})`}
-            {f === 'matched' &&
-              `Ready (${parseResult.rows.filter((r) => r.member_matched && !r.errors.length).length})`}
-            {f === 'unmatched' && `No Match (${parseResult.rows.filter((r) => !r.member_matched).length})`}
-            {f === 'errors' && `Errors (${parseResult.rows.filter((r) => r.errors.length > 0).length})`}
+            {`${filterLabels[f]} (${filterCounts[f]})`}
           </button>
         ))}
       </div>
@@ -708,6 +751,25 @@ const PreviewStep: React.FC<PreviewStepProps> = ({ parseResult, courseMappings, 
                       <span className="inline-flex items-center gap-1 text-xs text-red-700 dark:text-red-400">
                         <XCircle className="h-3.5 w-3.5" /> {row.errors[0]}
                       </span>
+                    ) : row.member_matched && row.duplicate_reason ? (
+                      <span className="text-theme-text-muted inline-flex items-center gap-1 text-xs">
+                        <Info className="h-3.5 w-3.5 shrink-0" /> {row.duplicate_reason}
+                      </span>
+                    ) : row.member_matched && row.review_reason ? (
+                      <div className="min-w-0 text-xs">
+                        <span className="inline-flex items-center gap-1 text-yellow-700 dark:text-yellow-400">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> Needs review: {row.review_reason}
+                        </span>
+                        <label className="text-theme-text-primary touch-target-phone mt-1 flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            className="form-checkbox"
+                            checked={row.import_anyway === true}
+                            onChange={(e) => onImportAnywayChange(row.row_number, e.target.checked)}
+                          />
+                          Import anyway
+                        </label>
+                      </div>
                     ) : row.member_matched ? (
                       <span className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Ready
@@ -830,6 +892,17 @@ const ResultsStep: React.FC<ResultsStepProps> = ({ result, onReset }) => (
       </div>
     </StatGrid>
 
+    {(result.notices ?? []).length > 0 && (
+      <div className="card-secondary p-4">
+        <h4 className="text-theme-text-primary mb-2 font-medium">Skipped</h4>
+        <ul className="text-theme-text-muted space-y-1 text-sm">
+          {(result.notices ?? []).map((notice, i) => (
+            <li key={i}>{notice}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+
     {result.errors.length > 0 && (
       <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4">
         <h4 className="mb-2 font-medium text-red-700 dark:text-red-400">Errors</h4>
@@ -859,9 +932,14 @@ const HistoricalImportPage: React.FC = () => {
   const [existingCourses, setExistingCourses] = useState<TrainingCourse[]>([]);
   const [importResult, setImportResult] = useState<HistoricalImportResult | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [rechecking, setRechecking] = useState(false);
+  // The rows as the upload parsed them. Each re-check starts from these, so
+  // an error one mapping produced does not outlive a change of mapping.
+  const [parsedRows, setParsedRows] = useState<HistoricalImportParsedRow[]>([]);
 
   const handleParsed = useCallback(async (result: HistoricalImportParseResponse) => {
     setParseResult(result);
+    setParsedRows(result.rows);
 
     // Initialize course mappings for unmatched courses (default: create_new)
     const initialMappings: CourseMappingEntry[] = result.unmatched_courses.map((uc) => ({
@@ -887,6 +965,42 @@ const HistoricalImportPage: React.FC = () => {
     }
   }, []);
 
+  // A row whose course the catalog did not match was checked by name alone.
+  // Once mapped, it may repeat or differ from a record under that course, so
+  // the server checks it again, the way the confirm step will, before the
+  // officer sees the preview. Approvals carry over; the server withdraws one
+  // whose reason has changed.
+  const handleMappingsDone = useCallback(async () => {
+    if (!parseResult) return;
+    setRechecking(true);
+    try {
+      const shown = new Map(parseResult.rows.map((r) => [r.row_number, r]));
+      const { rows } = await trainingService.recheckHistoricalImport({
+        rows: parsedRows.map((r) => {
+          const current = shown.get(r.row_number);
+          return current
+            ? {
+                ...r,
+                duplicate_reason: current.duplicate_reason ?? null,
+                review_reason: current.review_reason ?? null,
+                review_course_id: current.review_course_id ?? null,
+                import_anyway: current.import_anyway ?? false,
+              }
+            : r;
+        }),
+        course_mappings: courseMappings,
+        default_training_type: 'continuing_education',
+        default_status: 'completed',
+      });
+      setParseResult((current) => (current ? { ...current, rows } : current));
+      setStep(3);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setRechecking(false);
+    }
+  }, [parseResult, parsedRows, courseMappings]);
+
   const handleConfirm = useCallback(async () => {
     if (!parseResult) return;
     setConfirming(true);
@@ -908,10 +1022,22 @@ const HistoricalImportPage: React.FC = () => {
     }
   }, [parseResult, courseMappings]);
 
+  const handleImportAnywayChange = useCallback((rowNumber: number, importAnyway: boolean) => {
+    setParseResult((current) =>
+      current
+        ? {
+            ...current,
+            rows: current.rows.map((r) => (r.row_number === rowNumber ? { ...r, import_anyway: importAnyway } : r)),
+          }
+        : current
+    );
+  }, []);
+
   const handleReset = useCallback(() => {
     setStep(1);
     setMatchBy('membership_number');
     setParseResult(null);
+    setParsedRows([]);
     setCourseMappings([]);
     setImportResult(null);
   }, []);
@@ -948,8 +1074,11 @@ const HistoricalImportPage: React.FC = () => {
           existingCourses={existingCourses}
           courseMappings={courseMappings}
           onMappingsChange={setCourseMappings}
-          onNext={() => setStep(3)}
+          onNext={() => {
+            void handleMappingsDone();
+          }}
           onBack={() => setStep(1)}
+          checking={rechecking}
         />
       )}
 
@@ -957,6 +1086,7 @@ const HistoricalImportPage: React.FC = () => {
         <PreviewStep
           parseResult={parseResult}
           courseMappings={courseMappings}
+          onImportAnywayChange={handleImportAnywayChange}
           onConfirm={() => {
             void handleConfirm();
           }}

@@ -152,6 +152,15 @@ comment, be left out of the self-evaluation, carry a weight, and carry a
 that turn the figure into a suggested rating. An evaluator whose rating
 departs from the suggestion must say why (`justification`).
 
+_(2026-12-17)_ The snapshot also stores `scoring_bands`: item key to every
+band of the item's rule, lowest `min` first, each `{score, range, matched}`
+(`scoring_bands` in `evaluation_data_service.py`). `range` is the same
+`describe_band` wording and `matched` marks the band the figure fell in. The
+evaluation detail and the template preview return it, the form lists it under
+the suggestion, and the preview PDF prints it as "The form's scoring". It is
+kept only for an item with a suggested score, is outside `content_hash`, and
+is empty for a snapshot taken before this date.
+
 _(2026-12-07)_ `build_snapshot` stores, beside `suggested_scores`,
 `suggested_ranges`: item key to the matched band in words
 (`describe_band` in `evaluation_data_service.py`: "40 h or more", "24 h to
@@ -375,6 +384,13 @@ it. If later ratings move the calculated grade, the stored level becomes an
 override and `override_reason_errors` requires its reason before submitting.
 Picking the calculated level by name clears any reason typed for another
 grade.
+
+_(2026-12-18)_ A stored level equal to the calculated one is still no
+override, but `_result` now reports it as `confirmed: true` (`GradeResult`).
+The finished record shows "Confirmed by the evaluator." under that grade, and
+the PDF prints "(confirmed by the evaluator)" beside the section grade, in the
+grade table and beside the overall. A grade nobody picked reports `false` and
+prints as before.
 
 **In the builder** _(2026-11-14)_:
 
@@ -617,7 +633,9 @@ The builder's preview reads the same goals _(2026-12-05)_. `POST
 `_goals_to_review` uses when a draft is made, so the preview cannot show
 other goals than a draft would copy. A first review on the form shows the
 empty state, "There are no goals from an earlier review on this form", as the
-evaluation and its PDF do. Sample figures show one example goal. A form never
+evaluation and its PDF do. _(2026-12-18)_ On the form such an item is drawn in
+a dashed, shaded box with a "Not asked on this review" badge, so it does not
+read as an item left unanswered. Sample figures show one example goal. A form never
 saved has no `template_id` reviews to find, so every member shows the empty
 state.
 

@@ -226,6 +226,13 @@ export interface PublishResult {
   template: EvaluationTemplateDetail | null;
 }
 
+export interface ScoringBandLine {
+  score: number;
+  range: string;
+  /** The range the member's figure fell in. */
+  matched: boolean;
+}
+
 export interface EvaluationDataSource {
   key: string;
   label: string;
@@ -349,6 +356,8 @@ export interface GradeResult {
   override_level: number | null;
   override_label: string | null;
   reason: string | null;
+  /** The evaluator chose the calculated grade by name, so nothing changed. */
+  confirmed?: boolean | undefined;
   level: number | null;
   label: string | null;
 }
@@ -504,6 +513,9 @@ export interface EvaluationDetail extends EvaluationSummary {
   /** Item key to the range of the form's scoring rule the figure fell in, as
    * the server words it. Absent for a snapshot taken before it was kept. */
   suggested_ranges?: Record<string, string> | undefined;
+  /** Item key to every range of that scoring rule, lowest first, as the
+   * server words them. Absent for a snapshot taken before it was kept. */
+  scoring_bands?: Record<string, ScoringBandLine[]> | undefined;
   data_taken_at: string | null;
   parts: EvaluationPart[];
   weighted_overall: number | null;
@@ -646,6 +658,9 @@ export interface TemplatePreview {
   /** Item key to the range of the form's scoring rule the figure fell in, as
    * the server words it. Absent for a snapshot taken before it was kept. */
   suggested_ranges?: Record<string, string> | undefined;
+  /** Item key to every range of that scoring rule, lowest first, as the
+   * server words them. Absent for a snapshot taken before it was kept. */
+  scoring_bands?: Record<string, ScoringBandLine[]> | undefined;
   overall_levels: ScaleLevel[];
   note: string | null;
   /** The goals a goal-review item would rate for the chosen member; null when their record has none, and with sample figures. */

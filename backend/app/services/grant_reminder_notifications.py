@@ -34,8 +34,8 @@ reminded. Nothing goes to the donor: the reminder tells the people who
 manage fundraising to follow up, and how and whether to contact a donor is
 theirs to decide.
 
-**Donor names waiting.** A campaign set to show donor names on the public
-website shows each only after a ``fundraising.manage`` holder approves it
+**Donor names waiting.** An Active campaign set to show donor names on the
+public website shows each only after a ``fundraising.manage`` holder approves it
 (``campaign_public_names``), so a new gift's name waits until somebody opens
 the campaign. Once a day those holders are sent one email giving, per
 campaign, how many names are waiting. It carries counts and never a name:
@@ -206,9 +206,9 @@ async def _active_members(db: AsyncSession, org_id: str) -> list[User]:
 
 
 def _managers(members: Iterable[User]) -> list[User]:
-    from app.api.dependencies import user_has_permission
+    from app.api.dependencies import duty_holders
 
-    return [m for m in members if user_has_permission(m, "fundraising.manage")]
+    return duty_holders(members, "fundraising.manage")
 
 
 def _can_open_grants(user: User) -> bool:

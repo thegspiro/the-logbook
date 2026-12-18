@@ -135,3 +135,23 @@ describe('approveSeries', () => {
     });
   });
 });
+
+describe('withdrawSeries', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+  });
+
+  it("posts the shown requests to the workflow's series route and reads them back", async () => {
+    mockPost.mockResolvedValue({ data: [{ id: 'req-1' }, { id: 'req-2' }] });
+
+    const result = await meetingWaiverService.withdrawSeries('batch-1', ['req-1', 'req-2']);
+
+    expect(mockPost).toHaveBeenCalledWith('/meetings/waiver-requests/series/batch-1/withdraw', {
+      request_ids: ['req-1', 'req-2'],
+    });
+    expect(result.map((r) => [r.id, r.actions])).toEqual([
+      ['req-1', []],
+      ['req-2', []],
+    ]);
+  });
+});

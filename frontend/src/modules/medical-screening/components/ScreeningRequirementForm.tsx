@@ -7,9 +7,10 @@
 import React, { useState } from 'react';
 import { useDialog } from '../../../hooks/useDialog';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
-import { X } from 'lucide-react';
-import { ScreeningType, SCREENING_TYPE_LABELS } from '../types';
+import { Plus, X } from 'lucide-react';
+import { BILLING_CADENCE_LABELS, ScreeningBillingCadence, ScreeningType, SCREENING_TYPE_LABELS } from '../types';
 import type {
+  ScreeningPositionCost,
   ScreeningRequirement,
   ScreeningRequirementCreate,
   ScreeningRequirementUpdate,
@@ -19,6 +20,7 @@ import { blankToNull } from '../../../utils/formValues';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { FormField } from '../../../components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
+import { MAX_POSITION_COSTS, parseCost } from '../utils/screeningCost';
 
 interface ScreeningRequirementFormProps {
   requirement: ScreeningRequirement | null;
@@ -39,7 +41,24 @@ type RequirementField =
   | 'frequency_months'
   | 'applies_to_roles'
   | 'grace_period_days'
+  | 'required_for_duty'
+  | 'standard_reference'
+  | 'standard_cost'
+  | 'billing_cadence'
+  | 'position_costs'
   | 'is_active';
+
+/** A position-price row as typed; the cost is parsed on save. */
+interface PositionCostRow {
+  key: number;
+  position: string;
+  cost: string;
+  /** The saved position's id and name, for a row loaded from the requirement. */
+  positionId?: string | undefined;
+  savedPosition?: string | undefined;
+  /** The saved position no longer exists; see `position_removed`. */
+  removed?: boolean | undefined;
+}
 
 /** The requirement schema is snake_case (no alias generator), so the keys are the API's names. */
 const REQUIREMENT_FIELDS: Record<RequirementField, ServerFieldSpec> = {
@@ -49,6 +68,21 @@ const REQUIREMENT_FIELDS: Record<RequirementField, ServerFieldSpec> = {
   frequency_months: { label: 'Frequency' },
   applies_to_roles: { label: 'Applies to positions' },
   grace_period_days: { label: 'Grace period' },
+  required_for_duty: { label: 'Required for duty' },
+  standard_reference: { label: 'Standard', maxLength: 120 },
+  standard_cost: { label: 'Cost per visit' },
+  billing_cadence: { label: 'Billing' },
+  position_costs: {
+    label: 'Position prices',
+    api: [
+      'position_costs',
+      ...Array.from({ length: MAX_POSITION_COSTS }, (_, i) => [
+        `position_costs.${i}`,
+        `position_costs.${i}.position`,
+        `position_costs.${i}.cost`,
+      ]).flat(),
+    ],
+  },
   is_active: { label: 'Active' },
 };
 
@@ -60,8 +94,24 @@ const REQUIREMENT_FIELD_IDS: Record<RequirementField, string> = {
   frequency_months: 'req-frequency',
   applies_to_roles: 'req-roles',
   grace_period_days: 'req-grace',
+  required_for_duty: 'req-duty',
+  standard_reference: 'req-standard',
+  standard_cost: 'req-cost',
+  billing_cadence: 'req-billing',
+  position_costs: 'req-position-costs',
   is_active: 'req-active',
 };
+
+let nextRowKey = 0;
+const toRows = (costs: ScreeningPositionCost[] | undefined): PositionCostRow[] =>
+  (costs ?? []).map((c) => ({
+    key: nextRowKey++,
+    position: c.position,
+    cost: c.cost,
+    positionId: c.position_id || undefined,
+    savedPosition: c.position,
+    removed: c.position_removed === true,
+  }));
 
 export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> = ({ requirement, onSave, onClose }) => {
   const [name, setName] = useState(requirement?.name ?? '');
@@ -77,7 +127,14 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
   const [isOneTime, setIsOneTime] = useState(requirement ? !requirement.frequency_months : false);
   const [appliesTo, setAppliesTo] = useState(requirement?.applies_to_roles?.join(', ') ?? '');
   const [isActive, setIsActive] = useState(requirement?.is_active ?? true);
+  const [requiredForDuty, setRequiredForDuty] = useState(requirement?.required_for_duty ?? false);
+  const [standardReference, setStandardReference] = useState(requirement?.standard_reference ?? '');
   const [gracePeriodDays, setGracePeriodDays] = useState<string>(requirement?.grace_period_days?.toString() ?? '30');
+  const [standardCost, setStandardCost] = useState(requirement?.standard_cost ?? '');
+  const [billingCadence, setBillingCadence] = useState<ScreeningBillingCadence>(
+    requirement?.billing_cadence ?? ScreeningBillingCadence.PER_VISIT
+  );
+  const [positionCosts, setPositionCosts] = useState<PositionCostRow[]>(() => toRows(requirement?.position_costs));
   const [isSaving, setIsSaving] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<RequirementField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -95,6 +152,11 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     appliesTo,
     isActive,
     gracePeriodDays,
+    requiredForDuty,
+    standardReference,
+    standardCost,
+    billingCadence,
+    positionCosts.map((row) => [row.position, row.cost]),
   ]);
   const [initialSnapshot] = useState(snapshot);
   const requestClose = useDiscardGuard({ isDirty: snapshot !== initialSnapshot, onClose });
@@ -119,7 +181,43 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     } else if (!Number.isInteger(Number(gracePeriodDays)) || Number(gracePeriodDays) < 0) {
       newErrors.grace_period_days = 'Grace period must be a whole number of days, 0 or more';
     }
+    const cost = parseCost(standardCost, 'Cost per visit');
+    if ('error' in cost) newErrors.standard_cost = cost.error;
+    const priced = new Set<string>();
+    for (const row of positionCosts) {
+      const position = row.position.trim();
+      const rowCost = parseCost(row.cost, position ? `The price for ${position}` : 'A position price');
+      if (!position) {
+        newErrors.position_costs = 'Name the position each price is for, or remove the row.';
+      } else if ('error' in rowCost) {
+        newErrors.position_costs = rowCost.error;
+      } else if (rowCost.value === null) {
+        newErrors.position_costs = `Enter the price for ${position}, or remove the row.`;
+      } else if (priced.has(position.toLowerCase())) {
+        newErrors.position_costs = `${position} is priced more than once.`;
+      }
+      priced.add(position.toLowerCase());
+      if (newErrors.position_costs) break;
+    }
     return newErrors;
+  };
+
+  /** The rows as the API takes them; only called once `validate` passed them. */
+  const positionCostPayload = (): ScreeningPositionCost[] =>
+    positionCosts.map((row) => {
+      const parsed = parseCost(row.cost);
+      const position = row.position.trim();
+      const cost = 'value' in parsed ? (parsed.value ?? '') : '';
+      // The id holds the price to its position across a rename; a retyped
+      // name is a different position, found by name.
+      return row.positionId && position === row.savedPosition
+        ? { position_id: row.positionId, position, cost }
+        : { position, cost };
+    });
+
+  const standardCostValue = (): string | null => {
+    const parsed = parseCost(standardCost);
+    return 'value' in parsed ? parsed.value : null;
   };
 
   /**
@@ -198,6 +296,11 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
         applies_to_roles: roles.length > 0 ? roles : null,
         is_active: isActive,
         grace_period_days: Number(gracePeriodDays),
+        required_for_duty: requiredForDuty,
+        standard_reference: blankToNull(standardReference),
+        standard_cost: standardCostValue(),
+        position_costs: positionCosts.length > 0 ? positionCostPayload() : null,
+        billing_cadence: billingCadence,
       };
       await save(data, refused);
     } else {
@@ -209,6 +312,11 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
         applies_to_roles: roles.length > 0 ? roles : undefined,
         is_active: isActive,
         grace_period_days: Number(gracePeriodDays),
+        required_for_duty: requiredForDuty,
+        standard_reference: standardReference.trim() || undefined,
+        standard_cost: standardCostValue() || undefined,
+        position_costs: positionCosts.length > 0 ? positionCostPayload() : undefined,
+        billing_cadence: billingCadence,
       };
       await save(data, {});
     }
@@ -400,6 +508,208 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               />
             )}
           </FormField>
+
+          <FormField
+            label="Standard"
+            error={errors.standard_reference}
+            id="req-standard"
+            maxLength={REQUIREMENT_FIELDS.standard_reference.maxLength}
+            count={standardReference.length}
+            hint="Where this requirement comes from, such as NFPA 1582 or your state's code section. Shown beside the requirement."
+          >
+            {(field) => (
+              <input
+                {...field}
+                type="text"
+                autoComplete="off"
+                value={standardReference}
+                onChange={(e) => {
+                  setStandardReference(e.target.value);
+                  clearError('standard_reference');
+                }}
+                placeholder="e.g., NFPA 1582"
+                className={inputClass}
+              />
+            )}
+          </FormField>
+
+          {/* Prices (owner decisions 2026-12-16 and 2026-12-17). Finance is
+              told only that a screening cost something, never who had it or
+              how it came out. */}
+          <fieldset className="border-theme-surface-border space-y-3 rounded-lg border p-3">
+            <legend className="text-theme-text-primary px-1 text-sm font-medium">Cost</legend>
+            {/* Pitfall #19: the finance forecast reads these prices, but nothing
+                charges from them yet, so the form says which. */}
+            <p className="text-theme-text-muted text-xs">
+              Finance uses these prices to forecast screening costs. Nothing is charged from them yet.
+            </p>
+            <FormField
+              label="Cost per visit"
+              error={errors.standard_cost}
+              id="req-cost"
+              hint="What one visit costs the department. Leave blank if you don't track this requirement's cost."
+            >
+              {(field) => (
+                <input
+                  {...field}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={standardCost}
+                  onChange={(e) => {
+                    setStandardCost(e.target.value);
+                    clearError('standard_cost');
+                  }}
+                  placeholder="e.g., 150.00"
+                  className={inputClass + ' w-40'}
+                />
+              )}
+            </FormField>
+
+            <div>
+              <p id="req-position-costs-label" className="form-label">
+                Prices for particular positions
+              </p>
+              <p id="req-position-costs-hint" className="text-theme-text-muted mb-2 text-xs">
+                For members whose physical costs more or less, such as interior firefighters. A member holding several
+                of these positions will be priced at the highest; everyone else at the cost per visit above.
+              </p>
+              <div
+                id="req-position-costs"
+                tabIndex={-1}
+                role="group"
+                aria-labelledby="req-position-costs-label"
+                aria-describedby={
+                  errors.position_costs ? 'req-position-costs-hint req-position-costs-error' : 'req-position-costs-hint'
+                }
+                className="space-y-2"
+              >
+                {positionCosts.map((row, index) => (
+                  <div key={row.key} className="flex flex-wrap items-center gap-2">
+                    {row.removed && row.position.trim() === row.savedPosition && (
+                      <p
+                        id={`req-position-removed-${row.key}`}
+                        className="w-full text-xs text-amber-800 dark:text-amber-300"
+                      >
+                        {row.savedPosition} is no longer a position. Remove this price, or type the position it is for.
+                      </p>
+                    )}
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      aria-label={`Position ${index + 1}`}
+                      aria-describedby={
+                        row.removed && row.position.trim() === row.savedPosition
+                          ? `req-position-removed-${row.key}`
+                          : undefined
+                      }
+                      value={row.position}
+                      onChange={(e) => {
+                        const position = e.target.value;
+                        setPositionCosts((rows) => rows.map((r) => (r.key === row.key ? { ...r, position } : r)));
+                        clearError('position_costs');
+                      }}
+                      placeholder="Position"
+                      className={inputClass + ' min-w-0 flex-1'}
+                    />
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      aria-label={`Price for position ${index + 1}`}
+                      value={row.cost}
+                      onChange={(e) => {
+                        const cost = e.target.value;
+                        setPositionCosts((rows) => rows.map((r) => (r.key === row.key ? { ...r, cost } : r)));
+                        clearError('position_costs');
+                      }}
+                      placeholder="0.00"
+                      className={inputClass + ' w-28'}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPositionCosts((rows) => rows.filter((r) => r.key !== row.key));
+                        clearError('position_costs');
+                      }}
+                      aria-label={`Remove price for position ${index + 1}`}
+                      className="btn-icon text-theme-text-muted hover:text-theme-text-primary"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {errors.position_costs && (
+                <p id="req-position-costs-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+                  {errors.position_costs}
+                </p>
+              )}
+              {positionCosts.length < MAX_POSITION_COSTS && (
+                <button
+                  type="button"
+                  onClick={() => setPositionCosts((rows) => [...rows, { key: nextRowKey++, position: '', cost: '' }])}
+                  className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 mt-2 inline-flex items-center gap-1 text-sm"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Add a position price
+                </button>
+              )}
+            </div>
+
+            <FormField
+              label="Billing"
+              error={errors.billing_cadence}
+              id="req-billing"
+              hint="How often the clinic bills the department for these visits."
+            >
+              {(field) => (
+                <select
+                  {...field}
+                  value={billingCadence}
+                  onChange={(e) => {
+                    setBillingCadence(e.target.value as ScreeningBillingCadence);
+                    clearError('billing_cadence');
+                  }}
+                  className={inputClass + ' w-40'}
+                >
+                  {Object.entries(BILLING_CADENCE_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
+          </fieldset>
+
+          {/* Only requirements marked here decide whether a member is
+              cleared for duty (owner decision 2026-12-14). */}
+          <div>
+            <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
+              <input
+                id="req-duty"
+                type="checkbox"
+                checked={requiredForDuty}
+                onChange={(e) => {
+                  setRequiredForDuty(e.target.checked);
+                  clearError('required_for_duty');
+                }}
+                aria-describedby="req-duty-hint"
+                className="border-theme-surface-border bg-theme-surface-hover focus:ring-theme-focus-ring rounded-sm text-red-700 dark:text-red-500"
+              />
+              Required for duty
+            </label>
+            <p id="req-duty-hint" className="text-theme-text-muted mt-1 text-xs">
+              A member is cleared for duty only when every requirement marked this way, and that applies to their
+              positions, is up to date.
+            </p>
+            {errors.required_for_duty && (
+              <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+                {errors.required_for_duty}
+              </p>
+            )}
+          </div>
 
           <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
             <input

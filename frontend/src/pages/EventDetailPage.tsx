@@ -9,6 +9,7 @@ import { useParams, useNavigate, Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { eventRequestService, eventService, meetingsService, trainingSessionService } from '../services/api';
 import { eventDurationMinutes, templateStaffingRoles } from '../utils/outreachRoles';
+import { setupMinutes, volunteerArrivalLabel } from '../utils/volunteerSetup';
 import type { TrainingSessionResponse } from '../services/api';
 import { electionService } from '../services/electionService';
 import type { ElectionListItem } from '../types/election';
@@ -29,6 +30,7 @@ import { EventTypeBadge } from '../components/EventTypeBadge';
 import { RSVPStatusBadge } from '../components/RSVPStatusBadge';
 import { downloadICSFile, SHARED_REQUEST_NOTE, standingRequests } from '../utils/eventHelpers';
 import {
+  formatDate,
   formatDateTime,
   formatShortDateTime,
   formatTime,
@@ -393,6 +395,7 @@ export const EventDetailPage: React.FC = () => {
   // failed on every load of every event for most departments, so it waits for
   // both answers.
   const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
+  const trainingOn = !modulesLoading && isModuleOn('training');
   const canListElections = !modulesLoading && isModuleOn('elections') && checkPermission('elections.view');
   useEffect(() => {
     if (!eventId || !canListElections) return;
@@ -1055,6 +1058,7 @@ export const EventDetailPage: React.FC = () => {
   const isPastEvent = new Date(event.end_datetime) < new Date();
   const isEventOver = isPastEvent || Boolean(event.actual_end_time);
   const hasStarted = new Date(event.start_datetime) <= new Date();
+  const volunteerArrivesAt = volunteerArrivalLabel(event.start_datetime, event.volunteer_setup_minutes, tz);
   const isOngoing = hasStarted && !isPastEvent && !event.is_cancelled && !event.actual_end_time;
   // The API refuses every attendance write past this point, so the actions
   // that would hit those endpoints are not rendered at all — an enabled button
@@ -1770,7 +1774,20 @@ export const EventDetailPage: React.FC = () => {
                           <p className="text-theme-text-secondary text-sm">
                             {formatDateTime(event.start_datetime, tz)}
                           </p>
-                          <p className="text-theme-text-secondary text-sm">to {formatTime(event.end_datetime, tz)}</p>
+                          <p className="text-theme-text-secondary text-sm">
+                            to{' '}
+                            {formatDate(event.start_datetime, tz) === formatDate(event.end_datetime, tz)
+                              ? formatTime(event.end_datetime, tz)
+                              : formatDateTime(event.end_datetime, tz)}
+                          </p>
+                          {/* The second time an outreach event has (owner
+                              decision, 2026-12-17): the start above is the
+                              public's; this is when its volunteers are due. */}
+                          {volunteerArrivesAt && (
+                            <p className="text-theme-text-secondary mt-1 text-sm">
+                              Volunteers arrive at {volunteerArrivesAt} to set up
+                            </p>
+                          )}
                           {event.postponed_from_start && (
                             <p className="text-theme-text-muted mt-1 text-xs">
                               Postponed from {formatDateTime(event.postponed_from_start, tz)}
@@ -2012,7 +2029,7 @@ export const EventDetailPage: React.FC = () => {
                   {/* The training details the credit is filed under, and the approval
                       it waits on. With no session it says what the credit falls back
                       to, to those who can change that or approve it. */}
-                  {isTrainingEvent && (
+                  {isTrainingEvent && trainingOn && (
                     <TrainingSessionLinkageCard
                       eventId={event.id}
                       eventTitle={event.title}
@@ -2290,8 +2307,13 @@ export const EventDetailPage: React.FC = () => {
               content: (
                 <>
                   {/* Notifications Panel (for managers) */}
-                  {canManage && !event.is_cancelled && !isAttendanceFinalized && (
+                  {/* Still offered once attendance is closed, for the notices
+                      that follow an event: End Event closes attendance in the
+                      same step, and a missed-event notice is refused before
+                      the event has ended. */}
+                  {canManage && !event.is_cancelled && (
                     <EventNotificationPanel
+                      attendanceClosed={isAttendanceFinalized}
                       notificationType={notifications.notificationType}
                       onNotificationTypeChange={notifications.setNotificationType}
                       notificationTarget={notifications.notificationTarget}
@@ -2301,7 +2323,7 @@ export const EventDetailPage: React.FC = () => {
                       sendingNotification={notifications.sendingNotification}
                       showNotifyConfirm={notifications.showNotifyConfirm}
                       onShowNotifyConfirm={notifications.setShowNotifyConfirm}
-                      onSendNotification={() => void notifications.handleSendNotification()}
+                      onSendNotification={() => void notifications.handleSendNotification(isAttendanceFinalized)}
                       lastNotification={notifications.lastNotification}
                       timezone={tz}
                     />
@@ -2551,6 +2573,12 @@ export const EventDetailPage: React.FC = () => {
                   // failed read refuses the save rather than dropping the
                   // roles behind "Template saved".
                   if (event.can_staff_event) {
+                    // With the roles goes how early their volunteers arrive,
+                    // so an event made from the template asks for the same
+                    // setup time and not none.
+                    if (setupMinutes(event.volunteer_setup_minutes) > 0) {
+                      templateData.default_volunteer_setup_minutes = setupMinutes(event.volunteer_setup_minutes);
+                    }
                     try {
                       const [staffing, vocabulary] = await Promise.all([
                         eventService.getStaffing(event.id),
@@ -2573,7 +2601,10 @@ export const EventDetailPage: React.FC = () => {
                   // save rather than dropping them behind "Template saved".
                   // fromSession reads a library session's hours as typed, so
                   // the template keeps the exact figure.
-                  if (event.event_type === EventTypeEnum.TRAINING) {
+                  // Only a switch known to be off skips the details: while module
+                  // settings load, the read is still attempted and a failure
+                  // refuses the save.
+                  if ((modulesLoading || isModuleOn('training')) && event.event_type === EventTypeEnum.TRAINING) {
                     let session = trainingSession;
                     if (!session) {
                       try {

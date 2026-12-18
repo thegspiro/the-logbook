@@ -230,7 +230,7 @@ async def bench(db_session: AsyncSession) -> AsyncGenerator[_Bench]:
         text(
             "INSERT INTO positions (id, organization_id, name, slug, permissions) "
             "VALUES (:id, :org, 'Fundraising Officer', 'fundraising_officer', "
-            '\'["fundraising.manage", "fundraising.view"]\')'
+            '\'["fundraising.manage", "fundraising.view", "finance.manage"]\')'
         ),
         {"id": position_id, "org": org_id},
     )

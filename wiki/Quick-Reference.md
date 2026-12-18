@@ -225,8 +225,8 @@ curl http://localhost:3001/api/v1/training/compliance-summary/{user_id}
 
 ### Manage Waivers
 
-- **UI**: Members > Admin > Waivers (unified page for training, meeting, and shift waivers)
-- **Training-specific**: Training Admin > Dashboard > Training Waivers tab
+- **UI**: Administration > Members > Waivers (unified page for training, meeting, and shift waivers)
+- **Training-specific**: Training Administration > Overview > Training Waivers tab
 
 ### Bulk Create Training Records
 
@@ -260,6 +260,12 @@ curl -X POST http://localhost:3001/api/v1/training/cohorts \
 # Run daily alert processing (90/60/30/7-day tiers + expired escalation)
 curl -X POST http://localhost:3001/api/v1/training/certifications/process-alerts/all-orgs
 ```
+
+### Hours Board (Year-End Awards)
+
+- **Turn on / set up**: Members Administration > Settings > Hours Board (`members.manage` or `settings.manage`)
+- **View**: Hours Board in the menu (`/members/hours-board`), once switched on; `?start=YYYY-MM-DD` opens a past period
+- Figures are cached for 5 minutes. No export; use the Annual Training Report or Hours by Position. See [Hours Board](Module-Hours-Board)
 
 ### Check Rank Validation
 
@@ -482,6 +488,7 @@ SECRET_KEY=                 # openssl rand -hex 32
 ENCRYPTION_KEY=             # openssl rand -hex 32
 ENCRYPTION_SALT=            # openssl rand -hex 16
 DB_PASSWORD=                # Strong password
+MYSQL_ROOT_PASSWORD=        # Separate strong password required by Docker Compose
 REDIS_PASSWORD=             # Strong password
 ALLOWED_ORIGINS=            # http://your-domain.com
 FRONTEND_URL=               # https://your-domain.com (links in emails)

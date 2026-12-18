@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13k (Chapter 2, What the Store Emails)",
+  "title": "Preview Your Store Email Before You Send It",
+  "callout": "Preview shows YOUR settings, not a mock-up.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Wondering what your store's emails actually look like? Every one of them has a preview.",
+      "caption": "Every email has a preview"
+    },
+    {
+      "id": "preview",
+      "say": "That's the actual email, with your logo, your handles and your wording, on a sample order.",
+      "caption": "The real email"
+    },
+    {
+      "id": "phone",
+      "say": "Flip it to phone width, because that's where it'll be read.",
+      "caption": "Phone width"
+    },
+    {
+      "id": "catch",
+      "say": "It's the fastest way to catch a mistyped cashtag, or a method you ticked and never filled in. A method you don't accept just isn't there.",
+      "caption": "Catch the mistakes"
+    },
+    {
+      "id": "saved",
+      "say": "It reads your saved settings, so save before you look. And nothing gets sent. Not even to you.",
+      "caption": "Save first. Nothing is sent."
+    }
+  ]
+}

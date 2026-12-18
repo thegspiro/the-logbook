@@ -499,9 +499,7 @@ const Members: React.FC = () => {
               <Users className="h-6 w-6 text-white" />
             </div>
             <div>
-              <h1 className="text-theme-text-primary text-xl font-bold sm:text-2xl">
-                {canManageMembers ? 'Membership Management' : 'Member Directory'}
-              </h1>
+              <h1 className="text-theme-text-primary text-xl font-bold sm:text-2xl">Members</h1>
               <p className="text-theme-text-muted hidden text-sm sm:block">
                 {canManageMembers ? 'Manage department members and records' : 'Find and contact department members'}
               </p>
@@ -787,8 +785,8 @@ const Members: React.FC = () => {
                           <button
                             onClick={() => handleDeleteMember(member)}
                             className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm p-2 text-red-700 transition-colors hover:bg-red-500/10 dark:text-red-400"
-                            title="Delete"
-                            aria-label={`Delete ${displayNameOf(member)}`}
+                            title={`Remove ${displayNameOf(member)}`}
+                            aria-label={`Remove ${displayNameOf(member)}`}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -1066,8 +1064,8 @@ const Members: React.FC = () => {
                                 <button
                                   onClick={() => handleDeleteMember(member)}
                                   className="rounded-sm p-2 text-red-700 transition-colors hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
-                                  title="Delete"
-                                  aria-label={`Delete ${displayNameOf(member)}`}
+                                  title={`Remove ${displayNameOf(member)}`}
+                                  aria-label={`Remove ${displayNameOf(member)}`}
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </button>

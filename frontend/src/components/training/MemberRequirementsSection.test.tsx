@@ -85,21 +85,25 @@ describe('MemberRequirementsSection', () => {
     expect(screen.queryByText(/met$/)).not.toBeInTheDocument();
   });
 
-  it('says a former member is not graded, rather than that nothing applies', async () => {
+  // Owner decision 2026-12-15: a former member is graded through their last
+  // day of service, so a member who returns finds the figures they left with.
+  it('shows a former member graded as of the day they left, and says so', async () => {
     mockGetMemberRequirements.mockResolvedValue(
       response({
+        as_of: '2026-10-20',
         standing: 'not_current_member',
         standing_label: 'Not a Current Member',
-        requirements_detail: [],
-        optional_requirements_detail: [],
         leaves_of_absence: [],
-        requirements_summary: { total_requirements: 0, met_requirements: 0, avg_compliance: null },
       })
     );
     render(<MemberRequirementsSection userId="member-1" timezone="UTC" />);
-    expect(await screen.findByText(/Not a Current Member: this person has left the department/)).toBeInTheDocument();
-    expect(screen.queryByText('No training requirements apply to this member.')).not.toBeInTheDocument();
-    expect(screen.queryByText(/met$/)).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Not a Current Member: this person has left the department. Their requirements are shown as of Oct 20, 2026, their last day of service.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Annual Training Hours')).toBeInTheDocument();
+    expect(screen.getByText('1 of 1 met')).toBeInTheDocument();
   });
 
   it('treats a body that is not a requirements list as a failed load', async () => {

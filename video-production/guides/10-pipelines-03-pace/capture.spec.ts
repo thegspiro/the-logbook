@@ -49,28 +49,28 @@ const PERMISSIONS = [
   'elections.view',
 ];
 
-const TASKBOOK = req('rq-taskbook', 'Probationary Task Book', 'checklist', {
-  checklist_items: [
-    {
-      id: 'tb-1',
-      text: 'Don full PPE and SCBA in under two minutes',
-      member_visible: true,
-      member_can_complete: false,
-    },
-    { id: 'tb-2', text: 'Start and run every portable pump', member_visible: true, member_can_complete: false },
-    { id: 'tb-3', text: 'Pack and load a 200 ft cross-lay', member_visible: true, member_can_complete: false },
-    {
-      id: 'tb-4',
-      text: 'Throw a 24 ft extension ladder with a partner',
-      member_visible: true,
-      member_can_complete: false,
-    },
-    { id: 'tb-5', text: 'Locate every hydrant in first due', member_visible: true, member_can_complete: false },
-    { id: 'tb-6', text: 'Daily apparatus check with the engineer', member_visible: true, member_can_complete: false },
-    { id: 'tb-7', text: 'Background check', member_visible: false, member_can_complete: false },
-    { id: 'tb-8', text: 'Officer interview', member_visible: false, member_can_complete: false },
-  ],
-});
+const TASKBOOK_ITEMS = [
+  {
+    id: 'tb-1',
+    text: 'Don full PPE and SCBA in under two minutes',
+    member_visible: true,
+    member_can_complete: false,
+  },
+  { id: 'tb-2', text: 'Start and run every portable pump', member_visible: true, member_can_complete: false },
+  { id: 'tb-3', text: 'Pack and load a 200 ft cross-lay', member_visible: true, member_can_complete: false },
+  {
+    id: 'tb-4',
+    text: 'Throw a 24 ft extension ladder with a partner',
+    member_visible: true,
+    member_can_complete: false,
+  },
+  { id: 'tb-5', text: 'Locate every hydrant in first due', member_visible: true, member_can_complete: false },
+  { id: 'tb-6', text: 'Daily apparatus check with the engineer', member_visible: true, member_can_complete: false },
+  { id: 'tb-7', text: 'Background check', member_visible: false, member_can_complete: false },
+  { id: 'tb-8', text: 'Officer interview', member_visible: false, member_can_complete: false },
+];
+
+const TASKBOOK = req('rq-taskbook', 'Probationary Task Book', 'checklist', { checklist_items: TASKBOOK_ITEMS });
 
 const TASKBOOK_LINK = {
   id: 'pr-taskbook',
@@ -140,7 +140,7 @@ const advanced = () => {
     current_phase: PHASES[2],
     requirement_progress: withTaskbook(
       finished,
-      TASKBOOK.checklist_items.map((i) => i.id)
+      TASKBOOK_ITEMS.map((i) => i.id)
     ),
     completed_requirements: 8,
     total_requirements: 10,

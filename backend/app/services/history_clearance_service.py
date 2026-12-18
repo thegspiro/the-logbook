@@ -44,7 +44,7 @@ from app.models.history import (
     HistoryStation,
     RevisionKind,
 )
-from app.models.user import Position, User, user_positions
+from app.models.user import Position, User, UserStatus, user_positions
 
 RECORD_PATHS = {
     "member": "/history/people/{id}",
@@ -146,12 +146,21 @@ class HistoryClearanceService:
         }
 
     async def held_position_ids(self, organization_id: str, user_id: str) -> set[str]:
+        """The positions ``user_id`` holds that carry clearance authority.
+
+        None while they are suspended: the positions stay on the record for
+        their return but decide nothing, and show them no queue or draft
+        meanwhile (app/services/suspension_policy.py).
+        """
         result = await self.db.execute(
             select(user_positions.c.position_id)
             .join(Position, Position.id == user_positions.c.position_id)
+            .join(User, User.id == user_positions.c.user_id)
             .where(
                 user_positions.c.user_id == str(user_id),
                 Position.organization_id == str(organization_id),
+                User.organization_id == str(organization_id),
+                User.status != UserStatus.SUSPENDED,
             )
         )
         return {str(pid) for (pid,) in result.all()}
@@ -171,8 +180,10 @@ class HistoryClearanceService:
         return [str(u.id) for u in result.scalars().unique().all()]
 
     async def administrators(self, organization_id: str) -> list[str]:
-        """Active members holding ``settings.manage``, wildcards counted."""
-        from app.api.dependencies import user_has_permission
+        """The officers told the clearance list changed: active members who
+        own ``settings.manage``, the global wildcard only when nobody else
+        holds it (``duty_holders``)."""
+        from app.api.dependencies import duty_holders
 
         result = await self.db.execute(
             select(User)
@@ -181,8 +192,7 @@ class HistoryClearanceService:
         )
         return [
             str(u.id)
-            for u in result.scalars().unique().all()
-            if user_has_permission(u, "settings.manage")
+            for u in duty_holders(result.scalars().unique().all(), "settings.manage")
         ]
 
     # ------------------------------------------------------------------

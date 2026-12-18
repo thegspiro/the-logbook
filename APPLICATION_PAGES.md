@@ -171,15 +171,20 @@ Complete reference of all pages in the application, organized by module.
 
 | URL                         | Page                    | Permission    |
 | --------------------------- | ----------------------- | ------------- |
-| `/members`                  | Member Directory        | Authenticated |
+| `/members`                  | Members (directory)     | Authenticated |
 | `/members/:userId`          | Member Profile          | Authenticated |
 | `/members/:userId/training` | Member Training History | Authenticated |
 | `/members/my-crew`          | My Crew                 | Authenticated |
 | `/members/leave-requests`   | Leave Requests          | Authenticated |
+| `/members/hours-board`      | Hours Board             | Authenticated |
 
 > **Leave Requests (`/members/leave-requests`)** _(added 2026-11-14)_. A member asks for a leave of absence here, when the department has turned requests on under **Members Settings — Leave of Absence**, and sees where their requests stand. Members who may decide a request see it under **To decide**: the department's chosen approver positions, or, when nobody else holds them, the Chief, then everyone with `members.manage`. Authenticated with no permission: who decides is not a permission, and the server lists each caller only the requests they may see (`GET /users/leave-requests`, `GET /users/leave-requests/me`). The member's reason is shown to them and their approvers only, and is never emailed. _(2026-11-16)_ The menu offers the page when the department takes requests or one waits on the member (`GET /users/leave-requests/summary`); approvers can ask a question or approve with changed dates, and the member answers or accepts there. _(2026-11-17)_ A member on leave can end it early from **Your leave** (`POST /users/leave-requests/my-leaves/{leave_id}/end-early`, their own leave only).
 
+> **Hours Board (`/members/hours-board`)** _(added 2026-12-16)_. Each member's hours and calls for the year, half, quarter or month, in lists the department sets up under **Members Settings — Hours Board** (for example officers, firefighters, administrative members), for year-end awards. Authenticated with no permission: the department switches the board on for every member, and the menu offers it only then (`GET /hours-board/status`). A list the department keeps to leadership is left out of `GET /hours-board` for a member without `settings.manage`, `members.manage` or `reports.view`. The figures are the ones an evaluation shows for the same dates.
+
 > **My Crew (`/members/my-crew`)** _(added 2026-11-04)_. The members the signed-in member supervises today, by the dated Reports To assignments (owner decision 2026-11-01, crew views). Authenticated with no permission: the assignment is the grant, and the server lists only the caller's current crew (`GET /users/me/crew`). Each card shows the member's training standing from `GET /training/compliance-summary/{id}` and links to their training records; the page also lists the evaluations written about the crew (`GET /evaluations/crew`). The menu offers My Crew only to a member who supervises someone. Medical records and contact details are not part of crew access.
+
+> **The directory is headed "Members" for everyone** _(2026-12-17, #5424)_. It used to read **Membership Management** for a `members.manage` holder and **Member Directory** for everyone else; the subtitle still differs (manage vs. find and contact), as do the columns and row actions. The row's remove button is labelled **Remove _name_** (tooltip and accessible name), not "Delete".
 
 > _(2026-08-04)_ **Member Profile** is authenticated-only, but two of its fields are not. Date of birth and emergency contacts are served only to `members.manage` holders and to the member themselves; the page hides the emergency-contacts section entirely for everyone else rather than rendering it empty. No organization setting can publish them — `contact_info_visibility` (email/phone/mobile) has no flag for either. The rest of the contact block is redacted against that setting, on the same terms as the member directory.
 
@@ -202,20 +207,24 @@ Member Management lists every member except the archived and dropped (voluntary 
 
 ### Members Admin Pages
 
-| URL                                  | Page                                  | Permission                                                                                                                                       |
-| ------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/members/admin/edit/:userId`        | Admin Member Edit                     | `members.manage`                                                                                                                                 |
-| `/members/admin/history/:userId`     | Member Audit History                  | `members.manage`                                                                                                                                 |
-| `/members/admin/waivers`             | Waivers                               | `members.manage`                                                                                                                                 |
-| `/members/admin/id-cards`            | ID Cards                              | `members.manage_id_cards`                                                                                                                        |
-| `/members/admin/settings`            | Members Settings                      | `members.manage`, `settings.manage`, `settings.manage_contact_visibility`, `settings.edit`, `organization.update_settings` or `apparatus.manage` |
-| `/members/admin/settings/visibility` | Members Settings — Contact Visibility | `members.manage`, `settings.manage`, `settings.manage_contact_visibility` or `organization.update_settings`                                      |
-| `/members/admin/settings/ids`        | Members Settings — Membership IDs     | `members.manage`, `settings.edit` or `organization.update_settings`                                                                              |
-| `/members/admin/settings/ranks`      | Members Settings — Operational Ranks  | `members.manage` or `settings.manage`                                                                                                            |
-| `/members/admin/settings/tiers`      | Members Settings — Membership Tiers   | `members.manage`                                                                                                                                 |
-| `/members/admin/settings/leave`      | Members Settings — Leave of Absence   | `members.manage`                                                                                                                                 |
-| `/members/admin/settings/evoc`       | Members Settings — EVOC Levels        | `members.manage` or `apparatus.manage`                                                                                                           |
-| `/members/check-in-station`          | Check-In Station                      | `members.check_in`                                                                                                                               |
+| URL                                   | Page                                  | Permission                                                                                                                                       |
+| ------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/members/add`                        | Add Member                            | `users.create`                                                                                                                                   |
+| `/members/admin/edit/:userId`         | Admin Member Edit                     | `members.manage`                                                                                                                                 |
+| `/members/admin/history/:userId`      | Member Audit History                  | `members.manage`                                                                                                                                 |
+| `/members/admin/waivers`              | Waivers                               | `members.manage`                                                                                                                                 |
+| `/members/admin/reporting-lines`      | Reporting Lines                       | `members.manage`                                                                                                                                 |
+| `/members/admin/id-cards`             | ID Cards                              | `members.manage_id_cards`                                                                                                                        |
+| `/members/admin/settings`             | Members Settings                      | `members.manage`, `settings.manage`, `settings.manage_contact_visibility`, `settings.edit`, `organization.update_settings` or `apparatus.manage` |
+| `/members/admin/settings/visibility`  | Members Settings — Contact Visibility | `members.manage`, `settings.manage`, `settings.manage_contact_visibility` or `organization.update_settings`                                      |
+| `/members/admin/settings/ids`         | Members Settings — Membership IDs     | `members.manage`, `settings.edit` or `organization.update_settings`                                                                              |
+| `/members/admin/settings/ranks`       | Members Settings — Operational Ranks  | `members.manage` or `settings.manage`                                                                                                            |
+| `/members/admin/settings/tiers`       | Members Settings — Membership Tiers   | `members.manage`                                                                                                                                 |
+| `/members/admin/settings/leave`       | Members Settings — Leave of Absence   | `members.manage`                                                                                                                                 |
+| `/members/admin/settings/suspension`  | Members Settings — Suspension         | `members.manage`, `settings.manage` or `organization.update_settings`                                                                            |
+| `/members/admin/settings/hours-board` | Members Settings — Hours Board        | `members.manage` or `settings.manage`                                                                                                            |
+| `/members/admin/settings/evoc`        | Members Settings — EVOC Levels        | `members.manage` or `apparatus.manage`                                                                                                           |
+| `/members/check-in-station`           | Check-In Station                      | `members.check_in`                                                                                                                               |
 
 > _(2026-09-06, extended 2026-09-08)_ **Members Settings** holds Contact
 > Visibility, Membership IDs, Operational Ranks and EVOC Levels, moved here from
@@ -249,10 +258,11 @@ Member Management lists every member except the archived and dropped (voluntary 
 
 > **ID cards are issued by officers only.** The **ID Cards** section on a member's profile (`members.manage_id_cards`) is where a card is bound — either by writing a generated code to a blank NFC tag, or by recording the serial of an already-printed card — and where it is suspended, reported lost or removed. There is no self-service view and no member-facing route: a card records attendance on the member's behalf, so it is issued the way a key is. The whole feature is gated by the **NFC ID Cards** integration (Settings → Integrations); while it is off, the page, the profile section and the navigation entries are all absent and every `/nfc-tags` endpoint refuses.
 
+> **Add Member is its own page** _(2026-12-17, #5428)_. `/members/add` renders the Add Member form headed **Add New Member**, gated on `users.create` — the grant `POST /users` checks — so a delegated creator without `members.manage` can reach it. Quick Add's **Add a member** (now gated on `users.create`, was `members.manage`) and the command palette's **Add Member** both open it. It used to redirect to `/members/admin?tab=add`, behind the hub's `members.manage`. The hub's **Add Member** tab still embeds the same form, with a visually hidden heading.
+
 **Legacy redirects:**
 
 - `/admin/members` → `/members/admin`
-- `/members/add` → `/members/admin?tab=add`
 - `/members/import` → `/members/admin?tab=import`
 
 ---
@@ -279,13 +289,13 @@ Member Management lists every member except the archived and dropped (voluntary 
 
 ## Apparatus
 
-| URL                   | Page             | Permission                                   |
-| --------------------- | ---------------- | -------------------------------------------- |
-| `/apparatus`          | Apparatus List   | `apparatus.view` **OR** `apparatus.manage`   |
-| `/apparatus/new`      | Add Apparatus    | `apparatus.create` **OR** `apparatus.manage` |
-| `/apparatus/:id`      | Apparatus Detail | `apparatus.view` **OR** `apparatus.manage`   |
-| `/apparatus/:id/edit` | Edit Apparatus   | `apparatus.edit` **OR** `apparatus.manage`   |
-| `/apparatus-basic`    | Apparatus Basic  | Authenticated                                |
+| URL                   | Page             | Permission                                                            |
+| --------------------- | ---------------- | --------------------------------------------------------------------- |
+| `/apparatus`          | Apparatus List   | `apparatus.view` **OR** `apparatus.manage`                            |
+| `/apparatus/new`      | Add Apparatus    | `apparatus.create` **OR** `apparatus.manage`                          |
+| `/apparatus/:id`      | Apparatus Detail | `apparatus.view` **OR** `apparatus.manage`                            |
+| `/apparatus/:id/edit` | Edit Apparatus   | `apparatus.manage` **OR** (`apparatus.view` **AND** `apparatus.edit`) |
+| `/apparatus-basic`    | Apparatus Basic  | Authenticated                                                         |
 
 > `/apparatus-basic` is a lightweight alternative used when the full Apparatus module is disabled.
 
@@ -640,11 +650,12 @@ the console they run — and `inventory.check_manage` appears in no navigation
 entry, which left it reachable by typed URL and no other way. Every card still
 resolves its own gate, so a viewer sees only what they can open, and one who
 can open nothing is told so rather than shown a blank page. The nav entry
-carries the first two: a store manager already has **Store Admin**, which lands
-on the console itself.
+carries the first two: a store manager already has the **Department Store**
+row under Administration (labelled **Store Admin** until 2026-12-17), which
+lands on the console itself.
 
 Titled **Inventory Administration**, reached from the nav as **Inventory
-Admin**. The launching point for whoever runs the department's stock — gear,
+Administration** (labelled **Inventory Admin** until 2026-12-17, #5430). The launching point for whoever runs the department's stock — gear,
 PPE, uniforms and EMS supplies, which share one catalog partitioned by
 `InventoryCategory.item_type`.
 
@@ -809,7 +820,9 @@ Tab-based interface with the following views:
 
 Everything an officer administers about the schedule sits under
 `/scheduling/admin`, reached from the **Administration** section of the
-navigation beside Training Admin and Inventory Admin. It was previously reached
+navigation beside Training Administration and Inventory Administration (the
+rows read **Scheduling Admin**, **Training Admin** and **Inventory Admin** until
+2026-12-17). It was previously reached
 only from a row of cards on the member-facing `/scheduling` page — so an
 administrator opened the schedule to find the settings, and the Administration
 section had no scheduling entry at all. That row is gone.
@@ -1251,6 +1264,7 @@ lot's number or expiration date require `inventory.check_manage` or
 | `/minutes`                            | Minutes List                             | Authenticated     |
 | `/minutes/attendance`                 | Meeting Attendance Dashboard             | `meetings.manage` |
 | `/minutes/attendance/waiver-settings` | Meeting Waiver Request Settings          | `meetings.manage` |
+| `/minutes/attendance/waiver-report`   | Meeting Waiver Request Report            | `meetings.manage` |
 | `/minutes/outlines`                   | Meeting Outlines                         | `minutes.manage`  |
 | `/minutes/settings`                   | Minutes Settings                         | `minutes.manage`  |
 | `/minutes/:minutesId`                 | Minutes Detail                           | Authenticated     |
@@ -1375,7 +1389,7 @@ switched on under Settings → Modules.
 | --------------- | ------------ | ------------- |
 | `/action-items` | Action Items | Authenticated |
 
-> Unified cross-module action items view.
+> Unified cross-module action items view. _(2026-12-17, #5425)_ The route is gated on the **Meeting Minutes** module (`requiredModule="minutes"`): with it off the page shows "Meeting Minutes is not enabled", and Quick Add's **Add an action item** is hidden, matching the Governance menu, which already hid the link.
 
 ---
 
@@ -1421,9 +1435,9 @@ switched on under Settings → Modules.
 > anyone has cause to send a colleague a link to) could not be linked at all. All
 > four now round-trip, still gated on the permission that shows them.
 
-> Three-tab interface: **Notification Rules** (list, create, enable/disable rules with trigger/category/channel configuration), **Email Templates** (link to template management), and **Send Log** (table view with channel filter: All / Email / In-App, mark-all-read, status indicators). Summary statistics cards show total rules, active rules, and combined send count.
+> **My Notifications** is the personal inbox, with **Show read** and **Mark all as read** when there are unread items. **Send Log** shows delivery history with **All**, **Email**, and **In-App** channel filters, status indicators, and a mark-all-read action. Permissions determine whether **Notification Rules** (list and manage rules; shows total rules, active rules, and sends this month) and **Email Templates** (link to template management) also appear.
 
-> The Notifications page includes a **channel filter** (email, in-app, SMS) for filtering by delivery method. Dashboard notification cards include **clear/dismiss buttons**. Administrators can create **persistent department messages** that only admins can clear.
+> Dashboard notification cards include **clear/dismiss buttons**. Administrators can create **persistent department messages** that only admins can clear.
 
 ---
 
@@ -1445,14 +1459,14 @@ switched on under Settings → Modules.
 
 ## Integrations
 
-| URL                                         | Page                                                             | Permission                       |
-| ------------------------------------------- | ---------------------------------------------------------------- | -------------------------------- |
-| `/integrations`                             | Integrations                                                     | `settings.manage`                |
-| `/integrations/:integrationId`              | Integration detail — health, last error, run history, Retry Sync | `settings.manage`                |
-| `/integrations/historical-import`           | Historical Data Import — upload a previous system's export       | `integrations.historical_import` |
-| `/integrations/historical-import/:importId` | Historical Data Import — columns, sorting, shift batches, log    | `integrations.historical_import` |
-| `/claude/authorize`                         | Connect Claude (consent)                                         | Authenticated                    |
-| `/claude/connections`                       | My Claude connections                                            | Authenticated                    |
+| URL                                         | Page                                                             | Permission                                           |
+| ------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
+| `/integrations`                             | Integrations                                                     | `integrations.manage` **OR** `integrations.mcp_keys` |
+| `/integrations/:integrationId`              | Integration detail — health, last error, run history, Retry Sync | `integrations.manage`                                |
+| `/integrations/historical-import`           | Historical Data Import — upload a previous system's export       | `integrations.historical_import`                     |
+| `/integrations/historical-import/:importId` | Historical Data Import — columns, sorting, shift batches, log    | `integrations.historical_import`                     |
+| `/claude/authorize`                         | Connect Claude (consent)                                         | Authenticated                                        |
+| `/claude/connections`                       | My Claude connections                                            | Authenticated                                        |
 
 > _(2026-10-06)_ **Claude (MCP) member sign-in.** `/claude/authorize` is the OAuth consent screen the backend's `/api/oauth/authorize` sends a member to (with `?request=`); `/claude/connections` lists and ends the member's own connections. Both need only a session and the Integrations module: what a connection can reach is bounded server-side by the member's own permissions. See `wiki/Integration-Claude-MCP.md`.
 
@@ -1462,33 +1476,38 @@ switched on under Settings → Modules.
 
 ## Finance _(documented 2026-08-10)_
 
-| URL                                   | Page                       | Permission                                                               |
-| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------ |
-| `/finance`                            | Finance Dashboard          | `finance.view`                                                           |
-| `/finance/budgets`                    | Budgets                    | `finance.view`                                                           |
-| `/finance/budgets/:id`                | Budget Detail              | Authenticated                                                            |
-| `/finance/my-budgets`                 | My Budgets                 | Authenticated                                                            |
-| `/finance/budget-requests`            | Next Year's Budget         | Authenticated                                                            |
-| `/finance/budget-requests/review`     | Budget Requests (review)   | `finance.manage` or `finance.budget_review`                              |
-| `/finance/budget-amendments`          | Budget Amendments (queue)  | `finance.manage` or `finance.budget_review`                              |
-| `/finance/purchase-requests`          | Purchase Requests          | `finance.request`, `finance.view` or `finance.manage`                    |
-| `/finance/purchase-requests/new`      | New Purchase Request       | `finance.request` or `finance.manage`                                    |
-| `/finance/purchase-requests/:id`      | Purchase Request Detail    | `finance.request`, `finance.view` or `finance.manage`                    |
-| `/finance/purchase-requests/:id/edit` | Edit Purchase Request      | `finance.request` or `finance.manage`                                    |
-| `/finance/expenses`                   | Expense Reports            | `finance.request`, `finance.view` or `finance.manage`                    |
-| `/finance/expenses/new`               | New Expense Report         | `finance.request` or `finance.manage`                                    |
-| `/finance/expenses/:id`               | Expense Report Detail      | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |
-| `/finance/check-requests`             | Check Requests             | `finance.request`, `finance.view` or `finance.manage`                    |
-| `/finance/check-requests/new`         | New Check Request          | `finance.request` or `finance.manage`                                    |
-| `/finance/check-requests/:id`         | Check Request Detail       | `finance.request`, `finance.view` or `finance.manage`                    |
-| `/finance/my-dues`                    | My Dues                    | Authenticated                                                            |
-| `/finance/dues`                       | Dues                       | `finance.view`                                                           |
-| `/finance/reports`                    | Finance Reports            | `finance.view`                                                           |
-| `/finance/approvals`                  | Approvals                  | `finance.approve`                                                        |
-| `/finance/settings`                   | Finance Settings           | `finance.manage`                                                         |
-| `/finance/settings/approval-chains`   | Approval Chains            | `finance.configure_approvals`                                            |
-| `/finance/settings/quickbooks`        | QuickBooks Export          | `finance.manage`                                                         |
-| `/finance/approvals/:token`           | Tokenized Approval Landing | Token-based                                                              |
+| URL                                        | Page                         | Permission                                                               |
+| ------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------ |
+| `/finance`                                 | Finance Dashboard            | `finance.view`                                                           |
+| `/finance/budgets`                         | Budgets                      | `finance.view`                                                           |
+| `/finance/budgets/:id`                     | Budget Detail                | Authenticated                                                            |
+| `/finance/my-budgets`                      | My Budgets                   | Authenticated                                                            |
+| `/finance/budget-requests`                 | Next Year's Budget           | Authenticated                                                            |
+| `/finance/budget-requests/review`          | Budget Requests (review)     | `finance.manage` or `finance.budget_review`                              |
+| `/finance/budget-amendments`               | Budget Amendments (queue)    | `finance.manage` or `finance.budget_review`                              |
+| `/finance/purchase-requests`               | Purchase Requests            | `finance.request`, `finance.view` or `finance.manage`                    |
+| `/finance/purchase-requests/new`           | New Purchase Request         | `finance.request` or `finance.manage`                                    |
+| `/finance/purchase-requests/:id`           | Purchase Request Detail      | `finance.request`, `finance.view` or `finance.manage`                    |
+| `/finance/purchase-requests/:id/edit`      | Edit Purchase Request        | `finance.request` or `finance.manage`                                    |
+| `/finance/expenses`                        | Expense Reports              | `finance.request`, `finance.view` or `finance.manage`                    |
+| `/finance/expenses/new`                    | New Expense Report           | `finance.request` or `finance.manage`                                    |
+| `/finance/expenses/:id`                    | Expense Report Detail        | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |
+| `/finance/check-requests`                  | Check Requests               | `finance.request`, `finance.view` or `finance.manage`                    |
+| `/finance/check-requests/new`              | New Check Request            | `finance.request` or `finance.manage`                                    |
+| `/finance/check-requests/:id`              | Check Request Detail         | `finance.request`, `finance.view` or `finance.manage`                    |
+| `/finance/reimbursement-requests`          | Reimbursement Requests       | `finance.request`, `finance.view` or `finance.manage`                    |
+| `/finance/reimbursement-requests/new`      | New Reimbursement Request    | `finance.request` or `finance.manage`                                    |
+| `/finance/reimbursement-requests/:id`      | Reimbursement Request Detail | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |
+| `/finance/reimbursement-requests/:id/edit` | Edit Reimbursement Request   | `finance.request` or `finance.manage`                                    |
+| `/finance/my-dues`                         | My Dues                      | Authenticated                                                            |
+| `/finance/dues`                            | Dues                         | `finance.view`                                                           |
+| `/finance/reports`                         | Finance Reports              | `finance.view`                                                           |
+| `/finance/approvals`                       | Approvals                    | `finance.approve`                                                        |
+| `/finance/settings`                        | Finance Settings             | `finance.manage`                                                         |
+| `/finance/settings/approval-chains`        | Approval Chains              | `finance.configure_approvals`                                            |
+| `/finance/settings/quickbooks`             | QuickBooks Export            | `finance.manage`                                                         |
+| `/finance/settings/reimbursement-types`    | Reimbursement Types          | `finance.manage`                                                         |
+| `/finance/approvals/:token`                | Tokenized Approval Landing   | Token-based                                                              |
 
 > **Next year's budget requests** _(2026-10-08)_. `/finance/budget-requests`
 > is a line owner's screen for proposing next year's amounts: it lists the
@@ -1569,6 +1588,11 @@ switched on under Settings → Modules.
 | `/grants/zeffy`                      | Zeffy               | `fundraising.view`   |
 | `/grants/reports`                    | Fundraising Reports | `fundraising.view`   |
 
+> **Grant Detail's finance controls.** On the **Budget** tab, the **Class**
+> column and the **Posting accounts** button, and on the **Expenditures** tab
+> **Record Expenditure** and Edit/Delete on hand-entered rows, show only to
+> `finance.manage`. Expenditures recorded by Finance are read-only here.
+
 ---
 
 ## Storefront _(documented 2026-08-10)_
@@ -1603,7 +1627,7 @@ A missing or unknown `?tab=` opens Overview.
 
 | URL                                           | Page                      | Permission           |
 | --------------------------------------------- | ------------------------- | -------------------- |
-| `/admin-hours`                                | Administrative Hours      | Authenticated        |
+| `/admin-hours`                                | My Admin Hours            | Authenticated        |
 | `/admin-hours/:categoryId/clock-in`           | Clock In / Out            | Authenticated        |
 | `/admin-hours/categories/:categoryId/qr-code` | Category QR Code          | Authenticated        |
 | `/admin-hours/manage`                         | Manage Categories & Hours | `admin_hours.manage` |

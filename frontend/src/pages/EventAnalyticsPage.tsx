@@ -188,8 +188,8 @@ export const EventAnalyticsPage: React.FC = () => {
     setError(null);
     try {
       const params: Record<string, string> = {};
-      if (startDate) params['start_date'] = new Date(startDate).toISOString();
-      if (endDate) params['end_date'] = new Date(endDate).toISOString();
+      if (startDate) params['start_date'] = startDate;
+      if (endDate) params['end_date'] = endDate;
 
       const resp = await eventService.getAnalyticsSummary(params);
       setData(mapSummary(resp));
@@ -209,6 +209,7 @@ export const EventAnalyticsPage: React.FC = () => {
   // the period picker disappears while figures load or when they cannot.
   const header = (
     <EventsPageHeader
+      adminHeader
       icon={BarChart3}
       title="Attendance Trends"
       subtitle="Attendance and check-in rates across your events"

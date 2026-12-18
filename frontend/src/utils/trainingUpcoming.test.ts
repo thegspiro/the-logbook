@@ -41,6 +41,11 @@ describe('buildUpcomingItems', () => {
     expect(items[0]?.detail).toBe('19.5/72 hrs complete');
   });
 
+  it('prints a dated hours total at quarter-hour precision, as the card does', () => {
+    const items = buildUpcomingItems(summary({ requirements_detail: [requirement({ completed_hours: 19.6 })] }), TODAY);
+    expect(items[0]?.detail).toBe('19.5/72 hrs complete');
+  });
+
   it('does not list a session-attendance requirement with no session held yet', () => {
     const items = buildUpcomingItems(
       summary({
@@ -321,6 +326,14 @@ describe('buildUpcomingItems', () => {
     it('is not listed when it has no monthly breakdown, as with a one-time requirement', () => {
       const items = buildUpcomingItems(summary({ requirements_detail: [rolling({ monthly_hours: null })] }), TODAY);
       expect(items).toEqual([]);
+    });
+
+    it('prints the total and the shortfall as the requirement card does', () => {
+      // completed_hours is the raw sum; the card shows it at quarter-hour
+      // precision, and the list printed 19.6/72 and 52.4 to go beside it.
+      const items = buildUpcomingItems(summary({ requirements_detail: [rolling({ completed_hours: 19.6 })] }), TODAY);
+      expect(items[0]?.detail).toBe('19.5/72 hrs · counting Nov 2025 – Oct 2026');
+      expect(items[0]?.hoursShort).toBe(52.5);
     });
 
     it('never shows a negative shortfall', () => {

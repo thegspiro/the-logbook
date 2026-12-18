@@ -196,6 +196,7 @@ class TestCertificationAlerts:
             notification_preferences={"email_notifications": False},
         )
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             side_effect=[
                 _one(org),
@@ -231,6 +232,7 @@ class TestNfpaRetirement:
             assigned_to_user_id=None,
         )
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             side_effect=[_one(_org()), _scalars([record]), _one(item)]
         )
@@ -263,6 +265,7 @@ class TestComplianceAutoReports:
             )
 
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             side_effect=[
                 _scalars([_config("east"), _config("west")]),
@@ -295,6 +298,7 @@ class TestEquipmentCheckReports:
         from app.services.equipment_check_service import EquipmentCheckService
 
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(return_value=_one(_org()))
         service = EquipmentCheckService(db)
 
@@ -331,6 +335,7 @@ class TestEquipmentCheckReports:
         rows = MagicMock()
         rows.all.return_value = [(item, check)]
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), rows])
         service = EquipmentCheckService(db)
         service._get_user_name_map = AsyncMock(return_value={})
@@ -361,6 +366,7 @@ class TestTrainingCertificationCsv:
             external_record_id=None,
         )
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), _scalars([user])])
         # The records are read through a server-side cursor (AH-16).
         db.stream = AsyncMock(return_value=_StreamedResult([record]))
@@ -395,6 +401,7 @@ class TestTrainingStats:
         records = MagicMock()
         records.scalars.return_value.all.return_value = [cert]
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), records])
 
         stats = await TrainingService(db).get_user_training_stats(uuid.uuid4(), "org-1")
@@ -414,6 +421,7 @@ class TestProgramRecencyWindow:
             id="req-1", requirement_type=RequirementType.COURSES, recency_days=180
         )
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             side_effect=[
                 MagicMock(
@@ -456,6 +464,7 @@ class TestProgramDeadline:
             target_completion_date=LOCAL_TODAY,
         )
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(return_value=_one(_org()))
 
         expired = await TrainingProgramService(db).auto_expire_if_overdue(enrollment)
@@ -474,6 +483,7 @@ class TestInstructorQualification:
 
         qual = SimpleNamespace(expiration_date=LOCAL_TODAY)
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(qual), _one(_org())])
 
         ok = await InstructorQualificationService(db).validate_instructor_for_session(
@@ -488,6 +498,7 @@ class TestRenewalTasks:
         from app.services.training_enhancement_service import RecertificationService
 
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), _scalars([])])
         db.flush = AsyncMock()
         service = RecertificationService(db)
@@ -526,6 +537,7 @@ class TestCertificationExpirationReport:
             id="u1", first_name="Jane", last_name="Smith", username="js", rank=None
         )
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             side_effect=[_scalars([record]), _scalars([user]), _one(_org())]
         )
@@ -554,6 +566,7 @@ class TestQualificationDefaults:
         rows = MagicMock()
         rows.all.return_value = []
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), rows])
 
         await QualificationService(db).get_member_codes("u1", "org-1")
@@ -594,6 +607,7 @@ class TestOperatorCertificates:
             ),
         )
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             side_effect=[_one(apparatus), _one(_org()), _scalars([])]
         )
@@ -611,6 +625,7 @@ class TestOperatorCertificates:
         rows = MagicMock()
         rows.all.return_value = []
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), rows])
 
         await ShiftEligibilityService(db)._get_operator_map("org-1")
@@ -645,6 +660,7 @@ class TestEquipmentChecks:
         rows = MagicMock()
         rows.all.return_value = []
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), rows])
 
         await module.EquipmentCheckService(db).get_my_checklists("u1", "org-1")
@@ -680,6 +696,7 @@ class TestEquipmentChecks:
             )
         ]
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org())])
         service = EquipmentCheckService(db)
         service._get_item_with_template = AsyncMock(return_value=(item, "tpl-1"))
@@ -714,6 +731,7 @@ class TestInventoryDates:
         from app.services.inventory_service import InventoryService
 
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), _scalars([])])
 
         await InventoryService(db).get_maintenance_due(uuid.uuid4(), days_ahead=30)
@@ -729,6 +747,7 @@ class TestInventoryDates:
         rows = MagicMock()
         rows.all.return_value = []
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), rows])
 
         await InventoryService(db)._in_date_lot_totals("org-1", ["item-1"])
@@ -745,6 +764,7 @@ class TestFleetReadiness:
         )
 
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org())])
         service = EquipmentReadinessService(db)
         service._load_fleet = AsyncMock(return_value={"u1": SimpleNamespace()})
@@ -763,6 +783,7 @@ class TestApparatusAndFacilities:
         from app.services.apparatus_service import ApparatusService
 
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), _scalars([])])
 
         await ApparatusService(db).get_maintenance_due(
@@ -787,6 +808,7 @@ class TestApparatusAndFacilities:
             is_overdue=False,
         )
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org())])
         db.commit = AsyncMock()
         db.refresh = AsyncMock()
@@ -805,6 +827,7 @@ class TestDriverExceptions:
         from app.services.driver_exception_service import DriverExceptionService
 
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), _scalars([])])
 
         await DriverExceptionService(db).count_pending("org-1")
@@ -821,6 +844,7 @@ class TestScheduling:
         from app.services.scheduling_service import SchedulingService
 
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), _scalars([])])
 
         await SchedulingService(db).cancel_member_assignments_in_range(
@@ -837,6 +861,7 @@ class TestScheduling:
         rows = MagicMock()
         rows.all.return_value = []
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), rows])
 
         await SchedulingService(db).expire_stale_swap_offers("org-1")
@@ -850,6 +875,7 @@ class TestScheduling:
 
         inactive = MagicMock(scalar_one_or_none=MagicMock(return_value=None))
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), inactive])
         shift = SimpleNamespace(
             id="s1", shift_date=LOCAL_TODAY, status="scheduled", is_finalized=False
@@ -887,6 +913,7 @@ class TestMembership:
             deleted_at=None,
         )
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             side_effect=[_one(org), _scalars([member]), _scalars([])]
         )
@@ -928,6 +955,7 @@ class TestMembership:
         names = MagicMock()
         names.all.return_value = [("u1", "Jordan", "Avery", None)]
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             side_effect=[
                 _one(_org()),
@@ -962,6 +990,7 @@ class TestAdministration:
         )
         no_meeting = MagicMock(scalar_one_or_none=MagicMock(return_value=None))
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             # ... the RSVPs, then the approved waiver requests carried over.
             side_effect=[
@@ -1002,6 +1031,7 @@ class TestAdministration:
         from app.services import scheduled_tasks
 
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
             side_effect=[
                 _scalars([_org()]),
@@ -1059,6 +1089,7 @@ class TestDatesFromTimestamps:
         no_record = MagicMock()
         no_record.scalars.return_value.first.return_value = None
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(session), _one(_org()), no_record])
         db.add = MagicMock()
         db.commit = AsyncMock()
@@ -1122,6 +1153,7 @@ class TestDatesFromTimestamps:
         rows = MagicMock()
         rows.all.return_value = [(down, False)]
         db = MagicMock()
+        db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[rows, _one(_org())])
         unit = SimpleNamespace(key="e2", full_id="e2", status_available=True)
 

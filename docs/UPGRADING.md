@@ -133,7 +133,7 @@ _is_ the upgrade. Before it:
   below name them. Downgrading past `20260201_0016` is no longer possible at
   all: `d75ecbc15bae` dropped the tables that revision's downgrade removes.
 
-**On published release images** _(2026-12-06, 1.0.0-rc.1)_: an installation
+**On published release images** _(2026-12-06; updated 2026-12-15: first published as 1.0.0-rc.2, since rc.1 was never tagged)_: an installation
 that runs the pinned images through `docker-compose.release.yml` upgrades by
 changing `LOGBOOK_VERSION` (and checking out the matching release), then
 pulling, running the preflight with `--pull never` instead of `--build`, and
@@ -147,6 +147,389 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
+
+### Volunteer setup time on outreach events (2026-12-17)
+
+Nothing blocks a restart, and nothing changes for an event, request,
+template or signup sheet that already exists.
+
+- **Migration `c4e19a7d3b58`** adds three nullable integer columns with no
+  default: `events.volunteer_setup_minutes`,
+  `event_requests.volunteer_setup_minutes` and
+  `event_templates.default_volunteer_setup_minutes`. Every existing row is
+  NULL, which means no setup time. Each step is guarded, so a re-run changes
+  nothing. `alembic downgrade` drops the three columns; setup times entered
+  since are lost and signup sheets keep the start time they have.
+- **Signup sheets.** A sheet now starts at the event's start less its setup
+  time. A sheet moved by hand in Scheduling must match that time, not the
+  event's own start, for an event that has a setup time.
+- **Calendar edits of a request's event.** Changing the date, time or setup
+  time of a calendar entry that came from a public request now also changes
+  the request's confirmed date and moves the request's signup sheet. Before,
+  only rescheduling from the request did. The requester is not emailed by a
+  calendar edit.
+- **API.** `POST /events`, `PATCH /events/{id}` and
+  `PATCH /event-requests/{id}/schedule` accept an optional
+  `volunteer_setup_minutes` (0 to 480). Template create and update accept
+  `default_volunteer_setup_minutes`. The event, request and template
+  responses carry the field. Omitting it leaves a stored value alone.
+
+### Screening requirement prices (2026-12-17)
+
+Nothing blocks a restart.
+
+- **Migration `7ae174f4c2a9`** adds `standard_cost` (nullable),
+  `position_costs` (nullable JSON) and `billing_cadence` to
+  `screening_requirements`. `billing_cadence` is `NOT NULL` with a server
+  default of `per_visit`, so every existing requirement is unpriced and
+  billed per visit until a department changes it. Each step is guarded, so a
+  re-run changes nothing. `alembic downgrade` drops the three columns and the
+  prices entered since.
+
+### Reimbursement requests (2026-12-17)
+
+Nothing blocks a restart.
+
+- **Migration `5999bec5c672`** creates `reimbursement_request_types`,
+  `reimbursement_requests` and `reimbursement_request_documents`, and adds
+  `reimbursement_request` to the `applies_to` enum of `approval_chains` and
+  the `entity_type` enum of `approval_step_records`. Appending an enum value
+  leaves stored rows as they were. Where `create_all` has not built a table a
+  step needs yet, the step is skipped and `create_all` builds it from the
+  models.
+- **Downgrade loses data.** `alembic downgrade` drops the three tables, with
+  every request and request type, and deletes the approval chains set up for
+  reimbursement requests together with their steps and step records.
+
+### Knowledge-test engine (2026-12-17)
+
+Nothing blocks a restart on a database whose knowledge-test rows are
+consistent, but this migration drops two columns the previous release reads,
+so take the backup that [Before every upgrade](#before-every-upgrade-back-up-and-do-not-downgrade-to-fix-a-fork) asks for.
+
+- **Migration `7523f55d879b`** creates ten tables (topic categories,
+  question banks, scenarios, bank and requirement links, draw rules, attempt
+  requirements, retake unlocks, evidence and evidence reservations) and adds
+  columns to `knowledge_tests`, `knowledge_test_questions` and
+  `knowledge_test_attempts`. New columns are nullable or carry a server
+  default.
+- **Existing rows.** `knowledge_test_questions.test_id` becomes nullable and
+  a check constraint requires exactly one of `test_id` and `bank_id`; every
+  existing question keeps its test and satisfies it. Each test's
+  `requirement_id`, and each attempt's, is copied into the new link tables and
+  the column is dropped. Existing attempts are numbered per member and test
+  in the order they were started.
+- **Rolling back the image needs the database backup.** The previous release
+  reads `requirement_id` on `knowledge_tests` and `knowledge_test_attempts`,
+  which no longer exists after the upgrade. `alembic downgrade` puts it back from each test's first linked
+  requirement (a test linked to several keeps one), deletes every question
+  that belongs to a bank rather than a test, and drops topics, banks,
+  scenarios, draw rules, retake unlocks, per-question results and evidence
+  rows (uploaded files stay on disk for the orphan sweep). Questions of the
+  new types and attempts awaiting an officer's review survive, but the
+  previous release cannot grade them.
+- **API.** Test create and update accept `requirement_ids`; the single
+  `requirement_id` is still accepted, but not both in one request.
+
+### Grant spending goes through Finance (2026-12-17)
+
+Nothing blocks a restart, and existing grant budgets keep their figures.
+
+- **Migration `91eceb9010d2`** adds `amount_committed` (`NOT NULL`, server
+  default 0), `qb_account_name`, `qb_offset_account_name` and
+  `functional_class` to `grant_budget_items`; `source` (every existing
+  expenditure becomes `manual`), `finance_entity_type` and
+  `finance_entity_id` to `grant_expenditures`, with a unique constraint on
+  the pair, which every existing row satisfies because both are empty; and a
+  nullable, indexed `grant_budget_item_id` to `purchase_requests`,
+  `check_requests` and `expense_line_items`, a foreign key with
+  `ON DELETE RESTRICT`. `grant_expenditures.vendor` widens from 255 to 300
+  characters. Steps on the finance tables are skipped where `create_all` has
+  not built them yet; every step is skipped when already applied.
+- **A grant budget line charged by Finance cannot be deleted** while a
+  purchase request, check request or expense line points at it.
+- **Recording, editing or deleting a grant expenditure by hand now needs
+  `finance.manage`.** A role that managed grant spending with the
+  fundraising permission alone loses those controls; grant it
+  `finance.manage` if it should keep them.
+- **Downgrade** drops the links, commitments and the finance provenance of
+  expenditures (the expenditure rows stay, as ordinary ones), and truncates
+  any vendor name longer than 255 characters before narrowing the column.
+
+### One install per department, several on one host (2026-12-16)
+
+No migration, and nothing blocks a restart. An existing install is unchanged.
+
+- **Compose.** Every `container_name` in `docker-compose.yml` is now
+  `${LOGBOOK_CONTAINER_PREFIX:-intranet}-<service>`, so with the variable
+  unset the names stay `intranet-mysql`, `intranet-backend` and so on. A new
+  `docker-compose.department.yml` publishes the frontend and public website on
+  `127.0.0.1` only; nothing uses it unless `COMPOSE_FILE` names it.
+- **`install.sh`.** New `--department <name>` and `--port <port>` options
+  (also `LOGBOOK_DEPARTMENT`, `LOGBOOK_PORT`) write `COMPOSE_PROJECT_NAME` and
+  `LOGBOOK_CONTAINER_PREFIX` (`logbook-<name>`), `FRONTEND_PORT`,
+  `PUBLIC_SITE_PORT` (`<port>` + 1) and the three-file `COMPOSE_FILE`. A fresh
+  `.env` also gets the `--public-url` origin appended to `ALLOWED_ORIGINS`, and
+  is `chmod 600` before any secret is written. Re-running `install.sh` without
+  `--department` on an existing `.env` changes neither.
+- **Do not add `--department` to an existing single install.** Its data
+  volumes are named after its current project (by default the directory name);
+  a new `COMPOSE_PROJECT_NAME` would bring it up on new, empty volumes beside
+  its data. Moving a single install onto a department layout is a backup and
+  restore into a new install, not a re-run.
+- **`scripts/setup-ssl.sh --port <port>`** writes a per-hostname site,
+  `/etc/nginx/sites-available/logbook-<hostname>`, plus the shared
+  `/etc/nginx/conf.d/logbook-shared.conf`, and refuses while the single-install
+  site `/etc/nginx/sites-enabled/logbook` is enabled. Without `--port` it
+  behaves as before.
+- See [DEPARTMENT_INSTALLS.md](DEPARTMENT_INSTALLS.md).
+
+### Hand-run migrations wait for the startup migration lock (2026-12-16)
+
+No migration, and nothing blocks a restart.
+
+- **What changed.** The backend already took the MySQL named lock
+  `the_logbook_migrations` (`GET_LOCK`, 300-second wait) while it migrated at
+  startup. `alembic upgrade head` run by hand (or by `install.sh`, which still
+  runs it after `docker compose up -d`) now takes the same lock, so it waits
+  for a startup migration to finish and then finds nothing to do, instead of
+  running the same DDL alongside it. Alembic no longer imports the whole model
+  registry for an upgrade (only for `alembic revision --autogenerate`). Two
+  runs at once, each with the full registry loaded, could push the backend
+  container past its memory limit and get it OOM-killed.
+- **`scripts/universal-install.sh`** no longer runs `alembic upgrade head`
+  after starting the stack; it waits for the backend's health check, and the
+  backend migrates itself.
+- **If a hand-run upgrade fails with** `Could not acquire migration lock
+within 300s`, another process held the lock that long: check
+  `docker compose logs backend` for a migration still running, and
+  `SHOW PROCESSLIST` for long-running DDL, before retrying. A Docker upgrade
+  needs no hand-run Alembic at all.
+- **Rolling back.** The previous image's Alembic takes no lock.
+
+### MySQL is healthy only once the application user can query over TCP (2026-12-16)
+
+No migration. **This can stop the stack from starting:** every service that
+waits on `db` being healthy waits until the new check passes.
+
+- **What changed.** `database/healthcheck.sh` no longer runs
+  `mysqladmin ping` as root over the socket. It runs `SELECT 1` over TCP
+  (`127.0.0.1`) as `MYSQL_USER` with `MYSQL_PASSWORD` in `MYSQL_DATABASE`.
+  Both Unraid templates now mount the script and use it, as
+  `docker-compose.yml` and `docker-compose.arm.yml` already did. Before, the
+  probe passed while MySQL's first-run bootstrap server was still up, and a
+  dependent could start early and fail with `ERROR 1045` or `ERROR 2003`.
+- **If `db` stays `unhealthy` after the upgrade**, the `DB_PASSWORD` in `.env`
+  does not match the password the existing MySQL volume holds for `DB_USER`
+  (the backend could not have connected either), or a compose file of your own
+  does not pass `MYSQL_USER`, `MYSQL_PASSWORD` and `MYSQL_DATABASE` to the
+  `db` container — the script exits at once without them. Run
+  `docker exec <db container> sh /healthcheck.sh` to see the error.
+- **Your own compose file:** copy both the
+  `./database/healthcheck.sh:/healthcheck.sh:ro` mount and the
+  `test: ["CMD", "sh", "/healthcheck.sh"]` line.
+- **Rolling back.** The previous image's compose files restore the old probe.
+
+### Backups: the restore drill runs inside the backup container (2026-12-16)
+
+Nothing blocks a restart, and there is no migration.
+
+- **Production compose.** The `backup` service sets `BACKUP_VERIFY_LOCAL=1`,
+  no longer receives `MYSQL_ROOT_PASSWORD`, and is held to `mem_limit: 1024M`.
+  The drill starts a private MySQL server inside that container and loads the
+  dump there, instead of creating a `restore_verify_*` schema on the live
+  database as root; the drill once ran the live MySQL out of memory and still
+  reported success. A failed drill stays due on every run until one passes,
+  whatever `VERIFY_EVERY_N_BACKUPS` a one-off run used.
+- **`RUN_ONCE=1`** now exits with the run's result. Before this change it
+  exited 0 whatever happened, despite the 2026-12-13 entry below.
+- **`scripts/backup.sh`** on the host no longer runs the uploads inventory
+  inside the backend container (it once got the backend OOM-killed). It starts
+  a separate container from the backend's image, limited to 384 MiB, and
+  archives uploads with `docker cp` and host-side `gzip`. Its dumps add
+  `--no-tablespaces`.
+- **Unraid is unchanged:** its sidecar still drills on the live `db`
+  container with `MYSQL_ROOT_PASSWORD`.
+- **Rolling back.** The previous compose file restores the old drill.
+
+### Compliance: whether an excluded month's training counts (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `952e0f6eb47e` (on merge revision `e12586dea043`)
+  adds `compliance_configs.count_excluded_month`, NOT NULL with server default
+  0, so every existing row takes **Waits until the month closes**. Guarded on
+  the table and column, so a re-run does nothing. The downgrade drops it.
+- **Behaviour.** A department that leaves the current month out of compliance
+  now has shifts, evaluations, session attendance and knowledge tests dated
+  this month wait for the month to close, as training records already did.
+  Before, those counted at once, so a member may read a little lower
+  mid-month until the month closes or the department picks **Counts now**.
+  A department that counts the current month sees no change.
+- **Rolling back.** The previous image ignores the column.
+
+### Ranked choice: the rule for a tie for last place (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `d24c57dfaceb` adds `elections.rcv_last_place_tie`,
+  `String(20)`, NOT NULL with server default `earlier_rounds`, the rule the
+  count already used, so existing elections keep their results. Guarded on
+  the table and column; the downgrade drops it. Merge revision
+  `e12586dea043` (no operations) rejoins it with `b0562b9f2e1c`.
+- **Rolling back.** The previous image ignores the column and counts every
+  election by `earlier_rounds`, so an election set to another rule recounts
+  differently on the previous image.
+
+### Medical clearance digest (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `ff74d198ae14` (on `28d4027b4355`) creates
+  `medical_clearance_digest_sends`, unique on `(organization_id,
+recipient_id, digest_date)`, and adds `medical_clearance_digest` to the
+  enums of `notification_rules.trigger`, `email_templates.template_type` and
+  `scheduled_emails.template_type`. No existing row changes; each step is
+  skipped when its table is missing or the value or table is already there.
+- **Behaviour.** Nothing is sent until a department sets the seat gate under
+  **Scheduling Settings → General → Medical clearance** to warn or block and
+  marks a seat. The daily task `medical_clearance_digest` runs at 06:20.
+- **Rolling back.** The downgrade deletes rows carrying the new value before
+  narrowing each enum (a disabled digest rule, an edited digest template),
+  then drops the table.
+
+### Historical import: business meetings (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `b0562b9f2e1c` (on `2a8162d2a25c`) adds the nullable
+  JSON column `historical_imports.meeting_settings`. No row is backfilled; an
+  import without settings detects them from its headers.
+- **Rolling back.** The downgrade drops the column, losing only those
+  settings. Meetings an import already created stay, and the previous image
+  has no step to undo them, so delete them by hand if needed.
+
+### Store sales-tax rate keeps a thousandth of a percent (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `dc537c0b4489` widens `store_settings.tax_rate` from
+  `NUMERIC(6, 4)` to `NUMERIC(7, 5)`. Widening keeps every stored value, so
+  nothing is backfilled; the step is skipped when the table does not exist.
+  Merge revision `2a8162d2a25c` (no operations) rejoins it with
+  `ff74d198ae14`.
+- **Behaviour.** A rate such as 8.875% is now stored and charged as entered;
+  before, it was saved as 0.0888 and orders were taxed at 8.88%. A rate saved
+  before the upgrade is not corrected: a store whose rate has three decimal
+  places should re-enter it under **Pricing and delivery** and save.
+- **Rolling back.** The downgrade narrows the column back to four places, and
+  MySQL rounds a five-place rate as it converts (8.875% becomes 8.88% again).
+
+### Medical screening: duty clearance, and seats that need it (2026-12-14)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `aafef1947a51` adds three columns to
+  `screening_requirements`: `required_for_duty` (NOT NULL, server default 0,
+  so every existing requirement is unmarked), and the nullable
+  `standard_reference` and `standard_component_key`, with a unique key on
+  `(organization_id, standard_component_key)` that existing NULL rows satisfy.
+  Migration `df95a3406a8d` adds the nullable
+  `scheduling_module_configs.medical_clearance_positions` and
+  `medical_clearance_enforcement`; NULL reads as no seats, enforcement off. No
+  existing row is rewritten, and both downgrades drop what they added.
+- **Behaviour, off until a department turns it on.** Nobody is cleared or
+  refused anything until a requirement is marked **Required for duty** in
+  Medical Screening and seats are marked under **Scheduling Settings →
+  General → Medical clearance**. What members see of their own screenings
+  defaults to **Requirements and due dates**, the previous behaviour.
+- **Audit readers.** A clearance override (`shift_seat_clearance_override`)
+  is hidden from audit log readers without `medical_screening.view`; an
+  `audit.export` still carries it.
+- **Rolling back.** The previous image ignores the new columns and the
+  `medical_screening.member_view` settings key.
+
+### Waiver requests: warnings before a request closes undecided (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `28d4027b4355` (on `5d393e8331be`) creates
+  `attendance_waiver_closing_reminders`, one row per request listed in a
+  warning, unique on `(request_id, stage, closes_on)`. A new, empty table, so
+  no existing row is settled. The step is skipped when the table already
+  exists or the tables it points at do not, so a re-run does nothing.
+- **Behaviour.** An hourly task, from 8:00 on the department's clock, sends
+  the deciders of a pending training or business-meeting waiver request a
+  list two days before its last open day and on that day; on the last day
+  the Chief (and, for a meeting, the President) are told too, and a member
+  whose request waits on their answer or confirmation is reminded. Requests
+  already inside their last two days when the new image starts are listed
+  at the next sweep.
+- **Rolling back.** The previous image does not read the table, and the
+  downgrade drops it. The only loss is the record of which warnings went
+  out, so a re-upgrade can warn about a request still inside its window a
+  second time.
+
+### Meeting minutes record the quorum bar with the result (2026-12-15)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `5d393e8331be` adds two nullable columns to
+  `meeting_minutes`: `quorum_required` and `quorum_basis` (the description,
+  such as "50.0% of 40 active members = 20 required"). Existing rows get
+  NULL, so nothing is settled first. Each step is guarded, so a re-run does
+  nothing. Its downgrade drops both columns.
+- **Behaviour.** Every quorum check writes both columns beside `quorum_met`
+  and `quorum_count`, and approved minutes report the bar as recorded instead
+  of rebuilding it from today's roster. Minutes approved before the upgrade
+  have no recorded bar and report today's, as before. With quorum checking
+  turned off, a draft's stored result is cleared at its next check, so the
+  minutes and their printed copy no longer state one.
+- **Rolling back.** The previous image ignores both columns, but minutes
+  approved on the new image sealed the two values into their approved
+  version. The previous image rebuilds that snapshot without them, so those
+  minutes read "Needs attention" in the approved-versions panel until the
+  new image is back. If minutes were approved after the upgrade, roll back
+  with the backup taken before it.
+
+### Backups: a failed restore drill fails the run, and administrators are told (2026-12-13)
+
+Nothing blocks a restart.
+
+- **Behaviour.** `scripts/backup-sidecar.sh` now records a run as failed when
+  its restore drill fails; before, the drill's failure was logged and the run
+  recorded as a success. Administrators (`settings.manage`) see a red **The
+  last backup failed** banner until a run succeeds, and **No backup has run for
+  two days** when the sidecar has recorded no finished run in 48 hours. See
+  [BACKUP.md](BACKUP.md).
+- **If your drill was already failing quietly**, the banner appears after the
+  first nightly run on the new image. Read `docker compose logs backup`.
+- **Scripts.** A one-off `RUN_ONCE=1` run now exits non-zero when its drill
+  fails. A cron job or monitor that treated exit 0 as success will now report
+  that failure.
+- **Rolling back.** The previous image ignores the failed status and shows
+  neither notice.
+
+### Public forms: a repeated submission is answered, not stored twice (2026-12-13)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `5c467f71e7e0` adds a nullable `submission_key` to
+  `form_submissions` and `event_requests`, each with a unique key (per form,
+  and per organization). Existing rows get NULL, which the unique keys allow,
+  so nothing is settled first. Its downgrade drops the keys and columns.
+- **One event request per form submission.** Migration `af7ce2cdcae0` adds a
+  unique key on `event_requests.form_submission_id`. Where several requests
+  already point at the same submission, the earliest keeps the link and the
+  others have it set to NULL; no request is deleted. Its downgrade restores
+  the plain index and drops the key, but does not re-link the requests it
+  unlinked.
+- **Behaviour.** The public form page and the outreach request endpoint send
+  a random key with each submission. A repeat of the same answers (a double
+  tap, a retry after a lost reply) gets the first submission's reply and
+  stores nothing, runs no integration and sends no email. Nothing to
+  configure.
+- **Rolling back.** The previous image ignores both columns and both keys.
 
 ### Outreach reminders: roles still open, and one close-out reminder (2026-12-13)
 
@@ -1553,6 +1936,29 @@ every authentication and public endpoint at once.
 
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
+
+### Salesforce webhooks must send a signed timestamp (2026-12-16)
+
+Nothing blocks a restart, and there is no migration. **Inbound Salesforce
+webhook deliveries signed the old way are refused with `401`** and their
+changes are not applied until the sender is updated.
+
+- **What changed.** `POST /api/public/v1/webhooks/salesforce/{integration_id}`
+  now requires an `X-Salesforce-Timestamp` header (Unix seconds), and
+  `X-Salesforce-Signature` must be `sha256=` + the HMAC-SHA256 of
+  `"{timestamp}." + body` with the integration's webhook secret. A timestamp
+  more than 5 minutes from the server's clock is refused. Before, the
+  signature covered only the body, so a captured delivery could be replayed
+  after the 10-minute duplicate window to put members' old names, phone
+  numbers and addresses back.
+- **Way out 1 (recommended).** Update the Apex callout or middleware that
+  posts to the webhook to send both headers; the snippet is in
+  `wiki/Integration-Salesforce.md` under "Signing a delivery". Keep the
+  sending host's clock in sync (NTP).
+- **Way out 2.** Turn inbound sync off (set the sync direction to push-only)
+  until the sender is updated, or use **Pull contacts** / scheduled sync,
+  which do not use the webhook.
+- **Departments not using the Salesforce webhook** are unaffected.
 
 ### Anonymous ballots keep the hour, not the second; ballot submissions leave the access log (2026-12-05)
 

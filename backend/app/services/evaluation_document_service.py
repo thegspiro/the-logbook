@@ -315,6 +315,7 @@ def _preview_answer(
     evaluator: bool,
     goals: Optional[List[Dict[str, Any]]] = None,
     suggested_range: Optional[str] = None,
+    bands: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """An item nobody has answered, as a preview prints it: the answer left
     blank, and under it what the form will ask for — the guidance, the
@@ -369,6 +370,16 @@ def _preview_answer(
                 ),
             )
         )
+    if evaluator and suggested is not None and bands:
+        # The whole rule, so a reader sees what a different figure would
+        # have suggested; the suggested range is the line above.
+        lines = [
+            f"{levels[band['score']]}: {band['range']}"
+            for band in bands
+            if band.get("score") in levels
+        ]
+        if lines:
+            notes.append(("The form's scoring", " · ".join(lines)))
     if levels and item.require_example_for:
         required = [levels[v] for v in item.require_example_for if v in levels]
         if required:
@@ -599,6 +610,7 @@ class EvaluationDocumentService:
         values = preview["data"]
         suggested = preview["suggested_scores"] if evaluator else {}
         ranges = preview.get("suggested_ranges") or {}
+        bands = preview.get("scoring_bands") or {}
 
         def figure(key: str) -> str:
             return figure_text(key, values.get(key), units[key]["unit"])
@@ -624,6 +636,7 @@ class EvaluationDocumentService:
                     evaluator,
                     member_goals,
                     ranges.get(item.key),
+                    bands.get(item.key),
                 )
                 items.append(
                     {
@@ -832,6 +845,8 @@ class EvaluationDocumentService:
         grade_rows: List[Tuple[str, str, str]] = []
         if grades is not None:
             overall = describe_calculated(grades["overall"])
+            if grades["overall"].get("confirmed"):
+                overall = f"{overall} ({_CONFIRMED})"
             if grades["overall"]["override_level"] is not None:
                 overall_override = {
                     "label": grades["overall"]["override_label"],
@@ -1003,6 +1018,11 @@ def _iso_day(value: Any) -> str:
         return str(value)
 
 
+#: Printed beside a grade the evaluator chose by name at its calculated
+#: level. The same words GradePanel shows on the finished record.
+_CONFIRMED = "confirmed by the evaluator"
+
+
 def _standing(grade: Dict[str, Any]) -> str:
     """A section's grade for the summary table: the one that stands, and the
     calculated one beside it when the evaluator changed it."""
@@ -1011,6 +1031,8 @@ def _standing(grade: Dict[str, Any]) -> str:
             f"{grade['override_label']} (evaluator's grade; calculated "
             f"{describe_calculated(grade)})"
         )
+    if grade.get("confirmed"):
+        return f"{describe_calculated(grade)} ({_CONFIRMED})"
     return describe_calculated(grade)
 
 
@@ -1022,6 +1044,8 @@ def _grade_lines(grade: Optional[Dict[str, Any]]) -> Optional[Dict[str, str]]:
     if grade["override_level"] is not None:
         lines["override"] = grade["override_label"]
         lines["reason"] = grade["reason"] or ""
+    elif grade.get("confirmed"):
+        lines["confirmed"] = _CONFIRMED
     return lines
 
 

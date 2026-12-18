@@ -3356,3 +3356,266 @@ this review touched is this findings doc itself.
 
 Next in rotation: Feature 29 (Reports & analytics — `reports.py`,
 `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`).
+
+## Pass 19 (2026-12-16) — watchdog pickup; all three pass-18 OPEN findings (SEC8-1/2/3) confirmed resolved elsewhere, a 38th route reviewed, 0 new findings
+
+**Step 0:** `gh api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`
+returned zero `claude/security-review-` heads (7 other open PRs, none in this
+rotation). `PROGRESS.md`'s own Log had an entry for 2026-12-16 already
+(Integrations, pass 19, PR #5346), confirmed merged
+(`gh api .../pulls/5346` → `merged: true`, commit `5b74fab67`). Feature 28
+(Security, audit & IP) was the first `⬜` row on a freshly fetched
+`origin/main` (`ab6290081`), matching both that log entry's "Next feature"
+line and the Open PR row. The dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was unreachable (`ListAgents`, "No
+reachable agents"); this is a scheduled watchdog check-in on that session,
+picking the rotation up per this file's standing precedent (pass 10 onward).
+
+**This session's clone was shallow, and the shallow boundary sat inside the
+range being diffed.** `git merge-base --is-ancestor 435f8e63b origin/main`
+(pass 18's merge commit) returned false, and `git show` on two commits in
+range rendered their changed files as wholesale "new file" additions —
+artifacts of git treating the shallow boundary's commits as parentless
+grafts, not real history. `git fetch origin main --deepen=2000` resolved it;
+re-run, the same ancestry check returned true and the same commits showed
+their real, incremental diffs. Noted because a shallow clone's commit-level
+`git show`/`git log <range> -- path` can misreport near its boundary even
+though tree-level `git diff A B -- path` (used throughout the rest of this
+pass) does not depend on ancestry and was reliable throughout, including
+before the deepen.
+
+### Diff since pass 18's merge (`435f8e63b`, PR #5046) — all backend scope
+
+files, `security_middleware.py`'s IP/export paths, `core/logging.py`'s
+unlogged-path helper, and the three frontend surfaces plus the ip-security
+module re-diffed directly against current `origin/main` (`ab6290081`)
+
+17 files, +1220/-299. Every change traces to one of four sources, each
+re-verified directly against current code rather than trusted from a commit
+message:
+
+1. **Two owner-ruled clearance-leak fixes** (`0a53959d6`, `10dec12f9`,
+   2026-12-14) — a member's self-recorded completion no longer clears them
+   for a gated shift seat; only `scheduling.manage`/`medical_screening.view`
+   may seat another member in one under block; and the clearance-override
+   audit event (`shift_seat_clearance_override`, now
+   `MEDICAL_AUDIT_EVENT_TYPES`) is filtered out of `GET /audit-logs`,
+   `/audit-logs/stats`, `/audit-logs/{id}` **and** (the second commit, "Codex
+   found a second reader") `GET /security/audit-log/entries`, for any reader
+   without `medical_screening.view`. The filter is now the single public
+   `audit_rows_visible_to()` in `audit_logs.py`, imported by
+   `security_monitoring.py` rather than duplicated. Read both diffs in full;
+   the residual (exports still carry the row, because a chain with rows
+   removed no longer verifies offline) was already correctly recorded in
+   `KNOWN_LIMITATIONS.md` under "Scheduling — Seats That Need Medical
+   Clearance" before this pass and needed no change.
+2. **A transaction-staging correctness fix** (`0ef0c7e5a`, PR #5196's rule)
+   — `AuditLogger`'s `_SEAL_REQUESTED` flag moved from a bare
+   `session.info` dict entry to `transaction_staging.stage/committed/forget`,
+   because SQLAlchemy's `after_commit` fires on a savepoint release too, and
+   the audit write happens inside one. Before: the sealer could be asked to
+   seal rows before the outermost transaction (and thus the rows) was
+   visible to another session, or asked to seal rows an outer rollback then
+   discarded. Read in full; re-ran `tests/test_audit_hash_chain.py` and
+   `tests/test_audit_chain_sealing.py` directly — both pass unaffected, since
+   neither test spans a savepoint.
+3. **All three of pass 18's OPEN findings (SEC8-1, SEC8-2, SEC8-3), confirmed
+   now RESOLVED** — PR #4982 (the app-review branch pass 18 found these
+   drafted on) merged 2026-12-08, before this pass started:
+   - **SEC8-1 (HIGH, ✅ RESOLVED)** — `verify_integrity`'s `if not logs:`
+     branch (`core/audit.py:614-630`) now calls `_check_tail` before
+     returning whenever `end_id is None`, closing the "delete the whole
+     table under an attesting checkpoint and verification still reports
+     `verified: True`" gap. Read the full branch directly, including the
+     comment explaining the `None`-vs-falsy distinction for a `0` bound.
+   - **SEC8-2 (MEDIUM, ✅ RESOLVED)** — `GET /audit-logs`'s `start_date`/
+     `end_date` are now `str | None` (`audit_logs.py:143-158`), parsed by
+     `_parse_bound` into either a bare `date` (read as the department's whole
+     calendar day via `resolve_reporting_timezone` + `local_range_utc`,
+     half-open so the end day is included) or a timezone-aware `datetime`
+     instant. Read the full parsing path and `list_audit_logs`'s use of it
+     directly; the half-open bound (`< day_end`, not `<=`) is the detail that
+     makes the end day inclusive rather than off-by-one.
+   - **SEC8-3 (MEDIUM, ✅ RESOLVED)** — `ip_security_service.py` gained
+     `host_identity()`, reducing an IPv4-mapped IPv6 address
+     (`::ffff:a.b.c.d`) to the IPv4 host it names before comparing. Both
+     call sites pass 18 flagged — `ip_has_active_allowlist_exception` and
+     `request_ip_exception`'s existing-exception check — now compare by
+     `host_identity()` rather than exact string, fetching the candidate rows
+     and comparing in Python since the stored spelling predates this fix and
+     no finite SQL `IN` list covers every spelling. Confirmed
+     `ip_has_active_allowlist_exception`'s owner-accepted cross-org scope
+     (INT2-28, re-read in its current docstring) is otherwise unchanged —
+     this diff changed only the matching rule, not who the exception applies
+     to.
+
+   None of these three fixes is an edit belonging to this rotation; they are
+   re-confirmed present and correct, per this doc's standing practice of not
+   re-implementing a fix another rotation already drafted, tested and
+   landed (pass 16's and 17's handling of SEC7's fixes, the same way).
+
+4. **Everything else is UX/plumbing, re-read and none security-boundary:**
+   - `security_middleware.py` — dead `SecurityAuditLogger` class removed
+     (unused since at least pass 3's dead-detector-code finding on
+     `analyze_request`, a different piece of dead code, still separately
+     open below); `check_rate_limit` gained `across_addresses: bool`, an
+     opt-in that keys the bucket on the account alone (`*#{account}`)
+     instead of per-IP, for an action one signed-in member could trigger
+     from several networks — sign-in itself is unchanged, still per-address;
+     `EXPORT_ENDPOINT_TEMPLATES` gained six entries for other features' new
+     export routes (meetings waiver report, reports-to-Sheets, the new
+     `/audit-log/export/file` below, training waivers report) — confirmed
+     each resolves against a real, currently-registered route and that
+     `test_security_middleware.py::TestExportEndpointsCoverage` (which pins
+     the templates against the live route table) is still in this pass's
+     scoped test run and passes.
+   - `core/logging.py` — `is_unlogged_path` gained a sibling
+     `is_unlogged_access_path` that also matches the ballot-submission routes
+     (`/api/v1/elections/{id}/(ballot|vote|vote/bulk|proxy-vote)`). Read the
+     regex and its call site in `IPLoggingMiddleware.__call__` directly: a
+     ballot submission is no longer IP/geo-logged, for the same reason the
+     suggestion-box routes already weren't — voter anonymity — while still
+     reporting errors (unlike the suggestion-box routes, which are silent on
+     failure too). Deliberate, scoped to two route families, not a general
+     logging gap.
+   - Five frontend files (`SecurityAlertsPage.tsx`, `AuditLogPage.tsx`,
+     `ErrorMonitoringPage.tsx`, `IPSecurityAdminPage.tsx`,
+     `BlockedCountriesTable.tsx`, `IPExceptionRequestForm.tsx`) — request-id
+     sequencing so a slower, earlier load can't overwrite a later filter's
+     result (the same shape as Pitfall #28's test-mock version, applied to
+     fetches); a capped alert/pending list now says when it is short of the
+     real count; an Export button on `AuditLogPage` gated client-side on
+     `audit.export` (the endpoint's own `require_permission` is the actual
+     control, confirmed unchanged); a no-actor audit row now distinguishes
+     "no matching account" (a failed sign-in attempt, `event_category ==
+'authentication'`) from "system"; shared `btn-*`/`form-*` utility
+     classes replacing hand-rolled ones (Pitfall #17). All UX/correctness,
+     none touching an auth, tenant-scoping or data-exposure boundary.
+
+### Route inventory — re-enumerated by a fresh, standalone AST script (not
+
+pass 18's), 38 routes, +1 from pass 18 — every route carries `Depends(...)`
+
+17 (`security_monitoring.py`, +1 from pass 18's 16) + 12 (`ip_security.py`,
+unchanged) + 3 (`audit_logs.py`, unchanged) + 6 (`error_logs.py`, unchanged)
+= **38**. The one new route,
+`GET /audit-log/export/file` (`security_monitoring.py:823`), gates on
+`require_permission("audit.export")` + `require_stepup`, same as its sibling
+`GET /audit-log/export`. Read in full:
+
+- **Org-scoped** — every query filters `AuditLog.organization_id == org_id`,
+  including the `chain_seq` bound query.
+- **Tamper-evidence correct** — bounds the export to rows sealed
+  (`chain_seq <= sealed_through`, `sealed_through` read fresh per request)
+  rather than cut by id, because ids can commit out of order while the
+  sealer chains in commit order; an id cut could keep a row and drop the
+  predecessor its hash names.
+- **Audited before streaming** — `log_audit_event` + `db.commit()` happen
+  before the `StreamingResponse` is returned, so a client that abandons the
+  download mid-stream does not roll back the record that it happened.
+- **Bounded by concurrency, not row count** — one export per organization at
+  a time (a Redis-backed claim with a same-process fallback dict), renewed
+  on a timer and released however the response ends, including the
+  ASGI-cancellation path (`asyncio.shield`); deliberately uncapped on rows
+  (unlike its 10,000-row sibling) because it streams in batches
+  (`iter_row_batches`) rather than materializing the result, and a second
+  concurrent export is refused (429) rather than queued. This is dimension 6
+  (abuse resistance) satisfied by a different, documented mechanism than the
+  row cap the checklist names — noted here rather than flagged, since the
+  mechanism is named and verifiable.
+- **No raw secret in the body** — `_export_entry` (shared with the sibling
+  export) replaces `session_id` with its fingerprint; neither field is in
+  the row hash.
+
+Every other route's permission string, OR-gate membership and self-scoping
+is unchanged from pass 18's enumeration (re-confirmed by direct AST walk
+rather than diffed): `audit.view`/`audit.export`/`audit.manage`; the
+`security.manage`/`settings.manage` pair; the three-way
+`security.manage`/`settings.manage`/`audit.view` OR-gate on
+`GET /ip-security/exceptions/{id}/audit-log` and `GET
+/ip-security/blocked-attempts`; `POST /ip-security/exceptions`,
+`GET /ip-security/exceptions/me`, `GET /errors/codes` and `POST /errors/log`
+still self-scoped on `get_current_user` alone, no broader grant. No OR-gate
+includes a baseline/`firefighter` permission.
+
+### Re-verified directly against current code — all hold, nothing regressed
+
+- **SEC2-28-1 through SEC2-28-4, SEC2-28-5, SEC2-28-7, SEC2-28-9, SEC2-28-10**
+  — unchanged files for all eight; re-confirmed present by direct read
+  (role-grant ceiling ordering, hash v4 fields, `BlockedAccessAttempt`
+  pairing, `add_blocked_country` update-in-place, the per-IP allowlist
+  lookup, the multi-org alert residual, the audit-ship watermark lock, the
+  chain-head seal).
+- **SEC2-28-6 (LOW, flagged, still OPEN)** — `request_ip_exception`'s
+  existing-exception check (now comparing by `host_identity()`, see above)
+  is still a plain `SELECT` with no `.with_for_update()` and no DB-level
+  unique constraint on `(user_id, host identity, status)`. Still an admin-UX
+  nicety (a duplicate pending request, not a bypass — approval is still
+  required), left open per the standing decision; the SEC8-3 fix changed how
+  the rows are matched, not whether the race exists.
+- **Dead detector code** (pass 3, flagged, LOW) — re-grepped
+  `analyze_request`'s own callers (not `_check_rate_limit`'s or
+  `_check_injection_patterns`'s, which `analyze_request` itself calls
+  internally and which therefore always show a hit): zero production
+  callers of `analyze_request`, unchanged.
+- **SEC7-6 (MED)/SEC7-7 (LOW)** — unchanged, correctly recorded in
+  `KNOWN_LIMITATIONS.md`, not this rotation's to decide.
+- **The medical-audit-export residual** (item 1 above's own open half) was
+  already correctly recorded in `KNOWN_LIMITATIONS.md` under "Scheduling —
+  Seats That Need Medical Clearance (Owner Decisions, 2026-12-14)" before
+  this pass started; no change needed.
+
+No migration touches this feature's tables since pass 18 (checked by
+`git log 435f8e63b..origin/main -- backend/alembic/versions/` and reading
+every one of the 137 unrelated migration filenames in that range — none
+reference `audit_log`, `ip_exception`, `country_block`,
+`blocked_access`, `security_alert` or `error_log`).
+
+### Checklist dimensions re-checked directly against current code
+
+1. **Auth coverage** — all 38 routes carry a `Depends(...)`-bearing
+   dependency, the new one included.
+2. **Authorization & role fit** — unchanged permission strings; no OR-gate
+   widened.
+3. **Tenant isolation** — the new export route org-scopes every query
+   (above); every other route's org-scoping unchanged from pass 18.
+4. **Injection & untrusted output** — `audit_logs.py`'s search filter still
+   `like_pattern()`/`escape=LIKE_ESCAPE_CHAR`; neither export route returns
+   CSV, so `SafeCsvWriter` does not apply to this feature.
+5. **Data exposure** — `/security/`, `/audit-logs/`, `/ip-security/`,
+   `/errors` all still in `UNCACHEABLE_PREFIXES`; the clearance-override
+   filtering (item 1) is itself a data-exposure fix, now verified present.
+6. **Abuse resistance** — the new export route's concurrency-claim bound,
+   reviewed above; `across_addresses` is opt-in and does not relax the
+   default per-IP bucket; both exports remain bounded (by row count or by
+   concurrency).
+7. **Schema & migration integrity** — no migration this pass;
+   `validate_migrations.py --strict`: 915 revisions, single head.
+
+### Completion gate (Pass 19)
+
+| Check                                                                                                                                                                                                           | Result                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                                                                                                                                                   | clean                                                         |
+| `black --check app/ tests/ alembic/`                                                                                                                                                                            | clean, 4027 files unchanged                                   |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`)                                                                                                                                                      | clean                                                         |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                               | PASSED — 915 revisions, single head `952e0f6eb47e`            |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                               | up to date                                                    |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                               | 358 routes, 0 errors/warnings                                 |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                                            | 2,476 documented handlers, 0 errors/warnings                  |
+| Scoped backend pytest (`-k "security_monitoring or ip_security or ip_exception or audit_log or error_log or geoip or audit_ship or security_middleware or export_endpoint or security_audit or suspicious_ip"`) | 386 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `npm run typecheck`                                                                                                                                                                                             | 0 errors                                                      |
+| `npm run lint`                                                                                                                                                                                                  | 0 errors/warnings                                             |
+| `npx vitest run src/modules/ip-security src/pages/AuditLogPage.test.tsx src/pages/ErrorMonitoringPage.test.tsx src/pages/SecurityAlertsPage.test.tsx`                                                           | 100 passed (10 files)                                         |
+
+**0 fixed, 0 new findings of this rotation's own.** This pass's only real
+work is verification: three previously-OPEN findings (SEC8-1/2/3) confirmed
+resolved by another rotation's already-merged PR, one new route reviewed
+end-to-end and found sound, and everything else in the diff traced to a
+source outside this rotation and re-verified rather than re-derived.
+SEC2-28-6 and the dead-detector-code note remain open; SEC7-6/7-7 and the
+medical-audit-export residual remain correctly recorded in
+`KNOWN_LIMITATIONS.md`, no change needed there either.
+
+Next in rotation: Feature 29 (Reports & analytics — `reports.py`,
+`analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`).

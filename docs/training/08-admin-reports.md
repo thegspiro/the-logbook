@@ -99,12 +99,15 @@ Requirements**, **Set Up Inventory Categories**, **Create Custom Forms**,
 Pipeline** and **Set Up Integrations**.
 
 Most steps tick themselves once the work is done (for example, once members
-exist). The two "Review" steps for organization settings and modules have a
+exist). The member, sign-in and two-step sign-in counts include current
+members only, so members who have left, retired or been removed do not count
+_(2026-12-13)_. **Set Up Integrations** counts the integrations shown as active
+on the **Integrations** page; before, it could never be completed. The two "Review" steps for organization settings and modules have a
 **Mark as reviewed** button instead; select it again (**Mark as not reviewed**)
 to reopen the step. When every step is done the page reads **All done** —
 "Every step is complete. Come back here any time to review your setup."
 
-The shift-templates step opens **Scheduling Admin → Planning → Templates**,
+The shift-templates step opens **Scheduling Administration → Planning → Templates**,
 and the email step opens **Settings → Email**.
 
 ![Department setup checklist with each step and its completion state](./images/08-01-setup-checklist.png)
@@ -210,6 +213,12 @@ removes it.
 >   the built-in position instead, or choose a different name.
 >
 > A refused save names the position, and nothing from that save is stored.
+
+**IT & Backup Contacts cannot be changed after setup (step 7).** The step asks
+you to keep these contacts current, and they are emailed whenever a member asks
+for a password reset. But no screen shows or edits them once setup is finished.
+If a contact leaves, ask whoever runs the server to change the organization's
+settings by hand. This is a known gap, awaiting a decision.
 
 **Testing an email server (step 8).** When you test **SMTP (any provider)** and
 no mail server answers — a wrong address, a closed port, a server that does not
@@ -334,7 +343,8 @@ The **Profile**, **Contact** and **Addresses** sections hold:
   [The department's timezone is the clock](#the-departments-timezone-is-the-clock).
 - **Contact information** (phone, fax, email, website)
 - **Mailing and physical addresses**, with a **Same as mailing address** option
-- **Logo** — upload one, or **Remove logo** (shown only while a logo is set)
+- **Logo** — upload a PNG or JPG of up to 2 MB, or **Remove logo** (shown
+  only while a logo is set). WebP and SVG are refused _(2026-12-13)_
 - **Navigation Layout** (under **Profile**) — **Left sidebar**, the default, or
   **Top bar**
 
@@ -441,14 +451,16 @@ Here you:
 
 ### The rest of Members Administration → Settings
 
-Contact Visibility and Membership IDs are two of **five** sections on one
-screen at **Members → Administration → Settings**. The other three:
+Contact Visibility and Membership IDs are two of **seven** sections on one
+screen at **Members → Administration → Settings**. The other five:
 
-| Section               | What it sets                                              | Who can save it                                         |
-| --------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
-| **Operational Ranks** | The rank ladder, and which shift seats each rank may fill | Officers with **settings.manage** or who manage members |
-| **Membership Tiers**  | The membership ladder, and what each tier gives           | Officers who manage members                             |
-| **EVOC Levels**       | The driver certification ladder                           | Officers with **apparatus.manage** (apparatus managers) |
+| Section               | What it sets                                                                                                                  | Who can save it                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Operational Ranks** | The rank ladder, and which shift seats each rank may fill                                                                     | Officers with **settings.manage** or who manage members                                      |
+| **Membership Tiers**  | The membership ladder, and what each tier gives                                                                               | Officers who manage members                                                                  |
+| **Leave of Absence**  | Leave-ending reminders and leave requests                                                                                     | Officers who manage members                                                                  |
+| **Suspension**        | What a suspended member may still do _(2026-12-16)_. See [Membership](./01-membership.md#what-a-suspension-blocks-2026-12-16) | Officers with **settings.manage** or **organization.update_settings**, or who manage members |
+| **EVOC Levels**       | The driver certification ladder                                                                                               | Officers with **apparatus.manage** (apparatus managers)                                      |
 
 Each section has its own page address, so you can send an officer straight to
 the one they need.
@@ -459,8 +471,8 @@ the one they need.
 > that does not save every section. Contact Visibility and Membership IDs need
 > a settings permission. **EVOC Levels** needs permission to manage apparatus,
 > because those levels belong to the Apparatus module. An officer who can only
-> manage members can open all five sections and save **two**: Operational Ranks
-> and Membership Tiers.
+> manage members can open all seven sections and save **four**: Operational
+> Ranks, Membership Tiers, Leave of Absence and Suspension.
 
 **Operational Ranks** is the ladder itself. Rename a rank to your own words,
 reorder it, remove ranks you do not have, add your own, and set which shift
@@ -492,10 +504,9 @@ editor first.
 **Membership Tiers** is the progression ladder — the stages a member moves
 through and what each one gives:
 
-- whether they can vote;
-- whether they may hold elected office;
-- whether a meeting-attendance threshold applies before they may vote;
-- whether they are excused from training;
+- whether they may hold elected office (**Can hold elected office**);
+- whether they are excused from training (**Exempt from training
+  requirements**);
 - for a tier your department added, which built-in status it **Counts as**
   _(2026-10-29)_. It is unset after an upgrade; see
   [Member class and member status](./01-membership.md#member-class-and-member-status).
@@ -504,9 +515,13 @@ Automatic advancement is **on by default**, and a monthly job acts on it. Turn
 it off if your department promotes by vote, by application, or on its own
 date.
 
-> **Important: check this against your bylaws.** Membership tiers decide who
-> can vote in elections. A department that leaves the built-in arrangement in
-> place usually finds this out at its first election.
+Who may vote, and the meeting attendance it takes, is not set here. It is set
+for each member type in **Election Settings → Voter Eligibility**. See
+[Elections](./14-elections.md#voter-rules-by-member-type-2026-11-13).
+
+> **Important: check this against your bylaws.** The yellow box at the top
+> reads **Check this ladder against your bylaws**. The built-in tiers are a
+> common arrangement, not a recommendation.
 
 It is the same editor the setup wizard shows at step 4, so a department that
 set its ladder during setup sees its own answers here.
@@ -531,6 +546,12 @@ Two kinds of printer are supported:
 - **ESC/POS** printers: receipt-style printers such as the Epson TM and Star
   units often found at watch desks. Loaded with linerless label roll, they print
   asset tags well.
+
+**The server must allow the printer's network first.** The section now says
+so under its introduction _(2026-12-13)_: the server prints only to networks
+listed in its `LABEL_PRINTER_ALLOWED_NETWORKS` setting, which starts empty. Until
+whoever runs the server adds the printer's network there, every printer is
+refused. It cannot be set from this screen.
 
 Each printer records its network address, resolution, and the label stock
 loaded in it.
@@ -592,10 +613,10 @@ These are on for every new department. Turn off any you do not use.
 
 Turn these on when your department needs them:
 
-- Communications
+- Communications _(not in effect yet)_
 - Elections & Voting
-- Incidents & Reports
-- HR & Payroll
+- Incidents & Reports _(not in effect yet)_
+- HR & Payroll _(not in effect yet)_
 - Grants & Fundraising
 - Department Store
 - Finance
@@ -604,6 +625,10 @@ Turn these on when your department needs them:
 - Medical Screening
 - Medical Supplies
 - Testing Checklist
+
+**Communications**, **Incidents & Reports** and **HR & Payroll** say **Not in
+effect yet** _(2026-12-13)_. You can switch them on, but nothing in The Logbook
+reads the switch yet, so turning one on adds no pages or features.
 
 ![Module management with a toggle for each optional feature](./images/08-32-module-management.png)
 
@@ -633,8 +658,9 @@ The Logbook gives access through **positions** (the screen calls them roles):
   they need.
 
 A member's **rank** (Captain, Firefighter …) says where they sit and which
-shift seats they can fill. Some ranks come with matching positions, but
-permissions always come from positions.
+shift seats they can fill. A rank also carries its own built-in access.
+Some ranks come with matching positions, but editing such a position does not
+change what the rank grants.
 
 ### Default Positions
 
@@ -685,12 +711,57 @@ and permissions, is on the **Role Management** screen.
 
 ![Changing the Member position's permissions: the confirmation naming the permission being removed and how many members hold the position, with Apply to members and Keep editing](./images/08-110-member-position-confirm.png)
 
+> **Review position permissions** _(2026-12-16)_. A department set up before
+> some defaults were added may be missing them. Role Management then shows a
+> **Review position permissions** notice above the list, naming the missing
+> permissions for each position:
+>
+> - **Member** without **storefront.view** or **storefront.order** (the
+>   department store);
+> - **Membership Coordinator** without those two or **training.configure**.
+>
+> The notice says the omission may be intentional. **Review permissions**
+> beside a position opens its editor; nothing changes until you save, and a
+> change to the **Member** position still asks first. A position that holds
+> the permission through "all of a module" or full access is not listed, and
+> nor is any position your department made.
+>
+> If the department had both a **Membership Committee Chair** and a
+> **Membership Coordinator** position, a second notice, **Review two
+> membership positions**, names both with how many members hold each. The old
+> chair position could not be renamed to the coordinator because the
+> coordinator already existed. Decide who should hold which, and move members
+> and permissions by hand.
+
+> **Screenshot needed** — Role Management with the **Review position
+> permissions** notice: **Member: storefront.view, storefront.order** with
+> **Review permissions** beside it. Save as
+> `images/08-205-review-position-permissions.png`.
+
 > **Positions with "all of a module" access.** A position can hold access to
 > everything (the IT Manager), or everything in one module — the kind of grant
 > the setup wizard's **Manage** checkbox gives. These positions save normally.
 > If a save is refused, the message names up to five of the permissions it
 > objected to. You still cannot give out, or edit a position holding, a
 > permission you do not hold yourself.
+>
+> _(2026-12-13)_ The boxes now show such a position correctly. A position with
+> all of a module has every box in that module ticked. Untick one box and the
+> position keeps the module's other permissions; untick the whole module and
+> the "all of a module" grant is removed. A position with full access (the IT
+> Manager) shows every box ticked and locked, with the note _"This position
+> holds every permission, including any added later, so each box is ticked
+> and cannot be changed here."_ Before, these positions opened with empty
+> boxes, and unticking could not remove the grant.
+>
+> **A rank's matching position does not set the rank's access.** A position
+> such as Captain that matches a rank says that members get the rank's access
+> from their **Rank** field, which uses the built-in list for that rank.
+> Editing the position here does not change what the rank grants.
+
+![The Event Venue Coordinator position has every Locations permission checked, but only View forms and submissions under Forms](./images/08-189-role-wildcard-boxes.png)
+
+![The IT Manager position's permissions are all checked and locked, with a note explaining why](./images/08-190-role-full-access-locked.png)
 
 ![The Inventory Coordinator position, which holds all of Inventory (inventory.*), after a save in Role Management: its card now lists the events.view permission just added](./images/08-04b-role-save-wildcard.png)
 
@@ -724,7 +795,8 @@ that area's full set.
 
 ### Assigning Positions to Members
 
-1. Open **Administration > Members > Member Management**.
+1. Open **Administration > Members > Members Administration** (the **Member
+   Management** tab).
 2. On the member's row, select **Manage Positions**.
 3. Tick or untick positions ("Select the positions to assign to this member").
 4. Select **Save Changes**.
@@ -845,10 +917,10 @@ Needs attention also shows:
 - **Store:** order windows still open more than an hour after they were meant
   to close.
 
-### Scheduling Admin
+### Scheduling Administration
 
-**Scheduling Admin** sits beside Training Admin and Inventory Admin in the
-Administration section. **One permission runs it all:** **scheduling.manage**
+**Scheduling Administration** sits beside Training Administration and
+Inventory Administration in the Administration section. **One permission runs it all:** **scheduling.manage**
 ("Manage schedules") opens the hub, every page behind it and its menu rows. It
 also opens the Administration section itself, so a scheduling officer with no
 other admin access still sees the section. That does not widen what anyone can
@@ -867,13 +939,14 @@ Scheduling's numbers count what officers expect:
   from then.
 - **Hours this month** counts this month only.
 
-### Inventory Admin
+### Inventory Administration
 
-The Inventory Admin hub links to the equipment-check console and the department
+The Inventory Administration hub links to the equipment-check console and the department
 store. It opens for officers who manage inventory, who create and edit
 equipment check templates (**inventory.check_manage**), or who manage the store.
-Each card still checks its own permission. The **Inventory Admin** menu row
-shows for the first two; store managers use their own **Store Admin** row.
+Each card still checks its own permission. The **Inventory Administration** menu
+row shows for the first two; store managers use their own **Department Store**
+row under Administration.
 
 ### Breadcrumbs
 
@@ -888,9 +961,58 @@ Each hub, and the pages beneath it, shows a breadcrumb trail above the heading
   list it came from (for example _Applications_ on a grant application), and the
   record's name is the heading beneath.
 
-Pages without a trail have a **Back to …** link instead. Back links always go
-to the parent page, not to wherever you came from, so they work the same from an
-emailed link or a bookmark.
+**Every administration page has the same header** _(2026-12-14)_. Every page in
+the **Administration** menu, and every page you open from one, shows, top to
+bottom:
+
+1. A trail that starts **⌂ > Administration**, for example
+   "⌂ > Administration > Members > Members Administration" on **Edit Member**.
+   **Administration** is plain text: there is no page by that name to open.
+2. The small **ADMINISTRATION** label.
+3. The page title, with any description beneath it and the page's buttons on
+   the right.
+
+A page about one record names it in the title, for example **Edit Member:**
+_name_, **Departure clearance — _name_**, an integration's name, or a
+historical import's file name. The trail above it leads back to the list.
+These pages no longer have a **Back to …** link or a back arrow; use the trail.
+On a phone, a long trail wraps onto a second line.
+
+Three kinds of page keep their own layout: the full-screen equipment
+checklist builder, print pages (community outreach print and prospect
+labels), and pages opened by members who are not administrators (such as a
+board member's applicant sign-offs, or an evaluator conducting an evaluation).
+
+**Officer pages inside member areas follow the same rule** _(2026-12-14)_.
+Some officer-only pages sit in the Events, Training, Inventory, Finance and
+Evaluations areas rather than under the **Administration** menu: for example
+Event Templates, Attendance Trends, an event's edit and check-in monitoring
+pages, Storage Areas, Training Cohorts, training credit approval, the skills
+test and evaluation template builders, and the Finance dashboard, budgets,
+approvals, reports and dues. Each now shows the same trail starting **⌂ >
+Administration**, the **ADMINISTRATION** label and the title. Pages in an area
+with a row of sections keep that row, between the trail and the label. Pages
+that members also use keep their area's own header: attendance requests, CRR
+activities, purchase, expense and check requests, equipment checklists, and
+a member's own evaluations.
+
+- The evaluation template builder's **Templates & periods** back link is gone;
+  use the trail.
+- On training credit approval, the title is the event's name as plain text,
+  and **Open the event** beside "Approve training credit" opens the event.
+
+**Header buttons on a phone** _(2026-12-14)_. When an administration page's
+buttons do not fit beside the title, they move to their own row beneath it
+and share that row's width equally, as on every other page. A single icon
+button (such as **Scan a member ID** on **Members Administration**) stays
+beside the title. From
+tablet width up, buttons that wrap line up on the right.
+
+Pages outside Administration that have no trail have a **Back to …** link
+instead. Back links always go to the parent page, not to wherever you came
+from, so they work the same from an emailed link or a bookmark.
+
+![Edit Member at laptop width, with the Administration breadcrumb trail, section label and the member's name](./images/08-200-admin-page-header.png)
 
 ![A breadcrumb trail at the top of an expense report detail page](./images/08-59-breadcrumbs.png)
 
@@ -902,7 +1024,8 @@ emailed link or a bookmark.
 reports"), with the **Reports & Analytics** module turned on.
 
 Open **Administration > Reports**. The page reads "Run department reports and
-export them to CSV or PDF".
+export them to CSV, Excel or PDF" _(2026-12-13; it said "CSV or PDF", and its
+help spoke of printing to PDF; the PDF is built by the server)_.
 
 ### Available Report Types
 
@@ -914,9 +1037,9 @@ now.
 | --------------------------------------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Member Roster**                       | Member     |            | Every member, active and inactive, with email, rank, station, and roles                                                                                     |
 | **Training & Program Progress Summary** | Training   | ✓          | Training hours and course completion by member and course, and training-program progress by requirement — not requirement compliance                        |
-| **Event Attendance**                    | Events     | ✓          | RSVPs and attendance for each event in the reporting period                                                                                                 |
+| **Event Attendance**                    | Events     | ✓          | RSVPs, Going, check-ins and attendance rate for each event in the reporting period (see below)                                                              |
 | **Training Progress**                   | Training   |            | Each member's progress through their training programs and requirements                                                                                     |
-| **Annual Training Report**              | Training   | ✓          | Training hours, shift experience, calls, performance ratings and leave of absence for each active member                                                    |
+| **Annual Training Report**              | Training   | ✓          | Training hours, shift experience, calls, performance ratings and leave of absence for each member serving in the period                                     |
 | **Admin Hours Report**                  | Admin      | ✓          | Administrative hours logged by members, broken down by category                                                                                             |
 | **Department Overview**                 | Compliance | ✓          | Department totals for members, training, events, and open action items                                                                                      |
 | **Certification Expiration**            | Compliance |            | Every member's certifications and expiration dates, flagging expired and expiring ones                                                                      |
@@ -926,6 +1049,31 @@ now.
 | **Hours by Position**                   | Operations | ✓          | Each member's credited shift hours, shifts, and calls by the seat they held, with time on other departments' apparatus                                      |
 | **Incident / Call Volume**              | Operations | ✓          | Call volume trends, incident type breakdown, and peak activity                                                                                              |
 | **Pipeline Overview**                   | Member     | ✓          | Applicants in the prospective member pipeline, by stage, year, and referral source                                                                          |
+
+**Event Attendance grades attendance as the events dashboard does**
+_(2026-12-15)_. Each event's **Attendance Rate** is the members checked in ÷
+the members who answered **Going**, the same rule as **Avg Attendance Rate**
+on Attendance Trends (see
+[Attendance Trends](./04-events-meetings.md#attendance-trends)), so the two
+screens agree.
+
+- An event has a rate only once it has **ended** and at least one member
+  answered **Going**. Otherwise its rate reads **-**. **Avg Attendance Rate**
+  averages only the events that have one.
+- **Not Going**, **Maybe** and waitlisted answers are not no-shows, and an
+  event still to come cannot have been missed, so neither lowers the figure.
+- A walk-in who checked in without answering **Going** still counts as
+  checked in, so an event can read above 100%.
+- Cancelled and draft events are left out.
+- A new **Going** column sits between **RSVPs** and **Attended**, on screen
+  and in every download.
+
+Before, the report divided check-ins by every RSVP, counted events still to
+come and events nobody answered as 0%, and listed cancelled and draft events,
+so it could read "2 events at 25%" where the dashboard read "1 event at
+100%".
+
+![Event Attendance shows the Going count and attendance rate for a past drill, and no rate yet for an upcoming class](./images/08-201-event-attendance-report-going.png)
 
 **Hours by Position** lists one row per member per seat (Driver/Operator,
 Officer, the department's own seats) for credited shifts that start in the
@@ -972,6 +1120,19 @@ who are not compliance-exempt, the same members **Compliance Status** grades.
 Before, a member who had left, or one marked exempt, still counted if they had
 an enrollment, so their completed requirements raised the percentages.
 
+**Members who left during the period** _(2026-12-15)_. The **Annual
+Training Report**, the **Training & Program Progress Summary** and the
+**Annual** and **Monthly Compliance Reports** list a member who left during
+the period, with "(former member)" after their name. Their hours, and on the
+compliance reports their requirements, count only what they did through their
+last day of service, so a member who returns finds what they left with. A
+member who left before the period began is not listed. The report's
+department figures (member count, **Avg Hours/Member**, the compliance
+percentage, the at-risk and non-compliant counts and the per-requirement
+analysis) count the members serving at the end of the period, or today for a
+period still running; the totals add up every row listed. Exempt members are
+still left out of these reports.
+
 **Training Progress** is about training programs, not applicants. With no
 enrollments it reads "No training program enrollments found." The
 certification and apparatus reports show **Days Left**, and the apparatus
@@ -994,23 +1155,53 @@ run again for an earlier period can read differently from a copy you kept.
   Responded** and **Avg Rating** come from **approved** shift reports only.
   Draft, pending and flagged shift reports used to count. Deleted members are
   no longer listed, so they no longer lower **Avg Hours/Member**.
-- **Inventory Status**: **Available** is the number on hand, and **Total
-  Qty** is on hand plus issued. Before, issued units were taken off the
-  on-hand count a second time (6 on hand with 4 issued read as 2 available),
-  and an item with none on hand read as a total of one. Retired items are no
-  longer listed. The report's low-stock count and total value still use their
-  own rules and can differ from the Inventory module's.
+- _(2026-12-15)_ **Training & Program Progress Summary**: the per-course
+  table counts only the members listed in the member table, so departed and
+  exempt members no longer add to a course's totals. **Annual Training
+  Report**: **By Training Type** counts completed records of current members
+  only, so it adds up to **Completions**. **Department Overview**: **Total
+  Hours** is shown to the quarter hour (12.75 used to read as 13).
+- _(2026-12-18)_ **Department Overview**: **Total Events** and **Total
+  Check-ins** leave out draft events as well as cancelled ones, as Event
+  Attendance does. A draft used to be counted.
+- **Inventory Status**: **Available** is the number on hand, and **Total**
+  (**Total Qty** in a download) is on hand plus issued. Before, issued units
+  were taken off the on-hand count a second time (6 on hand with 4 issued read
+  as 2 available), and an item with none on hand read as a total of one.
+  Retired items are no longer listed. _(2026-12-18)_ The report now reads
+  stock the way the Inventory module does:
+  - An item stocked in lots counts the units in its in-date lots that are not
+    recalled, so an item whose lots have all expired or been recalled reads 0.
+    Before, any item stocked in lots read 0 available, and was marked low,
+    however many units its lots held.
+  - An individual item assigned to a member reads **Assigned** 1 and
+    **Available** 0. It used to read as available.
+  - **Low Stock** follows the category's low-stock threshold, the rule
+    **Waiting for action** on **Inventory Administration** uses: a category is
+    low when its items together hold the threshold or fewer, and then every
+    item in it is marked. A category exactly at its threshold now counts. The
+    **Low Stock** card counts the items marked, not the categories. The **Low
+    Stock Alerts** card on **Pool Items** uses each item's own reorder point
+    instead, so it can give a different number.
+  - **Total Value** is each item's value times its units on hand; for a
+    medical supply that includes the in-date units aboard the apparatus. It
+    used to add each item's value once, whatever the quantity.
 - **Member Roster**: **Joined** is the member's hire date, or the day the
   account was created when no hire date is recorded. It used to be the
   account's creation date always, so an imported roster showed the import day
   for everyone.
+
+> **Screenshot needed** — The Inventory Status report: the **Total Items**,
+> **Low Stock**, **Assigned** and **Total Value** cards, and rows including an
+> assigned individual item (**Assigned** 1, **Available** 0) and a lot-stocked
+> supply. Save as `images/08-206-inventory-status-report.png`.
 
 On **Certification Expiration**, the colour of **Days Left** now follows the
 status beside it (expired, expiring soon), which uses the department's
 expiring-soon window. It used to turn amber at a fixed 30 days whatever the
 department's setting.
 
-**Two figures to read with care** _(owner decisions pending, 2026-12-03)_:
+**Two figures to read with care** _(2026-12-03)_:
 
 - **Certification Expiration** lists every completed record, not just each
   member's latest. A member who renewed CPR has the old record listed as
@@ -1018,10 +1209,14 @@ department's setting.
   current. **Total Certifications** also counts every completed course that
   has no expiry date, not only certificates. The Training dashboard and
   compliance read only the latest record. (RPT2-59 in
-  `docs/KNOWN_LIMITATIONS.md`.)
-- **Department Overview**'s **Avg Hrs/Member** adds the hours of members who
+  `docs/KNOWN_LIMITATIONS.md`.) The owner decided on 2026-12-16 that the
+  report and member stats will count only the latest record per member and
+  course, certificates only; that is not built yet.
+- ~~**Department Overview**'s **Avg Hrs/Member** adds the hours of members who
   have since left and divides by current members only, so it reads high when
-  people have left during the period. (RPT2-60.)
+  people have left during the period. (RPT2-60.)~~ _(Fixed 2026-12-15.)_
+  **Avg Hrs/Member** is now the hours of current members who are not
+  compliance-exempt, divided by how many there are.
 
 ### Generating a Report
 
@@ -1040,13 +1235,19 @@ department's setting.
      opens in Excel or imports into Google Sheets;
    - **PDF** downloads a PDF with the department's letterhead, page numbers and
      a header row on every page, ready to print or attach;
-   - all three are built by the server and recorded in the audit log, and all
-     three cover the report on screen even if you have since changed the
+   - _(2026-12-13)_ **Google Sheets** appears only when an administrator has
+     set a reports folder on the department's Google Workspace integration
+     (see [Sending a report to Google Sheets](#sending-a-report-to-google-sheets-2026-12-13));
+   - all of them are built by the server and recorded in the audit log, and all
+     cover the report on screen even if you have since changed the
      dates;
-   - **Compare** shows the previous period of the same length beside it. It
+   - **Compare** shows the previous period of the same length below the
+     report. It
      is not offered on a report opened with **Run** from Saved reports
      _(2026-11-28)_: there it compared against the page's own dates, not the
-     saved report's period.
+     saved report's period. The owner decided on 2026-12-16 that **Compare**
+     will be offered on a saved run too, using the period the server reports
+     for it (RPT2-36); that is not built yet.
      _(2026-12-05)_ Compare uses the period the open report was run for. A
      report run with the start or end date left blank has no previous period
      of the same length, so **Compare** is greyed out with the note "Compare
@@ -1058,10 +1259,7 @@ department's setting.
    - If you ask for one report and then another before the first has loaded,
      the screen shows the one you asked for last _(2026-12-05)_.
 
-     > **Screenshot needed** (`08-165-report-compare-unavailable.png`): an open
-     > report run with the end date left blank, the **Compare** button greyed
-     > out and the line "Compare needs a report run with both a start and an end
-     > date." beneath it.
+     ![A report run without an end date with Compare disabled and an explanation that both dates are needed](./images/08-165-report-compare-unavailable.png)
 
 **The downloads** _(2026-11-15)_. The **CSV** has the same columns as before,
 so a spreadsheet built on it keeps working. The **PDF**:
@@ -1099,14 +1297,46 @@ name or a column heading contains a stray control character (often pasted in
 from another program) now downloads, with the character left out; before,
 **Excel** failed with an error. A number that cannot be written (not a number,
 or infinite) is left as a blank cell rather than one Excel reports as damaged.
-To use it in Google Sheets, upload
+To use it in Google Sheets without the button below, upload
 the file to Drive and open it, or use **File → Import**. Sending a report
-straight to Google Drive or OneDrive is not built yet.
+to OneDrive is not built.
 
-> **Screenshot needed** (`08-177-report-excel-workbook.png`): an open report
-> (for example **Member Roster**) with the **CSV**, **Excel** and **PDF**
-> buttons, and the downloaded workbook open in a spreadsheet: bold frozen
-> header row with filter arrows, and a date column right-aligned as dates.
+#### Sending a report to Google Sheets _(2026-12-13)_
+
+When your department's Google Workspace integration has a **Reports folder for
+Google Sheets** (set by an administrator; see
+[Integrations → Google Workspace](./16-integrations.md#google-workspace--member-accounts)), open reports show a
+**Google Sheets** button after **CSV**, **Excel** and **PDF**.
+
+1. Open the report.
+2. Select **Google Sheets**. Nothing downloads. The report is sent to the
+   department's Shared Drive folder as a Google Sheet, named after the report
+   and the date, with the same rows and columns as the Excel download.
+3. A message reads "Report saved to the department's Google Drive", and an
+   **Open the sheet** link appears beside the buttons. It opens the sheet in
+   a new tab. Opening another report clears the link.
+
+Things to know:
+
+- **Anyone with access to that Shared Drive can read the sheet**, whatever
+  their permissions in The Logbook. A roster sent there is no longer behind
+  **members.view**. Send only what the drive's members may see.
+- The button needs the same permissions as a download. A report you could not
+  download is refused here too, and nothing is sent.
+- Each select makes a new sheet. If the page reports an error, check the
+  folder before trying again: a sheet may already have been made.
+  The Logbook does not update or delete sheets later.
+- Every sheet is recorded in the audit log as `report_exported`, with its
+  Drive file id. You can send at most 10 a minute.
+- If it fails, the message says what to do, for example "Google Drive
+  refused the report. Ask an administrator to run Test on the Google
+  Workspace integration."
+
+![Member Roster report with CSV, Excel, PDF and Google Sheets export controls, and an Open the sheet link after sending](./images/08-188-report-google-sheets-button.png)
+
+![The open Member Roster report offers CSV, Excel and PDF downloads](./images/08-177-report-excel-workbook.png)
+
+![The downloaded Member Roster workbook open in LibreOffice Calc, with bold column headers, filter arrows and right-aligned Joined dates](./images/08-177-report-excel-workbook-calc.png)
 
 **Report numbers** _(2026-11-23)_. Every PDF download gets its own number,
 such as `RPT-20261123-7K2Q` — the department's date and four characters. It
@@ -1205,7 +1435,9 @@ reports. A department with no timezone set reads its ranges in UTC.
 **reports.manage** ("Create, edit, and delete saved reports") to save,
 schedule, edit or delete them.
 
-Open **Reports > Saved reports**. Each saved report shows its report, its
+Open **Reports > Saved reports**. To return to Reports, use **Reports** in the
+trail above the title _(2026-12-14; it replaces the back-arrow link)_. Each
+saved report shows its report, its
 reporting period, its schedule, the date of the next email and when it last
 ran. If the list cannot be loaded, the page says _"Could not load saved
 reports: ..."_ with **Retry** _(2026-11-28)_; it used to read "No saved
@@ -1245,14 +1477,16 @@ out, the dialog now says why (nobody reached, or no recipient) instead of a
 generic "Failed to email report".
 
 > **Check it yourself — a partly failed send is not retried** (RPT2-62 in
-> `docs/KNOWN_LIMITATIONS.md`, awaiting the owner's decision). "If an email
+> `docs/KNOWN_LIMITATIONS.md`). "If an email
 > fails" above means the whole send. When the mail goes out to some recipients
 > but the email service reports others failed, the schedule still moves on to
 > its next date, and those recipients get nothing until the next period. If a
 > recipient says a scheduled report never arrived, this may be why: it will not
 > be sent again.
 > Also, the **Last 30 days** period of a scheduled report covers 31 days
-> (today and the 30 before it).
+> (today and the 30 before it). The owner decided on 2026-12-16 that failed
+> recipients will be retried hourly, up to three times, and that **Last 30
+> days** will cover 30 whole days; neither is built yet.
 
 **What the email contains:** a summary — the report's totals and figures and an
 **Open saved reports** link. It never contains a list of members. The full
@@ -1296,6 +1530,22 @@ pool. The bin icon beside a group's name removes the whole group.
 Groups with no applicants still appear in the report. Ungrouped stages appear on
 their own.
 
+### Hours for Year-End Awards: the Hours Board _(2026-12-16)_
+
+For awards, a department can turn on the **Hours Board** instead of running a
+report. It is a page every member can open, ranking each member's shift,
+training and admin hours, calls, events and meetings for the year (or a half,
+quarter or month), in lists you set up, such as officers and firefighters. A
+list can be kept to **Leadership only**: members with **settings.manage**,
+**members.manage** or **reports.view**.
+
+Officers with **members.manage** or **settings.manage** set it up under
+**Members Admin → Settings → Hours Board**. Its figures are the ones an
+evaluation shows for the same dates. The board has no download; for a file,
+use the **Annual Training Report** or **Hours by Position** above. The full
+walkthrough is in
+[Membership — Hours Board](./01-membership.md#hours-board-2026-12-16).
+
 ---
 
 ## The Dashboard for Administrators
@@ -1326,6 +1576,10 @@ access**:
   ("Manage budgets, fiscal years, categories, and process payments");
 - fundraising needs **fundraising.view** ("View fundraising data");
 - outreach needs permission to manage all events.
+
+The **Dues**, **Cash flow** and **Budget threshold** cards link to Finance only
+if you also hold **finance.view**. With **finance.manage** alone they show
+their figures but are not links.
 
 Asset cards show counts and links only — never facility codes, accounts,
 budgets or leases.
@@ -1423,7 +1677,9 @@ _(2026-11-28)_ If the figures cannot be loaded, or you do not hold
 **analytics.view**, the page says why (or _"Could not load analytics."_) with
 **Retry**. It used to show zeros, which read as "no scans". An officer who
 manages events but lacks **analytics.view** still sees the **QR Code
-Analytics** tab in Events administration, and gets this message there.
+Analytics** tab in Events administration, and gets this message there. The
+owner decided on 2026-12-16 that the tab will be hidden without
+**analytics.view** (RPT2-35); that is not built yet.
 
 The figures refresh every ten seconds. _(2026-12-03)_ If a refresh fails
 after the figures have loaded, they stay on screen with a note: _"The figures
@@ -1506,7 +1762,7 @@ The buttons on each link are **Copy short link**, **QR code** (with
 - **Delete** asks first: "The link stops working at once, including anywhere
   it is already printed or posted, and its click history is deleted. To pause
   it instead, edit the link and switch it off." **Delete link** confirms;
-  **Keep it** backs out.
+  **Keep link** backs out.
 
 ### What a visitor sees
 
@@ -1714,15 +1970,9 @@ published, so you can check how it looks before the public sees it.
   validate credentials" when you follow a link. Close it and select
   **Preview website** again.
 
-> **Screenshot needed** (`08-179-public-website-preview-button.png`): Public
-> Website settings with **Preview website** under **Publish the website**,
-> and its hint "See the website as a visitor would, whether or not it is
-> published. Only members who manage the website can open it."
+![Public Website settings with the Publish the website switch, Preview website button and explanation](./images/08-179-public-website-preview-button.png)
 
-> **Screenshot needed** (`08-180-public-website-preview-band.png`): the
-> website's home page opened in a preview tab, with the band across the top
-> reading "Preview of the website. The website is switched off, so the public
-> cannot see any of it."
+![The public website home preview with a banner explaining that the switched-off website is not visible to the public](./images/08-180-public-website-preview-band.png)
 
 If the installation holds more than one department, the page says the website
 is not served for any of them.
@@ -1754,10 +2004,7 @@ unchanged. Before this date a signed-out visitor could read the requester's
 full name and their intake text there. To list a visit publicly under its
 own name, create a separate event for it.
 
-> **Screenshot needed** (`08-153-public-events-outreach-generic.png`): the
-> public Events page, signed out, listing an event scheduled from a Station
-> Tour request as **Community outreach event** with only its date and time,
-> beside an ordinary fundraiser that shows its title, place and description.
+![The public Events page shows the outreach event without its name, location or description, next to a fundraiser with details](./images/08-153-public-events-outreach-generic.png)
 
 **Program request form** is optional. Choose one of your published public forms
 (for example a copy of the **Community Event Request** starter template) and
@@ -1940,16 +2187,11 @@ draft. This post is not on the website." or "Preview of a scheduled post. It
 is not on the website until its date." A post that is already on the website
 has no **Preview** button; see it on the website, or in **Preview website**.
 
-> **Screenshot needed** (`08-181-public-website-news-post-preview.png`): a
-> draft news post opened from its **Preview** button, with the band "Preview
-> of a draft. This post is not on the website." above the post's page.
+![A draft Station 1 news post preview with a banner explaining that the post is not on the website](./images/08-181-public-website-news-post-preview.png)
 
-> **Screenshot needed** (`08-176-public-website-news-scheduled.png`): **Website
-> News** with one post reading "Scheduled for …. Not on the website until
-> then." and its **Publish now** button beside **Edit**, **Take back to
-> draft** and **Delete**, and the **Edit post** dialog open behind or beside it
-> showing **Appears on the website (optional)** filled in, with the hint
-> naming the department's time zone.
+![A scheduled Website News post with Edit, Take back to draft, Publish now and Delete actions](./images/08-176-public-website-news-scheduled.png)
+
+![The Edit post dialog shows the scheduled publication date and the department time zone](./images/08-176-public-website-news-scheduled-editor.png)
 
 - **The address never changes.** It is made from the title the first time the
   post is saved. Correcting the title later keeps the old address, so a link
@@ -1965,7 +2207,8 @@ has no **Preview** button; see it on the website, or in **Preview website**.
   now be given a time to appear; see above.)_
 - **Website News lists only the 50 most recently written posts.** Past that,
   the older ones cannot be opened from the screen
-  (see [Known limitations](../KNOWN_LIMITATIONS.md)).
+  (see [Known limitations](../KNOWN_LIMITATIONS.md)). The owner decided on
+  2026-12-16 to add a **Load more** control; it is not built yet.
 
 #### The website's address _(2026-11-30)_
 
@@ -1987,9 +2230,7 @@ reader (RSS)**, so residents can follow your news in a feed reader or app.
 There is nothing to switch on: while **Website address** is empty, or the News
 page is off, there is no feed and no link to one.
 
-> **Screenshot needed** (`08-182-public-website-news-feed-link.png`): the
-> public News page with **Follow the news in a feed reader (RSS)** under the
-> list of posts.
+![The public News page shows its RSS feed link below the list of posts](./images/08-182-public-website-news-feed-link.png)
 
 ![Public Website settings show publishing off, the Classic look selected and the phone, email and address on record](./images/08-131-public-website-settings.png)
 
@@ -2186,6 +2427,8 @@ the tab shows the error with **Try again**.
 
 **Reviewing entries on Pending Review** _(2026-12-06)_:
 
+- Each entry has **Edit**, **Approve** and **Deny**. **Deny** opens a **Reason
+  for rejecting** box; select **Deny** again to send it, or **Cancel**.
 - After you approve, reject, edit or bulk-approve, the list stays on the page
   you were on, with your filters. Before, it jumped back to page 1. If the
   page is now empty, it steps back one page.
@@ -2228,7 +2471,7 @@ greyed out while an ending is being sent, so it cannot be sent twice.
 > | **Clock Out** fails and the clocked-in card goes away                       | _(2026-11-28)_ The session had already been ended by an officer, the 30-minute check or another device. The card clears itself and your entry is in the list                                                                                                                               |
 > | "That session had already ended, so there was nothing to clock out."        | _(2026-12-01)_ The same case on a category's QR or NFC clock-in page. The page checks what is still running and offers **Clock In** again. Before, every later **Clock Out** was refused until you reloaded                                                                                |
 > | The **Categories** tab says "The categories could not be loaded."           | _(2026-12-01)_ Select **Try again**. The tab no longer offers **Load Default Categories** after a failed load: that button matches by name, so it would re-create every default your department had renamed                                                                                |
-> | **Reject** opens with a reason already typed                                | It no longer does _(2026-12-01)_. Each entry's rejection starts empty, so a reason typed for one member cannot be filed against the next                                                                                                                                                   |
+> | **Deny** opens with a reason already typed                                  | It no longer does _(2026-12-01)_. Each entry's rejection starts empty, so a reason typed for one member cannot be filed against the next                                                                                                                                                   |
 
 ---
 
@@ -2380,7 +2623,8 @@ address comes from:
 
 - **Set by the FRONTEND_URL setting** — the server's own configuration;
 - **Picked automatically from ALLOWED_ORIGINS** — because the server's own
-  setting was left at an address only the server itself can open;
+  setting is not set, or was left at an address only the server itself can
+  open (the card says which);
 - **Set on this screen by an IT administrator**.
 
 A **red** warning means the address only works on the server itself. **Amber**
@@ -2402,7 +2646,8 @@ already sent keep the old address, so re-send ballots and ask members to request
 a new password reset.
 
 Everyone else sees the card read-only. **Changing it on the server instead**
-explains how to change it on Docker, Unraid and AWS.
+explains how to change it with Docker Compose and on Unraid. On a cloud virtual
+machine (AWS, Azure, Google Cloud, DigitalOcean) the Docker Compose steps apply.
 
 | What happens                                   | Result                                                               |
 | ---------------------------------------------- | -------------------------------------------------------------------- |
@@ -2579,6 +2824,32 @@ tabs: **Templates**, **Footers**, **Officers**, **Scheduled** (messages queued
 to send later), **History** (what has been sent, and to whom) and
 **Recipients** (who received each automated message; see
 [The Recipients tab](#the-recipients-tab-2026-12-11)).
+
+**History lists every email The Logbook sends** _(2026-12-15)_. Some emails
+used to go out with no row in **History**, among them the daily low-stock
+alert, the other inventory reminders (shelf audits due, overdue loans, gear
+reaching its NFPA retirement date, expiring supplies, automatic reorders,
+inventory change digests, property return reminders), election ballots, the
+finance approval link, skills test results, certification escalations,
+attendance requests and waivers, event organizer transfers, outreach request
+assignments and messages, apparatus seat requests and shift generation
+notices. Each now has a row, and its **Type** column names what it was. A
+send that failed is recorded as failed. Three things to know:
+
+- **The medical screening notices are still left out on purpose.** A History
+  row keeps the subject unencrypted, and their subjects can name a member's
+  screening.
+- **A link in a subject is stored as `[link]`**, and a very long subject is
+  cut to 500 characters. A ballot subject can carry the voter's own link, and
+  History is readable by everyone who manages settings.
+- **A ballot the mail server refused is recorded as failed** _(2026-12-15)_,
+  even when the proxy holder's copy of it was accepted; the row names the
+  proxy holder. If the server refuses the sign-in itself (a wrong mail
+  password, say), every ballot in that send is recorded as failed, where
+  before none was recorded at all.
+
+![Email Templates History lists a daily inventory low-stock alert and an election ballot, each with its message type](./images/08-202-email-history-inventory-rows.png)
+
 If the **Scheduled** list cannot be loaded, it says "The scheduled emails
 could not be loaded, so any still queued are not shown." with **Try again**.
 Do not schedule a message again until it loads: the first may still be
@@ -2605,7 +2876,9 @@ Every email uses one design:
 - a centred footer.
 
 Buttons run the width of the card. Apple Mail and Outlook.com show a dark
-version when the reader's device is in dark mode. Every email uses the
+version when the reader's device is in dark mode, unless your department
+chose **Always light** (see
+[Light and dark mode](#light-and-dark-mode-2026-12-13)). Every email uses the
 built-in style; a template cannot carry its own.
 
 Three settings on each template shape it:
@@ -2799,6 +3072,18 @@ The preview uses the same values. Anything you type into the preview's
 preview between computer and phone width. The event reminder opens with a
 **date tile** — month over day — beside its title.
 
+**Light and dark preview** _(2026-12-13)_. Above the subject line,
+**Appearance:** has **Light** and **Dark** buttons. The preview starts on the
+theme you use The Logbook in, whatever your computer or phone is set to, and
+a button you pick stays chosen even if you then change the app's theme. Members see whichever
+rendering their own mail app is set to, so check both. Before, anyone whose
+device was in dark mode always saw the dark rendering, even while using the
+app in Light. The switch is not shown on the plain-text view, or when your
+department sends mail **Always light**, because then there is no dark
+rendering to look at.
+
+![The Shift Assignment email preview with Dark selected above the subject and the email rendered in dark colors](./images/08-185-email-preview-appearance-dark.png)
+
 Sending needs working email settings. If they are not set up, or wrong, the
 button reports the failure and the reason instead of claiming success.
 
@@ -2807,6 +3092,32 @@ button reports the failure and the reason instead of claiming success.
 ![The rendered Shift Assignment preview: the accent tab naming the category with its right-hand note, the title on a tinted card, and the message card](./images/08-67-email-preview-design.png)
 
 ![The Email Templates notice for a LAN link address: Emails link to http://192.168.1.50:7880, which only works on your station's network, with its Change the email link address link and the Save bar beneath](./images/08-102-email-link-lan-notice.png)
+
+### Light and dark mode _(2026-12-13)_
+
+The **Footers** tab opens with a **Light and dark mode** card. It decides how
+every email your department sends looks in a mail app set to dark mode:
+
+| Choice                                       | What members see                                                                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Follow the reader's device** (recommended) | A member whose phone or mail app is in dark mode sees the email dark; everyone else sees it light. This is the default |
+| **Always light**                             | Every member sees the light design, whatever their device is set to                                                    |
+
+- The choice saves as soon as you pick it ("Email appearance saved"); there is
+  no **Save** button.
+- Changing it needs **settings.manage** or **organization.update_settings**.
+  Without either, the choices are shown greyed out.
+- It applies to every email, test sends and the template preview included.
+  Under **Always light** the preview has no **Light** / **Dark** switch.
+- Gmail's apps and older Outlook recolour mail themselves, whichever you
+  choose. The card says so.
+- Each change is recorded in the audit log as `email_appearance_updated`, with
+  the choice before and after.
+
+The app's own Light/Dark theme cannot decide this: it is kept in each
+member's browser, and the server sending a reminder never sees it.
+
+![Email Templates Footers tab with Follow the reader's device selected above Always light and the footer library](./images/08-186-email-appearance-card.png)
 
 ### Email footers
 
@@ -2970,21 +3281,30 @@ cannot be typed into a template, so the store fills them in:
 **Removing one removes that part of the email.** Take `{{payment_block_html}}`
 out of the confirmation and members are no longer told how to pay.
 
+**Each one has a plain-text twin** _(2026-12-13)_: `{{items_table_text}}`,
+`{{payment_block_text}}`, `{{receipt_footer_text}}`, `{{window_extra_text}}`
+and so on, listed with the variables in the editor. Use the `_text` one in the
+plain-text version. A pay button becomes its label followed by its link. A
+stored plain-text version your department never edited was moved onto the new
+wording; one you edited was left alone, so if you rewrote it, add the `_text`
+variables yourself.
+
 **Until you edit one, nothing changes.** A department that never opens these
 keeps receiving the wording the store has always sent. The store's own
 **Preview** and **Send this to me** buttons (in its Settings → Notifications)
 show whichever version is in use, so edit here, then check there.
 
-| What if …?                                                  | What happens                                                                                                           |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| You reworded a template, but its switch is off              | Nothing is sent. The switch decides, not the template                                                                  |
-| You delete a store template                                 | The store uses its built-in wording. Next time the page loads, the template is recreated from the **built-in default** |
-| You set a store template to inactive                        | The store uses its built-in wording, and your edit is kept. This is the undoable way to go back                        |
-| You leave the subject blank                                 | The built-in subject is used                                                                                           |
-| You edit the message but leave the plain-text version blank | The built-in plain-text version is used, so text-only email readers get the old wording. Edit both or neither          |
-| You want to schedule a store email by hand                  | Not offered. Each one needs a specific order                                                                           |
-| You edit a template while a send is running                 | The change applies from the next send                                                                                  |
-| The store module is off                                     | The ten templates still exist and can be edited, but nothing sends them                                                |
+| What if …?                                                  | What happens                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| You reworded a template, but its switch is off              | Nothing is sent. The switch decides, not the template                                                                                                                                                                                              |
+| You delete a store template                                 | The store uses its built-in wording. Next time the page loads, the template is recreated from the **built-in default**                                                                                                                             |
+| You set a store template to inactive                        | The store uses its built-in wording, and your edit is kept. This is the undoable way to go back                                                                                                                                                    |
+| You leave the subject blank                                 | The built-in subject is used                                                                                                                                                                                                                       |
+| You edit the message but leave the plain-text version blank | The built-in plain-text version is used, so text-only email readers get the old wording. Edit both or neither                                                                                                                                      |
+| A member reads the plain-text version                       | _(2026-12-13)_ It carries the whole notice: the items, the balance, each pay link with its address, a window's closing time and pickup, a cancellation reason. Before, it was one sentence, such as "Order ORD-2026-0042 has a balance of $53.00." |
+| You want to schedule a store email by hand                  | Not offered. Each one needs a specific order                                                                                                                                                                                                       |
+| You edit a template while a send is running                 | The change applies from the next send                                                                                                                                                                                                              |
+| The store module is off                                     | The ten templates still exist and can be edited, but nothing sends them                                                                                                                                                                            |
 
 ### The Recipients tab _(2026-12-11)_
 
@@ -3022,8 +3342,17 @@ What it counts:
   members is 40 emails to that CC.
 - **An address that is not a member** (an applicant, a vendor) is one **Not
   matched to a member** count. The address is never shown.
-- **Not counted:** failed sends, and test emails sent with **Send Test to
-  Me**.
+- **Not counted:** failed sends, test emails sent with **Send Test to Me**,
+  and _(2026-12-13)_ the store's **Send this to me**, which used to be counted
+  as a real store notice.
+- **A bulk email the mail server partly refused** _(2026-12-13)_ counts only
+  the members it was sent to. **History** shows it as two rows: one sent,
+  naming the addresses that went, and one failed, reading "Failed to deliver
+  to N of M recipient(s)". Before, the refused members (and the positions
+  they hold) were counted as recipients.
+- **The weekly security report and the admin-only folder digest** are counted
+  _(2026-12-13)_. They are now sent with your department's own mail settings
+  and appear in History; before, they were missing from both.
 - **Evaluation, medical screening and leave messages** are counted in the
   totals but show no names, positions or subjects: "Recipients are not shown
   for evaluation, medical screening and leave messages."
@@ -3036,15 +3365,9 @@ What it counts:
 
 Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 
-> **Screenshot needed** (`08-183-email-recipients-by-message.png`): the
-> **Recipients** tab on **Email**, **By message**, **Last 30 days**, with one
-> message opened to show its members, **Positions that received it** and the
-> **Change it in:** links, and a sensitive message row below with its
-> "Recipients are not shown…" line.
+![Email recipients by message, showing two members, positions, settings links and a sensitive message without recipients](./images/08-183-email-recipients-by-message.png)
 
-> **Screenshot needed** (`08-184-email-recipients-by-position.png`): the same
-> tab on **By position**, with the Fire Chief row opened to show what its
-> holder received.
+![Email recipients by position, with the Fire Chief row open to show messages received by its holder](./images/08-184-email-recipients-by-position.png)
 
 | What if …?                                                  | What happens                                                                                                                                     |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -3054,9 +3377,15 @@ Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 | A position's count is more than its current holder received | It includes what earlier holders received while they held it. The opened row names them: "Includes … sent to earlier holders while they held it" |
 | The report cannot load                                      | "The recipient report could not be loaded." with **Try again**                                                                                   |
 
-Limits the owner has accepted, such as a bulk send that partly failed counting
-every address it tried, are listed under "Email Recipients Tab" in
-[`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md).
+_(2026-12-15)_ Because every email is now recorded in **History** (see
+[Email Templates](#email-templates)), this tab now also counts the emails that
+used to be missing, election ballots and the finance approval request among
+them. A test ballot records the officer who asked for it, so it is left out
+like **Send Test to Me**; before, it counted as a real ballot.
+
+What it still cannot show is listed under "Email Recipients Tab" in
+[`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md): an email sent before a
+member changed their address counts as **Not matched to a member**.
 
 ---
 
@@ -3091,7 +3420,15 @@ The log records significant actions, including:
   entry names the records read, never their text;
 - forgotten admin-hours sessions closed automatically;
 - scheduled report emails sent to outside addresses;
-- changes to the email link address and the retention schedule.
+- changes to the email link address and the retention schedule;
+- _(2026-12-13)_ downloads of an applicant's uploaded documents
+  (`prospect_document_downloaded`), a training record's attachments
+  (`training_attachment_downloaded`) and a self-reported training
+  submission's attachments (`training_submission_attachment_downloaded`).
+  The entry names the records by id only, never the file name or the
+  person's name. A refused download writes nothing;
+- reports sent to Google Sheets (`report_exported`, with the sheet's Drive
+  file id) _(2026-12-13)_.
 
 ### Reading the log
 
@@ -3126,6 +3463,18 @@ The columns are **When** (in your timezone), **Severity** (Info, Warning or
 Critical), **Event** (the technical name of the event, such as
 "shift_report_reviewed"), **Category**, **User** and **IP**.
 
+_(2026-12-13)_ When an entry has no member, **User** reads _system_ for the
+server's own work. A failed sign-in whose name matched no account reads _no
+matching account_ instead, so it is not mistaken for the server trying to sign
+in.
+
+On **Security Alerts**, an alert about one member's account (for example
+repeated failed sign-ins) now shows **Member:** with their username. The
+description no longer carries an internal id; it reads, for example, _"Brute
+force attack targeting one member's account"_.
+
+![A brute-force sign-in alert showing the targeted demo member's username on its Member line](./images/08-191-security-alert-member.png)
+
 _(2026-11-08)_ Connecting, changing or disconnecting an integration records
 the **IP** of the person who did it, and their browser in the expanded row, as
 other security events do. Before, those three rows showed who but not from
@@ -3140,6 +3489,39 @@ where.
 ![The audit log searched for shift_report, listing review and update events](./images/08-54-audit-shift-reports.png)
 
 ![The audit log filtered to the medical screening category](./images/08-55-audit-medical.png)
+
+### Exporting the audit log _(2026-12-13)_
+
+**Who sees it:** officers with **audit.export** ("Export audit logs") as well
+as **audit.view**. Without it the button is not shown.
+
+1. Open **Audit Log** and set **Severity** and **Category** if you want only
+   part of the log.
+2. Select **Export** at the top right, beside **Refresh**. It reads
+   **Exporting…** while the file is built.
+3. If you have not confirmed it is you in the last 10 minutes, the
+   **Confirm it's you** box asks for your code or password first (see
+   [Getting Started](./00-getting-started.md)).
+4. The browser saves `audit-log-<date>.json`, and a message reads "Audit log
+   exported."
+
+Things to know:
+
+- **The search box is not applied.** Severity and category are. If a search
+  is on screen, the message says so: "Audit log exported. The search box does
+  not apply to exports; severity and category do."
+- **The file is for checking the log, not for reading.** It is JSON, with each
+  entry's tamper-check values, so your IT administrator or an auditor can
+  verify offline that nothing was changed or removed. It covers every entry
+  sealed into the chain up to the moment of the export, with no row limit.
+  An entry made in the last moments may not be sealed yet; it is in the next
+  export.
+- **One export at a time per department.** A second one started while the
+  first is still running is refused: "An audit log export is already running
+  for this department. Try again when it finishes."
+- **The export is itself recorded** in the audit log (`audit_log_exported`).
+
+![Audit Log with Export next to Refresh and the Audit log exported confirmation](./images/08-187-audit-log-export-button.png)
 
 > **Note: what the log shows.** It shows every event recorded for your
 > department. That includes events with no member behind them — a kiosk guest
@@ -3183,7 +3565,10 @@ holds the newest 100 errors; when more match, a line says "Showing the newest
 and that refresh no longer undoes the error type you just picked. Open
 **Details** for the request that failed (method, address and result), the member
 affected, the number of occurrences and, for server failures, the server's
-technical trace.
+technical trace. A production server leaves the trace off and keeps it in the
+server log instead; ask your IT administrator to look there at the entry's time
+_(2026-12-13)_. An entry that ran no request shows **Scheduled task:** and the
+task's name under **Page & Action**, or **Not recorded**.
 
 ![Error Monitor page listing recent application errors](./images/08-11-error-monitor.png)
 
@@ -3435,8 +3820,9 @@ once that passes. A lapsed approval reads **Expired** straight away, and
 **Revoke** is no longer offered on it. Before, it read **Approved** until the
 next daily check, with **Revoke** still showing. The page works this out
 itself because the daily check that should mark lapsed approvals expired has
-a fault and marks none (SEC7-6, open). The address is still refused once the
-end date passes; only the stored record lags.
+a fault and marks none (SEC7-6). The address is still refused once the
+end date passes; only the stored record lags. The project owner approved the
+fix on 2026-12-15; it is not built yet.
 
 **My IP Exceptions** _(2026-12-01)_. If a member's list cannot be loaded, the
 page says _"Your IP exceptions could not be loaded."_ with the reason and a
@@ -3463,11 +3849,13 @@ officers block countries, a change now applies to addresses that have already
 visited. Before, an address seen earlier kept its old answer until the server
 restarted.
 
-> **Check it yourself (SEC7-7, open).** An approved exception is not tied to
+> **Check it yourself (SEC7-7).** An approved exception is not tied to
 > the member. It keeps letting that address past the country block after the
 > member leaves, until it expires (at most 90 days) or is revoked. They still
 > have to sign in. When a member with an exception leaves, revoke it on **All
-> Exceptions**.
+> Exceptions**. The project owner decided on 2026-12-15 that approval will be
+> refused for a member who is not current and that a member's exceptions will
+> be revoked when they leave; until that is built, revoke them by hand.
 
 The blocked-countries list says: "Countries blocked in the server's
 BLOCKED_COUNTRIES setting are not listed." Those are set by whoever runs the
@@ -3478,11 +3866,7 @@ waiting, its badge reads **50+** and a note says "Showing the 50 oldest
 requests. More are waiting; refresh after deciding these to see the rest."
 Before, the badge read 50 and the list looked complete.
 
-> **Screenshot needed** (`08-175-ip-pending-50-plus.png`): **IP Security** on
-> the **Pending Requests** tab with more than 50 demo requests waiting, the tab
-> badge reading **50+** and the note "Showing the 50 oldest requests. More are
-> waiting; refresh after deciding these to see the rest." Use documentation
-> addresses (203.0.113.x) only.
+![IP Security shows a 50+ badge on Pending Requests and explains that only the 50 oldest requests are shown](./images/08-175-ip-pending-50-plus.png)
 
 Switching tabs or
 filters quickly no longer lets a slower, older answer replace the list you are
@@ -3573,7 +3957,10 @@ hours from that moment, so a restart at 15:00 moved the morning reminders to
 > _(2026-12-06)_. A failed run for your department appears on the
 > [Error Monitor](#error-monitoring) as **Scheduled task**.
 
-> **Check it yourself (CI2-11, open).** The server does not remember that a
+> **Check it yourself (CI2-11, decided, not yet built).** The owner decided
+> on 2026-12-16 that each daily task's last-run day will be recorded beside
+> the scheduler claim, so a restart does not repeat it. Until then, the
+> server does not remember that a
 > daily task already ran today, so a restart (an update, for example) runs
 > again every daily task whose time has passed, even those that ran on time
 > that morning. Most notices record what they sent and are not sent twice, but
@@ -3671,6 +4058,12 @@ an **outline** or as a **diagram** — the same chart, two ways.
 **Every member can read it**, because its purpose is to let any member find who
 is in charge of an area without asking around. Without editing permission, the
 page simply has no edit controls.
+
+> **Not the same as Reporting Lines** _(2026-12-16)_. This chart is drawn by
+> hand from seats and titles. **Administration > Members > Reporting Lines**
+> is drawn automatically from each member's **Reports To**, and only officers
+> who manage members can see it. See
+> [Membership → Member Profiles](./01-membership.md#member-profiles).
 
 ### A seat holds more than one person
 
@@ -3777,7 +4170,7 @@ blocked), and `n` jumps to the next page with no mark.
 ("Manage compliance records"), with the Training module turned on. Generating a
 report on demand also needs permission to manage training.
 
-_(2026-11-04)_ Open **Training Admin → Settings & Data → Compliance Settings**
+_(2026-11-04)_ Open **Training Administration → Settings & Data → Compliance Settings**
 and select **Open compliance settings**. **Compliance Settings** is listed only
 for officers who hold **settings.manage** or **compliance.manage**; a training
 officer without either does not see it. The **Configure** button at the top of
@@ -3806,7 +4199,7 @@ The **Status Preview** under the fields restates the three bands in the numbers
 you entered ("Compliant: ≥ 100% · At Risk: 75% – 99% · Non-Compliant: < 75%").
 Check it before you save.
 
-> **Screenshot needed** (`08-178-compliance-threshold-profile-refusal.png`): the compliance **Thresholds** tab after **Save Configuration** with the Compliant threshold lowered below a profile's own At-Risk override, showing the refusal that names the profile ("…the _name_ profile would grade at-risk from 90% but compliant from 85%. Change that profile's override first."). Demo department with one profile overriding only At-Risk.
+![Changing the department’s Compliant threshold to 85% is refused because the Interior Firefighter profile has a 90% At-Risk override](./images/08-178-compliance-threshold-profile-refusal.png)
 
 **Grace Period (days)** is on this tab but is **not in effect yet**. The screen
 says so: the value is saved, but nothing uses it, so a deadline is not extended
@@ -4224,7 +4617,7 @@ them in **Facilities** and **Apparatus**:
 ### Step 6: Set Up Training Requirements
 
 With the Training Officer, Steve adds the state's training requirements in
-Training Admin (see [Training](./02-training.md)):
+Training Administration (see [Training](./02-training.md)):
 
 | Requirement                | What it asks for        | How often           |
 | -------------------------- | ----------------------- | ------------------- |
@@ -4245,7 +4638,7 @@ Steve works through the rest of the checklist:
   settings, and a rule only switches one off, so he adds none.
 - **Email** — he sets up the department's email in **Settings → Email**,
   selects **Test Connection**, then sends himself a test from Email Templates.
-- **Shift templates** — in **Scheduling Admin → Planning → Templates** he builds
+- **Shift templates** — in **Scheduling Administration → Planning → Templates** he builds
   the templates for the 24/48 rotation.
 - **Documents** — he checks the folders and adds "Mutual Aid Agreements" and
   "Budget".
@@ -4277,6 +4670,7 @@ spreadsheet import did most of the data entry.
 | Emailed links open "localhost" or will not load                                                                                                                                                | Check the [email link address](#the-email-link-address)                                                                                                                                                                                                                            |
 | The Error Monitor shows many errors                                                                                                                                                            | Some are routine. Look for repeats (the occurrence count) and for **Server** and **Scheduled task** rows first                                                                                                                                                                     |
 | A scheduled task did not run                                                                                                                                                                   | Daily, weekly and monthly tasks run at their set time on the department's clock, not at restart; check the department's **Timezone**. See [Scheduled Tasks](#scheduled-tasks). Look for a **Scheduled task** row on the Error Monitor                                              |
+| A red banner says "The last backup failed" or "No backup has run for two days"                                                                                                                 | The nightly backup failed, its restore drill could not load it, or the backup service stopped. Ask whoever runs the server to read `docker compose logs backup` and check `docker compose ps backup`. The banner clears after the next successful run _(2026-12-13)_               |
 | The public portal returns nothing                                                                                                                                                              | Check all three: the portal is enabled, a key has been created and is not revoked, and the fields are turned on under **Data Control**                                                                                                                                             |
 | A compliance report fails                                                                                                                                                                      | Read the error in the report list. Save the thresholds once first; for an emailed report, check the email settings                                                                                                                                                                 |
 | Compliance profiles cannot be created                                                                                                                                                          | Save the compliance thresholds once first                                                                                                                                                                                                                                          |
@@ -4285,7 +4679,7 @@ spreadsheet import did most of the data entry.
 | Equipment Check Reports are missing                                                                                                                                                            | You need **inventory.check_view** ("View equipment check templates and results") and the Inventory module. At least one check must have been submitted                                                                                                                             |
 | A dialog will not close                                                                                                                                                                        | Dialogs close with **Escape** or their close button (✕), not by selecting outside them. This stops a stray tap from throwing away what you typed                                                                                                                                   |
 | Times show in the wrong timezone                                                                                                                                                               | Check **Settings → Organization → Profile → Timezone**                                                                                                                                                                                                                             |
-| A scheduling admin bookmark opens the dashboard                                                                                                                                                | Scheduling setup pages are under **Administration > Scheduling Admin**. Open them from there and update the bookmark                                                                                                                                                               |
+| A scheduling admin bookmark opens the dashboard                                                                                                                                                | Scheduling setup pages are under **Administration > Scheduling Administration**. Open them from there and update the bookmark                                                                                                                                                      |
 
 ---
 
@@ -4300,7 +4694,7 @@ have moved, been renamed or work differently.
   Administration → Settings**, not Organization Settings. Old links still arrive
   at them.
 - **Scheduling setup** — settings, templates, patterns, reports, platoons and
-  qualifications — is under **Administration → Scheduling Admin**. Old addresses
+  qualifications — is under **Administration → Scheduling Administration**. Old addresses
   for those pages open the dashboard instead of an error. Open them from the menu
   and update the link.
 - **"Analytics"** in Organization Settings is **QR Code Analytics**. It shows

@@ -188,18 +188,27 @@ const MemberRow: React.FC<{
               </div>
               <div className="space-y-1.5">
                 {member.item_eligibility.map((item) => (
-                  <div key={item.ballot_item_id} className="flex items-center justify-between text-sm">
-                    <span className="text-theme-text-secondary mr-3 w-0 flex-1 truncate">{item.ballot_item_title}</span>
-                    <div className="flex min-w-0 items-center gap-2 text-right">
+                  // Wraps rather than truncating: a long reason beside the title
+                  // squeezed a `truncate` title to nothing in a phone's card and
+                  // to a few letters beside a tablet's side navigation. The
+                  // reason moves under the title when both cannot share a line.
+                  <div
+                    key={item.ballot_item_id}
+                    className="flex flex-wrap items-start justify-between gap-x-3 gap-y-0.5 text-sm"
+                  >
+                    <span className="text-theme-text-secondary min-w-0 flex-[1_1_12rem] break-words">
+                      {item.ballot_item_title}
+                    </span>
+                    <div className="flex min-w-0 items-center gap-2">
                       {item.eligible ? (
                         <span className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Eligible
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
-                          <XCircle className="h-3.5 w-3.5" />
-                          {item.reason || 'Not eligible'}
+                        <span className="inline-flex min-w-0 items-start gap-1 text-xs break-words text-red-600 dark:text-red-400">
+                          <XCircle className="mt-px h-3.5 w-3.5 shrink-0" />
+                          <span className="min-w-0">{item.reason || 'Not eligible'}</span>
                         </span>
                       )}
                     </div>
@@ -382,8 +391,12 @@ export const EligibilityRoster: React.FC<EligibilityRosterProps> = ({ electionId
               )}
 
               {/* Search + Filter bar */}
-              <div className="flex flex-col gap-2 px-4 pb-3 sm:flex-row">
-                <div className="relative flex-1">
+              {/* Wraps on its own width, not a viewport breakpoint: beside the
+                  side navigation a row switched on at `sm` left the search box
+                  a sliver. The filters drop below once the box would go under
+                  16rem. */}
+              <div className="flex flex-wrap gap-2 px-4 pb-3">
+                <div className="relative min-w-0 flex-[1_1_16rem]">
                   <Search className="text-theme-text-muted absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                   <input
                     type="text"

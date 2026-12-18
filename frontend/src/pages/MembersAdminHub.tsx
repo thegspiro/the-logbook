@@ -15,7 +15,7 @@
 
 import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { CreditCard, ScanLine, Upload, UserPlus } from 'lucide-react';
+import { CreditCard, Network, ScanLine, Upload, UserPlus } from 'lucide-react';
 import { AdminHubFrame, AdminMetricsSettings } from '../components/admin';
 import type { AdminHubAction } from '../components/admin';
 import { attentionCountsForTabs } from '../components/admin/attentionCounts';
@@ -98,7 +98,7 @@ const TabContent: React.FC<{ tab: MembersAdminTab; onMetricsSaved: () => void }>
     case 'former':
       return <MembersAdminPage population="former" />;
     case 'add':
-      return <AddMember />;
+      return <AddMember embedded />;
     case 'import':
       return <ImportMembers />;
     case 'qualifications':
@@ -144,6 +144,12 @@ export const MembersAdminHub: React.FC = () => {
 
   const actions: AdminHubAction[] = [
     { key: 'scan', label: 'Scan a member ID', icon: ScanLine, onClick: () => void navigate('/members/scan') },
+    {
+      key: 'reporting-lines',
+      label: 'Reporting lines',
+      icon: Network,
+      onClick: () => void navigate('/members/admin/reporting-lines'),
+    },
   ];
   // The card page is its own route, gated on the card grant alone, so it is
   // an action here rather than a tab: a tab would demand members.manage too.
@@ -168,6 +174,7 @@ export const MembersAdminHub: React.FC = () => {
     <AdminHubFrame
       moduleKey="members"
       title="Members Administration"
+      breadcrumbs={[{ label: 'Members', path: '/members' }, { label: 'Members Administration' }]}
       description="Manage members and their roles, and add new members"
       actions={actions}
       primaryAction={

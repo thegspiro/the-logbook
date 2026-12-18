@@ -125,6 +125,136 @@ Three rules the trail follows, each because the naive version was wrong:
 its own, and is reached from Scheduling Administration as well as Inventory
 Administration.
 
+## One header on every administration page _(2026-12-14)_
+
+Every page reached from the Administration menu, and every page beneath one,
+now draws the same header through `AdminPageHeader`: a trail that starts
+**⌂ › Administration**, the **Administration** eyebrow, the title, description
+and actions. Before, about a dozen pages drew their own: titles in three sizes,
+some with an icon, three with a back-arrow link, five with no trail.
+
+- **The trail always leads with Administration.** `Breadcrumbs` takes a
+  `rootCrumb` (`ADMINISTRATION_CRUMB` in `components/admin/administrationCrumb.ts`),
+  prepended unless the trail already starts with it, so `/admin/*` does not read
+  "Administration › Administration". The crumb is plain text: there is no
+  `/admin` page.
+- **Record pages name the record in the title** and show the linked trail
+  instead of a back link: Edit Member, Member Audit History (the trail ends at
+  the member's edit page), Departure Clearance, Integration detail, Historical
+  Import detail. Admin Hours QR Code, Saved Reports, Historical Import and
+  Member Email Opt-Outs moved onto the shared header too.
+- **A URL ending in a record id keeps its parent crumb** under
+  `omitCurrentPage` (`/integrations/:id` used to lose its whole trail), and an
+  explicit trail whose last crumb is a link no longer marks that link
+  `aria-current`.
+- **The shift history import review** (`/scheduling/admin/history-import/:importId`)
+  now opens inside the Scheduling Administration header, with **Shift History
+  Import** marked in the strip.
+- **Ten narrow pages lost `mx-auto`** (Member Emails, Messages, Suggestion
+  Boxes, Pipeline Settings, Department Setup, History Settings, Member Scan,
+  Check-In Station, Public Website settings and news), so their titles sit on
+  the same left edge as every other admin page.
+- **Exempt, by owner decision:** the full-screen checklist builders, print
+  pages, medical screening info, the prospective-member sign-offs /
+  my-applicants / interview pages, and _(since 2026-12-14)_ the three
+  member-facing evaluation routes (`/reports/evaluations/conduct`, `/mine` and
+  `/:evaluationId`). The blanket `/reports/evaluations/*` exemption is gone,
+  so the evaluations setup page and the template builder use the shared
+  header.
+
+`src/adminHeaderIntegrity.test.ts` walks the route files and fails on an admin
+route that draws no shared header or draws its own `<h1>` or `<Breadcrumbs>`;
+exemptions are named in its `EXEMPT` map with a reason. On a phone a deep
+trail wraps to two lines — a known trade-off.
+
+### Officer pages inside member areas _(2026-12-14, #5237)_
+
+Owner decision: an officer-only page that sits in a member-facing area
+(Events, Training, Inventory, Finance, Evaluations) rather than under an
+administration root follows the same header rule — a trail rooted at
+**Administration**, the eyebrow and the admin title — and keeps its area's
+section strip. 28 routes, listed one by one in `OFFICER_PAGES` in
+`adminHeaderIntegrity.test.ts` (by prefix would have swept in member pages):
+
+| Area      | Routes                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inventory | `/inventory`, `/inventory/items`, `/checkouts`, `/storage-areas`, `/import`, `/put-away`, `/shelf-audit`                                    |
+| Training  | `/training/cohorts`, `/training/approve/:token`, `/training/log-shift`, the skills-testing template new/edit/view routes                    |
+| Events    | `/events/templates`, `/events/analytics`, `/events/youth-firesetter`, `/events/:id/edit`, `/events/:id/monitoring`, `/events/:id/analytics` |
+| Finance   | `/finance`, `/budgets`, `/budget-requests/review`, `/budget-amendments`, `/approvals`, `/reports`, `/dues`                                  |
+
+A route counts as an officer page when only an officer grant (manage,
+configure, approve, review, or the treasurer's `finance.view`) opens it.
+Member-facing pages in the same areas keep their section header: attendance
+requests, CRR, purchase / expense / check requests, equipment checklists, and
+evaluations conduct, mine and detail; so do print and kiosk pages.
+
+- **`SectionPageHeader adminHeader`** draws the trail above the strip, then
+  `AdminPageHeader` (`trailDrawnAbove`) below it. A page that passes
+  `underHub` or `parentCrumbs` gets that explicit trail, prefixed with the
+  Administration root; one that passes neither gets the URL-generated trail
+  with `omitCurrentPage`. The section header's icon is not drawn.
+- **Moved onto `AdminPageHeader`:** the Finance pages, the evaluation template
+  builder (its back-arrow link removed), training credit approval and the
+  cohort wizard. Training approval's title is the event name in plain text,
+  with a separate **Open the event** link in the description.
+- The integrity test flags any section header on an `OFFICER_PAGES` route
+  without `adminHeader`; `admin-page-headers.spec.ts` covers the 28 pages.
+
+### Header actions on a phone _(2026-12-14, #5242)_
+
+`AdminPageHeader`'s actions container now carries `page-header-actions`, the
+rule every other page header uses: on a phone it grows, so once it wraps under
+the title it fills the row and text buttons share it equally. The title's much
+larger grow keeps the actions at their own width while they still fit beside
+it, which keeps a lone icon button (Members Administration's **Scan a member
+ID**) next to the title. From 640px up the only change is that wrapped actions
+right-align. `admin-page-headers.spec.ts` checks at phone width that text
+buttons on one row are equal widths, icon buttons stay square and nothing runs
+past the screen.
+
+### Menu rows named as their pages
+
+The Administration menu rows now read as the hub titles they open, in both the
+side and the top navigation:
+
+| Was               | Now                           | Opens                    |
+| ----------------- | ----------------------------- | ------------------------ |
+| Member Management | **Members Administration**    | `/members/admin`         |
+| Manage Events     | **Events Administration**     | `/events/admin`          |
+| Training Admin    | **Training Administration**   | `/training/admin`        |
+| Scheduling Admin  | **Scheduling Administration** | `/scheduling/admin`      |
+| Inventory Admin   | **Inventory Administration**  | `/inventory/admin`       |
+| Store Admin       | **Department Store**          | `/inventory/admin/store` |
+
+The member link to `/admin-hours` is now **My Admin Hours**, and it is no
+longer highlighted on `/admin-hours/manage`, which keeps the **Admin Hours**
+row under Administration. **Member Management** is still the name of the
+roster tab inside Members Administration. The member links also hold a
+**Department Store** row (the shop, `/store`), so a store manager sees two
+rows of that name. The command palette's section headings still read
+**Training Admin** and **Store Admin**.
+
+**Forms & Comms → Integrations** is gated on `integrations.manage` or
+`integrations.mcp_keys` (it was `settings.manage`), and with the Integrations
+module on either grant alone opens the Administration section, so a key
+manager can reach the page.
+
+Members Administration's trail now reads **Members › Members Administration**.
+The directory at `/members` is headed **Members** for everyone; it used to
+read **Membership Management** for an officer and **Member Directory** for a
+member.
+
+### Add Member has its own page
+
+`/members/add` is the Add Member form on its own page, headed **Add New
+Member** and gated on `users.create`, the grant `POST /users` checks. It used
+to redirect to `/members/admin?tab=add`, which sits behind the hub's
+`members.manage`, so a creator without that grant picked **Add Member** from
+Quick Add or the command palette and was refused. Both now go to
+`/members/add`. The hub's **Add Member** tab still embeds the same form for
+`members.manage` holders.
+
 ## The Administration section opens for more grants _(2026-09-05)_
 
 `scheduling.manage` was added to `ADMIN_NAVIGATION_PERMISSIONS`. Without it, a
@@ -156,14 +286,16 @@ Five settings that lived in three different places are now sections of one
 screen at `/members/admin/settings`, on the same shared settings frame as
 Scheduling's and Organization's settings.
 
-| Section            | Route                                | What it sets                            | Permission the **endpoint** wants                                                         |
-| ------------------ | ------------------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Contact Visibility | `/members/admin/settings/visibility` | What members see of each other          | `settings.manage`, `settings.manage_contact_visibility` or `organization.update_settings` |
-| Membership IDs     | `/members/admin/settings/ids`        | Numbering and prefixes                  | `settings.edit` or `organization.update_settings`                                         |
-| Operational Ranks  | `/members/admin/settings/ranks`      | The ladder, and who may fill which seat | `settings.manage` or `members.manage`                                                     |
-| Membership Tiers   | `/members/admin/settings/tiers`      | The ladder, and what each tier confers  | `members.manage`                                                                          |
-| Leave of Absence   | `/members/admin/settings/leave`      | Ending reminders and leave requests     | `members.manage` _(added 2026-11-14)_                                                     |
-| EVOC Levels        | `/members/admin/settings/evoc`       | Driver certification ladder             | `apparatus.manage`                                                                        |
+| Section            | Route                                 | What it sets                                | Permission the **endpoint** wants                                                          |
+| ------------------ | ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Contact Visibility | `/members/admin/settings/visibility`  | What members see of each other              | `settings.manage`, `settings.manage_contact_visibility` or `organization.update_settings`  |
+| Membership IDs     | `/members/admin/settings/ids`         | Numbering and prefixes                      | `settings.edit` or `organization.update_settings`                                          |
+| Operational Ranks  | `/members/admin/settings/ranks`       | The ladder, and who may fill which seat     | `settings.manage` or `members.manage`                                                      |
+| Membership Tiers   | `/members/admin/settings/tiers`       | The ladder, and what each tier confers      | `members.manage`                                                                           |
+| Leave of Absence   | `/members/admin/settings/leave`       | Ending reminders and leave requests         | `members.manage` _(added 2026-11-14)_                                                      |
+| Suspension         | `/members/admin/settings/suspension`  | What a suspended member may still do        | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-16)_ |
+| Hours Board        | `/members/admin/settings/hours-board` | The hours board's period, columns and lists | `members.manage` or `settings.manage` _(added 2026-12-16)_                                 |
+| EVOC Levels        | `/members/admin/settings/evoc`        | Driver certification ladder                 | `apparatus.manage`                                                                         |
 
 `/members/admin/settings` itself redirects to the first section.
 
@@ -199,6 +331,15 @@ step 4. Leave of Absence _(2026-11-14)_ is new too: it reads and writes
 The member-facing page it governs, `/members/leave-requests`, carries no
 permission gate: asking needs none, and the server decides who may see or
 decide each request.
+
+Hours Board _(2026-12-16, #5383)_ follows the same shape: it reads and writes
+`Organization.settings["hours_board"]` through
+`GET`/`PUT /hours-board/settings` only (`OrganizationService` refuses the key, so list
+filters are always checked against the department's own ranks and positions),
+and the member-facing `/members/hours-board` carries no permission gate. The
+menu offers it while the department has it switched on, and the server leaves
+a **Leadership only** list out for a member without `settings.manage`,
+`members.manage` or `reports.view`. See [Hours Board](Module-Hours-Board).
 
 ## Metrics count on the department's calendar _(2026-09-26)_
 

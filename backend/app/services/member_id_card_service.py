@@ -275,6 +275,7 @@ class MemberIdCardService:
                     records_by_user.get(str(user.id), []),
                     today,
                     org_include_current_month=grading.include_current_month,
+                    count_excluded_month=grading.count_excluded_month,
                     join_date=member_join_date(user),
                 )
                 expiry = date.fromisoformat(ev.expiry_date) if ev.expiry_date else None

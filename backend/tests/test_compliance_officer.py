@@ -6,7 +6,7 @@ record completeness evaluation, and annual compliance report helpers.
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 from zoneinfo import ZoneInfo
 
@@ -1683,3 +1683,126 @@ class TestAdminHoursSummary:
         assert result["by_category"][0]["pending_hours"] == 1.0
         assert result["by_user"]["user-1"]["approved_hours"] == 2.0
         assert result["by_user"]["user-1"]["pending_hours"] == 1.0
+
+    async def test_totals_add_up_the_members_quarter_hour_rows(self):
+        """6, 6 and 18 minutes read 0, 0 and 0.25 hours per member, so the
+        total beside them is 0.25, not the 0.5 the raw half hour rounds to
+        (owner decision 2026-12-15: totals are sums of the rows)."""
+        mock_db = AsyncMock()
+        entries = []
+        for user_id, minutes in (("user-1", 6), ("user-2", 6), ("user-3", 18)):
+            for status in (
+                AdminHoursEntryStatus.APPROVED,
+                AdminHoursEntryStatus.PENDING,
+            ):
+                entry = MagicMock()
+                entry.category_id = "cat-1"
+                entry.user_id = user_id
+                entry.duration_minutes = minutes
+                entry.status = status
+                entries.append(entry)
+        entries_result = MagicMock()
+        entries_result.scalars.return_value.all.return_value = entries
+        cats_result = MagicMock()
+        cats_result.scalars.return_value.all.return_value = []
+        mock_db.execute = AsyncMock(side_effect=[entries_result, cats_result])
+
+        result = await AnnualComplianceReportService(mock_db)._get_admin_hours_summary(
+            "org-1",
+            date(2025, 1, 1),
+            date(2025, 12, 31),
+            ["user-1", "user-2", "user-3"],
+        )
+
+        rows = [u["approved_hours"] for u in result["by_user"].values()]
+        assert sorted(rows) == [0.0, 0.0, 0.25]
+        assert result["total_approved_hours"] == 0.25
+        assert result["total_pending_hours"] == 0.25
+
+    @staticmethod
+    def _entry(user_id, category_id, minutes, status, clock_in_at=None):
+        entry = MagicMock()
+        entry.category_id = category_id
+        entry.user_id = user_id
+        entry.duration_minutes = minutes
+        entry.status = status
+        entry.clock_in_at = clock_in_at
+        return entry
+
+    @staticmethod
+    def _db_returning(entries):
+        entries_result = MagicMock()
+        entries_result.scalars.return_value.all.return_value = entries
+        cats_result = MagicMock()
+        cats_result.scalars.return_value.all.return_value = []
+        db = AsyncMock()
+        db.execute = AsyncMock(side_effect=[entries_result, cats_result])
+        return db
+
+    async def test_category_rows_add_up_to_the_headline(self):
+        """Two members at 65 minutes each read 1.0 hour apiece, so the one
+        category they logged in reads 2.0 like the headline, not the 2.25
+        the pooled 130 minutes round to. A member split across two
+        categories has each part rounded on its own, and their row is the
+        sum of those parts."""
+        approved = AdminHoursEntryStatus.APPROVED
+        pending = AdminHoursEntryStatus.PENDING
+        db = self._db_returning(
+            [
+                self._entry("user-1", "cat-1", 65, approved),
+                self._entry("user-2", "cat-1", 65, approved),
+                self._entry("user-3", "cat-1", 65, pending),
+                self._entry("user-3", "cat-2", 65, pending),
+            ]
+        )
+
+        result = await AnnualComplianceReportService(db)._get_admin_hours_summary(
+            "org-1",
+            date(2025, 1, 1),
+            date(2025, 12, 31),
+            ["user-1", "user-2", "user-3"],
+        )
+
+        by_category = {c["category_id"]: c for c in result["by_category"]}
+        assert by_category["cat-1"]["approved_hours"] == 2.0
+        assert by_category["cat-1"]["pending_hours"] == 1.0
+        assert by_category["cat-2"]["pending_hours"] == 1.0
+        assert result["total_approved_hours"] == 2.0
+        assert result["total_pending_hours"] == 2.0
+        assert result["by_user"]["user-3"]["pending_hours"] == 2.0
+        assert sum(c["approved_hours"] for c in result["by_category"]) == (
+            result["total_approved_hours"]
+        )
+        assert sum(c["pending_hours"] for c in result["by_category"]) == (
+            result["total_pending_hours"]
+        )
+
+    async def test_a_former_member_admin_hours_stop_at_their_last_day(self):
+        """A member who left on 30 June keeps the June entry and loses the
+        August one, in their row, the category and the totals. A current
+        member's August entry still counts."""
+        approved = AdminHoursEntryStatus.APPROVED
+        june = datetime(2025, 6, 15, 18, 0, tzinfo=timezone.utc)
+        august = datetime(2025, 8, 10, 18, 0, tzinfo=timezone.utc)
+        db = self._db_returning(
+            [
+                self._entry("user-1", "cat-1", 60, approved, june),
+                self._entry("user-1", "cat-1", 120, approved, august),
+                self._entry("user-2", "cat-1", 30, approved, august),
+            ]
+        )
+
+        result = await AnnualComplianceReportService(db)._get_admin_hours_summary(
+            "org-1",
+            date(2025, 1, 1),
+            date(2025, 12, 31),
+            ["user-1", "user-2"],
+            left_on={"user-1": date(2025, 6, 30)},
+        )
+
+        assert result["by_user"]["user-1"]["approved_hours"] == 1.0
+        assert result["by_user"]["user-2"]["approved_hours"] == 0.5
+        assert result["by_category"][0]["approved_hours"] == 1.5
+        assert result["by_category"][0]["total_entries"] == 2
+        assert result["total_approved_hours"] == 1.5
+        assert result["total_entries"] == 2

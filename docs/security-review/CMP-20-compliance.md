@@ -6,7 +6,7 @@
 2026-10-19 (pass 9), 2026-10-24 (pass 10), 2026-10-26 (pass 11), 2026-10-30
 (pass 12), 2026-11-02 (pass 13), 2026-11-10 (pass 14), 2026-11-21 (pass 15),
 2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-03 (pass 18),
-2026-12-06 (pass 19) ·
+2026-12-06 (pass 19), 2026-12-14 (pass 20) ·
 **PR:** #1902 (pass 1, merged),
 [#2059](https://github.com/thegspiro/the-logbook/pull/2059) (pass 2, merged),
 #2245 (pass 3, merged), [#2476](https://github.com/thegspiro/the-logbook/pull/2476)
@@ -24,7 +24,259 @@ merged), [#4497](https://github.com/thegspiro/the-logbook/pull/4497) (pass
 15, merged), [#4695](https://github.com/thegspiro/the-logbook/pull/4695) (pass
 16, merged), [#4784](https://github.com/thegspiro/the-logbook/pull/4784)
 (pass 17, merged), [#4897](https://github.com/thegspiro/the-logbook/pull/4897)
-(pass 18, merged), pass 19 (this PR)
+(pass 18, merged), [#4989](https://github.com/thegspiro/the-logbook/pull/4989)
+(pass 19, merged), pass 20 (this PR)
+
+## Pass 20 (2026-12-14) — real delta (the monthly training emails: preview endpoint, settings, grader wiring for online knowledge tests), 0 new findings
+
+**Prefix:** `CMP20` · **PR:** see `PROGRESS.md`'s **Open PR** row
+
+Row 20 (Compliance) was confirmed the next `⬜` row on a freshly fetched
+`origin/main` (`21cfe5c70`), with 0 open `claude/security-review-*` PRs
+(`gh api .../pulls -f state=open -f per_page=100`, 11 open PRs total, none
+with that head-branch prefix). `validate_migrations.py --strict` confirmed a
+single head (`5c467f71e7e0`, 903 revisions) before any review work started.
+
+### Scope check — a real delta, confirmed by diff rather than assumed from the feature's recent streak
+
+Pass 19's own merge was PR #4989 (`c26c4a6d919b96faf9121ad7bf65068bc258270c`,
+merged 2026-12-06T10:31:31Z), confirmed an ancestor of `origin/main` via
+`git merge-base --is-ancestor`. 1,844 commits between it and this pass's
+start. `git diff --name-only c26c4a6d9..HEAD | grep -i compliance` (repo-wide,
+not limited to the previously declared scope-file list) returned a real
+delta, unlike pass 19's zero:
+
+| File (declared scope)                    | Change                                                                                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `endpoints/compliance_config.py`         | +82/-… (new preview route)                                                                                                          |
+| `models/compliance_config.py`            | +55 (`monthly_emails` column, `MonthlyTrainingEmailSend`)                                                                           |
+| `schemas/compliance_config.py`           | +71 (`MonthlyEmailsSettings`, preview request/response)                                                                             |
+| `services/compliance_config_service.py`  | +178 (`_settled_monthly_emails`, `_check_profiles_against_department`, `get_available_positions` holder counts)                     |
+| `services/compliance_member_notices.py`  | +25/-… (`is_rolling`/`record_rolling_met` made public; rolling-met date now recorded even with notices off)                         |
+| `services/compliance_officer_service.py` | +22 (knowledge-test attempts wired into the annual report; CS9-1's shallow-copy fix, re-confirmed present)                          |
+| `services/training_compliance.py`        | +115 (`load_knowledge_test_attempts`, a `KNOWLEDGE_TEST` grading branch, wired into `compute_org_compliance_tally`/`grade_members`) |
+
+**Four new service files carry the bulk of the feature's own logic and were
+not yet named in `PROGRESS.md`'s scope-file list** — found by reading every
+file the window actually touched rather than trusting the prior list to be
+exhaustive, and folded into the row below rather than left for a future pass
+to rediscover (the pattern Pitfall-adjacent note at the bottom of
+`PROGRESS.md` already describes for orphaned modules):
+`services/monthly_training_emails.py` (442 L — the daily sender and the
+preview, the idempotency claim, pitfall #36), `services/monthly_training_report.py`
+(576 L — one department's graded month, entirely through
+`training_compliance.grade_org_members`/`grade_as_of`, pitfall #29),
+`services/monthly_training_settings.py` (102 L — the canonical
+`monthly_emails` shape, pitfall #20) and `services/email_templates_monthly_training.py`
+(818 L — the three emails' HTML/text rendering). Two new migrations also land
+in this window: `20261209_0900_e4a7c2b9d1f3_monthly_training_emails.py`
+(the two new columns and two new tables) and
+`20261212_2119_719128e18512_training_unmet_since_last_reported_on.py` (one
+more nullable column on `training_unmet_since`) — neither named
+`*compliance*`, so the first pass at the repo-wide migration diff missed
+them; found by re-reading every migration dated after the baseline rather
+than grepping only for the feature's own name.
+
+Frontend: `ComplianceOfficerDashboard.tsx` (+141/-…, retry affordances +
+a Pitfall #29 label fix — "At Risk" was counting expiring certificates while
+claiming to count members, now "Certs Expiring in 90 Days"),
+`ComplianceRequirementsConfigPage.tsx` (+227/-…, the new Monthly training
+emails card, a draft-vs-saved-payload guard against clobbering another
+tab's edit, a Report History retry affordance), `complianceMatrixModel.ts`
+(+3, a `credited_seat_label` meta string — correctness only). New frontend
+files: `components/training/MonthlyEmailsSettings.tsx`,
+`monthlyEmailsDefaults.ts`, `monthlyEmailsRecipients.ts` and their test files.
+
+### Route inventory — re-enumerated by AST, not diffed from the prior count
+
+`(router, method, path)` triples for every `@router.get/post/put/patch/delete`
+decorator in both endpoint files, walked fresh rather than diffed against
+pass 19's count: `compliance_config.py` **14 routes** (13 at pass 19, plus
+`POST /monthly-emails/preview`), `compliance_officer.py` **8 routes**
+(unchanged) — **22/22 total, up from 21.** Every one of the 22 carries
+`require_permission(` or `require_all_permissions(` in its handler body
+(checked by AST, not grep) — none is gated on bare `Depends(get_current_user)`
+alone, matching the module's standing invariant.
+
+### The new route — `POST /monthly-emails/preview`
+
+**Authorization (dimension 2).** Gated `require_permission("settings.manage",
+"compliance.manage")` at the dependency layer, plus an **in-handler** second
+check: `data.kind in NAMED_REPORT_KINDS` (`officer_report`/`chief_escalation`,
+which list members by name) additionally requires `training.manage`
+(`user_has_permission`), raising 403 before any work — a `settings.manage`
+caller with no `training.manage` cannot preview a report that names other
+members, matching the one multi-permission intentional-OR pattern the
+feature already had (`/contributed-hours`). Both halves are directly
+tested: `test_a_settings_editor_without_training_manage_is_refused` and the
+parametrized `test_the_rest_reach_the_preview`
+(`backend/tests/test_monthly_training_emails_preview.py:207,230`).
+**Abuse resistance (dimension 6).** `check_rate_limit` runs _after_ the
+permission checks (`compliance_config.py`'s own comment: "so a refused
+request spends nothing" — verified by
+`test_a_refused_preview_spends_nothing`, which asserts the rate-limit spy was
+never called on a 403) and _before_ any database or mail work, 20/hour,
+`across_addresses=True` keyed on the caller's own id — a member on several
+networks does not get the allowance once per network
+(`test_a_preview_spends_the_callers_own_allowance`,
+`test_over_the_allowance_nothing_is_sent`). **Input validation.** `kind` is a
+closed `Literal["member_summary", "officer_report", "chief_escalation"]` on
+the request schema — an unknown value is a 422 before the handler runs, not a
+`ValueError` from inside `send_preview` (tested directly:
+`test_unknown_kind_is_rejected`). **Data exposure (dimension 5).** The
+preview is sent only to the caller's own address, nothing is persisted (no
+`MonthlyTrainingEmailSend` claim row, no `training_unmet_since` write —
+`build_monthly_report(..., persist=False)`), and the audit event
+(`monthly_training_email_preview`) carries only `kind`/`sent`/`action`, no
+PII. `test_preview_does_not_block_the_real_send` proves the preview and the
+real send do not share a claim.
+
+### Tenant isolation (dimension 3) on the new write path
+
+`_settled_monthly_emails` (`compliance_config_service.py:187-224`) is the
+feature's one new client-supplied-FK validation surface: a department may
+set `officer_report`/`chief_escalation` to send to an office key (`chief`) or
+to one of its own `Position.slug`s. Office keys are checked against the
+fixed `OFFICE_CATALOG`; anything else is checked with
+`Position.slug.in_(sorted(unknown))` filtered by
+`Position.organization_id == organization_id` — org-scoped by construction,
+matching every other validated FK in this module (Pitfall #14c) — and an
+unresolved slug raises `ValueError` (→ 400) rather than silently storing a
+setting that would email nobody. Only positions _added_ since the last save
+are checked (`named -= positions(normalize_monthly_emails(stored))`), so a
+position deleted after being saved does not block an unrelated threshold
+change later — both the refusal and the "deleted position doesn't block an
+unrelated save" case are tested
+(`test_the_first_save_refuses_an_unknown_position`,
+`test_a_deleted_position_does_not_block_an_unrelated_save`,
+`backend/tests/test_monthly_training_settings.py:223,234`). Every query the
+new grader path adds (`load_knowledge_test_attempts`,
+`training_compliance.py:2345-2412`; every `TrainingUnmetSince`/
+`MonthlyTrainingEmailSend` query in `monthly_training_report.py` and
+`monthly_training_emails.py`) filters `organization_id` directly — read in
+full, not sampled.
+
+### Injection & data exposure (dimensions 4–5) in the new email templates
+
+`email_templates_monthly_training.py` (818 L, read in full) escapes every
+member-, department- or requirement-controlled string before it reaches the
+HTML body. Two shapes are used throughout: a value escaped individually with
+`html.escape()` before being placed in a table cell
+(`html.escape(_name(member))`, `html.escape(_req_name(req))`, etc. — dozens
+of call sites), and a composed sentence (e.g. the member's logged-session
+list, course names included) passed whole to `_para()`/`_heading()`, both of
+which call `html.escape()` on their entire argument — so a course name
+containing `<script>` is escaped as part of the sentence it sits in rather
+than slipping through unescaped. Checked specifically because `_table()`'s
+own docstring says "each row's cells are markup" (i.e. pre-escaped by the
+caller) — confirmed every call site does escape first. `_subject_safe()`
+collapses whitespace (defeating CR/LF header injection) and every one of the
+three renderers' subjects funnels through the shared `_rendered()` helper, so
+there is no renderer that could forget it. No `.like()`/raw SQL in the new
+code; no CSV export in this delta.
+
+### Schema & migration integrity (dimension 7)
+
+Both new migrations are read in full and match the established pattern:
+guarded by `_has_table`/`_has_column` (Pitfall #26, tolerating a
+`create_all`-built database), every new column nullable with no settling
+needed (Pitfall #35 — explicitly argued in both docstrings), and
+`monthly_training_email_sends`' `UniqueConstraint("organization_id", "kind",
+"period", "recipient_key")` is the idempotency key the sender's claim-before-
+send pattern relies on (Pitfall #36) — `test_upgrade_twice_is_a_no_op` and
+the migration's own reversibility are tested
+(`test_monthly_training_emails_migration.py`). `recipient_key` is
+deliberately **not** a foreign key (the model's own comment: a `SET NULL`
+would let a deleted member's rows escape the unique index under MySQL's
+many-NULLs rule; a `CASCADE` would erase the send record) — a documented,
+reasoned departure from the usual FK convention rather than an oversight.
+`MonthlyTrainingEmailSend`/`TrainingUnmetSince` both use `ondelete="CASCADE"`
+on their org/user/requirement FKs, so the `SET NULL`-needs-`nullable=True`
+rule (Pitfall #2) does not apply to either. `generate_schema_docs.py --check`
+confirms `DATABASE_SCHEMA.md` reflects both migrations.
+
+### Account-status gate (Pitfall #32) and separation from the rest of the module's privilege domain
+
+`position_recipients.current_holder_ids` (unchanged, pre-existing, reused by
+the new sender) filters `User.status.in_(ACTIVE_ACCOUNT_STATUSES)` — no new
+literal `== UserStatus.ACTIVE` introduced. Separately: the new "Required —
+recipients cannot turn this off" checkbox on each monthly-email card calls a
+**different** endpoint (`PUT /member-email-policy/kinds/{kind}`, Feature 25's
+own surface) gated on `settings.manage`/`organization.update_settings` — a
+strictly narrower pair than the `settings.manage`/`compliance.manage` OR-gate
+on `PUT /compliance/config` that saves the email's on/off toggle and
+recipients. Checked specifically because the two settings are edited on the
+same card and saved by the same button: a `compliance.manage`-only officer
+can turn an email on or change its recipients, but cannot make it mandatory —
+the frontend disables the checkbox from the same `can_edit` flag the backend
+computes from that permission check (`policy.can_edit`,
+`email_templates.py:196`), and the server independently re-enforces it if the
+disabled state were bypassed. No privilege-escalation path between the two
+endpoints.
+
+### Standing findings re-verified at their current citation
+
+- **CS-8 (attestation dual control / immutability) — OPEN by design,
+  unchanged.** `create_attestation`/`get_attestations`
+  (`compliance_officer.py:104,121`) remain the only two routes touching an
+  attestation.
+- **`grace_period_days` unwired — unchanged, OPEN by design.** A fresh
+  `grep -rn grace_period_days` across the three services that could read it
+  still returns zero hits.
+- **CMP2-1** (`compliance_member_notices` / `RollingRequirementLastMet`) —
+  unchanged; still delegates to the shared grader and is still registered in
+  `scheduled_tasks.py`. The one behavior change this pass makes to that file
+  (recording the rolling-met date even when both notice settings are off,
+  since the monthly chief's escalation now needs it) is a feature
+  requirement, not a tenant-isolation or exposure change, and is covered by
+  `test_lapse_clock_starts_while_every_email_is_off`.
+- **CS9-2** (app-review, LOW — a failed online knowledge test reads
+  "In progress" rather than reflecting the failure, until the window closes)
+  is a status-label correctness question, not a checklist-dimension finding;
+  left to `docs/app-review/compliance-skills.md`, not duplicated here.
+
+### Findings
+
+**0 new findings.** The real delta (an email preview endpoint, a settings
+shape, a grading branch, two migrations, four new service files and one new
+frontend component) was read in full against all seven checklist dimensions
+rather than sampled, and every security-relevant behavior — the two-tier
+permission check on the preview route, the rate limit's ordering and keying,
+the in-org FK validation on stored positions, the consistent HTML escaping in
+the new templates, the migrations' idempotency and nullability, and the
+separation between the two permission domains on one settings card — already
+has a test that was read directly (not merely counted) to confirm it asserts
+what this write-up claims. CS-8 and `grace_period_days` remain the only
+standing OPEN items, re-verified unchanged.
+
+## Completion gate (pass 20)
+
+| Check                                                                                                                                                                                                                                     | Result                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8==7.4.1` on `app/ tests/ alembic/`                                                                                                                                                                                                 | ✅ 0 violations                                                                                                                                                                                                                                                                           |
+| `python3.13 -m black==26.10.1 --check` on `app/ tests/ alembic/` (bare `black` on `PATH` resolved a stray `26.5.1`; `python3.13 -m black` resolved the pinned version)                                                                    | ✅ 3,923 files unchanged                                                                                                                                                                                                                                                                  |
+| `isort==9.0.2 --check-only` on `app/ tests/ alembic/`                                                                                                                                                                                     | ✅ clean                                                                                                                                                                                                                                                                                  |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                         | ✅ single head `5c467f71e7e0`, 903 revisions at review start; re-checked after a mid-pass `origin/main` merge (PR #5230/#5221, unrelated — event-request form intake, after-commit savepoints — no conflict with this feature's edits) — still single head, `af7ce2cdcae0`, 904 revisions |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                                                         | ✅ `DATABASE_SCHEMA.md` is up to date                                                                                                                                                                                                                                                     |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                         | ✅ 355 routes, 0 errors, 0 warnings                                                                                                                                                                                                                                                       |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root, endpoint docstring changed)                                                                                                                                          | ✅ 2,457 documented route handlers, 0 errors, 0 warnings                                                                                                                                                                                                                                  |
+| `DB_NAME=intranet_test python3 -m pytest tests/ -q -k "compliance or attestation or evaluation_credit or monthly_pace or mandatory_tier or session_attendance or rolling_requirement or credited_seat or seat_hours or monthly_training"` | ✅ 1,146 passed, 1 pre-existing environment-only skip (`py_vapid`)                                                                                                                                                                                                                        |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                        | ✅ 0 errors                                                                                                                                                                                                                                                                               |
+| `cd frontend && npm run lint`                                                                                                                                                                                                             | ✅ 0 errors, 1 pre-existing warning in an unrelated test file (under the max-warnings-10 budget)                                                                                                                                                                                          |
+
+**One environment-only gap closed, not a code fix:** this worktree's
+long-lived local `intranet_test` database predated
+`20261212_2119_719128e18512` (`training_unmet_since.last_reported_on`) and
+failed 29 tests on `Unknown column` before the column was added with
+`ALTER TABLE training_unmet_since ADD COLUMN last_reported_on DATE NULL`
+(the migration's own declared type, read from the file rather than guessed);
+the suite was re-run clean afterward. No application file was changed to
+reach the passing result.
+
+**Final disposition: 0 fixed (none needed — the real delta is sound as
+written, verified against all seven dimensions with tests read directly, not
+counted), 0 newly flagged. CS-8 and `grace_period_days` (both owner-accepted,
+by design) remain the only standing OPEN items, re-verified unchanged.**
 
 ## Pass 19 (2026-12-06) — watchdog pickup, zero backend/frontend delta since pass 18, 0 new findings
 

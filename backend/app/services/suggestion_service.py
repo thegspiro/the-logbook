@@ -46,7 +46,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from loguru import logger
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import exists, false, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -67,7 +67,7 @@ from app.models.suggestion import (
     SuggestionStatusEvent,
     SuggestionVote,
 )
-from app.models.user import Organization, Position, User, user_positions
+from app.models.user import Organization, Position, User, UserStatus, user_positions
 from app.schemas.suggestion import (
     MAX_DETAILS_LENGTH,
     MAX_TITLE_LENGTH,
@@ -1125,11 +1125,25 @@ class SuggestionService:
             ),
         )
 
+    async def _review_lapsed(self, organization_id: str, user_id: str) -> bool:
+        """Whether the member's reviewer and forward grants lapse: they do
+        while the member is suspended, as positions do. The grants are rows
+        naming them, which a suspended sign-in could otherwise still read."""
+        status = await self.db.scalar(
+            select(User.status).where(
+                User.id == str(user_id),
+                User.organization_id == str(organization_id),
+            )
+        )
+        return str(getattr(status, "value", status)) == UserStatus.SUSPENDED.value
+
     async def _review_access(
         self, organization_id: str, user_id: str
     ) -> Tuple[Set[str], Any]:
         """The boxes the member reviews, and the SQL condition selecting every
         suggestion they may review: those boxes plus anything forwarded."""
+        if await self._review_lapsed(organization_id, user_id):
+            return set(), false()
         box_ids = await self.reviewer_box_ids(organization_id, user_id)
         forwarded = self._forwarded_to(organization_id, user_id)
         condition = (
@@ -1140,6 +1154,8 @@ class SuggestionService:
         return box_ids, condition
 
     async def reviewer_box_ids(self, organization_id: str, user_id: str) -> Set[str]:
+        if await self._review_lapsed(organization_id, user_id):
+            return set()
         held_positions = self._held_positions(user_id)
         result = await self.db.execute(
             select(SuggestionBoxReviewer.box_id).where(
@@ -1155,6 +1171,8 @@ class SuggestionService:
     async def review_summary(
         self, organization_id: str, user_id: str
     ) -> Dict[str, Any]:
+        if await self._review_lapsed(organization_id, user_id):
+            return {"is_reviewer": False, "open_count": 0, "boxes": []}
         box_ids, condition = await self._review_access(organization_id, user_id)
         has_forwards = (
             await self.db.execute(self._forwarded_to(organization_id, user_id).limit(1))

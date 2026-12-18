@@ -460,6 +460,13 @@ requirement and a compliance profile that lists an optional requirement. Any
 earlier take showing "1/1" or "0/1" on a certification card, or an hours card
 headed only by its total, is dated.]**
 
+**[PRODUCTION NOTE — 2026-12-15. Footage check, no narration change required.
+Since #5241 and #5268 the card's total, the **Show monthly hours** summary and
+the upcoming list all print hours at the quarter hour the requirement is
+graded on: "62.75/72 hrs total", not "62.8". A take with an off-quarter total
+to one decimal, or a monthly panel whose total differs from the card's, is
+dated. The "69/72" figure in the cue above is whole, so it still holds.]**
+
 **[B-ROLL: A brand-new member's My Training — "Nothing is on your training
 record yet", with the three ways training reaches the page and the "Submit
 External Training" button. Added 2026-10-04; about 10 seconds, re-time
@@ -848,7 +855,7 @@ seconds; re-time Chapter 5.]**
 Gear Requests showing "Declined" and a "Quartermaster:" note]**
 
 > "Asked for something? **Pending requests** counts what's still waiting, and
-> under **My Requests** each one says where it stands — Awaiting review,
+> under **My Requests** each one says where it stands — Pending,
 > Approved, Declined or Issued — with the quartermaster's note if they left
 > one. You're told when the answer comes, too, so you don't have to keep
 > checking."
@@ -966,6 +973,27 @@ appear.]**
 > information. This is your department phonebook."
 
 **[SCREEN: Show the directory with search and filtering]**
+
+### THE HOURS BOARD (added 2026-12-16)
+
+**[SCREEN: Side menu → **Hours Board**. The page "Credited hours and calls for
+each member", two list tabs, the totals cards, and a table ranked by **Total
+hours** with gold, silver and bronze places; the viewer's own row is
+highlighted and marked **You**.]**
+
+> "If your department has turned it on, there's an Hours Board in your menu.
+> It shows everyone's shift, training and admin hours and calls for the year —
+> it's how a lot of departments pick their year-end awards. Your own row is
+> marked You. Use Earlier to look back at last year."
+
+> "The numbers are the same ones on your own hours page, so if something looks
+> low, check that the shift was finalized or the training was approved. New
+> hours can take a few minutes to show up."
+
+**[PRODUCTION NOTE — 2026-12-16. New, about 30 seconds (#5383). Record with the
+board switched on under Members Settings → Hours Board and at least one list
+open to **Every member**; an ordinary member does not see **Leadership only**
+lists. See guide 01, "Hours Board".]**
 
 ### VOTING IN ELECTIONS (18:30 – 19:30)
 
@@ -1298,10 +1326,10 @@ to be staged. Never film a real member's queued report.]**
 
 ### Replace “THE MEMBER DASHBOARD” opening
 
-**[SCREEN: Personal dashboard. If using a leader account, briefly show the separate Organization tab.]**
+**[SCREEN: Personal dashboard. If using a leader account, briefly show the separate My Department tab.]**
 
 > "This Personal view is about me: my equipment, training, activity, and items
-> needing attention. Leaders may also have an Organization tab, but department
+> needing attention. Leaders may also have a My Department tab, but department
 > totals do not load into or masquerade as personal data."
 
 ### Add to “MEMBER DIRECTORY”
@@ -1376,3 +1404,64 @@ describes has no UI surface, so narrate it over the current screen.]**
 renders class and status as separate fields — the member forms still show a
 single Membership Type selector and the pair is derived from it. The existing
 capture is current. Narrate this beat over it.
+
+---
+
+## DECEMBER 2026 INSERTS — KNOWLEDGE TESTS AND REIMBURSEMENT REQUESTS
+
+### Add to Chapter 4, "Your Training & Certifications" — about 0:40
+
+**[SCREEN: Training → **Knowledge Tests**: a test card with its question count,
+"pass at 70%", "Counts toward:" and **Start**; then the attempt page.]**
+
+> "If your training officer gives written tests, they're under **Training →
+> Knowledge Tests**. Each card says how many questions, the passing score, and
+> which requirements it counts toward. Press **Start**. You can leave and come
+> back — the card then says **Continue**."
+
+**[SCREEN: A locked scenario question with **Lock answer and continue**; then
+**Submit answers**.]**
+
+> "Some questions come as a scenario you answer one step at a time: **Lock
+> answer and continue** saves that answer for good and shows the next. When
+> you're done, **Submit answers**."
+
+**[SCREEN: Back on the list: one card reading **Awaiting officer review**,
+another reading **Retake cooldown** with "Next eligible:".]**
+
+> "Written answers and uploads are marked by an officer, so the card says
+> **Awaiting officer review** and your result and credit wait until they're
+> done. And if you need another go, the card tells you when you can retake it,
+> or that an officer has to unlock it first."
+
+### Add to Chapter 7, after "Your Privacy Choices & Your Data" — about 0:45
+
+**[SCREEN: Finance → **My Reimbursement Requests** → **New Reimbursement
+Request**: **Request type**, **Budget year**, **Title**, **Vendor or school**
+with its "Preferred:" hint, the **Costs** lines, **Why it is needed**; **Save
+draft**.]**
+
+> "Paying for a class yourself — EMT school, say — and expecting the department
+> to cover it? Ask first. Under **Finance**, **My Reimbursement Requests**,
+> press **New Reimbursement Request**. Pick the type, the budget year, the
+> school and the costs. If the type lists preferred vendors, the form names
+> them, and choosing another one asks for extra documents. **Save draft**."
+
+**[SCREEN: The draft's page: **Attach a file**, then **Submit for Approval**;
+a yellow box headed "Its approvers will be told:".]**
+
+> "Attach what the type asks for — a quote, a course outline — then **Submit
+> for Approval**. Your department can set limits: who may ask, how much, how
+> often. Some just tell the approvers; others stop you submitting, and the page
+> says why before you try."
+
+**[PRODUCTION NOTE — 2026-12-18. New beats (#5352, #5398). Knowledge tests:
+film as a member against a seeded test (see Script 16's December insert);
+**Start** only shows while no attempt is waiting on an officer. Reimbursement
+requests need the Finance module on and at least one type set up under Finance
+→ Settings → **Reimbursement Types**, with a preferred vendor and a document
+asked for only when another vendor is chosen. Members can raise one because the
+Member position carries `finance.request`. Approval is all this release
+handles: paying the member back is a later step that is not built yet, so do
+not narrate how or when the money comes back. Re-time Chapters 4 and 7 and the
+clip table.]**

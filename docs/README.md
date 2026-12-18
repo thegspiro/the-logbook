@@ -413,7 +413,7 @@ marked `[DEPARTMENT: ...]` wherever a department decision is required.
     - The SSRF boundary: port allowlist, blocked address classes, and resolve-once-connect-to-literal
 
 35. **[APPARATUS_MODULE.md](./APPARATUS_MODULE.md)**
-    - The vehicle register: identity, configurable types and statuses, custom fields, photos, documents, and an archive for previously-owned apparatus
+    - The vehicle register: identity, configurable types and statuses, photos, documents, and an archive for previously-owned apparatus
     - Maintenance records and the due/overdue view, components and their note log, equipment, fuel logs, NFPA compliance, service providers
     - EVOC driver gating: the cumulative certification ladder, how scheduling asks whether a member may drive a given apparatus on a given shift's date, and the driver-exception request/approve/revoke workflow
     - Why archive beats delete — a hard-deleted apparatus leaves `shifts.apparatus_id` dangling and silently stops the EVOC gate (AP2-4)
@@ -468,6 +468,7 @@ marked `[DEPARTMENT: ...]` wherever a department decision is required.
 12. **[DEPLOYMENT.md](./DEPLOYMENT.md)**
     - Step-by-step deployment guide for all supported methods
     - See also the platform-specific guides in [deployment/](./deployment/) (AWS, Azure, Google Cloud, DigitalOcean, Proxmox, Synology, Unraid)
+    - For hosting departments yourself, one install per department: [DEPARTMENT_INSTALLS.md](./DEPARTMENT_INSTALLS.md)
 
 13. **[UPGRADING.md](./UPGRADING.md)**
     - Read before pulling a new version into a running deployment
@@ -496,7 +497,7 @@ evergreen reference:
 
 - **[FEATURE_DOC_COVERAGE.md](./FEATURE_DOC_COVERAGE.md)** — which of the 36 reviewed features have documentation, where it lives, and the six with none; plus the convention to follow when writing one
 - **[review-log.md](./review-log.md)** — ongoing rotating codebase review log (security, incomplete sections, documentation gaps)
-- **[RELEASE_CANDIDATE_PLAN.md](./RELEASE_CANDIDATE_PLAN.md)** — path from `main` to a tagged 1.0.0-rc.1, with per-item status
+- **[RELEASE_CANDIDATE_PLAN.md](./RELEASE_CANDIDATE_PLAN.md)** — path from `main` to a tagged 1.0.0-rc.2, with per-item status
 - **[DEPARTMENT_TEMPLATE_EXPORT_IMPORT_PLAN.md](./DEPARTMENT_TEMPLATE_EXPORT_IMPORT_PLAN.md)** — design proposal for structure-only department template export/import (no implementation yet)
 - **[SHIFT_SCHEDULING_UX_REVIEW.md](./SHIFT_SCHEDULING_UX_REVIEW.md)** — 2026-08-11 clarity review of the shift scheduling screens
 - **[MOBILE_QUICK_ENTRY_REVIEW.md](./MOBILE_QUICK_ENTRY_REVIEW.md)** — 2026-09-01 review of phone use and how quickly information can be entered

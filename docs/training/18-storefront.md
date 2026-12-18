@@ -56,11 +56,11 @@ record and hard to lose track of.
 Members select **Department Store** in the sidebar. The entry appears only when
 the store module is turned on for your department.
 
-| Where                | What it is                                               | Who can open it                   |
-| -------------------- | -------------------------------------------------------- | --------------------------------- |
-| **Department Store** | Browse the open window and order                         | Members who can browse the store  |
-| **My Orders**        | Your orders: status, balance and payment buttons         | Members who can browse the store  |
-| **Store Admin**      | The quartermaster's console, headed **Department Store** | Officers who can manage the store |
+| Where                                         | What it is                                                    | Who can open it                   |
+| --------------------------------------------- | ------------------------------------------------------------- | --------------------------------- |
+| **Department Store**                          | Browse the open window and order                              | Members who can browse the store  |
+| **My Orders**                                 | Your orders: status, balance and payment buttons              | Members who can browse the store  |
+| **Department Store** under **Administration** | The quartermaster's console, also headed **Department Store** | Officers who can manage the store |
 
 The console is also reached from **Inventory Administration**, which has a
 **Department Store** section with four cards: **Store Overview**, **Store
@@ -82,9 +82,10 @@ opens its first page.
 An area card and the page under it carry a red count when the **Needs
 attention** list has items there.
 
-The sidebar entry says **Store Admin** but the page it opens is headed
-**Department Store**. Say so when you train people, because the two names
-differ.
+Two sidebar entries are called **Department Store**. The one among the member
+links opens the shop; the one under **Administration** opens the console.
+Officers who can manage the store see both. Say which one you mean when you
+train people.
 
 ### Permissions
 
@@ -219,10 +220,26 @@ The **Pricing and delivery** section holds:
 
 | Field                                 | Notes                                                        |
 | ------------------------------------- | ------------------------------------------------------------ |
-| **Sales tax (%)**                     | A percentage                                                 |
+| **Sales tax (%)**                     | A percentage, to at most three decimal places, such as 8.875 |
 | **Flat shipping rate**                | Added to orders that are shipped                             |
 | **Allow pickup** / **Allow shipping** | Leave at least one on. With both off, every order is refused |
 | **Pickup location**                   | Where members collect, shown at checkout                     |
+
+Tax is worked out once, on the order's taxable items together, and rounded to
+the cent with a half cent rounding up, as sales tax does. The cart shows the
+same tax the order is charged _(2026-12-14)_. Before, an order whose tax came
+to exactly half a cent could be charged a cent less than the cart had shown:
+7% of $1.50 is $0.105, which the cart showed as $0.11 and the order charged
+as $0.10. Orders placed before keep the amounts they were charged.
+
+A rate stated to a thousandth of a percent is kept as entered _(2026-12-16)_.
+Before, the store kept only four decimal places of the fraction, so New York
+City's 8.875% was saved as 8.88% and every order was taxed at that. A rate
+saved as 7.25% also reads back as 7.25, not 7.249999999999999. A percentage
+with four or more decimal places is refused on its field: _"Enter the
+percentage with at most three decimal places, such as 8.875."_ If your rate
+has three decimals and was saved before, open **Pricing and delivery**, enter
+it again and save.
 
 The **Order text** section holds **Terms shown at checkout** and **Receipt
 footer**.
@@ -348,9 +365,10 @@ Three things to know:
 - You can preview a notice that is switched off. The preview says so at the
   top. That way you can see what you are deciding about.
 
-> **Screenshot needed** (`18-11-preview-cancellation.png`): the **Status
-> changes** row with **Preview** and **Cancellation** under it, and the
-> cancellation email open in the preview.
+![Store Settings with the Status changes email controls and the Order cancelled email preview](./images/18-11-preview-cancellation.png)
+
+_(2026-12-13)_ The preview now shows the email. Before this fix every store
+email preview opened blank; **Send this to me** was the only way to see one.
 
 Previewing sends nothing and records nothing. It does not create an order,
 touch a window or email anybody, including you.
@@ -494,15 +512,15 @@ alphabetically.
 
 For items with a name embroidered or engraved on them. On the item:
 
-| Setting                                                   | Effect                                                                                                                                                           |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Members can personalize this item (name, callsign, …)** | Adds a text box to the member's order                                                                                                                            |
-| **Prompt shown to the member**                            | What the box says, such as "Name to embroider". Left blank, it reads "Add name embroidery" or "Add name engraving"                                               |
-| **Upcharge per unit**                                     | Extra charge for each personalized item                                                                                                                          |
-| **How is it applied?**                                    | **Embroidered** (stitched into cloth: shirts, polos, caps) or **Engraved** (cut into metal: coins, badges, plaques). This decides what the vendor sheet asks for |
-| **Thread color**                                          | Embroidered items only. The colour the vendor stitches in, and the colour members see their name previewed in. Engraved items do not offer it                    |
-| **Maximum characters**                                    | The vendor's limit. Starts at 30                                                                                                                                 |
-| **Required — the member must enter text**                 | Members cannot order without filling it in                                                                                                                       |
+| Setting                                                   | Effect                                                                                                                                                                                       |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Members can personalize this item (name, callsign, …)** | Adds a text box to the member's order                                                                                                                                                        |
+| **Prompt shown to the member**                            | What the box says, such as "Name to embroider". Left blank, it reads "Add name embroidery" or "Add name engraving", and the empty box shows that prompt for the method chosen _(2026-12-13)_ |
+| **Upcharge per unit**                                     | Extra charge for each personalized item                                                                                                                                                      |
+| **How is it applied?**                                    | **Embroidered** (stitched into cloth: shirts, polos, caps) or **Engraved** (cut into metal: coins, badges, plaques). This decides what the vendor sheet asks for                             |
+| **Thread color**                                          | Embroidered items only. The colour the vendor stitches in, and the colour members see their name previewed in. Engraved items do not offer it                                                |
+| **Maximum characters**                                    | The vendor's limit. Starts at 30                                                                                                                                                             |
+| **Required — the member must enter text**                 | Members cannot order without filling it in                                                                                                                                                   |
 
 Embroidery and engraving are separate jobs. An engraved item asks only what
 engraving needs; it never asks for a thread colour.
@@ -588,6 +606,44 @@ The last-call email goes out by itself, the number of hours in **Last call
 reminder (hours before close)** before closing, if that notice is switched on.
 
 Closing times in these emails use your department's time zone.
+
+### Cancelling or deleting a window _(2026-12-12)_
+
+A window you no longer want can be called off from its row. Which button you
+get depends on whether the window ever took an order:
+
+| Window                                                                  | Button            | What it does                                        |
+| ----------------------------------------------------------------------- | ----------------- | --------------------------------------------------- |
+| Has taken at least one order, and is not already Cancelled or Fulfilled | **Cancel window** | Cancels the window and every order still open in it |
+| Has never taken an order                                                | **Delete**        | Removes the window entirely                         |
+
+A window whose orders were all cancelled still counts as having taken
+orders, so it gets **Cancel window**, not **Delete**.
+
+**Cancel window** asks "Cancel _window name_?" first. Select **Cancel window**
+to go ahead, or **Keep window** to back out. When you go ahead:
+
+- Every order in the window that is not already fulfilled or cancelled is
+  cancelled, with the reason "The order window was cancelled", and each
+  member is emailed (the cancellation notice under **Status changes**).
+- The window reads **Cancelled** and cannot be reopened.
+- Orders already fulfilled are left as they are.
+
+Nothing is cancelled if any open order in the window has a payment recorded,
+or a payment report waiting for you to check. The message names those orders:
+"These orders have money recorded or a payment report waiting: ORD-…. Refund
+or settle them before cancelling the window." Record a refund, confirm or turn
+down the payment report, then cancel the window again. Cancelling a window
+never refunds money on its own.
+
+**Delete** asks "Delete _window name_?" with **Delete window** and **Keep
+window**. Use it for a window created by mistake or never opened. If an order
+arrived in the meantime, the delete is refused with "This window already has
+orders — cancel it instead of deleting".
+
+![Order Windows shows Cancel window for Fall shirt orders and Delete for the draft Spring hats window](./images/18-12-window-cancel-delete.png)
+
+![Cancel Fall shirt orders confirmation explaining the consequences and showing Keep window and Cancel window](./images/18-13-window-cancel-confirm.png)
 
 ![The Department Store console on Order Windows, under the Selling area card: New order window, and the open Fall 2026 Order Window with its dates, order totals and Record vendor order, Close ordering, Tally and Edit](./images/18-03-order-windows.png)
 
@@ -703,14 +759,14 @@ The **Overview** tab is where a stint of order work starts.
 - **Updates from the last 7 days** lists recent activity, newest first: orders
   placed, status changes, payments reported and recorded, refunds and messages.
 
-![Store Admin's Overview: the activity counts across the top and the order-workflow breakdown counting each order status the Orders list can be filtered by](./images/19-08-store-admin-activity.png)
+![The store console's Overview: the activity counts across the top and the order-workflow breakdown counting each order status the Orders list can be filtered by](./images/19-08-store-admin-activity.png)
 
 The **Orders** tab has a search box and four filters: window, order status,
 payment status and **payment method**. The payment method filter is how you
 reconcile. Each app pays out separately, so "show me everyone who paid by
 Zelle" is the question you have in front of a bank statement.
 
-![Store Admin's Orders tab narrowed to paid orders, the list showing only the two the status filter matches](./images/19-06-store-admin-orders.png)
+![The store console's Orders tab narrowed to paid orders, the list showing only the two the status filter matches](./images/19-06-store-admin-orders.png)
 
 Open an order to work on it:
 
@@ -843,10 +899,9 @@ owed. Payment reminders start again, and the member can choose another way to
 pay. Nothing is taken off what was already recorded, because a report never
 added to it.
 
-> **Screenshot needed** (`18-09-payment-not-received.png`): an order dialog
-> with the "The member reported paying (ref …)" note and its **Not received**
-> button, and the "Mark this payment as not received?" confirmation with
-> **Keep checking** and **Not received**.
+![An order with a member-reported payment reference and the Not received button](./images/18-09-payment-not-received.png)
+
+![The Mark this payment as not received confirmation offers Keep checking and Not received](./images/18-09-payment-not-received-confirm.png)
 
 **A typed payment cannot be more than the balance** _(2026-11-18)_. **Record
 payment** refuses an amount above the balance due, and any payment on an order
@@ -1169,12 +1224,19 @@ have moved, been renamed or work differently.
 ### Renamed or moved
 
 - **The store console moved into Inventory Administration.** It is reached
-  from the **Store Admin** sidebar entry or the **Department Store** cards in
-  Inventory Administration, and its page is headed **Department Store**. Old
-  bookmarks to the console's previous address still open it.
+  from the **Department Store** entry under **Administration** in the sidebar
+  or the **Department Store** cards in Inventory Administration, and its page
+  is headed **Department Store**. Old bookmarks to the console's previous
+  address still open it.
+- **The sidebar's "Store Admin" entry is now called Department Store**, under
+  **Administration**. It opens the same console.
 - **Members find the store under Department Store** in the sidebar, not
   "Store".
 - **Window buttons read Open ordering and Close ordering**, not Open and Close.
+- **A window can be cancelled or deleted from its row** _(2026-12-12)_. Older
+  notes may say a window could only run through to fulfilled. **Cancel
+  window** cancels it and its open orders; **Delete** removes a window that
+  never took an order.
 - **The cart buttons read Add to cart · $… and Review order**, not "Add $…" and
   "Review". Checkout is its own page, and its button reads **Submit order**.
 - **Embroidery and engraving are separate.** Older notes describe one

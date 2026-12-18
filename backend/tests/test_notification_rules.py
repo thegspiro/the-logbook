@@ -101,6 +101,7 @@ class TestEnforcedTriggers:
             "suggestion_submitted",
             "equipment_request_update",
             "medical_screening_expiry",
+            "medical_clearance_digest",
         }
 
     @pytest.mark.parametrize(

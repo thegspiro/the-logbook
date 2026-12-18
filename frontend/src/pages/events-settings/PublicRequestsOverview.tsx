@@ -4,6 +4,10 @@ import { FormStatus } from '../../constants/enums';
 import { displayNameOf } from '../../utils/memberName';
 import type { PublicRequestsOverviewProps, PublicRequestsPage } from './types';
 
+/** The range this screen offers. The API itself takes any whole number from zero up. */
+const MIN_LEAD_TIME_DAYS = 0;
+const MAX_LEAD_TIME_DAYS = 365;
+
 interface Step {
   page: PublicRequestsPage;
   title: string;
@@ -37,6 +41,25 @@ const PublicRequestsOverview: React.FC<PublicRequestsOverviewProps> = ({
 }) => {
   const pipeline = settings.request_pipeline;
   const accepting = pipeline.accept_public_requests;
+
+  // Held locally and saved on blur or Enter, as the mandatory RSVP window is.
+  // Saved per keystroke, typing "30" stored 3 and then 30 as two requests that
+  // could land in either order, and the box could not be emptied on the way.
+  const savedLeadTime = pipeline.min_lead_time_days;
+  const [leadTimeDraft, setLeadTimeDraft] = React.useState(String(savedLeadTime));
+  React.useEffect(() => {
+    setLeadTimeDraft(String(savedLeadTime));
+  }, [savedLeadTime]);
+  const parsedLeadTime = Number(leadTimeDraft);
+  const leadTimeIsValid =
+    leadTimeDraft.trim() !== '' &&
+    Number.isInteger(parsedLeadTime) &&
+    parsedLeadTime >= MIN_LEAD_TIME_DAYS &&
+    parsedLeadTime <= MAX_LEAD_TIME_DAYS;
+  const commitLeadTime = () => {
+    if (!leadTimeIsValid) return;
+    if (parsedLeadTime !== savedLeadTime) onUpdateLeadTime(parsedLeadTime);
+  };
   const publishedForms = eventRequestForms.filter((f) => f.status === FormStatus.PUBLISHED).length;
   const draftForms = eventRequestForms.filter((f) => f.status === FormStatus.DRAFT).length;
   const coordinator = members.find((m) => m.id === pipeline.default_assignee_id);
@@ -145,21 +168,34 @@ const PublicRequestsOverview: React.FC<PublicRequestsOverviewProps> = ({
           <input
             id="request-lead-time"
             type="number"
-            min={0}
-            max={365}
-            value={pipeline.min_lead_time_days}
-            onChange={(e) => {
-              const val = parseInt(e.target.value, 10);
-              if (!isNaN(val) && val >= 0 && val <= 365) {
-                onUpdateLeadTime(val);
-              }
+            min={MIN_LEAD_TIME_DAYS}
+            max={MAX_LEAD_TIME_DAYS}
+            step={1}
+            inputMode="numeric"
+            value={leadTimeDraft}
+            onChange={(e) => setLeadTimeDraft(e.target.value)}
+            onBlur={commitLeadTime}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitLeadTime();
             }}
+            // Locked while any save on this screen is in flight: the answer
+            // replaces the settings and resets this box, which dropped whatever
+            // had been typed since, and a number put back to the stored one
+            // before the answer arrived was taken for no change.
+            disabled={saving}
+            aria-invalid={!leadTimeIsValid}
+            aria-describedby={leadTimeIsValid ? undefined : 'request-lead-time-error'}
             className="form-input w-20"
           />
           <span className="text-theme-text-muted text-sm">
-            days ({Math.floor(pipeline.min_lead_time_days / 7)} weeks)
+            days{leadTimeIsValid ? ` (${Math.floor(parsedLeadTime / 7)} weeks)` : ''}
           </span>
         </div>
+        {!leadTimeIsValid && (
+          <p id="request-lead-time-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+            Enter a whole number from {MIN_LEAD_TIME_DAYS} to {MAX_LEAD_TIME_DAYS}.
+          </p>
+        )}
       </div>
 
       <div className="border-theme-surface-border border-t pt-4">

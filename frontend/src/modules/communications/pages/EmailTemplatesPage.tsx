@@ -45,7 +45,8 @@ import {
   Users,
   UserCheck,
 } from 'lucide-react';
-import { Breadcrumbs, ConfirmDialog, SkeletonPage } from '../../../components/ux';
+import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
+import { ConfirmDialog, SkeletonPage } from '../../../components/ux';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import { SettingsLayout, type SettingsSection } from '../../../components/settings/SettingsLayout';
@@ -466,8 +467,14 @@ const EmailTemplatesPage: React.FC = () => {
     try {
       await updateTemplate(selectedTemplate.id, { is_active: !selectedTemplate.is_active });
       toast.success(selectedTemplate.is_active ? 'Template deactivated' : 'Template activated');
-    } catch {
-      toast.error(selectedTemplate.is_active ? 'Failed to deactivate template' : 'Failed to activate template');
+    } catch (err: unknown) {
+      // The server's reason, so an editor refused a medical template is told why.
+      toast.error(
+        getErrorMessage(
+          err,
+          selectedTemplate.is_active ? 'Failed to deactivate template' : 'Failed to activate template'
+        )
+      );
     } finally {
       setIsTogglingActive(false);
     }
@@ -484,8 +491,8 @@ const EmailTemplatesPage: React.FC = () => {
       const updated = useEmailTemplatesStore.getState().templates.find((t) => t.id === selectedTemplate.id);
       if (updated) selectTemplate(updated);
       toast.success('Attachment uploaded');
-    } catch {
-      toast.error('Failed to upload attachment');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to upload attachment'));
     } finally {
       setUploadingAttachment(false);
       e.target.value = '';
@@ -500,8 +507,8 @@ const EmailTemplatesPage: React.FC = () => {
       const updated = useEmailTemplatesStore.getState().templates.find((t) => t.id === selectedTemplate.id);
       if (updated) selectTemplate(updated);
       toast.success('Attachment removed');
-    } catch {
-      toast.error('Failed to remove attachment');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to remove attachment'));
     } finally {
       setAttachmentToDelete(null);
     }
@@ -559,7 +566,7 @@ const EmailTemplatesPage: React.FC = () => {
     return (
       <div className="min-h-screen">
         <div data-page-main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-          <Breadcrumbs />
+          <AdminPageHeader title="Email Templates" className="mb-6" />
           <SkeletonPage rows={8} />
         </div>
       </div>

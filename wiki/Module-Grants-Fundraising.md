@@ -31,6 +31,16 @@ organization as well as on the permissions below.
   federal share / local match split; expenditures are recorded against the
   application and optionally a budget line, which keeps the line's spent and
   remaining amounts current.
+- **Spending through Finance** — a Finance purchase request, check request or
+  expense line can be charged to a budget line of an Awarded, Active or
+  Reporting grant (**Paid from grant**; see
+  [Finance](Module-Finance#paying-from-a-grant)). Final approval reserves the
+  amount (the **Reserved** column; remaining = budgeted − spent − reserved);
+  payment writes a read-only expenditure linked to the Finance request (the
+  **Source** column); a denial, cancel, void or unsettle undoes it. Recording,
+  editing or deleting an expenditure by hand needs `finance.manage`, and is
+  meant for money spent outside Finance. A budget line any Finance request is
+  charged to cannot be deleted (409).
 - **Overspend warnings** — spending past the award, or past a budget line,
   is accepted but flagged: create/update expenditure responses carry
   `warnings`, the write is audited as `grant_overspend_recorded`, and the
@@ -110,7 +120,9 @@ not match anonymous donors. Amounts, dates, campaign and payment fields stay
 visible, since the totals are built from them. The logic lives in
 `app/services/donor_privacy.py`.
 
-Not covered (GF2-28, open in `docs/KNOWN_LIMITATIONS.md`):
+Not covered (GF2-28 in `docs/KNOWN_LIMITATIONS.md`; owner decision
+2026-12-16, not yet built: mask payer and receipt on anonymous gifts for
+view-only callers and stop copying the receipt URL into notes):
 `GET /grants/zeffy/payments` is open to `fundraising.view` and returns
 `payer_name`, `receipt_url` and `donation_id` unmasked, so a view-only member
 can name the payer of a Zeffy gift the donation list shows as anonymous. A
@@ -189,15 +201,20 @@ DELETE /grants/budget-items/{item_id}                   # Delete
 
 # Expenditures
 GET    /grants/applications/{app_id}/expenditures       # List for an application
-POST   /grants/applications/{app_id}/expenditures       # Create (may return warnings)
-PUT    /grants/expenditures/{expenditure_id}            # Update (may return warnings)
-DELETE /grants/expenditures/{expenditure_id}            # Delete
+POST   /grants/applications/{app_id}/expenditures       # Create (finance.manage; may return warnings)
+PUT    /grants/expenditures/{expenditure_id}            # Update (finance.manage; 409 on a Finance-recorded row)
+DELETE /grants/expenditures/{expenditure_id}            # Delete (finance.manage; 409 on a Finance-recorded row)
+
+# Grant lines in Finance (finance endpoints)
+GET    /finance/grant-lines                             # Picker: open grants' line names (request/view/approve/manage)
+GET    /finance/grant-accounts                          # Lines with posting accounts (finance.manage)
+PUT    /finance/grant-lines/{id}/posting                # Account, offset account, functional class (finance.manage)
 
 # Compliance tasks
 GET    /grants/compliance-tasks                         # List (application_id, status, due_before)
 POST   /grants/applications/{app_id}/compliance-tasks   # Create
 PUT    /grants/compliance-tasks/{task_id}               # Update
-DELETE /grants/compliance-tasks/{task_id}               # Delete
+DELETE /grants/compliance-tasks/{task_id}               # Delete (hard delete; bin button on the Compliance tab since #5179)
 
 # Notes
 GET    /grants/applications/{app_id}/notes              # List
@@ -208,7 +225,7 @@ GET    /grants/campaigns                                # List (status)
 POST   /grants/campaigns                                # Create
 GET    /grants/campaigns/{campaign_id}                  # Get
 PUT    /grants/campaigns/{campaign_id}                  # Update
-DELETE /grants/campaigns/{campaign_id}                  # Delete
+DELETE /grants/campaigns/{campaign_id}                  # Remove (clears active); 400 while anything refers to it (#5179)
 GET    /grants/campaigns/{campaign_id}/public-names     # Donor names offered for the public website, with status (fundraising.manage)
 PUT    /grants/campaigns/{campaign_id}/public-names/{donation_id}  # Approve or decline one name; 409 if it changed (fundraising.manage)
 POST   /grants/campaigns/{campaign_id}/public-names/decisions      # Decide up to 2,000 names; returns decided and skipped (fundraising.manage)
@@ -312,6 +329,12 @@ only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
 - **Compliance tasks due** lists pending, in-progress and overdue-status tasks
   due within 30 days or already past due (first 10 by due date); tasks marked
   overdue were filtered out before.
+- **Grant report compliance summary** _(2026-12-14, #5267)_ —
+  `GET /grants/reports/grants` counts `overdue` as tasks with status
+  `overdue` plus `pending` / `in_progress` tasks whose `due_date` is before
+  the department's today; `pending` is the open tasks not yet past due. A
+  task's stored status is unchanged. Before, `overdue` counted the status
+  alone, so a late task sat under `pending`.
 - `PUT /grants/pledges/{id}` re-settles `status` through `pledge_status_after`
   when the pledged or fulfilled amount changes and no `status` is sent.
 - A budget item's `amountRemaining` is set on create and update, not only when
@@ -335,8 +358,9 @@ email kind:
   partial or overdue, and a balance still owed: 14 days and 1 day before the
   due date, to the active `fundraising.manage` holders. The donor is never
   emailed.
-- **Donor names waiting for review** on a campaign marked for the public
-  website, set to show names and not completed or cancelled: one email a day
+- **Donor names waiting for review** on an Active campaign marked for the
+  public website and set to show names (a Draft or Paused campaign's names
+  are counted once it is Active): one email a day
   to the active `fundraising.manage` holders with the number waiting on each
   campaign and no name. A member is sent it only when a name is waiting that
   no earlier notice to them covered. The Campaigns page shows the same count
@@ -437,7 +461,22 @@ The full column list for each table is in the generated
   event dialogs show "Linked donor/campaign (not in this list)"; the
   application form lists a retired opportunity, marked "— retired", so it can
   be unlinked.
-- **Money edits are not audit-logged** (GF2-29, open): donation, pledge,
+- **What can be deleted** _(owner decision 2026-12-12; #5178, #5179)_ —
+  opportunities and applications have no delete at all: an opportunity is
+  retired, an application moves to Denied or Closed, because an application's
+  budget lines, expenditures, tasks and notes are the audit record. A
+  compliance task is hard-deleted from the bin on its row on the Compliance &
+  Follow-Up tab ("Delete this compliance task?", **Delete task** / **Keep
+  it**); nothing records the deletion in the Activity Log or the audit log. A
+  campaign's bin (**Remove campaign**) clears `active`, which hides it
+  everywhere and cannot be undone from the app. `delete_campaign` refuses
+  with a 400 a campaign that any donation, pledge, fundraising event, Zeffy
+  link, grant application, purchase request, expense line or check request
+  points at ("This campaign has … recorded against it, so it cannot be
+  removed. Set its status to Completed or Cancelled instead."), because those
+  break quietly once the campaign reads as not found.
+- **Money edits are not audit-logged** (GF2-29; owner decision 2026-12-16,
+  not yet built: hand edits to all four are audited): donation, pledge,
   budget-line and expenditure writes call no `log_audit_event`; Zeffy's own
   writes are audited. _(2026-12-05, GF2-31)_ A campaign's public-website
   choices are: `campaign_public_website_changed` names the user and each
@@ -453,6 +492,11 @@ The full column list for each table is in the generated
 | -------------------- | ---------------------------------------------------------------------------- |
 | `fundraising.view`   | Every page and every read endpoint; anonymous donor identities stay hidden   |
 | `fundraising.manage` | Create, edit and delete across the module; sees anonymous donors' identities |
+
+Grant **expenditures** are the exception: recording, editing or deleting one
+by hand, and setting a budget line's posting accounts and class, need
+`finance.manage`, not `fundraising.manage`. Spending charged through Finance
+arrives on its own and is read-only on the grant.
 
 Among the default positions, `fundraising.view` is held by the Chief, Deputy
 Chief, Assistant Chief, Captain, Lieutenant, President, Vice President,

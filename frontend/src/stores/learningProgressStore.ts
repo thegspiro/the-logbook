@@ -83,21 +83,19 @@ export const useLearningProgressStore = create<LearningProgressState>((set, get)
 
   setStepComplete: (pathId, stepId, done) => {
     const { userId, completed } = get();
-    const next = { ...completed, [stepKey(pathId, stepId)]: done };
-    set({ completed: next });
-    if (!userId) return;
-    try {
-      // Each tab holds its own snapshot, so writing this one wholesale would
-      // delete a step the member ticked in another tab since this one loaded.
-      // Merging over what is on disk now makes it last-write-wins per step
-      // rather than per tab.
-      const merged = { ...readProgress(userId), ...next };
-      localStorage.setItem(storageKey(userId), JSON.stringify(merged));
-      set({ completed: merged });
-    } catch {
-      // Quota or blocked storage; the in-memory update above still stands for
-      // this session.
+    const key = stepKey(pathId, stepId);
+    if (userId) {
+      try {
+        // Another tab may have changed a different step or cleared the map.
+        const merged = { ...readProgress(userId), [key]: done };
+        localStorage.setItem(storageKey(userId), JSON.stringify(merged));
+        set({ completed: merged });
+        return;
+      } catch {
+        // Quota or blocked storage; keep the change in memory for this session.
+      }
     }
+    set({ completed: { ...completed, [key]: done } });
   },
 
   dismissPrompt: () => {

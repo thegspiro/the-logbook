@@ -914,7 +914,7 @@ test('capture 04-chief-07-reports', async ({ page }) => {
     await shot('hours', async () => {
       await tap(page, certs.getByRole('button', { name: 'Close report' }));
       await expect(certs).toHaveCount(0);
-      await tap(page, nav.getByRole('button', { name: 'Scheduling Admin', exact: true }));
+      await tap(page, nav.getByRole('button', { name: 'Scheduling Administration', exact: true }));
       await main.getByRole('heading', { name: 'Scheduling Administration', level: 1 }).waitFor({ timeout: 15_000 });
       await tap(page, areas.getByRole('tab', { name: 'Reports', exact: true }));
       await expect(page).toHaveURL(/\/scheduling\/admin\/reports$/);

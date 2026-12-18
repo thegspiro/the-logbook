@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**450 tables · 6861 columns · 1482 foreign keys**
+**465 tables · 7035 columns · 1534 foreign keys**
 
 ---
 
@@ -126,6 +126,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`attendance_waiver_attachments`](#attendance_waiver_attachments) | `AttendanceWaiverAttachment` | 10 | A file a member filed with their request, when the policy takes them. |
+| [`attendance_waiver_closing_reminders`](#attendance_waiver_closing_reminders) | `AttendanceWaiverClosingReminder` | 7 | One warning that a pending request is about to close undecided |
 | [`attendance_waiver_decline_reminders`](#attendance_waiver_decline_reminders) | `AttendanceWaiverDeclineReminder` | 7 | One reminder to ask to be excused, sent or being sent, to a member who |
 | [`attendance_waiver_email_sends`](#attendance_waiver_email_sends) | `AttendanceWaiverEmailSend` | 8 | One email sent, or being sent, about one decision-log row. |
 | [`attendance_waiver_request_actions`](#attendance_waiver_request_actions) | `AttendanceWaiverRequestAction` | 7 | The decision log: one row per thing that happened to a request. |
@@ -157,7 +158,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`compliance_configs`](#compliance_configs) | `ComplianceConfig` | 17 | Organization-level compliance configuration. |
+| [`compliance_configs`](#compliance_configs) | `ComplianceConfig` | 18 | Organization-level compliance configuration. |
 | [`compliance_profiles`](#compliance_profiles) | `ComplianceProfile` | 15 | Role/membership-type specific compliance profile. |
 | [`compliance_reports`](#compliance_reports) | `ComplianceReport` | 15 | Stored compliance reports (auto-generated or manual). |
 | [`monthly_training_email_sends`](#monthly_training_email_sends) | `MonthlyTrainingEmailSend` | 9 | One monthly training email to one recipient for one period. |
@@ -210,7 +211,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`ballot_send_jobs`](#ballot_send_jobs) | `BallotSendJob` | 16 | One request to email ballots, run in the background. |
 | [`candidates`](#candidates) | `Candidate` | 17 | Candidate model for election candidates |
-| [`elections`](#elections) | `Election` | 58 | Election model for managing elections within an organization |
+| [`elections`](#elections) | `Election` | 59 | Election model for managing elections within an organization |
 | [`manual_ballot_attestations`](#manual_ballot_attestations) | `ManualBallotAttestation` | 5 | One officer's confirmation that a paper-tally batch matches the |
 | [`manual_ballot_batches`](#manual_ballot_batches) | `ManualBallotBatch` | 14 | One paper-tally entry — the set of manual votes sharing a batch id. |
 | [`saved_ballot_templates`](#saved_ballot_templates) | `SavedBallotTemplate` | 11 | Organization-scoped, reusable snapshot of a structured ballot. |
@@ -263,7 +264,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_request_activity`](#event_request_activity) | `EventRequestActivity` | 9 | Audit trail for event request pipeline actions. |
 | [`event_request_email_templates`](#event_request_email_templates) | `EventRequestEmailTemplate` | 12 | Reusable email templates for the event request pipeline. |
 | [`event_request_feedback`](#event_request_feedback) | `EventRequestFeedback` | 10 | A requester's answers to the department's feedback form, one per request. |
-| [`event_requests`](#event_requests) | `EventRequest` | 40 | Public outreach event request. |
+| [`event_requests`](#event_requests) | `EventRequest` | 41 | Public outreach event request. |
 
 ### Events
 
@@ -274,8 +275,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_attendance_petitions`](#event_attendance_petitions) | `EventAttendancePetition` | 14 | A member's request to be recorded as present at an event that is over. |
 | [`event_external_attendees`](#event_external_attendees) | `EventExternalAttendee` | 18 | External (non-member) attendee at an event. |
 | [`event_rsvps`](#event_rsvps) | `EventRSVP` | 22 | Event RSVP model for tracking attendance |
-| [`event_templates`](#event_templates) | `EventTemplate` | 32 | Event Template model for reusable event configurations |
-| [`events`](#events) | `Event` | 68 | Event model for managing department events |
+| [`event_templates`](#event_templates) | `EventTemplate` | 33 | Event Template model for reusable event configurations |
+| [`events`](#events) | `Event` | 69 | Event model for managing department events |
 | [`rsvp_history`](#rsvp_history) | `RSVPHistory` | 9 | RSVP History model for tracking RSVP status changes. |
 
 ### External_Shift_Hours
@@ -331,17 +332,17 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`budget_category_charge_positions`](#budget_category_charge_positions) | `BudgetCategoryChargePosition` | 5 | A position named as able to charge a restricted category's lines. |
 | [`budget_requests`](#budget_requests) | `BudgetRequest` | 22 | A line owner's proposed amount for a budget line in a draft year. |
 | [`budgets`](#budgets) | `Budget` | 13 | Budget line for a category within a fiscal year |
-| [`check_requests`](#check_requests) | `CheckRequest` | 38 | Request to cut a check for payment |
+| [`check_requests`](#check_requests) | `CheckRequest` | 39 | Request to cut a check for payment |
 | [`dues_payments`](#dues_payments) | `DuesPayment` | 13 | A single payment received against a member's dues (FIN-6). |
 | [`dues_schedules`](#dues_schedules) | `DuesSchedule` | 18 | Schedule for dues collection |
-| [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 16 | Individual line item within an expense report |
+| [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 17 | Individual line item within an expense report |
 | [`expense_reports`](#expense_reports) | `ExpenseReport` | 29 | Expense report submitted by a member for reimbursement |
 | [`finance_export_logs`](#finance_export_logs) | `ExportLog` | 14 | Log of an export attempt, including interrupted streams. |
 | [`finance_export_mappings`](#finance_export_mappings) | `ExportMapping` | 9 | Mapping between internal budget categories and QuickBooks accounts |
 | [`finance_qb_chart_accounts`](#finance_qb_chart_accounts) | `QuickBooksChartAccount` | 6 | One account of the department's QuickBooks chart of accounts, as the |
 | [`fiscal_years`](#fiscal_years) | `FiscalYear` | 21 | Fiscal year definition for the organization |
 | [`member_dues`](#member_dues) | `MemberDues` | 20 | Individual member dues payment record |
-| [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 33 | Purchase request submitted by a member |
+| [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 34 | Purchase request submitted by a member |
 | [`quickbooks_connections`](#quickbooks_connections) | `QuickBooksConnection` | 18 | A department's connection to its QuickBooks Online company. |
 | [`quickbooks_postings`](#quickbooks_postings) | `QuickBooksPosting` | 18 | One payment's journey to QuickBooks Online as a Purchase. |
 
@@ -367,9 +368,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 29 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
 | [`fundraising_events`](#fundraising_events) | `FundraisingEvent` | 22 | Fundraising event model mapping to the existing fundraising_events table. |
 | [`grant_applications`](#grant_applications) | `GrantApplication` | 33 | Individual grant application tracked through the pipeline. |
-| [`grant_budget_items`](#grant_budget_items) | `GrantBudgetItem` | 13 | Budget line item for a grant application. |
+| [`grant_budget_items`](#grant_budget_items) | `GrantBudgetItem` | 17 | Budget line item for a grant application. |
 | [`grant_compliance_tasks`](#grant_compliance_tasks) | `GrantComplianceTask` | 19 | Follow-up task, report, or compliance obligation for a grant. |
-| [`grant_expenditures`](#grant_expenditures) | `GrantExpenditure` | 16 | Individual spending record against a grant budget. |
+| [`grant_expenditures`](#grant_expenditures) | `GrantExpenditure` | 19 | Individual spending record against a grant budget. |
 | [`grant_notes`](#grant_notes) | `GrantNote` | 7 | Activity log / note for a grant application. |
 | [`grant_opportunities`](#grant_opportunities) | `GrantOpportunity` | 26 | Library of available grant programs. |
 | [`pledges`](#pledges) | `Pledge` | 16 | Pledge model mapping to the existing pledges table. |
@@ -381,7 +382,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`historical_import_rows`](#historical_import_rows) | `HistoricalImportRow` | 4 | One data row of the file, exactly as read. |
-| [`historical_imports`](#historical_imports) | `HistoricalImport` | 22 | One uploaded export and the decisions about how to read it. |
+| [`historical_imports`](#historical_imports) | `HistoricalImport` | 23 | One uploaded export and the decisions about how to read it. |
 | [`historical_staffing_files`](#historical_staffing_files) | `HistoricalStaffingFile` | 11 | A staffing export attached to a historical import, while it is mapped. |
 | [`historical_staffing_rows`](#historical_staffing_rows) | `HistoricalStaffingRow` | 4 | One data row of a staffing file, exactly as read. |
 | [`imported_source_records`](#imported_source_records) | `ImportedSourceRecord` | 8 | A source row that an import has turned into a record. |
@@ -511,9 +512,19 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`knowledge_test_attempts`](#knowledge_test_attempts) | `KnowledgeTestAttempt` | 21 | One member's sitting of a test. |
-| [`knowledge_test_questions`](#knowledge_test_questions) | `KnowledgeTestQuestion` | 13 | One question in a test's bank. |
-| [`knowledge_tests`](#knowledge_tests) | `KnowledgeTest` | 15 | A test definition and the bank its questions are drawn from. |
+| [`knowledge_question_banks`](#knowledge_question_banks) | `KnowledgeQuestionBank` | 8 | A standalone, reusable set of questions any test may draw from. |
+| [`knowledge_test_attempt_requirements`](#knowledge_test_attempt_requirements) | `KnowledgeTestAttemptRequirement` | 5 | The requirements an attempt counts toward, frozen when it starts. |
+| [`knowledge_test_attempts`](#knowledge_test_attempts) | `KnowledgeTestAttempt` | 24 | One member's sitting of a test. |
+| [`knowledge_test_bank_links`](#knowledge_test_bank_links) | `KnowledgeTestBankLink` | 6 | A test drawing from a standalone bank. |
+| [`knowledge_test_draw_rules`](#knowledge_test_draw_rules) | `KnowledgeTestDrawRule` | 9 | Draw ``count`` random units matching the filters onto every paper. |
+| [`knowledge_test_evidence`](#knowledge_test_evidence) | `KnowledgeTestEvidence` | 10 | A file a member uploaded as the answer to a ``file_upload`` question. |
+| [`knowledge_test_evidence_reservations`](#knowledge_test_evidence_reservations) | `KnowledgeTestEvidenceReservation` | 5 | Bytes an evidence upload holds against its attempt's and department's |
+| [`knowledge_test_questions`](#knowledge_test_questions) | `KnowledgeTestQuestion` | 21 | One question, owned by a test or by a standalone bank. |
+| [`knowledge_test_requirement_links`](#knowledge_test_requirement_links) | `KnowledgeTestRequirementLink` | 6 | A ``knowledge_test`` requirement a passed attempt at the test credits. |
+| [`knowledge_test_retake_unlocks`](#knowledge_test_retake_unlocks) | `KnowledgeTestRetakeUnlock` | 8 | An officer's permission for one member to sit a test once more. |
+| [`knowledge_test_scenarios`](#knowledge_test_scenarios) | `KnowledgeTestScenario` | 13 | A story or case that several questions build on, in sequence. |
+| [`knowledge_tests`](#knowledge_tests) | `KnowledgeTest` | 18 | A test definition: its settings, sources, draw rules and retake rules. |
+| [`knowledge_topic_categories`](#knowledge_topic_categories) | `KnowledgeTopicCategory` | 7 | A department's own topic label (HazMat, EMS, ...) for draw quotas. |
 
 ### Label_Printer
 
@@ -575,11 +586,12 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
+| [`medical_clearance_digest_sends`](#medical_clearance_digest_sends) | `MedicalClearanceDigestSend` | 5 | One daily clearance digest sent to one recipient (owner decision 2026-12-14). |
 | [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
-| [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 11 | Organization-level definition of a required screening. |
+| [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 17 | Organization-level definition of a required screening. |
 | [`screening_schedule_notices`](#screening_schedule_notices) | `ScreeningScheduleNotice` | 6 | One "your screening is scheduled" email sent for one appointment. |
 
 ### Meeting Minutes
@@ -588,7 +600,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`meeting_minutes`](#meeting_minutes) | `MeetingMinutes` | 49 | Meeting Minutes model |
+| [`meeting_minutes`](#meeting_minutes) | `MeetingMinutes` | 51 | Meeting Minutes model |
 | [`meeting_motions`](#meeting_motions) | `Motion` | 21 | Motion model |
 | [`minutes_action_items`](#minutes_action_items) | `ActionItem` | 15 | Action Item model |
 | [`minutes_attachments`](#minutes_attachments) | `MinutesAttachment` | 14 | A file kept with a set of minutes: reports, handouts, the signed copy. |
@@ -764,13 +776,23 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`member_qualifications`](#member_qualifications) | `MemberQualification` | 15 | One qualification held by one member. |
 | [`organization_qualifications`](#organization_qualifications) | `OrganizationQualification` | 9 | A qualification a department defined for itself. |
 
+### Reimbursement_Request
+
+<sub>`app/models/reimbursement_request.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`reimbursement_request_documents`](#reimbursement_request_documents) | `ReimbursementRequestDocument` | 6 | A file attached to a reimbursement request, under one of its type's |
+| [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 14 | A kind of reimbursement a department pre-approves, and its rules. |
+| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 25 | A member's request to be paid back for something they have yet to buy. |
+
 ### Scheduling_Module_Config
 
 <sub>`app/models/scheduling_module_config.py`</sub>
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`scheduling_module_configs`](#scheduling_module_configs) | `SchedulingModuleConfig` | 14 | Per-organization scheduling module defaults (one row per org). |
+| [`scheduling_module_configs`](#scheduling_module_configs) | `SchedulingModuleConfig` | 16 | Per-organization scheduling module defaults (one row per org). |
 
 ### Security Alerts
 
@@ -2329,6 +2351,30 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_attendance_waiver_attachments_request_ordinal` (`request_id`, `ordinal`)
 
+### `attendance_waiver_closing_reminders`
+
+**AttendanceWaiverClosingReminder** · `app/models/attendance_waiver.py`
+
+> One warning that a pending request is about to close undecided (owner decisions 2026-12-15). ``stage`` "two_days" (two days before the request's last open day) and "today" (on that day) warn its deciders, and on that day the Chief, and the President for a meeting; "member_two_days" and "member_today" remind the member when the request is waiting on them, for an answer to an officer's question or to confirm a moved session. **The idempotency key is ``(request_id, stage, closes_on)``**, unique: a request is listed in each warning once for each day it is due to close, however many sweeps or workers see it (CLAUDE.md pitfall #36). ``closes_on`` is the request's last open day on the department's calendar when the warning went out. It is in the key because a session can move: a request whose session moved closes on another day, and its deciders are owed both warnings for that day, which a key of request and stage alone would refuse. The sweep claims the rows, commits, and only then sends each decider their list, so a second run finds the claims and sends nothing. ``sent_at`` stays NULL while the send is in flight; a process that dies between the claim and the send leaves the claim, and that warning is not sent (at most once): the queue still shows when each request closes. No member or decider column: the deciders are whoever the request is routed to when the warning goes out, and the request row already says whose it is. The member's reminders take their own stages rather than sharing the deciders' claim, so neither can use up the other's. Both references cascade.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `request_id` | VARCHAR(36) | no | FK |  | → `attendance_waiver_requests.id` ON DELETE CASCADE |
+| `stage` | VARCHAR(16) | no |  |  |  |
+| `closes_on` | DATE | no |  |  |  |
+| `sent_at` | DATETIME | yes |  |  |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_attendance_waiver_closing_reminders_org` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_attendance_waiver_closing_reminders_request_stage_day` (`request_id`, `stage`, `closes_on`)
+
 ### `attendance_waiver_decline_reminders`
 
 **AttendanceWaiverDeclineReminder** · `app/models/attendance_waiver.py`
@@ -2611,6 +2657,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `at_risk_threshold` | FLOAT | no |  | `75.0` |  |
 | `grace_period_days` | INTEGER | no |  | `0` |  |
 | `include_current_month` | BOOL | no |  | `1` |  |
+| `count_excluded_month` | BOOL | no |  | `0` |  |
 | `leave_month_rule` | VARCHAR(20) | no |  | `full_month` |  |
 | `auto_report_frequency` | VARCHAR(20) | no |  | `none` |  |
 | `report_email_recipients` | TEXT | yes |  |  |  |
@@ -3136,6 +3183,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `victory_threshold` | INTEGER | yes |  |  |  |
 | `victory_percentage` | INTEGER | yes |  |  |  |
 | `tie_policy` | VARCHAR(20) | no |  | `co_winners` |  |
+| `rcv_last_place_tie` | VARCHAR(20) | no |  | `earlier_rounds` |  |
 | `eligible_roster_snapshot` | JSON | yes |  |  |  |
 | `enable_runoffs` | BOOL | no |  | `0` |  |
 | `runoff_type` | VARCHAR(50) | no |  | `top_two` |  |
@@ -3388,7 +3436,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|---|---|
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
-| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `screening_appointment_reminder`, `screening_expiry_reminder`, `screening_appointment_day_of`, `event_request_status_link`, `outreach_unfilled_roles`, `custom`) | no |  |  |  |
+| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `screening_appointment_reminder`, `screening_expiry_reminder`, `screening_appointment_day_of`, `medical_clearance_digest`, `event_request_status_link`, `outreach_unfilled_roles`, `custom`) | no |  |  |  |
 | `name` | VARCHAR(255) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
 | `subject` | VARCHAR(500) | no |  |  |  |
@@ -3452,7 +3500,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `template_id` | VARCHAR(36) | yes | FK |  | → `email_templates.id` ON DELETE SET NULL |
-| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `screening_appointment_reminder`, `screening_expiry_reminder`, `screening_appointment_day_of`, `event_request_status_link`, `outreach_unfilled_roles`, `custom`) | no |  |  |  |
+| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `screening_appointment_reminder`, `screening_expiry_reminder`, `screening_appointment_day_of`, `medical_clearance_digest`, `event_request_status_link`, `outreach_unfilled_roles`, `custom`) | no |  |  |  |
 | `to_emails` | TEXT | no |  |  |  |
 | `cc_emails` | TEXT | yes |  |  |  |
 | `bcc_emails` | TEXT | yes |  |  |  |
@@ -3908,6 +3956,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `feedback_reminder_sent_at` | DATETIME | yes |  |  |  |
 | `event_date` | DATETIME | yes |  |  |  |
 | `event_end_date` | DATETIME | yes |  |  |  |
+| `volunteer_setup_minutes` | INTEGER | yes |  |  |  |
 | `event_location_id` | VARCHAR(36) | yes | FK |  | → `locations.id` ON DELETE RESTRICT |
 | `task_completions` | JSON | yes |  | `dict()` |  |
 | `event_id` | VARCHAR(36) | yes | FK |  | → `events.id` ON DELETE SET NULL |
@@ -3933,6 +3982,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Constraints**
 
+- UNIQUE `uq_event_requests_form_submission_id` (`form_submission_id`)
 - UNIQUE `uq_event_requests_submission_key` (`organization_id`, `submission_key`)
 
 ## Events
@@ -4056,6 +4106,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `default_location` | VARCHAR(300) | yes |  |  |  |
 | `default_location_details` | TEXT | yes |  |  |  |
 | `default_duration_minutes` | INTEGER | yes |  |  |  |
+| `default_volunteer_setup_minutes` | INTEGER | yes |  |  |  |
 | `requires_rsvp` | BOOL | no |  | `0` |  |
 | `max_attendees` | INTEGER | yes |  |  |  |
 | `is_mandatory` | BOOL | no |  | `0` |  |
@@ -4106,6 +4157,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `guest_headcount` | INTEGER | yes |  |  |  |
 | `staffing_shift_id` | VARCHAR(36) | yes | FK |  | → `shifts.id` ON DELETE SET NULL |
 | `staffing_roles` | JSON | yes |  |  |  |
+| `volunteer_setup_minutes` | INTEGER | yes |  |  |  |
 | `volunteer_call_sent_at` | DATETIME | yes |  |  |  |
 | `outreach_outcome_note` | TEXT | yes |  |  |  |
 | `outreach_apparatus_ids` | JSON | yes |  |  |  |
@@ -5028,7 +5080,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `name` | VARCHAR(200) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
-| `applies_to` | ENUM(`purchase_request`, `expense_report`, `check_request`) | no |  |  |  |
+| `applies_to` | ENUM(`purchase_request`, `expense_report`, `check_request`, `reimbursement_request`) | no |  |  |  |
 | `min_amount` | NUMERIC(12, 2) | yes |  |  |  |
 | `max_amount` | NUMERIC(12, 2) | yes |  |  |  |
 | `budget_category_id` | VARCHAR(36) | yes | FK |  | → `budget_categories.id` ON DELETE SET NULL |
@@ -5053,7 +5105,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `chain_id` | VARCHAR(36) | no | FK |  | → `approval_chains.id` ON DELETE CASCADE |
 | `step_id` | VARCHAR(36) | no | FK |  | → `approval_chain_steps.id` ON DELETE CASCADE |
-| `entity_type` | ENUM(`purchase_request`, `expense_report`, `check_request`) | no | IDX |  |  |
+| `entity_type` | ENUM(`purchase_request`, `expense_report`, `check_request`, `reimbursement_request`) | no | IDX |  |  |
 | `entity_id` | VARCHAR(36) | no |  |  |  |
 | `status` | ENUM(`pending`, `approved`, `denied`, `skipped`, `auto_approved`, `sent`) | no |  | `'pending'` |  |
 | `assigned_to` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE SET NULL |
@@ -5241,6 +5293,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `budget_id` | VARCHAR(36) | yes | FK |  | → `budgets.id` ON DELETE SET NULL |
 | `functional_class` | ENUM(`program`, `management_general`, `fundraising`) | yes |  |  |  |
 | `fund_campaign_id` | VARCHAR(36) | yes | FK, IDX |  | → `fundraising_campaigns.id` ON DELETE SET NULL |
+| `grant_budget_item_id` | VARCHAR(36) | yes | FK, IDX |  | → `grant_budget_items.id` ON DELETE RESTRICT |
 | `is_advance` | BOOL | no |  | `0` |  |
 | `raised_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `advance_return_method` | VARCHAR(20) | yes |  |  |  |
@@ -5276,6 +5329,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `ix_check_requests_expense_report_id` (`expense_report_id`)
 - `ix_check_requests_fund_campaign_id` (`fund_campaign_id`)
+- `ix_check_requests_grant_budget_item_id` (`grant_budget_item_id`)
 - `ix_check_requests_org_status` (`organization_id`, `status`)
 - `ix_check_requests_receipt_document_id` (`receipt_document_id`)
 
@@ -5358,6 +5412,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `budget_id` | VARCHAR(36) | yes | FK |  | → `budgets.id` ON DELETE SET NULL |
 | `functional_class` | ENUM(`program`, `management_general`, `fundraising`) | yes |  |  |  |
 | `fund_campaign_id` | VARCHAR(36) | yes | FK, IDX |  | → `fundraising_campaigns.id` ON DELETE SET NULL |
+| `grant_budget_item_id` | VARCHAR(36) | yes | FK, IDX |  | → `grant_budget_items.id` ON DELETE RESTRICT |
 | `description` | VARCHAR(500) | no |  |  |  |
 | `amount` | NUMERIC(12, 2) | no |  |  |  |
 | `date_incurred` | DATETIME | no |  |  |  |
@@ -5373,6 +5428,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Indexes**
 
 - `ix_expense_line_items_fund_campaign_id` (`fund_campaign_id`)
+- `ix_expense_line_items_grant_budget_item_id` (`grant_budget_item_id`)
 - `ix_expense_line_items_report` (`expense_report_id`)
 
 ### `expense_reports`
@@ -5575,6 +5631,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `budget_id` | VARCHAR(36) | yes | FK |  | → `budgets.id` ON DELETE SET NULL |
 | `functional_class` | ENUM(`program`, `management_general`, `fundraising`) | yes |  |  |  |
 | `fund_campaign_id` | VARCHAR(36) | yes | FK, IDX |  | → `fundraising_campaigns.id` ON DELETE SET NULL |
+| `grant_budget_item_id` | VARCHAR(36) | yes | FK, IDX |  | → `grant_budget_items.id` ON DELETE RESTRICT |
 | `requested_by` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE RESTRICT |
 | `title` | VARCHAR(300) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
@@ -5605,6 +5662,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Indexes**
 
 - `ix_purchase_requests_fund_campaign_id` (`fund_campaign_id`)
+- `ix_purchase_requests_grant_budget_item_id` (`grant_budget_item_id`)
 - `ix_purchase_requests_org_fy` (`organization_id`, `fiscal_year_id`)
 - `ix_purchase_requests_org_status` (`organization_id`, `status`)
 
@@ -6060,9 +6118,13 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `description` | VARCHAR(500) | yes |  |  |  |
 | `amount_budgeted` | NUMERIC(12, 2) | no |  |  |  |
 | `amount_spent` | NUMERIC(12, 2) | no |  | `0` |  |
+| `amount_committed` | NUMERIC(12, 2) | no |  | `0` |  |
 | `amount_remaining` | NUMERIC(12, 2) | yes |  |  |  |
 | `federal_share` | NUMERIC(12, 2) | yes |  |  |  |
 | `local_match` | NUMERIC(12, 2) | yes |  |  |  |
+| `qb_account_name` | VARCHAR(200) | yes |  |  |  |
+| `qb_offset_account_name` | VARCHAR(200) | yes |  |  |  |
+| `functional_class` | ENUM(`program`, `management_general`, `fundraising`) | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
 | `sort_order` | INTEGER | no |  | `0` |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
@@ -6122,10 +6184,13 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `description` | VARCHAR(500) | no |  |  |  |
 | `amount` | NUMERIC(12, 2) | no |  |  |  |
 | `expenditure_date` | DATE | no | IDX |  |  |
-| `vendor` | VARCHAR(255) | yes |  |  |  |
+| `vendor` | VARCHAR(300) | yes |  |  |  |
 | `invoice_number` | VARCHAR(100) | yes |  |  |  |
 | `receipt_url` | VARCHAR(500) | yes |  |  |  |
 | `payment_method` | VARCHAR(100) | yes |  |  |  |
+| `source` | ENUM(`manual`, `finance`) | no |  | `manual` |  |
+| `finance_entity_type` | ENUM(`purchase_request`, `check_request`, `expense_line`) | yes |  |  |  |
+| `finance_entity_id` | VARCHAR(36) | yes |  |  |  |
 | `approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `approval_date` | DATE | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
@@ -6138,6 +6203,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_grant_expenditures_application_id` (`application_id`)
 - `ix_grant_expenditures_budget_item_id` (`budget_item_id`)
 - `ix_grant_expenditures_expenditure_date` (`expenditure_date`)
+
+**Constraints**
+
+- UNIQUE `uq_grant_expenditures_finance_entity` (`finance_entity_type`, `finance_entity_id`)
 
 ### `grant_notes`
 
@@ -6278,6 +6347,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `admin_settings` | JSON | yes |  |  |  |
 | `member_mappings` | JSON | yes |  |  |  |
 | `training_settings` | JSON | yes |  |  |  |
+| `meeting_settings` | JSON | yes |  |  |  |
 | `staffing_settings` | JSON | yes |  |  |  |
 | `results` | JSON | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -8935,6 +9005,50 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 ## Knowledge_Test
 
+### `knowledge_question_banks`
+
+**KnowledgeQuestionBank** · `app/models/knowledge_test.py`
+
+> A standalone, reusable set of questions any test may draw from.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `name` | VARCHAR(255) | no |  |  |  |
+| `description` | TEXT | yes |  |  |  |
+| `active` | BOOL | no |  | `True` |  |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_question_banks_organization_id` (`organization_id`)
+
+### `knowledge_test_attempt_requirements`
+
+**KnowledgeTestAttemptRequirement** · `app/models/knowledge_test.py`
+
+> The requirements an attempt counts toward, frozen when it starts.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `attempt_id` | VARCHAR(36) | no | FK |  | → `knowledge_test_attempts.id` ON DELETE CASCADE |
+| `requirement_id` | VARCHAR(36) | no | FK, IDX |  | → `training_requirements.id` ON DELETE CASCADE |
+| `passing_score` | FLOAT | yes |  |  |  |
+
+**Indexes**
+
+- `ix_knowledge_test_attempt_requirements_organization_id` (`organization_id`)
+- `ix_knowledge_test_attempt_requirements_requirement_id` (`requirement_id`)
+
+**Constraints**
+
+- UNIQUE `uq_knowledge_attempt_requirement` (`attempt_id`, `requirement_id`)
+
 ### `knowledge_test_attempts`
 
 **KnowledgeTestAttempt** · `app/models/knowledge_test.py`
@@ -8948,44 +9062,146 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `test_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_tests.id` ON DELETE CASCADE |
 | `user_id` | VARCHAR(36) | no | FK, IDX |  | → `users.id` ON DELETE CASCADE |
 | `status` | VARCHAR(20) | no |  | `'in_progress'` |  |
+| `attempt_number` | INTEGER | no |  | `1` |  |
 | `started_at` | DATETIME | no |  |  |  |
 | `expires_at` | DATETIME | yes |  |  |  |
 | `submitted_at` | DATETIME | yes |  |  |  |
 | `questions_snapshot` | JSON | no |  |  |  |
 | `answers` | JSON | yes |  |  |  |
+| `question_results` | JSON | yes |  |  |  |
 | `score` | FLOAT | yes |  |  |  |
 | `points_earned` | FLOAT | yes |  |  |  |
 | `points_possible` | FLOAT | yes |  |  |  |
 | `passed` | BOOL | yes |  |  |  |
 | `passing_score` | FLOAT | no |  |  |  |
-| `requirement_id` | VARCHAR(36) | yes | FK |  | → `training_requirements.id` ON DELETE SET NULL |
 | `show_correct_answers` | BOOL | no |  | `False` |  |
 | `credited` | BOOL | no |  | `False` |  |
 | `credit_note` | VARCHAR(500) | yes |  |  |  |
+| `reviewed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `reviewed_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
 **Indexes**
 
+- `idx_knowledge_attempt_org_status` (`organization_id`, `status`)
 - `idx_knowledge_attempt_test_user` (`test_id`, `user_id`, `status`)
 - `idx_knowledge_attempt_user` (`user_id`)
 - `ix_knowledge_test_attempts_organization_id` (`organization_id`)
 
-### `knowledge_test_questions`
+### `knowledge_test_bank_links`
 
-**KnowledgeTestQuestion** · `app/models/knowledge_test.py`
+**KnowledgeTestBankLink** · `app/models/knowledge_test.py`
 
-> One question in a test's bank.
+> A test drawing from a standalone bank.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `test_id` | VARCHAR(36) | no | FK |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `bank_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_question_banks.id` ON DELETE CASCADE |
+| `sort_order` | INTEGER | no |  | `0` |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_test_bank_links_bank_id` (`bank_id`)
+- `ix_knowledge_test_bank_links_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_knowledge_test_bank` (`test_id`, `bank_id`)
+
+### `knowledge_test_draw_rules`
+
+**KnowledgeTestDrawRule** · `app/models/knowledge_test.py`
+
+> Draw ``count`` random units matching the filters onto every paper. Filters left null match anything; ``category_id`` and ``question_type`` together slice by both (e.g. 3 HazMat numeric questions). Rules are applied in ``sort_order``, each drawing from units no earlier rule took.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `test_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `bank_id` | VARCHAR(36) | yes | FK |  | → `knowledge_question_banks.id` ON DELETE CASCADE |
+| `category_id` | VARCHAR(36) | yes | FK |  | → `knowledge_topic_categories.id` ON DELETE CASCADE |
+| `question_type` | VARCHAR(20) | yes |  |  |  |
+| `count` | INTEGER | no |  |  |  |
+| `sort_order` | INTEGER | no |  | `0` |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_test_draw_rules_organization_id` (`organization_id`)
+- `ix_knowledge_test_draw_rules_test_id` (`test_id`)
+
+### `knowledge_test_evidence`
+
+**KnowledgeTestEvidence** · `app/models/knowledge_test.py`
+
+> A file a member uploaded as the answer to a ``file_upload`` question. Stored through ``FileStorageService`` in the training-records area under the attempt's directory, and listed by ``upload_relocation`` so erasure, relocation and orphan sweeps see it. Graded by an officer.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `attempt_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_test_attempts.id` ON DELETE CASCADE |
+| `question_id` | VARCHAR(36) | no |  |  |  |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `file_path` | VARCHAR(500) | no |  |  |  |
+| `file_name` | VARCHAR(255) | no |  |  |  |
+| `content_type` | VARCHAR(100) | no |  |  |  |
+| `file_size` | INTEGER | no |  |  |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_test_evidence_attempt_id` (`attempt_id`)
+- `ix_knowledge_test_evidence_organization_id` (`organization_id`)
+
+### `knowledge_test_evidence_reservations`
+
+**KnowledgeTestEvidenceReservation** · `app/models/knowledge_test.py`
+
+> Bytes an evidence upload holds against its attempt's and department's budgets while the file is stored. The evidence row replaces it in one commit, and a failed upload removes it. One older than the endpoint's reservation lifetime is from an upload that died and no longer counts.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `attempt_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_test_attempts.id` ON DELETE CASCADE |
+| `file_size` | INTEGER | no |  |  |  |
+| `created_at` | DATETIME | no |  |  |  |
+
+**Indexes**
+
+- `ix_knowledge_test_evidence_reservations_attempt_id` (`attempt_id`)
+- `ix_knowledge_test_evidence_reservations_organization_id` (`organization_id`)
+
+### `knowledge_test_questions`
+
+**KnowledgeTestQuestion** · `app/models/knowledge_test.py`
+
+> One question, owned by a test or by a standalone bank.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `test_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `bank_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_question_banks.id` ON DELETE CASCADE |
+| `category_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_topic_categories.id` ON DELETE SET NULL |
+| `scenario_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_test_scenarios.id` ON DELETE SET NULL |
+| `scenario_position` | INTEGER | no |  | `0` |  |
 | `prompt` | TEXT | no |  |  |  |
 | `question_type` | VARCHAR(20) | no |  |  |  |
 | `options` | JSON | no |  |  |  |
 | `correct_option_ids` | JSON | no |  |  |  |
+| `config` | JSON | yes |  |  |  |
+| `image_url` | VARCHAR(2000) | yes |  |  |  |
+| `scoring_mode` | VARCHAR(20) | yes |  |  |  |
+| `locked_progression` | BOOL | no |  | `0` |  |
 | `explanation` | TEXT | yes |  |  |  |
 | `points` | FLOAT | no |  | `1.0` |  |
 | `sort_order` | INTEGER | no |  | `0` |  |
@@ -8995,14 +9211,99 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Indexes**
 
+- `ix_knowledge_test_questions_bank_id` (`bank_id`)
+- `ix_knowledge_test_questions_category_id` (`category_id`)
 - `ix_knowledge_test_questions_organization_id` (`organization_id`)
+- `ix_knowledge_test_questions_scenario_id` (`scenario_id`)
 - `ix_knowledge_test_questions_test_id` (`test_id`)
+
+**Constraints**
+
+- CHECK `ck_knowledge_test_questions_one_owner`: `(test_id IS NULL) <> (bank_id IS NULL)`
+
+### `knowledge_test_requirement_links`
+
+**KnowledgeTestRequirementLink** · `app/models/knowledge_test.py`
+
+> A ``knowledge_test`` requirement a passed attempt at the test credits. One test may serve many requirements (and through them many pipelines), and one requirement may be met by any of several tests.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `test_id` | VARCHAR(36) | no | FK |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `requirement_id` | VARCHAR(36) | no | FK, IDX |  | → `training_requirements.id` ON DELETE CASCADE |
+| `sort_order` | INTEGER | no |  | `0` |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_test_requirement_links_organization_id` (`organization_id`)
+- `ix_knowledge_test_requirement_links_requirement_id` (`requirement_id`)
+
+**Constraints**
+
+- UNIQUE `uq_knowledge_test_requirement` (`test_id`, `requirement_id`)
+
+### `knowledge_test_retake_unlocks`
+
+**KnowledgeTestRetakeUnlock** · `app/models/knowledge_test.py`
+
+> An officer's permission for one member to sit a test once more. Consumed by the attempt it allows (``used_by_attempt_id``). It also lifts the cooldown for that attempt; it never lifts a requirement's ``max_attempts``.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `test_id` | VARCHAR(36) | no | FK, IDX |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `unlocked_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `note` | VARCHAR(500) | yes |  |  |  |
+| `used_by_attempt_id` | VARCHAR(36) | yes | FK |  | → `knowledge_test_attempts.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `idx_knowledge_unlock_test_user` (`test_id`, `user_id`)
+- `ix_knowledge_test_retake_unlocks_organization_id` (`organization_id`)
+
+### `knowledge_test_scenarios`
+
+**KnowledgeTestScenario** · `app/models/knowledge_test.py`
+
+> A story or case that several questions build on, in sequence. Owned like a question: by one test or by one bank. Its questions are drawn together as one unit, kept in ``scenario_position`` order however the rest of the paper is shuffled, and with ``locked_progression`` revealed one at a time with no going back.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `test_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_tests.id` ON DELETE CASCADE |
+| `bank_id` | VARCHAR(36) | yes | FK, IDX |  | → `knowledge_question_banks.id` ON DELETE CASCADE |
+| `title` | VARCHAR(255) | no |  |  |  |
+| `narrative` | TEXT | yes |  |  |  |
+| `image_url` | VARCHAR(2000) | yes |  |  |  |
+| `category_id` | VARCHAR(36) | yes | FK |  | → `knowledge_topic_categories.id` ON DELETE SET NULL |
+| `locked_progression` | BOOL | no |  | `False` |  |
+| `sort_order` | INTEGER | no |  | `0` |  |
+| `active` | BOOL | no |  | `True` |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_test_scenarios_bank_id` (`bank_id`)
+- `ix_knowledge_test_scenarios_organization_id` (`organization_id`)
+- `ix_knowledge_test_scenarios_test_id` (`test_id`)
+
+**Constraints**
+
+- CHECK `ck_knowledge_test_scenarios_one_owner`: `(test_id IS NULL) <> (bank_id IS NULL)`
 
 ### `knowledge_tests`
 
 **KnowledgeTest** · `app/models/knowledge_test.py`
 
-> A test definition and the bank its questions are drawn from.
+> A test definition: its settings, sources, draw rules and retake rules.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -9011,12 +9312,15 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `name` | VARCHAR(255) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
 | `instructions` | TEXT | yes |  |  |  |
-| `requirement_id` | VARCHAR(36) | yes | FK |  | → `training_requirements.id` ON DELETE SET NULL |
 | `passing_score` | FLOAT | yes |  |  |  |
 | `time_limit_minutes` | INTEGER | yes |  |  |  |
 | `question_count` | INTEGER | yes |  |  |  |
 | `shuffle_questions` | BOOL | no |  | `True` |  |
 | `show_correct_answers` | BOOL | no |  | `False` |  |
+| `scoring_mode` | VARCHAR(20) | no |  | `all_or_nothing` |  |
+| `retake_fresh_draw` | BOOL | no |  | `1` |  |
+| `retake_cooldown_hours` | INTEGER | yes |  |  |  |
+| `retake_requires_unlock` | BOOL | no |  | `0` |  |
 | `status` | VARCHAR(20) | no |  | `'draft'` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | yes |  | `now()` |  |
@@ -9026,6 +9330,30 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `idx_knowledge_test_org_status` (`organization_id`, `status`)
 - `ix_knowledge_tests_organization_id` (`organization_id`)
+
+### `knowledge_topic_categories`
+
+**KnowledgeTopicCategory** · `app/models/knowledge_test.py`
+
+> A department's own topic label (HazMat, EMS, ...) for draw quotas.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `name` | VARCHAR(100) | no |  |  |  |
+| `description` | TEXT | yes |  |  |  |
+| `active` | BOOL | no |  | `True` |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `ix_knowledge_topic_categories_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_knowledge_topic_name` (`organization_id`, `name`)
 
 ## Label_Printer
 
@@ -9380,6 +9708,24 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 ## Medical Screening
 
+### `medical_clearance_digest_sends`
+
+**MedicalClearanceDigestSend** · `app/models/medical_screening.py`
+
+> One daily clearance digest sent to one recipient (owner decision 2026-12-14). The unique key ``(organization_id, recipient_id, digest_date)`` is what makes a second run on the same day, or two runs at once, send nothing more (pitfall #36). ``digest_date`` is the department's own date, so the key turns over at the department's midnight rather than UTC's. Holds no PHI: which officer was emailed on which day, not who was listed.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `recipient_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `digest_date` | DATE | no |  |  |  |
+| `sent_at` | DATETIME | yes |  | `now()` |  |
+
+**Constraints**
+
+- UNIQUE `uq_medical_clearance_digest_send` (`organization_id`, `recipient_id`, `digest_date`)
+
 ### `screening_appointment_reminder_sends`
 
 **ScreeningAppointmentReminderSend** · `app/models/medical_screening.py`
@@ -9510,12 +9856,22 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `applies_to_roles` | JSON | yes |  |  |  |
 | `is_active` | BOOL | no |  | `1` |  |
 | `grace_period_days` | INTEGER | no |  | `30` |  |
+| `required_for_duty` | BOOL | no |  | `0` |  |
+| `standard_reference` | VARCHAR(120) | yes |  |  |  |
+| `standard_component_key` | VARCHAR(64) | yes |  |  |  |
+| `standard_cost` | NUMERIC(10, 2) | yes |  |  |  |
+| `position_costs` | JSON | yes |  |  |  |
+| `billing_cadence` | ENUM(`per_visit`, `monthly`, `quarterly`) | no |  | `per_visit` |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
 **Indexes**
 
 - `idx_screening_req_org_type` (`organization_id`, `screening_type`)
+
+**Constraints**
+
+- UNIQUE `uq_screening_req_org_component` (`organization_id`, `standard_component_key`)
 
 ### `screening_schedule_notices`
 
@@ -9562,6 +9918,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `attendees` | JSON | yes |  |  |  |
 | `quorum_met` | BOOL | yes |  |  |  |
 | `quorum_count` | INTEGER | yes |  |  |  |
+| `quorum_required` | INTEGER | yes |  |  |  |
+| `quorum_basis` | VARCHAR(300) | yes |  |  |  |
 | `quorum_type` | VARCHAR(20) | yes |  |  |  |
 | `quorum_threshold` | FLOAT | yes |  |  |  |
 | `sections` | JSON | yes |  |  |  |
@@ -10643,7 +11001,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `name` | VARCHAR(255) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
-| `trigger` | ENUM(`event_reminder`, `training_expiry`, `schedule_change`, `new_member`, `member_dropped`, `maintenance_due`, `election_started`, `form_submitted`, `action_item_assigned`, `meeting_scheduled`, `document_uploaded`, `suggestion_submitted`, `equipment_request_update`, `medical_screening_expiry`) | no |  |  |  |
+| `trigger` | ENUM(`event_reminder`, `training_expiry`, `schedule_change`, `new_member`, `member_dropped`, `maintenance_due`, `election_started`, `form_submitted`, `action_item_assigned`, `meeting_scheduled`, `document_uploaded`, `suggestion_submitted`, `equipment_request_update`, `medical_screening_expiry`, `medical_clearance_digest`) | no |  |  |  |
 | `category` | ENUM(`events`, `training`, `scheduling`, `members`, `maintenance`, `general`) | no |  | `general` |  |
 | `channel` | ENUM(`email`, `in_app`) | no |  | `in_app` |  |
 | `enabled` | BOOL | yes |  | `True` |  |
@@ -11217,6 +11575,103 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - UNIQUE `uq_org_qualification_code` (`organization_id`, `code`)
 - UNIQUE `uq_org_qualification_name` (`organization_id`, `name_key`)
 
+## Reimbursement_Request
+
+### `reimbursement_request_documents`
+
+**ReimbursementRequestDocument** · `app/models/reimbursement_request.py`
+
+> A file attached to a reimbursement request, under one of its type's document labels (or none, for something extra the member added).
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `request_id` | VARCHAR(36) | no | FK, IDX |  | → `reimbursement_requests.id` ON DELETE CASCADE |
+| `label` | VARCHAR(200) | yes |  |  |  |
+| `document_id` | VARCHAR(36) | no | FK, IDX |  | → `documents.id` ON DELETE CASCADE |
+| `uploaded_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_reimbursement_request_documents_document_id` (`document_id`)
+- `ix_reimbursement_request_documents_request_id` (`request_id`)
+
+### `reimbursement_request_types`
+
+**ReimbursementRequestType** · `app/models/reimbursement_request.py`
+
+> A kind of reimbursement a department pre-approves, and its rules.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `name` | VARCHAR(200) | no |  |  |  |
+| `description` | TEXT | yes |  |  |  |
+| `is_active` | BOOL | no |  | `1` |  |
+| `budget_category_id` | VARCHAR(36) | yes | FK |  | → `budget_categories.id` ON DELETE SET NULL |
+| `approval_chain_id` | VARCHAR(36) | yes | FK |  | → `approval_chains.id` ON DELETE SET NULL |
+| `cost_lines` | JSON | no |  | `list()` |  |
+| `preferred_vendors` | JSON | no |  | `list()` |  |
+| `documents` | JSON | no |  | `list()` |  |
+| `gates` | JSON | no |  | `dict()` |  |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_reimbursement_request_types_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_reimbursement_request_types_org_name` (`organization_id`, `name`)
+
+### `reimbursement_requests`
+
+**ReimbursementRequest** · `app/models/reimbursement_request.py`
+
+> A member's request to be paid back for something they have yet to buy.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `request_number` | VARCHAR(20) | no |  |  |  |
+| `request_type_id` | VARCHAR(36) | no | FK, IDX |  | → `reimbursement_request_types.id` ON DELETE RESTRICT |
+| `fiscal_year_id` | VARCHAR(36) | no | FK |  | → `fiscal_years.id` ON DELETE CASCADE |
+| `requested_by` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE RESTRICT |
+| `title` | VARCHAR(300) | no |  |  |  |
+| `description` | TEXT | yes |  |  |  |
+| `vendor` | VARCHAR(300) | yes |  |  |  |
+| `vendor_is_preferred` | BOOL | no |  | `0` |  |
+| `start_date` | DATE | yes |  |  |  |
+| `end_date` | DATE | yes |  |  |  |
+| `cost_lines` | JSON | no |  | `list()` |  |
+| `total_amount` | NUMERIC(12, 2) | no |  | `Decimal('0.00')` |  |
+| `status` | ENUM(`draft`, `pending_approval`, `approved`, `denied`, `cancelled`) | no |  | `'draft'` |  |
+| `gate_warnings` | JSON | no |  | `list()` |  |
+| `submitted_at` | DATETIME | yes |  |  |  |
+| `approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `approved_at` | DATETIME | yes |  |  |  |
+| `first_approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `first_approved_at` | DATETIME | yes |  |  |  |
+| `second_approval_requested_at` | DATETIME | yes |  |  |  |
+| `denial_reason` | TEXT | yes |  |  |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_reimbursement_requests_org_requester_fy` (`organization_id`, `requested_by`, `fiscal_year_id`)
+- `ix_reimbursement_requests_org_status` (`organization_id`, `status`)
+- `ix_reimbursement_requests_request_type_id` (`request_type_id`)
+
+**Constraints**
+
+- UNIQUE `uq_reimbursement_requests_org_number` (`organization_id`, `request_number`)
+
 ## Scheduling_Module_Config
 
 ### `scheduling_module_configs`
@@ -11236,6 +11691,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `enabled_positions` | JSON | yes |  |  |  |
 | `custom_positions` | JSON | yes |  |  |  |
 | `trainer_qualifications` | JSON | yes |  |  |  |
+| `medical_clearance_positions` | JSON | yes |  |  |  |
+| `medical_clearance_enforcement` | VARCHAR(10) | yes |  |  |  |
 | `apparatus_type_defaults` | JSON | yes |  |  |  |
 | `resource_type_defaults` | JSON | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
@@ -12038,7 +12495,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `payroll_deduction_instructions` | TEXT | yes |  |  |  |
 | `other_payment_instructions` | TEXT | yes |  |  |  |
 | `payment_instructions` | TEXT | yes |  |  |  |
-| `tax_rate` | NUMERIC(6, 4) | no |  | `0` |  |
+| `tax_rate` | NUMERIC(7, 5) | no |  | `0` |  |
 | `shipping_flat_rate` | NUMERIC(10, 2) | yes |  |  |  |
 | `allow_pickup` | BOOL | no |  | `1` |  |
 | `allow_shipping` | BOOL | no |  | `0` |  |
@@ -14112,8 +14569,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `recert_interval_months` | INTEGER | yes |  |  |  |
 | `recert_anchor_month` | INTEGER | yes |  |  |  |
 | `recert_anchor_day` | INTEGER | yes |  |  |  |
-| `active` | BOOL | yes | IDX | `True` |  |
-| `is_template` | BOOL | yes |  | `False` |  |
+| `active` | BOOL | yes | IDX | `1` |  |
+| `is_template` | BOOL | yes |  | `0` |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -15028,7 +15485,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (527 references)
+### → `users` (538 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15313,7 +15770,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `item_issuances` | `returned_by` | RESTRICT | yes |
 | `item_issuances` | `user_id` | CASCADE | no |
 | `item_variant_groups` | `created_by` | RESTRICT | yes |
+| `knowledge_question_banks` | `created_by` | SET NULL | yes |
+| `knowledge_test_attempts` | `reviewed_by` | SET NULL | yes |
 | `knowledge_test_attempts` | `user_id` | CASCADE | no |
+| `knowledge_test_evidence` | `user_id` | CASCADE | no |
+| `knowledge_test_retake_unlocks` | `unlocked_by` | SET NULL | yes |
+| `knowledge_test_retake_unlocks` | `user_id` | CASCADE | no |
 | `knowledge_tests` | `created_by` | SET NULL | yes |
 | `label_printers` | `created_by_id` | SET NULL | yes |
 | `leave_approver_covers` | `approver_id` | CASCADE | no |
@@ -15341,6 +15803,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `mcp_oauth_grants` | `user_id` | CASCADE | no |
 | `mcp_service_keys` | `created_by` | SET NULL | yes |
 | `mcp_service_keys` | `revoked_by` | SET NULL | yes |
+| `medical_clearance_digest_sends` | `recipient_id` | CASCADE | no |
 | `meeting_action_items` | `assigned_to` | RESTRICT | yes |
 | `meeting_action_items` | `created_by` | SET NULL | yes |
 | `meeting_attendees` | `recorded_by` | SET NULL | yes |
@@ -15429,6 +15892,11 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `push_subscriptions` | `user_id` | CASCADE | no |
 | `quickbooks_connections` | `connected_by` | SET NULL | yes |
 | `recertification_pathways` | `created_by` | SET NULL | yes |
+| `reimbursement_request_documents` | `uploaded_by` | SET NULL | yes |
+| `reimbursement_request_types` | `created_by` | SET NULL | yes |
+| `reimbursement_requests` | `approved_by` | SET NULL | yes |
+| `reimbursement_requests` | `first_approved_by` | SET NULL | yes |
+| `reimbursement_requests` | `requested_by` | RESTRICT | no |
 | `renewal_tasks` | `user_id` | CASCADE | no |
 | `reorder_receipts` | `received_by` | SET NULL | yes |
 | `reorder_requests` | `approved_by` | SET NULL | yes |
@@ -15560,7 +16028,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (359 references)
+### → `organizations` (373 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15592,6 +16060,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus_types` | `organization_id` | CASCADE | yes |
 | `approval_chains` | `organization_id` | CASCADE | no |
 | `attendance_waiver_attachments` | `organization_id` | CASCADE | no |
+| `attendance_waiver_closing_reminders` | `organization_id` | CASCADE | no |
 | `attendance_waiver_decline_reminders` | `organization_id` | CASCADE | no |
 | `attendance_waiver_email_sends` | `organization_id` | CASCADE | no |
 | `attendance_waiver_request_actions` | `organization_id` | CASCADE | no |
@@ -15754,9 +16223,19 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `item_assignments` | `organization_id` | CASCADE | no |
 | `item_issuances` | `organization_id` | CASCADE | no |
 | `item_variant_groups` | `organization_id` | CASCADE | no |
+| `knowledge_question_banks` | `organization_id` | CASCADE | no |
+| `knowledge_test_attempt_requirements` | `organization_id` | CASCADE | no |
 | `knowledge_test_attempts` | `organization_id` | CASCADE | no |
+| `knowledge_test_bank_links` | `organization_id` | CASCADE | no |
+| `knowledge_test_draw_rules` | `organization_id` | CASCADE | no |
+| `knowledge_test_evidence` | `organization_id` | CASCADE | no |
+| `knowledge_test_evidence_reservations` | `organization_id` | CASCADE | no |
 | `knowledge_test_questions` | `organization_id` | CASCADE | no |
+| `knowledge_test_requirement_links` | `organization_id` | CASCADE | no |
+| `knowledge_test_retake_unlocks` | `organization_id` | CASCADE | no |
+| `knowledge_test_scenarios` | `organization_id` | CASCADE | no |
 | `knowledge_tests` | `organization_id` | CASCADE | no |
+| `knowledge_topic_categories` | `organization_id` | CASCADE | no |
 | `label_printers` | `organization_id` | CASCADE | no |
 | `leave_approver_covers` | `organization_id` | CASCADE | no |
 | `leave_notice_sends` | `organization_id` | CASCADE | no |
@@ -15772,6 +16251,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `mcp_oauth_clients` | `organization_id` | CASCADE | no |
 | `mcp_oauth_grants` | `organization_id` | CASCADE | no |
 | `mcp_service_keys` | `organization_id` | CASCADE | no |
+| `medical_clearance_digest_sends` | `organization_id` | CASCADE | no |
 | `meeting_action_items` | `organization_id` | CASCADE | no |
 | `meeting_attendees` | `organization_id` | CASCADE | no |
 | `meeting_minutes` | `organization_id` | CASCADE | no |
@@ -15832,6 +16312,8 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `quickbooks_connections` | `organization_id` | CASCADE | no |
 | `quickbooks_postings` | `organization_id` | CASCADE | no |
 | `recertification_pathways` | `organization_id` | CASCADE | no |
+| `reimbursement_request_types` | `organization_id` | CASCADE | no |
+| `reimbursement_requests` | `organization_id` | CASCADE | no |
 | `renewal_tasks` | `organization_id` | CASCADE | no |
 | `reorder_receipts` | `organization_id` | CASCADE | no |
 | `reorder_requests` | `organization_id` | CASCADE | no |
@@ -16075,8 +16557,8 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `course_classes` | `requirement_id` | SET NULL | yes |
 | `course_cohort_classes` | `requirement_id` | SET NULL | yes |
-| `knowledge_test_attempts` | `requirement_id` | SET NULL | yes |
-| `knowledge_tests` | `requirement_id` | SET NULL | yes |
+| `knowledge_test_attempt_requirements` | `requirement_id` | CASCADE | no |
+| `knowledge_test_requirement_links` | `requirement_id` | CASCADE | no |
 | `program_requirements` | `requirement_id` | CASCADE | no |
 | `recertification_pathways` | `source_requirement_id` | CASCADE | yes |
 | `requirement_progress` | `requirement_id` | CASCADE | no |
@@ -16252,6 +16734,31 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_import_rows` | `target_member_id` | SET NULL | yes |
 | `history_media_tags` | `member_id` | CASCADE | no |
 
+### → `knowledge_tests` (8 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `knowledge_test_attempts` | `test_id` | CASCADE | no |
+| `knowledge_test_bank_links` | `test_id` | CASCADE | no |
+| `knowledge_test_draw_rules` | `test_id` | CASCADE | no |
+| `knowledge_test_questions` | `test_id` | CASCADE | yes |
+| `knowledge_test_requirement_links` | `test_id` | CASCADE | no |
+| `knowledge_test_retake_unlocks` | `test_id` | CASCADE | no |
+| `knowledge_test_scenarios` | `test_id` | CASCADE | yes |
+| `program_milestone_items` | `knowledge_test_id` | CASCADE | yes |
+
+### → `documents` (7 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `apparatus_documents` | `document_id` | CASCADE | yes |
+| `apparatus_photos` | `document_id` | CASCADE | yes |
+| `check_requests` | `receipt_document_id` | SET NULL | yes |
+| `expense_line_items` | `receipt_document_id` | SET NULL | yes |
+| `history_documents` | `document_id` | CASCADE | no |
+| `purchase_requests` | `receipt_document_id` | SET NULL | yes |
+| `reimbursement_request_documents` | `document_id` | CASCADE | no |
+
 ### → `external_training_providers` (7 references)
 
 | From table | Column | On delete | Nullable |
@@ -16263,6 +16770,18 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `external_user_mappings` | `provider_id` | CASCADE | no |
 | `training_records` | `external_provider_id` | SET NULL | yes |
 | `xapi_statements` | `source_provider_id` | SET NULL | yes |
+
+### → `fiscal_years` (7 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `budget_requests` | `fiscal_year_id` | CASCADE | no |
+| `budgets` | `fiscal_year_id` | CASCADE | no |
+| `check_requests` | `fiscal_year_id` | CASCADE | no |
+| `dues_schedules` | `fiscal_year_id` | SET NULL | yes |
+| `expense_reports` | `fiscal_year_id` | CASCADE | no |
+| `purchase_requests` | `fiscal_year_id` | CASCADE | no |
+| `reimbursement_requests` | `fiscal_year_id` | CASCADE | no |
 
 ### → `forms` (7 references)
 
@@ -16323,6 +16842,17 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `event_hour_mappings` | `admin_hours_category_id` | CASCADE | no |
 | `screening_info_pages` | `admin_hours_category_id` | SET NULL | yes |
 
+### → `budget_categories` (6 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `approval_chains` | `budget_category_id` | SET NULL | yes |
+| `budget_categories` | `parent_category_id` | SET NULL | yes |
+| `budget_category_charge_positions` | `category_id` | CASCADE | no |
+| `budget_requests` | `category_id` | SET NULL | yes |
+| `budgets` | `category_id` | CASCADE | no |
+| `reimbursement_request_types` | `budget_category_id` | SET NULL | yes |
+
 ### → `check_template_compartments` (6 references)
 
 | From table | Column | On delete | Nullable |
@@ -16334,17 +16864,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_nfc_tags` | `check_compartment_id` | CASCADE | yes |
 | `shift_equipment_check_seals` | `template_compartment_id` | SET NULL | yes |
 
-### → `documents` (6 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `apparatus_documents` | `document_id` | CASCADE | yes |
-| `apparatus_photos` | `document_id` | CASCADE | yes |
-| `check_requests` | `receipt_document_id` | SET NULL | yes |
-| `expense_line_items` | `receipt_document_id` | SET NULL | yes |
-| `history_documents` | `document_id` | CASCADE | no |
-| `purchase_requests` | `receipt_document_id` | SET NULL | yes |
-
 ### → `finance_export_logs` (6 references)
 
 | From table | Column | On delete | Nullable |
@@ -16355,17 +16874,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `dues_payments` | `qb_export_log_id` | SET NULL | yes |
 | `expense_reports` | `qb_export_log_id` | SET NULL | yes |
 | `purchase_requests` | `qb_export_log_id` | SET NULL | yes |
-
-### → `fiscal_years` (6 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `budget_requests` | `fiscal_year_id` | CASCADE | no |
-| `budgets` | `fiscal_year_id` | CASCADE | no |
-| `check_requests` | `fiscal_year_id` | CASCADE | no |
-| `dues_schedules` | `fiscal_year_id` | SET NULL | yes |
-| `expense_reports` | `fiscal_year_id` | CASCADE | no |
-| `purchase_requests` | `fiscal_year_id` | CASCADE | no |
 
 ### → `history_articles` (6 references)
 
@@ -16422,15 +16930,15 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_effectiveness_evaluations` | `training_session_id` | SET NULL | yes |
 | `training_session_requirements` | `session_id` | CASCADE | no |
 
-### → `budget_categories` (5 references)
+### → `attendance_waiver_requests` (5 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
-| `approval_chains` | `budget_category_id` | SET NULL | yes |
-| `budget_categories` | `parent_category_id` | SET NULL | yes |
-| `budget_category_charge_positions` | `category_id` | CASCADE | no |
-| `budget_requests` | `category_id` | SET NULL | yes |
-| `budgets` | `category_id` | CASCADE | no |
+| `attendance_waiver_attachments` | `request_id` | CASCADE | no |
+| `attendance_waiver_closing_reminders` | `request_id` | CASCADE | no |
+| `attendance_waiver_email_sends` | `request_id` | CASCADE | no |
+| `attendance_waiver_request_actions` | `request_id` | CASCADE | no |
+| `meeting_attendees` | `waiver_request_id` | SET NULL | yes |
 
 ### → `budgets` (5 references)
 
@@ -16502,15 +17010,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `suggestion_status_events` | `suggestion_id` | CASCADE | no |
 | `suggestion_votes` | `suggestion_id` | CASCADE | no |
 
-### → `attendance_waiver_requests` (4 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `attendance_waiver_attachments` | `request_id` | CASCADE | no |
-| `attendance_waiver_email_sends` | `request_id` | CASCADE | no |
-| `attendance_waiver_request_actions` | `request_id` | CASCADE | no |
-| `meeting_attendees` | `waiver_request_id` | SET NULL | yes |
-
 ### → `crr_activities` (4 references)
 
 | From table | Column | On delete | Nullable |
@@ -16556,6 +17055,15 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `grant_expenditures` | `application_id` | CASCADE | no |
 | `grant_notes` | `application_id` | CASCADE | no |
 
+### → `grant_budget_items` (4 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `check_requests` | `grant_budget_item_id` | RESTRICT | yes |
+| `expense_line_items` | `grant_budget_item_id` | RESTRICT | yes |
+| `grant_expenditures` | `budget_item_id` | SET NULL | yes |
+| `purchase_requests` | `grant_budget_item_id` | RESTRICT | yes |
+
 ### → `historical_imports` (4 references)
 
 | From table | Column | On delete | Nullable |
@@ -16564,6 +17072,24 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `historical_staffing_files` | `historical_import_id` | CASCADE | no |
 | `imported_source_records` | `historical_import_id` | SET NULL | yes |
 | `shift_history_imports` | `historical_import_id` | SET NULL | yes |
+
+### → `knowledge_question_banks` (4 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `knowledge_test_bank_links` | `bank_id` | CASCADE | no |
+| `knowledge_test_draw_rules` | `bank_id` | CASCADE | yes |
+| `knowledge_test_questions` | `bank_id` | CASCADE | yes |
+| `knowledge_test_scenarios` | `bank_id` | CASCADE | yes |
+
+### → `knowledge_test_attempts` (4 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `knowledge_test_attempt_requirements` | `attempt_id` | CASCADE | no |
+| `knowledge_test_evidence` | `attempt_id` | CASCADE | no |
+| `knowledge_test_evidence_reservations` | `attempt_id` | CASCADE | no |
+| `knowledge_test_retake_unlocks` | `used_by_attempt_id` | SET NULL | yes |
 
 ### → `meetings` (4 references)
 
@@ -16618,6 +17144,14 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus_event_templates` | `duplicated_from_id` | SET NULL | yes |
 | `event_apparatus_plans` | `template_id` | SET NULL | yes |
 
+### → `approval_chains` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `approval_chain_steps` | `chain_id` | CASCADE | no |
+| `approval_step_records` | `chain_id` | CASCADE | no |
+| `reimbursement_request_types` | `approval_chain_id` | SET NULL | yes |
+
 ### → `check_requests` (3 references)
 
 | From table | Column | On delete | Nullable |
@@ -16658,13 +17192,13 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_vendor_contacts` | `vendor_id` | CASCADE | no |
 | `reorder_requests` | `vendor_id` | SET NULL | yes |
 
-### → `knowledge_tests` (3 references)
+### → `knowledge_topic_categories` (3 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
-| `knowledge_test_attempts` | `test_id` | CASCADE | no |
-| `knowledge_test_questions` | `test_id` | CASCADE | no |
-| `program_milestone_items` | `knowledge_test_id` | CASCADE | yes |
+| `knowledge_test_draw_rules` | `category_id` | CASCADE | yes |
+| `knowledge_test_questions` | `category_id` | SET NULL | yes |
+| `knowledge_test_scenarios` | `category_id` | SET NULL | yes |
 
 ### → `public_portal_config` (3 references)
 
@@ -16734,13 +17268,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `apparatus` | `status_id` | RESTRICT | no |
 | `apparatus_status_history` | `status_id` | RESTRICT | no |
-
-### → `approval_chains` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `approval_chain_steps` | `chain_id` | CASCADE | no |
-| `approval_step_records` | `chain_id` | CASCADE | no |
 
 ### → `check_template_items` (2 references)
 
@@ -17118,12 +17645,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `facility_utility_readings` | `utility_account_id` | CASCADE | no |
 
-### → `grant_budget_items` (1 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `grant_expenditures` | `budget_item_id` | SET NULL | yes |
-
 ### → `grant_opportunities` (1 references)
 
 | From table | Column | On delete | Nullable |
@@ -17208,6 +17729,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `inventory_items` | `variant_group_id` | SET NULL | yes |
 
+### → `knowledge_test_scenarios` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `knowledge_test_questions` | `scenario_id` | SET NULL | yes |
+
 ### → `maintenance_records` (1 references)
 
 | From table | Column | On delete | Nullable |
@@ -17291,6 +17818,18 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `renewal_tasks` | `pathway_id` | CASCADE | no |
+
+### → `reimbursement_request_types` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `reimbursement_requests` | `request_type_id` | RESTRICT | no |
+
+### → `reimbursement_requests` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `reimbursement_request_documents` | `request_id` | CASCADE | no |
 
 ### → `reorder_requests` (1 references)
 
@@ -17397,7 +17936,7 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `encryption_key_custody` | `users` |
 | `equipment_kit_items` | `equipment_kits`, `inventory_categories`, `inventory_items` |
 | `event_request_activity` | `event_requests`, `users` |
-| `expense_line_items` | `budgets`, `documents`, `expense_reports`, `fundraising_campaigns` |
+| `expense_line_items` | `budgets`, `documents`, `expense_reports`, `fundraising_campaigns`, `grant_budget_items` |
 | `form_fields` | `forms` |
 | `grant_budget_items` | `grant_applications` |
 | `grant_compliance_tasks` | `grant_applications`, `users` |
@@ -17451,6 +17990,7 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `prospect_event_links` | `events`, `prospective_members`, `users` |
 | `prospect_interviews` | `membership_pipeline_steps`, `membership_pipelines`, `prospective_members`, `users` |
 | `prospect_step_progress` | `membership_pipeline_steps`, `prospective_members`, `users` |
+| `reimbursement_request_documents` | `documents`, `reimbursement_requests`, `users` |
 | `requirement_progress` | `program_enrollments`, `training_requirements`, `users` |
 | `requirement_progress_credits` | `requirement_progress`, `users` |
 | `rsvp_history` | `event_rsvps`, `events`, `users` |

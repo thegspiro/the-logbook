@@ -26,6 +26,7 @@ export const ATTENDANCE_LOCKED_EVENT_FIELDS = [
   'check_in_minutes_before',
   'check_in_minutes_after',
   'require_checkout',
+  'volunteer_setup_minutes',
 ] as const satisfies readonly (keyof EventUpdate)[];
 
 /** A copy of an update payload without the fields a finalized event locks. */

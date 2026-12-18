@@ -40,6 +40,7 @@ from app.models.facilities import Facility, FacilityStatus, FacilityType
 from app.models.finance import Budget, BudgetCategory, FiscalYear, FiscalYearStatus
 from app.models.user import User
 from app.services import upload_scanning
+from app.services.finance_service import FinanceService
 
 pytestmark = [pytest.mark.integration]
 
@@ -134,6 +135,9 @@ async def dept(db_session: AsyncSession):
         start_date=datetime(2024, 1, 1, tzinfo=timezone.utc),
         end_date=datetime(2024, 12, 31, tzinfo=timezone.utc),
         status=FiscalYearStatus.CLOSED,
+        # A past year's close ends in the lock; a year still closing takes
+        # late requests and is offered on the form.
+        is_locked=True,
         created_by=people["treasurer"].id,
     )
     training = BudgetCategory(organization_id=org_id, name="Training")
@@ -576,6 +580,27 @@ class TestTheFormOptions:
         }
         assert rows[0]["status"] == "active"
         assert rows[0]["requestsOpen"] is False
+
+    async def test_a_closing_year_is_offered_until_it_is_locked(self, db_session, dept):
+        """Owner decision 2026-12-18: late requests are filed while the year
+        closes, so it stays on the form; once locked it takes nothing."""
+        service = FinanceService(db_session)
+        await service.begin_year_end_close(dept["fy_id"], dept["org_id"])
+        async with _client(db_session, dept["alice"]) as alice:
+            closing = await alice.get("/finance/fiscal-years/options")
+        assert [(r["id"], r["status"]) for r in closing.json()] == [
+            (dept["fy_id"], "closed")
+        ]
+
+        await service.lock_fiscal_year(
+            dept["fy_id"],
+            dept["org_id"],
+            locked_by=dept["alice"].id,
+            notes="Reconciled",
+        )
+        async with _client(db_session, dept["alice"]) as alice:
+            locked = await alice.get("/finance/fiscal-years/options")
+        assert locked.json() == []
 
     async def test_another_departments_lines_are_not_offered(self, db_session, dept):
         other_org = await _org(db_session, "other")

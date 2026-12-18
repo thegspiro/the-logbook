@@ -24,6 +24,7 @@ from app.models.grant import (
     GrantBudgetItem,
     GrantComplianceTask,
     GrantExpenditure,
+    GrantExpenditureSource,
     GrantNote,
     GrantNoteType,
     GrantOpportunity,
@@ -31,6 +32,13 @@ from app.models.grant import (
     assert_status_transition,
 )
 from app.models.user import User
+from app.services.grant_charges import (
+    FinanceExpenditureReadOnlyError,
+    assert_lines_uncharged,
+    finance_document_refs,
+    get_line_in_org,
+    recompute_line_totals,
+)
 from app.utils.grant_spending import spending_warnings
 from app.utils.model_updates import apply_updates, reload_updated_at
 from app.utils.org_scoping import assert_current_members, assert_in_org
@@ -720,47 +728,33 @@ class GrantService:
     async def update_budget_item(
         self, item_id: str, data: Dict[str, Any], organization_id: str
     ) -> Optional[GrantBudgetItem]:
-        # Scope by org via the parent application: a budget item is only
-        # reachable if its application belongs to the caller's organization,
-        # otherwise this is a cross-org IDOR (fundraising.manage is not
-        # org-specific).
-        result = await self.db.execute(
-            select(GrantBudgetItem)
-            .join(
-                GrantApplication,
-                GrantBudgetItem.application_id == GrantApplication.id,
-            )
-            .where(
-                GrantBudgetItem.id == item_id,
-                GrantApplication.organization_id == organization_id,
-            )
-        )
-        item: Optional[GrantBudgetItem] = result.scalar_one_or_none()
+        # Scoped by org through the parent application (a cross-org id is not
+        # found), and locked: Finance approvals and payments write this line's
+        # committed and spent amounts concurrently, so remaining is computed
+        # from the locked row, not a snapshot from before they committed
+        # (Pitfall #27).
+        item = await get_line_in_org(self.db, organization_id, item_id, for_update=True)
         if not item:
             return None
         apply_updates(item, data, skip={"application_id", "id"})
-        item.amount_remaining = Decimal(item.amount_budgeted) - Decimal(
-            item.amount_spent or 0
-        )
+        await self.db.flush()
+        await recompute_line_totals(self.db, organization_id, item.id)
         await self.db.flush()
         await reload_updated_at(self.db, item)
         return item
 
     async def delete_budget_item(self, item_id: str, organization_id: str) -> bool:
-        result = await self.db.execute(
-            select(GrantBudgetItem)
-            .join(
-                GrantApplication,
-                GrantBudgetItem.application_id == GrantApplication.id,
-            )
-            .where(
-                GrantBudgetItem.id == item_id,
-                GrantApplication.organization_id == organization_id,
-            )
-        )
-        item = result.scalar_one_or_none()
+        """Delete a line no Finance document charges.
+
+        Raises ``GrantLineChargedError`` when one does. The line is locked
+        first: a document being charged to it holds a shared lock on it
+        through the foreign key, so the check and the delete cannot interleave
+        with that insert.
+        """
+        item = await get_line_in_org(self.db, organization_id, item_id, for_update=True)
         if not item:
             return False
+        await assert_lines_uncharged(self.db, [item.id])
         await self.db.delete(item)
         await self.db.flush()
         return True
@@ -845,6 +839,9 @@ class GrantService:
             application_id=application_id,
             created_by=user_id,
             **data,
+            # Hand entry is always manual; a Finance row is written only by
+            # grant_charges, from a paid document.
+            source=GrantExpenditureSource.MANUAL,
         )
         self.db.add(expenditure)
         await self.db.flush()
@@ -908,6 +905,7 @@ class GrantService:
         expenditure: Optional[GrantExpenditure] = result.scalar_one_or_none()
         if not expenditure:
             return None
+        await self._refuse_finance_row(expenditure, organization_id)
         # A reassigned budget_item_id must belong to this expenditure's
         # (org-scoped) application before it feeds the recompute-write.
         if data.get("budget_item_id") and not await self._budget_item_in_application(
@@ -940,6 +938,14 @@ class GrantService:
 
         return expenditure
 
+    async def _refuse_finance_row(
+        self, expenditure: GrantExpenditure, organization_id: str
+    ) -> None:
+        if expenditure.source != GrantExpenditureSource.FINANCE:
+            return
+        refs = await finance_document_refs(self.db, organization_id, [expenditure])
+        raise FinanceExpenditureReadOnlyError(refs.get(expenditure.id))
+
     async def delete_expenditure(
         self, expenditure_id: str, organization_id: str
     ) -> bool:
@@ -957,6 +963,7 @@ class GrantService:
         expenditure = result.scalar_one_or_none()
         if not expenditure:
             return False
+        await self._refuse_finance_row(expenditure, organization_id)
         budget_item_id = expenditure.budget_item_id
         await self.db.delete(expenditure)
         await self.db.flush()
@@ -983,45 +990,12 @@ class GrantService:
     async def _update_budget_item_spent(
         self, budget_item_id: str, organization_id: str
     ) -> None:
-        """Recalculate total spent for a budget item from its expenditures.
+        """Recalculate spent and remaining for a budget item.
 
-        Read-then-write aggregate recompute (Pitfall #27): two expenditures
-        against the same budget item, created/updated/deleted concurrently,
-        would each read a stale SUM and one could overwrite the other's
-        contribution. Lock the budget item row — the parent both writers
-        actually contend on — and make the SUM itself a locking read too:
-        under REPEATABLE READ a plain SELECT answers from the transaction's
-        first-read snapshot even after a lock is acquired elsewhere, so the
-        row lock alone would not make the SUM current.
-
-        Also org-scoped via the parent application, matching every current
-        caller's already-validated `budget_item_id` — defense in depth, not
-        currently exploitable since callers only ever pass an id they
-        resolved through `_budget_item_in_application`.
+        The locking read-then-write (Pitfall #27) now lives in
+        `grant_charges.recompute_line_totals`, shared with Finance's writes.
         """
-        item_result = await self.db.execute(
-            select(GrantBudgetItem)
-            .join(
-                GrantApplication,
-                GrantBudgetItem.application_id == GrantApplication.id,
-            )
-            .where(
-                GrantBudgetItem.id == budget_item_id,
-                GrantApplication.organization_id == organization_id,
-            )
-            .with_for_update()
-        )
-        item = item_result.scalar_one_or_none()
-        if not item:
-            return
-        result = await self.db.execute(
-            select(func.coalesce(func.sum(GrantExpenditure.amount), 0))
-            .where(GrantExpenditure.budget_item_id == budget_item_id)
-            .with_for_update()
-        )
-        total_spent = result.scalar() or Decimal(0)
-        item.amount_spent = total_spent
-        item.amount_remaining = item.amount_budgeted - total_spent
+        await recompute_line_totals(self.db, organization_id, budget_item_id)
 
     # ------------------------------------------------------------------
     # Compliance Tasks
@@ -1436,14 +1410,20 @@ class GrantService:
         tasks_completed = sum(
             1 for t in all_tasks if t.status == ComplianceTaskStatus.COMPLETED
         )
+        # Nothing moves a task to Overdue when its due date passes; only an
+        # officer does. So an open task past its due date is counted overdue
+        # here, beside the ones marked so, or Overdue would read 0 while the
+        # Pending figure held work a month late. Due today is not yet late.
+        today = await resolve_org_today(self.db, organization_id)
+        open_statuses = (ComplianceTaskStatus.PENDING, ComplianceTaskStatus.IN_PROGRESS)
         tasks_overdue = sum(
-            1 for t in all_tasks if t.status == ComplianceTaskStatus.OVERDUE
-        )
-        tasks_pending = sum(
             1
             for t in all_tasks
-            if t.status
-            in (ComplianceTaskStatus.PENDING, ComplianceTaskStatus.IN_PROGRESS)
+            if t.status == ComplianceTaskStatus.OVERDUE
+            or (t.status in open_statuses and t.due_date < today)
+        )
+        tasks_pending = sum(
+            1 for t in all_tasks if t.status in open_statuses and not t.due_date < today
         )
 
         # Spending by budget category

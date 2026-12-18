@@ -18,8 +18,8 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission
-from app.core.audit import log_audit_event
+from app.api.dependencies import require_permission, user_has_permission
+from app.core.audit import MEDICAL_AUDIT_EVENT_TYPES, log_audit_event
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip
 from app.core.utils import utc_isoformat
@@ -43,6 +43,19 @@ def _actor_join(stmt: Any, organization_id: str) -> Any:
         User,
         and_(User.id == AuditLog.user_id, User.organization_id == organization_id),
     )
+
+
+def audit_rows_visible_to(current_user: User) -> Any:
+    """The rows this reader may see: medical events only for medical viewers.
+
+    ``audit.view`` is held by roles, such as treasurer, that may not see
+    members' medical status, and an override event says who was not cleared.
+    Every endpoint that lists audit rows to an ``audit.view`` holder applies
+    this filter; security_monitoring's entries reader imports it from here.
+    """
+    if user_has_permission(current_user, "medical_screening.view"):
+        return AuditLog.organization_id.isnot(None)
+    return AuditLog.event_type.notin_(sorted(MEDICAL_AUDIT_EVENT_TYPES))
 
 
 def _serialize(entry: AuditLog, actor_username: str | None = None) -> dict[str, Any]:
@@ -154,7 +167,10 @@ async def list_audit_logs(
     start_date, end_date. Pagination via skip/limit.
     """
     org_id = str(current_user.organization_id)
-    filters: list[Any] = [AuditLog.organization_id == org_id]
+    filters: list[Any] = [
+        AuditLog.organization_id == org_id,
+        audit_rows_visible_to(current_user),
+    ]
     if event_type:
         filters.append(AuditLog.event_type == event_type)
     if event_category:
@@ -242,7 +258,10 @@ async def audit_log_stats(
     current_user: User = Depends(require_permission("audit.view")),
 ) -> dict[str, Any]:
     """High-level counts for an admin overview card."""
-    base_filter = AuditLog.organization_id == str(current_user.organization_id)
+    base_filter = and_(
+        AuditLog.organization_id == str(current_user.organization_id),
+        audit_rows_visible_to(current_user),
+    )
 
     total_result = await db.execute(
         select(func.count()).select_from(AuditLog).where(base_filter)
@@ -289,7 +308,11 @@ async def get_audit_log_entry(
     org_id = str(current_user.organization_id)
     result = await db.execute(
         _actor_join(select(AuditLog, User.username), org_id).where(
-            and_(AuditLog.id == log_id, AuditLog.organization_id == org_id)
+            and_(
+                AuditLog.id == log_id,
+                AuditLog.organization_id == org_id,
+                audit_rows_visible_to(current_user),
+            )
         )
     )
     row = result.one_or_none()

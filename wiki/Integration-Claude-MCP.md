@@ -75,8 +75,8 @@ meetings."_, _"Which shifts next week still have an open driver seat?"_
    issue it. The key is shown **once**; copy it then. Requires
    `integrations.mcp_keys`, which only the IT Manager position holds by
    default (through its wildcard). To delegate it, the IT Manager grants
-   that permission to a position that already has the Integrations screen
-   (`integrations.manage`); the key permission on its own reaches nothing.
+   that permission to another position. Key managers can open Integrations
+   without access to the integration catalog or its configuration.
    A chief cannot make that grant: a position can only be given
    permissions its granter already holds, and the seeded chief position
    has `integrations.manage` but not the key permission.

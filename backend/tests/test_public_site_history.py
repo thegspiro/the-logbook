@@ -41,7 +41,7 @@ from tests.test_history_articles import _text as _block_text
 from tests.test_history_documents import _upload as _upload_document
 from tests.test_history_events import _apparatus, _event, _person
 from tests.test_history_media import _upload as _upload_photo
-from tests.test_history_public import _enable_modules, _go_public
+from tests.test_history_public import _enable_modules, _forged, _go_public
 from tests.test_history_public import _site as _department
 from tests.test_history_public import _switch, _withdraw
 
@@ -482,7 +482,6 @@ class TestRecordsWithPagesOfTheirOwn:
         photo = await _photo_made_public(db_session, dept)
         org = dept.dept.org_id
         token = links.sign(org, links.KIND_PHOTO, photo.id, "thumbnail")
-        payload, signature = token.split(".")
         stale = links.sign(
             org,
             links.KIND_PHOTO,
@@ -493,7 +492,7 @@ class TestRecordsWithPagesOfTheirOwn:
         elsewhere = links.sign("another-org", links.KIND_PHOTO, photo.id, "thumbnail")
 
         assert (await site.history_file(token, db_session)).status_code == 200
-        for bad in (f"{payload}.{signature[:-2]}AA", stale, elsewhere, "nonsense"):
+        for bad in (_forged(token), stale, elsewhere, "nonsense"):
             assert (await site.history_file(bad, db_session)).status_code == 404
 
     async def test_a_document_page_links_its_readable_copy(self, db_session, dept):

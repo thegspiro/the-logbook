@@ -28,6 +28,7 @@ import { useFinanceRequestAccess } from '../hooks/useFinanceRequestAccess';
 import { functionalClassService, purchaseRequestService } from '../services/api';
 import { FunctionalClassControl } from '../components/FunctionalClassControl';
 import { FundNameItem, FundShortfallNotice } from '../components/FundShortfallNotice';
+import { GrantLineItem, GrantWarningsNotice } from '../components/GrantWarningsNotice';
 import { ManualApprovalPanel } from '../components/ManualApprovalPanel';
 import { ReceiptControl } from '../components/ReceiptControl';
 import { MarkPaidDialog } from '../components/MarkPaidDialog';
@@ -590,6 +591,7 @@ const PurchaseRequestDetailPage: React.FC = () => {
             }}
           />
           <FundNameItem name={pr.fundName} />
+          <GrantLineItem title={pr.grantTitle} line={pr.grantLineName} />
           {pr.qbExportedAt && (
             <div>
               <p className="text-theme-text-secondary text-xs">Sent to QuickBooks</p>
@@ -633,6 +635,11 @@ const PurchaseRequestDetailPage: React.FC = () => {
         )}
 
         <FundShortfallNotice shortfall={pr.fundShortfall} />
+        {(pr.grantWarnings ?? []).length > 0 && (
+          <div className="mt-4">
+            <GrantWarningsNotice warnings={pr.grantWarnings} />
+          </div>
+        )}
 
         {/* Denial reason */}
         {pr.denialReason && (
@@ -664,7 +671,7 @@ const PurchaseRequestDetailPage: React.FC = () => {
           onDecided={() => void fetchPurchaseRequest(pr.id)}
         />
         <ApprovalTimeline isDraft={pr.status === PurchaseRequestStatus.DRAFT} steps={pr.approvalSteps} />
-        {isDraft && (
+        {isDraft && !access.readOnly && (
           <div className="mt-4">
             <ApprovalRoutePreview
               entityType={ApprovalEntityType.PURCHASE_REQUEST}

@@ -160,13 +160,13 @@ and "(1 expired)" either way. Her colour depends on what grades her:
   it does not affect her colour.
 - The ACLS cert is still valid, so it never lowers her standing.
 
-**The tile and the colour can differ for up to a month.** When the
-department (or the requirement) leaves the current month out of compliance,
-the grader judges each requirement as of the end of last month. A
-certificate that lapsed earlier this month is graded completed until the
-month ends, while the tile counts it expired from its expiry date. The same
-gap exists on its last valid day: the tile counts a certificate expiring
-today as expired.
+**The tile and the colour agree on a lapsed certificate.** Since 2026-12-14
+(#5270, §2b) the grader reads a certificate's expiry against the
+department's real date even when the current month is left out of
+compliance, so a certificate that lapsed earlier this month is graded expired
+at once, as the tile counts it. Before, it was graded completed until the
+month ended. One gap remains on its last valid day: the tile counts a
+certificate expiring today as expired.
 
 ### Output Fields
 
@@ -259,6 +259,19 @@ monthly_needed  = requirement.required_hours (unadjusted) / months in the
                   whole window
 ```
 
+**A year-crossing window** _(2026-12-14, #5247 and #5250)_. A custom annual
+window such as November to January stays open after January so a late
+completion still counts (`_get_custom_annual_window`), but the target is owed
+for the months the requirement names. `proration_window()` returns that cycle
+(start through the end month after it) for an annual, non-rolling requirement
+whose end month is before its start month, and leave proration, excused months
+and `monthly_needed` use it: November to January is three months. Records are
+still counted over the whole stretched window. A month row after the cycle
+adds its hours to `monthly_average` but not a month, so an empty gap month
+does not drag the average down. Before, on 1 February a member on leave all
+December went from owing 8 of 12 hours to 11 of 12, and a member on pace
+(4 of 4 a month) read 2.67.
+
 Hours earned in a wholly excused month stay in `completed_hours` but are left
 out of the average, which measures the member's pace while active. **A partly
 excused month** _(2026-11-23)_ counts for its unexcused share with all of its
@@ -338,9 +351,18 @@ latest   = the matching record with the latest completion_date
 
 is_complete = latest exists
               AND (latest.expiration_date IS NULL
-                   OR latest.expiration_date >= today)
+                   OR latest.expiration_date >= real_today)
 status      = "expired" when latest exists and has expired
 ```
+
+`real_today` is the department's actual date, not the as-of date of §3
+_(owner decision D2, 2026-12-14, #5270)_. With the current month excluded, a
+certificate that lapsed on the 3rd of this month is expired from the 4th;
+before, it was read against the end of last month and stayed completed until
+the month ended. The same date is used by the fallback branch and the
+every-2-years lapsed-certificate check below, in both the shared grader and
+My Training's requirement detail; the Compliance Matrix measures a cell's
+expiry from the department's today rather than the cell's `as_of`.
 
 Certification matching considers:
 
@@ -674,7 +696,37 @@ proration (active vs. waived months), and overdue checks are computed. One
 deliberate exception: the certificate **"expiring soon" lookahead always uses
 the actual current date** — the department's today, not the resolved as-of date
 (e.g. `today + 90 days` in the compliance matrix) — so excluding the current
-month never hides a certificate that is genuinely about to expire.
+month never hides a certificate that is genuinely about to expire. Since
+2026-12-14 (#5270) a certificate's **expiry** is read against the actual date
+as well (§2b), so excluding the current month never keeps a lapsed one
+graded as held.
+
+A record dated after the as-of date is not counted, even where the window runs
+on past it _(2026-12-14, #5268)_: an annual, quarterly or biannual window ends
+on 31 December (or the quarter's end), but the hours and records summed stop
+at `min(period_end, as_of)`. Before, with the current month excluded, this
+month's hours still reached the total, so the month-by-month rows, which stop
+at the as-of date, did not add up to it.
+
+**Counting the excluded month** _(2026-12-15, #5335)_. With the current month
+excluded, `compliance_configs.count_excluded_month` decides whether credit
+dated in it counts. Every grader reads one date,
+`counted_through(real_today, as_of, count_excluded_month)`:
+
+| `count_excluded_month` | Last day counted       | Effect                                                                                      |
+| ---------------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
+| `false` (default)      | `min(as_of, today)`    | Records, credited hours, shifts, evaluations, sessions and tests all stop at last month-end |
+| `true`                 | the department's today | This month's credit counts through today; only the deadline (the as-of date) moves back     |
+
+The cut-off for windowed records and the month rows is
+`min(period_end, counted_through)`, so the rows still add up to the total.
+A rolling window's end moves to the counted-through date (`credit_window`);
+its start, the months it spans and waiver proration are still measured from
+`as_of`. A calendar period is not stretched. A session held after the
+cut-off is in the tally only once attended, so a missed one is charged only
+when the month closes. Nothing dated after today counts under either value.
+The setting is the **Training done in an excluded month** choice on
+Compliance Settings → Thresholds; its column has migration `952e0f6eb47e`.
 
 > This is _distinct_ from the rolling-window concept above. Rolling windows
 > change how far **back** the period reaches; `include_current_month` only moves
@@ -716,7 +768,10 @@ Now contrast a member who **only** trains mid-current-month. Jake logged a
 
 So `include_current_month = false` protects members who train end-of-month from
 premature at-risk flags, at the cost of not yet crediting brand-new
-current-month training until the month closes.
+current-month training until the month closes. With
+`count_excluded_month = true` (**Counts now**), Jake's October 3 session
+counts on October 15 as well; the as-of date, and so the deadline, is still
+September 30.
 
 **Edge case:** an organization with **no** `compliance_configs` row is treated as
 `include_current_month = true` (the current month is included), preserving the
@@ -801,6 +856,10 @@ active_months = MAX(total_months - waived_share, 1)
 
 adjusted_required = base_required × (active_months / total_months)
 ```
+
+For a year-crossing annual window the evaluation period here is the
+configured cycle from `proration_window()`, not the window stretched to keep
+late completions counting (see "A year-crossing window" in §2a).
 
 **A wholly excused period is met, shown as Excused** (owner decisions
 2026-11-30 and 2026-12-01). When `fully_excused` finds every month of the
@@ -1240,7 +1299,8 @@ when it names none (`biannual_window`). What else applies depends on the type.
 - **Hours and Courses** requirements are often recertifications, so a lapsed
   certificate fails them whatever the count says. Among the records the
   requirement counts in its window, the one with the latest expiration date
-  is read; if that date is before the as-of date, the status is `expired`.
+  is read; if that date is before the department's real date (not the as-of
+  date, since 2026-12-14), the status is `expired`.
   Records outside the window are not looked at. This rule is one function,
   `training_compliance.lapsed_biannual_certificate`, which the compliance
   grader, My Training's requirement detail and the requirement-progress check
@@ -1484,6 +1544,15 @@ Rounded: 24.0
 
 Without rounding, a member with exactly 24.0 completed hours might fail the
 comparison `24.0 >= 24.000000000000004`. Rounding eliminates this.
+
+**The total is compared as shown** _(owner decision 2026-12-12, #5204)_.
+`meets_required_hours` (`app/utils/hours.py`) rounds the member's total to the
+quarter hour before comparing it, so 473 minutes (shown 8) meets an 8-hour
+target and 472 minutes (shown 7.75) does not. The target is not rounded.
+Admin hours compliance grades through the same function. A training program's
+completion is the exception and uses the recorded total
+(`meets_recorded_hours`; owner decision 2026-12-13). See
+`docs/CALCULATIONS.md`.
 
 A more pronounced example with a 7-month active period:
 

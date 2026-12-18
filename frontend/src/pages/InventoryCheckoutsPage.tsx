@@ -16,7 +16,8 @@ import { RETURN_CONDITION_OPTIONS } from '../constants/enums';
 import { getErrorMessage } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
 import { useDeepLinkedRecord } from '../hooks/useDeepLinkedRecord';
-import { formatDateCustom, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
+import { getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
+import { formatLoanDate } from '../modules/inventory/utils/loanDate';
 import { OperationsPageHeader } from '../components/operations/OperationsPageHeader';
 import { useTablist } from '../hooks/useTablist';
 
@@ -152,17 +153,6 @@ export const InventoryCheckoutsPage: React.FC = () => {
       )
     : currentList;
 
-  const formatDate = (dateString: string) =>
-    formatDateCustom(
-      dateString,
-      {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      },
-      tz
-    );
-
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -178,6 +168,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
     <div className="min-h-screen">
       <div className="mx-auto max-w-7xl">
         <OperationsPageHeader
+          adminHeader
           underHub="/inventory/admin"
           icon={Package}
           title="Temporary Loans"
@@ -294,8 +285,8 @@ export const InventoryCheckoutsPage: React.FC = () => {
                     key={checkout.checkout_id}
                     itemName={checkout.item_name}
                     memberName={checkout.user_name || undefined}
-                    checkoutDate={formatDate(checkout.checked_out_at)}
-                    dueDate={checkout.expected_return_at ? formatDate(checkout.expected_return_at) : undefined}
+                    checkoutDate={formatLoanDate(checkout.checked_out_at, tz)}
+                    dueDate={checkout.expected_return_at ? formatLoanDate(checkout.expected_return_at, tz) : undefined}
                     isOverdue={checkout.is_overdue}
                     onCheckIn={() => openCheckInModal(checkout.checkout_id, checkout.item_name)}
                     onExtend={() => {
@@ -363,10 +354,10 @@ export const InventoryCheckoutsPage: React.FC = () => {
                             {checkout.user_name || '--'}
                           </td>
                           <td className="text-theme-text-secondary hidden p-3 text-sm sm:table-cell">
-                            {formatDate(checkout.checked_out_at)}
+                            {formatLoanDate(checkout.checked_out_at, tz)}
                           </td>
                           <td className="text-theme-text-secondary hidden p-3 text-sm sm:table-cell">
-                            {checkout.expected_return_at ? formatDate(checkout.expected_return_at) : '--'}
+                            {checkout.expected_return_at ? formatLoanDate(checkout.expected_return_at, tz) : '--'}
                           </td>
                           <td className="p-3">
                             {checkout.is_overdue ? (
@@ -526,12 +517,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
                   <p className="text-theme-text-muted mb-4 text-sm">{extendModal.itemName}</p>
                   {extendModal.currentDue && (
                     <p className="text-theme-text-secondary mb-3 text-xs">
-                      Currently due:{' '}
-                      {formatDateCustom(
-                        extendModal.currentDue,
-                        { month: 'short', day: 'numeric', year: 'numeric' },
-                        tz
-                      )}
+                      Currently due: {formatLoanDate(extendModal.currentDue, tz)}
                     </p>
                   )}
                   <div>

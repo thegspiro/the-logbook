@@ -8,6 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { renderWithRouter } from '../../../test/utils';
+import { useAuthStore } from '../../../stores/authStore';
 import type { EvaluationTemplateDetail, TemplateVersion } from '../types/evaluations';
 import { defaultLevels } from '../utils/evaluationTemplate';
 
@@ -145,6 +146,7 @@ function renderBuilder() {
 
 describe('EvaluationTemplateBuilderPage', () => {
   beforeEach(() => {
+    useAuthStore.setState({ user: null });
     for (const m of [
       get,
       saveDraft,
@@ -356,5 +358,30 @@ describe('EvaluationTemplateBuilderPage', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /save draft/i })).toBeEnabled());
     expect(screen.getByLabelText('Section title')).toHaveValue('Training AB');
     expect(screen.getByRole('button', { name: /save draft/i })).toBeEnabled();
+  });
+
+  describe('breadcrumb trail', () => {
+    // The builder opens on evaluations.configure alone, but /reports needs
+    // reports.view, so the Reports crumb links only for a viewer who holds it.
+    it('does not link Reports for an officer without reports.view', async () => {
+      useAuthStore.setState({ user: { permissions: ['evaluations.configure'] } as never });
+      renderBuilder();
+      await screen.findByRole('heading', { level: 1, name: 'Operational Annual' });
+      const trail = screen.getByRole('navigation', { name: /breadcrumb/i });
+      expect(within(trail).queryByRole('link', { name: 'Reports' })).not.toBeInTheDocument();
+      expect(within(trail).getByText('Reports')).toBeInTheDocument();
+      expect(within(trail).getByRole('link', { name: 'Templates & periods' })).toHaveAttribute(
+        'href',
+        '/reports/evaluations'
+      );
+    });
+
+    it('links Reports for a viewer who holds reports.view', async () => {
+      useAuthStore.setState({ user: { permissions: ['evaluations.configure', 'reports.view'] } as never });
+      renderBuilder();
+      await screen.findByRole('heading', { level: 1, name: 'Operational Annual' });
+      const trail = screen.getByRole('navigation', { name: /breadcrumb/i });
+      expect(within(trail).getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/reports');
+    });
   });
 });

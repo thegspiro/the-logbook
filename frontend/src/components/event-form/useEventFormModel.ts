@@ -45,6 +45,31 @@ import type { EventFormModelOptions, MandatoryScope } from './eventFormTypes';
 
 const CUSTOM_DAYS_REQUIRED = 'Select at least one day for custom recurrence.';
 
+/** A datetime-local value as a count of milliseconds on the wall clock, for arithmetic no clock change bends. */
+const wallClockMs = (local: string): number => new Date(localToUTC(local, 'UTC')).getTime();
+
+const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * A moved deadline as the datetime-local value the form holds, given where it
+ * and the start fall on the wall clock.
+ *
+ * Wall-clock arithmetic can land in the hour the clocks skip. The pickers
+ * would show that time and the save would store another, so it is resolved
+ * here the way the server resolves a postponed event's deadline
+ * (rsvp_deadline_at in event_service): read on the offset from before the
+ * change, and never later than the start it was not later than before.
+ */
+const deadlineOnTheClock = (deadlineWallMs: number, startWallMs: number, startLocal: string, tz: string): string => {
+  const local = formatForDateTimeInput(new Date(deadlineWallMs), 'UTC');
+  if (formatForDateTimeInput(localToUTC(local, tz), tz) === local) return local;
+  // Three hours earlier is clear of any clock change's gap, so it has the old offset.
+  const before = formatForDateTimeInput(new Date(deadlineWallMs - THREE_HOURS_MS), 'UTC');
+  const instant = new Date(localToUTC(before, tz)).getTime() + THREE_HOURS_MS;
+  const start = new Date(localToUTC(startLocal, tz)).getTime();
+  return formatForDateTimeInput(new Date(deadlineWallMs <= startWallMs ? Math.min(instant, start) : instant), tz);
+};
+
 export const useEventFormModel = ({
   initialData,
   onSubmit,
@@ -261,13 +286,14 @@ export const useEventFormModel = ({
       });
   }, []);
 
-  // What a signup sheet can ask for, and on which event types. Read only
-  // when creating: an existing event's sheet is opened and changed on its own
-  // page. Without it the form offers no sheet and sends no roles.
+  // What a signup sheet can ask for, and on which event types. The roles are
+  // used only when creating: an existing event's sheet is opened and changed
+  // on its own page. The types also say whether the volunteer setup time is
+  // offered, which an edit changes too. Without it the form offers neither
+  // and sends neither.
   const [outreachRoles, setOutreachRoles] = useState<OutreachRole[]>([]);
   const [staffableTypes, setStaffableTypes] = useState<string[]>([]);
   useEffect(() => {
-    if (editingEventId) return;
     let cancelled = false;
     const loadVocabulary = async () => {
       try {
@@ -283,12 +309,16 @@ export const useEventFormModel = ({
     return () => {
       cancelled = true;
     };
-  }, [editingEventId]);
+  }, []);
   const staffingLoaded = outreachRoles.length > 0;
   // A new event of a type that can open a sheet. A recurring series opens
   // none: each occurrence's sheet is opened from its own page.
   const canPlanStaffing = !editingEventId && staffingLoaded && staffableTypes.includes(formData.event_type);
   const seriesSkipsStaffing = Boolean(isRecurring && onSubmitRecurring);
+  // The volunteer setup time (owner decision, 2026-12-17): on a new event or
+  // an existing one, of a type that can have a signup sheet. Not on a series
+  // being created, which opens no sheets and stores no setup time.
+  const canSetVolunteerSetup = staffableTypes.includes(formData.event_type) && !seriesSkipsStaffing;
   const plannedRoles = configuredRoleNeeds(formData.staffing_roles, outreachRoles);
   // Roles a template carried that the department has since removed.
   const droppedPlannedRoles = staffingLoaded ? (formData.staffing_roles?.length ?? 0) - plannedRoles.length : 0;
@@ -400,6 +430,18 @@ export const useEventFormModel = ({
         new Date(localToUTC(startDate, tz)).getTime() - new Date(localToUTC(formData.start_datetime, tz)).getTime();
       const end = new Date(new Date(localToUTC(formData.end_datetime, tz)).getTime() + shiftMs);
       changes.end_datetime = formatForDateTimeInput(end, tz);
+    }
+    if (formData.start_datetime && formData.rsvp_deadline && startDate) {
+      // The deadline keeps its place ahead of the start, as it does when an
+      // event is postponed or a series is moved (rsvp_deadline_after_move in
+      // event_service). Left behind, RSVPs for an event moved a month out
+      // closed a month early, on a field further down the form than the one
+      // changed. Measured on the wall clock, which the server's rule uses: "two
+      // days before at 5 PM" stays at 5 PM across a clock change.
+      const moved = wallClockMs(formData.rsvp_deadline) + wallClockMs(startDate) - wallClockMs(formData.start_datetime);
+      if (!Number.isNaN(moved)) {
+        changes.rsvp_deadline = deadlineOnTheClock(moved, wallClockMs(startDate), startDate, tz);
+      }
     }
     update(changes);
   };
@@ -638,6 +680,16 @@ export const useEventFormModel = ({
       delete submitData.staffing_roles;
     }
 
+    // The volunteer setup time, only where the form offered it. Not offered
+    // (another type, or the types never loaded), the key is left out, which
+    // an edit reads as "leave alone". Offered and set to none, an edit sends
+    // null so a stored setup time is cleared (pitfall #1).
+    if (!canSetVolunteerSetup) {
+      delete submitData.volunteer_setup_minutes;
+    } else if (!submitData.volunteer_setup_minutes) {
+      submitData.volunteer_setup_minutes = editingEventId ? null : undefined;
+    }
+
     // Attachments are added and removed on the event page, never here: the
     // form only lists them. Sending back the list it loaded overwrote any file
     // another officer attached or removed while the form was open.
@@ -705,7 +757,7 @@ export const useEventFormModel = ({
     }
     const needsWeekday = recurrencePattern === 'monthly_weekday' || recurrencePattern === 'annually_weekday';
     // A series opens no signup sheets, so it is sent no roles.
-    const { staffing_roles: _sheet, ...seriesData } = submitData;
+    const { staffing_roles: _sheet, volunteer_setup_minutes: _setup, ...seriesData } = submitData;
     return {
       recurring: {
         ...seriesData,
@@ -803,6 +855,7 @@ export const useEventFormModel = ({
     // Volunteer signup sheet (new outreach events)
     outreachRoles,
     canPlanStaffing,
+    canSetVolunteerSetup,
     seriesSkipsStaffing,
     plannedRoles,
     droppedPlannedRoles,

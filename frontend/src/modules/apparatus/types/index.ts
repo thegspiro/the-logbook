@@ -294,9 +294,28 @@ export interface ApparatusListItem {
   hasDeficiency: boolean;
   deficiencySince: string | null;
   requiredEvocLevelId: string | null;
+  registrationExpiration: string | null;
+  inspectionExpiration: string | null;
+  insuranceExpiration: string | null;
+  warrantyExpiration: string | null;
+  /** The dates above graded by the server, soonest first; empty when archived. */
+  expirations: ApparatusExpiration[];
   apparatusType?: ApparatusType;
   statusRecord?: ApparatusStatus;
   requiredEvocLevel?: EvocLevelListItem;
+}
+
+/**
+ * One recorded expiration date on an apparatus, graded as of the department's
+ * today with the fleet summary's "expiring soon" window.
+ */
+export interface ApparatusExpiration {
+  kind: 'inspection' | 'registration' | 'insurance' | 'warranty';
+  /** Calendar date, YYYY-MM-DD. */
+  expiresOn: string;
+  standing: 'expired' | 'expiring_soon' | 'current';
+  /** Negative once the date has passed. */
+  daysRemaining: number;
 }
 
 export interface ApparatusCreate {

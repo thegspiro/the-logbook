@@ -1,6 +1,6 @@
 # Security Review — Meetings & Minutes
 
-**Prefix:** `MM` · **Iteration:** 24 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-04 (pass 18), 2026-12-06 (pass 19) · **PR:** #1906 (pass 1), [#2079](https://github.com/thegspiro/the-logbook/pull/2079) (pass 2), #2303 (pass 3), [#2502](https://github.com/thegspiro/the-logbook/pull/2502) (pass 4), [#2881](https://github.com/thegspiro/the-logbook/pull/2881) (pass 5), pass 6 PR recorded in `PROGRESS.md`, pass 7 PR recorded in `PROGRESS.md`, [#3456](https://github.com/thegspiro/the-logbook/pull/3456) (pass 8), [#3636](https://github.com/thegspiro/the-logbook/pull/3636) (pass 9), [#3767](https://github.com/thegspiro/the-logbook/pull/3767) (pass 10), #3849 (pass 11), [#3978](https://github.com/thegspiro/the-logbook/pull/3978) (pass 12), [#4232](https://github.com/thegspiro/the-logbook/pull/4232) (pass 13), [#4507](https://github.com/thegspiro/the-logbook/pull/4507) (pass 14), [#4699](https://github.com/thegspiro/the-logbook/pull/4699) (pass 15), [#4700](https://github.com/thegspiro/the-logbook/pull/4700) (pass 16), [#4803](https://github.com/thegspiro/the-logbook/pull/4803) (pass 17), [#4902](https://github.com/thegspiro/the-logbook/pull/4902) (pass 18), pass 19 (this PR)
+**Prefix:** `MM` · **Iteration:** 24 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-04 (pass 18), 2026-12-06 (pass 19), 2026-12-15 (pass 20) · **PR:** #1906 (pass 1), [#2079](https://github.com/thegspiro/the-logbook/pull/2079) (pass 2), #2303 (pass 3), [#2502](https://github.com/thegspiro/the-logbook/pull/2502) (pass 4), [#2881](https://github.com/thegspiro/the-logbook/pull/2881) (pass 5), pass 6 PR recorded in `PROGRESS.md`, pass 7 PR recorded in `PROGRESS.md`, [#3456](https://github.com/thegspiro/the-logbook/pull/3456) (pass 8), [#3636](https://github.com/thegspiro/the-logbook/pull/3636) (pass 9), [#3767](https://github.com/thegspiro/the-logbook/pull/3767) (pass 10), #3849 (pass 11), [#3978](https://github.com/thegspiro/the-logbook/pull/3978) (pass 12), [#4232](https://github.com/thegspiro/the-logbook/pull/4232) (pass 13), [#4507](https://github.com/thegspiro/the-logbook/pull/4507) (pass 14), [#4699](https://github.com/thegspiro/the-logbook/pull/4699) (pass 15), [#4700](https://github.com/thegspiro/the-logbook/pull/4700) (pass 16), [#4803](https://github.com/thegspiro/the-logbook/pull/4803) (pass 17), [#4902](https://github.com/thegspiro/the-logbook/pull/4902) (pass 18), [#5011](https://github.com/thegspiro/the-logbook/pull/5011) (pass 19), pass 20 (this PR)
 
 ## Pass 1 (2026-08-26)
 
@@ -4429,3 +4429,361 @@ test did not already backstop.
 No source file under this feature's scope was changed by this pass itself —
 a true re-verification pass over work other sessions had already landed and
 tested, including a feature arc no prior review had yet looked at.
+
+## Pass 20 (2026-12-15) — watchdog pickup, a waiver-series "approve all" arc (9 commits) plus two quorum-bar follow-ups, all already independently reviewed and fixed before this pass began; 0 fixed, 0 new findings
+
+Picked up at the next `⬜` row on a freshly fetched `main`: `gh api
+repos/thegspiro/the-logbook/pulls -X GET -f state=open` returned zero PRs with
+a `claude/security-review-` head branch (checked twice — once before starting
+and again immediately before opening this pass's own PR), and PR #5253
+(Feature 23, Medical supplies, pass 26) had just merged, leaving row 24 next.
+
+**Baseline:** `a3367b5f4` (PR #5011, pass 19's own merge). `git diff --stat`
+over this feature's full declared scope (the five endpoint files, the six
+named services, `models/meeting.py`, `models/minute.py`, `schemas/meetings.py`,
+`schemas/minute.py`, `app/mcp/tools/meetings.py` and
+`frontend/src/modules/minutes`) against `origin/main` — not the whole-repo
+diff, which carries 1,820 unrelated commits from every other rotation slot
+running in this window — shows real changes confined to:
+`meeting_waiver_requests.py` (+74/−2), `models/minute.py` (+5),
+`attendance_waiver_service.py` (+739, almost entirely additive),
+`minute_service.py` (+71/−16 — app-review's own fixes, see Delta 2),
+`minutes_record_service.py` (+20/−12) and `quorum_service.py` (+40/−8). Six
+frontend files under `modules/minutes/components` and `pages`
+(`AgendaItemsEditor`, `AttachmentsPanel`, `MyActionItemsPanel` + its test,
+`MinutesDetailPage` + two new tests, `MinutesPage`) plus
+`modules/minutes/types/minutes.ts` (−15, a dead type removed) also changed.
+`meetings.py`, `minutes.py`, `minutes_records.py`, `api/public/minutes.py`,
+`attendance_dashboard_service.py`, `models/meeting.py`, `schemas/meetings.py`,
+`schemas/minute.py` and `app/mcp/tools/meetings.py` are byte-identical to pass
+19 (confirmed by `git diff --stat` returning nothing for each, not assumed
+from a commit-message file list).
+
+Two adjacent files changed and were read because they call into this
+feature's shared service code: `elections.py`'s `get_member_meetings` (no
+diff — confirmed unchanged) and `events.py`'s RSVP roster (no diff this
+window either). The training-side mirror of `attendance_waiver_service.py`
+(`attendance_waiver_requests.py`) also changed, read in full as the
+"business-meeting mirror route" check below requires.
+
+### Delta 1 — a waiver-series "approve all" arc (9 commits, 2026-12-10 through 2026-12-15), reviewed here for the first time against all seven `CHECKLIST.md` dimensions
+
+Pass 19 reviewed the first cut of series submission ("ask to be excused from a
+whole series"). This window adds series **approval** from the decider's queue,
+plus three review-driven corrections to it, none yet in any app-review or
+security-review findings file. Each commit already carries its own
+red-before-fix test (`git log` messages name the failure each reproduces), so
+this pass's job was tracing every new or changed query for org-scoping,
+self-scoping and the idempotency/locking rules in CLAUDE.md Pitfalls #27 and
+#36, not re-deriving the bugs a prior internal review (named "Devin" or
+"Codex" in these commits' own messages) already found.
+
+- **`POST /meetings/waiver-requests/series` and its training mirror**
+  (`submit_series`, `attendance_waiver_service.py`) — files one request per
+  listed occurrence of a series, all committed together or none. Read in
+  full: `_series_events` resolves every `event_id` through `_event`
+  (org-scoped, unchanged helper — a session of another department 404s, not
+  silently skips), refuses a list that is not one series, over
+  `MAX_SERIES_REQUESTS`, or with a repeated id, and `member` is always
+  `current_user` — there is no parameter through which a caller can submit a
+  series for anyone else. `request_ids`/`stored` (used only by the
+  attachments path) are server-generated UUIDs
+  (`attendance_waiver_attachments.py:329`), never client-supplied. **Verified
+  good: self-scoped, org-scoped, all-or-nothing.**
+- **`POST /meetings/waiver-requests/series/{batch_id}/approve` and its
+  training mirror** (`approve_series`) — the decider-facing half, and the one
+  with the most review history. Read the current method in full
+  (`attendance_waiver_service.py:1755`): the series' rows are loaded filtered
+  on `organization_id == org_id` _before_ `request_ids` (client-supplied) is
+  ever consulted, so an id from another department or another series cannot
+  reach anything — it is simply absent from `rows` and silently excluded,
+  not a 404 oracle. `_require_decider` is checked once, against the series'
+  first row, before anything is approved. Three corrections landed on top of
+  the original commit, each independently reviewed and fixed before this pass
+  began:
+  - **MM-style IDOR-shaped bug, fixed (`4673f3f2d`):** the original
+    `approve_series` approved _every_ pending request of the batch, but the
+    decider queue pages 50 at a time, so a series longer than one page could
+    be approved past what the decider actually confirmed seeing. Fixed by
+    requiring `request_ids` (1..`MAX_SERIES_REQUESTS`) and intersecting them
+    with the org-scoped `pending` set — confirmed this is a narrowing
+    intersection, not a trust boundary: a request id the client invents that
+    is not in `rows` (because it belongs to another org, another series, or
+    does not exist) cannot be approved, per the `rows` query's own
+    `organization_id == org_id` filter read above.
+  - **Stale-session crash after a successful write, fixed (`5c6d43090`):** a
+    failed batch notice/email rolled the session back, expiring the already-
+    committed `approved`/`left` rows, and reading any attribute off them (to
+    build the response) then raised `MissingGreenlet` — turning five
+    committed approvals into a 500 with no way for the caller to tell what
+    had actually happened. `_reload()` now refreshes every returned instance
+    after the notice step; a failure to reload is logged by identity, not
+    swallowed. Not a tenant-isolation or auth bug, but worth tracing because a
+    500 after a partial commit is exactly the shape Pitfall #36 warns about —
+    confirmed the underlying write is still correctly one-approval-per-commit
+    (`approve_series`'s loop re-fetches the request under `_locked_request`
+    and commits per iteration), so the fix is purely about safely reporting
+    what already happened, not about re-running anything.
+  - **Ordering bug with a capacity-cap implication, fixed (`51bf63277`):** the
+    decider queue pages newest-first by `submitted_at`, but a series' requests
+    were each stamped with `_now()` as they were built, so a multi-session
+    series' _last_ occurrence had the newest timestamp and sorted first. A
+    decider paging through "Approve all" could spend a capped member's
+    waiver limit on later sessions before reaching earlier ones — a correctness
+    bug with a real-money-equivalent consequence (the member's own waiver
+    cap), not an access-control one. Fixed by stamping one `submitted_at` for
+    the whole series and sorting by `(submitted_at, series_batch_id,
+session_date, event_start_snapshot)` so a series stays contiguous and in
+    session order on any page.
+  - Each fix's own test was read and confirms the red-before-green discipline
+    CLAUDE.md Pitfall #37 requires (e.g. `test_a_series_reaches_the_queue_
+earliest_session_first` ticks a monkeypatched clock and pages a
+    three-session series two at a time).
+- **`cap`/`cap_period`/`cap_used`/`cap_remaining` on the one-request response**
+  (`26994e2a5`) — read `_bodies`'s gating directly
+  (`attendance_waiver_service.py:2795`): the fields are populated only when
+  `with_cap and decider and not own and policy.cap is not None and
+r.status == PENDING`, and `decider` comes from `_may_decide_in` (an actual
+  authorization check reusing the same rule `approve()` enforces), never from
+  merely holding a role. A requester viewing their own pending request
+  (`own`) never sees this block. **Verified good: gated on authorization, not
+  role possession; no PHI/reason text added, only a count.**
+- **The HEIC-conversion-before-lock fixes reaching `minutes_record_service.py`**
+  (`74dbb5fe3`, `6d7e45ee3`) — `store_minutes_attachment` now calls
+  `FileStorageService.prepare_upload` (read, malware-scan, HEIC→JPEG convert
+  or metadata-strip) _before_ `lock_minutes`, then `store_prepared` (a second
+  inspect + malware-scan of the final bytes, then write) after the lock.
+  Read `prepare_upload`/`store_prepared`/`photo_for_storage` in
+  `file_storage_service.py` in full: the malware scan
+  (`reject_if_malicious`) runs on the member's original bytes before any
+  conversion (so a signature hidden in EXIF/XMP metadata a converter would
+  strip is still seen), and `without_heic(rules)` means a HEIC that somehow
+  survives conversion is refused at `store_bytes`'s own `inspect()`, not
+  silently kept. `ATTACHMENT_FILE_RULES` gained `image/heic`/`image/heif`
+  only as _input_ types the pre-lock step accepts for conversion; the rules
+  actually passed to `store_prepared` are `without_heic(...)`, confirmed by
+  reading `prepare_upload`'s return. This closes a real abuse-resistance gap
+  (CLAUDE.md "Attack Protection" / checklist §6): converting a crafted HEIC
+  can take up to 25s, and doing that under a minutes row lock would have
+  blocked every other writer to those minutes for as long — the fix is
+  reviewed and already shipped with its own test
+  (`TestConvertedBeforeAnyLock`, pinning the lock-then-convert order is now
+  convert-then-lock on all seven paths this change touches, minutes included).
+  **Verified good: scan-before-convert preserved, no HEIC byte ever reaches
+  storage, lock-wait DoS surface closed.**
+- **The pre-storage eligibility check** (`3a51cc1ed`'s `check_submission`/
+  `check_series`) — before this fix, a series submission with documents
+  read, malware-scanned, converted and wrote a copy of every file for every
+  occurrence (up to 365 × 3 × 10 MB) before the engine checked the series was
+  even going to be accepted; a refused series removed the copies afterward
+  but had already done the work. `check_series`/`check_submission` ask the
+  same questions the locked `submit`/`submit_series` ask, with plain
+  (unlocked) reads, before any upload is read. Read both: they resolve
+  `event`/`member` through the same org-scoped `_event`/`_member` helpers as
+  the locked path, so no new disclosure or cross-tenant surface — this is
+  purely a resource-exhaustion mitigation (checklist §6), and the locked
+  check inside `submit`/`submit_series` is explicitly still the one that
+  counts (the shared helpers `_series_events`/`_assess_occurrence`/
+  `_start_order` are reused by both so the two cannot drift, which this pass
+  confirmed by reading the import graph rather than assuming the docstring).
+  **Verified good: DoS mitigation, no new access path, shared logic cannot
+  drift between the pre-check and the locked check.**
+
+### Delta 2 — the quorum bar is recorded and sealed (3 commits, this same window), already red-before-fix tested
+
+`2ec987aa4` adds `quorum_required`/`quorum_basis` columns (migration
+`5d393e8331be`, nullable, no backfill — Pitfall #35 is satisfied: nothing is
+narrowed, so existing rows need no settling) so approved minutes report the
+bar they were actually graded against instead of one `calculate_quorum`
+rebuilds from today's roster on every read. Two follow-up commits
+(`f8e49a84b`, `1f18c85be`) correct a disabled-quorum edge the first commit
+got wrong (a calculation made with quorum checking off was recorded as a
+_pass_, which the minutes page and the printed minutes render as fact; it is
+now recorded as "not checked", with no met/count/required values, matching
+what both readers already render for an empty result) and seal the new
+fields into `minutes_snapshot.build_snapshot` only when set, so a signature
+verification made before this change still checks byte-for-byte against its
+original snapshot. None of this is an access-control or tenant-isolation
+change — `calculate_quorum` takes no new parameter and its callers are
+unchanged — so it is a correctness fix (CLAUDE.md Pitfall #29's shape: a
+figure that should be read from where it was decided, not recomputed) rather
+than a security finding, but it was read in full because it touches the one
+field (`quorum_met`) a vote's legitimacy depends on. **Verified good: no new
+disclosure, each commit's own test was confirmed red before its fix** (read
+`test_quorum_service.py`'s `TestDisabledQuorumIsRecorded` directly; it failed
+against `f8e49a84b`'s predecessor exactly as its commit message claims).
+
+### The "business-meeting mirror route" check (per this pass's own brief)
+
+`meeting_waiver_requests.py` and `attendance_waiver_requests.py` re-diffed
+against each other route-by-route (AST, not by eye): both gained the
+identical two new routes this pass (`POST /series`, `POST
+/series/{batch_id}/approve`), both `get_current_user`-gated with no
+permission dependency, matching the file's own longstanding, documented
+baseline (the authorization boundary is inside the service, not a
+decorator). The training side's attachment-only routes grew from four to
+five (`POST /series/with-attachments` joins the three pre-existing
+`/{request_id}/attachments...` routes and `POST /with-attachments`) — the
+meeting side has no counterpart for any of them, the same deliberate,
+already-documented difference prior passes recorded (meeting waivers carry
+no file upload). 26 training routes − 5 attachment-only = 21, matching
+`meeting_waiver_requests.py`'s 21 exactly. **Mirror intact, confirmed in sync
+after this window's change to either side.**
+
+### Route inventory, re-enumerated by AST (not trusted from pass 19's count)
+
+Walked all five endpoint files' decorators with a standalone `ast.walk`
+script, independent of any prior pass: **102 routes total** (17
+`meetings.py` + 32 `minutes.py` + 30 `minutes_records.py` + **21**
+`meeting_waiver_requests.py`, up from pass 19's 19 — `POST /series` and
+`POST /series/{batch_id}/approve`, both reviewed above — + 2
+`api/public/minutes.py`), up from pass 19's 100. Every route still carries a
+`Depends(...)` auth dependency (checked by source inspection of each route
+function's defaults, not merely presence of the word "Depends"); every
+pre-existing permission string is unchanged from pass 19's own table. The two
+new routes are both `get_current_user`-only (self-service, matching the
+file's documented baseline above), and both are listed in
+`tests/permissionless_route_baseline.txt` (lines 382 and 395) with a comment
+naming why, confirmed to match the file's actual gating — the baseline's 18
+`meeting_waiver_requests.py` entries (a 16-line alphabetically-sorted block,
+into which this pass's `approve_meeting_waiver_series` and
+`submit_meeting_waiver_series` were inserted next to their singular
+counterparts, plus 2 routes appended elsewhere in the file —
+`declined_meeting_without_asking` and `get_meeting_waiver_series_eligibility`,
+both added by pass 19) match this pass's own AST count of 18 sign-in-only
+routes in that file exactly.
+`check_route_permissions.py --strict`: 355 routes repo-wide, 0
+errors/warnings (up from pass 19's 351, reflecting other features' own growth
+in this window, not a change to this feature's own gates).
+`check_endpoint_permissions.py --strict`: 2,463 documented handlers, 0
+errors/warnings.
+
+Also re-confirmed, by diff rather than by trust, that `meetings.py`,
+`minutes.py`, `minutes_records.py`, `api/public/minutes.py`,
+`attendance_dashboard_service.py`, `models/meeting.py`, `schemas/meetings.py`,
+`schemas/minute.py` and `app/mcp/tools/meetings.py` are byte-identical to pass
+19 — their compensating controls (the locking reads, the 60/min per-IP rate
+limit, `_the_organization()` guard and `Cache-Control: no-store` on the two
+public routes) are unchanged from pass 19's own direct read, so this pass
+does not re-derive them. `api/public/minutes.py` was additionally re-read
+directly end to end (not only byte-diffed) per this pass's own brief: both
+routes rate-limit before any database work (`Depends(_rate_limit_minutes)`
+runs first), resolve the deployment's one organization via `_the_organization`
+(refusing with 404 on zero or multiple orgs, never guessing), set
+`Cache-Control: no-store` before any other work, and `_servable()` checks
+both `withdrawn_at is None` and the executive-tier setting on every request,
+not at posting time — unchanged from pass 19's own direct read.
+
+### Frontend cache-exclusion check
+
+The two new routes' bases (`/meetings/waiver-requests` and
+`/training/waivers/requests`) are both already covered by
+`UNCACHEABLE_PREFIXES`' `'/meetings'` and `'/training/waivers'` entries
+(confirmed unchanged at `frontend/src/utils/apiCache.ts:59` and `:112`), and
+both frontend callers (`attendanceWaiverService.ts`'s `approveSeries`/
+`submitSeries`) use the shared global `apiClient` instance (confirmed by
+reading the file's own header comment and its import), not a module-local
+axios instance without the CSRF/cache wiring. **Verified good, no new
+caching gap.**
+
+### Frontend changes outside the waiver arc
+
+`AgendaItemsEditor.tsx` and `AttachmentsPanel.tsx` gained `break-all`
+(wrapping a long document name) and `.heic,.heif` in the file picker's
+`accept` attribute respectively — cosmetic, no new data reaches either
+component, and the `accept` attribute is advisory only (the real allowlist is
+`ATTACHMENT_FILE_RULES` enforced server-side, confirmed unchanged except for
+the HEIC-as-input addition reviewed above). `MyActionItemsPanel.tsx`,
+`MinutesDetailPage.tsx` and `MinutesPage.tsx` carry app-review's own MM9-6/
+MM9-7 fixes (a failed reload no longer empties "Assigned to me"; the two
+per-row Delete links and Unlink gained a 44px touch target, red-700/red-400
+contrast and an `aria-label` naming the motion/action-item text) plus
+`MinutesPage`'s empty-state-vs-filtered-empty distinction — all UI-only,
+each `aria-label` is plain React text (no `dangerouslySetInnerHTML`, no new
+XSS surface), confirmed by reading each component in full rather than from
+the commit message alone. `types/minutes.ts` lost an unused `MinutesCreate`
+interface — dead code removal, confirmed nothing still imports it
+(`grep -rn MinutesCreate frontend/src` finds no remaining reference).
+**Verified n/a to the security checklist.**
+
+### Confirmed still open / still flagged, unchanged
+
+- **`minutes.view_executive` tier** — re-read `KNOWN_LIMITATIONS.md`'s entry
+  directly: still "leave as is" (owner decision, 2026-10-05). Not an open
+  finding; kept here only as prior-pass context.
+- **MM2-3** (app-review) — still out of this rotation's scope. Not
+  re-derived.
+- **`reports_service.py`'s department-overview `open_meeting_items` count**
+  — confirmed `reports_service.py` carries no change in this window at all
+  (`git diff --stat` against it returns nothing); the gap itself is
+  untouched. Still **FLAGGED** for Feature 29 (Reports & analytics).
+- **MM6-18 through MM6-22** (app-review pass 6) and **MM7-8/MM7-9/MM7-10**
+  (app-review pass 7) — re-read directly in `KNOWN_LIMITATIONS.md`: still
+  accurate, none an access-control gap, none duplicated here.
+- **MM-9, MM-17, MM-19, MM-20, MM5-4** (`KNOWN_LIMITATIONS.md`) — re-read
+  directly: MM-9's state-machine gap was resolved by an owner decision
+  outside this rotation (pass 6's own re-verification, still holding); MM-19
+  and MM-20's locking gaps were fixed 2026-10-25 (still holding, confirmed no
+  code in this window touches either find-or-create path); MM-17 (approved
+  minutes locked against every edit except a signed copy) and MM5-4
+  (concurrent section editing can silently overwrite) are owner-decision
+  items, unchanged by this window's diff. Nothing here needed re-raising.
+- `docs/app-review/meetings-minutes.md` pass 9's own "Open (LOW, not fixed)"
+  list (inline motion result checks, no server-side duplicate check on
+  `create_from_meeting`, `settle_roll_call` keyed by name, "not going"
+  recorded as excused, the detail page hiding the assignee's status control,
+  per-meeting waiver caching, meeting-item rows linking to `/minutes`, the
+  Open Action Items stat not refreshing) — read directly: none is an
+  access-control, tenant-isolation or data-exposure gap; all are app-review's
+  own correctness/UX backlog, out of this rotation's scope.
+
+**0 fixed, 0 new findings.** Every behavioral change in this window was
+already landed and tested by its own commit (each with a red-before-fix
+test, CLAUDE.md Pitfall #37) before this pass began: the waiver-series
+"approve all" arc's three review-driven corrections were each caught and
+fixed by an internal review process (named "Devin"/"Codex" in the commits'
+own messages) before this pass ever read the code, and the quorum-bar
+follow-ups the same way. This pass's own contribution is the independent
+re-verification above against all seven `CHECKLIST.md` dimensions — in
+particular confirming the "approve all" intersection against
+`request_ids` is a narrowing one bounded by the org-scoped `rows` query (not
+a second trust boundary resting on client input), confirming the HEIC
+conversion-before-lock order closes a real lock-wait DoS surface without
+reopening the malware-scan-before-convert invariant, and confirming the cap
+fields on the one-request response are gated on an authorization check
+rather than role possession — plus the route re-enumeration, mirror check and
+cache-exclusion checks that moved (102 routes, up from 100) and the ones
+that did not.
+
+### Guard tests added
+
+None by this pass. Every class this pass traced already has a guard test
+from its own authoring commit (`test_attendance_waiver_series_approve.py`,
+`test_quorum_service.py`'s new classes, `test_upload_photo_metadata.py`'s
+`TestConvertedBeforeAnyLock`, `test_attendance_waiver_attachments.py`'s
+pre-check tests, each confirmed present and passing in the gate below). No
+gap was found that an existing test did not already backstop.
+
+### Completion gate (pass 20)
+
+| Check                                                                                                                                                                                                                                | Result                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                                                                                                      | clean (0 violations)                               |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                                                                                             | clean (3,961 files unchanged)                      |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                                                                                          | clean                                              |
+| `mypy app/services/quorum_service.py app/services/attendance_waiver_service.py app/services/minute_service.py app/services/minutes_record_service.py app/api/v1/endpoints/meeting_waiver_requests.py`                                | clean (0 issues in 5 files)                        |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                    | PASSED — 907 revisions, single head `5d393e8331be` |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                    | 355 routes, 0 errors, 0 warnings                   |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                                                                 | 2,463 documented handlers, 0 errors, 0 warnings    |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                                                    | `DATABASE_SCHEMA.md` up to date                    |
+| backend tests, scope (`-k "meeting or minutes or minute or quorum or attendance_dashboard or motion or action_item or attendance_waiver or waiver_reschedule or waiver_series or declined_without_asking or excuse_request"`, no DB) | 1,195 passed, 1 skipped (pre-existing, `py_vapid`) |
+| `cd frontend && node scripts/tsc-native.mjs --noEmit`                                                                                                                                                                                | 0 errors                                           |
+| `cd frontend && npm run lint`                                                                                                                                                                                                        | 0 errors, 0 warnings (`--max-warnings 10`)         |
+| `npx vitest run src/modules/minutes src/utils/apiCache.test.ts`                                                                                                                                                                      | 640 passed (65 files)                              |
+| `npx vitest run src/modules/testing/testingRegistry.test.ts`                                                                                                                                                                         | 12 passed                                          |
+| `npx playwright test src/e2e/mobile-route-integrity.spec.ts --project=chromium`                                                                                                                                                      | 1 passed                                           |
+
+No source file under this feature's scope was changed by this pass itself —
+a true re-verification pass over a substantial delta (9 waiver-series commits
+plus 3 quorum-bar commits) other sessions had already landed, reviewed and
+tested, each with its own red-before-fix test, before this pass began.

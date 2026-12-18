@@ -54,6 +54,37 @@ export const SCREENING_STATUS_COLORS: Record<ScreeningStatus, string> = {
 
 // --- Screening Requirement ---
 
+/** How often the clinic bills for a requirement's visits (owner, 2026-12-16). */
+export const ScreeningBillingCadence = {
+  PER_VISIT: 'per_visit',
+  MONTHLY: 'monthly',
+  QUARTERLY: 'quarterly',
+} as const;
+export type ScreeningBillingCadence = (typeof ScreeningBillingCadence)[keyof typeof ScreeningBillingCadence];
+
+export const BILLING_CADENCE_LABELS: Record<ScreeningBillingCadence, string> = {
+  per_visit: 'Per visit',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+};
+
+/** What one visit costs for a member holding `position` (a name or slug). */
+export interface ScreeningPositionCost {
+  /**
+   * The position the price belongs to. Sent back on an edit so the price
+   * keeps its position after a rename; left out when the officer retypes it.
+   */
+  position_id?: string | null | undefined;
+  position: string;
+  /** Two-place decimal string, e.g. "125.00". */
+  cost: string;
+  /**
+   * Response only: the position no longer exists, and `position` is the name
+   * it had. Saving with the row still there is refused for that row.
+   */
+  position_removed?: boolean | undefined;
+}
+
 export interface ScreeningRequirement {
   id: string;
   organization_id: string;
@@ -64,6 +95,17 @@ export interface ScreeningRequirement {
   applies_to_roles?: string[] | undefined;
   is_active: boolean;
   grace_period_days: number;
+  /** Decides whether a member is cleared for duty (owner, 2026-12-14). */
+  required_for_duty: boolean;
+  /** Where it comes from, e.g. "NFPA 1582" or a state code section. */
+  standard_reference?: string | null | undefined;
+  /** The standard-library component it was adopted from, if any. */
+  standard_component_key?: string | null | undefined;
+  /** What one visit costs for a member no position price applies to; null when unpriced. */
+  standard_cost?: string | null | undefined;
+  /** Position prices; a member holding several listed positions is charged the highest. */
+  position_costs: ScreeningPositionCost[];
+  billing_cadence: ScreeningBillingCadence;
   created_at: string;
   updated_at: string;
 }
@@ -76,6 +118,11 @@ export interface ScreeningRequirementCreate {
   applies_to_roles?: string[] | undefined;
   is_active?: boolean | undefined;
   grace_period_days?: number | undefined;
+  required_for_duty?: boolean | undefined;
+  standard_reference?: string | undefined;
+  standard_cost?: string | undefined;
+  position_costs?: ScreeningPositionCost[] | undefined;
+  billing_cadence?: ScreeningBillingCadence | undefined;
 }
 
 export interface ScreeningRequirementUpdate {
@@ -89,6 +136,12 @@ export interface ScreeningRequirementUpdate {
   applies_to_roles?: string[] | null | undefined;
   is_active?: boolean | undefined;
   grace_period_days?: number | undefined;
+  required_for_duty?: boolean | undefined;
+  standard_reference?: string | null | undefined;
+  standard_cost?: string | null | undefined;
+  /** Replaces the whole list; null or [] clears it. */
+  position_costs?: ScreeningPositionCost[] | null | undefined;
+  billing_cadence?: ScreeningBillingCadence | undefined;
 }
 
 // --- Screening Record ---
@@ -372,6 +425,10 @@ export interface MyScreeningItem {
 }
 
 export interface MyScreenings {
+  /** What the department shows members about their own screenings. */
+  member_view: MemberView;
+  duty_clearance: DutyClearance;
+  /** Always empty under the `determination` view. */
   items: MyScreeningItem[];
   /** The department credits physicals to an admin-hours category. */
   claims_admin_hours: boolean;
@@ -414,3 +471,89 @@ export type ScreeningInfoTextField = (typeof SCREENING_INFO_TEXT_FIELDS)[number]
 
 /** The member page's path; the confirmation email links here too. */
 export { SCREENING_INFO_PATH } from '../paths';
+
+// --- Duty clearance, member view and standards (owner, 2026-12-14) ---
+
+/** Every duty requirement that applies is met, one is not, or none applies. */
+export const DutyClearance = {
+  CLEARED: 'cleared',
+  NOT_CLEARED: 'not_cleared',
+  NOT_APPLICABLE: 'not_applicable',
+} as const;
+export type DutyClearance = (typeof DutyClearance)[keyof typeof DutyClearance];
+
+/** What a member is shown about their own screenings; the department chooses. */
+export const MemberView = {
+  DETERMINATION: 'determination',
+  STANDING: 'standing',
+  FULL: 'full',
+} as const;
+export type MemberView = (typeof MemberView)[keyof typeof MemberView];
+
+export const MEMBER_VIEW_OPTIONS: { value: MemberView; label: string; description: string }[] = [
+  {
+    value: MemberView.DETERMINATION,
+    label: 'Determination only',
+    description:
+      'Members see only whether they are cleared for duty. They cannot book or record their own physicals; your medical officer does.',
+  },
+  {
+    value: MemberView.STANDING,
+    label: 'Requirements and due dates',
+    description:
+      'Members see each requirement that applies to them, when it is due, and can book or record their own physicals. No results.',
+  },
+  {
+    value: MemberView.FULL,
+    label: 'Full record',
+    description: 'Everything above, plus their own screening records with results, provider and notes.',
+  },
+];
+
+export interface MedicalScreeningSettings {
+  member_view: MemberView;
+}
+
+export interface StandardComponent {
+  key: string;
+  name: string;
+  screening_type: ScreeningType;
+  description: string;
+  frequency_months: number | null;
+  /** The requirement this department adopted it as, or null. */
+  adopted_requirement_id: string | null;
+}
+
+export interface ScreeningStandard {
+  key: string;
+  name: string;
+  reference: string;
+  note: string;
+  components: StandardComponent[];
+}
+
+export interface StandardAdoption {
+  components: { key: string; required_for_duty: boolean }[];
+}
+
+export interface StandardAdoptionResult {
+  created: ScreeningRequirement[];
+  skipped: string[];
+}
+
+/** The member in one seat that needs medical clearance, and whether they are cleared on the shift's date. */
+export interface SeatClearance {
+  assignment_id: string;
+  user_id: string;
+  position: string;
+  state: DutyClearance;
+}
+
+/**
+ * `GET /medical-screening/shifts/{id}/clearance` (medical_screening.view). Empty
+ * `seats` while enforcement is off or no seat on the shift is gated.
+ */
+export interface ShiftClearance {
+  enforcement: 'off' | 'warn' | 'block';
+  seats: SeatClearance[];
+}

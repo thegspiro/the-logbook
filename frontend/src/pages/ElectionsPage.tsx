@@ -28,6 +28,7 @@ import {
   WINNER_RULES,
   describeQuorum,
   electionDefaultsFrom,
+  RCV_LAST_PLACE_TIE_RULES,
   type ElectionFormDefaults,
 } from '../utils/electionDefaults';
 import { formatDate, formatForDateTimeInput, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
@@ -1171,11 +1172,13 @@ export const ElectionsPage: React.FC = () => {
                           ? 'Voters approve or disapprove each candidate. The candidate with the most approvals wins.'
                           : formData.victory_condition === VC.MAJORITY
                             ? 'Each voter picks one candidate. Winner must receive more than 50% of the votes.'
-                            : formData.victory_condition === VC.SUPERMAJORITY
-                              ? 'Each voter picks one candidate. Winner must receive at least 2/3 of the votes.'
-                              : formData.victory_condition === VC.THRESHOLD
-                                ? 'Each voter picks one candidate. Winner must meet the custom threshold you set below.'
-                                : 'Each voter picks one candidate. The candidate with the most votes wins, even without a majority.'}
+                            : formData.victory_condition === VC.TWO_THIRDS
+                              ? 'Each voter picks one candidate. Winner must receive at least two-thirds of the votes cast: 2 of 3 carries, 65 of 99 does not.'
+                              : formData.victory_condition === VC.SUPERMAJORITY
+                                ? 'Each voter picks one candidate. Winner must receive at least the percentage you set below.'
+                                : formData.victory_condition === VC.THRESHOLD
+                                  ? 'Each voter picks one candidate. Winner must meet the custom threshold you set below.'
+                                  : 'Each voter picks one candidate. The candidate with the most votes wins, even without a majority.'}
                     </p>
                   </div>
 
@@ -1245,7 +1248,7 @@ export const ElectionsPage: React.FC = () => {
                       // the same id the percentage refusal focuses.
                       id={CREATE_FIELD_IDS.victory_percentage}
                       error={fieldErrors.victory_percentage}
-                      hint="Percentage of votes needed (typically 67% for 2/3 majority)"
+                      hint="Percentage of votes needed. For an exact two-thirds, pick Two-Thirds Required instead: a 67% bar fails 2 of 3 votes."
                       labelClassName={LABEL_CLASS}
                     >
                       {(field) => (
@@ -1465,6 +1468,36 @@ export const ElectionsPage: React.FC = () => {
                         With any option other than co-winners, a tie is flagged in the results with no winner declared.
                       </p>
                     </div>
+
+                    {formData.voting_method === VM.RANKED_CHOICE && (
+                      <div>
+                        <label htmlFor="election-rcv-last-place-tie" className={LABEL_CLASS}>
+                          If Candidates Tie for Last in a Round
+                        </label>
+                        <select
+                          id="election-rcv-last-place-tie"
+                          value={formData.rcv_last_place_tie ?? BUILT_IN_ELECTION_DEFAULTS.rcv_last_place_tie}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              rcv_last_place_tie: e.target.value as ElectionCreate['rcv_last_place_tie'],
+                            })
+                          }
+                          className="form-input mt-1 shadow-xs"
+                        >
+                          {RCV_LAST_PLACE_TIE_RULES.map((r) => (
+                            <option key={r.value} value={r.value}>
+                              {r.label}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-theme-text-muted mt-1 text-xs">
+                          {RCV_LAST_PLACE_TIE_RULES.find((r) => r.value === formData.rcv_last_place_tie)?.hint} Starts
+                          from the department&apos;s choice in Election Settings. A tie between the last two candidates
+                          follows the tie rule above.
+                        </p>
+                      </div>
+                    )}
 
                     <FormField
                       label="Seats per Race"

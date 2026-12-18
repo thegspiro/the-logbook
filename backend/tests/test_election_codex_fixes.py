@@ -902,7 +902,7 @@ class TestElectionListWritersLockTheRow:
     def test_revoke_checks_for_a_cast_vote_with_a_locking_read(self):
         source = inspect.getsource(ElectionService.revoke_proxy_authorization)
         statement = source[source.index("select(Vote)") :].split(
-            "scalar_one_or_none()", 1
+            "vote_result.scalars()", 1
         )[0]
         assert ".with_for_update()" in statement
 

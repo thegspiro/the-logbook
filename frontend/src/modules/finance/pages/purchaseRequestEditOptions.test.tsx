@@ -47,6 +47,8 @@ let fiscalYearsLoad = deferred<typeof FISCAL_YEARS>();
 let budgetLinesLoad = deferred<typeof BUDGET_LINES>();
 
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   fiscalYearService: { options: () => fiscalYearsLoad.promise },
   budgetService: { options: () => budgetLinesLoad.promise },
   purchaseRequestService: { update: vi.fn(), cancel: vi.fn() },

@@ -9,6 +9,7 @@ pipeline stages, etc.).
 
 import enum
 from datetime import date, datetime, time
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
@@ -20,6 +21,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     Time,
@@ -65,6 +67,18 @@ class ScreeningStatus(str, enum.Enum):
     PENDING_REVIEW = "pending_review"
     WAIVED = "waived"
     EXPIRED = "expired"
+
+
+class ScreeningBillingCadence(str, enum.Enum):
+    """How often the clinic bills the department for a requirement's visits.
+
+    Owner decision 2026-12-16: a department pays per visit, monthly or
+    quarterly, and the cost forecast places each payment by it.
+    """
+
+    PER_VISIT = "per_visit"
+    MONTHLY = "monthly"
+    QUARTERLY = "quarterly"
 
 
 # --- Models ---
@@ -117,6 +131,50 @@ class ScreeningRequirement(Base):
         comment="Days past due before flagging non-compliant.",
         server_default="30",
     )
+    # Owner decision 2026-12-14: only requirements a department marks as
+    # required for duty decide whether a member is cleared for duty. Others
+    # are still tracked and reminded, but never gate a seat.
+    required_for_duty: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="0"
+    )
+    # Where the requirement comes from, as the department words it, e.g.
+    # "NFPA 1582" or a state code section. Display only.
+    standard_reference: Mapped[Optional[str]] = mapped_column(
+        String(120), nullable=True
+    )
+    # The library component this requirement was adopted from, so adopting the
+    # same standard twice does not create it twice. NULL for one a department
+    # wrote itself; MySQL lets any number of NULLs share the unique key.
+    standard_component_key: Mapped[Optional[str]] = mapped_column(
+        String(64), nullable=True
+    )
+    # What one visit for this requirement costs the department, for a member
+    # none of ``position_costs`` applies to. NULL: not priced. A price belongs
+    # to the requirement and never to a member's record, so it carries no
+    # health information and is stored in the clear (owner decision
+    # 2026-12-16: finance learns only that a screening cost something).
+    standard_cost: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
+    # Prices for members who hold particular positions (owner decision
+    # 2026-12-17), by position name or slug as ``applies_to_roles`` is.
+    # Canonical shape ``[{"position": str, "cost": "125.00"}]``, settled by
+    # the schema on every write (pitfall #20); read through
+    # ``app/services/screening_costs.py``, which charges a member holding
+    # several listed positions the highest of their prices.
+    position_costs: Mapped[Optional[list[dict[str, str]]]] = mapped_column(
+        JSON, nullable=True
+    )
+    billing_cadence: Mapped[ScreeningBillingCadence] = mapped_column(
+        Enum(
+            ScreeningBillingCadence,
+            name="screening_billing_cadence_enum",
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        default=ScreeningBillingCadence.PER_VISIT,
+        server_default=ScreeningBillingCadence.PER_VISIT.value,
+    )
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -133,6 +191,11 @@ class ScreeningRequirement(Base):
 
     __table_args__ = (
         Index("idx_screening_req_org_type", "organization_id", "screening_type"),
+        UniqueConstraint(
+            "organization_id",
+            "standard_component_key",
+            name="uq_screening_req_org_component",
+        ),
     )
 
 
@@ -321,6 +384,49 @@ class ScreeningReminderSend(Base):
             name="uq_screening_reminder_send",
         ),
         Index("idx_screening_reminder_org", "organization_id"),
+    )
+
+
+class MedicalClearanceDigestSend(Base):
+    """One daily clearance digest sent to one recipient (owner decision 2026-12-14).
+
+    The unique key ``(organization_id, recipient_id, digest_date)`` is what
+    makes a second run on the same day, or two runs at once, send nothing more
+    (pitfall #36). ``digest_date`` is the department's own date, so the key
+    turns over at the department's midnight rather than UTC's.
+
+    Holds no PHI: which officer was emailed on which day, not who was listed.
+    """
+
+    __tablename__ = "medical_clearance_digest_sends"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    recipient_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    digest_date: Mapped[date] = mapped_column(
+        Date,
+        nullable=False,
+        comment="The department's date the digest was sent for.",
+    )
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "recipient_id",
+            "digest_date",
+            name="uq_medical_clearance_digest_send",
+        ),
     )
 
 

@@ -471,6 +471,20 @@ describe('computeCartTotals', () => {
     expect(totals.tax).toBe(2.76);
   });
 
+  // The order is charged by the backend, which rounds a half cent up
+  // (storefront_service._money). Binary floats put these products a hair
+  // under the half cent, so float rounding previewed a cent less.
+  it('rounds a half cent up, as the order is charged', () => {
+    expect(computeCartTotals([line({ isTaxable: true, unitPrice: 6 })], 0.0875).tax).toBe(0.53);
+    expect(computeCartTotals([line({ isTaxable: true, unitPrice: 212 })], 0.08875).tax).toBe(18.82);
+    expect(computeCartTotals([line({ isTaxable: true, unitPrice: 1.5 })], 0.07).tax).toBe(0.11);
+  });
+
+  it('totals the rounded tax with the subtotal', () => {
+    const totals = computeCartTotals([line({ isTaxable: true, unitPrice: 6 })], 0.0875);
+    expect(totals.total).toBe(6.53);
+  });
+
   it('adds shipping', () => {
     const totals = computeCartTotals([line()], 0, 8.5);
     expect(totals.shipping).toBe(8.5);

@@ -56,6 +56,9 @@ OVERRIDE_COMPOSE_FILES = [
     # Swaps the backend and frontend builds for published release images;
     # the environment still comes from docker-compose.yml.
     "docker-compose.release.yml",
+    # Only re-publishes the frontend's ports on loopback for one install per
+    # department; no backend environment.
+    "docker-compose.department.yml",
 ]
 
 # Settings fields deliberately not passed through. Keep this short: a

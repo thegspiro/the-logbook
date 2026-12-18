@@ -81,11 +81,13 @@ const AssignSeatForm: React.FC<{
           disabled={!membersLoaded}
         >
           <option value="">{membersLoaded ? 'Choose a member' : 'Loading members…'}</option>
-          {members.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
+          {members
+            .filter((m) => m.outreachEligible)
+            .map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
         </select>
       </div>
       <button

@@ -40,6 +40,7 @@ from app.schemas.training_program import (
     SkillEvaluatorCheckResponse,
     SkillEvaluatorMember,
 )
+from app.services.suspension_policy import authority_positions
 from app.utils.model_updates import apply_updates
 
 router = APIRouter()
@@ -419,7 +420,7 @@ def evaluator_decision(skill: SkillEvaluation, user: User) -> tuple[bool, str]:
         )
     if allowed.get("type") == "roles":
         required = set(allowed.get("roles") or [])
-        held = {p.slug for p in (user.positions or [])}
+        held = {p.slug for p in authority_positions(user)}
         matching = sorted(held & required)
         if matching:
             return True, f"Authorized via position(s): {', '.join(matching)}"

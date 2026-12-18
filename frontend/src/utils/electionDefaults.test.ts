@@ -35,6 +35,19 @@ describe('electionDefaultsFrom', () => {
     ).toBeUndefined();
   });
 
+  it('takes a two-thirds default, without a percentage', () => {
+    const d = electionDefaultsFrom({
+      default_voting_method: 'simple_majority',
+      default_victory_condition: 'two_thirds',
+      default_victory_percentage: 67,
+    });
+    expect([d.voting_method, d.victory_condition, d.victory_percentage]).toEqual([
+      'simple_majority',
+      'two_thirds',
+      undefined,
+    ]);
+  });
+
   it('drops a quorum the create schema would refuse', () => {
     expect(electionDefaultsFrom({ default_quorum_type: 'percentage', default_quorum_value: null }).quorum_type).toBe(
       'none'
@@ -46,6 +59,16 @@ describe('electionDefaultsFrom', () => {
       quorum_type: 'count',
       quorum_value: 150,
     });
+  });
+
+  // Owner decision 2026-12-15: the department chooses how a ranked-choice
+  // tie for last place is settled; a new election starts from it.
+  it("starts the last-place tie rule from the department's choice", () => {
+    expect(electionDefaultsFrom({ default_rcv_last_place_tie: 'runoff' }).rcv_last_place_tie).toBe('runoff');
+    expect(electionDefaultsFrom({ default_rcv_last_place_tie: 'eliminate_all' }).rcv_last_place_tie).toBe(
+      'eliminate_all'
+    );
+    expect(electionDefaultsFrom({}).rcv_last_place_tie).toBe('earlier_rounds');
   });
 });
 

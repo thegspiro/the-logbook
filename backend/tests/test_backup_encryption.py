@@ -478,12 +478,45 @@ class TestSidecarRun:
         mysql.write_text("#!/bin/sh\necho 'ERROR 2003: refused' >&2\nexit 1\n")
         mysql.chmod(0o755)
         env = {**env, "VERIFY_EVERY_N_BACKUPS": "1"}
+        (base / "backups" / ".verify_counter").write_text("5\n")
 
         result = _run(["bash", str(SIDECAR)], env=env)
 
+        assert result.returncode != 0
         assert "RESTORE VERIFICATION FAILED" in result.stderr
+        assert "RESTORE VERIFICATION PASSED" not in result.stdout
         assert next((base / "backups").glob("*.tar.gz"))
         assert _status(base / "backups")["ok"] is False
+        assert (base / "backups" / ".verify_counter").read_text().strip() == "failed"
+
+    def test_failed_forced_drill_retries_on_the_next_scheduled_backup(self, sidecar):
+        base, env = sidecar
+        mysql = base / "bin" / "mysql"
+        mysql.write_text("#!/bin/sh\nexit 1\n")
+        mysql.chmod(0o755)
+        backups = base / "backups"
+        (backups / ".verify_counter").write_text("6\n")
+
+        forced = _run(
+            ["bash", str(SIDECAR)], env={**env, "VERIFY_EVERY_N_BACKUPS": "1"}
+        )
+        assert forced.returncode != 0
+        assert _status(backups)["ok"] is False
+
+        scheduled_env = {**env, "VERIFY_EVERY_N_BACKUPS": "7"}
+        retry = _run(["bash", str(SIDECAR)], env=scheduled_env)
+
+        assert "RESTORE VERIFICATION FAILED" in retry.stderr
+        assert retry.returncode != 0
+        assert _status(backups)["ok"] is False
+
+        mysql.write_text(MYSQL_STUB)
+        recovered = _run(["bash", str(SIDECAR)], env=scheduled_env)
+
+        assert recovered.returncode == 0, recovered.stderr
+        assert "RESTORE VERIFICATION PASSED" in recovered.stdout
+        assert _status(backups)["ok"] is True
+        assert (backups / ".verify_counter").read_text().strip() == "0"
 
     def test_sidecar_keeps_session_schema_but_not_credentials(self, sidecar):
         base, env = sidecar
@@ -951,3 +984,22 @@ class TestVerifyBackup:
         assert "RESTORE VERIFICATION PASSED" in result.stdout, (
             result.stdout + result.stderr
         )
+
+    def test_scratch_mysql_failure_does_not_fall_back_to_live_mysql(
+        self, tmp_path, pair
+    ):
+        env, plain, _ = self._setup(tmp_path, pair)
+        mysqld = tmp_path / "bin" / "mysqld"
+        mysqld.write_text("#!/bin/bash\nexit 1\n")
+        mysqld.chmod(0o755)
+
+        result = _run(
+            ["bash", str(VERIFY), str(plain)],
+            env={**env, "BACKUP_VERIFY_LOCAL": "1"},
+        )
+
+        assert result.returncode != 0
+        assert (
+            "RESTORE VERIFICATION FAILED: scratch MySQL did not start" in result.stderr
+        )
+        assert "RESTORE VERIFICATION PASSED" not in result.stdout

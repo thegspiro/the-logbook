@@ -106,6 +106,8 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
   const entries = parsedCounts.flatMap((e) =>
     typeof e.count === 'number' && e.count > 0 ? [{ candidate_id: e.candidate_id, count: e.count }] : []
   );
+  // Votes, not ballots: one sheet marked in three races adds three here. The
+  // sheet count is the separate ballots-cast field.
   const total = entries.reduce((sum, e) => sum + e.count, 0) + rankedLines.reduce((sum, line) => sum + line.count, 0);
 
   const chooseRank = (position: string, slot: number, candidateId: string) => {
@@ -302,7 +304,9 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
             </label>
             <p className="text-theme-text-muted mt-0.5 text-xs">
               For ballots that select multiple candidates (approval or ranked voting), this count is what turnout and
-              quorum are measured against — without it a conservative estimate is used.
+              quorum are measured against — without it a conservative estimate is used. An approval or multi-seat race
+              decided by a majority, two-thirds or percentage of ballots needs this count before the stack can be
+              recorded.
             </p>
             <input
               id="paper-ballots-cast"
@@ -354,7 +358,7 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
 
           <div className="mt-6 flex items-center justify-between">
             <span className="text-theme-text-muted text-sm" aria-live="polite">
-              Total: {total} ballot{total !== 1 ? 's' : ''}
+              Total: {total} vote{total !== 1 ? 's' : ''}
             </span>
             <div className="flex space-x-3">
               <button
@@ -379,7 +383,7 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
                 disabled={recording || total === 0 || hasInvalidCount}
                 className="btn-primary rounded-md disabled:opacity-50"
               >
-                {recording ? 'Recording…' : `Record ${total} Ballot${total !== 1 ? 's' : ''}`}
+                {recording ? 'Recording…' : `Record ${total} Vote${total !== 1 ? 's' : ''}`}
               </button>
             </div>
           </div>

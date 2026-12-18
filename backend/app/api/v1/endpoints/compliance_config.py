@@ -151,7 +151,8 @@ async def preview_monthly_training_email(
     ``training.manage``: they name members and their compliance, which the
     compliance matrix shows only with that permission (owner decision
     2026-12-10). The preview goes to the caller alone and records nothing
-    that the real send reads. Each member may send twenty previews an hour.
+    that the real send reads. Each member may send twenty previews an hour,
+    counted once across every address they sign in from.
 
     **Requires permission: settings.manage or compliance.manage**
     """
@@ -173,6 +174,7 @@ async def preview_monthly_training_email(
         lockout_seconds=0,
         scope="monthly_training_email_preview",
         account=str(current_user.id),
+        across_addresses=True,
     )
     async with handle_service_errors("Failed to send the preview"):
         org = ensure_found(

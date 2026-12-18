@@ -5,6 +5,300 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 17 – 18, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-17--18-2026).
+
+- **Knowledge tests got a lot bigger.** Officers can share questions between
+  tests through question banks, draw a different paper for each member by
+  topic and question type, build scenario blocks that reveal one question at
+  a time, and use 19 question types. Open-ended answers and uploaded photos or
+  videos wait in a **Grading Queue** for an officer, and one test can count
+  toward several requirements. See [Training](Module-Training#knowledge-tests).
+- **Pay for grant purchases through Finance.** Choose **Paid from grant** on a
+  purchase request, check request or expense line. Approval reserves the money
+  on the grant line and payment records it on the grant, so the grant and the
+  books match. Recording grant spending by hand is for money spent outside
+  Finance and needs the Finance manager permission. See
+  [Finance](Module-Finance#paying-from-a-grant) and
+  [Grants & Fundraising](Module-Grants-Fundraising).
+- **Ask before you spend: reimbursement requests.** Members can ask the
+  department to approve a cost, such as EMT school, before paying it, under
+  **Finance > Reimbursement Requests**. The treasurer sets up the types, with
+  their documents, limits and approval route. Approving a request does not pay
+  it yet. See [Finance](Module-Finance#reimbursement-requests).
+- **What physicals will cost.** A screening requirement can carry a cost per
+  visit, prices for particular positions and how the clinic bills.
+  **Finance > Reports > Screening costs** turns those prices into a
+  month-by-month forecast against a budget category. No names or results
+  reach Finance. See [Medical Screening](Module-Medical-Screening).
+- **Administration menu names match their pages.** The rows now read
+  **Members Administration**, **Events Administration**, **Training
+  Administration**, **Scheduling Administration** and **Inventory
+  Administration**; Store Admin is **Department Store** under Administration,
+  and the member link is **My Admin Hours**. Several review buttons now read
+  **Deny**. See [Administration Pages](Administration-Pages).
+- **Menus follow the real permission.** Integrations opens for the
+  integrations permissions rather than full settings access, editing an
+  apparatus also needs permission to view apparatus, **Add Facility** needs
+  permission to create facilities, and **Add Member** is its own page for
+  anyone who can create members. Old notification buttons no longer lead into
+  a switched-off module. See [Role System](Role-System).
+- **Inventory Status report matches the Inventory pages.** Supplies kept in
+  lots count their in-date units, low stock follows the category's threshold
+  and **Total Value** multiplies by the units on hand. Fulfilling a gear
+  request accepts any item of the size and style asked for, and a failed
+  fulfilment leaves the request **Approved** with nothing issued. See
+  [Inventory](Module-Inventory).
+- **Room kiosks keep Window events until check-in really closes.** A
+  Window-type event stays on the room's display, NFC tag and ID-card reader
+  for its minutes after the end. An event whose attendance has been finalized
+  leaves the room. See [Events](Module-Events).
+- **Volunteer setup time is credited.** At an outreach event with a setup
+  time, a volunteer from the signup sheet is credited from the arrival time,
+  not the public start. Other attendees are credited from the start, and the
+  setup time is locked once attendance is finalized. See
+  [Events](Module-Events).
+- **A training manager cannot move an event that came from a public
+  request.** Changing its date, time or volunteer setup time, or postponing
+  it, also reschedules the request, which needs an event manager. Other edits
+  are unaffected. See [Events](Module-Events).
+- **Smaller fixes.** A waiver request filed on its last day alerts the Chief
+  as soon as it is filed. Evaluation forms list every band of the scoring rule
+  under a suggested rating. Attendance Trends counts the whole last day of its
+  period, and dashboard event counts leave out drafts. The Learning Center's
+  **Continue** opens your next unfinished task.
+
+## Documentation QA follow-up: December 18, 2026
+
+See the [engineering audit](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#documentation-qa-follow-up-december-18-2026).
+
+- [Onboarding](Onboarding) now shows the required encryption-key step, which
+  modules are always on, and the current communication choices.
+- The guides now point to **My Account → Security** for personal MFA and to
+  **Categories** for [Admin Hours](Module-Admin-Hours) QR printing. The
+  Notifications and Admin Hours tab lists match the app.
+- The setup guides now list the required MySQL root password for Docker
+  Compose and explain how to point Vite at a different backend port.
+
+## Recent changes: December 16 – 17, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-16--17-2026).
+
+- **Volunteer setup time on outreach events.** An outreach event, a public
+  request being scheduled and an outreach template can set **Volunteer
+  Setup**: how long before the start volunteers are told to arrive. The
+  public and the requester are still told the start; the volunteer signup
+  sheet, the event page and the volunteer call email give the arrival time.
+  Editing a request's calendar entry now also moves the request's confirmed
+  date and its signup sheet. See
+  [Events](Module-Events) and [Scheduling](Module-Scheduling).
+- **Hours Board (new).** A department can switch on a board of each member's
+  hours and calls for the year, for awards, under Members Admin → Settings →
+  **Hours Board**. Officers set up lists by rank or position and choose which
+  are leadership only. See [Hours Board](Module-Hours-Board).
+- **Accessibility.** Screen readers now announce the new page after a link
+  is followed.
+- **Elections.** A tied Approve/Deny motion fails under the default tie
+  policy, and a membership vote stage's pass rule (such as two-thirds) now
+  reaches its ballot item. Paper ballots need the number of ballots when a
+  share bar applies. A ranked-choice race cannot carry its own winning rule.
+  The ballot builder puts the saved ballot back when a save is refused. A
+  runoff keeps a candidate credited with merged write-ins. See
+  [Elections](Module-Elections).
+- **Scheduling.** A shift with attendance cannot be cancelled. A shift
+  officer who leaves the crew stops being the officer. A copied address gets
+  one roster per shift. A shift closed out late still sends its summary. See
+  [Scheduling](Module-Scheduling).
+- **Events and admin hours.** An apparatus night's hours category now
+  credits only its seated crew. A custom event category's hour mapping is
+  now used. Fundraisers, ceremonies and social events appear on every public
+  surface, not only the website. The RSVP deadline moves with a moved start.
+  See [Events](Module-Events) and [Admin Hours](Module-Admin-Hours).
+- **Attendance waivers.** A request made on its last open day, or on the
+  morning it closes early, is still escalated to the deciders.
+- **Deployment.** Several departments can each have their own install on one
+  host, and two migration runs can no longer start at once. See
+  [Docker Deployment](Deployment-Docker) and the upgrade notes.
+- **Owner decisions.** About twenty more items the guides called "open" now
+  say what was decided and that it is not built yet.
+
+## Recent changes: December 15 – 16, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-15--16-2026).
+
+- **Suspension.** A department can now choose what a suspension blocks:
+  signing in (read-only), attending training and events, and working shifts,
+  each switched on its own under Members Admin → Settings → **Suspension**.
+  A suspended member never acts as an officer. See
+  [Role System](Role-System).
+- **Members and administration.** **Reporting Lines** draws an org chart from
+  supervisor assignments. A notice points out positions missing a permission
+  they need. Officer emails now go to the members who hold the duty, such as
+  the Quartermaster for low stock, instead of the IT Manager.
+- **Elections.** A new **Two-thirds** winner rule. Members see their own
+  election eligibility on their profile. Paper ballots are counted as votes,
+  a nominee can decline after accepting, a refused ballot email is logged as
+  failed, and a ranked-choice tie for last place with no winner is handled.
+  See [Elections](Module-Elections).
+- **Training and compliance.** A department chooses whether training done in
+  an excluded month counts now or waits until the month closes. Exempt
+  members are graded and labelled, and former members are graded through
+  their last day. Historical import understands more hour formats and flags
+  duplicates for review. See [Training](Module-Training) and
+  [Compliance Configuration](Compliance-Configuration).
+- **Medical screening.** Medical officers get a daily clearance digest email.
+  See [Medical Screening](Module-Medical-Screening).
+- **Events and meetings.** Edit, cancel and postpone notices reach the
+  waitlist; raising or removing Max Attendees promotes waitlisted members;
+  checking in makes the answer **Going**; notices are only sent to members
+  they are true of, and the Messages tab stays after finalize. Attendance
+  waivers can be withdrawn for a whole series, and officers get warnings
+  before a request closes undecided and a waiver report. See
+  [Events](Module-Events) and [Meeting Minutes](Module-Meeting-Minutes).
+- **Scheduling.** Who can open a shift is now enforced on its crew,
+  attendance and calls. Approving time off no longer cancels a seat on a
+  shift before today. Ending a standing series is saved before its dates are
+  released. Summary counts leave out cancelled shifts. See
+  [Scheduling](Module-Scheduling).
+- **Store, integrations and deployment.** Store sales tax keeps three
+  decimals. Salesforce updates must carry a signed timestamp. The backup's
+  restore drill now runs inside the backup container, and MySQL reports
+  healthy only once the application user can connect; see
+  [Backup and Recovery](Backup-Recovery) and the upgrade notes.
+- **Owner decisions.** Many items the guides called "open" have been decided;
+  they now say what was decided and that it is not built yet.
+
+## Recent changes: December 14 – 15, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-14--15-2026).
+
+- **Medical screening.** A requirement can be marked **Required for duty**,
+  and a member who is overdue on one is not cleared for duty. **Start from a
+  standard** adds the NFPA 1582 components in one step. A department chooses
+  how much of their own screening record members see. See
+  [Medical Screening](Module-Medical-Screening).
+- **Scheduling.** Seats can require medical clearance (Scheduling Settings,
+  **General**), warning or blocking a member who is not cleared; a scheduling
+  manager can override with a reason that goes to the audit log only. The
+  automatic-generation skip notice now reaches schedulers by rank, and the
+  Shift Compliance percentage matches the hours shown. See
+  [Scheduling](Module-Scheduling).
+- **Administration header.** Officer pages inside Events, Inventory, Finance,
+  Training and Skills Testing now use the Administration header and trail, and
+  header buttons lay out on a phone like every other page header. See
+  [Administration Pages](Administration-Pages).
+- **Email history.** Every email The Logbook sends is now in Message History.
+  Test ballots are no longer counted as real sends. See
+  [Communications](Module-Communications).
+- **Events and meetings.** An annual "fifth Tuesday" series skips years
+  without one; a check-in window can close as the event ends; **End Event**
+  is refused before the event starts; the waitlist follows the order members
+  joined it. Approved minutes keep the quorum bar they were graded on. The
+  Event Attendance report now agrees with the events dashboard. See
+  [Events](Module-Events) and [Meeting Minutes](Module-Meeting-Minutes).
+- **Training.** Hours show on the quarter hour they are graded on, a
+  year-crossing requirement is prorated over its own months, certificate
+  expiry is checked against today, and historical import refuses negative
+  hours. See [Training](Module-Training) and
+  [Training Compliance Calculations](Training-Compliance-Calculations).
+- **Elections, finance, grants, store and apparatus.** Ranked-choice ties for
+  last place are broken by earlier rounds, and shares show to two decimals.
+  The budget summary counts committed money; the grant report counts past-due
+  open tasks as overdue; store tax rounds a half cent up, as the checkout
+  preview does; a fuel log never moves the odometer back. Inventory's
+  **Below par** figure matches the low-stock list.
+
+## Recent changes: December 13 – 14, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-13--14-2026).
+
+- **Administration pages.** Every administration page now has the same
+  header. Its trail starts at **Administration**, and a record's page shows the
+  record's name in the title instead of a **Back to …** link. The shift history
+  import review now opens inside the Scheduling Administration header. See
+  [Administration Pages](Administration-Pages).
+- **Elections.** Proxy votes are set up by choosing both members by name. A
+  member who can vote only for an office no ballot item covers now gets a
+  ballot, and **Preview Ballot** shows every race. See
+  [Elections](Module-Elections).
+- **Training.** The expiring-certificates screen covers the whole window you
+  pick, and renewed cards and former members are no longer listed as expired.
+  The forecast's last card counts certificates expiring in 90 days. The hours
+  box appears only on hours-based requirements, two-year requirements read
+  **Every 2 years**, the two review-notification checkboxes now work, and
+  expiry emails stop when Training is switched off. See
+  [Training](Module-Training).
+- **Skills testing.** Officers are no longer offered buttons to decide their
+  own results, and the void dialog says correctly when a member never sees the
+  reason. See [Skills Testing](Module-Skills-Testing).
+- **Public forms.** A form or outreach request sent twice by a double tap or a
+  dropped connection is saved once; the visitor sees the same thank-you.
+- **Apparatus.** The fleet list shows each unit's next expiration date, red
+  when expired and amber within 60 days. See [Apparatus](Module-Apparatus).
+- **Administration and security.** Role Management shows module-wide and
+  full-access positions correctly. Three modules that do nothing yet say
+  **Not in effect yet**. The setup checklist counts current members only, and
+  its integrations step can be finished. Security alerts name the member, the
+  Audit Log says "no matching account" for unknown sign-in names, and Error
+  Monitor names the scheduled task. **Check for updates** says it compares
+  with your server.
+- **Backups.** Administrators see a red notice when the nightly backup or its
+  restore check fails, or when no backup has run for two days. See
+  [Backup and Recovery](Backup-Recovery).
+- **Members, events and other screens.** Imported probationary members stay
+  Probationary, and statuses are spelled the same everywhere. Tapping
+  **Going** on a session ahead of your training phase asks **RSVP anyway?**.
+  Past events say how many replied going. Returned minutes read **Returned for
+  changes**. **Receive Stock** is available on a phone, and store email
+  previews show the email again.
+- **Installation guides.** Memory guidance now agrees everywhere: about 3 GB at
+  minimum, and 2 GB is not enough. The Raspberry Pi command includes the
+  production file.
+
+## Recent changes: December 12 – 13, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-12--13-2026).
+
+- **Outreach reminders.** Three days before an outreach event, the organizers
+  and Community Outreach Managers are emailed if essential volunteer roles are
+  still open. The morning after, one close-out reminder asks for whatever is
+  missing: the headcount, "How it went", or both. Both are under **Manage
+  Events → Settings → Outreach Reminders**. See [Events](Module-Events).
+- **Outreach requests and volunteers.** **Email status link** on a request's
+  page sends the requester their private status page, with an optional note. A
+  volunteer can **Offer to someone…** to hand their seat to a named colleague; a
+  full role has a waiting list; and an event whose photos were taken without
+  consent shows **Do not publish photos**. The Community Outreach Manager can
+  fill signup sheets but no longer duty shifts, and a sheet's time moves only
+  with its event.
+- **Training.** An officer can withdraw a qualification that came from
+  training; it stays on the profile marked **Withdrawn** until restored. A
+  waiver series can be approved at once with **Approve all**. Hours
+  requirements are graded on the hours shown (training programs still need the
+  full hours), and **Required** on the monthly training emails now saves with
+  **Save Configuration**. See [Training](Module-Training).
+- **Email.** **Email Templates → Footers** can make every email always light,
+  and the preview has a Light/Dark switch. Store emails carry the whole order
+  in plain text. See [Communications](Module-Communications).
+- **Administration.** The Audit Log has an **Export** button for officers
+  allowed to export it, and downloads of applicant documents and training
+  attachments are logged. A report can be sent to **Google Sheets** in a
+  department Shared Drive. A ranked-choice race whose final two finish level
+  is now a tie.
+- **Smaller changes.** An apparatus night's crew card has **Message crew**. A
+  store window can be cancelled (**Cancel window**) or, with no orders,
+  deleted. Grant compliance tasks and mistaken campaigns can be deleted; grant
+  opportunities and applications cannot. Apparatus custom fields, which no
+  screen showed, are gone. On Unraid, the backend's folders and the new audit
+  archive folder are owned correctly.
+
 ## Recent changes: December 11 – 12, 2026
 
 The engineering audit is

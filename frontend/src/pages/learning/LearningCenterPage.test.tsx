@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,13 +17,15 @@ const ALL = taskCount();
 const WITHOUT_SCHEDULING_AND_INVENTORY = taskCount(['scheduling', 'inventory']);
 
 const isModuleOn = vi.fn((_module: string) => true);
+let modulesLoading = false;
 vi.mock('../../hooks/useEnabledModules', () => ({
-  useEnabledModules: () => ({ isModuleOn, enabledModules: null, isLoading: false }),
+  useEnabledModules: () => ({ isModuleOn, enabledModules: null, isLoading: modulesLoading }),
 }));
 
+let canManageEvents = true;
 vi.mock('../../stores/authStore', () => ({
   useAuthStore: (selector?: (state: Record<string, unknown>) => unknown) => {
-    const state = { user: { id: 'member-a' } };
+    const state = { user: { id: 'member-a' }, checkPermission: () => canManageEvents };
     return selector ? selector(state) : state;
   },
 }));
@@ -42,6 +44,8 @@ describe('LearningCenterPage', () => {
     localStorage.clear();
     useLearningProgressStore.setState({ userId: null, completed: {}, promptDismissed: false });
     isModuleOn.mockImplementation(() => true);
+    modulesLoading = false;
+    canManageEvents = true;
   });
 
   it('lists a lesson per path with a link into it', () => {
@@ -67,6 +71,55 @@ describe('LearningCenterPage', () => {
     // A step behind a disabled module is not work the member is failing to do,
     // so it leaves the denominator too.
     expect(screen.getByText(`0 of ${WITHOUT_SCHEDULING_AND_INVENTORY} tasks`)).toBeInTheDocument();
+  });
+
+  it('does not show provisional lesson cards or counts while modules are loading', () => {
+    modulesLoading = true;
+
+    renderPage();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading available lessons');
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Training: Submission to Credit' })).not.toBeInTheDocument();
+  });
+
+  it('shows the member crew lesson without counting coordinator tasks for a regular member', () => {
+    canManageEvents = false;
+    localStorage.setItem(
+      'logbook.learning-progress.v2.member-a',
+      JSON.stringify({ 'apparatus-events.template': true })
+    );
+
+    renderPage();
+
+    expect(screen.getByRole('heading', { name: 'Apparatus Events: Join a Crew' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Apparatus Events: Coordinate a Crew' })).not.toBeInTheDocument();
+    const memberTotal = learningPaths
+      .filter((path) => !path.requiredPermissions)
+      .reduce((sum, path) => sum + path.steps.length, 0);
+    expect(screen.getByText(`0 of ${memberTotal} tasks`)).toBeInTheDocument();
+  });
+
+  it('links the overall resume action and each in-progress lesson to the first unfinished task', () => {
+    useLearningProgressStore.getState().loadFor('member-a');
+    useLearningProgressStore.getState().setStepComplete('getting-started', 'dashboard', true);
+    useLearningProgressStore.getState().setStepComplete('getting-started', 'notifications', true);
+    useLearningProgressStore.getState().setStepComplete('mobile', 'install', true);
+
+    renderPage();
+
+    expect(screen.getByRole('link', { name: 'Continue learning' })).toHaveAttribute(
+      'href',
+      '/learning/getting-started#step-account'
+    );
+    expect(screen.getByRole('link', { name: /Continue lesson: Getting Started/ })).toHaveAttribute(
+      'href',
+      '/learning/getting-started#step-account'
+    );
+    expect(screen.getByRole('link', { name: /Continue lesson: Put The Logbook on Your Phone/ })).toHaveAttribute(
+      'href',
+      '/learning/mobile#step-offline'
+    );
   });
 
   it('reflects stored progress and resets it once the member confirms', async () => {
@@ -97,6 +150,31 @@ describe('LearningCenterPage', () => {
 
     expect(await screen.findByText(`1 of ${ALL} tasks`)).toBeInTheDocument();
     expect(localStorage.getItem('logbook.learning-progress.v2.member-a')).not.toBeNull();
+  });
+
+  it('can reset saved checkmarks even when all completed tasks are hidden', async () => {
+    canManageEvents = false;
+    const key = 'logbook.learning-progress.v2.member-a';
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        'apparatus-events.template': true,
+        'apparatus-events.schedule': true,
+        'apparatus-events.email': false,
+      })
+    );
+
+    renderPage();
+
+    const reset = screen.getByRole('button', { name: 'Reset progress' });
+    expect(reset).toBeEnabled();
+    fireEvent.click(reset);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('clears the 2 tasks you have completed');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reset progress' }));
+
+    await waitFor(() => expect(reset).toBeDisabled());
+    expect(localStorage.getItem(key)).toBeNull();
   });
 
   it('reports the completed count to assistive technology', () => {

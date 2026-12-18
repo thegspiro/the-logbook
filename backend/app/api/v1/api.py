@@ -53,12 +53,14 @@ from app.api.v1.endpoints import (
     history_media,
     history_public,
     history_stations,
+    hours_board,
     integrations,
     inventory,
     inventory_kiosk,
     inventory_last_seen,
     inventory_nfc,
     ip_security,
+    knowledge_test_library,
     knowledge_tests,
     labels,
     leave_requests,
@@ -97,6 +99,7 @@ from app.api.v1.endpoints import (
     public_site,
     qualifications,
     quickbooks_online,
+    reimbursement_requests,
     reports,
     roles,
     salesforce_sync,
@@ -238,10 +241,17 @@ api_router.include_router(
     tags=["training"],
     dependencies=module_gate("training", "Training"),
 )
-# Online knowledge tests: question bank, delivery and auto-grading.
+# Online knowledge tests: authoring, delivery, grading and officer review.
 api_router.include_router(
     knowledge_tests.router,
     prefix="/training/knowledge-tests",
+    tags=["training"],
+    dependencies=module_gate("training", "Training"),
+)
+# The knowledge-test library: topic categories and reusable question banks.
+api_router.include_router(
+    knowledge_test_library.router,
+    prefix="/training/knowledge-test-library",
     tags=["training"],
     dependencies=module_gate("training", "Training"),
 )
@@ -335,6 +345,9 @@ api_router.include_router(
 )
 api_router.include_router(
     member_badges.router, prefix="/member-badges", tags=["member-badges"]
+)
+api_router.include_router(
+    hours_board.router, prefix="/hours-board", tags=["hours-board"]
 )
 api_router.include_router(station_documents.router, tags=["station-documents"])
 api_router.include_router(forms.router, prefix="/forms", tags=["forms"])
@@ -688,6 +701,12 @@ api_router.include_router(
 )
 api_router.include_router(
     finance.router,
+    prefix="/finance",
+    tags=["finance"],
+    dependencies=module_gate("finance", "Finance"),
+)
+api_router.include_router(
+    reimbursement_requests.router,
     prefix="/finance",
     tags=["finance"],
     dependencies=module_gate("finance", "Finance"),

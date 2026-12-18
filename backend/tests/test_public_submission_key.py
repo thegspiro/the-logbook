@@ -269,7 +269,6 @@ class TestPublicFormRepeats:
         assert integrations.await_count == 2
         retried = integrations.await_args_list[1]
         assert str(retried.args[0].id) == str(second.id)
-        assert retried.kwargs["reprocessing"] is True
         # An anonymous repeat keeps the public gates: the first attempt may
         # have died before reaching them, and closed intake must stay closed.
         assert retried.kwargs["is_public"] is True

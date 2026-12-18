@@ -310,6 +310,13 @@ errorReason column]**
 
 **[SCREEN: Show the audit history tab for a member (MemberAuditHistoryPage)]**
 
+> **Production note:** (2026-12-14) Footage of Audit History and Edit Member
+> taken before this date shows a **Back to …** link above the title. Both pages
+> now open under the shared Administration header: a trail starting
+> "Administration > Members > Members Administration", the small
+> ADMINISTRATION label, and the title. Re-record the shot if the top of the
+> page is in frame; the narration is unaffected.
+
 **[CALLOUT: "Audit trail is HIPAA-compliant — every change is logged"]**
 
 **[TRANSITION: Move to positions]**
@@ -574,6 +581,16 @@ the browser console for CSP, not the server log."]**
 > your CORS configuration or the preflight rejects it and the challenge can
 > never be submitted."
 
+**[PRODUCTION NOTE — 2026-12-17. Filmed as `03-admin-14-brute-force`, with
+four corrections checked against the code. The sign-in rate limits (5 a
+minute per account at an address, 30 for the address) are constants in
+`rate_limit_login`, not settings. CAPTCHA guards password-reset requests,
+public forms and public event requests, not sign-in. A new provider needs a
+third entry, `_CAPTCHA_PROVIDERS` in `config.py`, or the startup warning still
+calls it unsupported. And the app's own CORS already allows `X-Captcha-Token`,
+so only a proxy in front of it can strip the header.
+`ACCOUNT_LOCKOUT_REVEAL=true` makes the lockout message specific.]**
+
 > "Last thing — **lockout messages are generic by default**. The sign-in form
 > won't say 'this account is locked,' because that confirms the account exists
 > and tells an attacker their spray is landing. The specific reason is in your
@@ -589,6 +606,14 @@ the browser console for CSP, not the server log."]**
 
 > "This is your paper trail for compliance. If anyone asks 'who accessed this
 > record' or 'when was this permission changed,' the audit log has the answer."
+
+**[PRODUCTION NOTE — 2026-12-13. Since #5181 an officer holding Export audit
+logs sees **Export** beside **Refresh** on the Audit Log; it confirms it's you,
+then saves the whole sealed log as a JSON file for offline verification
+(severity and category filters apply, the search box does not). Optional beat:
+"Need to hand the log to an auditor? Export saves every entry with its
+tamper-check values, so they can verify nothing was changed." Since #5176,
+downloads of applicant documents and training attachments are logged too.]**
 
 **[TRANSITION: Module deep dive]**
 
@@ -644,7 +669,7 @@ thresholds]**
 
 **[SCREEN: Show the training programs configuration]**
 
-**[SCREEN: Training Admin → Settings & Data → Compliance, then Compliance Reporting → Configure. Thresholds tab with the Months on leave choice; Profiles tab with "Applies to Members Holding a Position".]**
+**[SCREEN: Training Administration → Settings & Data → Compliance, then Compliance Reporting → Configure. Thresholds tab with the Months on leave choice; Profiles tab with "Applies to Members Holding a Position".]**
 
 > "How compliance is graded lives in one place, now listed under **Settings &
 > Data** as **Compliance Settings** as well as behind **Configure** in
@@ -739,6 +764,11 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 ### HISTORICAL DATA IMPORT (ADDED 2026-11-05)
 
 **[SCREEN: Integrations → the Historical Data Import card, Open. Upload, column mapping, then the sorted-rows check.]**
+
+> **Production note:** (2026-12-14) The import pages lost their **All
+> integrations** / **All historical imports** links. They now show the shared
+> Administration header, with a trail back to Integrations; an opened import is
+> titled with its file name. Re-record if the top of the page is in frame.
 
 > "At the top of the dashboard there's a card you'll use once, and it matters:
 > **Historical Data Import**. It brings in the hours members logged in your
@@ -997,6 +1027,14 @@ Chapter 7. Needs a demo department with some sent email in the last 30 days.
 In-app subject lines show only if the recording account also has Manage
 Notifications.]**
 
+**[PRODUCTION NOTE — 2026-12-15 (#5259). Narration unchanged. Since this date
+every email the system sends is recorded in History, so the daily low-stock
+alert, the other inventory reminders, election ballots and the finance
+approval link now appear here and on Recipients; only the medical screening
+notices are left out. A test ballot is no longer counted as a real ballot.
+Footage of the By position view recorded before this date may show lower
+counts; re-record if the Chief's row is in frame.]**
+
 ### CALENDAR SYNC (25:30 – 26:00)
 
 > "The calendar sync integration lets members export their events and shifts
@@ -1230,13 +1268,21 @@ re-time Chapter 7. Use RFC 5737 addresses on screen.]**
 > community."
 
 **[SCREEN: Error Monitoring list with a row whose source reads "Scheduled
-task", opened to show the task name and traceback]**
+task", opened to show its action line "Scheduled task: (task name)"]**
 
 > "One more source to know about. When a scheduled job fails for your
 > department — a reminder run, an end-of-shift summary, a report, a sync — it
-> now lands on this page too, labelled **Scheduled task**, with the task's name
-> and the traceback. Before, those reached the server logs and Sentry and never
-> the page you read."
+> now lands on this page too, labelled **Scheduled task**, with the task's
+> name. On a production server the traceback isn't on the entry; it's in the
+> server log, under the task's name at the same time. Before, those failures
+> reached the server logs and Sentry and never the page you read."
+
+**[PRODUCTION NOTE — 2026-12-14. Narration corrected (#5151): a production
+server leaves the traceback off Error Monitor entries, and the server log now
+keeps it. A task entry's action reads "Scheduled task: (name)"; an entry with
+no request reads "Not recorded", no longer "Requesting data". Film the action
+line, not a traceback; re-shoot if the old footage shows a traceback on a
+production entry.]**
 
 **[PRODUCTION NOTE — 2026-10-06. New beat, about 20 seconds (c951388c); needs a
 failed task to film — force one in a demo department, don't invent a row.
@@ -1301,6 +1347,13 @@ row.]**
 > "Green means configured and healthy. Yellow means configured but could be
 > improved. Red means missing or not configured. Walk through any yellows and
 > reds and address them."
+
+**[PRODUCTION NOTE — 2026-12-14. The checklist has no green/yellow/red: each
+step is done or not done, with a progress bar (as the produced chapter,
+video-production/guides/03-admin-07-monitoring, shows it). Since #5151 its
+member, signed-in and two-step sign-in counts include current members only,
+and **Set Up Integrations** counts active integrations, where before it could
+never be completed. Re-record this beat as "done or not done".]**
 
 **[TRANSITION: Maintenance section]**
 
@@ -1532,6 +1585,14 @@ bottom of the page]**
 > **Card Check-ins** page for taps against events. A tap from a card nobody
 > registered is logged as Unknown card, without the card's number."
 
+**[PRODUCTION NOTE — 2026-12-17. Filmed as `03-admin-15-id-cards`, with three
+corrections checked against the code. The Members Admin button reads "Member ID
+cards" but the page it opens is titled **ID Cards**. Coverage has a third list,
+"Active cards not used in N days" (180 by default), each with Revoke. And Card
+Check-ins is a tab in Events Admin's Check-ins area, beside QR Code Analytics,
+not a page of its own. An Unknown card row shows an eight-character key from
+the card's peppered hash, never the serial.]**
+
 **[PRODUCTION NOTE — 2026-10-06. New beat, about 50 seconds; new footage for
 Print ID Cards and the Accept old badges switch (0549b7e0, 5273c49a). Never film
 a real badge code; reissue one first. Nothing stops scanning on upgrade: every
@@ -1581,6 +1642,12 @@ turned off.]**
 > "Watch what that looks like. It does not error. It lands on the dashboard,
 > because the catch-all redirect succeeds. So the person following your station
 > SOP thinks the link worked and is simply looking at the wrong page."
+
+**[PRODUCTION NOTE — 2026-12-17. Not filmed: this is no longer true. Since the
+December 7 merge (#5055), `App.tsx` routes an unknown address to `NotFoundPage`
+("Page not found"), not to the dashboard, so an old `/scheduling/equipment`
+link now says plainly that it is gone. The advice to update SOP links still
+stands; the "looks like it worked" warning does not.]**
 
 **[SCREEN: The two before/after tables from the release notes]**
 
@@ -1641,6 +1708,13 @@ turned off.]**
 > grants. Separately, the seeded **Quartermaster** position has been given the
 > checklist-managing permission itself, `inventory.check_manage`, since
 > September 30 — where its grants were still as shipped."
+
+**[PRODUCTION NOTE — 2026-12-14 (#5151). "Replace the wildcard" is now done on
+the screen itself: Role Management ticks every box a module wildcard covers,
+and unticking one swaps the wildcard for the module's other permissions.
+Before, a wildcard position opened with empty boxes, so footage of
+`inventory.*` with nothing ticked is out of date. Say: "untick the checklist
+boxes, and the wildcard becomes the other Inventory permissions".]**
 
 ### GMAIL AND MICROSOFT 365 EMAIL NEVER WORKED (ADDED 2026-09-06)
 
@@ -1724,6 +1798,14 @@ turned off.]**
 > call, issue and revocation is audit-logged."
 
 > "If you do not want it, do nothing. It is already off."
+
+**[PRODUCTION NOTE — 2026-12-17. Filmed as `03-admin-13-claude`, following the
+connect form as it now stands: four data switches, not three (medical supply
+inventory was added); an Access setting, Read-only or Read and write, in
+place of a separate write switch; and a fifth switch, off, for members
+connecting with their own account. The form also says that a personal detail
+typed into a published document or note is not detectable, which the
+narration repeats.]**
 
 ### THE SEPTEMBER 12 UPGRADE: NOTHING MOVED, THREE THINGS CHANGED HANDS (ADDED 2026-09-12)
 
@@ -2170,10 +2252,27 @@ beat if the owner decides to persist each task's last run.]**
 
 **[CALLOUT: "A backup you've never restored is a hope, not a plan"]**
 
-> "Every seventh backup, the service takes the dump it just made, loads it into
-> a scratch database, checks that the tables actually came back, and throws the
-> scratch database away. It proves the backup restores. If that check ever
-> fails, it screams in the logs every single night until somebody fixes it."
+> "Every seventh backup, the service takes the dump it just made, starts a
+> scratch MySQL server inside the backup container — never your live database —
+> loads the dump into it, checks that the tables actually came back, and throws
+> the scratch server away. It proves the backup restores. If that check ever
+> fails, the run fails, and the drill runs again every night until it passes."
+
+**[PRODUCTION NOTE — 2026-12-16 (#5341). The drill used to load the dump into a
+throwaway schema on the live MySQL server, as root, and once ran that server
+out of memory while still reporting success. In the production compose it now
+runs a private MySQL inside the 1 GiB backup container, and a one-off
+`RUN_ONCE=1` run exits nonzero when the drill fails. Narration updated; no new
+footage unless the `backup` service on screen still shows
+`MYSQL_ROOT_PASSWORD` — it now shows `BACKUP_VERIFY_LOCAL: "1"` and
+`mem_limit: 1024M`. The Unraid templates have not changed.]**
+
+**[PRODUCTION NOTE — 2026-12-14 (#5151). A failed run or drill now also shows
+every administrator a red "The last backup failed" banner in the app until a
+run succeeds, and "No backup has run for two days" appears when the sidecar
+has recorded no finished run in 48 hours. Before, a failed drill was recorded
+as a successful run and showed only in the logs. Add a line: "and the app tells
+your administrators too, with a red banner, until a run succeeds".]**
 
 > "I have seen departments discover their backups were empty at the exact
 > moment they needed them. This is the thing that prevents that."

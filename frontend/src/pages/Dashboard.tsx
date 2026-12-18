@@ -204,8 +204,8 @@ interface FeedEntry {
   meta: string;
   sortAt: number;
   unread: boolean;
-  onClick: () => void;
   message?: InboxMessage;
+  notification?: NotificationLogRecord;
 }
 
 interface SectionErrorProps {
@@ -267,6 +267,7 @@ const Dashboard: React.FC = () => {
   const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
   const schedulingOn = !modulesLoading && isModuleOn('scheduling');
   const trainingOn = !modulesLoading && isModuleOn('training');
+  const inventoryOn = !modulesLoading && isModuleOn('inventory');
   const notificationsOn = !modulesLoading && isModuleOn('notifications');
   const signupWindow = useSignupWindow({ enabled: schedulingOn });
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1467,13 +1468,6 @@ const Dashboard: React.FC = () => {
         meta: [msg.author_name, msg.created_at ? formatDate(msg.created_at, tz) : ''].filter(Boolean).join(' · '),
         sortAt: msg.created_at ? new Date(msg.created_at).getTime() : 0,
         unread: !msg.is_read,
-        onClick: () => {
-          if (!msg.is_read && !msg.is_persistent) void markMessageRead(msg.id);
-          // Deep-link to the message itself; its breadcrumb carries the member
-          // on to the full inbox, which tapping the feed row used to be the
-          // only way to reach.
-          void navigate(`/messages/${msg.id}`);
-        },
         message: msg,
       });
     }
@@ -1493,7 +1487,6 @@ const Dashboard: React.FC = () => {
           meta: newest ? formatRelativeTime(newest.sent_at || newest.created_at) : '',
           sortAt: newest?.sent_at ? new Date(newest.sent_at).getTime() : 0,
           unread: true,
-          onClick: () => void navigate('/notifications?tab=inbox'),
         });
         continue;
       }
@@ -1505,11 +1498,7 @@ const Dashboard: React.FC = () => {
         meta: formatRelativeTime(notif.sent_at || notif.created_at),
         sortAt: notif.sent_at ? new Date(notif.sent_at).getTime() : 0,
         unread: !notif.read,
-        onClick: () => {
-          void markNotificationRead(notif.id);
-          if (notif.action_url && notif.action_url.startsWith('/')) void navigate(notif.action_url);
-          else void navigate('/notifications?tab=inbox');
-        },
+        notification: notif,
       });
     }
 
@@ -1524,8 +1513,33 @@ const Dashboard: React.FC = () => {
     // pins a notice has no way to tell it did nothing.
     const standing = (entry: FeedEntry) => (entry.message?.is_pinned ? 2 : entry.message?.is_persistent ? 1 : 0);
     return entries.sort((a, b) => standing(b) - standing(a) || b.sortAt - a.sortAt);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deptMessages, notifications, notificationCategoryCounts, pendingAcknowledgements, tz]);
+
+  const openFeedEntry = ({ message, notification }: FeedEntry) => {
+    if (message) {
+      if (!message.is_read && !message.is_persistent) void markMessageRead(message.id);
+      // Deep-link to the message itself; its breadcrumb carries the member
+      // on to the full inbox, which tapping the feed row used to be the
+      // only way to reach.
+      void navigate(`/messages/${message.id}`);
+      return;
+    }
+    if (notification) void markNotificationRead(notification.id);
+    const target = notification?.action_url;
+    const trainingTarget = target && /^\/(?:training(?=[/?#]|$)|members\/[^/?#]+\/training(?=[/?#]|$))/.test(target);
+    const schedulingTarget = target && /^\/scheduling(?=[/?#]|$)/.test(target);
+    const inventoryTarget = target && /^\/inventory\/my-equipment(?=[/?#]|$)/.test(target);
+    if (
+      target?.startsWith('/') &&
+      (!trainingTarget || trainingOn) &&
+      (!schedulingTarget || schedulingOn) &&
+      (!inventoryTarget || inventoryOn)
+    ) {
+      void navigate(target);
+    } else {
+      void navigate('/notifications?tab=inbox');
+    }
+  };
 
   const feedUnread = unreadCount + deptMsgUnread;
   const screeningInfoPath = !modulesLoading && isModuleOn('medical_screening') ? SCREENING_INFO_PATH : undefined;
@@ -2377,7 +2391,7 @@ const Dashboard: React.FC = () => {
                               <div
                                 role="button"
                                 tabIndex={0}
-                                onClick={entry.onClick}
+                                onClick={() => openFeedEntry(entry)}
                                 onKeyDown={(e) => {
                                   // Only the row itself activates the row. A
                                   // linkified body can hold focusable anchors,
@@ -2389,7 +2403,7 @@ const Dashboard: React.FC = () => {
                                   if (e.target !== e.currentTarget) return;
                                   if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
-                                    entry.onClick();
+                                    openFeedEntry(entry);
                                   }
                                 }}
                                 className={rowClass}
@@ -2397,7 +2411,7 @@ const Dashboard: React.FC = () => {
                                 {rowInner}
                               </div>
                             ) : (
-                              <button onClick={entry.onClick} className={rowClass}>
+                              <button onClick={() => openFeedEntry(entry)} className={rowClass}>
                                 {rowInner}
                               </button>
                             )}

@@ -23,10 +23,17 @@ from app.schemas.column_bounds import INT32_MAX, INT32_MIN
 from app.utils.membership import VOTER_TYPE_KEYS
 
 VALID_VOTING_METHODS = {"simple_majority", "ranked_choice", "approval", "supermajority"}
-VALID_VICTORY_CONDITIONS = {"most_votes", "majority", "supermajority", "threshold"}
+VALID_VICTORY_CONDITIONS = {
+    "most_votes",
+    "majority",
+    "supermajority",
+    "two_thirds",
+    "threshold",
+}
 VALID_RUNOFF_TYPES = {"top_two", "eliminate_lowest"}
 VALID_QUORUM_TYPES = {"none", "percentage", "count"}
 VALID_TIE_POLICIES = {"co_winners", "runoff", "revote", "chair_decides"}
+VALID_RCV_LAST_PLACE_TIES = {"earlier_rounds", "eliminate_all", "runoff"}
 VALID_BALLOT_ITEM_TYPES = {"membership_approval", "officer_election", "general_vote"}
 VALID_VOTE_TYPES = {"approval", "candidate_selection"}
 
@@ -156,6 +163,41 @@ def seat_rule_error(
     return None
 
 
+def ranked_item_override_error(
+    voting_method: Optional[str], ballot_items: Optional[List[Any]] = None
+) -> Optional[str]:
+    """Why a candidate ballot item's victory condition cannot apply.
+
+    Shared by create (schema) and update (endpoint, against the stored half
+    of a partial update), like ``seat_rule_error``. A candidate race counted
+    by instant runoff elects whoever holds a majority of the ballots still in
+    the count; ``_calculate_ranked_choice_results`` reads no victory
+    condition, so a bar set on such an item was printed on the ballot and
+    then ignored. An Approve/Deny item is never ranked, whatever the method,
+    so it may keep one.
+    """
+    for item in ballot_items or []:
+
+        def field(name: str, _item: Any = item) -> Any:
+            if isinstance(_item, dict):
+                return _item.get(name)
+            return getattr(_item, name, None)
+
+        if field("vote_type") != "candidate_selection":
+            continue
+        method = field("voting_method") or voting_method or "simple_majority"
+        if method == "ranked_choice" and field("victory_condition"):
+            title = field("title") or field("id") or "A ranked-choice race"
+            return (
+                f"{title}: a ranked-choice race is decided by instant runoff, "
+                "which elects the candidate holding a majority of the ballots "
+                "still counted, so it cannot also set its own victory "
+                "condition. Remove the item's victory condition or give it "
+                "another voting method."
+            )
+    return None
+
+
 def clean_voter_types(values: List[str]) -> List[str]:
     """Keep eligibility rules deterministic and safe to persist as JSON.
 
@@ -238,14 +280,17 @@ class BallotItem(BaseModel):
         default=None,
         description=(
             "Override election-level victory condition for this item: "
-            "most_votes, majority, supermajority, threshold"
+            "most_votes, majority, supermajority, two_thirds, threshold"
         ),
     )
     victory_percentage: Optional[int] = Field(
         default=None,
         ge=1,
         le=100,
-        description="Override election-level victory percentage (e.g., 67 for 2/3 supermajority)",
+        description=(
+            "Override election-level victory percentage for a supermajority "
+            "or threshold item (use two_thirds for an exact two-thirds)"
+        ),
     )
     voting_method: Optional[str] = Field(
         default=None,
@@ -787,7 +832,10 @@ class ElectionBase(BaseModel):
     )
     victory_condition: str = Field(
         default="most_votes",
-        description="Victory condition: most_votes, majority, supermajority, threshold",
+        description=(
+            "Victory condition: most_votes, majority, supermajority, "
+            "two_thirds, threshold"
+        ),
     )
     victory_threshold: Optional[int] = Field(
         default=None,
@@ -855,11 +903,29 @@ class ElectionBase(BaseModel):
             "(the last three declare no winner and flag the tie)"
         ),
     )
+    rcv_last_place_tie: Optional[str] = Field(
+        default=None,
+        description=(
+            "Ranked choice, a tie for last place in a round that is not the "
+            "last: earlier_rounds (the candidate with fewer votes in the most "
+            "recent round that separated them is dropped), eliminate_all "
+            "(every tied candidate is dropped together) or runoff (the count "
+            "stops and the remaining field goes to a runoff). Omitted on "
+            "create, the department's default applies."
+        ),
+    )
 
     @field_validator("tie_policy")
     @classmethod
     def validate_tie_policy(cls, v: str) -> str:
         return _validate_choice(v, VALID_TIE_POLICIES, "tie policy")
+
+    @field_validator("rcv_last_place_tie")
+    @classmethod
+    def validate_rcv_last_place_tie(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_choice(
+            v, VALID_RCV_LAST_PLACE_TIES, "ranked-choice last-place tie rule"
+        )
 
     @field_validator("meeting_kind")
     @classmethod
@@ -940,6 +1006,9 @@ class ElectionBase(BaseModel):
         )
         if seat_error:
             raise ValueError(seat_error)
+        ranked_error = ranked_item_override_error(self.voting_method, self.ballot_items)
+        if ranked_error:
+            raise ValueError(ranked_error)
         return self
 
 
@@ -970,6 +1039,7 @@ ELECTION_UPDATE_REQUIRED_FIELDS = frozenset(
         "quorum_type",
         "auto_open",
         "tie_policy",
+        "rcv_last_place_tie",
         "meeting_kind",
     }
 )
@@ -1019,6 +1089,7 @@ class ElectionUpdate(BaseModel):
     reminder_hours_before_close: Optional[int] = Field(None, ge=1, le=720)
     nomination_deadline: Optional[datetime] = None
     tie_policy: Optional[str] = None
+    rcv_last_place_tie: Optional[str] = None
 
     @field_validator("meeting_kind")
     @classmethod
@@ -1029,6 +1100,13 @@ class ElectionUpdate(BaseModel):
     @classmethod
     def validate_tie_policy(cls, v: Optional[str]) -> Optional[str]:
         return _validate_choice(v, VALID_TIE_POLICIES, "tie policy")
+
+    @field_validator("rcv_last_place_tie")
+    @classmethod
+    def validate_rcv_last_place_tie(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_choice(
+            v, VALID_RCV_LAST_PLACE_TIES, "ranked-choice last-place tie rule"
+        )
 
     @field_validator("quorum_type")
     @classmethod
@@ -1152,6 +1230,7 @@ class ElectionResponse(UTCResponseBase):
     # Resolved by the endpoint.
     nominations_announcement: Optional["BallotSendJobResponse"] = None
     tie_policy: str = "co_winners"
+    rcv_last_place_tie: str = "earlier_rounds"
     status: str
     created_by: Optional[UUID] = None
     # Actual close, distinct from the scheduled end_date. closed_by is None
@@ -1618,6 +1697,19 @@ class CandidateResult(BaseModel):
     # candidates are also winners; under runoff / revote / chair_decides no
     # winner is declared and the tie is resolved per the policy.
     is_tied: bool = False
+    # Ranked choice under the "runoff" last-place rule: tied for last in a
+    # round that was not the last, so the count stopped. Never a winner
+    # whatever the tie_policy, and is_tied is set too so the runoff names
+    # the tie; readers use this to say it was a tie for last, not for the seat.
+    tied_for_last: bool = False
+
+
+# Shared by the close report and the certified PDF so the two records say the
+# same thing about a contest whose bar waits for a paper ballot count.
+AWAITING_BALLOT_COUNT_LINE = (
+    "No winner yet \u2014 the number of paper ballots cast has not been "
+    "entered for every paper batch, and the bar is graded over ballots"
+)
 
 
 class PositionResults(BaseModel):
@@ -1636,6 +1728,14 @@ class PositionResults(BaseModel):
     total_votes: int
     candidates: List[CandidateResult]
     is_tie: bool = False
+    # The tie is for last place in a ranked-choice round, not for the seat:
+    # the count stopped and the remaining field goes to a runoff, whatever
+    # the election's tie_policy says about a tie for the seat.
+    is_last_place_tie: bool = False
+    # An approval or multi-seat contest graded on a share bar has paper
+    # batches with no ballot count entered, so nobody can clear the bar yet
+    # (ElectionService._contest_awaits_ballot_count).
+    awaiting_ballot_count: bool = False
 
 
 class VoterRuleException(BaseModel):
@@ -1678,6 +1778,13 @@ class ElectionResults(BaseModel):
     quorum_met: Optional[bool] = None
     quorum_detail: Optional[str] = None
     tie_policy: Optional[str] = None
+    # Whether closing this election may create a runoff round: runoffs are
+    # on and the round cap is not reached. A stopped ranked-choice count
+    # reads this rather than promising a runoff that will not be held.
+    runoff_allowed: bool = False
+    # The same for the candidates outside every contest: a runoff re-runs
+    # them only on a ballot with no contests at all.
+    overall_runoff_allowed: bool = False
     voter_rule_exceptions: List[VoterRuleException] = Field(default_factory=list)
 
 
@@ -2345,6 +2452,7 @@ class ElectionSettingsResponse(BaseModel):
     default_allow_write_ins: Optional[bool] = False
     default_quorum_type: Optional[str] = "none"
     default_quorum_value: Optional[int] = None
+    default_rcv_last_place_tie: str = "earlier_rounds"
     proxy_voting_enabled: Optional[bool] = False
     max_proxies_per_person: Optional[int] = 1
     # Per-department feature toggles (all default ON)
@@ -2423,6 +2531,56 @@ class MemberVotingEligibilityUpdate(BaseModel):
     @classmethod
     def strip_reason(cls, value: Optional[str]) -> Optional[str]:
         return (value or "").strip() or None
+
+
+class MyAttendanceCheck(BaseModel):
+    """A member's own numbers against one attendance rule, pass or fail."""
+
+    mode: str = Field(..., description="count or percent")
+    met: bool
+    attended: Optional[int] = None
+    considered: Optional[int] = None
+    looked_back: Optional[int] = None
+    required: Optional[int] = None
+    waived: Optional[int] = None
+    actual_pct: Optional[float] = None
+    min_pct: Optional[float] = None
+    period_months: Optional[int] = None
+    meeting_types: Optional[List[str]] = None
+
+
+class MyPositionEligibility(BaseModel):
+    """Whether a member may typically vote on one named position."""
+
+    name: str
+    may_vote: bool
+
+
+class MyMeetingKindEligibility(BaseModel):
+    """A member's typical eligibility at one kind of meeting, under that
+    kind's Election Settings defaults."""
+
+    meeting_kind: str
+    eligible: bool
+    reason: Optional[str] = None
+    wait: MemberWaitOutcome
+    attendance: List[MyAttendanceCheck] = Field(default_factory=list)
+    requires_check_in: bool
+    positions: List[MyPositionEligibility] = Field(default_factory=list)
+    other_items_may_vote: bool
+
+
+class MyElectionEligibilityResponse(BaseModel):
+    """A member's own typical election eligibility, for their profile.
+
+    Deliberately without the secretary's override fields: the reason a
+    waiver was granted is the secretary's note, not the member's to read.
+    """
+
+    member_type_label: Optional[str] = None
+    type_since: Optional[date] = None
+    as_of: date
+    kinds: List[MyMeetingKindEligibility]
 
 
 class NonVoterRecord(BaseModel):

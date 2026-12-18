@@ -31,6 +31,7 @@ from app.schemas.organization import (
     OrganizationSettings,
     SchedulingNotificationSettings,
     SetupProgressSettings,
+    SuspensionSettings,
     decrypt_settings_secrets,
     encrypt_settings_secrets,
 )
@@ -43,6 +44,7 @@ from app.services.s3_storage import (
     endpoint_allowed,
     same_endpoint,
 )
+from app.services.suspension_policy import SuspensionPolicy
 from app.utils import membership_numbers
 from app.utils.email_providers import (
     EMAIL_SECRET_FIELDS,
@@ -459,6 +461,16 @@ class OrganizationService:
             )
         )
 
+        # Read through the policy, which takes only a literal true as on, so
+        # a malformed stored value reads as off instead of failing the whole
+        # settings read.
+        policy = SuspensionPolicy.from_settings(settings_dict)
+        suspension_settings = SuspensionSettings(
+            may_sign_in=policy.may_sign_in,
+            may_attend_events=policy.may_attend_events,
+            may_work_shifts=policy.may_work_shifts,
+        )
+
         # Collect extra/custom settings (e.g. station_mode) that aren't
         # covered by a dedicated sub-schema so they round-trip through the API.
         known_keys = {
@@ -476,6 +488,7 @@ class OrganizationService:
             "scheduling",
             "equipment_check_alerts",
             "forms",
+            "suspension",
         }
         extra_settings = {k: v for k, v in settings_dict.items() if k not in known_keys}
 
@@ -491,6 +504,7 @@ class OrganizationService:
             scheduling=scheduling_settings,
             equipment_check_alerts=equipment_alert_settings,
             forms=forms_settings,
+            suspension=suspension_settings,
             **extra_settings,
         )
 
@@ -544,6 +558,14 @@ class OrganizationService:
             # holder skipped all three and could drop members out of the
             # operational body and the electorate (app-review ORU6-3).
             and k != "membership_tiers"
+            # What members see of their own medical screenings has its own
+            # endpoint behind medical_screening.manage. Written here, a
+            # settings.manage holder could open members' clinical records
+            # without that permission.
+            and k != "medical_screening"
+            # The hours board has its own endpoint, which checks each list's
+            # ranks and positions are this department's before storing them.
+            and k != "hours_board"
         }
         # Likewise the waiver policies, training and business meeting: each
         # has its own endpoint, which requires training.manage or

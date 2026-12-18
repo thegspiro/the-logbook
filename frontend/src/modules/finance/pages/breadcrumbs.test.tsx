@@ -22,6 +22,11 @@
  * inside the exported page component — top-level and one `if` deep. JSX
  * returned from a callback sits deeper than that and is not a page branch.
  * Verified against all fifteen pages in this directory when written.
+ *
+ * `AdminPageHeader` counts as a trail: it always draws one, rooted at
+ * Administration, and the officer pages here moved to it (2026-12-14). So does
+ * a page-local header built on it and shared by the branches, whether a
+ * component (`<PageHeader />`) or a JSX value (`{header}`).
  */
 
 import { describe, it, expect } from 'vitest';
@@ -29,6 +34,33 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const PAGES_DIR = __dirname;
+
+const TRAIL_TAGS = ['Breadcrumbs', 'AdminPageHeader'];
+
+/**
+ * Local names whose definition draws an AdminPageHeader: a top-level component
+ * (each top-level declaration runs to the next one) or a `const x = (` JSX
+ * value inside the page, which runs to its closing `);`.
+ */
+const localHeaders = (source: string): string[] => {
+  const topLevel = source
+    .split(/^(?=(?:export )?(?:const|function) )/m)
+    .map((chunk) => [/^(?:export )?(?:const|function) (\w+)/.exec(chunk)?.[1] ?? '', chunk] as const);
+  const inner = [...source.matchAll(/^ {2}const (\w+) = \(\n([\s\S]*?)^ {2}\);$/gm)].map(
+    (m) => [m[1] ?? '', m[2] ?? ''] as const
+  );
+  return [...topLevel, ...inner]
+    .filter(([name, body]) => name !== '' && body.includes('<AdminPageHeader'))
+    .map(([name]) => name);
+};
+
+/** Matches anything in a branch that draws the trail. */
+const trailPattern = (source: string): RegExp => {
+  const names = localHeaders(source);
+  const tags = [...TRAIL_TAGS, ...names].join('|');
+  const values = names.length > 0 ? `|\\{(?:${names.join('|')})\\}` : '';
+  return new RegExp(`<(?:${tags})\\b${values}`);
+};
 
 /** The exported page component's body — sub-components above it are not branches of the page. */
 const componentBody = (file: string, source: string): string => {
@@ -49,7 +81,7 @@ const returnedBlocks = (body: string): string[] => {
 const breadcrumbedPages = readdirSync(PAGES_DIR)
   .filter((f) => f.endsWith('Page.tsx') && !f.includes('.test.'))
   .map((file) => [file, readFileSync(join(PAGES_DIR, file), 'utf8')] as const)
-  .filter(([, source]) => source.includes('<Breadcrumbs'));
+  .filter(([, source]) => /<(?:Breadcrumbs|AdminPageHeader)\b/.test(source));
 
 describe('finance page breadcrumbs', () => {
   it('finds the pages to check', () => {
@@ -63,8 +95,9 @@ describe('finance page breadcrumbs', () => {
   });
 
   it.each(breadcrumbedPages)('%s shows breadcrumbs in every branch', (file, source) => {
+    const trail = trailPattern(source);
     const missing = returnedBlocks(componentBody(file, source))
-      .map((block, i) => (block.includes('<Breadcrumbs') ? null : i))
+      .map((block, i) => (trail.test(block) ? null : i))
       .filter((i): i is number => i !== null);
 
     expect(missing, `branch ${missing.join(', ')} returns no trail`).toEqual([]);

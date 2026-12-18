@@ -36,8 +36,10 @@ export const evaluatePageAccess = (page: TestPageEntry, context: AccessContext):
   if (page.permission && !checkPermission(page.permission)) {
     return { kind: 'denied', missing: [page.permission] };
   }
-  if (page.anyPermission && page.anyPermission.length > 0 && !page.anyPermission.some((p) => checkPermission(p))) {
-    return { kind: 'denied', missing: page.anyPermission };
+  for (const grants of [page.anyPermission, page.additionalAnyPermission]) {
+    if (grants?.length && !grants.some((p) => checkPermission(p))) {
+      return { kind: 'denied', missing: grants };
+    }
   }
   if (page.role && !hasRole(page.role)) {
     return { kind: 'denied', missing: [`role: ${page.role}`] };
@@ -45,7 +47,9 @@ export const evaluatePageAccess = (page: TestPageEntry, context: AccessContext):
   if (page.module && !isModuleOn(page.module)) {
     return { kind: 'module-off', module: page.module };
   }
-  const gated = Boolean(page.permission || page.anyPermission?.length || page.role || page.module);
+  const gated = Boolean(
+    page.permission || page.anyPermission?.length || page.additionalAnyPermission?.length || page.role || page.module
+  );
   return gated ? { kind: 'allowed' } : { kind: 'open' };
 };
 
@@ -53,7 +57,12 @@ export const evaluatePageAccess = (page: TestPageEntry, context: AccessContext):
 export const describeGate = (page: TestPageEntry): string => {
   const parts: string[] = [];
   if (page.permission) parts.push(page.permission);
-  if (page.anyPermission?.length) parts.push(page.anyPermission.join(' or '));
+  for (const grants of [page.anyPermission, page.additionalAnyPermission]) {
+    if (grants?.length) {
+      const label = grants.join(' or ');
+      parts.push(page.additionalAnyPermission ? `(${label})` : label);
+    }
+  }
   if (page.role) parts.push(`role: ${page.role}`);
   return parts.join(' + ');
 };

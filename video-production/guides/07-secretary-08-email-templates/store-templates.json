@@ -1,0 +1,52 @@
+{
+  "storefront_vendor_order_placed": {
+    "subject": "Order placed with the vendor — {{window_name}}",
+    "html": "<div style=\"display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;color:#eef0f3;\">{{window_name}}&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;</div>\n<!--[if mso]><table role=\"presentation\" align=\"center\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\"><tr><td><![endif]-->\n<div class=\"container\">\n    <div class=\"masthead\">\n        {{organization_logo_block}}\n        <p>{{store_name}}</p>\n    </div>\n    <table class=\"tab\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\" bgcolor=\"{{header_accent}}\" style=\"background-color: {{header_accent}};\"><tr><td class=\"tab-label\">{{status_chip}}</td></tr></table>\n    <div class=\"summary\" style=\"background-color: {{chip_tint}};\">\n        <h1>Order Placed</h1>\n        <p>{{window_name}}</p>\n    </div>\n    <div class=\"{{content_class}}\">\n        <p>Your order has been placed with the vendor.</p>\n        <p><strong>{{window_name}}</strong> — {{store_name}}</p>\n        {{window_description_html}}\n        {{window_extra_html}}\n        {{pickup_instructions_html}}\n    </div>\n    {{footer_html}}\n</div>\n<!--[if mso]></td></tr></table><![endif]-->",
+    "text": "Your order has been placed with the vendor.\n\n{{window_name}} — {{store_name}}\n\n{{window_description_text}}\n\n{{window_extra_text}}\n\n{{pickup_instructions_text}}\n\n{{footer_text}}",
+    "description": "Sent to everyone who ordered when the bulk order goes to the vendor. The update members chase.",
+    "variables": [
+      {
+        "name": "window_name",
+        "description": "Name of the order window"
+      },
+      {
+        "name": "store_name",
+        "description": "Store name from the store settings"
+      },
+      {
+        "name": "window_description_html",
+        "description": "The window's description, if it has one"
+      },
+      {
+        "name": "window_extra_html",
+        "description": "What this notice adds: the closing time, the vendor and expected delivery, or the message typed when the action was taken"
+      },
+      {
+        "name": "pickup_instructions_html",
+        "description": "The window's pickup instructions, if set"
+      },
+      {
+        "name": "window_description_text",
+        "description": "The window's description, if it has one, as plain text"
+      },
+      {
+        "name": "window_extra_text",
+        "description": "What this notice adds: the closing time, the vendor and expected delivery, or the message typed when the action was taken, as plain text"
+      },
+      {
+        "name": "pickup_instructions_text",
+        "description": "The window's pickup instructions, if set, as plain text"
+      }
+    ],
+    "sample": {
+      "window_name": "Fall job shirts",
+      "store_name": "Department Store",
+      "window_description_html": "<p>Navy job shirts with your name embroidered on the chest.</p>",
+      "window_extra_html": "<p>Ordered from <strong>Acme Apparel</strong>.</p><p>Expected delivery: December 15, 2026.</p>",
+      "pickup_instructions_html": "<p class=\"fineprint\">Collect at the station office after drill.</p>",
+      "window_extra_text": "Ordered from Acme Apparel.\nExpected delivery: December 15, 2026.",
+      "window_description_text": "Navy job shirts with your name embroidered on the chest.",
+      "pickup_instructions_text": "Collect at the station office after drill."
+    }
+  }
+}

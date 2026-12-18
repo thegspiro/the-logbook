@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.event import Event, EventRSVP, RSVPStatus
 from app.models.training import Shift, ShiftAttendance
+from app.utils.volunteer_setup import credited_from
 
 
 @dataclass
@@ -137,13 +138,25 @@ def _mirror(rsvp: EventRSVP, event: Event, sheet: _SheetTime) -> bool:
     # Credit runs from the scheduled start, as it does for any check-in
     # (EventService._credited_check_in_time): the stored duration has to match
     # the window the ledger entry records.
-    scheduled_start = _as_utc(event.start_datetime)
+    # For a volunteer that is the arrival time when the event has a setup
+    # time (owner decision, 2026-12-17): the sheet starts then, and they are
+    # working from then.
+    scheduled_start = credited_from(event, rsvp)
     counted_from = (
         max(sheet.checked_in_at, scheduled_start)
         if scheduled_start is not None
         else sheet.checked_in_at
     )
-    minutes = max(0, int((sheet.checked_out_at - counted_from).total_seconds() / 60))
+    # And to the event's end, as for a late event tap-out
+    # (EventService.counted_check_out, owner decision 2026-12-15). Inlined:
+    # this module is imported by event_service.
+    event_end = _as_utc(event.actual_end_time or event.end_datetime)
+    counted_to = (
+        min(sheet.checked_out_at, event_end)
+        if event_end is not None
+        else sheet.checked_out_at
+    )
+    minutes = max(0, int((counted_to - counted_from).total_seconds() / 60))
     wanted = {
         "checked_in": True,
         "checked_in_at": sheet.checked_in_at,

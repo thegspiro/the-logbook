@@ -1,0 +1,42 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/06-member-guide.md \u2014 AUGUST 14 RELEASE INSERTS",
+  "series": "Member Guide",
+  "chapter": "August 14 inserts",
+  "title": "Your Dashboard and Your Data",
+  "callout": "Personal is about you, and so is your export",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "personal",
+      "section": "The Personal view",
+      "say": "This Personal view is about you. Your equipment, your training, your activity, and the items that need your attention."
+    },
+    {
+      "id": "leader",
+      "section": "A leader's view",
+      "say": "A leader may also see a second tab, My Department. While Personal is open, the department totals are not even requested."
+    },
+    {
+      "id": "department",
+      "say": "They load only when the leader opens My Department, and they stay on that tab. Department numbers never show up as personal data."
+    },
+    {
+      "id": "export",
+      "section": "Your data export",
+      "say": "Your data export includes your training history, but it is not a way around officer only results."
+    },
+    {
+      "id": "hidden",
+      "say": "If your department hides part of a shift evaluation from trainees, a new export leaves those fields out too. Changing that setting does not recall a file you have already downloaded."
+    }
+  ]
+}

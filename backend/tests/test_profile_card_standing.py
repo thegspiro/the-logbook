@@ -485,10 +485,10 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
         assert card.certs_expiring_soon == 1
 
     async def test_lapsed_this_month_with_include_current_month_off(self, db_session):
-        # With the current month left out, the grader judges expiry at the
-        # end of last month, so a certificate that lapsed this month is still
-        # graded completed until the month ends. The expired count measures
-        # against today and reports it. Before: red, from the count.
+        # With the current month left out, counts are graded through the end
+        # of last month, but expiry is read against today (owner decision
+        # 2026-12-14): a certificate that lapsed this month is expired on the
+        # matrix and on the card alike.
         org, today = await _org(db_session)
         if today.day == 1:
             pytest.skip("no day of this month lies before today")
@@ -503,7 +503,9 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
             expires=today.replace(day=1),
         )
 
-        card = await _assert_card_matches_matrix(db_session, org, member, "compliant")
+        card = await _assert_card_matches_matrix(
+            db_session, org, member, "non_compliant"
+        )
         assert card.certs_expired == 1
 
 
@@ -566,15 +568,17 @@ class TestCardAgreesWithTheMatrix:
 
 
 class TestGuards:
-    async def test_exempt_member_unchanged(self, db_session):
+    async def test_exempt_member_is_graded_then_labelled(self, db_session):
+        # Owner decision 2026-12-15: an exempt member is still graded, so the
+        # figures are there the day the exemption ends; the label says Exempt.
         org, today = await _org(db_session)
         await _hours_reqs(db_session, org, 2)
         member = await _member(db_session, org, "Whiskey", compliance_exempt=True)
+        await _meet(db_session, org, member, 1, today)
 
         card = await _card(db_session, member)
 
         assert card.compliance_status == "exempt"
         assert card.compliance_label == "Exempt"
         assert card.is_exempt is True
-        assert (card.requirements_met, card.requirements_total) == (0, 0)
-        assert member.id not in await _rows(db_session, org)
+        assert (card.requirements_met, card.requirements_total) == (1, 2)

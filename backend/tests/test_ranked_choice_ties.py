@@ -110,3 +110,50 @@ class TestNoBallots:
     def test_an_unopposed_candidate_with_ballots_is_elected(self):
         counted = _count(_ballots([ALICE], 3), "runoff", {"Alice": ALICE})
         assert counted == {"Alice": (3, True, False)}
+
+
+# For the elimination-tie cases: ids chosen so the old count's sort by id
+# would eliminate B before C.
+A4 = "aaaaaaaa-0000-0000-0000-00000000000a"
+B4 = "11111111-0000-0000-0000-00000000000b"
+C4 = "22222222-0000-0000-0000-00000000000c"
+D4 = "dddddddd-0000-0000-0000-00000000000d"
+FOUR = {"A": A4, "B": B4, "C": C4, "D": D4}
+
+
+class TestEliminationTies:
+    """A tie for last place is broken by the earlier rounds, not by id.
+
+    Decided 2026-12-15: the candidate with fewer votes in the most recent
+    earlier round where the tied candidates differed is eliminated (the
+    usual "backwards" rule). Only a tie no earlier round separates falls
+    back to the fixed draw, and a round where every remaining candidate is
+    level is a tie under the election's tie policy.
+    """
+
+    def test_the_earlier_round_decides_who_is_eliminated(self):
+        # Round 1: A 7, B 5, C 4, D 1 -> D out, its ballot moves to C.
+        # Round 2: A 7, B 5, C 5. B led C in round 1, so C goes, and its
+        # ballots elect A. Sorting by id eliminated B and elected C.
+        votes = (
+            _ballots([A4], 7)
+            + _ballots([B4, C4], 5)
+            + _ballots([C4, A4], 4)
+            + _ballots([D4, C4, A4], 1)
+        )
+        counted = _count(votes, "runoff", FOUR)
+        assert counted["A"][1] is True
+        assert counted["C"][1] is False
+        assert not any(tied for _, _, tied in counted.values())
+
+    def test_a_round_where_every_candidate_is_level_is_a_tie(self):
+        # Three candidates on 4 each, with no earlier round to separate
+        # them: no one is eliminated by id, the race is a three-way tie.
+        names = {"A": A4, "B": B4, "C": C4}
+        votes = _ballots([A4, B4], 4) + _ballots([B4, C4], 4) + _ballots([C4, A4], 4)
+        counted = _count(votes, "chair_decides", names)
+        assert counted == {
+            "A": (4, False, True),
+            "B": (4, False, True),
+            "C": (4, False, True),
+        }

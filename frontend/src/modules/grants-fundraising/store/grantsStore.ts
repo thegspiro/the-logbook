@@ -49,6 +49,11 @@ interface GrantsState {
     limit?: number;
   }) => Promise<void>;
   fetchApplication: (id: string) => Promise<void>;
+  /**
+   * Re-read the open grant after a write made elsewhere (a line's posting
+   * accounts, saved through Finance), without the full-page loading state.
+   */
+  refreshApplication: (id: string) => Promise<void>;
   fetchCampaigns: (params?: { status?: string; campaignType?: string; search?: string }) => Promise<void>;
   fetchDonors: (params?: { donorType?: string; active?: boolean; search?: string }) => Promise<void>;
   fetchDonations: (params?: {
@@ -179,6 +184,8 @@ export const useGrantsStore = create<GrantsState>((set, get) => ({
       });
     }
   },
+
+  refreshApplication: (id: string) => refreshAfterWrite(id, set, get),
 
   fetchApplication: async (id: string) => {
     // Another grant's record must not stand in for this one while it loads or

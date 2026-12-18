@@ -1161,6 +1161,7 @@ export const inventoryService = {
       search?: string | undefined;
       include_incompatible?: boolean | undefined;
       limit?: number | undefined;
+      quantity?: number | undefined;
     }
   ): Promise<FulfillmentOptionsResponse> {
     const response = await api.get<FulfillmentOptionsResponse>(`/inventory/requests/${requestId}/fulfillment-options`, {

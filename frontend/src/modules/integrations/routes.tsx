@@ -21,13 +21,19 @@ const HistoricalImportDetailPage = lazyWithRetry(
   () => import('../../pages/integrations/historicalImport/HistoricalImportDetailPage')
 );
 
+export const INTEGRATIONS_ENTRY_PERMISSIONS = ['integrations.manage', 'integrations.mcp_keys'] as const;
+
 export const getIntegrationsRoutes = () => {
   return (
     <React.Fragment>
       <Route
         path="/integrations"
         element={
-          <ProtectedRoute requiredModule="integrations" moduleLabel="Integrations" requiredPermission="settings.manage">
+          <ProtectedRoute
+            requiredModule="integrations"
+            moduleLabel="Integrations"
+            requiredAnyPermission={[...INTEGRATIONS_ENTRY_PERMISSIONS]}
+          >
             <Suspense fallback={null}>
               <IntegrationsPage />
             </Suspense>
@@ -68,7 +74,11 @@ export const getIntegrationsRoutes = () => {
       <Route
         path="/integrations/:integrationId"
         element={
-          <ProtectedRoute requiredModule="integrations" moduleLabel="Integrations" requiredPermission="settings.manage">
+          <ProtectedRoute
+            requiredModule="integrations"
+            moduleLabel="Integrations"
+            requiredPermission="integrations.manage"
+          >
             <Suspense fallback={null}>
               <IntegrationDetailPage />
             </Suspense>
@@ -80,8 +90,8 @@ export const getIntegrationsRoutes = () => {
           connection can reach is bounded by that member's own permissions on
           the server. The backend's /api/oauth/authorize sends the browser to
           the first of these; its path is fixed there (CONSENT_PATH). Not under
-          /integrations: that page is settings.manage, and nesting beneath it
-          would put a crumb most members cannot open into every trail. */}
+          /integrations: nesting beneath it would put a crumb most members
+          cannot open into every trail. */}
       <Route
         path="/claude/authorize"
         element={

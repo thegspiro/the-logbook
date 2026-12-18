@@ -488,9 +488,9 @@ card]**
 > 'Require end-of-shift equipment checks.'"
 
 **[EDITOR NOTE (2026-09-30): corrected. The 2026-08-31 note sent viewers to
-Inventory Admin → Checklist settings for this switch; it is on the **Shift
+Inventory Administration → Checklist settings for this switch; it is on the **Shift
 close-out rules** card of Scheduling → Settings → General. What did
-move to Inventory Admin → Equipment Checklists → **Checklist settings** are the
+move to Inventory Administration → Equipment Checklists → **Checklist settings** are the
 start- and end-of-shift _reminders_, which prompt members but block nothing.]**
 
 **[SCREEN: An officer opening the finalize dialog with checks outstanding —
@@ -1028,6 +1028,11 @@ same footer text]**
 > **Reset** — which throws away everything else you changed in it."
 
 **[SCREEN: Communications → Email Templates → the Footers tab]**
+
+**[PRODUCTION NOTE — 2026-12-13. Since #5214 the Footers tab opens with a
+**Light and dark mode** card above the footer library ("Follow the reader's
+device" / "Always light"). Footage of the tab without it is out of date;
+frame the shot on the footer list or re-shoot.]**
 
 > "It's a library now. Edit it once, here."
 
@@ -1891,7 +1896,7 @@ card visibly does not move at sign-in and does move at End Event.
 > first person waiting moves to Going automatically, and gets a notification in
 > the app and an email."
 
-**[0:34 — SCREEN: As an officer, **Manage Events → Settings → Attendance**:
+**[0:34 — SCREEN: As an officer, **Events Administration → Settings → Attendance**:
 **Who can see who's going** — **Only event managers** or **Everyone in the
 department**.]**
 
@@ -2752,3 +2757,88 @@ checkboxes, "2 of 5 items done".]**
 > finishing the last stage makes them a member."
 
 **Production:** new footage; drag-advancing a card on the board sends no ticks.
+
+---
+
+## SHORT 8BW: Who Ran the Most Calls This Year?
+
+**Length:** 40 seconds
+**Extracted From:** Script 4, Year-End Awards: The Hours Board
+**Audience:** Chiefs and membership officers
+**Added:** 2026-12-16
+
+**[0:00 — SCREEN: Members Admin → Settings → **Hours Board**, **Show the
+board** turned on.]**
+
+> "Year-end awards? Turn on the Hours Board. Every member gets it in their
+> menu."
+
+**[0:12 — SCREEN: **Order** → **Ranked by** set to **Calls run**, **Places**
+set to **Medals for the top three**.]**
+
+> "Rank by calls, total hours or training hours — medals for the top three."
+
+**[0:25 — SCREEN: The Hours Board page, the gold, silver and bronze places at
+the top.]**
+
+> "And there's your top responder. Same numbers as their evaluations."
+
+**Production:** new footage (#5383); see guide 01, "Hours Board".
+
+---
+
+## SHORT 8BX: Your Written Test Is Waiting on an Officer
+
+**Length:** 35 seconds
+**Extracted From:** Script 6, December 2026 insert (Knowledge Tests)
+**Audience:** All members
+**Added:** 2026-12-18
+
+**[0:00 — SCREEN: Training → **Knowledge Tests**, a card reading **Awaiting
+officer review**, "Your result and credit are pending."]**
+
+> "Finished a written test and there's no score? If it had a written answer or
+> an upload, an officer marks it first. Your result and credit wait until they
+> do."
+
+**[0:15 — SCREEN: An officer's **Grading Queue** → **Grade questions** →
+**Finalize attempt**; then the member's card showing **Passed** and
+"Requirement credit recorded."]**
+
+> "Once they finalize it, the card shows your score, pass or not, and whether
+> it counted toward your requirement."
+
+**Production:** new footage (#5352); seed one attempt with an open-ended
+answer. See Script 16's December insert for the officer's side.
+
+---
+
+## SHORT 8BY: Ask Before You Pay for That Class
+
+**Length:** 40 seconds
+**Extracted From:** Script 6, December 2026 insert (Reimbursement Requests)
+**Audience:** All members
+**Added:** 2026-12-18
+
+**[0:00 — SCREEN: Finance → **My Reimbursement Requests** → **New
+Reimbursement Request**, an EMT course filled in, **Save draft**.]**
+
+> "Want the department to cover EMT school? Ask before you pay. Finance, My
+> Reimbursement Requests, New Reimbursement Request — the type, the school,
+> the costs."
+
+**[0:18 — SCREEN: The draft: **Attach a file**, then **Submit for
+Approval**.]**
+
+> "Attach the quote, then Submit for Approval. It goes to the approval chain
+> your department set for that type, like any other finance request."
+
+**[0:30 — SCREEN: A request where submitting is blocked, the reason listed
+above the disabled button.]**
+
+> "If your department set a limit you're over, the page tells you before you
+> submit."
+
+**Production:** new footage (#5398). Needs the Finance module on and a
+**Reimbursement Types** entry with a cap set to block. Do not narrate the
+payback: completion and payout are not built yet.

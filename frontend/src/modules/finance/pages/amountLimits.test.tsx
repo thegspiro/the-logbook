@@ -24,6 +24,8 @@ vi.mock('@/stores/authStore', () => ({
 }));
 
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   fiscalYearService: { options: () => Promise.resolve([{ id: 'fy-1', name: 'FY2026', status: 'active' }]) },
   budgetService: { options: () => Promise.resolve([]) },
   purchaseRequestService: {},

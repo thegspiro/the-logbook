@@ -79,7 +79,11 @@ const PaperBallotBatchesPanel: React.FC<PaperBallotBatchesPanelProps> = ({
                 <div className="flex items-center gap-2">
                   {statusBadge(batch)}
                   <span className="text-theme-text-primary text-sm font-medium">
-                    {batch.total_ballots} ballot{batch.total_ballots !== 1 ? 's' : ''}
+                    {/* total_ballots sums every race's tally — votes, not
+                        sheets — so the sheet count is ballots_cast. */}
+                    {batch.ballots_cast != null &&
+                      `${batch.ballots_cast} ballot${batch.ballots_cast !== 1 ? 's' : ''} · `}
+                    {batch.total_ballots} vote{batch.total_ballots !== 1 ? 's' : ''}
                   </span>
                   {/* Shown on pending and confirmed cards alike: the officers
                       attesting are confirming an implausible count (W50-66). */}

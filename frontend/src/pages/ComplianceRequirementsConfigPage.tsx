@@ -84,6 +84,25 @@ const LEAVE_MONTH_RULE_OPTIONS: ReadonlyArray<{ value: LeaveMonthRule; label: st
       '15 or more days on leave halves that month; fewer than 15 leaves it owed in full. A whole month on leave excuses all of it.',
   },
 ];
+/**
+ * The department's choices for `count_excluded_month` (owner decision
+ * 2026-12-14). The grader reads one cut-off for every kind of credit, so the
+ * descriptions name them all.
+ */
+const EXCLUDED_MONTH_OPTIONS: ReadonlyArray<{ value: boolean; label: string; description: string }> = [
+  {
+    value: false,
+    label: 'Waits until the month closes (default)',
+    description:
+      'Nothing dated after the end of last month counts yet. This month’s training, shifts, sessions and tests start counting when the month is over.',
+  },
+  {
+    value: true,
+    label: 'Counts now',
+    description:
+      'Training, shifts, sessions and tests dated this month count as soon as they are recorded. Only the deadline moves back to the end of last month.',
+  },
+];
 const selectClass = 'form-input';
 const labelClass = 'form-label';
 const checkboxClass =
@@ -161,6 +180,7 @@ export default function ComplianceRequirementsConfigPage() {
   const [atRiskThreshold, setAtRiskThreshold] = useState(75);
   const [gracePeriodDays, setGracePeriodDays] = useState(0);
   const [includeCurrentMonth, setIncludeCurrentMonth] = useState(true);
+  const [countExcludedMonth, setCountExcludedMonth] = useState(false);
   const [leaveMonthRule, setLeaveMonthRule] = useState<LeaveMonthRule>(LeaveMonthRule.FULL_MONTH);
   const [autoReportFrequency, setAutoReportFrequency] = useState('none');
   const [reportEmailRecipients, setReportEmailRecipients] = useState('');
@@ -234,6 +254,7 @@ export default function ComplianceRequirementsConfigPage() {
         setAtRiskThreshold(data.atRiskThreshold);
         setGracePeriodDays(data.gracePeriodDays);
         setIncludeCurrentMonth(data.includeCurrentMonth ?? true);
+        setCountExcludedMonth(data.countExcludedMonth ?? false);
         setLeaveMonthRule(data.leaveMonthRule ?? LeaveMonthRule.FULL_MONTH);
         setAutoReportFrequency(data.autoReportFrequency);
         setReportEmailRecipients(data.reportEmailRecipients?.join(', ') ?? '');
@@ -411,6 +432,7 @@ export default function ComplianceRequirementsConfigPage() {
       at_risk_threshold: atRiskThreshold,
       grace_period_days: gracePeriodDays,
       include_current_month: includeCurrentMonth,
+      count_excluded_month: countExcludedMonth,
       leave_month_rule: leaveMonthRule,
       auto_report_frequency: autoReportFrequency,
       // null (not undefined) when the officer clears the field: this same
@@ -908,6 +930,32 @@ export default function ComplianceRequirementsConfigPage() {
                 This is the department-wide default; individual requirements can override it.
               </p>
             </div>
+
+            <fieldset className="md:col-span-2">
+              <legend className={labelClass}>Training done in an excluded month</legend>
+              <p className="text-theme-text-secondary mt-1 text-xs">
+                Applies whenever the current month is left out, by the setting above or by a single requirement.
+                Anything dated after today never counts.
+              </p>
+              <div className="mt-2 space-y-1">
+                {EXCLUDED_MONTH_OPTIONS.map((option) => (
+                  <label key={option.label} className="mobile-touch-target flex items-start justify-start gap-2">
+                    <input
+                      type="radio"
+                      name="count-excluded-month"
+                      value={option.value ? 'count' : 'wait'}
+                      className="mt-1"
+                      checked={countExcludedMonth === option.value}
+                      onChange={() => setCountExcludedMonth(option.value)}
+                    />
+                    <span className="text-sm">
+                      <span className="text-theme-text-primary font-medium">{option.label}</span>
+                      <span className="text-theme-text-secondary block text-xs">{option.description}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             <fieldset className="md:col-span-2">
               <legend className={labelClass}>Months on leave</legend>

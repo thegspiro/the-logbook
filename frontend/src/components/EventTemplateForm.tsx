@@ -17,6 +17,7 @@ import { eventRequestService, trainingService, userService } from '../services/a
 import { asArray } from '../utils/asArray';
 import { configuredRoleNeeds, sheetPayload } from '../utils/outreachRoles';
 import { StaffingRolesEditor } from './staffing/StaffingRolesEditor';
+import { VolunteerSetupSelect } from './staffing/VolunteerSetupSelect';
 import { useRanks } from '../hooks/useRanks';
 import { FIELD_ERROR_CLASS, FormField } from './ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
@@ -303,6 +304,11 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
   const [defaultDurationMinutes, setDefaultDurationMinutes] = useState(
     initialData?.default_duration_minutes?.toString() ?? ''
   );
+  // How long before the start an event made from the template asks its
+  // volunteers to arrive (owner decision, 2026-12-17).
+  const [volunteerSetupMinutes, setVolunteerSetupMinutes] = useState<number | null>(
+    initialData?.default_volunteer_setup_minutes ?? null
+  );
 
   // RSVP & Attendance
   const [requiresRsvp, setRequiresRsvp] = useState(initialData?.requires_rsvp ?? false);
@@ -498,6 +504,10 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     if (staffingLoaded) {
       if (canStaff && plannedRoles.length > 0) data.staffing_roles = sheetPayload(plannedRoles);
       else if (isEdit) data.staffing_roles = null;
+      // The setup time goes with the sheet: the same types, and the same
+      // rule about not clearing what the form never showed.
+      if (canStaff && volunteerSetupMinutes) data.default_volunteer_setup_minutes = volunteerSetupMinutes;
+      else if (isEdit) data.default_volunteer_setup_minutes = null;
     }
 
     // A caller that lets a failed save reject has its 422 shown on the field
@@ -605,6 +615,21 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
             this empty for no sheet.
           </p>
           <StaffingRolesEditor roles={outreachRoles} needs={plannedRoles} onChange={setStaffingNeeds} />
+          <div>
+            <label htmlFor="template-volunteer-setup" className={labelClass}>
+              Volunteer Setup
+            </label>
+            <VolunteerSetupSelect
+              id="template-volunteer-setup"
+              value={volunteerSetupMinutes}
+              onChange={setVolunteerSetupMinutes}
+              className={inputClass}
+              aria-describedby="template-volunteer-setup-hint"
+            />
+            <p id="template-volunteer-setup-hint" className="text-theme-text-muted mt-1 text-sm">
+              How long before the start volunteers are told to arrive. The public is told the start time.
+            </p>
+          </div>
         </div>
       )}
 

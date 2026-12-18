@@ -1,0 +1,498 @@
+/**
+ * Reimbursement requests (owner decisions, 2026-12-16): the request form, the
+ * request's own page and the type settings dialog.
+ *
+ * - A type that lists its cost lines gives the member exactly those rows, and
+ *   only the rows they filled in are sent.
+ * - Saving an edited draft sends every field the form owns, a cleared one as
+ *   null, so the clear persists (CLAUDE.md pitfall #1).
+ * - A draft says what still stops it being submitted, from the server's own
+ *   checks, and does not offer a Submit that would be refused.
+ * - The reviewer sees the member's other requests in the budget year.
+ * - The type dialog sends each gate on as `{value, mode}` and each gate off as
+ *   null, so turning one off clears it.
+ * - The type settings page says when the dialog's chain and category lists
+ *   failed to load, and holds editing until a retry loads them; a refusal
+ *   (no finance.view) is the intended "None"/"Default" and says nothing.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { ConfirmProvider } from '@/contexts/ConfirmContext';
+import type { ReimbursementRequestRecord, ReimbursementRequestTypeRecord } from '../types';
+
+const api = vi.hoisted(() => ({
+  listTypes: vi.fn(),
+  createType: vi.fn(),
+  updateType: vi.fn(),
+  yearOptions: vi.fn(),
+  listCategories: vi.fn(),
+  listChains: vi.fn(),
+  getRequest: vi.fn(),
+  createRequest: vi.fn(),
+  updateRequest: vi.fn(),
+  submitRequest: vi.fn(),
+  routePreview: vi.fn(),
+  navigate: vi.fn(),
+}));
+
+vi.mock('../services/reimbursementApi', () => ({
+  reimbursementTypeService: {
+    list: (...args: unknown[]) => api.listTypes(...args) as unknown,
+    create: (...args: unknown[]) => api.createType(...args) as unknown,
+    update: (...args: unknown[]) => api.updateType(...args) as unknown,
+    delete: vi.fn(),
+  },
+  reimbursementRequestService: {
+    get: (...args: unknown[]) => api.getRequest(...args) as unknown,
+    create: (...args: unknown[]) => api.createRequest(...args) as unknown,
+    update: (...args: unknown[]) => api.updateRequest(...args) as unknown,
+    submit: (...args: unknown[]) => api.submitRequest(...args) as unknown,
+    routePreview: (...args: unknown[]) => api.routePreview(...args) as unknown,
+    cancel: vi.fn(),
+    attach: vi.fn(),
+    removeAttachment: vi.fn(),
+    downloadAttachment: vi.fn(),
+  },
+}));
+
+vi.mock('../services/api', () => ({
+  fiscalYearService: { options: (...args: unknown[]) => api.yearOptions(...args) as unknown },
+  budgetCategoryService: { list: (...args: unknown[]) => api.listCategories(...args) as unknown },
+  approvalChainService: { routePreview: vi.fn(), list: (...args: unknown[]) => api.listChains(...args) as unknown },
+  approvalService: { manualApprove: vi.fn(), manualDeny: vi.fn() },
+}));
+
+vi.mock('react-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router')>();
+  return { ...actual, useNavigate: () => api.navigate };
+});
+
+// The approval panels import the finance store, which subscribes to the auth
+// store at import; nothing on these pages reads it.
+vi.mock('../store/financeStore', () => ({
+  useFinanceStore: (selector?: (s: Record<string, unknown>) => unknown) => (selector ? selector({}) : {}),
+}));
+
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
+const auth = vi.hoisted(() => ({ isActive: true }));
+vi.mock('@/stores/authStore', () => ({
+  useAuthStore: (
+    selector: (s: { checkPermission: (p: string) => boolean; user: { id: string; is_active: boolean } }) => unknown
+  ) => selector({ checkPermission: (p) => p === 'finance.request', user: { id: 'u-alice', is_active: auth.isActive } }),
+}));
+
+import ReimbursementRequestFormPage from './ReimbursementRequestFormPage';
+import ReimbursementRequestDetailPage from './ReimbursementRequestDetailPage';
+import ReimbursementTypesSettingsPage from './ReimbursementTypesSettingsPage';
+import { ReimbursementTypeDialog } from '../components/ReimbursementTypeDialog';
+
+const EMT: ReimbursementRequestTypeRecord = {
+  id: 't-emt',
+  name: 'EMT school',
+  description: 'Tuition and books for an EMT course',
+  isActive: true,
+  budgetCategoryId: null,
+  budgetCategoryName: null,
+  approvalChainId: null,
+  approvalChainName: null,
+  costLines: [
+    { label: 'Tuition', required: true },
+    { label: 'Books', required: false },
+  ],
+  preferredVendors: ['County College'],
+  documents: [{ label: 'Price comparison', required: true, non_preferred_only: true }],
+  gates: {},
+  requestCount: 0,
+  createdAt: '2026-12-01T00:00:00Z',
+  updatedAt: '2026-12-01T00:00:00Z',
+};
+
+const request = (over: Partial<ReimbursementRequestRecord> = {}): ReimbursementRequestRecord => ({
+  id: 'rr-1',
+  organizationId: 'org-1',
+  requestNumber: 'RR-2026-0004',
+  requestTypeId: 't-emt',
+  requestTypeName: 'EMT school',
+  fiscalYearId: 'fy-1',
+  fiscalYearName: 'FY 2026',
+  requestedBy: 'u-alice',
+  requesterName: 'Alice Test',
+  title: 'EMT-Basic course',
+  description: 'Spring term',
+  vendor: 'Private Academy',
+  vendorIsPreferred: false,
+  startDate: '2027-02-01',
+  endDate: '2027-05-30',
+  costLines: [{ label: 'Tuition', amount: '1200.00' }],
+  totalAmount: '1200.00',
+  status: 'draft',
+  gateWarnings: [],
+  submittedAt: null,
+  createdAt: '2026-12-10T00:00:00Z',
+  updatedAt: '2026-12-10T00:00:00Z',
+  attachments: [],
+  missingDocuments: [],
+  retiredCostLines: [],
+  missingCostLines: [],
+  gateResults: [],
+  otherRequestsThisYear: [],
+  approvalSteps: [],
+  awaitingSecondApproval: false,
+  canEdit: true,
+  canSubmit: true,
+  canCancel: true,
+  ...over,
+});
+
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <ConfirmProvider>
+        <Routes>
+          <Route path="/finance/reimbursement-requests/new" element={<ReimbursementRequestFormPage />} />
+          <Route path="/finance/reimbursement-requests/:id/edit" element={<ReimbursementRequestFormPage />} />
+          <Route path="/finance/reimbursement-requests/:id" element={<ReimbursementRequestDetailPage />} />
+        </Routes>
+      </ConfirmProvider>
+    </MemoryRouter>
+  );
+
+beforeEach(() => {
+  auth.isActive = true;
+  for (const mock of Object.values(api)) mock.mockReset();
+  api.listTypes.mockResolvedValue([EMT]);
+  api.yearOptions.mockResolvedValue([{ id: 'fy-1', name: 'FY 2026', status: 'active' }]);
+  api.routePreview.mockResolvedValue({ manual: true, steps: [], secondApproverRequired: false });
+});
+
+describe('the request form', () => {
+  it("gives the type's cost lines and sends only the ones filled in", async () => {
+    api.createRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/new');
+
+    await user.selectOptions(await screen.findByLabelText(/Request type/), 't-emt');
+    await user.selectOptions(screen.getByLabelText(/Budget year/), 'fy-1');
+    await user.type(screen.getByLabelText(/Title/), 'EMT-Basic course');
+    expect(screen.getByText(/Choosing another asks for Price comparison/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Tuition/), '1200');
+    expect(screen.getByLabelText(/^Books/)).toHaveValue('');
+    expect(screen.getByText('Total $1,200.00')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() =>
+      expect(api.createRequest).toHaveBeenCalledWith({
+        requestTypeId: 't-emt',
+        fiscalYearId: 'fy-1',
+        title: 'EMT-Basic course',
+        description: undefined,
+        vendor: undefined,
+        startDate: undefined,
+        endDate: undefined,
+        costLines: [{ label: 'Tuition', amount: '1200.00' }],
+      })
+    );
+    expect(api.navigate).toHaveBeenCalledWith('/finance/reimbursement-requests/rr-1');
+  });
+
+  it('sends a cleared field as null when a draft is saved', async () => {
+    api.getRequest.mockResolvedValue(request());
+    api.updateRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    const vendor = await screen.findByLabelText(/Vendor or school/);
+    expect(vendor).toHaveValue('Private Academy');
+    await user.clear(vendor);
+    await user.clear(screen.getByLabelText(/Why it is needed/));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() =>
+      expect(api.updateRequest).toHaveBeenCalledWith('rr-1', {
+        fiscalYearId: 'fy-1',
+        title: 'EMT-Basic course',
+        description: null,
+        vendor: null,
+        startDate: '2027-02-01',
+        endDate: '2027-05-30',
+        costLines: [{ label: 'Tuition', amount: '1200.00' }],
+      })
+    );
+  });
+
+  it('keeps a saved cost the type no longer lists until the member removes it', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        costLines: [
+          { label: 'Tuition', amount: '1200.00' },
+          { label: 'Course materials', amount: '85.00' },
+        ],
+        totalAmount: '1285.00',
+      })
+    );
+    api.updateRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    expect(await screen.findByLabelText('Course materials')).toHaveValue('85.00');
+    expect(screen.getByText('Total $1,285.00')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText(/Remove the costs this request type no longer lists/)).toBeInTheDocument();
+    expect(api.updateRequest).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Remove Course materials' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() =>
+      expect(api.updateRequest).toHaveBeenCalledWith(
+        'rr-1',
+        expect.objectContaining({ costLines: [{ label: 'Tuition', amount: '1200.00' }] })
+      )
+    );
+  });
+
+  it('refuses an end date before the start date', async () => {
+    api.getRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    const ends = await screen.findByLabelText(/Ends/);
+    await user.clear(ends);
+    await user.type(ends, '2027-01-15');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(await screen.findByText('The end date cannot be before the start date')).toBeInTheDocument();
+    expect(api.updateRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe("the request's page", () => {
+  it('says what stops a draft being submitted, and holds Submit back', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        missingDocuments: ['Price comparison'],
+        gateResults: [
+          { gate: 'max_per_request', mode: 'block', message: 'One request may ask for up to $1,000.00.' },
+          { gate: 'allowed_statuses', mode: 'warn', message: 'This type is open to active members only.' },
+        ],
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('Before this can be submitted:')).toBeInTheDocument();
+    expect(screen.getByText('Attach Price comparison.')).toBeInTheDocument();
+    expect(screen.getByText('One request may ask for up to $1,000.00.')).toBeInTheDocument();
+    expect(screen.getByText('This type is open to active members only.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit for Approval' })).toBeDisabled();
+  });
+
+  it('names a required cost with no amount', async () => {
+    api.getRequest.mockResolvedValue(request({ missingCostLines: ['Tuition'] }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('Edit the request to enter an amount for Tuition.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit for Approval' })).toBeDisabled();
+  });
+
+  it('names a saved cost the type no longer lists', async () => {
+    api.getRequest.mockResolvedValue(request({ retiredCostLines: ['Books'] }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText('Edit the request to remove Books: this request type no longer lists it.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit for Approval' })).toBeDisabled();
+  });
+
+  it('shows a draft the route it would take when submitted', async () => {
+    api.getRequest.mockResolvedValue(request());
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByRole('heading', { name: 'Who will approve this' })).toBeInTheDocument();
+    await waitFor(() => expect(api.routePreview).toHaveBeenCalledWith('rr-1'));
+  });
+
+  it('shows a suspended member their draft, with no route and nothing to change', async () => {
+    // The server refuses a suspended member the route preview and every change
+    // (owner decision 2026-12-18), so the page asks for neither.
+    auth.isActive = false;
+    api.getRequest.mockResolvedValue(request({ canEdit: false, canSubmit: false, canCancel: false }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('EMT-Basic course')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit for Approval' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Who will approve this' })).not.toBeInTheDocument();
+  });
+
+  it('submits a draft with nothing missing', async () => {
+    api.getRequest.mockResolvedValue(request());
+    api.submitRequest.mockResolvedValue(request({ status: 'pending_approval', canEdit: false, canSubmit: false }));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Submit for Approval' }));
+
+    await waitFor(() => expect(api.submitRequest).toHaveBeenCalledWith('rr-1'));
+    expect(await screen.findByText('Pending approval')).toBeInTheDocument();
+  });
+
+  it("lists the member's other requests in the budget year", async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        status: 'pending_approval',
+        canEdit: false,
+        canSubmit: false,
+        otherRequestsThisYear: [
+          {
+            id: 'rr-0',
+            requestNumber: 'RR-2026-0001',
+            requestTypeName: 'Textbooks',
+            title: 'Fire Officer I books',
+            totalAmount: '140.00',
+            status: 'approved',
+            submittedAt: '2026-03-01T00:00:00Z',
+          },
+        ],
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    const panel = await screen.findByRole('region', { name: "Alice Test's other requests in FY 2026" });
+    expect(within(panel).getByRole('link', { name: 'Fire Officer I books' })).toHaveAttribute(
+      'href',
+      '/finance/reimbursement-requests/rr-0'
+    );
+    expect(within(panel).getByText('$140.00')).toBeInTheDocument();
+  });
+});
+
+describe('the type dialog', () => {
+  it('sends a gate that is on with its mode, and one turned off as null', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={{ ...EMT, gates: { max_per_request: { value: '1500.00', mode: 'block' } } }}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+        />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByLabelText('Most one request may ask for'));
+    await user.click(screen.getByLabelText('Months of membership before a member may ask'));
+    await user.type(screen.getByLabelText('Number (months)'), '12');
+    await user.selectOptions(screen.getByLabelText('When a request is over it'), 'warn');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith(
+      't-emt',
+      expect.objectContaining({
+        gates: {
+          allowedStatuses: null,
+          minMembershipMonths: { value: 12, mode: 'warn' },
+          maxPerRequest: null,
+          maxPerMemberPerYear: null,
+          maxRequestsPerYear: null,
+        },
+        documents: [{ label: 'Price comparison', required: true, nonPreferredOnly: true }],
+      })
+    );
+  });
+
+  it('refuses a gate with no number', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog categories={[]} chains={[]} onClose={vi.fn()} onSaved={vi.fn()} />
+      </ConfirmProvider>
+    );
+
+    await user.type(screen.getByLabelText(/^Name/), 'Conference');
+    await user.click(screen.getByLabelText('Most requests one member may file in a budget year'));
+    await user.click(screen.getByRole('button', { name: 'Add type' }));
+
+    expect(await screen.findByText('Enter a whole number from 1 to 100.')).toBeInTheDocument();
+    expect(api.createType).not.toHaveBeenCalled();
+  });
+});
+
+describe('the type settings page', () => {
+  const renderPage = () =>
+    render(
+      <ConfirmProvider>
+        <MemoryRouter>
+          <ReimbursementTypesSettingsPage />
+        </MemoryRouter>
+      </ConfirmProvider>
+    );
+
+  beforeEach(() => {
+    api.listTypes.mockReset();
+    api.listTypes.mockResolvedValue([EMT]);
+    api.listCategories.mockReset();
+    api.listCategories.mockResolvedValue([]);
+    api.listChains.mockReset();
+    api.listChains.mockResolvedValue([]);
+  });
+
+  it("says when the dialog's choices could not be loaded, and holds editing until a retry loads them", async () => {
+    api.listChains.mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
+    const user = userEvent.setup();
+    renderPage();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/approval chains and budget categories could not be loaded/i);
+    expect(screen.getByRole('button', { name: 'Add type' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit EMT school' })).toBeDisabled();
+
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add type' })).toBeEnabled());
+    expect(screen.queryByText(/could not be loaded/i)).not.toBeInTheDocument();
+  });
+
+  it('holds Add type and Edit while a retry is still loading the lists', async () => {
+    api.listChains.mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
+    let release: (chains: unknown[]) => void = () => undefined;
+    const user = userEvent.setup();
+    renderPage();
+
+    const alert = await screen.findByRole('alert');
+    api.listChains.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve;
+      })
+    );
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Add type' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit EMT school' })).toBeDisabled();
+
+    release([]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add type' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'Edit EMT school' })).toBeEnabled();
+  });
+
+  it('offers None and Default without a warning when the manager may not read the lists', async () => {
+    const forbidden = Object.assign(new Error('Forbidden'), {
+      isAxiosError: true,
+      response: { status: 403, data: { detail: 'Forbidden' } },
+    });
+    api.listCategories.mockRejectedValueOnce(forbidden);
+    api.listChains.mockRejectedValueOnce(forbidden);
+    renderPage();
+
+    await screen.findByText('EMT school');
+    await waitFor(() => expect(api.listChains).toHaveBeenCalled());
+    expect(screen.queryByText(/could not be loaded/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add type' })).toBeEnabled();
+  });
+});

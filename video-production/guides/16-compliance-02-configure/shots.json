@@ -31,12 +31,12 @@
     },
     {
       "id": "override",
-      "say": "It's a department-wide default. Any single requirement can override it from its own Evaluation Period setting."
+      "say": "It's a department-wide default. Any single requirement can override it from its own Evaluation Period setting. Just below, you choose whether training done in that month waits until the month closes, the default, or counts now, with only the deadline moved back."
     },
     {
       "id": "leave",
       "section": "Months on leave",
-      "say": "Right below it, months on leave. When a member's leave covers only part of a month, does that month still count?"
+      "say": "Below that, months on leave. When a member's leave covers only part of a month, does that month still count?"
     },
     {
       "id": "rules",

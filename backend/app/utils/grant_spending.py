@@ -65,3 +65,36 @@ def spending_warnings(
                 f"over its ${_money(item.amount_budgeted):,.2f} budget."
             )
     return warnings
+
+
+def charge_warnings(
+    *,
+    grant_title: str,
+    amount_awarded: Any,
+    grant_total: Any,
+    line_description: Optional[str],
+    line_budgeted: Any,
+    line_total: Any,
+) -> list[str]:
+    """Warnings for what spent plus reserved would come to, before it is paid.
+
+    ``spending_warnings`` reports money already out the door; this reports a
+    Finance document that would put a grant or a line over. ``*_total`` is
+    spent + committed, plus any amount the caller is previewing. Never
+    blocks (GF-7).
+    """
+    warnings: list[str] = []
+    if amount_awarded is not None:
+        over = _money(grant_total) - _money(amount_awarded)
+        if over > 0:
+            warnings.append(
+                f"Spending and reservations on this grant would be ${over:,.2f} "
+                f"over the ${_money(amount_awarded):,.2f} awarded."
+            )
+    line_over = _money(line_total) - _money(line_budgeted)
+    if line_over > 0:
+        warnings.append(
+            f"Budget line “{line_description or grant_title}” would be "
+            f"${line_over:,.2f} over its ${_money(line_budgeted):,.2f} budget."
+        )
+    return warnings

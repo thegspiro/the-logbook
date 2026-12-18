@@ -57,6 +57,7 @@ from app.models.apparatus_event import (
 from app.models.attendance_waiver import (
     AttendanceWaiverAction,
     AttendanceWaiverAttachment,
+    AttendanceWaiverClosingReminder,
     AttendanceWaiverDeclineReminder,
     AttendanceWaiverEmailSend,
     AttendanceWaiverRequest,
@@ -402,9 +403,19 @@ from app.models.ip_security import (
     IPExceptionType,
 )
 from app.models.knowledge_test import (
+    KnowledgeQuestionBank,
     KnowledgeTest,
     KnowledgeTestAttempt,
+    KnowledgeTestAttemptRequirement,
+    KnowledgeTestBankLink,
+    KnowledgeTestDrawRule,
+    KnowledgeTestEvidence,
+    KnowledgeTestEvidenceReservation,
     KnowledgeTestQuestion,
+    KnowledgeTestRequirementLink,
+    KnowledgeTestRetakeUnlock,
+    KnowledgeTestScenario,
+    KnowledgeTopicCategory,
 )
 from app.models.label_printer import LabelPrinter
 from app.models.leave_request import (
@@ -427,7 +438,9 @@ from app.models.location import Location
 from app.models.mcp_oauth import McpOAuthAuthorization, McpOAuthClient, McpOAuthGrant
 from app.models.mcp_service_key import McpServiceKey
 from app.models.medical_screening import (
+    MedicalClearanceDigestSend,
     ScreeningAppointmentReminderSend,
+    ScreeningBillingCadence,
     ScreeningInfoPage,
     ScreeningRecord,
     ScreeningReminderSend,
@@ -520,6 +533,12 @@ from app.models.public_site import (
     PublicSiteTheme,
 )
 from app.models.qualification import MemberQualification, OrganizationQualification
+from app.models.reimbursement_request import (
+    ReimbursementRequest,
+    ReimbursementRequestDocument,
+    ReimbursementRequestStatus,
+    ReimbursementRequestType,
+)
 from app.models.scheduling_module_config import SchedulingModuleConfig
 from app.models.security_alert import AlertType, SecurityAlertRecord, ThreatLevel
 from app.models.shift_evaluation import (
@@ -754,6 +773,7 @@ __all__ = [
     "AttendanceWaiverAttachment",
     "AttendanceWaiverRequest",
     "AttendanceWaiverRequestAction",
+    "AttendanceWaiverClosingReminder",
     "AttendanceWaiverDeclineReminder",
     "AttendanceWaiverEmailSend",
     "AttendanceWaiverStatus",
@@ -910,9 +930,19 @@ __all__ = [
     "ProgramEnrollment",
     "RequirementProgress",
     "SkillEvaluation",
+    "KnowledgeQuestionBank",
     "KnowledgeTest",
     "KnowledgeTestAttempt",
+    "KnowledgeTestAttemptRequirement",
+    "KnowledgeTestBankLink",
+    "KnowledgeTestDrawRule",
+    "KnowledgeTestEvidence",
+    "KnowledgeTestEvidenceReservation",
     "KnowledgeTestQuestion",
+    "KnowledgeTestRequirementLink",
+    "KnowledgeTestRetakeUnlock",
+    "KnowledgeTestScenario",
+    "KnowledgeTopicCategory",
     "SkillCheckoff",
     "ExternalTrainingProvider",
     "ExternalCategoryMapping",
@@ -1090,9 +1120,11 @@ __all__ = [
     "ScreeningRecord",
     "ScreeningReminderSend",
     "ScreeningAppointmentReminderSend",
+    "MedicalClearanceDigestSend",
     "ScreeningInfoPage",
     "ScreeningScheduleNotice",
     "ScreeningType",
+    "ScreeningBillingCadence",
     "ScreeningStatus",
     # Membership pipeline models
     "MembershipPipeline",
@@ -1133,6 +1165,10 @@ __all__ = [
     "ApprovalChainStep",
     "ApprovalStepRecord",
     "ApprovalEntityType",
+    "ReimbursementRequest",
+    "ReimbursementRequestDocument",
+    "ReimbursementRequestStatus",
+    "ReimbursementRequestType",
     "ApprovalStepType",
     "ApproverType",
     "ApprovalStepStatus",

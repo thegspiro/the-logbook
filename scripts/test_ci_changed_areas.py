@@ -232,5 +232,40 @@ class ChangedPathsAgainstARealRepository(unittest.TestCase):
         assert changed_paths(run=run) is None
 
 
+class ServiceImages(unittest.TestCase):
+    """A job's service containers are pulled before its first step runs, so a
+    registry that refuses the runner fails the job with no test started. Docker
+    Hub did that to every database job for hours on 2026-12-16: the hosted
+    runners pull without a login and share their addresses."""
+
+    MIRROR = "public.ecr.aws/docker/library/"
+    WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+
+    def test_the_database_matrix_pulls_from_the_mirror(self):
+        for engine in (MYSQL, MARIADB):
+            assert engine["image"].startswith(self.MIRROR), engine["image"]
+
+    def test_no_workflow_service_pulls_from_docker_hub(self):
+        found = []
+        for workflow in sorted(self.WORKFLOWS.glob("*.yml")):
+            for number, line in enumerate(workflow.read_text().splitlines(), 1):
+                stripped = line.strip()
+                if not stripped.startswith("image:"):
+                    continue
+                image = stripped.split(":", 1)[1].strip()
+                if not image:
+                    # A mapping key, not a value: docs-site.yml has a job
+                    # named "image".
+                    continue
+                found.append(image)
+                if image.startswith("${{"):
+                    continue
+                assert image.startswith(
+                    self.MIRROR
+                ), f"{workflow.name}:{number} pulls {image}"
+        # The sweep reads lines, not YAML: finding none means it is broken.
+        assert found
+
+
 if __name__ == "__main__":
     unittest.main()

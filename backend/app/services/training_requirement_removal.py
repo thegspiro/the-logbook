@@ -32,7 +32,10 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.compliance_config import ComplianceConfig, ComplianceProfile
-from app.models.knowledge_test import KnowledgeTest, KnowledgeTestAttempt
+from app.models.knowledge_test import (
+    KnowledgeTestAttemptRequirement,
+    KnowledgeTestRequirementLink,
+)
 from app.models.skills_testing import SkillTemplate, SkillTest
 from app.models.training import (
     CourseClass,
@@ -126,17 +129,19 @@ _FOREIGN_KEY_REFERENCES: Sequence[_ForeignKeyReference] = (
     _ForeignKeyReference(
         "skill_tests", "Skill tests", SkillTest.requirement_id, UNLINKED
     ),
+    # A test and its attempts outlive the requirement; only their link to it
+    # goes, so a test linked to other requirements keeps crediting those.
     _ForeignKeyReference(
         "knowledge_tests",
         "Knowledge tests",
-        KnowledgeTest.requirement_id,
-        UNLINKED,
+        KnowledgeTestRequirementLink.requirement_id,
+        REMOVED,
     ),
     _ForeignKeyReference(
         "knowledge_test_attempts",
         "Knowledge test attempts",
-        KnowledgeTestAttempt.requirement_id,
-        UNLINKED,
+        KnowledgeTestAttemptRequirement.requirement_id,
+        REMOVED,
     ),
     _ForeignKeyReference(
         "training_sessions",

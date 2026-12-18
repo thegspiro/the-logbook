@@ -67,6 +67,8 @@ const { api, call } = vi.hoisted(() => {
   return { api, call };
 });
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   expenseReportService: {
     addLineItem: call(api.addLineItem),
     updateLineItem: call(api.updateLineItem),
@@ -521,6 +523,25 @@ describe('FiscalYearLockDialog', () => {
 
     expect(await flagged('Reconciliation notes')).toHaveAccessibleDescription(/keep it to 4000 characters\./);
     expect(onLocked).not.toHaveBeenCalled();
+  });
+
+  it('links a reimbursement request awaiting a decision to its page', async () => {
+    api.openItems.mockResolvedValue([
+      {
+        kind: 'reimbursement_request',
+        entityId: 'rr-1',
+        number: 'RR-2026-0004',
+        description: 'EMT-Basic course',
+        status: 'pending_approval',
+        amount: '1200.00',
+        blocksLock: true,
+      },
+    ]);
+    renderIn(<FiscalYearLockDialog fiscalYear={year} onClose={vi.fn()} onLocked={vi.fn()} />);
+
+    const link = await screen.findByRole('link', { name: /RR-2026-0004/ });
+    expect(link).toHaveAttribute('href', '/finance/reimbursement-requests/rr-1');
+    expect(screen.getByText(/^Reimbursement request · pending approval/)).toBeInTheDocument();
   });
 
   it('asks before Escape or Cancel throws typed notes away', async () => {

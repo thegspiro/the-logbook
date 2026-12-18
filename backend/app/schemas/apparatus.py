@@ -592,6 +592,18 @@ class ApparatusResponse(ApparatusBase):
     model_config = _response_config
 
 
+class ApparatusExpiration(BaseModel):
+    """One recorded expiration date on an apparatus, graded as of a day."""
+
+    kind: Literal["inspection", "registration", "insurance", "warranty"]
+    expires_on: date
+    standing: Literal["expired", "expiring_soon", "current"]
+    # Negative once the date has passed.
+    days_remaining: int
+
+    model_config = _response_config
+
+
 class ApparatusListItem(BaseModel):
     """Schema for apparatus list items"""
 
@@ -611,6 +623,16 @@ class ApparatusListItem(BaseModel):
     has_deficiency: bool = False
     deficiency_since: Optional[datetime] = None
     required_evoc_level_id: Optional[str] = None
+    registration_expiration: Optional[date] = None
+    inspection_expiration: Optional[date] = None
+    insurance_expiration: Optional[date] = None
+    warranty_expiration: Optional[date] = None
+
+    # The recorded dates above, graded against the department's today by
+    # `grade_apparatus_expirations`, soonest first. The list screen shows
+    # these rather than grading the dates itself, so its "expiring soon"
+    # is the fleet summary's window. Empty for an archived unit.
+    expirations: List[ApparatusExpiration] = Field(default_factory=list)
 
     # Nested type and status info
     apparatus_type: Optional[ApparatusTypeListItem] = None
@@ -1479,8 +1501,8 @@ class ApparatusFleetSummary(BaseModel):
     maintenance_due_soon: int  # Due within 30 days
     maintenance_overdue: int
 
-    # Expiring items
-    registrations_expiring_soon: int  # Within 30 days
+    # Expiring items, within APPARATUS_EXPIRING_SOON_DAYS
+    registrations_expiring_soon: int
     inspections_expiring_soon: int
     insurance_expiring_soon: int
 

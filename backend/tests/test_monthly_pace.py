@@ -147,3 +147,35 @@ class TestBothScreensReportOneAverage:
         assert detail["monthly_average"] is None
         assert ev.monthly_average is None
         assert ev.monthly_needed is None
+
+
+class TestYearCrossingGapMonths:
+    """A year-crossing requirement keeps taking late training after its cycle
+    closes, so the month rows run past it. ``needed`` is the level over the
+    cycle's months, so a month after the cycle adds its hours to the average
+    but is not a month the member was due to train in: a member on pace must
+    not fall below it on the first day of the gap."""
+
+    CYCLE = (date(2025, 11, 1), date(2026, 1, 31))
+
+    def _rows(self, *extra):
+        return [
+            {"month": "2025-11", "hours": 4.0, "waived": False},
+            {"month": "2025-12", "hours": 0.0, "waived": True, "waived_share": 1.0},
+            {"month": "2026-01", "hours": 4.0, "waived": False},
+            *extra,
+        ]
+
+    def test_on_pace_at_the_end_of_the_cycle(self):
+        pace = monthly_pace(self._rows(), 12.0, *self.CYCLE)
+        assert (pace.average, pace.needed) == (4.0, 4.0)
+
+    def test_an_empty_gap_month_does_not_lower_the_average(self):
+        rows = self._rows({"month": "2026-02", "hours": 0.0, "waived": False})
+        pace = monthly_pace(rows, 12.0, *self.CYCLE)
+        assert (pace.average, pace.needed) == (4.0, 4.0)
+
+    def test_late_hours_in_the_gap_still_count(self):
+        rows = self._rows({"month": "2026-02", "hours": 2.0, "waived": False})
+        pace = monthly_pace(rows, 12.0, *self.CYCLE)
+        assert pace.average == 5.0

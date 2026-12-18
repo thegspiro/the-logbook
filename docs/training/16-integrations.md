@@ -9,7 +9,7 @@ is switched on and managed from one page.
 |                     |                                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------- |
 | **Who this is for** | Administrators and IT officers who set up integrations. Training officers, for training providers |
-| **What you need**   | A position that can manage organization settings and third-party integrations                     |
+| **What you need**   | A position that can manage third-party integrations                                               |
 | **Essential path**  | About 30 minutes: the overview, connecting, and the integrations your department uses             |
 | **Full guide**      | About 2 hours                                                                                     |
 | **Last verified**   | 2026-10-14                                                                                        |
@@ -57,17 +57,27 @@ only when the Integrations module is turned on for your department.
 
 Who can do what:
 
-| To                                    | You need a position with                     |
-| ------------------------------------- | -------------------------------------------- |
-| Open the Integrations page            | **Full settings and admin management**       |
-| Connect, change, test or disconnect   | **Manage third-party integrations** as well  |
-| Issue Claude service keys and clients | **Issue and revoke Claude MCP service keys** |
+| To                                                                          | You need a position with                                                                   |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Open the Integrations page and connect, change, test or disconnect services | **Manage third-party integrations**                                                        |
+| Open an integration's detail page (health, run history, **Retry Sync**)     | **Manage third-party integrations**                                                        |
+| Issue Claude service keys and clients                                       | **Issue and revoke Claude MCP service keys** (this alone also opens the Integrations page) |
 
-These are the names the Role Management screen shows.
+These are the names the Role Management screen shows. **Full settings and
+admin management** no longer opens the Integrations page by itself. Someone
+who holds only **Issue and revoke Claude MCP service keys** sees the Claude
+service key panel on the page, and not the list of integrations or their
+settings.
+
+> **Screenshot needed** — Integrations opened by someone who holds only
+> **Issue and revoke Claude MCP service keys**: the Claude service key panel,
+> with no integration cards. Save as
+> `images/16-39-integrations-key-manager-only.png`.
 
 The page shows:
 
-- **Available Integrations** — how many entries the catalog has
+- **Available Integrations** — how many entries the catalog has, leaving out
+  those marked **Coming Soon** _(2026-12-13; before, they were counted too)_
 - **Active** — how many are connected or turned on
 - **Ready to Set Up** — how many you could connect today
 - A card for each integration. A connected one carries a green **Connected**
@@ -86,10 +96,7 @@ search", as if none existed.
 
 ![Integrations catalog grid with connection status on each card](./images/16-01-integrations-catalog.png)
 
-> **Screenshot needed** (`16-36-integration-card-failing.png`): the
-> Integrations catalog with one connected card (for example Slack) showing
-> the red **Failing** badge beside other cards reading **Connected**, as an
-> administrator.
+![The Integrations catalog shows Slack as Failing beside connected integrations](./images/16-36-integration-card-failing.png)
 
 ---
 
@@ -103,7 +110,7 @@ search", as if none existed.
 | **Messaging**      | Slack              | Posts new events, shifts and training records to a channel                                       |
 | **Messaging**      | Discord            | The same, to a Discord channel                                                                   |
 | **Messaging**      | Microsoft Teams    | The same, to a Teams channel                                                                     |
-| **CRM**            | Salesforce         | Sends members, training and events to Salesforce; can update contact details                     |
+| **CRM**            | Salesforce         | Sends members, events and training to Salesforce; brings contacts edited there back to members   |
 | **Documents**      | Documenso          | Sends documents for e-signature (an open-source DocuSign alternative)                            |
 | **Scheduling**     | Cal.com            | Shows bookings and moves applicants on after a meeting                                           |
 | **Payments**       | PayPal             | Matches incoming store payments to Department Store orders                                       |
@@ -170,9 +177,10 @@ webhooks, Cal.com and Documenso. Use the service's public web address.
 
 **Keys are needed before it connects** _(2026-10-28)_. PayPal, Documenso,
 Cal.com and Salesforce refuse to connect until their keys are filled in, with a
-message naming what is missing, such as "PayPal needs: `client_id`,
-`client_secret`". Before, they connected with blank keys and showed as connected
-until a test failed. Slack, Discord, Microsoft Teams and the generic webhook
+message naming what is missing by the box's label on the form, such as
+"PayPal needs: Client ID, Client Secret" _(2026-12-13; before, it named
+internal keys such as `client_id`)_. Before 2026-10-28, they connected with
+blank keys and showed as connected until a test failed. Slack, Discord, Microsoft Teams and the generic webhook
 likewise refuse to connect without the address to post to, with "Enter the
 webhook URL for {name}" _(2026-10-16)_.
 
@@ -280,11 +288,12 @@ Never enter or store the Run As user's password.
 The saved interactive sign-in is thrown away and nothing else changes. The next
 sync signs in with the Connected App's own client ID and secret.
 
-> **Check it yourself (INT2-27, open): leave refresh-token rotation off.** The
+> **Check it yourself (INT2-27): leave refresh-token rotation off.** The
 > Logbook does not keep a new refresh token that Salesforce hands back. If
 > your Connected App has refresh-token rotation turned on, the interactive
 > connection stops working after its first renewal. Keep rotation off, or use
-> the service account.
+> the service account. The owner decided on 2026-12-16 that a new refresh token
+> will be kept, so rotation can be left on; that is not built yet.
 
 **Before the first push**, run the readiness check and preview (below). Also
 create the recommended Logbook ID fields in Salesforce. Contacts can be matched
@@ -346,6 +355,16 @@ Salesforce can also send contact changes to The Logbook as they happen. Your
 Salesforce administrator sets this up with a shared secret. Without a secret,
 every message is refused. Each message received is recorded in the audit log,
 without the contact's details.
+
+_(2026-12-16)_ Each message must also carry the time it was sent, signed
+together with the message. A message sent more than 5 minutes before or after
+The Logbook's own clock is refused, so an old message cannot be sent again to
+put back a member's old name, phone number or address. A message signed the
+earlier way, over its contents only, is refused too: give your Salesforce
+administrator the "Signing a delivery" steps on the wiki's Salesforce page.
+Until the sender is updated, either set **Sync Direction** to **Push**, which
+ignores these messages, or bring changes in with **Contacts → Members**, which
+does not use them.
 
 ### Edge Cases
 
@@ -588,7 +607,7 @@ REST app. Without it the daily check cannot see your payments, and your error
 monitoring reports it. PayPal's search runs a few hours behind, so a missed
 payment appears the next day.
 
-> **Check it yourself (INT2-25, open): a payment message that failed once may
+> **Check it yourself (INT2-25): a payment message that failed once may
 > wait for the daily check.** If The Logbook hit an error while recording a
 > PayPal payment, PayPal sends it again, and a resend within 10 minutes is
 > taken as a duplicate and dropped. The payment then appears only through the
@@ -596,6 +615,8 @@ payment appears the next day.
 > recorded but not applied to its order also stays unapplied. If a member says
 > they paid and the order still reads unpaid, look for the payment on the
 > store console's **Payments** tab (below) and select **Apply to order**.
+> The owner decided on 2026-12-16 that a resend will no longer be dropped,
+> and will apply a payment recorded but not applied; that is not built yet.
 
 ### Getting the Order Number onto the Payment
 
@@ -720,6 +741,17 @@ only through the webhook.
 Authorize the service account's client ID in the Google Admin console (**Security → API controls → Domain-wide delegation**) for `admin.directory.user` and `admin.directory.group.member`, plus the read-only `admin.directory.orgunit.readonly` that lets **Test** confirm the organizational unit exists. Each account uses a Workspace license.
 
 **Reports folder.** Add the service account's email (from its key file) to the Shared Drive as a **Contributor**, then paste the folder's ID or address. This needs no extra domain-wide delegation scope: the account reaches the folder as itself. Anyone with access to that Shared Drive can read the reports sent there. **Test** checks the folder as well as the account settings. See [Reports to Google Sheets](../../wiki/Integration-Google-Workspace.md#reports-to-google-sheets-2026-12-12).
+
+What the folder field and **Test** tell you _(2026-12-13)_:
+
+- **A value that is not a folder ID** shows "Not a Drive folder ID. Paste the folder's ID or its drive.google.com/drive/folders/… address." under the field. The other settings still save, the previously saved folder is kept, and the form stays open with "… settings saved, but not the reports folder: it is not a Drive folder ID. Fix it and save again."
+- **Emptying the field** and saving removes the folder, and the **Google Sheets** button disappears from the Reports page.
+- **Test** fails when the folder does not work, and says account creation is still connected. The reason names the fix: the folder was not found, is in a personal My Drive rather than a Shared Drive, or the service account "can see the reports folder but cannot add to it" (give it **Contributor**).
+- How officers use the button is in [Admin & Reports → Sending a report to Google Sheets](./08-admin-reports.md#sending-a-report-to-google-sheets-2026-12-13).
+
+![Google Workspace settings show the Reports folder for Google Sheets and the Shared Drive access hint](./images/16-37-google-workspace-reports-folder.png)
+
+![Google Workspace remains connected for account creation, but Test reports that the Sheets reports folder is in a personal My Drive](./images/16-38-google-workspace-test-folder-failed.png)
 
 **To change these later**, an organization administrator selects **Settings** on the connected Google Workspace card. The form opens with the saved admin, domain, organizational unit, groups and retirement setting. The key is never shown: choose a key file only to replace it, and the saved key is kept otherwise. A save applies to the next member converted. Accounts already created are not moved or changed. The domain must still match **Organization Settings → Department Email**, or the save is refused.
 
@@ -858,12 +890,17 @@ into the same calendar if it still exists.
 > up their attempts and stay off the calendar. They are not published when the
 > service comes back, when you reconnect, or with **Retry**. After an outage,
 > compare the calendar with the next few days' events. This applies to
-> Microsoft Outlook too. (INT2-13 in `docs/KNOWN_LIMITATIONS.md`.)
+> Microsoft Outlook too. (INT2-13 in `docs/KNOWN_LIMITATIONS.md`.) The owner
+> decided on 2026-12-16 that such events will keep being retried, at most six
+> hours apart, and that **Retry** and reconnecting will publish them; that is
+> not built yet.
 >
 > _(2026-12-06)_ The health page now shows such a sync as failed, naming how
 > many events could not be published. Before, it could read **Healthy** with
 > no errors while they were missing. An event that could not be removed from
-> the calendar is not counted yet.
+> the calendar is not counted yet; the owner decided on 2026-12-16 that it
+> will stay out of that count and the card will show "N removals pending"
+> instead (INT2-41, not built yet).
 >
 > _(2026-12-06)_ Disconnecting, or saving the calendar's settings, while a
 > sync is running now sticks. Before, the sync could write its older copy
@@ -946,6 +983,14 @@ back to the event in The Logbook. It leaves out drafts and cancelled events,
 and never carries an event's description, who is going, RSVP answers or custom
 fields. **Disconnect** stops the link; connecting again makes a new one.
 
+> **Check it yourself (EV2-67): an outreach event shows the requester.** An
+> event scheduled from a public request is in the feed under its own title,
+> such as "Station Tour — _requester's name_", at the address the requester
+> gave. Your public website and public calendar show it only as **Community
+> outreach event**. Do not post the feed's link anywhere public. The owner
+> decided on 2026-12-16 that the feed will hide the requester and address by
+> default, with a switch on this card to show them; that is not built yet.
+
 Only people who can manage integrations see the link or can reset it. Each
 reset is recorded in the audit log.
 
@@ -1016,12 +1061,14 @@ Discord address ending `?wait=true` (which answers 200) were reported failed
 even though the message posted, and each send counted against the card's
 health.
 
-> **Check it yourself (INT2-28, open): webhook addresses reach the system
+> **Check it yourself (INT2-28): webhook addresses reach the system
 > log.** A Slack, Discord, Teams or generic webhook address carries its secret
 > in the address itself, and each send writes the full address into the
 > server's log. Anyone who can read those logs can post to your channel. Ask
 > your IT administrator to restrict who reads the logs, and replace the
-> webhook in Slack, Discord or Teams if the logs were shared.
+> webhook in Slack, Discord or Teams if the logs were shared. The owner
+> decided on 2026-12-16 that the log will leave out the secret part of these
+> addresses; that is not built yet.
 
 ### What gets posted
 
@@ -1047,8 +1094,9 @@ webhook is unchanged: it still sends `start_time` and `end_time` in ISO 8601,
 for a program to read.
 
 The training post names a member and a course in a service outside The
-Logbook. Whether training should be posted at all is open for the owner
-(INT2-15 in `docs/KNOWN_LIMITATIONS.md`).
+Logbook. The owner decided on 2026-12-16 that training will no longer be
+posted to chat or webhooks (INT2-15 in `docs/KNOWN_LIMITATIONS.md`); until
+that is built, it still is.
 
 **You cannot choose which of these post.** A chat integration has one setting,
 the webhook address. Nothing else is posted: not new members, not equipment
@@ -1083,6 +1131,11 @@ the system the department used before The Logbook: shifts on a unit, on-call
 6. **5. Training** _(2026-11-04)_. See [Importing training](#importing-training)
    below.
 7. **Download log**: one line per row saying what became of it.
+
+An opened import is titled with its file name, with the source system, row
+count, time zone and upload time beneath. The trail above leads back to
+**Integrations** and **Historical Data Import** _(2026-12-14; the **All
+integrations** and **All historical imports** links are gone)_.
 
 _(2026-12-06)_ If the list of imports cannot be loaded, the page says _"The
 imports could not be loaded."_ with **Try again**, instead of "No imports
@@ -1138,6 +1191,45 @@ _(2026-12-02)_ An hours cell reading `inf` or `nan` is a row error,
 "<column> '<cell>' is not a number of hours.", listed with the other row
 errors. Before, an `inf` cell failed the whole upload and a `nan` row was
 dropped without a word.
+
+**Business meetings** _(2026-12-15)_. Voting eligibility can require members
+to have attended a share of business meetings, and it reads only the meetings
+on record. With none on record it passes every member, so until now it waved
+everyone through for the first year. Step **8. Business meetings** turns the
+old export's meeting attendance into past meetings. Select **Set up
+meetings**, settle how meetings are found, check the count, then select
+**Create meetings** and confirm **Create the business meetings?** (**Add new
+meetings** once some exist). Each change to the settings is saved as you make
+it. If the section stays on _"Reading the file…"_, reload the page: it does
+not retry on its own.
+
+- **Finding them.** Under **How meetings are found**, choose **A column marks
+  meetings** and pick the yes/no
+  column (a header ending in "meeting", such as `FCVFDCoMeeting`, is chosen for
+  you), or **Meetings follow a schedule** and set the week of the month, the
+  day and the time window. The schedule starts at the second Monday, 8 to
+  9 PM. On a schedule, a row counts when its times overlap the window; a row
+  with no times counts only if it is administrative hours.
+- **Which dates.** Only the last 24 months, and only dates at least three
+  members logged (1 to 50). Dates with too few are listed so you can see what
+  was left out.
+- **What it makes.** For each date, a past Business Meeting event on the
+  calendar and its draft meeting record. Members on that date's rows are
+  present; every other current member who had joined by then is listed
+  absent, so the secretary can mark someone present or grant a waiver on the
+  meeting without adding them first. The hours still import as
+  administrative hours.
+- **Voting.** The meetings count toward
+  [meeting attendance](./14-elections.md#meeting-attendance-integration) as soon
+  as they are created; the secretary's corrections count as they are made.
+- **A date with a meeting already on record** (one held in The Logbook, for
+  example) is left alone and listed, so no member is counted twice.
+- **Running it again** creates nothing twice, and a meeting you deleted is not
+  made again. **Undo this step** removes only meetings nobody has touched: a
+  changed attendance, a waiver, an edit, minutes or action items keep a
+  meeting, and the undo lists it.
+
+![Historical Data Import business meetings preview, with qualifying dates, dates left out, and Create meetings](./images/16-36-import-business-meetings.png)
 
 Running the same file twice is safe. Full detail is in the wiki page
 [Historical Data Import](../../wiki/Integration-Historical-Data-Import.md).
@@ -1341,11 +1433,14 @@ A generic webhook sends signed messages to a web address that you choose.
 | **Secret**            | Optional. Lets the receiving system check a message is genuine |
 | **Send these events** | Which events to send. Leave all unticked to send every one     |
 
-> **Check it yourself (INT2-43, owner decision open): the Webhook URL is shown
+> **Check it yourself (INT2-43): the Webhook URL is shown
 > back in full.** Unlike a Slack, Discord or Teams address, which is stored
 > encrypted and never shown again, a generic webhook's **Webhook URL** is shown
 > to everyone who can manage integrations. If your receiving system puts a
 > token in the address, treat everyone with that permission as holding it.
+> The owner decided on 2026-12-16 that it will be stored encrypted, and
+> that leaving the box blank on save will keep the saved address; that is not
+> built yet.
 
 The Logbook sends a message when one of these happens. They are the same
 events Slack, Discord and Teams are told about:
@@ -1538,7 +1633,7 @@ event page: see
 
 ## Training Provider Integrations
 
-Training providers are set up in **Training Admin > Settings & Data >
+Training providers are set up in **Training Administration > Settings & Data >
 Integrations**, on
 the **External Training Integrations** screen. That is separate from the
 Integrations page. See
@@ -2025,7 +2120,9 @@ Full setup detail, including Claude Code and Claude Desktop clients, is on the
 
 On the Integrations page, each card shows only whether it is **Connected**. To
 see how an integration is doing, select **Details** on its card. The health
-page shows:
+page is titled with the integration's name and its category, with its status
+badge on the right; the trail above leads back to **Integrations**
+_(2026-12-14; it replaces the **All integrations** link)_. It shows:
 
 - **Last sync** and **Last success**
 - **Failures in a row**
@@ -2173,7 +2270,11 @@ work differently from what they describe.
   button; connect first, then select **Test** on the card.
 - **Training provider integrations are under Settings & Data.** Older notes
   say **Training Admin > Setup > Integrations**. There is no Setup area in
-  Training Admin any more.
+  Training Administration any more.
+- **Opening Integrations needs the integrations permission.** Older notes say
+  the page needs full settings access. It now needs **Manage third-party
+  integrations**, or **Issue and revoke Claude MCP service keys** for the
+  service key panel only.
 - **NFC ID Cards is something you switch on.** A department that has not
   activated it has no ID Cards section and no check-in station.
 - **An older Target Solutions setup may need entering again.** Older versions

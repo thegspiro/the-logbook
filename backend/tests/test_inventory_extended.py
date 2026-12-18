@@ -31,6 +31,7 @@ from app.models.inventory import (
     ClearanceLineDisposition,
     ClearanceStatus,
     InventoryActionType,
+    ItemCondition,
     ItemStatus,
 )
 from app.services.departure_clearance_service import DepartureClearanceService
@@ -204,7 +205,7 @@ class TestDepartureClearance:
     @pytest.mark.asyncio
     async def test_resolve_line_item_returned(self, db_session, setup_org_and_user):
         """Resolving a line item as 'returned' unassigns the item."""
-        org_id, user_id, _ = setup_org_and_user
+        org_id, user_id, quartermaster_id = setup_org_and_user
         inv_svc = InventoryService(db_session)
 
         # Create, assign, initiate clearance
@@ -213,12 +214,13 @@ class TestDepartureClearance:
             item_data={"name": "Coat", "condition": "good", "status": "available"},
             created_by=uuid.UUID(user_id),
         )
-        await inv_svc.assign_item_to_user(
+        assignment, err = await inv_svc.assign_item_to_user(
             item_id=uuid.UUID(item.id),
             user_id=uuid.UUID(user_id),
             organization_id=uuid.UUID(org_id),
             assigned_by=uuid.UUID(user_id),
         )
+        assert err is None
 
         clr_svc = DepartureClearanceService(db_session)
         clearance, _ = await clr_svc.initiate_clearance(
@@ -231,20 +233,30 @@ class TestDepartureClearance:
         full_clearance = await clr_svc.get_clearance(str(clearance.id), org_id)
         assert len(full_clearance.line_items) == 1
         line_item = full_clearance.line_items[0]
+        assert str(line_item.source_id) == str(assignment.id)
 
         # Resolve as returned
         resolved, err = await clr_svc.resolve_line_item(
             clearance_item_id=str(line_item.id),
             clearance_id=str(clearance.id),
             organization_id=org_id,
-            resolved_by=user_id,
+            resolved_by=quartermaster_id,
             disposition="returned",
             return_condition="good",
+            resolution_notes="Returned at clearance",
         )
 
         assert err is None
         assert resolved is not None
         assert resolved.disposition == ClearanceLineDisposition.RETURNED
+        assert str(resolved.resolved_by) == quartermaster_id
+
+        await db_session.refresh(assignment)
+        assert not assignment.is_active
+        assert assignment.returned_date is not None
+        assert str(assignment.returned_by) == quartermaster_id
+        assert assignment.return_condition == ItemCondition.GOOD
+        assert assignment.return_notes == "Returned at clearance"
 
         # Verify the item is now unassigned
         refreshed = await inv_svc.get_item_by_id(uuid.UUID(item.id), uuid.UUID(org_id))

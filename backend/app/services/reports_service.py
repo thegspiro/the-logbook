@@ -5,11 +5,12 @@ Business logic for report generation including member roster,
 training summary, event attendance, and compliance reports.
 """
 
+from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple, TypeGuard
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -44,8 +45,11 @@ from app.models.user import (
     User,
     UserStatus,
 )
+from app.services import event_attendance_rate as attendance_rule
 from app.services.call_tracking_service import CallTrackingService
 from app.services.import_provenance import admin_hours_imported, label_for
+from app.services.inventory_service import InventoryService
+from app.services.period_roster import members_during
 from app.services.training_compliance import (
     catch_up_deadline,
     member_join_date,
@@ -54,6 +58,7 @@ from app.services.training_compliance import (
 from app.services.training_record_source import record_sources
 from app.services.training_waiver_service import fetch_org_waivers, leave_months_in
 from app.utils.apparatus_ref import resolve_apparatus_labels
+from app.utils.event_queries import published_event_clause
 from app.utils.hours import (
     hours_from_minutes,
     round_hours_exact,
@@ -246,9 +251,16 @@ class ReportsService:
         status_filter = (filters or {}).get("status")
         if status_filter:
             try:
-                query = query.where(User.status == UserStatus(status_filter))
+                status = UserStatus(status_filter)
             except ValueError:
                 pass
+            else:
+                statuses = (
+                    ACTIVE_ACCOUNT_STATUSES
+                    if status == UserStatus.ACTIVE
+                    else (status,)
+                )
+                query = query.where(User.status.in_(statuses))
 
         result = await self.db.execute(query)
         users = result.scalars().all()
@@ -338,19 +350,32 @@ class ReportsService:
         records_result = await self.db.execute(records_query)
         records = records_result.scalars().all()
 
-        # Get active, non-exempt users. positions eager-loaded for the
-        # per-requirement applicability check below.
-        users_result = await self.db.execute(
-            select(User)
-            .options(selectinload(User.positions))
-            .where(
-                User.organization_id == str(organization_id),
-                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-                User.compliance_exempt.is_(False),
-                User.deleted_at.is_(None),
-            )
+        # The non-exempt members serving at some point in the period, a
+        # member who left during it with their records through their last
+        # day (owner decision 2026-12-15). With no start date, every member
+        # who has ever served. positions eager-loaded for the per-requirement
+        # applicability check below.
+        roster = await members_during(
+            self.db,
+            str(organization_id),
+            start_date or date.min,
+            end_date,
+            criteria=(User.compliance_exempt.is_(False),),
+            options=(selectinload(User.positions),),
         )
-        users = users_result.scalars().all()
+        # Program progress is a department figure: the members serving at
+        # the period's end, or now for a period still running.
+        # The department's date is read only when someone has left: it is
+        # what decides whether they were still serving.
+        org_today: Optional[date] = None
+        if roster.left_on:
+            org_today = await resolve_org_today(self.db, str(organization_id))
+        closed_on = (
+            end_date
+            if org_today is not None and end_date is not None and end_date < org_today
+            else None
+        )
+        users = [u for u in roster.members if roster.serving_on(u.id, closed_on)]
 
         # Total courses
         courses_result = await self.db.execute(
@@ -362,10 +387,13 @@ class ReportsService:
 
         # Aggregate per member
         member_stats: Dict[str, Dict[str, Any]] = {}
-        for user in users:
+        for user in roster.members:
             member_stats[str(user.id)] = {
                 "member_id": str(user.id),
-                "member_name": f"{user.first_name or ''} {user.last_name or ''}".strip(),
+                "member_name": roster.display_name(
+                    user.id,
+                    f"{user.first_name or ''} {user.last_name or ''}".strip(),
+                ),
                 "total_courses": 0,
                 "completed_courses": 0,
                 "total_hours": 0,
@@ -378,6 +406,9 @@ class ReportsService:
         # len(records) (which includes departed/exempt members' records) skewed
         # the rate low. Count the records actually attributed to a member.
         counted_records = 0
+        # A former member's record after their last day is not theirs to
+        # count; left out here, it is left out of every table below.
+        records = [r for r in records if roster.counts(r.user_id, r.completion_date)]
         for record in records:
             uid = str(record.user_id)
             if uid in member_stats:
@@ -402,6 +433,10 @@ class ReportsService:
         # ── Per-course breakdown (TC3) ──
         course_stats: Dict[str, Dict[str, Any]] = {}
         for record in records:
+            # The same tracked members as the member table (RPT-5), so the
+            # two tables on this report add up to the same hours.
+            if str(record.user_id) not in member_stats:
+                continue
             cid = str(record.course_id) if record.course_id else "unknown"
             if cid not in course_stats:
                 course_stats[cid] = {
@@ -476,7 +511,7 @@ class ReportsService:
                 population = list(users)
 
             today = (
-                await resolve_org_today(self.db, str(organization_id))
+                org_today or await resolve_org_today(self.db, str(organization_id))
                 if any(r.existing_member_deadline for r in requirements)
                 else None
             )
@@ -538,8 +573,11 @@ class ReportsService:
         # department's: bounded at its midnights rather than UTC's, which put an
         # evening event on the last day outside the range and dated it wrongly.
         tz = await resolve_reporting_timezone(self.db, organization_id)
+        # Cancelled and draft events are not attendance; the events dashboard
+        # leaves them out of its rate too.
         events_query = select(Event).where(
-            Event.organization_id == str(organization_id)
+            Event.organization_id == str(organization_id),
+            published_event_clause(),
         )
 
         range_start, range_end = local_range_utc(start_date, end_date, tz)
@@ -554,28 +592,36 @@ class ReportsService:
 
         # Batch-fetch RSVP and attendance counts for all events in a single query
         event_ids = [e.id for e in events]
-        rsvp_stats: Dict[str, Tuple[int, int]] = (
-            {}
-        )  # event_id -> (total_rsvps, attended)
+        # event_id -> (total_rsvps, going, attended)
+        rsvp_stats: Dict[str, Tuple[int, int, int]] = {}
         if event_ids:
             rsvp_agg = await self.db.execute(
                 select(
                     EventRSVP.event_id,
                     func.count(EventRSVP.id),
-                    func.sum(case((EventRSVP.checked_in.is_(True), 1), else_=0)),
+                    attendance_rule.going_count(),
+                    attendance_rule.checked_in_count(),
                 )
                 .where(EventRSVP.event_id.in_(event_ids))
                 .group_by(EventRSVP.event_id)
             )
             for row in rsvp_agg.all():
-                rsvp_stats[str(row[0])] = (row[1], int(row[2] or 0))
+                rsvp_stats[str(row[0])] = (row[1], int(row[2] or 0), int(row[3] or 0))
 
+        # The events dashboard's rule (W21-6, owner decision), read from the
+        # one definition both use (event_attendance_rate, Pitfall #29): an
+        # event's rate is checked in over Going, only for an event that has
+        # ended and had anyone Going, and the average is over those events.
+        now = datetime.now(timezone.utc)
         event_entries = []
-        total_attendance_rate: float = 0
+        rates: List[Optional[float]] = []
 
         for event in events:
-            total_rsvps, attended = rsvp_stats.get(str(event.id), (0, 0))
-            rate = (attended / total_rsvps * 100) if total_rsvps > 0 else 0
+            total_rsvps, going, attended = rsvp_stats.get(str(event.id), (0, 0, 0))
+            rate = attendance_rule.event_attendance_rate(
+                going, attended, event.end_datetime or event.start_datetime, now
+            )
+            rates.append(rate)
 
             event_entries.append(
                 {
@@ -587,13 +633,15 @@ class ReportsService:
                         else None
                     ),
                     "total_rsvps": total_rsvps,
+                    "going": going,
                     "attended": attended,
-                    "attendance_rate": round(rate, 1),
+                    "attendance_rate": (
+                        round(rate * 100, 1) if rate is not None else None
+                    ),
                 }
             )
-            total_attendance_rate += rate
 
-        avg_rate = (total_attendance_rate / len(event_entries)) if event_entries else 0
+        avg_rate = attendance_rule.average_attendance_rate(rates) * 100
 
         return {
             "report_type": "event_attendance",
@@ -750,23 +798,23 @@ class ReportsService:
         if not end_date:
             end_date = date(year, 12, 31)
 
-        # Get active, non-exempt members
-        users_result = await self.db.execute(
-            select(User)
-            .where(
-                # RPT-4: the column is String(36); compare against str() like
-                # every other method, not the raw UUID (dialect-fragile).
-                User.organization_id == str(organization_id),
-                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-                # A soft delete leaves the status alone; every other report
-                # leaves deleted members out, and so must this one.
-                User.deleted_at.is_(None),
-                User.compliance_exempt.is_(False),
-            )
-            .order_by(User.last_name, User.first_name)
+        # The non-exempt members serving at some point in the period: a
+        # member who left during it is listed with what they did through
+        # their last day (owner decision 2026-12-15). Deleted members never.
+        roster = await members_during(
+            self.db,
+            str(organization_id),
+            start_date,
+            end_date,
+            criteria=(User.compliance_exempt.is_(False),),
         )
-        users = users_result.scalars().all()
+        users = sorted(
+            roster.members, key=lambda u: (u.last_name or "", u.first_name or "")
+        )
         member_map = {str(u.id): u for u in users}
+        # The department's figures are the members serving at the period's
+        # end, or now for a period still running.
+        current_ids = set(roster.serving_ids(end_date if end_date < today else None))
         rank_map = await self._get_rank_display_map(organization_id)
 
         # Get training records in period
@@ -798,8 +846,11 @@ class ReportsService:
         for uid, user in member_map.items():
             member_data[uid] = {
                 "member_id": uid,
-                "member_name": f"{user.first_name or ''} {user.last_name or ''}".strip()
-                or user.username,
+                "member_name": roster.display_name(
+                    uid,
+                    f"{user.first_name or ''} {user.last_name or ''}".strip()
+                    or user.username,
+                ),
                 "rank": self._resolve_rank(user.rank, rank_map),
                 "training_hours": 0.0,
                 "courses_completed": 0,
@@ -816,7 +867,7 @@ class ReportsService:
         )
 
         # Process training records
-        total_hours = 0.0
+        current_hours = 0.0
         total_completions = 0
         by_type: Dict[str, int] = {}
 
@@ -830,31 +881,46 @@ class ReportsService:
                 else str(record.training_type)
             )
 
-            by_type[training_type] = by_type.get(training_type, 0) + 1
-
             # Only a completed record's hours are training done. A failed,
             # cancelled or scheduled record still carries hours (the column is
             # NOT NULL), and the department overview and member stats count
             # completed records only.
-            if uid in member_data and status_val == TrainingStatus.COMPLETED.value:
+            if (
+                uid in member_data
+                and status_val == TrainingStatus.COMPLETED.value
+                and roster.counts(uid, record.completion_date)
+            ):
+                # Counted here so the breakdown adds up to total_completions,
+                # which the report shows beside it.
+                by_type[training_type] = by_type.get(training_type, 0) + 1
                 member_data[uid]["training_hours"] += hours
                 member_data[uid]["courses_completed"] += 1
                 total_completions += 1
-                total_hours += hours
+                if uid in current_ids:
+                    current_hours += hours
 
         # Process shift reports
-        total_shift_hours = 0.0
+        shift_hours_by_trainee: Dict[str, float] = {}
+        member_shift_hours = 0.0
         total_calls = 0
         ratings = []
 
         for sr in shift_reports:
             uid = str(sr.trainee_id)
+            # A former member's shift after their last day is not theirs to
+            # count, here or in the department's totals.
+            if not roster.counts(uid, sr.shift_date):
+                continue
             if uid in member_data:
                 member_data[uid]["shift_hours"] += float(sr.hours_on_shift or 0)
+                if uid in current_ids:
+                    member_shift_hours += float(sr.hours_on_shift or 0)
                 member_data[uid]["shifts_completed"] += 1
                 member_data[uid]["calls_responded"] += int(sr.calls_responded or 0)
 
-            total_shift_hours += float(sr.hours_on_shift or 0)
+            shift_hours_by_trainee[uid] = shift_hours_by_trainee.get(uid, 0.0) + float(
+                sr.hours_on_shift or 0
+            )
             total_calls += int(sr.calls_responded or 0)
             if sr.performance_rating:
                 ratings.append(sr.performance_rating)
@@ -863,7 +929,7 @@ class ReportsService:
         member_ratings: Dict[str, List[int]] = {}
         for sr in shift_reports:
             uid = str(sr.trainee_id)
-            if sr.performance_rating:
+            if sr.performance_rating and roster.counts(uid, sr.shift_date):
                 member_ratings.setdefault(uid, []).append(sr.performance_rating)
 
         for uid, r_list in member_ratings.items():
@@ -873,13 +939,17 @@ class ReportsService:
                 )
 
         # The per-member columns are reported time, so they go on the quarter.
-        # The department totals keep their own aggregation basis rather than
-        # being re-derived from these rows — the accumulators above count a
-        # shift report whose trainee is not in `member_data`, and quietly
-        # changing that is a different report, not a rounding.
+        # Each total is the sum of per-person quarter-hour figures, so it
+        # matches the rows beside it (owner decision 2026-12-15). The shift
+        # total keeps its own population -- it counts a shift report whose
+        # trainee is not in `member_data` -- but is summed the same way.
         for member in member_data.values():
             member["training_hours"] = round_hours_to_quarter(member["training_hours"])
             member["shift_hours"] = round_hours_to_quarter(member["shift_hours"])
+        total_training_hours = sum_hours_to_quarter(
+            member["training_hours"] for member in member_data.values()
+        )
+        total_shift_hours = sum_hours_to_quarter(shift_hours_by_trainee.values())
 
         entries = sorted(
             member_data.values(),
@@ -894,18 +964,22 @@ class ReportsService:
             "period_end": str(end_date),
             "year": year,
             "summary": {
-                "total_members": len(users),
-                "total_training_hours": round_hours_to_quarter(total_hours),
-                "total_shift_hours": round_hours_to_quarter(total_shift_hours),
+                "total_members": len(current_ids),
+                "former_members": len(users) - len(current_ids),
+                "total_training_hours": total_training_hours,
+                "total_shift_hours": total_shift_hours,
                 "total_combined_hours": sum_hours_to_quarter(
-                    [total_hours, total_shift_hours]
+                    [total_training_hours, total_shift_hours]
                 ),
                 "total_completions": total_completions,
                 "total_calls_responded": total_calls,
                 # An average is not recorded time and is not constrained to the
-                # increment, so it keeps its own precision.
+                # increment, so it keeps its own precision. Numerator and
+                # divisor are the same members (owner decision 2026-12-15):
+                # a shift report whose trainee is not on this roster counts in
+                # the department's shift total, not in the members' average.
                 "avg_hours_per_member": round_hours_exact(
-                    (total_hours + total_shift_hours) / max(1, len(users))
+                    (current_hours + member_shift_hours) / max(1, len(current_ids))
                 ),
                 "avg_performance_rating": (
                     round(sum(ratings) / len(ratings), 1) if ratings else None
@@ -1205,13 +1279,14 @@ class ReportsService:
         filters: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Generate an inventory status report with stock levels and assignments."""
-        from app.models.inventory import InventoryCategory, InventoryItem
+        from app.models.inventory import InventoryCategory, InventoryItem, TrackingType
 
+        org_id = str(organization_id)
         items_query = (
             select(InventoryItem)
             .options(selectinload(InventoryItem.category))
             .where(
-                InventoryItem.organization_id == str(organization_id),
+                InventoryItem.organization_id == org_id,
                 # A retired item is no longer stock.
                 InventoryItem.active.is_(True),
             )
@@ -1227,7 +1302,13 @@ class ReportsService:
             )
 
         result = await self.db.execute(items_query)
-        items = result.scalars().unique().all()
+        items = list(result.scalars().unique().all())
+        stock = await InventoryService(self.db).stock_breakdown(org_id, items)
+
+        category_stock: Dict[str, int] = defaultdict(int)
+        for item in items:
+            if item.category_id is not None:
+                category_stock[item.category_id] += stock[item.id]["shelf"]
 
         report_entries = []
         low_stock_count = 0
@@ -1235,26 +1316,37 @@ class ReportsService:
         total_value = 0.0
 
         for item in items:
-            cat_name = item.category.name if item.category else None
-            low_threshold = item.category.low_stock_threshold if item.category else None
+            category = item.category
+            cat_name = category.name if category else None
+            low_threshold = category.low_stock_threshold if category else None
 
-            # `quantity` is the on-hand count; issuing lowers it and raises
-            # `quantity_issued`. Subtracting the issued units again reported
-            # 6 on hand with 4 issued as 2 available, and `or 1` turned an
-            # empty shelf into one unit.
-            available_qty = item.quantity or 0
+            item_stock = stock[item.id]
+            shelf_qty = item_stock["shelf"]
+            available_qty = shelf_qty
             issued_qty = item.quantity_issued or 0
             total_qty = available_qty + issued_qty
+            is_assigned = item.assigned_to_user_id is not None
+            if item.tracking_type == TrackingType.INDIVIDUAL and is_assigned:
+                issued_qty = total_qty
+                available_qty = 0
 
-            is_low = low_threshold is not None and available_qty < low_threshold
+            is_low = (
+                category is not None
+                and category.organization_id == org_id
+                and category.active
+                and low_threshold is not None
+                and category_stock[category.id] <= low_threshold
+            )
             if is_low:
                 low_stock_count += 1
 
-            if item.assigned_to_user_id:
+            if is_assigned:
                 assigned_count += 1
 
             if item.current_value:
-                total_value += float(item.current_value)
+                total_value += float(item.current_value) * (
+                    shelf_qty + item_stock["apparatus"]
+                )
 
             condition_val = (
                 item.condition.value
@@ -1976,14 +2068,44 @@ class ReportsService:
         )
         total_training_hours = float(hours_result.scalar() or 0)
 
+        # The average is over the members compliance grades -- current and not
+        # exempt -- with their own hours on top (owner decision 2026-12-15).
+        # The department total above still counts every completed record.
+        graded = (
+            User.organization_id == org_id,
+            User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+            User.deleted_at.is_(None),
+            User.compliance_exempt.is_(False),
+        )
+        graded_members = (
+            await self.db.execute(select(func.count(User.id)).where(*graded))
+        ).scalar() or 0
+        graded_hours = float(
+            (
+                await self.db.execute(
+                    select(func.coalesce(func.sum(TrainingRecord.hours_completed), 0))
+                    .join(User, User.id == TrainingRecord.user_id)
+                    .where(
+                        *graded,
+                        TrainingRecord.organization_id == org_id,
+                        TrainingRecord.status == TrainingStatus.COMPLETED,
+                        TrainingRecord.completion_date >= period_start,
+                        TrainingRecord.completion_date <= period_end,
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+
         # ── Events ──
+        event_scope = (
+            Event.organization_id == org_id,
+            Event.start_datetime >= range_start,
+            Event.start_datetime < range_end,
+            published_event_clause(),
+        )
         events_result = await self.db.execute(
-            select(func.count(Event.id)).where(
-                Event.organization_id == org_id,
-                Event.start_datetime >= range_start,
-                Event.start_datetime < range_end,
-                Event.is_cancelled.is_(False),
-            )
+            select(func.count(Event.id)).where(*event_scope)
         )
         total_events = events_result.scalar() or 0
 
@@ -1993,11 +2115,7 @@ class ReportsService:
             .where(
                 EventRSVP.organization_id == org_id,
                 EventRSVP.checked_in.is_(True),
-                # RPT-5: bound check-ins to the report period like total_events
-                # above — this metric was counting all-time while the rest of
-                # the department overview is period-scoped.
-                Event.start_datetime >= range_start,
-                Event.start_datetime < range_end,
+                *event_scope,
             )
         )
         total_checkins = checkins_result.scalar() or 0
@@ -2072,8 +2190,8 @@ class ReportsService:
                 "completion_rate": training_rate,
                 "total_hours": round_hours_to_quarter(total_training_hours),
                 "avg_hours_per_member": (
-                    round_hours_exact(total_training_hours / active_members)
-                    if active_members > 0
+                    round_hours_exact(graded_hours / graded_members)
+                    if graded_members > 0
                     else 0
                 ),
             },

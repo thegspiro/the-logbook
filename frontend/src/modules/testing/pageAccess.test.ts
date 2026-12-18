@@ -39,6 +39,24 @@ describe('evaluatePageAccess', () => {
     expect(evaluatePageAccess(page, context(['settings.*'])).kind).toBe('allowed');
   });
 
+  it('requires a grant from both groups when a route has nested any-of gates', () => {
+    const page = {
+      path: '/apparatus/:id/edit',
+      label: 'Edit apparatus',
+      anyPermission: ['apparatus.view', 'apparatus.manage'],
+      additionalAnyPermission: ['apparatus.edit', 'apparatus.manage'],
+    };
+    expect(evaluatePageAccess(page, context(['apparatus.edit']))).toEqual({
+      kind: 'denied',
+      missing: ['apparatus.view', 'apparatus.manage'],
+    });
+    expect(evaluatePageAccess(page, context(['apparatus.view']))).toEqual({
+      kind: 'denied',
+      missing: ['apparatus.edit', 'apparatus.manage'],
+    });
+    expect(evaluatePageAccess(page, context(['apparatus.view', 'apparatus.edit']))).toEqual({ kind: 'allowed' });
+  });
+
   it('opens everything for the global wildcard', () => {
     const page = { path: '/settings', label: 'Settings', permission: 'settings.manage' };
     expect(evaluatePageAccess(page, context(['*'])).kind).toBe('allowed');

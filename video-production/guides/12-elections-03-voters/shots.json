@@ -100,7 +100,7 @@
     {
       "id": "send-modal",
       "section": "Sending ballots",
-      "say": "Send Ballot Emails sends to every active member and skips anyone who isn't eligible. The subject defaults to Vote Now and the election's title. You can add a message, and a summary of who was sent a ballot is emailed to you."
+      "say": "Send Ballot Emails sends to every active member and skips anyone who isn't eligible. Left blank, the subject comes from the ballot email template: Ballot Available, and the election's title. You can add a message, and a summary of who was sent a ballot is emailed to you."
     },
     {
       "id": "sent",

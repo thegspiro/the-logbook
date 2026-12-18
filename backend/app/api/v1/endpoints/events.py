@@ -6,7 +6,7 @@ Endpoints for event management including events, RSVPs, and attendance tracking.
 
 import copy
 import uuid as uuid_lib
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from datetime import timezone as dt_timezone
 from typing import Any, Dict, List, Optional, Sequence, Set
 from uuid import UUID
@@ -53,12 +53,7 @@ from app.models.forms import Form as FeedbackFormModel
 from app.models.forms import FormStatus
 from app.models.historical_import import ImportedRecordKind
 from app.models.notification import NotificationChannel
-from app.models.user import (
-    ACTIVE_ACCOUNT_STATUSES,
-    Organization,
-    Position,
-    User,
-)
+from app.models.user import Organization, Position, User
 from app.schemas.base import as_utc
 from app.schemas.documents import DocumentFolderResponse
 from app.schemas.event import (
@@ -150,6 +145,7 @@ from app.services.event_service import (
     FinalizeOutcome,
     SeriesPhaseGateWarning,
     attendance_lock_reason,
+    members_to_tell_of_a_change,
     resolve_attendee_visibility,
     rsvp_seats,
 )
@@ -196,6 +192,7 @@ from app.services.qr_check_in_analytics import (
     record_qr_scan,
 )
 from app.services.sheet_waitlist_service import waitable_roles, waitlist_board
+from app.services.suspension_policy import load_suspension_policy
 from app.services.training_session_service import (
     SessionDetailsPlan,
     TrainingSessionService,
@@ -556,6 +553,7 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         location_details=event.location_details,
         start_datetime=event.start_datetime,
         end_datetime=event.end_datetime,
+        volunteer_setup_minutes=event.volunteer_setup_minutes,
         actual_start_time=event.actual_start_time,
         actual_end_time=event.actual_end_time,
         requires_rsvp=event.requires_rsvp,
@@ -724,7 +722,8 @@ def _names_to_resolve(event, current_user) -> Dict[str, str]:
 def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
     """Build an RSVPResponse from an EventRSVP model and optional User.
 
-    ``credited_check_in_at`` needs the event's scheduled start, so it is
+    ``credited_check_in_at``, ``credited_check_out_at`` and
+    ``credited_duration_minutes`` need the event's schedule, so they are
     reported only when the caller passes the event.
     """
     status_val = rsvp.status.value if hasattr(rsvp.status, "value") else rsvp.status
@@ -746,6 +745,18 @@ def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
         early_check_in_minutes=rsvp.early_check_in_minutes,
         credited_check_in_at=(
             EventService.credited_check_in_time(event, rsvp)
+            if event is not None
+            else None
+        ),
+        credited_check_out_at=(
+            EventService.credited_check_out_time(event, rsvp)
+            if event is not None
+            else None
+        ),
+        credited_duration_minutes=(
+            EventService.measured_minutes(
+                event, rsvp, EventService.effective_end(event)
+            )
             if event is not None
             else None
         ),
@@ -1343,8 +1354,8 @@ def mandatory_rsvp_window_days(org_settings: Any) -> int:
 
 @router.get("/analytics/summary", response_model=AnalyticsSummary)
 async def get_analytics_summary(
-    start_date: Optional[datetime] = None,
-    end_date: Optional[datetime] = None,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("analytics.view", "events.manage")),
 ):
@@ -1934,7 +1945,7 @@ async def get_event(
     # so the detail screen states the credit and the member's check-in exactly
     # as the card does. The check-in window itself is set by the builder.
     credited_hours, hour_category_label = await service.resolve_credited_hours(
-        event, current_user.organization_id
+        event, current_user.organization_id, current_user.id
     )
     # Present by scan or by an officer's override, the list's rule for the same
     # flag: an override writes override_check_in_at without setting checked_in.
@@ -2035,6 +2046,36 @@ async def get_event(
     )
 
 
+# The fields whose change members who answered are told of, each with the
+# word the notice uses, in the order an event is read. A location is either
+# typed or picked from the department's locations; the edit form's picker
+# writes location_id, so a move to another station is a change of location
+# exactly as a retyped address is.
+CHANGES_MEMBERS_ARE_TOLD_OF = {
+    "title": "title",
+    "start_datetime": "start time",
+    "end_datetime": "end time",
+    "location": "location",
+    "location_id": "location",
+}
+
+
+def _describe_changes(old_values: dict, event: Event) -> str:
+    """Which of the fields an edit sent now differ, as the notice names them.
+
+    The edit form sends every field on every save, so a field's presence in
+    the request says nothing; its value is compared.
+    """
+    changed: list[str] = []
+    for field, word in CHANGES_MEMBERS_ARE_TOLD_OF.items():
+        if field not in old_values:
+            continue
+        if str(old_values[field]) != str(getattr(event, field, None)):
+            if word not in changed:
+                changed.append(word)
+    return ", ".join(changed)
+
+
 @router.patch("/{event_id}", response_model=EventResponse)
 async def update_event(
     event_id: UUID,
@@ -2055,15 +2096,12 @@ async def update_event(
     _refuse_type_change_off_training(access, update_fields)
     _refuse_training_details_from_training_manager(access, event_data)
     service = EventService(db)
+    service.may_move_requests = access != ACCESS_TRAINING_MANAGER
 
     try:
-        significant_fields = {
-            "title",
-            "start_datetime",
-            "end_datetime",
-            "location",
-        }
-        changed_significant = significant_fields & set(update_fields.keys())
+        changed_significant = set(CHANGES_MEMBERS_ARE_TOLD_OF) & set(
+            update_fields.keys()
+        )
 
         # Snapshot old values and RSVPs before update
         old_values: dict = {}
@@ -2083,11 +2121,9 @@ async def update_event(
             if old_event_obj is not None:
                 for field in changed_significant:
                     old_values[field] = getattr(old_event_obj, field, None)
-                notify_ids = [
-                    str(rsvp.user_id)
-                    for rsvp in old_event_obj.rsvps
-                    if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
-                ]
+                # The waitlist too: a freed seat confirms them into the event
+                # as it now stands, and a cancellation already tells them.
+                notify_ids = members_to_tell_of_a_change(old_event_obj.rsvps)
 
         # Unticking Save as Draft on Edit Event publishes the event as surely
         # as Publish does, so it opens the planned signup sheet too. Read
@@ -2135,17 +2171,12 @@ async def update_event(
             db, current_user, event_id, service.last_training_plans, scope="this_event"
         )
 
-        # Notify RSVP'd members if significant fields changed
-        if changed_significant and notify_ids:
-            # Check if values actually changed
-            actually_changed = []
-            for field in changed_significant:
-                new_val = getattr(event, field, None)
-                if str(old_values.get(field, "")) != str(new_val):
-                    actually_changed.append(field)
-
-            if actually_changed:
-                changes_desc = ", ".join(f.replace("_", " ") for f in actually_changed)
+        # Notify members who answered if significant fields changed. Not for
+        # an event that is a draft after the save: members cannot open one,
+        # and /notify and Send reminders refuse it for the same reason.
+        if changed_significant and notify_ids and not event.is_draft:
+            changes_desc = _describe_changes(old_values, event)
+            if changes_desc:
                 try:
                     # Inside the guard: the edit is already saved, and the
                     # email below filters to current members on its own.
@@ -2189,6 +2220,10 @@ async def update_event(
                     logger.error(f"Failed to email update notifications: {email_err}")
 
         return _build_event_response(event)
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=safe_error_detail(e)
+        )
     except ValueError as e:
         # The lock is mapped on the raw error: sanitizing first capped a
         # refusal that names many fields and replaced it with a generic one.
@@ -2219,6 +2254,7 @@ async def update_future_events(
     _refuse_type_change_off_training(access, event_data.model_dump(exclude_unset=True))
     _refuse_training_details_from_training_manager(access, event_data)
     service = EventService(db)
+    service.may_move_requests = access != ACCESS_TRAINING_MANAGER
 
     try:
         updated_count = await service.update_future_events(
@@ -2509,16 +2545,19 @@ async def postpone_event(
 
     Moves the event, clears its check-ins and attendance corrections (and the
     admin hours and training credit they produced), keeps its RSVPs, records
-    when and from what start it was postponed, and tells members who RSVP'd
-    Going or Maybe. Refused on a cancelled or finalized event, for a new
+    when and from what start it was postponed, and tells every member who
+    has not declined (Going, Maybe or waitlisted). Refused on a cancelled or finalized event, for a new
     start in the past, and while attendance requests are pending. Sending the
     same postponement twice changes nothing the second time.
 
     **Authentication required**
     **Allowed: events.manage, or training.manage on a Training event**
     """
-    await _authorize_event_admin(db, event_id, current_user, EVENT_MANAGER_PERMISSION)
+    access = await _authorize_event_admin(
+        db, event_id, current_user, EVENT_MANAGER_PERMISSION
+    )
     service = EventService(db)
+    service.may_move_requests = access != ACCESS_TRAINING_MANAGER
     try:
         event = await service.postpone_event(
             event_id=event_id,
@@ -2528,6 +2567,10 @@ async def postpone_event(
             reason=postpone_data.reason,
             send_notifications=postpone_data.send_notifications,
             postponed_by=current_user.id,
+        )
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=safe_error_detail(e)
         )
     except ValueError as e:
         raise attendance_lock_http_error(e) or HTTPException(
@@ -3107,11 +3150,13 @@ async def get_eligible_members(
             detail="Event not found",
         )
 
-    # Get all active members in the organization
+    # Every member who may attend: current members, and suspended members
+    # where the department allows them at events.
+    attend_policy = await load_suspension_policy(db, current_user.organization_id)
     members_result = await db.execute(
         select(User)
         .where(User.organization_id == str(current_user.organization_id))
-        .where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))
+        .where(User.status.in_(attend_policy.event_statuses()))
         .where(User.deleted_at.is_(None))
         .order_by(User.last_name, User.first_name)
     )
@@ -3276,6 +3321,9 @@ async def bulk_add_attendees(
     service = EventService(db)
     created_count = 0
     errors = []
+    # Every answer is set before the waitlist moves: promoting between rows
+    # confirmed, and notified, a member this same request went on to change.
+    changed: list[Any] = []
 
     # Pre-fetch all users in a single query to avoid N+1
     user_results = await db.execute(
@@ -3311,6 +3359,7 @@ async def bulk_add_attendees(
             status=data.status,
             checked_in=False,
             notes=None,
+            fill_freed_seats=False,
         )
         if error:
             # A finalize can land between the up-front lock check and this
@@ -3323,6 +3372,12 @@ async def bulk_add_attendees(
             )
         else:
             created_count += 1
+            changed.append(rsvp)
+
+    if any(getattr(rsvp, "freed_seats", False) for rsvp in changed):
+        await service.fill_freed_seats(
+            event_id, current_user.organization_id, moved=changed
+        )
 
     await log_audit_event(
         db=db,
@@ -4909,6 +4964,7 @@ async def delete_event_attachment(
         for a in attachments
         if a.get("id") != attachment_id
     )
+    confined: Optional[str] = None
     if not still_in_this_event and (others.scalar() or 0) == 0:
         # Same org-scoped containment guard as the download endpoint: never
         # remove a file outside *this org's* upload subtree, even if the stored
@@ -4918,13 +4974,33 @@ async def delete_event_attachment(
         confined = file_storage.resolve(
             file_path, current_user.organization_id, StorageArea.EVENT_ATTACHMENTS
         )
-        await file_storage.delete_quietly(confined)
 
-    # Remove from attachments list
     event.attachments = [a for a in attachments if a.get("id") != attachment_id]
     event.updated_at = datetime.now(dt_timezone.utc)
 
     await db.commit()
+
+    # The file goes only once the entry's removal has committed: removed
+    # first, a failed commit left the event listing a file that was gone.
+    # A crash or failed removal here leaves an orphaned file instead, which
+    # no row names; that is accepted for a single attachment, as
+    # member_files.remove_unreferenced_files records.
+    if confined:
+        try:
+            removed = await file_storage.delete(confined)
+        except Exception:
+            logger.exception(
+                "Could not remove the file of attachment {} of event {}",
+                attachment_id,
+                event_id,
+            )
+        else:
+            if not removed:
+                logger.warning(
+                    "Could not remove the file of attachment {} of event {}",
+                    attachment_id,
+                    event_id,
+                )
 
 
 # ============================================================================
@@ -5347,7 +5423,7 @@ async def send_event_reminders(
 
     service = EventService(db)
     try:
-        _due_ids, error = await service.send_event_reminders(
+        due_ids, error = await service.send_event_reminders(
             event_id=event_id,
             organization_id=current_user.organization_id,
             reminder_type=body.reminder_type,
@@ -5360,9 +5436,20 @@ async def send_event_reminders(
     if error:
         raise HTTPException(status_code=400, detail=error)
 
+    if not due_ids:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "There is nobody to remind: every member has already responded."
+                if body.reminder_type == "non_respondents"
+                else "There is nobody to remind."
+            ),
+        )
+
     # send_event_reminders only works out who is due one. The notice and the
-    # email go through the organizer-notification path, whose audiences are
-    # the same: "Send reminders" used to answer "sent" and send nothing.
+    # email go through the organizer-notification path, to exactly those
+    # members: its own audience "all" is every member, and would remind the
+    # members on leave this list leaves out (event_leave, 2026-12-01).
     try:
         delivered, _summary = await service.send_event_notification(
             event_id=event_id,
@@ -5371,6 +5458,7 @@ async def send_event_reminders(
             target=(
                 "not_responded" if body.reminder_type == "non_respondents" else "all"
             ),
+            recipients=due_ids,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))

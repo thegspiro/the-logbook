@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/15-skills-testing-evaluations.md — AUGUST 14 RELEASE INSERTS, SCORING ON A PHONE",
+  "title": "A Lost Point Is Not a Failed Test",
+  "callout": "Read the breakdown, not just the red step",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A step that costs points is not a failed test on its own.",
+      "caption": "Points off, not a fail"
+    },
+    {
+      "id": "deduct",
+      "say": "This member connected the regulator too early. That step deducts a point when it is failed, and the breakdown names it.",
+      "caption": "One step deducted a point"
+    },
+    {
+      "id": "score",
+      "say": "Five of five points, minus one, is eighty percent. The passing mark is seventy, so the test passes.",
+      "caption": "80%, and a pass"
+    },
+    {
+      "id": "critical",
+      "say": "Same sheet, same eighty percent, and a fail. A critical step was missed, and a critical step decides on its own.",
+      "caption": "Critical steps still decide"
+    },
+    {
+      "id": "outro",
+      "say": "So before you explain a result, read the score breakdown, not just the red step.",
+      "caption": "Read the whole breakdown"
+    }
+  ]
+}

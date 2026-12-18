@@ -22,7 +22,7 @@ import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice'
 
 const PendingReviewTab: React.FC = () => {
   const tz = useTimezone();
-  // Every row's buttons read "Approve" / "Reject" alone; this says whose (W70).
+  // Every row's buttons read "Approve" / "Deny" alone; this says whose (W70).
   const entryLabel = (entry: AdminHoursEntry): string =>
     `${entry.userName ?? 'Unknown'}'s ${entry.categoryName ?? 'entry'} on ${formatDate(entry.clockInAt, tz)}`;
   const allEntries = useAdminHoursStore((s) => s.allEntries);
@@ -468,7 +468,7 @@ const PendingReviewTab: React.FC = () => {
                             disabled={reviewBusy}
                             className="btn-primary rounded-sm px-3 py-1 text-sm disabled:opacity-50"
                           >
-                            Reject
+                            Deny
                           </button>
                           <button
                             onClick={() => {
@@ -509,10 +509,10 @@ const PendingReviewTab: React.FC = () => {
                               setRejectionReason('');
                               setRejectingEntryId(entry.id);
                             }}
-                            aria-label={`Reject ${entryLabel(entry)}`}
+                            aria-label={`Deny ${entryLabel(entry)}`}
                             className="btn-primary touch:min-h-11 flex items-center gap-1 px-3 py-1.5 text-sm transition"
                           >
-                            <X className="h-4 w-4" /> Reject
+                            <X className="h-4 w-4" /> Deny
                           </button>
                         </>
                       )}

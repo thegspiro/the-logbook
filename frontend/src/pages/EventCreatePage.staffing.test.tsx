@@ -18,6 +18,7 @@ const stationTour = {
   event_type: 'public_education',
   default_title: 'Station Tour',
   default_duration_minutes: 60,
+  default_volunteer_setup_minutes: 30,
   is_active: true,
   requires_rsvp: false,
   is_mandatory: false,
@@ -140,5 +141,51 @@ describe('EventCreatePage volunteer signup sheet', () => {
 
     await waitFor(() => expect(eventService.createEvent).toHaveBeenCalledTimes(1));
     expect(vi.mocked(eventService.createEvent).mock.calls[0]?.[0]).not.toHaveProperty('staffing_roles');
+  });
+
+  // Owner decision, 2026-12-17: the public is told the start, the volunteers
+  // an earlier arrival time.
+  const submittedSetup = async () => {
+    await waitFor(() => expect(eventService.createEvent).toHaveBeenCalledTimes(1));
+    return vi.mocked(eventService.createEvent).mock.calls[0]?.[0];
+  };
+
+  it("starts from the template's volunteer setup time and sends it", async () => {
+    const user = userEvent.setup();
+    await pickStationTour();
+
+    const setup = await screen.findByLabelText('Volunteer Setup');
+    expect(setup).toHaveValue('30');
+    expect(screen.getByText(/^Volunteers arrive at /)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+
+    expect((await submittedSetup())?.volunteer_setup_minutes).toBe(30);
+  });
+
+  it('sends the setup time picked by hand, and none when set back to none', async () => {
+    const user = userEvent.setup();
+    await pickStationTour();
+    const setup = await screen.findByLabelText('Volunteer Setup');
+
+    await user.selectOptions(setup, '0');
+    expect(screen.queryByText(/^Volunteers arrive at /)).not.toBeInTheDocument();
+    await user.selectOptions(setup, '60');
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+
+    expect((await submittedSetup())?.volunteer_setup_minutes).toBe(60);
+  });
+
+  it('offers no setup time, and sends none, once the type cannot open a sheet', async () => {
+    const user = userEvent.setup();
+    await pickStationTour();
+    await screen.findByLabelText('Volunteer Setup');
+    await user.selectOptions(screen.getByLabelText(/event type/i), 'business_meeting');
+
+    expect(screen.queryByLabelText('Volunteer Setup')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+
+    expect(await submittedSetup()).not.toHaveProperty('volunteer_setup_minutes');
   });
 });

@@ -37,6 +37,12 @@ import { EQUIPMENT_REQUEST_STATUS_LABELS, getConditionColor, REQUEST_STATUS_BADG
 import { useAuthStore } from '../../../stores/authStore';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, localToUTC } from '../../../utils/dateFormatting';
+import { formatLoanDate } from '../utils/loanDate';
+import {
+  RETURN_REQUEST_STATUS_LABELS,
+  RETURN_REQUEST_TYPE_LABELS,
+  RETURN_REQUEST_STATUS_BADGES,
+} from '../utils/returnRequestDisplay';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { RETURN_CONDITION_OPTIONS } from '../../../constants/enums';
 import { Modal } from '../../../components/Modal';
@@ -459,13 +465,13 @@ const MyEquipmentPage: React.FC = () => {
                           {r.item_name}
                         </span>
                         <span className="text-theme-text-muted ml-0 block text-xs sm:ml-2 sm:inline">
-                          {r.return_type} &middot; {formatDate(r.created_at, tz)}
+                          {RETURN_REQUEST_TYPE_LABELS[r.return_type]} &middot; {formatDate(r.created_at, tz)}
                         </span>
                       </div>
                       <span
-                        className={`shrink-0 self-start rounded-full px-2 py-0.5 text-xs font-medium sm:self-auto ${REQUEST_STATUS_BADGES[r.status] ?? 'text-theme-text-muted'}`}
+                        className={`shrink-0 self-start rounded-full px-2 py-0.5 text-xs font-medium sm:self-auto ${RETURN_REQUEST_STATUS_BADGES[r.status]}`}
                       >
-                        {r.status}
+                        {RETURN_REQUEST_STATUS_LABELS[r.status]}
                       </span>
                     </div>
                   ))}
@@ -591,8 +597,8 @@ const MyEquipmentPage: React.FC = () => {
                     )}
                   </div>
                   <div className="text-theme-text-muted flex flex-wrap gap-2 text-xs">
-                    <span>Loaned: {formatDate(c.checked_out_at, tz)}</span>
-                    {c.expected_return_at && <span>Due: {formatDate(c.expected_return_at, tz)}</span>}
+                    <span>Loaned: {formatLoanDate(c.checked_out_at, tz)}</span>
+                    {c.expected_return_at && <span>Due: {formatLoanDate(c.expected_return_at, tz)}</span>}
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">

@@ -62,6 +62,8 @@ vi.mock('../hooks/useRequestFormOptions', () => ({
 const fundOptions = { funds: [], mode: 'warn' };
 vi.mock('../hooks/useFundOptions', () => ({ useFundOptions: () => fundOptions }));
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   advanceService: { list: () => Promise.resolve([]), holders: () => Promise.resolve([]) },
   financeSettingsService: { get: () => Promise.reject(new Error('not needed')) },
   approvalChainService: { routePreview: () => Promise.reject(new Error('not needed')) },
@@ -94,7 +96,7 @@ describe('the check request form, when the fiscal year changes', () => {
     await user.selectOptions(screen.getByLabelText('Fiscal Year *'), 'fy-2');
     await user.type(screen.getByLabelText('Payee Name *'), 'Hose Supply Co');
     fireEvent.change(screen.getByLabelText('Amount *'), { target: { value: '250' } });
-    await user.click(screen.getByRole('button', { name: /Create Check Request/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     const create = storeState.createCheckRequest as ReturnType<typeof vi.fn>;
     await vi.waitFor(() => expect(create).toHaveBeenCalled());

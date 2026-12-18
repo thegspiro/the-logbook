@@ -96,6 +96,7 @@ from app.services.skills_testing_service import (
     viewer_positions_for,
     waived_critical_criteria,
 )
+from app.services.suspension_policy import is_suspended
 from app.services.training_module_config_service import get_practical_skills_method
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import (
@@ -374,9 +375,12 @@ async def _user_position_slugs(db: AsyncSession, user: User) -> set[str]:
 
     Queried rather than read off ``user.positions``: the relationship is lazily
     loaded, and touching it inside an async request raises rather than emitting
-    the implicit IO.
+    the implicit IO. Empty while suspended: a position grants nothing then.
     """
     from app.models.user import Position, user_positions
+
+    if is_suspended(user):
+        return set()
 
     rows = await db.execute(
         select(Position.slug)
@@ -401,6 +405,17 @@ async def _result_view_for(
         return ResultDisclosure.FULL.value
 
     uid = str(user.id)
+    if is_suspended(user):
+        # Only their own result: examining a test or being named on one
+        # lapses with the suspension.
+        return resolve_result_view(
+            test,
+            template,
+            await _org_training_config(db, user.organization_id),
+            is_officer=False,
+            user_id=uid,
+            subject_only=True,
+        )
     if str(test.examiner_id) == uid:
         return ResultDisclosure.FULL.value
 
@@ -1382,15 +1397,24 @@ async def list_tests(
     # that are not join-able portably — position grants live in a JSON column,
     # and JSON_OVERLAPS is MySQL-only while MariaDB is a supported target.
     is_officer = _user_has_officer_role(current_user)
+    suspended = is_suspended(current_user)
     if not is_officer:
         uid = str(current_user.id)
-        grant_clauses = [
-            SkillTest.candidate_id == uid,
-            SkillTest.examiner_id == uid,
-            SkillTest.id.in_(
-                select(SkillTestViewer.test_id).where(SkillTestViewer.user_id == uid)
-            ),
-        ]
+        # A suspended reader lists only the tests they took: examining one or
+        # being named on one lapses with the suspension.
+        grant_clauses = (
+            [SkillTest.candidate_id == uid]
+            if suspended
+            else [
+                SkillTest.candidate_id == uid,
+                SkillTest.examiner_id == uid,
+                SkillTest.id.in_(
+                    select(SkillTestViewer.test_id).where(
+                        SkillTestViewer.user_id == uid
+                    )
+                ),
+            ]
+        )
 
         position_slugs = await _user_position_slugs(db, current_user)
         if position_slugs:
@@ -1522,6 +1546,7 @@ async def list_tests(
                 user_id=uid,
                 named_viewer_ids={uid} if str(t.id) in named else set(),
                 user_position_slugs=positions,
+                subject_only=suspended,
             )
             if view != ResultDisclosure.NONE.value:
                 visible.append((t, view))
@@ -3801,6 +3826,12 @@ async def email_test_results(
             to_emails=[candidate.email],
             subject=subject,
             html_body=html_body,
+            db=db,
+            # "evaluation" marks it sensitive in the Recipients report
+            # (recipient_report_service._SENSITIVE_WORDS): a candidate's
+            # result is training data a settings-only reader must not see.
+            template_type="skills_evaluation_results",
+            sent_by=str(current_user.id),
         )
     except Exception as e:
         # SEC4-1: never hand the transport's own exception text back. An SMTP
@@ -3813,6 +3844,10 @@ async def email_test_results(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=safe_error_detail(e, fallback="Failed to send email"),
         ) from e
+
+    # The request's session commits only on success, so the FAILED
+    # message-history row would roll back with the error below.
+    await db.commit()
 
     if failure > 0:
         raise HTTPException(

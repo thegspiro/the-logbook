@@ -556,6 +556,7 @@ export const organizationService = {
     department_email?: import('../types/user').DepartmentEmailSettings;
     appearance?: AppearanceSettings;
     forms?: import('../types/user').FormsSettings;
+    suspension?: import('../types/user').SuspensionSettings;
   }> {
     const response = await api.get<{
       contact_info_visibility: ContactInfoSettings;
@@ -566,7 +567,22 @@ export const organizationService = {
       department_email?: import('../types/user').DepartmentEmailSettings;
       appearance?: AppearanceSettings;
       forms?: import('../types/user').FormsSettings;
+      suspension?: import('../types/user').SuspensionSettings;
     }>('/organization/settings');
+    return response.data;
+  },
+
+  /**
+   * Update what a suspension stops a member from doing. All three switches are
+   * sent on every save; the server writes the whole section.
+   */
+  async updateSuspensionSettings(
+    settings: import('../types/user').SuspensionSettings
+  ): Promise<import('../types/user').SuspensionSettings> {
+    const response = await api.patch<import('../types/user').SuspensionSettings>(
+      '/organization/settings/suspension',
+      settings
+    );
     return response.data;
   },
 

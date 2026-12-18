@@ -90,6 +90,12 @@ class TestRollingRecurrenceInvariants:
 
         assert "attachments" not in ROLLING_OCCURRENCE_FIELDS
 
+    def test_generated_occurrences_keep_the_volunteer_setup_time(self):
+        """A series set to ask volunteers in early asks it of every occurrence."""
+        from app.services.scheduled_tasks import ROLLING_OCCURRENCE_FIELDS
+
+        assert "volunteer_setup_minutes" in ROLLING_OCCURRENCE_FIELDS
+
     def test_the_runner_copies_the_named_fields(self):
         """Read by name, so the check above cannot drift onto some other
         tuple the runner happens to loop over first."""

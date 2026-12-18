@@ -186,6 +186,38 @@ export interface AttendanceWaiverRequestPage {
   limit: number;
 }
 
+/**
+ * One request as the workflow managers' report lists it. No reason or
+ * category (owner decision 2026-12-15): either can be medical.
+ */
+export interface AttendanceWaiverReportRow {
+  id: string;
+  user_id: string;
+  member_name: string | null;
+  event_title: string;
+  event_start: string;
+  session_date: string;
+  status: AttendanceWaiverStatus;
+  chief_override: boolean;
+  submitted_at: string;
+  decided_at: string | null;
+  decided_by_name: string | null;
+}
+
+export interface AttendanceWaiverReportPage {
+  items: AttendanceWaiverReportRow[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
+/** The report's filters: session dates (YYYY-MM-DD, inclusive) and a status. */
+export interface AttendanceWaiverReportFilters {
+  date_from?: string | undefined;
+  date_to?: string | undefined;
+  status?: AttendanceWaiverStatus | undefined;
+}
+
 export interface AttendanceWaiverSubmit {
   event_id: string;
   category?: string | undefined;

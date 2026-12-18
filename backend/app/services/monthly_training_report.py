@@ -53,12 +53,14 @@ from app.services.training_compliance import (
     MemberCompliance,
     RequirementEvaluation,
     catch_up_deadline,
+    counted_through,
     grade_org_members,
     member_join_date,
     requirement_as_of,
     tally_standing,
 )
 from app.services.training_period import effective_include_current_month
+from app.utils.hours import round_hours_to_quarter
 
 _COMPLETED = TrainingStatus.COMPLETED.value
 _EXPIRED = "expired"
@@ -220,17 +222,27 @@ def _org_flag(config: Optional[ComplianceConfig]) -> bool:
     return bool(config.include_current_month) if config is not None else True
 
 
-def _graded_last_met(req, stamped: Optional[date], org_flag: bool) -> Optional[date]:
+def _count_flag(config: Optional[ComplianceConfig]) -> bool:
+    return bool(config.count_excluded_month) if config is not None else False
+
+
+def _graded_last_met(
+    req, stamped: Optional[date], org_flag: bool, count_flag: bool = False
+) -> Optional[date]:
     """The day a rolling last-met stamp proves the requirement met through.
 
     ``record_rolling_met`` stamps the day the daily notice task ran, but a
     requirement with ``include_current_month`` off was graded that day as of
-    the end of the month before. The stamp itself stays as it is: the daily
-    notices key their deduplication on it.
+    the end of the month before, and its credit counted through that day
+    only when the department counts the excluded month (:func:`counted_through`).
+    The stamp itself stays as it is: the daily notices key their
+    deduplication on it.
     """
     if stamped is None:
         return None
-    return requirement_as_of(req, stamped, org_flag)
+    return counted_through(
+        stamped, requirement_as_of(req, stamped, org_flag), count_flag
+    )
 
 
 async def _load_config(db: AsyncSession, org_id: str) -> Optional[ComplianceConfig]:
@@ -286,7 +298,11 @@ async def grade_as_of(
     if not flag_off:
         return first
 
-    second = await grade_org_members(db, org_id, as_of + timedelta(days=1), config)
+    # Only the cut-off moves: a certificate is still read against *as_of*,
+    # so one valid through the report's last day is not lapsed in it.
+    second = await grade_org_members(
+        db, org_id, as_of + timedelta(days=1), config, expiry_as_of=as_of
+    )
     later = {
         str(g.member.id): {str(req.id): ev for req, ev in g.evaluations} for g in second
     }
@@ -444,6 +460,7 @@ async def build_monthly_report(
     config = await _load_config(db, org_id)
     graded_members = await grade_as_of(db, org_id, as_of, config)
     org_flag = _org_flag(config)
+    count_flag = _count_flag(config)
 
     last_met = {
         (str(r.user_id), str(r.requirement_id)): r.last_met_on
@@ -508,7 +525,7 @@ async def build_monthly_report(
                 ev,
                 graded.member,
                 as_of=as_of,
-                last_met=_graded_last_met(req, last_met.get(key), org_flag),
+                last_met=_graded_last_met(req, last_met.get(key), org_flag, count_flag),
                 unmet_since=stored.get(key),
             )
             if since is None:
@@ -534,7 +551,10 @@ async def build_monthly_report(
                 graded=graded,
                 lapses=tuple(lapses),
                 expiring=tuple(sorted(expiring, key=lambda item: item[1])),
-                hours_logged=round(sum(r.hours_completed or 0.0 for r in records), 2),
+                # Recorded time, on the quarter as My Training shows it.
+                hours_logged=round_hours_to_quarter(
+                    sum(r.hours_completed or 0.0 for r in records)
+                ),
                 sessions_logged=tuple(r.course_name for r in records),
             )
         )

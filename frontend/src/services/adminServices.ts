@@ -533,7 +533,7 @@ export interface EmailTemplate {
    * name a member's medical screening, which go to the member alone.
    */
   never_copied?: boolean;
-  /** Carries a private link built for one record when sent, so it cannot be scheduled. */
+  /** Built by the action or task that sends it (a private link, a digest's list), so it cannot be scheduled. */
   never_scheduled?: boolean;
   created_at: string;
   updated_at: string;
@@ -971,6 +971,12 @@ export const memberStatusService = {
   async getMyCrew(): Promise<import('../types/user').CrewMember[]> {
     const response = await api.get<{ members?: import('../types/user').CrewMember[] }>('/users/me/crew');
     return asArray(response.data?.members ?? []);
+  },
+
+  /** Every current member and who they report to today (owner decision 2026-12-15, org chart). */
+  async getReportingLines(): Promise<import('../types/user').ReportingLines> {
+    const response = await api.get<Partial<import('../types/user').ReportingLines>>('/users/reporting-lines');
+    return { as_of: response.data?.as_of ?? '', members: asArray(response.data?.members ?? []) };
   },
 
   /** Current members who may be named as this member's supervisor. */

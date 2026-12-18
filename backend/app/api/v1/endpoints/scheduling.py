@@ -18,7 +18,9 @@ from fastapi import (
     Response,
     status,
 )
-from sqlalchemy import func, select
+from sqlalchemy import func
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -28,7 +30,7 @@ from app.api.dependencies import (
     require_permission,
     user_has_permission,
 )
-from app.core.audit import log_audit_event
+from app.core.audit import AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE, log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, CodedValueError
 from app.core.utils import ensure_found, list_within_detail_limit, safe_error_detail
@@ -180,6 +182,14 @@ from app.services.shift_completion_service import reports_filed_by_shift_officer
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.standing_shift_service import MAX_SERIES_DAYS, StandingShiftService
+from app.services.suspension_policy import (
+    SUSPENDED_FROM_EVENTS,
+    SUSPENDED_FROM_SHIFTS,
+    SuspensionPolicy,
+    is_suspended,
+    may_attend_events,
+    may_work_shifts,
+)
 from app.utils.delete_outcome import set_delete_outcome
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
@@ -230,7 +240,14 @@ def _safe_detail(prefix: str, error: str | None) -> str:
 
 
 def _is_shift_officer(shift, user: User) -> bool:
-    """True if ``user`` is the named on-duty officer of ``shift``."""
+    """True if ``user`` is the named on-duty officer of ``shift``.
+
+    A suspended member keeps the seat on the record but not the authority it
+    carries: a department that lets suspended members sign in opens their own
+    records, not an officer's powers (app/services/suspension_policy.py).
+    """
+    if is_suspended(user):
+        return False
     return bool(shift.shift_officer_id and str(shift.shift_officer_id) == str(user.id))
 
 
@@ -314,6 +331,18 @@ def _may_assign_on(shift, user: User) -> bool:
         user_has_permission(user, "scheduling.assign")
         or _is_shift_officer(shift, user)
         or _may_assign_on_sheet(shift, user)
+    )
+
+
+def _sees_every_shift(user: User) -> bool:
+    """Whether the schedule is shown to ``user`` without the member filter.
+
+    The member filter lists what a member could sign up for. A scheduling
+    manager and a holder of ``scheduling.assign`` staff every shift, so their
+    own eligibility is not what decides which ones they are shown.
+    """
+    return user_has_permission(user, "scheduling.manage") or user_has_permission(
+        user, "scheduling.assign"
     )
 
 
@@ -809,8 +838,13 @@ async def _trainers_who_can_file_reports(
 async def _member_visible_shifts(
     service: SchedulingService, current_user: User, shifts: list
 ) -> list:
-    """Apply signup eligibility to member-facing schedule results."""
-    if user_has_permission(current_user, "scheduling.manage") or not shifts:
+    """Apply signup eligibility to member-facing schedule results.
+
+    Whoever may seat members on a shift sees it whatever they could sign up
+    for themselves: ``scheduling.assign`` reaches every shift, and the
+    sheet-only grant every signup sheet.
+    """
+    if not shifts or _sees_every_shift(current_user):
         return shifts
     eligible = await ShiftEligibilityService(service.db).get_eligible_positions_bulk(
         current_user,
@@ -827,15 +861,19 @@ async def _member_visible_shifts(
         for shift in shifts
         if eligible.get(str(shift.id))
         or str(shift.id) in seated
-        or _is_shift_officer(shift, current_user)
+        or _may_assign_on(shift, current_user)
     ]
 
 
 async def _ensure_member_can_view_shift(
     service: SchedulingService, current_user: User, shift
 ) -> None:
-    """Prevent direct detail URLs from bypassing member list visibility."""
-    if user_has_permission(current_user, "scheduling.manage") or _is_shift_officer(
+    """Prevent direct detail URLs from bypassing member list visibility.
+
+    A caller who may seat members on the shift is not judged on their own
+    eligibility for it: the assignment routes already let them staff it.
+    """
+    if user_has_permission(current_user, "scheduling.manage") or _may_assign_on(
         shift, current_user
     ):
         return
@@ -851,6 +889,10 @@ async def _ensure_member_can_view_shift(
     )
     if assignment.scalar_one_or_none() is not None:
         return
+    # An attendance record does not open the shift. A check-in is the
+    # member's own act, bounded only by the check-in window while roster-only
+    # check-in is off, and finalizing a shift approves no row individually:
+    # admitting on attendance would let a member write their own way in.
     eligible = await ShiftEligibilityService(service.db).get_eligible_positions(
         current_user, str(current_user.organization_id), str(shift.id)
     )
@@ -858,6 +900,21 @@ async def _ensure_member_can_view_shift(
         raise HTTPException(
             status_code=403, detail="You are not eligible to view this shift"
         )
+
+
+async def _visible_shift(service: SchedulingService, current_user: User, shift_id):
+    """The shift a sub-resource read is about, held to the detail's rule.
+
+    A shift's crew, check-in times and calls are part of its detail, so the
+    routes that return them answer only for a shift the caller could open:
+    404 outside the department, 403 for one the detail route refuses.
+    """
+    shift = ensure_found(
+        await service.get_shift_by_id(shift_id, current_user.organization_id),
+        "Shift",
+    )
+    await _ensure_member_can_view_shift(service, current_user, shift)
+    return shift
 
 
 # ============================================
@@ -898,7 +955,7 @@ async def list_shifts(
             status_code=400, detail="Invalid date format. Use YYYY-MM-DD."
         )
 
-    if user_has_permission(current_user, "scheduling.manage"):
+    if _sees_every_shift(current_user):
         shifts, total = await service.get_shifts(
             current_user.organization_id,
             start_date=start,
@@ -914,6 +971,9 @@ async def list_shifts(
             end_date=end,
             skip=pagination.skip,
             limit=pagination.limit,
+            sees_every_signup_sheet=user_has_permission(
+                current_user, SHEET_ASSIGN_PERMISSION
+            ),
         )
 
     enriched = await _enrich_shifts(service, current_user.organization_id, shifts)
@@ -1195,7 +1255,10 @@ async def update_shift(
     service = SchedulingService(db)
     update_data = shift.model_dump(exclude_unset=True)
     result, error = await service.update_shift(
-        shift_id, current_user.organization_id, update_data
+        shift_id,
+        current_user.organization_id,
+        update_data,
+        updated_by=current_user.id,
     )
     if error or result is None:
         raise HTTPException(
@@ -1290,12 +1353,15 @@ async def finalize_shift(
         ),
         override_missing_reports=body.override_missing_reports,
     )
+    await _reload_actor_if_expired(db, current_user)
     if not shift:
         raise HTTPException(
             status_code=400,
             detail=_safe_detail("Unable to finalize shift.", error),
         )
-    if body.override_missing_reports:
+    # Audited only when the override let the close-out past something: a
+    # ticked box on a shift with nothing outstanding waived nothing.
+    if service.last_finalize_waived_reports:
         await log_audit_event(
             db=db,
             event_type="shift_finalized_report_override",
@@ -1309,7 +1375,7 @@ async def finalize_shift(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-    if body.override_incomplete_checks:
+    if service.last_finalize_waived_checks:
         await log_audit_event(
             db=db,
             event_type="shift_finalized_check_override",
@@ -1508,6 +1574,7 @@ async def reopen_shift(
         service, current_user, shift_id, "scheduling.manage"
     )
     shift, error = await service.reopen_shift(shift_id, current_user.organization_id)
+    await _reload_actor_if_expired(db, current_user)
     if not shift:
         raise HTTPException(
             status_code=400,
@@ -1570,6 +1637,7 @@ async def cancel_shift(
         cancelled_by_user_id=str(current_user.id),
         reason=(body.reason or None) if body else None,
     )
+    await _reload_actor_if_expired(db, current_user)
     if not shift:
         raise HTTPException(
             status_code=400,
@@ -1794,8 +1862,9 @@ async def get_attendance(
         require_permission("scheduling.view", "scheduling.manage")
     ),
 ):
-    """Get all attendance records for a shift"""
+    """Get all attendance records for a shift the caller can open."""
     service = SchedulingService(db)
+    await _visible_shift(service, current_user, shift_id)
     attendance = await service.get_shift_attendance(
         shift_id, current_user.organization_id
     )
@@ -2529,8 +2598,9 @@ async def list_shift_calls(
         require_permission("scheduling.view", "scheduling.manage")
     ),
 ):
-    """List all calls for a shift"""
+    """List all calls for a shift the caller can open."""
     service = SchedulingService(db)
+    await _visible_shift(service, current_user, shift_id)
     calls = await service.get_shift_calls(shift_id, current_user.organization_id)
     return calls
 
@@ -2541,12 +2611,13 @@ async def get_call(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.view")),
 ):
-    """Get a specific call by ID"""
+    """Get a specific call by ID, on a shift the caller can open."""
     service = SchedulingService(db)
     call = ensure_found(
         await service.get_shift_call_by_id(call_id, current_user.organization_id),
         "Call",
     )
+    await _visible_shift(service, current_user, call.shift_id)
     return call
 
 
@@ -2918,8 +2989,9 @@ async def list_shift_assignments(
         require_permission("scheduling.view", "scheduling.manage")
     ),
 ):
-    """List all assignments for a shift"""
+    """List all assignments for a shift the caller can open."""
     service = SchedulingService(db)
+    await _visible_shift(service, current_user, shift_id)
     assignments = await service.get_shift_assignments(
         shift_id, current_user.organization_id
     )
@@ -3085,6 +3157,79 @@ def _seat_override_requested(
     return True
 
 
+def _clearance_withheld_from(current_user: User) -> str | None:
+    """The caller's id when they may not learn another member's clearance.
+
+    Only the people who may already see it, or override it, may fill a gated
+    seat with someone else; anyone else could learn it by trying (owner
+    decision, 2026-12-14).
+    """
+    if user_has_permission(current_user, "scheduling.manage") or (
+        user_has_permission(current_user, "medical_screening.view")
+    ):
+        return None
+    return str(current_user.id)
+
+
+def _clearance_override_requested(
+    current_user: User, requested: bool, reason: str | None
+) -> bool:
+    """Whether this officer may seat a member who is not medically cleared.
+
+    ``False`` makes the service refuse such a seat with ``LB-SCHED-005`` so the
+    screen can offer the override; ``True`` seats the member. The same rule as
+    the custom-seat override: ``scheduling.manage`` only, with a reason,
+    because the audit event is the only account of why (owner decisions,
+    2026-12-14).
+    """
+    return _seat_override_requested(current_user, requested, reason)
+
+
+async def _audit_clearance_override(
+    db: AsyncSession, current_user: User, assignment, reason: str | None
+) -> None:
+    """Record that an officer seated a member past the medical clearance gate.
+
+    The member's medical status is not in the event: what was overridden is
+    named by the event type, and the screening record says the rest to the
+    people allowed to read it.
+    """
+    await log_audit_event(
+        db=db,
+        # One of MEDICAL_AUDIT_EVENT_TYPES: it names who was not cleared, so
+        # the audit views show it only to medical screening viewers.
+        event_type=AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE,
+        event_category="scheduling",
+        severity="WARNING",
+        event_data={
+            "organization_id": str(current_user.organization_id),
+            "assignment_id": str(assignment.id),
+            "shift_id": str(assignment.shift_id),
+            "member_id": str(assignment.user_id),
+            "position": str(getattr(assignment.position, "value", assignment.position)),
+            "reason": (reason or "").strip() or None,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+
+async def _reload_actor_if_expired(db: AsyncSession, current_user: User) -> None:
+    """Load the signed-in member again when a rollback has expired them.
+
+    The work that follows a saved seat (waiting-list and RSVP sync, swap
+    clean-up) guards its own failure by rolling back. The request shares one
+    session with ``get_current_user``, so that expires the member as well, and
+    an expired row cannot load lazily under asyncio: reading the member for
+    the audit or the advisories turned a saved seat into a 500.
+    """
+    # ``raiseerr=False``: a caller that is not a mapped row (a stub in a
+    # unit test) has nothing a rollback could expire.
+    state = sa_inspect(current_user, raiseerr=False)
+    if state is not None and state.expired_attributes:
+        await db.refresh(current_user)
+
+
 async def _audit_seat_override(
     db: AsyncSession, current_user: User, assignment, reason: str | None
 ) -> None:
@@ -3133,6 +3278,11 @@ async def create_assignment(
     )
     assignment_data = assignment.model_dump(exclude_none=True)
     _refuse_training_slot_on_sheet_grant(shift, current_user, assignment_data)
+    clearance_override = _clearance_override_requested(
+        current_user,
+        assignment_data.pop("override_medical_clearance", False),
+        assignment_data.pop("override_medical_clearance_reason", None),
+    )
     seat_override = _seat_override_requested(
         current_user,
         assignment_data.pop("override_seat_eligibility", False),
@@ -3170,6 +3320,8 @@ async def create_assignment(
             actor=_signup_actor(shift, current_user),
             seat_override=seat_override,
             override_reason=assignment.override_reason,
+            clearance_override=clearance_override,
+            clearance_withheld_from=_clearance_withheld_from(current_user),
         )
     except CodedValueError as e:
         raise _curated_refusal(e)
@@ -3177,8 +3329,13 @@ async def create_assignment(
         raise HTTPException(
             status_code=400, detail=_safe_detail("Unable to create assignment.", error)
         )
+    await _reload_actor_if_expired(db, current_user)
     if service.last_assignment_overrode_seat:
         await _audit_seat_override(db, current_user, result, assignment.override_reason)
+    if service.last_assignment_overrode_clearance:
+        await _audit_clearance_override(
+            db, current_user, result, assignment.override_medical_clearance_reason
+        )
     enriched = await service.enrich_assignments([result])
     response = enriched[0]
 
@@ -3222,6 +3379,11 @@ async def update_assignment(
             current_user,
             update_data,
         )
+    clearance_override = _clearance_override_requested(
+        current_user,
+        update_data.pop("override_medical_clearance", False),
+        update_data.pop("override_medical_clearance_reason", None),
+    )
     seat_override = _seat_override_requested(
         current_user,
         update_data.pop("override_seat_eligibility", False),
@@ -3235,7 +3397,10 @@ async def update_assignment(
             actor=_roster_actor(current_user),
             seat_override=seat_override,
             override_reason=assignment.override_reason,
+            clearance_override=clearance_override,
+            clearance_withheld_from=_clearance_withheld_from(current_user),
         )
+        await _reload_actor_if_expired(db, current_user)
     except CodedValueError as e:
         raise _curated_refusal(e)
     if error or result is None:
@@ -3244,6 +3409,10 @@ async def update_assignment(
         )
     if service.last_assignment_overrode_seat:
         await _audit_seat_override(db, current_user, result, assignment.override_reason)
+    if service.last_assignment_overrode_clearance:
+        await _audit_clearance_override(
+            db, current_user, result, assignment.override_medical_clearance_reason
+        )
     enriched = await service.enrich_assignments([result])
     response = enriched[0]
 
@@ -3276,8 +3445,8 @@ async def move_assignment_to_training_seat(
     changes, the added seat included.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
-    On a community outreach signup sheet, scheduling.assign_outreach also
-    allows it.
+    A community outreach signup sheet has no training seats, so the move is
+    always refused there.
     """
     service = SchedulingService(db)
     before = await _authorize_assignment_management(
@@ -3531,6 +3700,7 @@ async def pick_up_open_swap(
         result, error = await service.pick_up_open_swap(
             request_id, current_user.organization_id, current_user.id
         )
+        await _reload_actor_if_expired(db, current_user)
     except UnknownSeatError as e:
         raise _curated_refusal(e)
     if error or result is None:
@@ -3599,6 +3769,7 @@ async def review_swap_request(
             review.reviewer_notes,
             override_qualification=review.override_qualification,
         )
+        await _reload_actor_if_expired(db, current_user)
     except CodedValueError as exc:
         # Keeps the curated code: LB-SCHED-001 (EVOC) and LB-SCHED-002
         # (exchange qualification) are what the screen keys its offers off.
@@ -3653,6 +3824,7 @@ async def respond_to_swap_offer(
             accept=answer.accept,
             note=answer.note,
         )
+        await _reload_actor_if_expired(db, current_user)
     except UnknownSeatError as e:
         raise _curated_refusal(e)
     if error or result is None:
@@ -3798,7 +3970,14 @@ async def create_time_off_request(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.swap")),
 ):
-    """Create a time-off request"""
+    """Create a time-off request.
+
+    Requires ``scheduling.swap``. A suspended member holds it so that, where
+    the department lets them work shifts, they can manage their schedule; with
+    shifts off they have no shifts to be away from, so the request is refused.
+    """
+    if not await may_work_shifts(db, current_user):
+        raise HTTPException(status_code=403, detail=SUSPENDED_FROM_SHIFTS)
     service = SchedulingService(db)
     time_off_data = time_off.model_dump(exclude_none=True)
     result, error = await service.create_time_off(
@@ -3872,6 +4051,7 @@ async def review_time_off_request(
         review.reviewer_notes,
         as_supervisor=as_supervisor,
     )
+    await _reload_actor_if_expired(db, current_user)
     if error == NOT_REQUESTERS_SUPERVISOR:
         raise HTTPException(status_code=403, detail=NOT_REQUESTERS_SUPERVISOR)
     if error or result is None:
@@ -4381,6 +4561,7 @@ async def signup_for_shift(
         raise HTTPException(
             status_code=400, detail=_safe_detail("Unable to sign up for shift.", error)
         )
+    await _reload_actor_if_expired(db, current_user)
     enriched = await service.enrich_assignments([result])
     response = enriched[0]
     # Same soft advisories a member would get if an officer assigned them.
@@ -4453,6 +4634,10 @@ async def join_shift_waitlist(
     if not shift:
         raise HTTPException(status_code=404, detail="Shift not found")
     if shift.is_outreach:
+        # A sheet's seats are event RSVPs too, so a suspended member also
+        # needs the events switch, as signing up for a seat does.
+        if not await may_attend_events(db, current_user):
+            raise HTTPException(status_code=403, detail=SUSPENDED_FROM_EVENTS)
         eligible = await ShiftEligibilityService(db).get_eligible_positions(
             user=current_user,
             organization_id=current_user.organization_id,
@@ -4515,19 +4700,25 @@ async def _withdraw_member(
     organization_id: UUID,
     shift_id: UUID,
     user_id: UUID,
+    actor: SignupActor,
 ) -> tuple[bool, str | None]:
     """Drop one member's seat on one shift, by ids.
 
     ``StandingShiftService.end_claim`` needs a way to release the dates a
     member has not worked yet, and the assignment id it would otherwise have
     to look up is exactly what this endpoint module already resolves.
+
+    ``actor`` is the caller as the roster lock sees them, as
+    ``withdraw_from_shift`` passes it. Left to ``delete_assignment``'s
+    manager default, a member giving up a series' remaining dates dropped
+    seats on rosters the lock refuses them one shift at a time.
     """
     service = SchedulingService(db)
     assignments = await service.get_shift_assignments(shift_id, organization_id)
     mine = next((a for a in assignments if str(a.user_id) == str(user_id)), None)
     if not mine:
         return False, "Not assigned"
-    return await service.delete_assignment(UUID(mine.id), organization_id)
+    return await service.delete_assignment(UUID(mine.id), organization_id, actor=actor)
 
 
 @router.get("/standing-shifts/preview", response_model=StandingShiftPreviewResponse)
@@ -4612,6 +4803,23 @@ async def list_standing_shifts(
     )
 
 
+async def _suspended_may_claim_series(db: AsyncSession, organization_id) -> bool:
+    """Whether the saved settings let a suspended member claim a series.
+
+    Read under a share lock on the organization row, held until the claim
+    commits: a save turning shifts off waits for it, and the release that
+    follows the save then ends it. Every date it seats is checked again by
+    the ordinary seat validation, so a claim with no shifts yet is covered
+    when they are created.
+    """
+    settings_now = await db.scalar(
+        select(Organization.settings)
+        .where(Organization.id == str(organization_id))
+        .with_for_update(read=True)
+    )
+    return SuspensionPolicy.from_settings(settings_now).may_work_shifts
+
+
 @router.post(
     "/standing-shifts",
     response_model=StandingShiftCreateResult,
@@ -4629,6 +4837,10 @@ async def create_standing_shift(
     single tap on the calendar. Dates it refuses are reported as skipped
     rather than failing the series.
     """
+    if is_suspended(current_user) and not await _suspended_may_claim_series(
+        db, current_user.organization_id
+    ):
+        raise HTTPException(status_code=403, detail=SUSPENDED_FROM_SHIFTS)
     service = SchedulingService(db)
     try:
         position = await service.resolve_department_seat(
@@ -4695,8 +4907,16 @@ async def end_standing_shift(
             status_code=403, detail="You can only end your own standing shifts."
         )
 
+    # Read before the release: a refused date rolls the session back, which
+    # expires the claim and the signed-in member the audit below names.
+    actor = _roster_actor(current_user)
+    ended_claim_id = str(claim.id)
+    actor_id = str(current_user.id)
+    actor_name = current_user.username
+    actor_org_id = str(current_user.organization_id)
+
     async def _withdraw(org_id: UUID, shift_id: UUID, user_id: UUID):
-        return await _withdraw_member(db, org_id, shift_id, user_id)
+        return await _withdraw_member(db, org_id, shift_id, user_id, actor)
 
     result = await standing.end_claim(
         claim, release_future=release_future, withdraw=_withdraw
@@ -4706,10 +4926,10 @@ async def end_standing_shift(
         event_type="standing_shift_ended",
         event_category="scheduling",
         severity="INFO",
-        event_data={"standing_shift_claim_id": str(claim.id), **result},
-        user_id=str(current_user.id),
-        username=current_user.username,
-        organization_id=str(current_user.organization_id),
+        event_data={"standing_shift_claim_id": ended_claim_id, **result},
+        user_id=actor_id,
+        username=actor_name,
+        organization_id=actor_org_id,
     )
     return result
 
@@ -4985,8 +5205,8 @@ async def get_eligible_positions(
                     if position not in crew_positions
                     and str(position).casefold() in seats.training
                 )
-            # While a trainee rides a training seat, the real seat beside it
-            # is a designated trainer's. Taken out of the offer for a member
+            # Once a shift has a training seat, the real seat beside it is a
+            # designated trainer's. Taken out of the offer for a member
             # without the card, who would only be refused on signup.
             trainer_only = (
                 await scheduling_service.trainer_gated_seats(
@@ -5053,7 +5273,7 @@ async def get_eligible_positions_bulk(
     )
     # The calendar claims straight from this answer, so the trainer rule is
     # applied here as it is to the single-shift picker above: a seat beside a
-    # trainee is offered only to a member holding the trainer card.
+    # training seat is offered only to a member holding the trainer card.
     scheduling_service = SchedulingService(db)
     training_shifts = (
         list(

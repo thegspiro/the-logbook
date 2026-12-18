@@ -28,7 +28,7 @@ from app.models.training import (
     RequirementType,
     TrainingRequirement,
 )
-from app.models.user import User
+from app.models.user import Organization, User
 from app.schemas.operational_rank import RankUpdate
 from app.services.operational_rank_service import OperationalRankService
 
@@ -200,7 +200,35 @@ class TestRankRenameMovesReferences:
             "org_chart_seats": 2,
             "training_requirements": 1,
             "impact_plans": 1,
+            "hours_board_lists": 0,
         }
+
+    async def test_hours_board_lists_follow_the_rename(self, db_session):
+        dept = await _department(db_session)
+        org = await db_session.get(Organization, dept["org"])
+        assert org is not None
+        org.settings = {
+            "other": {"kept": True},
+            "hours_board": {
+                "enabled": True,
+                "lists": [
+                    {"id": "chiefs", "name": "Chiefs", "ranks": ["battalion_chief"]},
+                    {"id": "crew", "name": "Crew", "ranks": ["firefighter"]},
+                ],
+            },
+        }
+        await db_session.flush()
+
+        await _rename(db_session, dept)
+
+        db_session.expire_all()
+        org = await db_session.get(Organization, dept["org"])
+        assert org is not None
+        assert org.settings["other"] == {"kept": True}
+        assert [entry["ranks"] for entry in org.settings["hours_board"]["lists"]] == [
+            ["district_chief"],
+            ["firefighter"],
+        ]
 
 
 async def _built_in_captain(db: AsyncSession) -> dict:

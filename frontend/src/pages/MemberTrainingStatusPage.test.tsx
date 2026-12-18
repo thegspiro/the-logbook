@@ -76,6 +76,30 @@ describe('MemberTrainingStatusPage', () => {
     expect(headers.every((h) => h.getAttribute('aria-sort') !== null)).toBe(true);
   });
 
+  // Owner decision 2026-12-15: an exempt member is graded and labelled, so
+  // their figures show beside the Exempt badge.
+  it('shows an exempt member graded beside the Exempt label', async () => {
+    getMemberPeriodStatus.mockResolvedValue({
+      members: [
+        {
+          user_id: 'u1',
+          member_name: 'Boss, Chief',
+          trainings_completed: 1,
+          hours_completed: 2,
+          last_activity: null,
+          compliance_status: 'exempt',
+          requirements_met: 1,
+          requirements_total: 2,
+        },
+      ],
+    });
+    renderWithRouter(<MemberTrainingStatusPage />);
+
+    const row = await screen.findByRole('row', { name: /Boss, Chief/ });
+    expect(within(row).getByText('Exempt')).toBeInTheDocument();
+    expect(within(row).getByText('1/2 met')).toBeInTheDocument();
+  });
+
   // Stepping through months fires a load per step, and the answers can come
   // back in any order. The rows on screen were whichever answered last, while
   // the export named its file after the month selected — so a file called
@@ -148,6 +172,20 @@ describe('MemberTrainingStatusPage', () => {
       const csv = await (exported.blob as Blob).text();
       expect(csv).toContain('Previous Month Member');
       expect(csv).not.toContain('Current Month Member');
+    });
+
+    it('exports hours as the table shows them, at quarter-hour precision', async () => {
+      // The CSV wrote the raw sum, 7.333333333333333, beside a table reading 7.25.
+      getMemberPeriodStatus.mockResolvedValue({
+        members: [{ ...member('Thirds Member'), hours_completed: 22 / 3 }],
+      });
+      const user = userEvent.setup();
+      renderWithRouter(<MemberTrainingStatusPage />);
+      await screen.findByText('Thirds Member');
+
+      await user.click(screen.getByRole('button', { name: /Export CSV/ }));
+      const csv = await (exported.blob as Blob).text();
+      expect(csv.split('\n')[1]).toBe('Thirds Member,1,7.25,,Compliant,1,1');
     });
 
     it('drops the last period’s rows when the next one fails to load, and offers to try again', async () => {

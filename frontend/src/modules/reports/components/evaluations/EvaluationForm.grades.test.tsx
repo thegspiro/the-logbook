@@ -202,6 +202,29 @@ describe('EvaluationForm grades', () => {
     expect(screen.getByLabelText(/Why is this Outstanding rather than Meets expectations/)).toBeInTheDocument();
   });
 
+  it('tells a reader when the evaluator confirmed the calculated grade, and not otherwise', () => {
+    const read = (section: Partial<Grades['overall']>) => (
+      <EvaluationForm
+        kind="evaluator"
+        definition={definition}
+        content={{ answers: {} }}
+        readOnly
+        data={null}
+        sources={[]}
+        suggested={{}}
+        overallLevels={OVERALL}
+        grades={grades(section)}
+      />
+    );
+    const { rerender } = render(read({ confirmed: true }));
+    const ops = () => screen.getByRole('region', { name: 'Operations' });
+    expect(within(ops()).getByText('Confirmed by the evaluator.')).toBeInTheDocument();
+    expect(within(ops()).queryByText(/Evaluator's grade/)).not.toBeInTheDocument();
+
+    rerender(read({ confirmed: false }));
+    expect(within(ops()).queryByText('Confirmed by the evaluator.')).not.toBeInTheDocument();
+  });
+
   it("shows a reader the evaluator's grade and why beside the calculated one", () => {
     render(
       <EvaluationForm

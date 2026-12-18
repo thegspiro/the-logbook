@@ -81,6 +81,18 @@ fixed.
 docker compose logs backup
 ```
 
+_(2026-12-13)_ The application also tells its administrators (anyone holding
+`settings.manage`) with a red banner at the top of every page:
+
+| Notice                             | When                                                                 | Clears                        |
+| ---------------------------------- | -------------------------------------------------------------------- | ----------------------------- |
+| **The last backup failed**         | The last run failed, or its restore drill could not load the archive | After the next successful run |
+| **No backup has run for two days** | The sidecar has not recorded a finished run in 48 hours              | After the next run            |
+
+Before, a failed restore drill was logged but the run was recorded as a
+success, and nothing outside `docker compose logs backup` showed a failure. A
+one-off `RUN_ONCE=1` run now exits non-zero when its drill fails.
+
 ---
 
 ## Turn on backup encryption (once)
@@ -242,8 +254,14 @@ it into the audit archive volume yourself if you need that history.
 ### Automatic drills
 
 The sidecar decrypts the newest archive with the drill key, loads the dump into
-a throwaway schema, checks the core tables came back, and drops the schema. To
-drill any archive by hand:
+a temporary MySQL instance inside the backup container, and checks that the
+core tables came back. It doesn't import data into the live database, and
+`RUN_ONCE=1` exits nonzero if the drill fails. That is the production compose
+(`BACKUP_VERIFY_LOCAL=1`, `mem_limit: 1024M`). **The Unraid templates have not
+moved yet** _(2026-12-16)_: their sidecar still has `MYSQL_ROOT_PASSWORD` and
+no `BACKUP_VERIFY_LOCAL`, so its drill still loads the dump into a throwaway
+`restore_verify_*` schema on the live `db` container and drops it afterwards.
+To drill any archive by hand:
 
 ```bash
 docker compose exec backup bash /scripts/verify_backup.sh \

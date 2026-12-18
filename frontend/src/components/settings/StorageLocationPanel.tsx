@@ -126,7 +126,7 @@ const StorageLocationPanel: React.FC<StorageLocationPanelProps> = ({ savingStora
             )}
           </p>
           {onRemote && status.activated_at && (
-            <p className="text-theme-text-muted text-xs">
+            <p className="text-theme-text-muted text-xs wrap-break-word">
               Connection tested {formatDateTime(status.activated_at, tz)}
               {status.endpoint_url ? ` via ${status.endpoint_url}` : ''}
             </p>

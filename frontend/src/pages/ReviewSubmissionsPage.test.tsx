@@ -18,6 +18,7 @@ vi.mock('../services/api', () => ({
     updateConfig: (...args: unknown[]) => updateConfig(...args) as unknown,
     getPendingCount: (...args: unknown[]) => getPendingCount(...args) as unknown,
     getPendingSubmissions: (...args: unknown[]) => getPendingSubmissions(...args) as unknown,
+    getAllSubmissions: () => Promise.resolve([]),
     reviewSubmission: (...args: unknown[]) => reviewSubmission(...args) as unknown,
     getAttachmentDownloadUrl: () => '',
     approveCrewBatch: (...args: unknown[]) => approveCrewBatch(...args) as unknown,
@@ -67,6 +68,14 @@ describe('ReviewSubmissionsPage', () => {
         updated_at: '2026-09-29T03:50:00Z',
       },
     ]);
+  });
+
+  it('uses the shared wording for the unfiltered status option', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ReviewSubmissionsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'All Submissions' }));
+    expect(screen.getByRole('option', { name: 'All Statuses' })).toBeInTheDocument();
   });
 
   it('shows calendar dates and names the notes box', async () => {

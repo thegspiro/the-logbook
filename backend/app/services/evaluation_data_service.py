@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -106,6 +107,7 @@ from app.services.training_service import (
     TrainingService,
 )
 from app.services.training_waiver_service import fetch_user_waivers
+from app.utils.hours import round_hours_to_quarter, sum_hours_to_quarter
 from app.utils.org_timezone import (
     local_date,
     local_day_start_utc,
@@ -388,7 +390,11 @@ def suggested_score(rule: Optional[Dict[str, Any]], value: Any) -> Optional[int]
 
 
 def _bound(value: float, unit: str) -> str:
-    text = f"{value:,.2f}".rstrip("0").rstrip(".")
+    # The bound as stored, not rounded: a cut-off of 40.001 printed as "40"
+    # would name a range the rule does not score that way.
+    text = format(Decimal(repr(float(value))), ",f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
     if unit == "percent":
         return f"{text}%"
     return f"{text} h" if unit == "hours" else text
@@ -413,6 +419,25 @@ def suggested_range(
     words, or None when the rule suggests nothing for it."""
     band = _matching_band(rule, value)
     return describe_band(band, unit) if band is not None else None
+
+
+def scoring_bands(
+    rule: Optional[Dict[str, Any]], value: Any, unit: str
+) -> List[Dict[str, Any]]:
+    """Every range of ``rule`` in words, lowest first, with the score each
+    gives and which one ``value`` fell in. ``matched`` is taken from the
+    band, not the score: two bands may give one score."""
+    if not rule:
+        return []
+    chosen = _matching_band(rule, value)
+    return [
+        {
+            "score": int(band["score"]),
+            "range": describe_band(band, unit),
+            "matched": chosen is not None and dict(band) == chosen,
+        }
+        for band in sorted(rule.get("bands", []), key=lambda b: b["min"])
+    ]
 
 
 def sources_used(definition: TemplateDefinition, officer: bool) -> List[str]:
@@ -582,11 +607,13 @@ class EvaluationDataService:
         by_type = await TrainingService(self.db).get_training_hours_by_type(
             org_id, UUID(member.id), coverage.start, coverage.end
         )
-        entry = _value(round(sum(float(t.total_hours or 0) for t in by_type), 2))
+        # Each type's hours on the quarter, and the total the sum of those, so
+        # the breakdown printed beside it adds up (owner decision 2026-12-15).
+        entry = _value(sum_hours_to_quarter(float(t.total_hours or 0) for t in by_type))
         # A record with no hours (a policy acknowledgment) adds nothing to the
         # total, so it is not named as part of it.
         credited = sorted(
-            (t for t in by_type if float(t.total_hours or 0) > 0),
+            (t for t in by_type if round_hours_to_quarter(t.total_hours) > 0),
             key=lambda t: (
                 -float(t.total_hours),
                 _training_type_label(t.training_type),
@@ -596,7 +623,7 @@ class EvaluationDataService:
             records = sum(int(t.record_count or 0) for t in credited)
             parts = "; ".join(
                 f"{_training_type_label(t.training_type)} "
-                f"{round(float(t.total_hours), 2):g} h"
+                f"{round_hours_to_quarter(float(t.total_hours)):g} h"
                 for t in credited
             )
             entry["breakdown"] = (
@@ -690,6 +717,7 @@ class EvaluationDataService:
                 as_of,
                 waivers=waivers,
                 org_include_current_month=grading.include_current_month,
+                count_excluded_month=grading.count_excluded_month,
                 join_date=member_join_date(loaded),
                 shift_dates=shift_dates.get(str(loaded.id), []),
                 held_sessions=held_sessions,
@@ -1621,11 +1649,13 @@ def build_snapshot(
 ) -> Dict[str, Any]:
     """The stored snapshot: coverage, each source's entry, the score each
     scored item's data block suggests and, beside it, the range of the
-    form's scoring rule the figure fell in. The range is stored as the words
-    the screens and the PDF print, so both show one wording, and a snapshot
-    taken before it existed simply has none."""
+    form's scoring rule the figure fell in and the whole rule it was read
+    against. The ranges are stored as the words the screens and the PDF
+    print, so both show one wording, and a snapshot taken before they
+    existed simply has none."""
     suggested: Dict[str, int] = {}
     ranges: Dict[str, str] = {}
+    bands: Dict[str, List[Dict[str, Any]]] = {}
     for section in definition.sections:
         if section.officer_only and not officer:
             continue
@@ -1640,11 +1670,11 @@ def build_snapshot(
             score = suggested_score(rule, entry.get("value"))
             if score is not None:
                 suggested[item.key] = score
-                described = suggested_range(
-                    rule, entry.get("value"), DATA_SOURCES_BY_KEY[block.source].unit
-                )
+                unit = DATA_SOURCES_BY_KEY[block.source].unit
+                described = suggested_range(rule, entry.get("value"), unit)
                 if described is not None:
                     ranges[item.key] = described
+                bands[item.key] = scoring_bands(rule, entry.get("value"), unit)
     return {
         "version": SNAPSHOT_VERSION,
         "taken_at": (taken_at or datetime.now(timezone.utc)).isoformat(),
@@ -1652,4 +1682,5 @@ def build_snapshot(
         "values": values,
         "suggested_scores": suggested,
         "suggested_ranges": ranges,
+        "scoring_bands": bands,
     }

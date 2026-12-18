@@ -48,10 +48,11 @@ _member class_, _membership status_, _position_, _rank_ and _waiver_.
 16. [Member Lifecycle Management](#member-lifecycle-management)
 17. [EVOC Certification](#evoc-certification)
 18. [Member ID Cards and the Check-In Station](#member-id-cards-and-the-check-in-station)
-19. [History](#history-2026-11-03)
-20. [Troubleshooting](#troubleshooting)
-21. [Realistic Example: New Member Onboarding](#realistic-example-new-member-onboarding-end-to-end)
-22. [If You Learned an Older Version](#if-you-learned-an-older-version)
+19. [Hours Board](#hours-board-2026-12-16)
+20. [History](#history-2026-11-03)
+21. [Troubleshooting](#troubleshooting)
+22. [Realistic Example: New Member Onboarding](#realistic-example-new-member-onboarding-end-to-end)
+23. [If You Learned an Older Version](#if-you-learned-an-older-version)
 
 ---
 
@@ -60,12 +61,13 @@ _member class_, _membership status_, _position_, _rank_ and _waiver_.
 Select **Members** in the menu to see your department's roster. Every member
 can open it.
 
-What you see depends on who you are:
+The page is headed **Members** for everyone. What you see depends on who you
+are:
 
-| You are…                          | The page is called        | You see                                                                                                     |
-| --------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| A member                          | **Member Directory**      | Name, rank, membership number, status, and the contact details your department and each member allow        |
-| An officer who can manage members | **Membership Management** | All of the above, plus each member's username, a **Hire Date** column, an **Actions** column and **Export** |
+| You are…                          | You see                                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| A member                          | Name, rank, membership number, status, and the contact details your department and each member allow        |
+| An officer who can manage members | All of the above, plus each member's username, a **Hire Date** column, an **Actions** column and **Export** |
 
 Everyone gets the status counters at the top, search, the status filter and
 page controls.
@@ -125,6 +127,12 @@ On a desktop, select a column heading as before.
 
 **Member statuses:**
 
+The roster's status pill spells each status as below, in capitals: **ON
+LEAVE**, **DROPPED (VOLUNTARY)**. **Probationary** is coloured like Active,
+because a probationary member is a current member. _(2026-12-13; before, On
+Leave read "LEAVE", the dropped statuses kept an underscore, and Probationary
+was greyed like Inactive.)_
+
 | Status                    | Meaning                                    |
 | ------------------------- | ------------------------------------------ |
 | **Active**                | Currently serving                          |
@@ -133,8 +141,8 @@ On a desktop, select a column heading as before.
 | **Probationary**          | New member in their probation period       |
 | **On Leave**              | On an approved leave of absence            |
 | **Retired**               | Retired from active service                |
-| **Dropped (Voluntary)**   | Left the department by choice              |
-| **Dropped (Involuntary)** | Removed from the department                |
+| **Dropped (voluntary)**   | Left the department by choice              |
+| **Dropped (involuntary)** | Removed from the department                |
 | **Archived**              | A former member whose departure is settled |
 
 **Platoons.** The Platoon Roster panel in Scheduling shows each member's
@@ -223,12 +231,7 @@ will not scan, type or paste the code into **Member ID code** and select
 **Look up member** _(2026-12-06)_. A code that matches nobody reads _No member
 found for "…"_.
 
-<!-- Screenshot needed (01-82-scan-member-id-manual-entry.png):
-The Scan Member ID page on a phone with no camera: Start Scanning, the
-Member ID code box below it with a code typed in and Look up member enabled,
-then the red "No camera was found on this device" banner and the How to use
-steps.
--->
+![Scan Member ID on a phone without a camera: a manually entered code, the Look up member button, the camera warning and usage instructions](./images/01-82-scan-member-id-manual-entry.png)
 
 ![The Administration section's Members group expanded, Scan Member ID among its links](./images/01-39-scan-member-id-nav.png)
 
@@ -426,6 +429,11 @@ member in without showing their card.
 | **Administrative Hours**      | The member's administrative hours                                                                                | The member, and officers who can manage administrative hours |
 | **Assigned Inventory**        | Equipment currently signed out to the member                                                                     | The member, and officers who can manage gear and equipment   |
 
+_(2026-12-15)_ **Administrative Hours** marks a requirement met when the
+server grades it met. A met target that is not a whole quarter hour shows as
+the target with a full bar (for example "1.83 / 1.83 hrs"), where it used to
+read "1.58 / 1.83" beside **Complete**.
+
 The **Training & Certifications** and **Shift & Call History** sections follow
 your department's module switches _(2026-11-27)_: with Training or Scheduling
 turned off, that section is left off every profile. Before, a department with
@@ -433,17 +441,19 @@ Training off saw an empty Training card on each one.
 
 **Right column:**
 
-| Section                 | What it shows                                                                                                       | Who sees it                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Contact Information** | Email, personal email, phone, mobile                                                                                | Depends on the department setting and the member's own choices (see below)                |
-| **Address**             | Home address                                                                                                        | Where visible                                                                             |
-| **Emergency Contacts**  | The member's emergency contacts                                                                                     | **Only the member and officers who can manage members.** No setting can show it to others |
-| **Membership**          | Rank, member class and membership status, station, platoon and "Member since"                                       | Everyone; officers also see the status here                                               |
-| **Service History**     | Credited and earlier length of service, stint by stint                                                              | The member, and officers who can manage members                                           |
-| **Reports To**          | Who the member reports to now, and who they reported to before                                                      | The member, and officers who can manage members                                           |
-| **Qualifications**      | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                            | Officers who can manage members or training                                               |
-| **Quick Stats**         | Training, hours and equipment counts                                                                                | Only the counts you are allowed to see                                                    |
-| **Leave of Absence**    | Any active leave periods. On your own profile, **Ask for leave** when your department takes requests _(2026-11-14)_ | The member, and officers who can manage members                                           |
+| Section                  | What it shows                                                                                                                                                                      | Who sees it                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Contact Information**  | Email, personal email, phone, mobile                                                                                                                                               | Depends on the department setting and the member's own choices (see below)                |
+| **Address**              | Home address                                                                                                                                                                       | Where visible                                                                             |
+| **Emergency Contacts**   | The member's emergency contacts                                                                                                                                                    | **Only the member and officers who can manage members.** No setting can show it to others |
+| **Membership**           | Rank, member class and membership status, station, platoon and "Member since"                                                                                                      | Everyone; officers also see the status here                                               |
+| **Service History**      | Credited and earlier length of service, stint by stint                                                                                                                             | The member, and officers who can manage members                                           |
+| **Reports To**           | Who the member reports to now, and who they reported to before                                                                                                                     | The member, and officers who can manage members                                           |
+| **Qualifications**       | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                                                                                           | Officers who can manage members or training                                               |
+| **Election eligibility** | Whether you can usually vote at each kind of meeting, and on which positions _(2026-12-15)_. See [Elections](./14-elections.md#what-a-member-sees-on-their-own-profile-2026-12-15) | Only the member, on their own profile, while Elections is on                              |
+| **Voting eligibility**   | The member's voting waiting period, and the secretary's override of it                                                                                                             | Officers who can manage elections                                                         |
+| **Quick Stats**          | Training, hours and equipment counts                                                                                                                                               | Only the counts you are allowed to see                                                    |
+| **Leave of Absence**     | Any active leave periods. On your own profile, **Ask for leave** when your department takes requests _(2026-11-14)_                                                                | The member, and officers who can manage members                                           |
 
 Date of birth is restricted the same way as emergency contacts.
 
@@ -508,6 +518,39 @@ does not see the link; opening the page anyway reads **Nobody reports to you**.
 A supervisor is also emailed when a member of their crew asks for time off, and
 can approve or deny the request from Scheduling's requests list alongside the
 scheduling officers. See [Scheduling](./03-scheduling.md).
+
+**Reporting Lines** _(2026-12-16)_. Officers who can manage members can see
+the whole picture at **Administration > Members > Reporting Lines**
+(`/members/admin/reporting-lines`), also reached from **Reporting lines** on
+the Members admin page. It is drawn from each member's **Reports To** as of
+today, counting only current (Active or Probationary) members:
+
+- A line opening sentence: "As of (date): _N_ members report to someone, in
+  _M_ lines."
+- **Reporting lines** — each line starts at a member with nobody above them
+  and at least one report, with their direct reports beneath them ("_n_
+  direct reports · _m_ in all"). The arrow beside a name folds its branch away.
+  Each member shows their rank, station and the date they started reporting
+  to that supervisor.
+- **Reporting to someone who is no longer a current member** — members whose
+  **Reports To** still names someone who left, retired, is on leave or is
+  suspended. They have no supervisor today, so they also appear below as the
+  top of a line or outside every line. Choose a new supervisor on each profile.
+- **Supervision loop** — members who report to each other, recorded before
+  loops were refused. Change or end one of their assignments.
+- **Not in a reporting line** — current members with no supervisor and nobody
+  reporting to them.
+
+Every name links to the member's profile. The page changes nothing: a line is
+changed under **Reports To** on the profile. With no assignments at all it
+reads **No reporting lines yet**. This is not the same as **Governance →
+Organizational Chart**, which leadership draws by hand and every member can
+see.
+
+> **Screenshot needed** — Reporting Lines: the opening sentence, a line
+> starting at the Chief with two captains beneath, one branch folded, and the
+> **Not in a reporting line** list. Save as
+> `images/01-101-reporting-lines.png`.
 
 **Shift & Call History** _(2026-11-04)_. The profile shows the member's hours,
 calls and outside-agency hours by month, year and all time (the same figures My
@@ -664,12 +707,14 @@ can always see both.
 ## Adding Members
 
 **Who can do this:** officers who can create new users (**Create new users**
-on the Role Management screen). They also need **Manage member profiles** to
-open the Members administration area.
+on the Role Management screen).
 
-Go to **Administration > Members > Member Management**, then open the
-**Add Member** tab. Officers who can create users also see an **Add Member**
-button on the **Members** page, which goes to the same place.
+Select **Add Member** on the **Members** page (or **Add a member** in Quick
+Add, or **Add Member** in the command palette). It opens the **Add New
+Member** page, which needs only **Create new users**. Officers who can also
+manage member profiles find the same form as the **Add Member** tab in
+**Administration > Members > Members Administration**, under **Add &
+Import**.
 
 1. Fill in the required fields:
    - first and last name;
@@ -943,8 +988,8 @@ hire date.
 To add many members at once, import them from a spreadsheet saved as a CSV
 file.
 
-1. Go to **Administration > Members > Member Management** and open the
-   **Import Members** tab.
+1. Go to **Administration > Members > Members Administration** (the **Member
+   Management** tab) and open the **Import Members** tab.
 2. Select **Download CSV Template** to see the columns.
 3. Fill in your member data. **Delete the example row** (see below).
 4. Upload the finished file. Every row is checked straight away.
@@ -988,11 +1033,14 @@ Only `firstName`, `lastName` and `email` are required. A file with just those
 three columns imports. Older templates called the membership number column
 `departmentId`; that name still works.
 
-**Status.** Imported members are always created as **Active**. There is no
+**Status.** Imported members are created as **Active**, or as
+**Probationary** when the row's `membershipType` is `probationary`. There is no
 status column. If your file has one, The Logbook tells you when you choose the
-file: "The status column is ignored — every member is created Active." To
-change a status afterwards, open the member's profile and select their status
-to open **Change Member Status**.
+file: "The status column is ignored. Members are created Active, or
+Probationary when their membership status is probationary." _(2026-12-13;
+before, the notice said every member is created Active, which was not true of
+probationary rows.)_ To change a status afterwards, open the member's profile
+and select their status to open **Change Member Status**.
 
 ### Every Row Is Checked Before Anyone Is Created
 
@@ -1097,8 +1145,12 @@ afterwards."
 
 **Who can do this:** officers who can manage members.
 
-Open **Administration > Members > Member Management** and select **Edit** on
-the member's row.
+Open **Administration > Members > Members Administration** (the **Member
+Management** tab) and select **Edit** on the member's row.
+
+The page is titled **Edit Member:** _name_. To go back, use the trail above
+the title, "Administration > Members > Members Administration" _(2026-12-14;
+the **Back to Members Administration** link is gone)_.
 
 The Admin Edit page has these sections:
 
@@ -1211,7 +1263,9 @@ dropped members."
 
 Open the member's [Admin Edit](#member-admin-edit) page and select
 **View History** at the bottom. You see every recorded change to the member's
-record, newest first.
+record, newest first. The trail above the **Audit History** title ends with
+the member's name, which takes you back to their edit page _(2026-12-14; it
+replaces the **Back to Edit Member** link)_.
 
 Each entry shows:
 
@@ -1270,7 +1324,7 @@ To permanently delete a member:
 
 1. Open **Members** and find the member's row. (The Member Management tab
    opens the same dialog.)
-2. Select the **trash icon** in the row's Actions column. On the Member
+2. Select the **trash icon** (**Remove _name_**) in the row's Actions column. On the Member
    Management and Former Members pages it is **Delete** in the row's **⋯**
    (More actions) menu. You cannot delete yourself, so your own row has no
    delete control.
@@ -1362,9 +1416,11 @@ profile and select their status. In Members Administration, archived and
 dropped members are on the **Former Members** page, not Member Management.
 
 > **What if a dropped member never becomes archived?** If they held
-> department property, a departure clearance is opened for them. At present
-> no screen can complete that clearance, so the member can stay dropped. See
-> [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+> department property, a departure clearance is opened for them, and they stay
+> dropped until it is completed (or closed incomplete) and nothing is left on
+> their record. A quartermaster works the clearance from **Inventory
+> Administration**; see
+> [Departure Clearance](./05-inventory.md#departure-clearance).
 
 ### When Deletion Is Refused
 
@@ -1417,7 +1473,9 @@ department keeps its record of what they did.
 | Their personal Member Files folder and its documents _(2026-11-23)_            |                                           |
 | Home address and reason for leaving on their separation letters _(2026-11-23)_ |                                           |
 
-What is kept stays linked to a placeholder named "Former Member".
+What is kept stays linked to a placeholder named "Former Member" followed by a
+short code, for example "Former Member-a3f9c210". The dialog now says so
+_(2026-12-13)_.
 
 **The personal folder and separation letters** _(2026-11-23)_: the
 member's personal **Member Files** folder in Documents is deleted with
@@ -1718,8 +1776,9 @@ settings shown below it.
 > works), or untick **Required** and **Skip** it. Track the references
 > themselves in notes or an uploaded document, or use a **Checklist** or
 > **Manual Approval** stage instead. The stage's **Auto-advance when all
-> references are verified** box does nothing. It is recorded for the owner in
-> Known Limitations (MP2-18).
+> references are verified** box does nothing. The owner decided on 2026-12-16
+> that reference recording (who, when contacted, outcome) will be built; until
+> then the workaround above stands (MP2-18 in Known Limitations).
 
 > **What if the vote did not pass?** An applicant who is on a ballot cannot
 > advance until the vote is decided. An applicant who was not elected cannot
@@ -2128,7 +2187,8 @@ holds.
 4. Save.
 
 To fix the dates, select the pencil. To remove a qualification, select the bin
-and confirm. Each entry shows whether the scheduler counts it today: **In
+and confirm. On an entry **From a training record** the bin withdraws it
+instead (see **Withdrawing a qualification training earned** below). Each entry shows whether the scheduler counts it today: **In
 force** or **Not in force**. An expired card, or one with a granted date in
 the future, shows **Not in force**.
 
@@ -2146,11 +2206,21 @@ record** entry in its place, which follows the training from then on. See
 [02 — Training](./02-training.md#department-qualifications-2026-12-11) for
 how a course grants and takes back a qualification.
 
-> **Screenshot needed** (`01-96-qualifications-card.png`): a member profile's
-> **Qualifications** card at phone width, with one entry **Entered directly**
-> that has an expiry date, a note and **Also supported by completed training
-> until …**, and one **From a training record** entry, each with **In force**
-> and the edit and remove buttons on the right of the first line.
+![The Qualifications card at phone width shows an entered EMT qualification supported by completed training and a Driver / Operator qualification from a training record, both in force](./images/01-96-qualifications-card.png)
+
+**Withdrawing a qualification training earned** _(2026-12-12)_. On a **From a
+training record** entry the remove button is **Withdraw**. The confirmation,
+**Withdraw qualification?**, has an optional **Reason**. The entry stays on the
+card with a **Withdrawn** badge and a line reading "Withdrawn _date_ by _name_:
+_reason_", and the member is no longer cleared for the shift seats it unlocks.
+Completing the course again, or a qualification import, does not bring it
+back. **Restore** (the circular-arrow button) counts it again if completed
+training still supports it, and removes it otherwise; editing and saving it
+brings it back as your own entry. An entry you **Entered directly** is still
+removed outright. See
+[02 — Training](./02-training.md#department-qualifications-2026-12-11).
+
+![A withdrawn Driver / Operator qualification shows the date, officer, and reason for withdrawal, plus a Restore button](./images/01-97-qualification-withdrawn.png)
 
 **Your department's own qualifications** _(2026-12-11)_. A qualification your
 department defined (see
@@ -2216,7 +2286,10 @@ You change a member's account status from their profile page.
    true dialog: **Esc** closes it (not while it is saving), and keyboard focus
    stays inside it.
 3. Choose the new status under **New Status**: Active, Inactive, Suspended,
-   Probationary, Leave, Retired, Dropped Voluntary or Dropped Involuntary.
+   Probationary, On Leave, Retired, Dropped (voluntary) or Dropped
+   (involuntary). The profile's status chip, its badge and the Membership panel
+   use the same names as the roster _(2026-12-13; before, the same status could
+   read "Dropped Voluntary", "dropped voluntary" or "leave" on one profile)_.
 4. Optionally enter a **Reason**.
 5. Select **Update Status**. The button stays greyed out until you pick a
    status different from the current one.
@@ -2337,9 +2410,60 @@ tools without help from whoever runs the department's server.
 | Active, Probationary                                                 | Yes          | Can sign in, be put on shifts, get messages and complete checklists               |
 | Inactive, Suspended, Leave, Retired, Dropped (either kind), Archived | No           | Sign-in is refused with _"Account is inactive. Please contact an administrator."_ |
 
+A **Suspended** member can sign in only where the department allows it under
+**Members Admin → Settings → Suspension**; see
+[What a Suspension Blocks](#what-a-suspension-blocks-2026-12-16).
+
 An officer can still check in a retired or on-leave member at a check-in
 station. See
 [Member ID Cards](#member-id-cards-and-the-check-in-station).
+
+### What a Suspension Blocks _(2026-12-16)_
+
+**Who can do this:** officers who can manage members or the department's
+settings.
+
+By default a suspension stops everything: the member cannot sign in, attend
+training and events, or be put on shifts. A department can relax each of those
+on its own. Open **Members Admin → Settings → Suspension**
+(`/members/admin/settings/suspension`). It has three switches, all off until
+you turn one on:
+
+| Switch                                               | When it is on                                                                                                                                                                      |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Suspended members may sign in**                    | They can sign in and see their own profile, training, schedule, events and documents. Their positions and rank give them nothing until the suspension ends                         |
+| **Suspended members may attend training and events** | They can RSVP, be added by an officer and check in. When it is off they can still answer **Not Going**, and an officer cannot add or check them in                                 |
+| **Suspended members may be scheduled for shifts**    | They can sign up for, be assigned to and trade shifts, check in to a shift and ask for time off, and pattern generation includes them. When it is off they can still leave a shift |
+
+Each switch saves when you change it.
+
+**Signing in is read-only.** A suspended member who may sign in can look at
+their own records but cannot change anything, whatever their positions say.
+The only things they can do are the ones the other two switches allow (an
+RSVP, a check-in, a shift sign-up, a trade or a time-off request), checking
+out, leaving a shift, reading their notifications and managing their own
+password and sign-in methods. Anything else is refused with _"Your membership
+is suspended. You can view your own records, but not make changes."_ They
+cannot act as an officer either: a suspended shift officer, event organizer,
+evaluator or approver loses that authority until reinstated.
+
+**Shift seats follow the switches.** Suspending a member hands their future
+shift seats back to the roster, as before, unless the department lets
+suspended members work shifts. A community outreach sign-up needs both the
+shifts switch and the events switch, so with only shifts allowed, only their
+outreach seats are released. Turning a switch off later does the same for
+every member suspended at that moment: with shifts off, all their future
+seats and standing shifts are released; with only events off, their outreach
+seats.
+
+Only **Suspended** is affected. Inactive, On Leave, Retired, Dropped and
+Archived members keep every restriction. A suspended member's ID cards stay
+suspended even when the events switch is on.
+
+> **Screenshot needed** — Members Admin → Settings, **Suspension** section: the three
+> switches **Suspended members may sign in**, **Suspended members may attend
+> training and events** and **Suspended members may be scheduled for shifts**,
+> one turned on. Save as `images/01-100-suspension-settings.png`.
 
 > **What if you don't want probationary members signing themselves up for
 > shifts?** In Scheduling settings, add Probationary under **Excluded from
@@ -2487,7 +2611,7 @@ Email Templates → Training & Certifications**.
 ### Viewing Leaves
 
 - **Active Waivers** tab on the Waivers page: every leave in effect now.
-  The **Training Waivers** view in Training Admin lists them too.
+  The **Training Waivers** view in Training Administration lists them too.
 - **Member profile**: shows every leave that has not been deactivated, in the
   **Leave of Absence** card, each badged by its dates. You can't edit them
   there.
@@ -2579,6 +2703,7 @@ leave**):
    waiver, the dropped shift assignments, and the member's **Leave of absence
    recorded** email. A denial emails the member with the approver's note. A
    member can **Withdraw** a request while it waits, under **Your requests**.
+   Each request shows **Pending**, **Approved**, **Denied** or **Withdrawn**.
 
 **Finding requests** _(2026-11-16)_. **Leave Requests** appears in the menu
 for every member when the department takes requests, and for anyone with a
@@ -2797,7 +2922,7 @@ training permission. Leaves of absence are shown."_
 
 ### Training Waivers View for Training Officers
 
-Training officers can also see training waivers in **Training Admin →
+Training officers can also see training waivers in **Training Administration →
 Overview → Training Waivers**. This view has:
 
 - summary cards: **Active**, **Future**, **Expired** and **Total**;
@@ -2856,10 +2981,11 @@ Voter Eligibility** _(2026-11-13)_; see
 Open **Members Admin → Settings → Membership Tiers**. The same editor also
 appears as a step in first-time setup.
 
-A yellow box at the top reads **This ladder decides who votes**. Its wording
-predates 2026-11-13: voting is now set in Election Settings, as **Show
-rights** says. Set the tiers to match your bylaws. The tiers The Logbook starts with are a common
-arrangement, not a recommendation.
+A yellow box at the top reads **Check this ladder against your bylaws**. It
+says a tier decides whether its members may hold office and whether they are
+graded for training. Who may vote, and the meeting attendance it takes, is set
+for each member type in Election Settings. The tiers The Logbook starts with
+are a common arrangement, not a recommendation.
 
 On this screen you can:
 
@@ -2879,10 +3005,10 @@ _"These tiers have not been saved yet — nothing reads them until you do."_
 
 **What each tier gives its members (Show rights):**
 
-| Setting                               | What it does                                                                                                                                                                                                                                               |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                                     |
-| **Exempt from training requirements** | Meant to leave members at this tier ungraded for training. Today only the member's own training report follows it; the Compliance Matrix, the dashboard, the profile card and My Training still grade them _(found 2026-11-27; an owner decision is open)_ |
+| Setting                               | What it does                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                                                                                                                   |
+| **Exempt from training requirements** | Meant to leave members at this tier ungraded for training. Today only the member's own training report follows it; the Compliance Matrix, the dashboard, the profile card and My Training still grade them _(found 2026-11-27, TR2-6; the project owner decided on 2026-12-15 to apply it everywhere members are graded, not yet built)_ |
 
 _(2026-11-13)_ **Can vote in elections** and **Must meet a meeting-attendance
 threshold to vote** are no longer on this screen. **Show rights** opens with
@@ -2929,7 +3055,7 @@ Life rungs are the built-in statuses themselves and need nothing here.
 > fully exempt. The screen shows that list in a yellow note, but cannot change
 > it yet. Ask your administrator if it needs changing.
 
-**Changing one member's tier.** Open **Members Admin → Member Management**,
+**Changing one member's tier.** Open **Members Administration → Member Management**,
 select **Edit** beside the member, and change the **Membership status** field
 _(2026-10-29; it was the single **Membership Type** field)_.
 This is separate from the member's status on their profile.
@@ -2987,6 +3113,8 @@ actually in the department:
   the **Service History** card on their profile.
 - Leave of absence, suspension and inactive status still count as membership,
   so that time keeps counting.
+- A stint's end date is the member's last day of service, and it counts as a
+  day served: a stint from 1 January 2000 to 31 December 2019 is 20 years.
 
 ### Former Members Who Rejoin
 
@@ -3078,19 +3206,20 @@ count the **Needs attention** list is about. See
 
 ### Where Each Lifecycle Task Lives
 
-| Task                                         | Where to do it                                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                            |
-| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                             |
-| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                   |
-| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                             |
-| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                       |
-| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                               |
-| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14)) |
-| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                     |
-| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                             |
-| **Chase property a former member still has** | Inventory → Member Equipment, or Members Admin → Member Management. Use **Send due reminders** to email everyone who is due     |
-| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                         |
+| Task                                         | Where to do it                                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                 |
+| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                  |
+| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                        |
+| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                  |
+| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                            |
+| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                    |
+| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))      |
+| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                          |
+| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                  |
+| **Chase property a former member still has** | Inventory → Member Equipment, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
+| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                              |
+| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                  |
 
 > **Tip.** A leave of absence lives on the Waivers page, not on the member's
 > profile. The profile only shows it, and an approved leave request is
@@ -3348,11 +3477,7 @@ shift, event or admin-hours record.
   with **Save** available, and saving replaced a period nobody had seen. A
   shorter period deletes older taps that night.
 
-> **Screenshot needed** (`01-95-id-cards-settings-load-failed.png`): the
-> **Settings** tab of Member ID Cards after a failed load: the red alert
-> "Unable to load ID card settings" (or the server's reason) with
-> **Try again**, and no **Keep the tap log for (months)** field or **Save**
-> beneath it.
+![Member ID Cards Settings after a failed read, with a Try again button and no retention field or Save button](./images/01-95-id-cards-settings-load-failed.png)
 
 ![The Member ID Cards page on the Cards tab: the search and filters, two cards ticked, and the bar offering Suspend, Reactivate, Report lost and Revoke for them](./images/01-53-id-cards-roster.png)
 
@@ -3370,6 +3495,171 @@ Inactive, Suspended, Dropped or Archived suspends their active cards, because
 those members' taps are refused anyway. If the member comes back, only the
 cards suspended this way are reactivated. A card an officer suspended, reported
 lost or revoked stays as it is.
+
+## Hours Board _(2026-12-16)_
+
+The Hours Board shows each member's hours and calls for the year, side by side.
+Departments use it to pick year-end awards: top responder, most training
+hours, and so on. It is **off until your department turns it on**.
+
+**Who this is for:** every member can open the board once it is on. Officers
+who can manage members or the department's settings set it up.
+
+### Turning the Board On
+
+**Who can do this:** officers with **members.manage** or **settings.manage**.
+
+Open **Members Admin → Settings → Hours Board**
+(`/members/admin/settings/hours-board`). The section is described as "Each
+member's hours and calls, for awards". Every change saves as you make it.
+
+1. Turn on **Show the board**. This adds **Hours Board** to the menu for every
+   member.
+2. Under **Time frame**, choose when your award year starts (**Year starts
+   in** and **On day**; the day goes up to the 28th) and how much of it one
+   board shows (**Each board covers**: **A year**, **Half a year**, **A
+   quarter** or **A month**). Members can step back through earlier periods.
+3. Under **Columns**, tick the figures to show. At least one must stay ticked.
+   The first five are ticked to start with.
+4. Under **Order**, choose **List members**: **Highest first** or
+   **Alphabetically**. For **Highest first**, choose what to rank by under
+   **Ranked by**, and how places look under **Places**: **Medals for the top
+   three**, **Numbers only** or **No places, just the table**.
+5. Turn on **Include members who have left** if you want former members on
+   the board too (see [Who Is on the Board](#who-is-on-the-board)).
+6. Set up your lists (next section).
+
+To turn the board off again, turn off **Show the board**. The menu item goes
+away for everyone. Nothing about members' hours changes.
+
+> **Screenshot needed** — Members Admin → Settings, **Hours Board** section:
+> **Show the board** turned on, **Time frame** set to a year starting January
+> 1, **Columns** with the first five ticked, and **Order** set to **Highest
+> first**, ranked by **Total hours** with **Medals for the top three**. Save as
+> `images/01-110-hours-board-settings.png`.
+
+### Setting Up Lists
+
+Each list is a tab on the board, so you can rank officers, firefighters and
+administrative members separately. A new board has one list, **All
+Members**, open to every member.
+
+- **Add list** adds a list. You can have up to 20. Type its name in **List
+  name** (for example, "Officers"). A list with no name is saved as
+  "Untitled list" until you give it one, and the screen says so.
+- **Who can see it**: **Every member** or **Leadership only**. A new list
+  starts as **Leadership only**, so nobody sees it until you are ready.
+  _Leadership_ means members who can manage settings or the roster, or who
+  can run reports.
+- **Member class**, **Rank** and **Position** narrow the list. Leave a filter
+  empty ("· any") to include everyone. A member must match every filter you
+  narrow, and any one of the choices you tick within a filter. Only offices
+  and committees are offered as positions; ranks have their own filter.
+- The up and down arrows change the order of the tabs. The bin icon removes a
+  list. It asks first: "Remove this list?", with **Remove list** and **Keep
+  it**. Removing a list does not affect anyone's hours.
+- Remove every list and the board shows one list of all members, open to
+  everyone.
+
+If a rank or position a list uses is later deleted, it stays ticked on the
+list, marked "(no longer offered)" for a rank or "A position that was removed",
+so you can untick it. Renaming a rank's code carries the lists along with it.
+
+> **Screenshot needed** — Members Admin → Settings → Hours Board, the
+> **Lists** part: **All Members** and an "Officers" list set to **Leadership
+> only**, with two ranks ticked under **Rank**, and the **Add list** button.
+> Save as `images/01-111-hours-board-lists.png`.
+
+### Reading the Board
+
+Open **Hours Board** in the menu (`/members/hours-board`). The page says
+"Credited hours and calls for each member", followed by the dates of the
+period.
+
+- **Earlier** and **Later** step through periods. **Later** is greyed out on
+  the current period. A board for a past period has its own web address, so
+  you can link to last year's board from the awards announcement.
+- When there is more than one list, each is a tab. A list kept to leadership
+  shows a **Leadership only** badge.
+- Cards at the top give the list's total for each column.
+- The table lists each member, with their rank under their name. Your own row
+  is highlighted and marked **You**.
+- With **Highest first**, members are placed by the column the department
+  chose (shown in red at the top of the table). Members with the same figure
+  share a place (1, 2, 2, 4). With medals, places 1 to 3 are gold, silver and
+  bronze.
+- Officers who can change the board see a **Board settings** button.
+
+On a phone, each member's row becomes a card.
+
+> **Screenshot needed** — Hours Board page as an ordinary member, with the
+> board on: two list tabs, the totals cards, and the table ranked by **Total
+> hours** with gold, silver and bronze places and the member's own row marked
+> **You**. Save as `images/01-112-hours-board-page.png`.
+
+> **Screenshot needed** — Hours Board page on a phone (390px): the same list
+> shown as cards, one per member. Save as
+> `images/01-113-hours-board-phone.png`.
+
+### What Counts
+
+The figures are the same ones a member's own hours page and their
+[performance evaluations](./02-training.md#member-performance-evaluations)
+show for the same dates, so the board never disagrees with them.
+
+| Column                 | What it counts                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Shift hours**        | Hours on shifts an officer has finalized                                                              |
+| **Training hours**     | Hours from completed training records                                                                 |
+| **Admin hours**        | Approved administrative hours entries                                                                 |
+| **Total hours**        | Shift, training and admin hours added together — only the ones of those three columns the board shows |
+| **Calls run**          | Calls on finalized shifts. A member who responds while on call is credited through the on-call shift  |
+| **Events attended**    | Department events the member attended                                                                 |
+| **Meetings attended**  | Meetings the member attended                                                                          |
+| **Other-agency hours** | Hours worked for other agencies. Shown on their own and **never added to the total**                  |
+
+Hours are rounded to the nearest quarter hour. A leave of absence does not
+take days out of the period: the board shows what a member did, not a rate.
+
+**New credit can take up to five minutes to appear.** The board is worked out
+once and kept for five minutes, so that a whole department opening it when
+the awards are announced does not slow the app down. A settings change shows
+straight away.
+
+### Who Is on the Board
+
+- **Current members** are on it: active, probationary, inactive, on leave and
+  suspended members alike.
+- **Former members** (resigned, retired or dropped) appear only when
+  **Include members who have left** is on, and only if they have hours or
+  calls in that period. They are marked "Former member".
+- **Archived** accounts are never on it.
+
+### Who Sees What
+
+- **Every member** sees the lists set to **Every member**, including every
+  other member's figures on them. The board shows names, ranks and figures
+  only, never contact details.
+- **Leadership** (members with **settings.manage**, **members.manage** or
+  **reports.view**) also sees the lists set to **Leadership only**.
+- **A suspended member** cannot open the board. They see "The hours board is
+  not available while your membership is suspended." and it is not in their
+  menu.
+
+### When the Board Says Something Else
+
+| Message                                                                                     | What it means                                                                                                  |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **The hours board is off** — "Your department has not turned the hours board on."           | Nobody has turned on **Show the board**. An officer who can turn it on is told to do so under Members Settings |
+| **No lists to show** — "Your department keeps its lists to leadership."                     | Every list is **Leadership only** and you are not leadership                                                   |
+| **Nobody on this list yet** — "No current member matches it."                               | No member matches the list's filters. Check its **Member class**, **Rank** and **Position** choices            |
+| "The hours board could not be loaded." with **Try again**                                   | The page could not reach the server. Try again; if it keeps happening, tell your administrator                 |
+| "These settings did not load. Retry to see what your department has chosen." with **Retry** | The settings section could not reach the server. Select **Retry**                                              |
+
+> **No export yet.** The board has no download button. For a spreadsheet of
+> hours, use the reports under **Administration > Reports** (see
+> [Reports](./08-admin-reports.md#reports)), such as the Annual Training Report
+> or Hours by Position.
 
 ## History _(2026-11-03)_
 
@@ -3826,18 +4116,9 @@ station on that list now has an **Open record** button.
 
 **Not recorded yet:** which members served at which station.
 
-> **Screenshot needed** (`01-84-history-station-page.png`): a published
-> station's page, showing its details (**Number**, **Address**, **Opened**,
-> **Closed**, **What became of it**), names over time, the **Timeline** with
-> **Station opened** and an event, and the **Apparatus** and **Photos and
-> media** sections; the **Publication** panel and **Change history** on the
-> right.
+![The published Old Central Station record shows its details, earlier name, opening and dedication timeline entries, apparatus, and archive media beside Publication and Change history](./images/01-84-history-station-page.png)
 
-> **Screenshot needed** (`01-94-history-station-form.png`): **Add a station**
-> with the Facilities module on: **Start from a Facilities record** at the
-> top with a **Facility** chosen and **Start record**, then the station
-> fields, **What became of it** open, and **Names over time** with one
-> earlier name and **Add a name**.
+![Add a station shows a selected Facilities record and Start record, the open What became of it list, and one earlier name above Add a name](./images/01-94-history-station-form.png)
 
 ### The Public Website _(2026-11-24)_
 
@@ -3924,7 +4205,7 @@ The Public Portal's **Configuration** tab points to this section.
 | "Missing required columns" when uploading                      | Download a fresh template and copy your data into it.                                                                                                                                                                                                                                                                                            |
 | Every row fails because the role does not match                | The `role` column must match a name under **Roles**, not a rank or an assignment ("Engine Operator" and "EMT" are usually assignments). Unmatched names are reported when you choose the file. Create the roles, or clear the column and use the `rank` column instead.                                                                          |
 | Imported members have no position                              | Use the exact role name from **Roles** in the `role` column. A name that does not match fails that row.                                                                                                                                                                                                                                          |
-| Imported members are all Active, whatever the spreadsheet says | Expected. Every imported member is created Active. If your file has a `status` column, the uploader tells you it is ignored. Set each status afterwards on the member's record.                                                                                                                                                                  |
+| Imported members are all Active, whatever the spreadsheet says | Expected. Imported members are created Active, or Probationary when their `membershipType` is `probationary`. If your file has a `status` column, the uploader tells you it is ignored. Set each status afterwards on the member's record.                                                                                                       |
 | A column in your spreadsheet was not imported                  | The uploader lists every column it does not recognise when you choose the file. Anything outside the template's columns is ignored. Move that data into a template column, or add it to the member afterwards.                                                                                                                                   |
 | A prospect is missing from the pipeline                        | Check the pipeline filter. The prospect may be in a different pipeline, or marked Withdrawn or Transferred.                                                                                                                                                                                                                                      |
 | A prospect does not move on by itself                          | Check that auto-advance is ticked in that stage's settings. It is on by default for form stages, and off by default for document, checklist and other stages.                                                                                                                                                                                    |
@@ -3941,7 +4222,7 @@ The Public Portal's **Configuration** tab points to this section.
 | A leave of absence did not adjust training                     | On the Waivers page, look at the leave's **Applies to** column. **Meetings & Shifts** means training was left out. Create a separate training waiver on the same page.                                                                                                                                                                           |
 | A rank shows as not recognised                                 | The member's rank must exactly match a rank your department has set up, including capitals and spaces. Edit the member's rank, or add it under **Members Admin → Settings → Operational Ranks**.                                                                                                                                                 |
 | A member's audit history is empty                              | The history only holds changes made since the feature was turned on. Older changes do not appear.                                                                                                                                                                                                                                                |
-| You cannot find the Admin Edit page                            | Open **Members Admin → Member Management** and select **Edit** beside the member.                                                                                                                                                                                                                                                                |
+| You cannot find the Admin Edit page                            | Open **Members Administration → Member Management** and select **Edit** beside the member.                                                                                                                                                                                                                                                       |
 | A photo upload fails                                           | Use a JPEG, PNG or WebP image no larger than 5 MB. If it still fails, ask your administrator.                                                                                                                                                                                                                                                    |
 | The compliance card shows an unexpected colour                 | Refresh the page. **Red (Non-Compliant):** an expired certification, or fewer than half the requirements met. **Yellow (At Risk):** a certification expiring soon, or some requirements unmet. **Green (Compliant):** everything met. **Not Applicable:** no requirements apply to this member. **Exempt:** the member is excused from training. |
 
@@ -4310,14 +4591,14 @@ One action in one place often fills in another:
 
 ### Cross-Module Edge Cases
 
-| What happened                                           | What it means / what to do                                                                                                                                             |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The membership vote fails                               | The package reads Not Elected and the applicant cannot be made a member. There is no built-in waiting period before applying again.                                    |
-| Gear is out of stock during onboarding                  | Items in stock are issued; the rest are skipped with a reason. The quartermaster raises purchase requests or draft purchase orders from the planner results.           |
-| The drug screen fails                                   | The record shows Failed and the requirement counts as not met. Nothing is flagged or sent automatically.                                                               |
-| A training phase needs a certification Alex already has | Alex uploads the certificate; an officer approves it; the requirement is credited automatically.                                                                       |
-| Alex goes on leave during probation                     | Record the leave on the Waivers page. While it lasts, the training, meeting and shift requirements it covers are adjusted, so Alex is not marked behind for time away. |
-| Dues are not paid by the due date                       | Unpaid dues are marked Overdue after the due date passes. Part-paid dues stay Partial. Late fees are not added automatically.                                          |
+| What happened                                           | What it means / what to do                                                                                                                                                                                                       |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The membership vote fails                               | The package reads Not Elected and the applicant cannot be made a member. There is no built-in waiting period before applying again.                                                                                              |
+| Gear is out of stock during onboarding                  | Items in stock are issued; the rest are skipped with a reason. The quartermaster raises purchase requests or draft purchase orders from the planner results.                                                                     |
+| The drug screen fails                                   | The record shows Failed and the requirement counts as not met. Nothing is flagged or sent automatically.                                                                                                                         |
+| A training phase needs a certification Alex already has | Alex uploads the certificate; an officer approves it; the requirement is credited automatically.                                                                                                                                 |
+| Alex goes on leave during probation                     | Record the leave on the Waivers page. While it lasts, the training, meeting and shift requirements it covers are adjusted, so Alex is not marked behind for time away.                                                           |
+| Dues are not paid by the due date                       | Unpaid dues are marked Overdue after the due date passes. Part-paid dues stay Partial. A schedule's late fee is added once, by a daily check, when the grace period ends (see [Dues Schedules](./11-finance.md#dues-schedules)). |
 
 ---
 
@@ -4330,11 +4611,11 @@ have moved, been renamed or work differently.
 
 - **Membership Committee Chair** is now the **Membership Coordinator**
   position. A position your department created for itself kept its name.
-- For ordinary members, the roster page is now called **Member Directory**. It
-  shows a **Rank** column, opens on **Active** members, and does not list
-  former (archived) members. Officers who manage members still see
-  **Membership Management** with usernames, hire dates, row actions and
-  **Export**.
+- The roster page is now headed **Members** for everyone; it read **Member
+  Directory** for members and **Membership Management** for officers. For
+  ordinary members it shows a **Rank** column, opens on **Active** members,
+  and does not list former (archived) members. Officers who manage members
+  also see usernames, hire dates, row actions and **Export**.
 - To open a profile, select the member's row or name. There is no pencil
   button for most members.
 - There is no **Member Lifecycle Management** page, no **Leave of Absence**

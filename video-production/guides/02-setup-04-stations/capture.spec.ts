@@ -128,8 +128,8 @@ const RANKS = LADDER.map(([code, name], n) => ({
 
 interface Saved {
   body: Record<string, unknown>;
-  session?: string;
-  csrf?: string;
+  session: string | undefined;
+  csrf: string | undefined;
 }
 
 interface State {

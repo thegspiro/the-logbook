@@ -34,9 +34,8 @@ The canonical terms live in one place
 
 The glossary is the target vocabulary, not a description of every label on
 every screen. Some screens still use older wording: the expanded row on
-**Member Equipment** says **Active Checkouts**, and the equipment-request
-fulfilment selector offers **Checkout — returnable individual item**. The
-batch scanner is titled **Distribute Items**.
+**Member Equipment** says **Active Checkouts**. The batch scanner is titled
+**Distribute Items**.
 
 **API payload values use the older names** (`checkout`, `assignment`,
 `issuance`); integrations send and receive those.
@@ -91,7 +90,22 @@ batch scanner is titled **Distribute Items**.
 - **Item Reorder Points** — a per-item `reorder_point` threshold drives the
   low-stock dashboard line and the low-stock **email** alert. Low-stock and
   reorder notices are email-only (see
-  [notification policy](#cross-module-connections))
+  [notification policy](#cross-module-connections)). _(2026-12-15, #5281)_
+  Low-stock, shelf-audit, expiring-lot and auto-reorder notices go to the
+  `quartermaster` and `ems_supply_officer` positions holding the domain's
+  grant by name (`_stock_owners` in `scheduled_tasks.py`), else to the
+  domain's duty holders (`pick_duty_holders`); before, every `inventory.manage`
+  holder, the IT Manager's `"*"` included, got them
+- **Admin hub "Below par"** _(2026-12-15, #5248)_ — the Inventory hub's
+  **Below par** metric and its "_N_ items below par level" attention item count
+  `InventoryService.get_low_stock_items_for_alerts` (medical item types
+  excluded, as the items list's low-stock filter excludes them), the same scan
+  as the low-stock list the item's **Review items** link opens, the alert
+  email and auto-reorder. A lot-stocked item counts its in-date lots, so one
+  whose lots have all expired is below par (and "out of stock", a ready count
+  of zero). It used to compare `quantity` alone, which adding a lot never
+  changes. The scan reads the `active` flag, so a retired item must carry
+  `active=False`, as `retire_item` sets
 - **Cost Data** — purchase price, replacement cost and cost recovery in item
   views and the admin dashboard
 - **Charges & Cost Recovery** — damage fees or replacement costs attached to
@@ -127,7 +141,8 @@ batch scanner is titled **Distribute Items**.
   (before, they stayed issued, and a retry issued them again). An optional
   line that fails is rolled back alone and skipped. A required line with no
   item (category-only, or its item deleted) is still skipped silently
-  (INV2-61, open)
+  (INV2-61; owner decision 2026-12-16, not yet built: ask for a pick at issue
+  time and refuse to finish until every required line has one)
 - **Bulk issuance** — one pool item issued to several members at once
   (`POST /items/{id}/bulk-issue`)
 - **Issuance Allowances** — `/inventory/admin/allowances` configures
@@ -149,7 +164,11 @@ batch scanner is titled **Distribute Items**.
   impact planner
 - **Departure Clearance** — full lifecycle (initiate → resolve line items →
   complete) for tracking property return when members depart; each clearance
-  has its own page at `/inventory/admin/clearances/:clearanceId`
+  has its own page at `/inventory/admin/clearances/:clearanceId`. An
+  assignment line returns the exact assignment it was opened on: if that
+  assignment was already returned another way, resolving the line changes
+  nothing else, even when the item has since been assigned again
+  _(2026-12-18)_
 - **Property return reminders** — dropped members still holding property get
   a 30-day and then a 90-day reminder (see
   [Scheduled tasks](#scheduled-tasks))
@@ -159,7 +178,9 @@ batch scanner is titled **Distribute Items**.
   Service** _(2026-11-30)_, and marks the item Lost, Stolen or Retired; a
   retired write-off leaves the active totals, as **Retire** does. Nothing yet
   refuses a second pending request for one item or the requester approving
-  their own (INV2-31 in `docs/KNOWN_LIMITATIONS.md`)
+  their own (INV2-31 in `docs/KNOWN_LIMITATIONS.md`; owner decision
+  2026-12-16, not yet built: refuse both, and Lost and Stolen items leave the
+  active set)
 - **Retirement** — the retire action is the only way to deactivate an item
   (see [Retiring an item](#retiring-an-item))
 
@@ -171,7 +192,10 @@ batch scanner is titled **Distribute Items**.
   Desktop webcams work via an environment → user `facingMode` fallback. A
   camera error stays on screen, and manual entry remains available
 - **Live Search** — real-time item lookup by name, barcode, serial number,
-  asset tag, size or colour during scan operations (`GET /inventory/lookup`)
+  asset tag, size or colour during scan operations (`GET /inventory/lookup`).
+  Without `inventory.manage`, the result hides who holds another member's
+  item, as the items list does; a member still sees their own name on their
+  own gear _(2026-12-18)_
 - **Mobile Member ID Scanning** — camera scanning of a member ID card for
   quick lookup during distribution. The scanner sends what it reads to
   `POST /member-badges/resolve`, which answers only within the caller's
@@ -313,7 +337,11 @@ batch scanner is titled **Distribute Items**.
   **Unassigned** card filters to items with no location
   (`unassigned_location=true` on `GET /items`); a second click clears it. The
   header count reads `non_medical_items`, which counts rows, matching the
-  list.
+  list. A card's quantity and value, and the header's value, use ready
+  on-hand (`ready_on_hand`: in-date, unrecalled lot units for an item with
+  lots, `quantity` otherwise, plus in-date truck stock for a medical supply),
+  times `current_value` for the value
+  _(2026-12-18)_.
 - **Pinned working set.** Pins are **per member, not per department**
   (`inventory_item_pins`, unique on `(user_id, item_id)`, which also keeps the
   outer join at most 1:1 so hoisting cannot inflate the list's total).
@@ -414,6 +442,21 @@ Review and fulfilment:
   grouping and the fulfilment narrowing. Whether anything is on hand in the
   requested size is decided by the server. Fulfilling pool stock opens on
   issuance.
+- **Any sibling of the variant fulfils without an override** _(2026-12-18)_.
+  The options list and the fulfil call share one check
+  (`_fulfillment_incompatibility`): a same-organization row with the same
+  product and size/colour/style satisfies the request. Anything else needs
+  **Override requested item/category compatibility** and a written reason
+  (`substitution_override_reason`, recorded in the audit event); without it
+  the call refuses with "Selected substitute is incompatible with the
+  requested item/category; a documented substitution override is required".
+  Above a quantity of 1 an individual row is not offered ("A single individual
+  item cannot fulfill multiple units"); the dialog passes `quantity` to
+  `fulfillment-options` and reloads the list when the quantity changes.
+- **Fulfilment is one transaction** _(2026-12-18)_. The issuance, checkout or
+  assignment and the request's `fulfilled` status and reference commit
+  together; any failure rolls back the whole attempt, leaving the request
+  `approved` with nothing issued, so it can be retried.
 - **The requester is told the outcome.** Review and fulfil queue a background
   notice (`app/services/equipment_request_notifications.py`): an in-app bell
   entry linking to `/inventory/my-equipment`, a web push where configured,
@@ -426,8 +469,9 @@ Review and fulfilment:
 - **Approve & fulfill now** sends `notify_member=false` on the approval so the
   member hears once, when the item is issued.
 - Both sides show one status vocabulary, `EQUIPMENT_REQUEST_STATUS_LABELS`:
-  pending → **Awaiting review**, approved → **Approved**, denied →
-  **Declined**, fulfilled → **Issued**. Filter values sent to the API use the
+  pending → **Pending**, approved → **Approved**, denied →
+  **Declined**, fulfilled → **Issued**. The quartermaster's review button
+  reads **Deny**. Filter values sent to the API use the
   stored values. The member's request list shows `review_notes`
   ("Quartermaster: …").
 
@@ -491,8 +535,10 @@ officers.
 The fleet board, one-apparatus page and dashboard "Fleet readiness" card admit
 `scheduling.manage`, but `GET /equipment-checks/fleet` requires
 `inventory.check_view` only, so a `scheduling.manage`-only role (the seeded
-President) opens the board and is told readiness could not be loaded (EC2-36,
-open owner decision in `KNOWN_LIMITATIONS.md`).
+President) opens the board and is told readiness could not be loaded (EC2-36
+in `KNOWN_LIMITATIONS.md`; owner decision 2026-12-15, not yet built: drop
+`scheduling.manage` from the routes and the card, so `inventory.check_view`
+owns the board).
 
 The API lives under `/api/v1/equipment-checks` and is gated on the
 **Inventory** module.
@@ -550,9 +596,9 @@ resolves by apparatus.
 - **Editing a live checklist unpublishes it**; the builder shows a banner
   with **Publish now** and asks before leaving. The supply overview, Expiring
   on Apparatus and the weekly supply email filter on active checklists, so the
-  truck's stock is unreported until it is republished (EC2-41, open).
+  truck's stock is unreported until it is republished (EC2-41; decided 2026-12-15, not yet built: the supply views read the last published version).
 - **Cloning** copies each item's `serial_number`, `lot_number`,
-  `has_expiration` and `expiration_date` from the source truck (EC2-37, open).
+  `has_expiration` and `expiration_date` from the source truck (EC2-37; decided 2026-12-15, not yet built: a clone clears serial, lot and expiry).
 - **Submission key.** `EquipmentCheckForm` keeps one `client_submission_id`
   across retries of an identical payload until the server has the check or the
   offline queue holds it, so a retried standalone check matches the replay
@@ -590,9 +636,9 @@ resolves by apparatus.
   (`_soonest_expiration`), not the item's own date column, for items that track
   expiry. When no lot is aboard it falls back to the item's own
   `expiration_date`, which is not kept in step with its lots: a lot used up or
-  corrected leaves a phantom date (EC2-38, open). Recall is keyed on the item's
+  corrected leaves a phantom date (EC2-38; decided 2026-12-15, not yet built: stop the fallback once any lot has existed). Recall is keyed on the item's
   catalog link and lot number, so re-linking or unlinking a position with lots
-  aboard hides them from the recall views (EC2-39, open).
+  aboard hides them from the recall views (EC2-39; decided 2026-12-15, not yet built: key recall on the lot's own catalog item).
 - **Incomplete is its own status** on the compliance tab ("Incomplete") and the
   check-detail PDF ("INCOMPLETE"); neither maps it to Fail.
 - **Navigation.** The checklists admin page links to **Fleet readiness** and
@@ -892,11 +938,14 @@ Open items, each tracked in
 - A department on basic apparatus cannot pin a checklist to one unit.
 - The generic scan lookup does not resolve storage-area `SA-` codes (INV-8).
 - A required kit line with no item is skipped and the kit reports success
-  (INV2-61).
+  (INV2-61; decided 2026-12-16, not yet built).
 - Two issues at once to one member, from different items in a category, can
-  both pass the category allowance (INV2-62).
+  both pass the category allowance (INV2-62; accepted 2026-12-16 as a soft
+  cap, no counter table).
 - The charges screen says a charge is final once applied, and the backend
-  still lets it be changed back (INV2-63).
+  still lets it be changed back (INV2-63; decided 2026-12-16, not yet built:
+  `inventory.manage` may reverse an applied charge with a reason, audited,
+  the screen will say so, and "charged" will require an amount).
 
 ---
 

@@ -15,7 +15,7 @@ operators and crew positions. It offers both a full module and a lightweight
 
 ### Full Apparatus Module
 
-- **Vehicle Management** — Complete CRUD for department apparatus (engines, ladders, rescues, ambulances, etc.), with configurable types, statuses and custom fields
+- **Vehicle Management** — Complete CRUD for department apparatus (engines, ladders, rescues, ambulances, etc.), with configurable types and statuses. There are no per-department custom fields: the unused custom-field endpoints and stored values were removed on 2026-12-12 (#5182)
 - **Crew Positions** — Define crew positions per vehicle with minimum staffing requirements
 - **Maintenance Tracking** — Schedule and track vehicle maintenance, inspections, and repairs, with configurable maintenance types and service providers
 - **Equipment, Components, Fuel, Photos and Documents** — Per-vehicle equipment lists, components and component notes, fuel logs, photos and documents
@@ -38,14 +38,19 @@ operators and crew positions. It offers both a full module and a lightweight
 
 Every `/apparatus*` page also requires the Apparatus module to be enabled.
 
-| URL                       | Page             | Permission (any one)                   |
-| ------------------------- | ---------------- | -------------------------------------- |
-| `/apparatus`              | Apparatus List   | `apparatus.view`, `apparatus.manage`   |
-| `/apparatus/new`          | Add Apparatus    | `apparatus.create`, `apparatus.manage` |
-| `/apparatus/:id`          | Apparatus Detail | `apparatus.view`, `apparatus.manage`   |
-| `/apparatus/:id/edit`     | Edit Apparatus   | `apparatus.edit`, `apparatus.manage`   |
-| `/apparatus/print-labels` | Print Labels     | `apparatus.view`, `apparatus.manage`   |
-| `/apparatus-basic`        | Apparatus Basic  | Any signed-in member                   |
+| URL                       | Page             | Permission (any one)                                         |
+| ------------------------- | ---------------- | ------------------------------------------------------------ |
+| `/apparatus`              | Apparatus List   | `apparatus.view`, `apparatus.manage`                         |
+| `/apparatus/new`          | Add Apparatus    | `apparatus.create`, `apparatus.manage`                       |
+| `/apparatus/:id`          | Apparatus Detail | `apparatus.view`, `apparatus.manage`                         |
+| `/apparatus/:id/edit`     | Edit Apparatus   | `apparatus.manage`, or `apparatus.view` and `apparatus.edit` |
+| `/apparatus/print-labels` | Print Labels     | `apparatus.view`, `apparatus.manage`                         |
+| `/apparatus-basic`        | Apparatus Basic  | Any signed-in member                                         |
+
+Edit Apparatus needs read access as well as the edit grant because the form
+loads the unit through the by-id read, which accepts `apparatus.view` or
+`apparatus.manage` only. An edit-only position used to reach the form and get
+a false "Not Found"; it now gets Access Denied.
 
 `/apparatus-basic` is the lightweight alternative used when the full Apparatus
 module is disabled. The side navigation shows the correct link, and the
@@ -99,6 +104,18 @@ Sub-resources follow the same pattern: `/types`, `/statuses`,
 table, with each endpoint's permission, is in
 [docs/APPARATUS_MODULE.md](https://github.com/thegspiro/the-logbook/blob/main/docs/APPARATUS_MODULE.md).
 
+**Expirations on the list** _(2026-12-13)_. Each item from `GET /apparatus`
+and `GET /apparatus/archived` carries its registration, inspection, insurance
+and warranty dates plus `expirations`: one entry per recorded date, soonest
+first, each with `kind`, `expiresOn`, `standing` (`expired`,
+`expiring_soon`, `current`) and `daysRemaining`, graded on the server as of
+the department's today (`grade_apparatus_expirations`). A date due today is
+expiring soon; it is expired the day after. Archived units get no entries.
+`APPARATUS_EXPIRING_SOON_DAYS = 60` is the one window, and the fleet summary's
+`*_expiring_soon` counts moved from 30 to 60 days to match. The list's
+**Expirations** column shows every non-current entry, or the next date due
+when none needs attention.
+
 ### Basic (Scheduling Integration)
 
 ```
@@ -143,7 +160,9 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   for first lists who is waiting (**Decline the requests for the removed
   seats?**), going ahead only on **Remove and decline**; **Go back** returns
   to the dialog. Claiming or releasing a seat still writes no audit row (AP2-30
-  in `docs/KNOWN_LIMITATIONS.md`, awaiting the owner).
+  in `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-15 that every
+  seat change, self sign-ups and releases included, is audited, not yet
+  built).
 - **Field errors and the single-save rule** _(2026-11-20, forms batch 23)_.
   The add / edit form and the Documents tab's upload form use `FormField`, with
   an `ErrorSummary` on the form. Adding refuses until every flagged box is
@@ -164,7 +183,8 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   for this vehicle) is deleted with its row unless another photo or document
   row still links it. The delete's refusals answer 400/403 rather than 500.
 - **Sub-resource updates use `apply_updates`** _(AP2-8)_. A `null` for a
-  `NOT NULL` column on an equipment, custom-field or operator update is a 400,
+  `NOT NULL` column on an equipment or operator update (and, until they were
+  removed on 2026-12-12, a custom-field update) is a 400,
   not a 500. _(2026-12-09, AP2-31)_ The same now holds for types, statuses,
   maintenance types, service providers, components, component notes and the
   apparatus itself; a `null` on an optional field still clears it.
@@ -203,10 +223,19 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   add/edit need `apparatus.maintenance`, `.edit` or `.manage`; equipment
   add/edit needs `.edit` or `.manage`; every delete (maintenance, equipment,
   photo, document) needs `.manage`, matching the backend.
-- **Open decision** _(AP2-13)_: a fuel log, status change or edit
-  can set `current_mileage` / `current_hours` lower than before. Custom
-  fields (AP2-15) were retired on 2026-12-12. See `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Three Decisions From
-  App Review B2 Pass 6".
+- **Fuel logs move the readings forward only** _(2026-12-14, #5264; AP2-13)_:
+  `create_fuel_log` takes `mileage_at_fill` / `hours_at_fill` as the
+  apparatus's current reading only when it has none or the fill's reading is
+  higher, compared inside the `UPDATE` against the row as it stands. The fill
+  keeps its own reading. A late receipt at 48,000 no longer rolls a truck at
+  50,000 back. The apparatus edit and a status change that states a reading
+  still set the figure as entered, which is how a wrong reading is corrected.
+  The owner decided on 2026-12-15 that a status change will also only raise
+  the reading, and lowering it will need an officer on the apparatus edit with
+  an audited reason (not yet built).
+- Custom fields (AP2-15) were retired on 2026-12-12. See
+  `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Three Decisions From App Review
+  B2 Pass 6".
 
 ---
 
@@ -257,8 +286,9 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
   added as operators". The Add Operator picker lists only
   `isActiveAccount()` members. Existing operator rows for members who have
   since left are untouched and stay editable. Editing one back to active or
-  certified skips the current-member check (**AP2-14**, an open decision in
-  `docs/KNOWN_LIMITATIONS.md`).
+  certified skips the current-member check (**AP2-14** in
+  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-15 that it will
+  refuse a member who is not current, as adding does, not yet built).
 - `GET /apparatus/evoc-check/{apparatus_id}/{user_id}` answers whether a member
   meets a vehicle's requirement (`apparatus.view` or `scheduling.view`).
 - **Deleting a level members hold is refused** _(2026-12-09, AP2-33)_.
@@ -370,7 +400,10 @@ on-truck stock endpoints (`/apparatus/{id}/inventory`,
 
 **Check-In QR Codes** (`/locations/qr-codes`) is the department's directory of
 every check-in code, one card per apparatus, so it is where a box of tags gets
-written for a fleet in one sitting. **Write NFC tag** sits beside Copy URL /
+written for a fleet in one sitting. The apparatus cards load only when both
+the Apparatus and Scheduling modules are on and the viewer holds
+`apparatus.view` or `apparatus.manage`; a tag writer with
+`apparatus.manage_nfc_tags` alone reaches the page but sees no vehicle cards. **Write NFC tag** sits beside Copy URL /
 Download PNG / Regenerate in each card's action row.
 
 **Prefer an apparatus-keyed tag for anything physically mounted.** The URL is

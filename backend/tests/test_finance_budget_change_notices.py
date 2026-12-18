@@ -217,12 +217,11 @@ class TestAmendmentPendingEmail:
         self, db_session, dept, mailer
     ):
         await _amend(db_session, dept)
-        # The President (budget_review) and the IT Manager (*), not the
-        # Treasurer who entered it, the viewer, the inactive President, or
-        # another department's Treasurer.
-        assert mailer.to("Budget amendment to confirm") == _emails(
-            dept, "president", "it"
-        )
+        # The President (budget_review), not the Treasurer who entered it, the
+        # viewer, the inactive President, another department's Treasurer, or
+        # the IT Manager, whose "*" counts only when nobody else can confirm
+        # (owner decision, 2026-12-15).
+        assert mailer.to("Budget amendment to confirm") == _emails(dept, "president")
 
     async def test_says_what_how_much_and_links_to_the_queue(
         self, db_session, dept, mailer
@@ -248,9 +247,7 @@ class TestAmendmentPendingEmail:
             {**_REVERSAL, "amount": "2250.00"},
         )
         assert resp.status_code == 201, resp.text
-        assert mailer.to("Budget reversal to confirm") == _emails(
-            dept, "president", "it"
-        )
+        assert mailer.to("Budget reversal to confirm") == _emails(dept, "president")
         (send,) = mailer.sends
         assert "-$2,250.00" in send["subject"]
 
@@ -283,10 +280,7 @@ class TestAmendmentPendingEmail:
             .scalars()
             .all()
         )
-        assert {log.recipient_id for log in logged} == {
-            dept["president"].id,
-            dept["it"].id,
-        }
+        assert {log.recipient_id for log in logged} == {dept["president"].id}
         assert all(
             log.notification_metadata["amendment_id"] == amendment_id for log in logged
         )

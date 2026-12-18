@@ -23,7 +23,12 @@ from app.models.event import (
     EventRSVP,
 )
 from app.schemas.event import EventCreate, RSVPOverride
-from app.services.event_service import EventService
+from app.services.event_service import (
+    EventService,
+    _wall_time,
+    resolve_scheduling_timezone,
+    rsvp_deadline_lead,
+)
 
 pytestmark = [pytest.mark.integration]
 
@@ -204,6 +209,39 @@ class TestPostponing:
         assert sorted(user_ids) == sorted([present, expected])
         assert _utc(old_start) == start
         assert reason == "Ladder truck out of service"
+
+    async def test_the_rsvp_deadline_keeps_its_lead_before_the_new_start(
+        self, db_session, dept
+    ):
+        """EV2-79: left on its old date, the deadline kept RSVPs closed for
+        the new one. Compared as a wall-clock lead, which is what is kept, so
+        a move across a daylight-saving change does not shift the answer."""
+        org, officer, _, _ = dept
+        start = _whole_minute(datetime.now(timezone.utc) + timedelta(days=3))
+        end = start + timedelta(hours=2)
+        event_id = await _event(db_session, org, officer, start, end)
+        event = (
+            await db_session.execute(select(Event).where(Event.id == event_id))
+        ).scalar_one()
+        event.rsvp_deadline = start - timedelta(days=2)
+        await db_session.commit()
+        tz = await resolve_scheduling_timezone(db_session, org)
+        lead_before = rsvp_deadline_lead(
+            start - timedelta(days=2), _wall_time(start, tz), tz
+        )
+        new_start, new_end = start + timedelta(days=21), end + timedelta(days=21)
+
+        with patch.object(EventService, "_notify_postponement", AsyncMock()):
+            event = await EventService(db_session).postpone_event(
+                event_id, org, new_start, new_end, "Snow", postponed_by=officer
+            )
+
+        assert event is not None
+        assert _utc(event.rsvp_deadline) > datetime.now(timezone.utc)
+        assert (
+            rsvp_deadline_lead(_utc(event.rsvp_deadline), _wall_time(new_start, tz), tz)
+            == lead_before
+        )
 
     async def test_the_same_postponement_twice_acts_once(self, db_session, dept):
         org, officer, _, _ = dept
@@ -391,6 +429,23 @@ class TestNotice:
             email.await_args.kwargs["postponement_reason"]
             == "Ladder truck out of service"
         )
+
+    async def test_a_waitlisted_member_is_told_too(self, db_session, dept):
+        org, officer, present, expected = dept
+        event_id, start, end = await _live_drill_with_attendance(db_session, dept)
+        waiting = await _insert_user(db_session, org, "Wendy")
+        _, error = await EventService(db_session).manager_add_attendee(
+            event_id, waiting, org, officer, status="waitlisted"
+        )
+        assert error is None
+
+        with patch.object(EventService, "_notify_postponement", AsyncMock()) as notify:
+            await EventService(db_session).postpone_event(
+                event_id, org, *_next_week(start, end), "Ladder truck out of service"
+            )
+
+        told = notify.await_args.args[1]
+        assert sorted(told) == sorted([present, expected, waiting])
 
     async def test_no_notice_when_the_officer_asks_for_none(self, db_session, dept):
         org, _, _, _ = dept

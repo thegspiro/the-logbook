@@ -22,6 +22,7 @@ import type {
 import { COMPLIANCE_EXPIRING_SOON_DAYS } from '@/constants/config';
 import { CellTone, MemberClass, Standing } from '@/constants/enums';
 import { calendarDaysBetween, formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
+import { formatHoursExact, formatHoursTowardTarget, roundHoursToQuarter } from '@/utils/hoursFormatting';
 import { monthlyPaceOf, paceLabel, paceSpoken } from '@/utils/requirementPace';
 
 // CellTone and Standing live in constants/enums.ts with every other `as const`
@@ -134,7 +135,11 @@ export interface RequirementRollup {
   waived: number;
 }
 
-const MET_STATUSES = new Set(['completed', 'verified']);
+// The grader reports a requirement met as `completed` once the value reached
+// meets the target (owner decision 2026-12-15: 6 of 6 hours is met). It never
+// sends `verified`, a training-program status, and a cell must not count as
+// met on anything but the value.
+const MET_STATUSES = new Set(['completed']);
 
 /**
  * Does this tone count toward "requirements met"?
@@ -172,30 +177,21 @@ const unitLabel = (unit: string | null | undefined, count: number): string => {
 };
 
 /**
- * The date every cell was judged against.
+ * Days from `today` to a cell's expiry, or null when it has no expiry date.
+ * Negative means it has already lapsed.
  *
- * Not the viewer's today. When an organization or a requirement excludes the
- * in-progress month, the backend evaluates through the previous month-end and
- * reports that as `as_of`. Measuring expiry from wall-clock today instead
- * turns a certificate the backend accepted — one that lapsed *after* the
- * cutoff — into a lapsed cell, which puts an open item on a member the same
- * response calls compliant. Every date comparison on this screen uses this
- * basis so the frontend and the backend are reading the same day.
- */
-export const evaluationBasis = (matrix: Pick<ComplianceMatrix, 'as_of'>, timezone?: string): string =>
-  matrix.as_of || getTodayLocalDate(timezone);
-
-/**
- * Days from the evaluation cutoff to a cell's expiry, or null when it has no
- * expiry date. Negative means it had already lapsed by then.
+ * Measured from the department's real today, not the evaluation cut-off the
+ * counts are graded through: an expiry is a calendar fact, and the backend
+ * reads it against today too (owner decision 2026-12-14). A certificate that
+ * lapsed this month is lapsed now even when the current month is excluded.
  *
  * Expiry arrives as a bare YYYY-MM-DD — a calendar date, never shifted into
  * another day by the viewer's timezone.
  */
-export const daysUntilExpiry = (cell: ComplianceMatrixCell, asOf: string): number | null =>
-  calendarDaysBetween(cell.expiry_date, asOf);
+export const daysUntilExpiry = (cell: ComplianceMatrixCell, today: string): number | null =>
+  calendarDaysBetween(cell.expiry_date, today);
 
-export const toneOf = (cell: ComplianceMatrixCell, asOf: string): CellTone => {
+export const toneOf = (cell: ComplianceMatrixCell, today: string): CellTone => {
   if (cell.status === 'catch_up') return CellTone.CATCH_UP;
   if (cell.status === 'not_applicable') return CellTone.NOT_YET_HELD;
   if (cell.status === 'expired') return CellTone.LAPSED;
@@ -206,7 +202,7 @@ export const toneOf = (cell: ComplianceMatrixCell, asOf: string): CellTone => {
     // is the latest counted record's and never lapses the requirement, so
     // demoting a met cell on a passed date contradicted the standing and the
     // dashboard's intervention list (CLAUDE.md pitfall #29).
-    const days = daysUntilExpiry(cell, asOf);
+    const days = daysUntilExpiry(cell, today);
     if (days !== null && days >= 0 && days <= COMPLIANCE_EXPIRING_SOON_DAYS) {
       return CellTone.SOON;
     }
@@ -216,26 +212,46 @@ export const toneOf = (cell: ComplianceMatrixCell, asOf: string): CellTone => {
   return CellTone.MISSING;
 };
 
+/**
+ * The progress a cell was graded on. An hours total is graded on its
+ * quarter-hour rounding (`meets_required_hours`, owner decision 2026-12-12),
+ * so it is shown and measured on that figure: the raw total printed "7.9 of 8"
+ * both for a member graded met (7.9 rounds to 8) and one graded short (7.85
+ * rounds to 7.75). Counts of shifts, calls or sessions are whole already.
+ */
+const currentOf = (cell: ComplianceMatrixCell): number => {
+  const current = cell.progress_current ?? 0;
+  return cell.progress_unit === 'hours' ? roundHoursToQuarter(current) : current;
+};
+
 const percentOf = (cell: ComplianceMatrixCell, tone: CellTone): number => {
   const required = cell.progress_required ?? 0;
-  const current = cell.progress_current ?? 0;
   if (required > 0) {
-    return Math.max(0, Math.min(100, Math.round((current / required) * 100)));
+    // Met is the backend's decision. A prorated target sits off the quarter
+    // (1.83), and a total met as recorded can round below it, so a met cell
+    // reads full rather than 96%, as My Training's bar does.
+    if (tone === CellTone.MET || tone === CellTone.SOON) return 100;
+    return Math.max(0, Math.min(100, Math.round((currentOf(cell) / required) * 100)));
   }
   // Pass/fail requirement types have no count to scale — a certification is
   // held or it is not, and a half-full bar would invent a middle state.
   return tone === CellTone.MET || tone === CellTone.SOON ? 100 : 0;
 };
 
-const progressLabelOf = (cell: ComplianceMatrixCell, tone: CellTone, asOf: string): string => {
+const progressLabelOf = (cell: ComplianceMatrixCell, tone: CellTone, today: string): string => {
   if (tone === CellTone.NOT_YET_HELD) return 'No sessions held yet';
   if (tone === CellTone.EXCUSED) return 'Excused for the whole period';
   const required = cell.progress_required ?? 0;
   if (required > 0) {
-    const current = cell.progress_current ?? 0;
-    return `${num(current)} of ${num(required)} ${unitLabel(cell.progress_unit, required)}`;
+    if (cell.progress_unit === 'hours') {
+      // The target is not recorded time: a prorated 2.25 printed as "2.3"
+      // made a total that meets it read short.
+      const current = formatHoursTowardTarget(cell.progress_current, required);
+      return `${current} of ${formatHoursExact(required)} ${unitLabel(cell.progress_unit, required)}`;
+    }
+    return `${num(currentOf(cell))} of ${num(required)} ${unitLabel(cell.progress_unit, required)}`;
   }
-  const days = daysUntilExpiry(cell, asOf);
+  const days = daysUntilExpiry(cell, today);
   if (tone === CellTone.LAPSED) {
     return days === null ? 'Lapsed' : `Lapsed ${num(Math.abs(days))} days ago`;
   }
@@ -347,15 +363,9 @@ const certificationLabelsOf = (
 export const evaluateCell = (
   cell: ComplianceMatrixCell,
   requirement: ComplianceMatrixRequirement | undefined,
-  asOf: string
+  today: string
 ): EvaluatedCell => {
-  // Each requirement can override include_current_month, so a cell may be
-  // settled through a different date than its neighbour. Prefer the cell's own
-  // cutoff; the matrix-level one is the earliest across all of them, and
-  // measuring a renewal warning from that earliest date reads a certificate as
-  // comfortably valid when it is inside the window today.
-  const basis = cell.as_of || asOf;
-  const tone = toneOf(cell, basis);
+  const tone = toneOf(cell, today);
   // Hours requirements lead with the server's monthly average (the same
   // figure My Training shows). The bar and tone stay on the total.
   const pace = tone === CellTone.NOT_YET_HELD ? null : monthlyPaceOf(cell.monthly_average, cell.monthly_needed);
@@ -365,9 +375,9 @@ export const evaluateCell = (
     requirement,
     tone,
     pct: percentOf(cell, tone),
-    progressLabel: certification ? certification.progress : pace ? paceLabel(pace) : progressLabelOf(cell, tone, basis),
+    progressLabel: certification ? certification.progress : pace ? paceLabel(pace) : progressLabelOf(cell, tone, today),
     progressSpoken: pace ? paceSpoken(pace) : null,
-    totalLabel: pace ? `${progressLabelOf(cell, tone, basis)} total` : null,
+    totalLabel: pace ? `${progressLabelOf(cell, tone, today)} total` : null,
     dateLabel: certification ? certification.date : dateLabelOf(cell, tone),
     waiverNote: waiverNoteOf(cell),
     overrideNote: cell.overridden ? "Met by the Chief's override" : null,
@@ -386,10 +396,10 @@ const standingOf = (member: ComplianceMatrixMember, met: number, total: number):
 export const evaluateMember = (
   member: ComplianceMatrixMember,
   requirementsById: Map<string, ComplianceMatrixRequirement>,
-  asOf: string
+  today: string
 ): EvaluatedMember => {
   const cells = (member.requirements ?? []).map((cell) =>
-    evaluateCell(cell, requirementsById.get(cell.requirement_id), asOf)
+    evaluateCell(cell, requirementsById.get(cell.requirement_id), today)
   );
   const graded = cells.filter((c) => isGradedTone(c.tone));
   const met = graded.filter((c) => isMetTone(c.tone)).length;
@@ -409,8 +419,8 @@ export const evaluateMember = (
 
 export const evaluateMatrix = (matrix: ComplianceMatrix, timezone?: string): EvaluatedMember[] => {
   const byId = new Map((matrix.requirements ?? []).map((r) => [r.id, r]));
-  const asOf = evaluationBasis(matrix, timezone);
-  return (matrix.members ?? []).map((m) => evaluateMember(m, byId, asOf));
+  const today = getTodayLocalDate(timezone);
+  return (matrix.members ?? []).map((m) => evaluateMember(m, byId, today));
 };
 
 /**
@@ -436,7 +446,10 @@ export const rollUpRequirements = (
     // entirely, so the denominator is who it was actually asked of.
     // A member still inside their catch-up period is not behind on it, and
     // not part of the denominator, until the deadline passes.
+    // An exempt member is shown graded but counted in no department figure
+    // (owner decision 2026-12-15).
     const applicable = members
+      .filter((m) => m.standing !== Standing.EXEMPT)
       .map((m) => ({ member: m, cell: m.cells.find((c) => c.cell.requirement_id === requirement.id) }))
       .filter((entry): entry is { member: EvaluatedMember; cell: EvaluatedCell } => !!entry.cell)
       .filter((entry) => isGradedTone(entry.cell.tone));

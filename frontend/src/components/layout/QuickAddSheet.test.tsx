@@ -16,13 +16,14 @@ vi.mock('../../hooks/useEnabledModules', () => ({
   useEnabledModules: () => ({
     enabledModules: mockEnabled,
     isModuleOn: (key: string) => mockEnabled === null || mockEnabled.has(key),
-    isLoading: false,
+    isLoading: mockModulesLoading,
   }),
 }));
 
 vi.mock('../../utils/routePrefetch', () => ({ prefetchRoute: vi.fn() }));
 
 let mockPermissions = new Set<string>();
+let mockModulesLoading = false;
 vi.mock('../../stores/authStore', () => ({
   useAuthStore: (selector: (state: { checkPermission: (permission: string) => boolean }) => unknown) =>
     selector({ checkPermission: (permission) => mockPermissions.has(permission) }),
@@ -42,6 +43,7 @@ function renderSheet() {
 describe('QuickAddSheet', () => {
   beforeEach(() => {
     mockEnabled = null;
+    mockModulesLoading = false;
     mockPermissions = new Set();
     mockNavigate.mockReset();
     onClose.mockReset();
@@ -59,6 +61,7 @@ describe('QuickAddSheet', () => {
     mockEnabled = new Set(['inventory', 'scheduling']);
     renderSheet();
     expect(screen.queryByRole('button', { name: /Log training hours/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add an action item/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Start a rig check/ })).toBeInTheDocument();
   });
 
@@ -69,10 +72,31 @@ describe('QuickAddSheet', () => {
     expect(screen.queryByRole('button', { name: /Request equipment/ })).not.toBeInTheDocument();
   });
 
+  it('does not offer Action Items while departments’ module settings are loading', () => {
+    mockModulesLoading = true;
+    renderSheet();
+
+    expect(screen.queryByRole('button', { name: /Add an action item/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Clock in/ })).toBeInTheDocument();
+  });
+
   it('offers a manage action once the member holds its permission', () => {
     mockPermissions = new Set(['events.manage']);
     renderSheet();
     expect(screen.getByRole('button', { name: /Create an event/ })).toBeInTheDocument();
+  });
+
+  it('offers Add a member to a delegated creator', async () => {
+    mockPermissions = new Set(['users.create']);
+    renderSheet();
+    await userEvent.click(screen.getByRole('button', { name: /Add a member/ }));
+    expect(mockNavigate).toHaveBeenCalledWith('/members/add');
+  });
+
+  it('withholds Add a member from a roster manager without create', () => {
+    mockPermissions = new Set(['members.manage']);
+    renderSheet();
+    expect(screen.queryByRole('button', { name: /Add a member/ })).not.toBeInTheDocument();
   });
 
   // anyPermission is OR logic, mirroring requiredAnyPermission on /members/scan.

@@ -29,6 +29,10 @@ POST   /meetings/waiver-requests                    - Ask to be excused
 GET    /meetings/waiver-requests/attention          - Do I decide any? How many wait?
 GET    /meetings/waiver-requests/mine               - My requests
 GET    /meetings/waiver-requests                    - Requests I decide or decided
+GET    /meetings/waiver-requests/report             - Every request, for the
+                                                      report (meetings.manage)
+GET    /meetings/waiver-requests/report/export      - The report as CSV
+                                                      (meetings.manage)
 GET    /meetings/waiver-requests/{id}               - One request
 POST   /meetings/waiver-requests/{id}/withdraw      - Withdraw my pending request
 POST   /meetings/waiver-requests/{id}/confirm       - My moved meeting still needs it
@@ -43,7 +47,9 @@ POST   /meetings/waiver-requests/{id}/respond       - Answer the open question
 Who may decide is a matter of holding a position (the department picks the
 positions; the Secretary and meetings managers are the fallback, and a Chief
 or President may always decide), so every route but the policy save is signed-in only and
-the service decides. A request is answered 404 to anyone who is neither its
+the service decides. The report is the exception: it lists every request in
+the department, so it takes meetings.manage (owner decision 2026-12-15). A
+request is answered 404 to anyone who is neither its
 member nor someone who may decide it.
 """
 
@@ -64,6 +70,9 @@ from app.api.v1.endpoints.attendance_waiver_requests import (
     _one,
     _refusals,
     _series_approval,
+    report_export,
+    report_filters,
+    report_page,
 )
 from app.core.database import get_db
 from app.models.attendance_waiver import (
@@ -82,12 +91,14 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverOverride,
     AttendanceWaiverPolicy,
     AttendanceWaiverPositionOptions,
+    AttendanceWaiverReportPage,
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
     AttendanceWaiverSeriesApproval,
     AttendanceWaiverSeriesApprove,
     AttendanceWaiverSeriesEligibilityResponse,
     AttendanceWaiverSeriesSubmit,
+    AttendanceWaiverSeriesWithdraw,
     AttendanceWaiverSubmit,
     QueueState,
     member_policy,
@@ -95,6 +106,7 @@ from app.schemas.attendance_waiver import (
 from app.services.attendance_waiver_decline_reminders import (
     record_declined_without_asking,
 )
+from app.services.attendance_waiver_report import ReportFilters
 from app.services.attendance_waiver_service import AttendanceWaiverService
 from app.services.compliance_config_service import ComplianceConfigService
 
@@ -350,6 +362,7 @@ async def list_my_meeting_waiver_requests(
 async def list_meeting_waiver_requests(
     status_filter: Optional[AttendanceWaiverStatus] = Query(None, alias="status"),
     state: Optional[QueueState] = Query(None),
+    series: Optional[str] = Query(None, min_length=1, max_length=36),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=MAX_PAGE),
     db: AsyncSession = Depends(get_db),
@@ -358,14 +371,22 @@ async def list_meeting_waiver_requests(
     """
     The business-meeting requests the caller may decide or has decided,
     newest first, filtered by status, or by ``state``: "pending" or
-    "decided" (every other status), with ``total`` counting only that state.
+    "decided" (every other status), with ``total`` counting only that state,
+    and by ``series``: one series submission's requests, so the queue can load
+    a series that runs past its page before "Approve all".
 
     **Authentication required**
     """
     service = _service(db)
     org_id = str(current_user.organization_id)
     requests, total = await service.list_for_decider(
-        org_id, current_user, status_filter, skip=skip, limit=limit, state=state
+        org_id,
+        current_user,
+        status_filter,
+        skip=skip,
+        limit=limit,
+        state=state,
+        series_batch_id=series,
     )
     return AttendanceWaiverRequestPage(
         items=[
@@ -377,6 +398,53 @@ async def list_meeting_waiver_requests(
         total=total,
         skip=skip,
         limit=limit,
+    )
+
+
+@router.get("/report", response_model=AttendanceWaiverReportPage)
+async def get_meeting_waiver_report(
+    filters: ReportFilters = Depends(report_filters),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=MAX_PAGE),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("meetings.manage")),
+):
+    """
+    Every business-meeting waiver request in the department, latest meeting
+    first, filtered by meeting date (inclusive) and status. No reason or
+    category: those stay on the request. Each page read is audited, by the
+    request ids it showed.
+
+    **Requires permission:** `meetings.manage`
+    """
+    return await report_page(
+        db,
+        AttendanceWaiverWorkflow.BUSINESS_MEETING,
+        current_user,
+        filters,
+        skip,
+        limit,
+    )
+
+
+@router.get("/report/export")
+async def export_meeting_waiver_report(
+    filters: ReportFilters = Depends(report_filters),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("meetings.manage")),
+):
+    """
+    The report, with the same filters, as a CSV file; times are on the
+    department's clock. The export is audited.
+
+    **Requires permission:** `meetings.manage`
+    """
+    return await report_export(
+        db,
+        AttendanceWaiverWorkflow.BUSINESS_MEETING,
+        current_user,
+        filters,
+        "meeting_waiver_requests.csv",
     )
 
 
@@ -417,6 +485,33 @@ async def withdraw_meeting_waiver_request(
             str(current_user.organization_id), current_user, request_id
         )
     return await _one(service, current_user, request)
+
+
+@router.post(
+    "/series/{batch_id}/withdraw", response_model=List[AttendanceWaiverRequestResponse]
+)
+async def withdraw_meeting_waiver_series(
+    body: AttendanceWaiverSeriesWithdraw,
+    batch_id: str = SERIES_ID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Withdraw the listed ``request_ids`` of the caller's own series submission
+    that are still pending, as for training. The officers it reached get one
+    email naming every session withdrawn.
+
+    **Authentication required**
+    """
+    service = _service(db)
+    with _refusals():
+        requests = await service.withdraw_series(
+            str(current_user.organization_id),
+            current_user,
+            batch_id,
+            request_ids=body.request_ids,
+        )
+    return await _many(service, current_user, requests)
 
 
 @router.post("/{request_id}/confirm", response_model=AttendanceWaiverRequestResponse)

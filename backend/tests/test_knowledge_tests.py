@@ -85,8 +85,9 @@ async def _make_user(
     ).scalar_one()
 
 
-@pytest.fixture
-async def dept(db_session: AsyncSession):
+async def make_dept(db_session: AsyncSession) -> dict:
+    """A department with an officer, a member enrolled on a knowledge-test
+    requirement, an hours requirement, and an officer in another department."""
     org_id = await _make_org(db_session)
     officer = await _make_user(db_session, org_id, "Olive", officer=True)
     member = await _make_user(db_session, org_id, "Mary")
@@ -136,6 +137,11 @@ async def dept(db_session: AsyncSession):
         "progress": progress,
         "outsider": outsider,
     }
+
+
+@pytest.fixture
+async def dept(db_session: AsyncSession):
+    return await make_dept(db_session)
 
 
 def _client(db_session, viewer):
@@ -295,7 +301,21 @@ class TestSitting:
         assert attempt.status_code == 201
         assert body["review"] is None
         for q in body["questions"]:
-            assert set(q) == {"id", "prompt", "question_type", "options", "points"}
+            assert set(q) == {
+                "id",
+                "prompt",
+                "question_type",
+                "options",
+                "points",
+                "config",
+                "image_url",
+                "scenario",
+                "locked_progression",
+                "locked",
+            }
+            # A choice question's config carries nothing; the key is the
+            # options' ``correct`` flags, which never leave the server.
+            assert q["config"] == {}
             for option in q["options"]:
                 assert set(option) == {"id", "text"}
 
@@ -584,7 +604,9 @@ class TestLinkedDepartmentRequirement:
             name="Annual Exam",
         )
         # Graded on May 15 with current month excluded -> cutoff is April 30.
-        # A May 10 pass must not be counted yet.
+        # Whether a May 10 pass counts yet is the department's choice
+        # (count_excluded_month, owner decision 2026-12-14): not when it
+        # holds the month back...
         ev = evaluate_member_requirement_detail(
             req,
             [],
@@ -593,8 +615,22 @@ class TestLinkedDepartmentRequirement:
             knowledge_test_attempts={
                 "req-kt-annual": [(date(2026, 5, 10), True, True)]
             },
+            count_excluded_month=False,
         )
         assert ev.status == "not_started"
+
+        # ...and yes when it counts the month's training through today.
+        ev_counted = evaluate_member_requirement_detail(
+            req,
+            [],
+            date(2026, 5, 15),
+            org_include_current_month=False,
+            knowledge_test_attempts={
+                "req-kt-annual": [(date(2026, 5, 10), True, True)]
+            },
+            count_excluded_month=True,
+        )
+        assert ev_counted.status == "completed"
 
         # A pass on or before April 30 is credited.
         ev_prior = evaluate_member_requirement_detail(

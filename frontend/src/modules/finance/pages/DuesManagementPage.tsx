@@ -27,7 +27,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { DuesStatus, DUES_STATUS_COLORS } from '../types';
 import type { DuesSchedule, DuesSummary, MemberDues } from '../types';
-import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { duesService } from '../services/api';
 import { DuesScheduleDialog } from '../components/DuesScheduleDialog';
 import { DUES_FREQUENCY_LABELS } from '../utils/dues';
@@ -227,28 +227,27 @@ const DuesManagementPage: React.FC = () => {
   };
 
   const header = (
-    <div className="page-header gap-4 sm:items-center">
-      <div className="page-header-title">
-        <h1 className="text-theme-text-primary text-2xl font-bold">Dues</h1>
-        <p className="text-theme-text-secondary mt-1 text-sm">What members owe and have paid, by dues schedule</p>
-      </div>
-      {canManage && (
-        <button
-          type="button"
-          onClick={() => setDialog({ kind: 'schedule' })}
-          className="btn-primary inline-flex items-center gap-2"
-        >
-          <Plus className="h-4 w-4" />
-          New schedule
-        </button>
-      )}
-    </div>
+    <AdminPageHeader
+      title="Dues"
+      description="What members owe and have paid, by dues schedule"
+      actions={
+        canManage ? (
+          <button
+            type="button"
+            onClick={() => setDialog({ kind: 'schedule' })}
+            className="btn-primary inline-flex items-center gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            New schedule
+          </button>
+        ) : undefined
+      }
+    />
   );
 
   if (isLoading && duesSchedules.length === 0 && memberDues.length === 0) {
     return (
       <div className="space-y-6">
-        <Breadcrumbs />
         {header}
         <SkeletonPage rows={6} showStats />
       </div>
@@ -257,7 +256,6 @@ const DuesManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
       {header}
 
       {/* Error */}

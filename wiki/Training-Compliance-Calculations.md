@@ -1,6 +1,7 @@
 # Training Compliance Calculations
 
 > The full reference is [docs/training-compliance-calculations.md](https://github.com/thegspiro/the-logbook/blob/main/docs/training-compliance-calculations.md).
+> The calculations of every other module (quorum, elections, hours, grades, tests, finance, inventory) are in [docs/CALCULATIONS.md](https://github.com/thegspiro/the-logbook/blob/main/docs/CALCULATIONS.md).
 
 This page explains, in plain language, how The Logbook decides whether a member
 is **Compliant**, **At Risk** or **Non-Compliant**, and where the percentage
@@ -56,7 +57,7 @@ The exemption is set on the member's admin edit page
 
 ### Compliance profiles come first
 
-Profiles are set under **Training Admin → Compliance Reporting → Configure →
+Profiles are set under **Training Administration → Compliance Reporting → Configure →
 Profiles** (`/training/compliance-config?tab=profiles`, needs `settings.manage`
 or `compliance.manage`).
 
@@ -123,9 +124,18 @@ last month:
 
 Turning it off suits departments that drill late in the month: on the 15th,
 members are measured as they stood on the last day of last month, so nobody
-reads short for a drill that has not happened yet. The trade-off is that
-training done this month does not count until the month closes. The
-certificate **"expiring soon" look-ahead always uses the real date**.
+reads short for a drill that has not happened yet. Whether training done
+this month counts meanwhile is a separate department choice, **Training done
+in an excluded month** _(2026-12-15, #5335)_: **Waits until the month closes
+(default)** counts nothing dated after last month-end until the month is
+over; **Counts now** counts it through today and moves only the deadline
+back. Every kind of credit (records, credited hours, shifts, evaluations,
+session attendance, knowledge tests) reads the same cut-off
+(`counted_through`), and nothing dated after today ever counts. The
+certificate **"expiring soon" look-ahead always uses the real date**, and
+_(2026-12-14, #5270)_ so does a certificate's **expiry**: one that lapsed on
+the 3rd reads expired from the 4th, though the month is otherwise excluded.
+Before, it was graded completed until the month ended.
 
 ### The window
 
@@ -140,30 +150,46 @@ certificate **"expiring soon" look-ahead always uses the real date**.
 
 - **Custom annual periods** can cross the new year (for example November to
   January). Between cycles, the last window stays open, so a member who took it
-  early reads as complete for the year.
+  early reads as complete for the year. _(2026-12-14, #5247, #5250)_ Leave
+  and waivers prorate the target, and the monthly pace is spread, over the
+  configured cycle only (November to January is three months), never over the
+  stretched window (`proration_window`). Months after the cycle still add
+  their hours to the average but not a month. Before, a member on leave all
+  December owed 8 of 12 hours on 31 January and 11 of 12 on 1 February, with
+  nothing else changed.
 - **Freshness window** ("taken within the last N days") narrows the window
   further for every type, so it can only remove records.
 - **Certification** requirements ignore the frequency window: the latest
   matching certificate is judged on its expiry date (the freshness window still
   applies).
 - Only **completed** training records count. Each "today" above means the
-  as-of date.
+  as-of date, and a record dated after the as-of date is not counted even
+  where the window runs on past it _(2026-12-14, #5268)_, unless the
+  department chose **Counts now** for an excluded month, when the cut-off is
+  today instead _(2026-12-15, #5335)_. A rolling window's end then moves to
+  today; a calendar period's does not. Before, with the
+  current month excluded, an annual, quarterly or every-2-years total still
+  took this month's hours, so the month-by-month rows did not add up to it.
 
 ## Step 4 — Is the requirement met?
 
-| Type                                             | Counts                                                                                                                                        | Met when                                     |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Hours**                                        | Hours on records in the window. Each criterion the requirement sets — training type, categories, linked courses — narrows which records count | Hours ≥ target (after waivers)               |
-| **Shifts** (shift-credited, the default)         | Shifts worked in the window: finalized attendance on the department's shifts, plus counted external shifts                                    | Shifts ≥ target (after waivers)              |
-| **Shifts** (not shift-credited) and **Calls**    | Records in the window (of the requirement's training type, if set)                                                                            | Count ≥ target (after waivers)               |
-| **Courses**                                      | Which of the linked courses have a record in the window                                                                                       | Every linked course done                     |
-| **Certification**                                | The latest matching record, from any date                                                                                                     | Its expiry date is not before the as-of date |
-| **Skills evaluation, checklist, knowledge test** | A record in the window of the requirement's training type, or else a legacy record with the requirement's name (by match key, see below)      | A matching record exists and has not expired |
+| Type                                             | Counts                                                                                                                                        | Met when                                                         |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Hours**                                        | Hours on records in the window. Each criterion the requirement sets — training type, categories, linked courses — narrows which records count | Hours ≥ target (after waivers)                                   |
+| **Shifts** (shift-credited, the default)         | Shifts worked in the window: finalized attendance on the department's shifts, plus counted external shifts                                    | Shifts ≥ target (after waivers)                                  |
+| **Shifts** (not shift-credited) and **Calls**    | Records in the window (of the requirement's training type, if set)                                                                            | Count ≥ target (after waivers)                                   |
+| **Courses**                                      | Which of the linked courses have a record in the window                                                                                       | Every linked course done                                         |
+| **Certification**                                | The latest matching record, from any date                                                                                                     | Its expiry date is not before the real date (not the as-of date) |
+| **Skills evaluation, checklist, knowledge test** | A record in the window of the requirement's training type, or else a legacy record with the requirement's name (by match key, see below)      | A matching record exists and has not expired                     |
 
 _(2026-11-26)_ A shift-credited Hours or Shifts requirement can be limited to
 one seat (**Only time in this seat**). It then counts only the shifts the
 member held that seat on. Shifts with no seat recorded and external shifts
-carry no seat and do not count toward one.
+carry no seat and do not count toward one. _(2026-12-12)_ A seat-limited
+Shifts requirement says so on My Training and the officer's member view ("Only
+time as Driver/Operator counts") and in the compliance matrix ("as
+Driver/Operator"), so a member with many shifts but few in that seat can see
+why the count is low.
 
 A certification record matches when its course is linked on the requirement,
 its training type matches, or its certificate number begins with the
@@ -177,7 +203,12 @@ _(2026-12-08, #5016)_ A **knowledge test** requirement is also met by a passed
 online attempt from a test that **Counts toward** it, dated on the
 department's day it was submitted and inside the requirement's window. A
 submitted attempt that did not pass, or one still open, makes it **In
-progress** when no record meets it.
+progress** when no record meets it. _(2026-12-17, #5347)_ So does an attempt
+awaiting an officer's review: it is not a result until the officer finalizes
+it. One test can count toward several requirements, and each is graded
+against a pass mark fixed when the attempt started (the test's own passing
+score if it has one, otherwise the requirement's), so one score can meet one
+linked requirement and not another.
 
 Names and codes are compared by **match key**, not as text: the record stores
 its course name and certificate number with case, spacing and punctuation
@@ -201,6 +232,26 @@ and since 2026-11-23 a partly excused month counts for the share not excused,
 with all of its hours (half excused is half a month). The pace is the
 unadjusted target over the window's months. It is display only: the table
 above, on the total, decides whether the requirement is met.
+
+**Hours are graded on the figure shown** _(2026-12-12, #5204)_. Hours appear
+rounded to the nearest quarter hour, and an hours requirement (training hours,
+or admin hours on a compliance profile) is now met when that shown total
+reaches the target. 7 hours 53 minutes shows as 8 and meets an 8-hour
+requirement; before, it was graded on the raw minutes and read "8 / 8 hrs"
+beside "not met". A member can therefore be met while up to 7½ minutes short,
+which the department accepted. The target is compared as entered (a prorated
+target such as 1.83 is not rounded), and a total that met it as recorded still
+does. **Training programs are the exception** _(2026-12-13)_: a program's
+hours requirement is complete only once the recorded hours reach the target,
+because completing a program can certify someone (an EVOC driver). Until then
+the program shows it in progress while compliance screens show it met.
+_(2026-12-14, #5241, #5268)_ The screens print that same quarter-hour figure:
+My Training's card and its monthly panel, the upcoming list, the Compliance
+Matrix (whose met cell draws a full bar), the member profile's admin hours,
+the department overview report and the member training status CSV. Before,
+several printed the raw total, so 7.9 of 8 (graded met) and 7.85 of 8 (graded
+short) both read "7.9 of 8". Where rounding would drop a total that meets an
+off-quarter prorated target (1.83) below it, the recorded figure is shown.
 
 **Optional requirements** on a member's profile are not in this table at all:
 they are listed, never graded _(2026-11-21)_.
@@ -291,7 +342,7 @@ Under the 15-day rule ("half"), March (22 days) and July (25 days) each count
 as half a month, so 4 months are waived (April–June in full plus two halves)
 and the target is 24.0 hours.
 
-Where they are managed: **Training Admin → Overview → Training Waivers**
+Where they are managed: **Training Administration → Overview → Training Waivers**
 (`training.manage`), and leaves of absence under `/members/admin/waivers`
 (`members.manage`). Creating a leave also creates a linked training waiver for
 the same dates unless the leave is set not to apply to training.
@@ -352,9 +403,11 @@ place of its requirement list.
 Its certificate figures are for information only. They count every completed
 record with a certificate number — including an older record a renewal has
 since replaced — and do not set the colour. An expired certificate lowers the
-standing only when a requirement grades it. With the current month left out of
-compliance, a certificate that lapsed this month counts as met until the month
-ends, while the card's figure already shows it as expired.
+standing only when a requirement grades it. Its expiry is read against the
+real date even with the current month left out of compliance _(2026-12-14,
+#5270)_, so a certificate that lapsed this month lowers the standing at once;
+before, it counted as met until the month ended while the card's figure
+already showed it as expired.
 
 ## Settings that do not change the calculation
 

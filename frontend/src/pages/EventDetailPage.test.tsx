@@ -306,6 +306,38 @@ describe('EventDetailPage', () => {
   });
 
   describe('Event Details Display', () => {
+    it.each([
+      ['2030-04-16T03:00:00Z', 'to 10:00 PM'],
+      ['2030-04-16T06:30:00Z', 'to Tuesday, April 16, 2030 at 1:30 AM'],
+    ])('shows the end date only when the department day changes (%s)', async (end_datetime, label) => {
+      mockAuthState.user = {
+        id: 'member-1',
+        username: 'member',
+        email: 'member@example.test',
+        organization_id: 'org-1',
+        timezone: 'America/Chicago',
+        roles: [],
+        positions: [],
+        rank: null,
+        membership_type: null,
+        permissions: [],
+        is_active: true,
+        email_verified: true,
+        mfa_enabled: false,
+        password_expired: false,
+        must_change_password: false,
+      };
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        start_datetime: '2030-04-15T23:00:00Z',
+        end_datetime,
+      });
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText(label)).toBeInTheDocument();
+    });
+
     it('should display event title', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
 
@@ -1541,6 +1573,27 @@ describe('EventDetailPage', () => {
       expect(trainingSessionService.getSessionByEvent).not.toHaveBeenCalled();
     });
 
+    it('does not mount the linkage card or request training details when Training is disabled', async () => {
+      mockModules.on = false;
+      await saveAsTemplate();
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(mockCardProps).not.toHaveBeenCalled();
+      expect(trainingSessionService.getSessionByEvent).not.toHaveBeenCalled();
+    });
+
+    it('still reads the session while module settings are loading', async () => {
+      mockModules.loading = true;
+      vi.mocked(trainingSessionService.getSessionByEvent).mockResolvedValue(session);
+      await saveAsTemplate();
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(trainingSessionService.getSessionByEvent).toHaveBeenCalledWith('evt-1');
+      expect(vi.mocked(eventService.createTemplate).mock.calls[0]?.[0]).toEqual(
+        expect.objectContaining({ training_details: expected })
+      );
+    });
+
     it('reads the session itself when the card has not reported one', async () => {
       vi.mocked(trainingSessionService.getSessionByEvent).mockResolvedValue(session);
       await saveAsTemplate();
@@ -1661,12 +1714,21 @@ describe('EventDetailPage', () => {
       );
     });
 
+    it("saves the event's volunteer setup time, and none for an event without one", async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...openHouse, volunteer_setup_minutes: 45 });
+      await saveAsTemplate('Open House');
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(savedTemplate()).toEqual(expect.objectContaining({ default_volunteer_setup_minutes: 45 }));
+    });
+
     it('saves no roles for an outreach event without a sheet', async () => {
       vi.mocked(eventService.getStaffing).mockResolvedValue({ shift_id: null, roles: [] } as never);
       await saveAsTemplate('Open House');
 
       await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
       expect(savedTemplate()).not.toHaveProperty('staffing_roles');
+      expect(savedTemplate()).not.toHaveProperty('default_volunteer_setup_minutes');
     });
 
     it('says so, and saves nothing, when the sheet cannot be read', async () => {
