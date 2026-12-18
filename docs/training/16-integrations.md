@@ -256,6 +256,9 @@ again.
 
 ### Choose an Authentication Method
 
+<!-- video: 03-admin-17-salesforce.mp4 -->
+<!-- /video -->
+
 **Interactive (best when an administrator manages Salesforce):** select
 **Connect with Salesforce**. You are sent to Salesforce to allow access, then
 back. There is nothing to copy, and The Logbook keeps the connection renewed.
@@ -1113,6 +1116,9 @@ delivery and whether it worked.
 
 ## Historical Data Import
 
+<!-- video: 03-admin-16-historical-import.mp4 -->
+<!-- /video -->
+
 **Integrations → Historical Data Import** brings in the hours members logged in
 the system the department used before The Logbook: shifts on a unit, on-call
 (recall) time, training and administrative hours, from one CSV export (up to
@@ -1127,8 +1133,9 @@ the system the department used before The Logbook: shifts on a unit, on-call
    as `2445` roll to the next day. The **Imported by** column says which step
    below takes each kind of row.
 4. **3. Shifts and on-call time.** **Send to shift review** turns shift and
-   on-call rows into monthly review batches in the shift history import,
-   where you match members, units and crews and commit.
+   on-call rows into review batches in the shift history import — whole
+   months, packed to about 5,000 rows a batch — where you match members,
+   units and crews and commit.
 5. **4. Administrative hours.** **Set up administrative hours**, choose each
    row's category, and import. Entries arrive approved and marked _Imported_.
 6. **5. Training** _(2026-11-04)_. See [Importing training](#importing-training)

@@ -770,6 +770,33 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 > Administration header, with a trail back to Integrations; an opened import is
 > titled with its file name. Re-record if the top of the page is in frame.
 
+> **Production note:** (2026-12-18) Recorded as
+> `03-admin-16-historical-import`, which follows the app, not the narration
+> below:
+>
+> - The card is at the top of the **Integrations** page, not the dashboard.
+> - Shift and on-call rows do not become one batch a month. They go to review
+>   in batches of whole months, packed to about 5,000 rows each, so the demo
+>   file's 7,360 rows make two.
+> - "Admin Hrs" is not recognised from the header, so the video sets it to
+>   administrative hours and selects **Save and re-sort**.
+> - The drills step and the undo order are filmed as the app runs them. The
+>   training's undo reads "Undo the company drills step first: it builds on
+>   the training" until the drills are undone.
+> - Undoing the training lists the records it kept by course and date.
+>
+> Filming found four bugs, all fixed with tests:
+>
+> - The **Send to shift review** confirmation counted the training and admin
+>   rows as shift rows.
+> - A step's **Undo this step** did not appear after a commit until the page
+>   was reloaded.
+> - The row count on the import list and in the upload toast printed without
+>   digit grouping.
+> - Four confirmations that delete nothing (importing training or
+>   administrative hours, sending shifts to review, marking leftovers
+>   reviewed) were drawn as deletions, with a red trash-can icon.
+
 > "At the top of the dashboard there's a card you'll use once, and it matters:
 > **Historical Data Import**. It brings in the hours members logged in your
 > previous system — shifts on a unit, on-call time, training, and administrative
@@ -806,6 +833,21 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 Chapter 7.]**
 
 ### SALESFORCE SERVICE-ACCOUNT SYNC (22:30 – 24:30)
+
+> **Production note:** (2026-12-18) Recorded as `03-admin-17-salesforce`.
+> Differences from the script:
+>
+> - Salesforce Setup's Connected App policies are not filmed, because they are
+>   another company's site. The narration names the Run As user and its
+>   permissions instead.
+> - Readiness and Preview are on the **Sync** panel, which opens from the
+>   connected card's **Sync** button, not from the connect form. The video
+>   checks readiness twice: first with the `Logbook_*__c` fields missing on
+>   Event and Task, then after they were created.
+> - Connecting asks for the step-up code first.
+> - The org address is `oakvillefd.my.salesforce.com`. The schema accepts only
+>   `https://…salesforce.com` hosts, and this one belongs to no org. The
+>   connection is mocked, as `SCREENSHOT_CURRENCY.md` explains.
 
 **[SCREEN: Open the Salesforce card. Highlight Instance URL, Client ID, Client
 Secret, Refresh Token, sync direction, readiness, and preview controls.]**

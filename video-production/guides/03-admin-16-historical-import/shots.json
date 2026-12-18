@@ -1,0 +1,83 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 7, HISTORICAL DATA IMPORT",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 7",
+  "title": "Historical Data Import",
+  "callout": "Nothing is written until you review each kind of hours, and every step can be undone.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "card",
+      "section": "Upload",
+      "say": "At the top of the Integrations page is a card you'll use once: Historical Data Import. It brings in the hours members logged in your previous system, from one export. By default only the IT Manager can open it.",
+      "speak": "At the top of the Integrations page is a card you'll use once: Historical Data Import. It brings in the hours members logged in your previous system, from one export. By default only the I.T. Manager can open it."
+    },
+    {
+      "id": "upload",
+      "say": "Drop in the CSV and name the source system. Use the same name every time you import from it, so rows already brought in are recognised and skipped. The file is read and sorted, and nothing is written yet."
+    },
+    {
+      "id": "columns",
+      "section": "How to read the file",
+      "say": "Step one says how to read the file. The columns were detected from the header row: the member's ID, the date, the times, and the unit. Correct anything that was guessed wrong."
+    },
+    {
+      "id": "hours",
+      "say": "Below that, give each column of hours its kind: shift, on-call, training, or administrative. The Admin Hours column wasn't recognised, so set it to administrative, then select Save and re-sort."
+    },
+    {
+      "id": "sorted",
+      "section": "How the rows sorted",
+      "say": "Step two shows how every row sorted, with its hours and date range. Any clean-up is listed with examples, like an end time written past 2400, and rows that couldn't be read are named by line."
+    },
+    {
+      "id": "send",
+      "section": "Shifts and on-call time",
+      "say": "Send to shift review takes the shift and on-call rows. They're split into batches of whole months, where you match members, units and crews before you commit each one."
+    },
+    {
+      "id": "training",
+      "section": "Training",
+      "say": "Training rows become completed training records in one step. Rows a training provider's sync already brought in are left out. Then come the subjects, as the file wrote them."
+    },
+    {
+      "id": "suggest",
+      "say": "Map each subject to a library course. Accept all suggestions takes the courses the import suggested, and you can choose one by hand. Anything left unmapped imports as written, as continuing education."
+    },
+    {
+      "id": "training-commit",
+      "say": "Select Import training records and confirm. The records are written, and the step now offers Undo this step."
+    },
+    {
+      "id": "drills",
+      "section": "Company drills",
+      "say": "Company drills come next. A drill date counts as held when enough members logged it, three by default. Tick the attendance requirements the drills count toward. A date fewer members logged stays an ordinary record."
+    },
+    {
+      "id": "drills-commit",
+      "say": "Create drills makes each held drill a past, finalized training session and attaches the members' records. Running it again creates nothing twice."
+    },
+    {
+      "id": "undo-order",
+      "section": "Undo",
+      "say": "If a step went in wrong, undo it. Undo goes in order: the training can't be undone while the drills build on it, so undo the drills first."
+    },
+    {
+      "id": "undo-training",
+      "say": "Undoing the training says how many records it removes before it removes anything. Records an officer has corrected since the import are kept, and listed. Then fix the decision and commit again."
+    },
+    {
+      "id": "outro",
+      "say": "Download log, at the top, lists what became of every row in the file."
+    }
+  ]
+}

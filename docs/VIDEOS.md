@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-228 videos, 0 with a link.
+230 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -107,6 +107,13 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `03-admin-15-id-cards.mp4`: Managing Member ID Cards
   - Placed in [01-membership.md](../docs/training/01-membership.md) › The Member ID Cards page
   - Placed in [Member-ID-Cards.md](../wiki/Member-ID-Cards.md) › The Member ID Cards page _(2026-10-24)_
+- `03-admin-16-historical-import.mp4`: Historical Data Import
+  - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Historical Data Import
+  - Placed in [Integration-Historical-Data-Import.md](../wiki/Integration-Historical-Data-Import.md) › What it does, step by step
+  - Placed in [02-training.md](../docs/training/02-training.md) › Training Hours from a Previous System's Export _(2026-11-04)_
+- `03-admin-17-salesforce.mp4`: Salesforce Service-Account Sync
+  - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Choose an Authentication Method
+  - Placed in [Integration-Salesforce.md](../wiki/Integration-Salesforce.md) › Key Features
 
 ## Fire Chief & Department Leadership (`04-fire-chief-leadership-guide.md`)
 

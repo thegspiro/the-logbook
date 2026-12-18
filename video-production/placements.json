@@ -247,6 +247,30 @@
       "heading": "### The Member ID Cards page"
     }
   ],
+  "03-admin-16-historical-import": [
+    {
+      "file": "docs/training/16-integrations.md",
+      "heading": "## Historical Data Import"
+    },
+    {
+      "file": "wiki/Integration-Historical-Data-Import.md",
+      "heading": "## What it does, step by step"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Training Hours from a Previous System's Export _(2026-11-04)_"
+    }
+  ],
+  "03-admin-17-salesforce": [
+    {
+      "file": "docs/training/16-integrations.md",
+      "heading": "### Choose an Authentication Method"
+    },
+    {
+      "file": "wiki/Integration-Salesforce.md",
+      "heading": "## Key Features"
+    }
+  ],
   "04-chief-01-dashboard": [
     {
       "file": "docs/training/08-admin-reports.md",

@@ -5932,6 +5932,9 @@ certification requirement until you link it under **Course Links** (see
 
 ### Training Hours from a Previous System's Export _(2026-11-04)_
 
+<!-- video: 03-admin-16-historical-import.mp4 -->
+<!-- /video -->
+
 **Who can do this:** the IT Manager by default — anyone holding the Historical
 Data Import permission (`integrations.historical_import`).
 
