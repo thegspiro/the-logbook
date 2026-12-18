@@ -8,7 +8,7 @@ let currentUserId: string | null = 'member-a';
 
 vi.mock('../stores/authStore', () => ({
   useAuthStore: (selector?: (state: Record<string, unknown>) => unknown) => {
-    const state = { user: currentUserId ? { id: currentUserId } : null };
+    const state = { user: currentUserId ? { id: currentUserId } : null, checkPermission: () => false };
     return selector ? selector(state) : state;
   },
 }));

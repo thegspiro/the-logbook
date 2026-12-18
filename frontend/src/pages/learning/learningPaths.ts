@@ -62,6 +62,9 @@ export interface LearningPath {
   guideUrl: string;
   /** Enabled-module key. Omitted for paths every department has. */
   module?: string;
+  requiredPermissions?: string[];
+  /** Original path ID when a lesson moved and already has saved checkmarks. */
+  progressPathId?: string;
 }
 
 export const learningPaths: LearningPath[] = [
@@ -337,11 +340,10 @@ export const learningPaths: LearningPath[] = [
   {
     id: 'apparatus-events',
     module: 'events',
-    title: 'Apparatus Events: Crews Without Shifts',
-    audience: 'Members and outreach coordinators',
-    duration: '15 minutes',
-    outcome:
-      'Take a seat on a Santamobile run or a parade, and — as a coordinator — build the crew plan once, schedule it for one night or many, and post the crew’s hours to Admin Hours.',
+    title: 'Apparatus Events: Join a Crew',
+    audience: 'Every member',
+    duration: '5 minutes',
+    outcome: 'Take a seat on a Santamobile run or a parade, and check whether your signup was approved.',
     guideUrl: `${GUIDE_BASE}/04-events-meetings.md#apparatus-events-crews-without-shifts`,
     steps: [
       {
@@ -359,6 +361,19 @@ export const learningPaths: LearningPath[] = [
         success:
           'Your name is on a seat and the event shows you as going — or, where sign-ups need approval, your request is waiting.',
       },
+    ],
+  },
+  {
+    id: 'apparatus-events-coordinator',
+    module: 'events',
+    requiredPermissions: ['events.manage', 'apparatus_events.manage'],
+    progressPathId: 'apparatus-events',
+    title: 'Apparatus Events: Coordinate a Crew',
+    audience: 'Outreach coordinators with apparatus event management access',
+    duration: '15 minutes',
+    outcome: 'Build the crew plan once, schedule it for one night or many, and post the crew’s hours to Admin Hours.',
+    guideUrl: `${GUIDE_BASE}/04-events-meetings.md#apparatus-events-crews-without-shifts`,
+    steps: [
       {
         id: 'template',
         label: 'Build a template for the crew',
@@ -637,4 +652,18 @@ export const learningPaths: LearningPath[] = [
 export const findLearningPath = (pathId: string | undefined): LearningPath | undefined =>
   learningPaths.find((path) => path.id === pathId);
 
-export const stepKey = (pathId: string, stepId: string): string => `${pathId}.${stepId}`;
+export const stepKey = (pathId: string, stepId: string): string =>
+  `${findLearningPath(pathId)?.progressPathId ?? pathId}.${stepId}`;
+
+export const learningStepAnchor = (stepId: string): string => `step-${stepId}`;
+
+export function learningResumeUrl(
+  paths: readonly LearningPath[],
+  completed: Readonly<Record<string, boolean>>
+): string | undefined {
+  for (const path of paths) {
+    const step = path.steps.find(({ id }) => !completed[stepKey(path.id, id)]);
+    if (step) return `/learning/${path.id}#${learningStepAnchor(step.id)}`;
+  }
+  return undefined;
+}
