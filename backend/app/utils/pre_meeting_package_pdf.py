@@ -28,9 +28,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.units import inch
 from reportlab.platypus import (
-    CondPageBreak,
     Flowable,
     HRFlowable,
     KeepTogether,
@@ -45,6 +43,7 @@ from app.utils.election_pdf_style import (
     MUTED,
     SIDE_MARGIN,
     VERTICAL_MARGIN,
+    RoomToStart,
     base_styles,
     continued_band,
     esc,
@@ -59,10 +58,6 @@ from app.utils.election_pdf_style import (
 )
 from app.utils.pdf_fonts import BODY_FONT, BOLD_FONT
 from app.utils.pdf_running_header import HeadedDocTemplate, RunningHeader
-
-# The room a list's subheading needs under it to start on a page: itself,
-# the column headings and about three rows.
-_LIST_START = 1.6 * inch
 
 _VOTING_METHOD_LABELS = {
     "simple_majority": "Simple majority (one choice per position)",
@@ -292,7 +287,10 @@ def _layout(
     ]
     if election.get("description"):
         story += [
-            padded([Paragraph(esc(election.get("description")), styles["body"])]),
+            padded(
+                [Paragraph(esc(election.get("description")), styles["body"])],
+                split_rows=True,
+            ),
             Spacer(1, 14),
         ]
 
@@ -314,7 +312,7 @@ def _layout(
             agenda_html = esc(meeting["agenda"]).replace("\n", "<br/>")
             meeting_body += [
                 _subhead("Agenda", styles),
-                padded([Paragraph(agenda_html, styles["body"])]),
+                padded([Paragraph(agenda_html, styles["body"])], split_rows=True),
             ]
         story.append(section("Meeting", meeting_body, styles))
 
@@ -456,7 +454,7 @@ def _layout(
                     item_victory += f" ({item['victory_percentage']}%)"
                 detail_bits.append(f"Passes by: {esc(item_victory)}")
             lines.append(Paragraph(" &middot; ".join(detail_bits), styles["note"]))
-            item_parts.append(padded(lines))
+            item_parts.append(padded(lines, split_rows=True))
             item_candidates = _candidates_for_item(item, candidates)
             if item_candidates:
                 item_parts.append(_candidate_list(item_candidates, styles))
@@ -647,7 +645,7 @@ def _layout(
             # a page to the next one and leaves this page empty under it. It
             # is kept with the list's first rows instead.
             headed.keepWithNext = 0
-            story.append(CondPageBreak(_LIST_START))
+            story.append(RoomToStart(part, following))
         story.append(headed)
 
     # ---- Footer ----
@@ -700,4 +698,4 @@ def _candidate_list(
         if c.get("statement"):
             line += f" — {esc(c['statement'])}"
         lines.append(Paragraph(line, styles["body"]))
-    return padded(lines)
+    return padded(lines, split_rows=True)

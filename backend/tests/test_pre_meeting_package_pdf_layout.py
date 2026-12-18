@@ -229,3 +229,38 @@ def test_a_voter_list_subheading_is_never_left_at_the_foot_of_a_page(items):
     start = next(page for page in pages if "Eligible Voters (150)" in page)
 
     assert "Member 2 " in start
+
+
+@pytest.mark.parametrize("lines", range(40, 60, 3))
+def test_a_long_agenda_prints_to_its_last_line(lines):
+    # An agenda near a page long is one paragraph. Under a continued heading
+    # a page holds less, and a paragraph that cannot break fails the build.
+    data = _data()
+    data["meeting"]["agenda"] = "\n".join(f"agenda{n}" for n in range(lines))
+
+    assert f"agenda{lines - 1}" in _text(_reader(data))
+
+
+@pytest.mark.parametrize("lines", range(40, 60, 3))
+def test_a_long_item_description_prints_to_its_last_word(lines):
+    data = _data()
+    data["ballot_items"][0]["description"] = " ".join(["word"] * lines * 18) + " end"
+
+    assert "word end" in _text(_reader(data))
+
+
+@pytest.mark.parametrize("voters", range(0, 40, 2))
+def test_an_override_subheading_stays_with_a_long_first_row(voters):
+    # The room a list needs to start is measured, not assumed: one override
+    # with a long reason is taller than three short rows.
+    data = _data()
+    data["roster"]["eligible"] = [
+        {"full_name": f"Member {n}", "membership_type": "active"} for n in range(voters)
+    ]
+    data["roster"]["overrides"] = [
+        {"full_name": "Pat Quinn", "reason": "why " * 120, "overridden_by_name": "A"}
+    ]
+    pages = _pages(data, include_ineligibility_detail=True)
+    start = next(page for page in pages if "Eligibility Overrides (1)" in page)
+
+    assert "Pat Quinn why why" in start
