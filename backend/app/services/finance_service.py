@@ -177,7 +177,10 @@ from app.services.separation_of_duties import (
 )
 from app.services.suspension_policy import is_suspended
 from app.utils.csv_export import SafeCsvWriter, csv_safe_cell
-from app.utils.document_locks import lock_documents_for_reference
+from app.utils.document_locks import (
+    lock_documents_for_reference,
+    read_referencing_rows_nowait,
+)
 from app.utils.finance_settings import (
     FINANCE_SETTINGS_KEY,
     FUND_OVERSPEND_BLOCK,
@@ -1189,13 +1192,26 @@ class FinanceService:
         logger.info("Began year-end close of fiscal year {}", fy_id)
         return fy
 
-    async def list_open_items(self, fy_id: str, org_id: str) -> list[dict]:
+    async def list_open_items(
+        self, fy_id: str, org_id: str, *, for_lock: bool = False
+    ) -> list[dict]:
         """What still has to be paid, issued, cancelled or denied before lock.
 
         Submitted items still in approval, approved purchases not yet paid,
-        approved expense reports not yet paid and approved checks not yet
-        issued. Drafts are not open items: they moved no money, and once the
-        year is locked nothing submits them.
+        approved expense reports not yet paid, approved checks not yet
+        issued, and reimbursement requests still awaiting a decision (an
+        approved one is a promise to pay later, not money in flight). Drafts
+        are not open items: they moved no money, and once the year is locked
+        nothing submits them.
+
+        ``for_lock``: read the blocking items with NOWAIT locking reads, for
+        ``lock_fiscal_year`` holding the year's row. A closing year still takes
+        submissions (owner decision 2026-12-18), and one that committed while
+        the lock waited for the year is newer than this transaction's
+        snapshot, which a plain read would answer from. A locking read sees
+        it. NOWAIT because a submission takes its request's row before the
+        year's share lock, so waiting on that row while holding the year
+        could deadlock; a row being changed refuses the lock instead.
 
         The year's cash advances still outstanding are listed too (owner
         decision 2026-11-01), with ``blocks_lock`` false: a member may take
@@ -1248,10 +1264,30 @@ class FinanceService:
                     CheckRequestStatus.APPROVED,
                 ),
             ),
+            (
+                "reimbursement_request",
+                ReimbursementRequest,
+                ReimbursementRequest.request_number,
+                ReimbursementRequest.title,
+                ReimbursementRequest.total_amount,
+                (ReimbursementRequestStatus.PENDING_APPROVAL,),
+            ),
         )
+        busy = (
+            f"A request in {fy.name} is being changed right now. "
+            "Try locking it again in a moment."
+        )
+
+        async def _rows(statement):
+            if for_lock:
+                return await read_referencing_rows_nowait(
+                    self.db, statement, busy, exclusive=False
+                )
+            return list((await self.db.execute(statement)).all())
+
         items: list[dict] = []
         for kind, model, number, label, amount, statuses in sources:
-            result = await self.db.execute(
+            rows = await _rows(
                 select(model.id, number, label, model.status, amount)
                 .where(
                     model.organization_id == org_id,
@@ -1260,7 +1296,7 @@ class FinanceService:
                 )
                 .order_by(number)
             )
-            for row in result.all():
+            for row in rows:
                 items.append(
                     {
                         "kind": kind,
@@ -1275,7 +1311,7 @@ class FinanceService:
         # An amendment awaiting its second officer is open too: locking would
         # freeze the line with the decision still owed. entity_id is the line,
         # which is where it is confirmed or rejected.
-        pending = await self.db.execute(
+        pending = await _rows(
             select(
                 BudgetAmendment.budget_id,
                 BudgetCategory.name,
@@ -1303,7 +1339,7 @@ class FinanceService:
             )
             .order_by(BudgetAmendment.created_at, BudgetAmendment.id)
         )
-        for budget_id, category, reason, amendment_amount in pending.all():
+        for budget_id, category, reason, amendment_amount in pending:
             items.append(
                 {
                     "kind": "budget_amendment",
@@ -1383,7 +1419,7 @@ class FinanceService:
             )
         open_items = [
             item
-            for item in await self.list_open_items(fy.id, org_id)
+            for item in await self.list_open_items(fy.id, org_id, for_lock=True)
             if item["blocks_lock"]
         ]
         if open_items:

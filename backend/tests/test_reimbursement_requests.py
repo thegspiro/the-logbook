@@ -652,6 +652,34 @@ class TestFiling:
         submitted = await _submit(db_session, dept["alice"], filed["id"])
         assert submitted.status_code == 200, submitted.text
 
+    async def test_a_request_awaiting_a_decision_holds_the_lock_back(
+        self, db_session, dept
+    ):
+        """Locking would leave the decision owed against a year that no longer
+        changes; once it is decided (here, withdrawn) the year locks."""
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        await _submit(db_session, dept["alice"], filed["id"])
+        year = await db_session.get(FiscalYear, dept["fy_id"])
+        year.status = FiscalYearStatus.CLOSED
+        await db_session.flush()
+        finance = FinanceService(db_session)
+
+        with pytest.raises(ValueError, match=filed["requestNumber"]):
+            await finance.lock_fiscal_year(
+                dept["fy_id"], dept["org_id"], locked_by=dept["alice"].id, notes="Done"
+            )
+
+        async with _client(db_session, dept["alice"]) as client:
+            cancelled = await client.post(
+                f"/finance/reimbursement-requests/{filed['id']}/cancel"
+            )
+        assert cancelled.status_code == 200, cancelled.text
+        locked = await finance.lock_fiscal_year(
+            dept["fy_id"], dept["org_id"], locked_by=dept["alice"].id, notes="Done"
+        )
+        assert locked.is_locked is True
+
     async def test_an_update_clears_an_optional_field_with_null(self, db_session, dept):
         request_type = await _type(db_session, dept)
         filed = await _file(db_session, dept, request_type["id"], vendor="Academy")

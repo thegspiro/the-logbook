@@ -226,8 +226,8 @@ class FiscalYearOpenItemResponse(UTCResponseBase):
 
     model_config = _RESPONSE_CONFIG
 
-    # purchase_request, expense_report, check_request, budget_amendment or
-    # cash_advance
+    # purchase_request, expense_report, check_request, reimbursement_request,
+    # budget_amendment or cash_advance
     kind: str
     entity_id: str
     number: str

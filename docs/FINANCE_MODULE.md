@@ -788,8 +788,12 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
 - **Open items** (`GET /fiscal-years/{id}/open-items`): purchase requests
   `submitted`, `pending_approval`, `approved`, `ordered` or `received`;
   expense reports and check requests `submitted`, `pending_approval` or
-  `approved`. Drafts are not open items — they moved no money, and once the
-  year is locked they can no longer be submitted. Each item carries `blocksLock`. The lock re-reads the
+  `approved`; reimbursement requests `pending_approval` (an approved one is a
+  promise to pay later, not money in flight). Drafts are not open items — they
+  moved no money, and once the year is locked they can no longer be submitted.
+  The lock reads them with NOWAIT locking reads, so a submission that
+  committed while it waited for the year is seen, and a request being changed
+  at that moment refuses the lock with "try again" rather than waiting. Each item carries `blocksLock`. The lock re-reads the
   list under the year's row lock and refuses while any blocking item is
   left, naming the count and the first five numbers.
 - **Outstanding cash advances** _(owner decision 2026-11-01, built
