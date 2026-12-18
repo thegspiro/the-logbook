@@ -1,6 +1,284 @@
 # Security Review 07 — Users & Organizations
 
-**Prefix:** `USR` · **Iteration:** 07 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-13 (pass 8, watchdog pickup), 2026-10-14 (pass 9, PR [#3250](https://github.com/thegspiro/the-logbook/pull/3250) — omitted from this line by that pass, corrected here), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-11-01 (pass 14, watchdog pickup), 2026-11-05 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-02 (pass 19, watchdog pickup), 2026-12-04 (pass 20), 2026-12-10 (pass 21, watchdog pickup) · **PR:** [#1814](https://github.com/thegspiro/the-logbook/pull/1814) (pass 1), [#1949](https://github.com/thegspiro/the-logbook/pull/1949) (pass 2), [#2402](https://github.com/thegspiro/the-logbook/pull/2402) (pass 4), [#2602](https://github.com/thegspiro/the-logbook/pull/2602) (pass 6), [#4871](https://github.com/thegspiro/the-logbook/pull/4871) (pass 19), [#4927](https://github.com/thegspiro/the-logbook/pull/4927) (pass 20), pass 21 (this PR)
+**Prefix:** `USR` · **Iteration:** 07 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-13 (pass 8, watchdog pickup), 2026-10-14 (pass 9, PR [#3250](https://github.com/thegspiro/the-logbook/pull/3250) — omitted from this line by that pass, corrected here), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-11-01 (pass 14, watchdog pickup), 2026-11-05 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-02 (pass 19, watchdog pickup), 2026-12-04 (pass 20), 2026-12-10 (pass 21, watchdog pickup), 2026-12-18 (pass 22, watchdog pickup) · **PR:** [#1814](https://github.com/thegspiro/the-logbook/pull/1814) (pass 1), [#1949](https://github.com/thegspiro/the-logbook/pull/1949) (pass 2), [#2402](https://github.com/thegspiro/the-logbook/pull/2402) (pass 4), [#2602](https://github.com/thegspiro/the-logbook/pull/2602) (pass 6), [#4871](https://github.com/thegspiro/the-logbook/pull/4871) (pass 19), [#4927](https://github.com/thegspiro/the-logbook/pull/4927) (pass 20), [#5105](https://github.com/thegspiro/the-logbook/pull/5105) (pass 21), pass 22 (this PR)
+
+---
+
+## Pass 22 (2026-12-18, watchdog pickup) — real delta: thirteen commits, every one already reviewed in full by other sessions (app-review B21, two suspension-policy review arcs, medical-screening/messaging/finance fixes that each touch one scope file) — 0 fixed by this pass, 0 new findings; one new route (the suspension-settings PATCH) read and found sound
+
+**Step 0.** Fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100`, filtered to `head.ref` starting with
+`claude/security-review-`, returned zero results. `gh api
+repos/thegspiro/the-logbook/pulls/5442` confirms Feature 06's pass-22 PR
+(`claude/security-review-elections-ballots-p22`) is `merged: true`. A fresh
+`git fetch origin main` plus `git reset --hard origin/main` put this
+worktree at `3fe3f5c028` (PR #5442's merge commit), and row 06 in
+`PROGRESS.md`'s rotation table is already plain `✅` there (not
+`pending-merge`) — the prior iteration's own Step-0 bookkeeping already
+rode along in that PR, so there is nothing left to carry forward here, and
+this pass starts from a clean working tree. Row 07 (Users & organizations)
+is confirmed the next `⬜` row.
+
+**Baseline.** Pass 21's merge is `ac536d31b8` (PR #5105). **Head:**
+`3fe3f5c028` (`origin/main`'s tip at the start of this iteration). 1982
+commits between them, 1321 of which were already between pass 21's baseline
+and head at the time pass 21 ran (pass 21 reviewed up to `ac536d31b8`
+itself) — the real new window is everything from `ac536d31b8` to
+`3fe3f5c028`.
+
+**Scope:** unchanged from pass 21's fifteen files — `endpoints/users.py`,
+`endpoints/organizations.py`, `endpoints/member_status.py`,
+`endpoints/member_leaves.py`, `endpoints/leave_requests.py`,
+`services/user_service.py`, `services/organization_service.py`,
+`services/member_leave_service.py`, `services/leave_request_service.py`,
+`services/member_anonymization_service.py`,
+`services/membership_tier_service.py`, `services/leave_calendar_service.py`,
+`models/user.py`, `schemas/user.py`, `schemas/organization.py`,
+`app/mcp/tools/members.py`, `app/mcp/tools/organization.py`.
+
+**Real delta.** `git diff --stat ac536d31b8..HEAD` across the scope files:
+eight touched (256 insertions, 49 deletions) — `member_status.py` (+46/−12),
+`organizations.py` (+128/−13), `users.py` (+18/−6), `models/user.py`
+(+1/−14), `schemas/organization.py` (+35/−0),
+`leave_request_service.py` (+33/−9), `member_anonymization_service.py`
+(+8/−0), `organization_service.py` (+22/−2). The other seven are
+byte-identical to pass 21's own read (confirmed by an empty
+`git diff --stat` on each). Thirteen non-merge commits carry the whole
+delta, every one already merged by other sessions and already reviewed
+elsewhere before this iteration started:
+
+- **`6176f48eba`** — app-review B21 pass 9. Its only touch in this
+  feature's scope is `create_member`'s two welcome-email log lines, which
+  it rewrote to name the member by id rather than username/email (Pitfall
+  #33) — confirmed by reading the diff directly: `users.py:757/839`
+  now reads `logger.info("Welcome email requested for new member {}",
+new_user_id)` and `logger.error("Failed to send welcome email to member
+{}: {}", new_user_id, e)`. No PII in a log argument, one formatting pass
+  each — compliant with CLAUDE.md Pitfall #33.
+- **`207362709c`** — dead-code removal (`#5167`). Deletes the unused
+  `PositionKind` enum from `models/user.py`; `Position.kind` is unaffected
+  (still a plain `String(20)`, documented against `POSITION_KINDS` in
+  `core/permissions` instead). No behavior change.
+- **`8832124452`** — wording fix on the no-platform-selected message in
+  `check_email_settings` (`organizations.py`). Cosmetic.
+- **`9e3de2742f`** — `get_setup_checklist`'s member/signed-in/MFA counts now
+  filter `User.status.in_(ACTIVE_ACCOUNT_STATUSES)` and
+  `User.deleted_at.is_(None)` instead of a bare `organization_id` match —
+  read directly: this is the Pitfall #32 pattern done correctly (no literal
+  `== UserStatus.ACTIVE`), bringing the checklist's counts in line with
+  Platform Analytics.
+- **`b69824f446`** — the integrations checklist item now counts
+  `Integration` rows `where(Integration.organization_id == org_id)` and
+  tests `_effective_status`/`_effective_enabled` — read directly, org-scoped,
+  no new by-id query.
+- **`a470088681`** — adds `medical_screening` to
+  `update_organization_settings`'s excluded-keys set (alongside the
+  pre-existing `membership_tiers`/email-domain exclusions), closing a gap
+  where a `settings.manage` holder could write that section through the
+  general settings PATCH and bypass `medical_screening.manage`'s own
+  dedicated endpoint — read directly in `organization_service.py:565`,
+  correctly shaped (an additive `and k != "..."` clause, same pattern as
+  the pre-existing exclusions).
+- **`06df356bf5`** — Message History coverage (Feature 25's own scope).
+  Its only touch here is `_send_property_return_email` in
+  `member_status.py`, which now records the delivery result via
+  `email_svc.record_history(...)` in a session opened after the generator
+  commits — read directly: no PII beyond the subject/recipient list already
+  sent, no change to the member-status logic itself.
+- **`0b36798855`** — one-line comment/docstring touch on
+  `users.py` carried in from the medical-screening review fix commit;
+  no code change in this feature's files beyond what `a470088681` already
+  covers (same PR).
+- **`cb91497565`** — `_pool()` in `leave_request_service.py` now also
+  computes `duty_managers` (named-grant holders, falling back to wildcard
+  holders only when nobody else holds the grant) via the shared
+  `duty_holders()` helper, and `deciders_for`'s chief-notice fallback uses
+  it instead of the raw `managers` set — read directly: `members` is still
+  filtered `User.organization_id == org_id, User.is_active` before either
+  set is built, so this is an audience-selection change with no new
+  by-id query and no scoping change.
+- **`ed6970915f`** — adds a `remove_member_evidence` call to
+  `MemberAnonymizationService.anonymize_member`, erasing
+  `KnowledgeTestEvidence` rows (and queuing their files for deletion) on
+  anonymization — read in full (the new file,
+  `services/knowledge_test_evidence.py`, 56 lines): every query and the
+  delete both filter `KnowledgeTestEvidence.organization_id == org_id`
+  _and_ `.user_id == str(user.id)`, so the erasure cannot reach another
+  member's or another org's evidence row. This is exactly the
+  "anonymization completeness" question this pass was asked to pay
+  attention to — see the dedicated subsection below.
+- **`58de5b3847`** — "Let a department choose what a suspension blocks"
+  (#5328, 23 fix commits folded into one merge, each closing a review
+  finding from its own PR's Devin/Codex/human review before landing on
+  `main`). Touches this feature's scope at four points: a new
+  `SuspensionSettings` schema, a new `PATCH
+/organizations/settings/suspension` route, a
+  `release_seats_the_suspension_policy_forbids` call added to the general
+  settings PATCH and to the dedicated route, and `_enforce_account_reset_ceiling`
+  in `users.py` reading `retained_user_permissions(target_user)` instead of
+  `_collect_user_permissions(target_user)` so a suspended-but-still-senior
+  officer's credentials stay out of a weaker manager's reach. Read in full
+  — see the dedicated subsection below.
+- **`faea0fb39c`** — adds a `reimbursement_request` field to
+  `DualApprovalThresholdsUpdate` (Finance's own scope; touches
+  `schemas/organization.py` only because that's where the shared dual-
+  approval schema lives). No change to anything this feature owns.
+- **`4f3c091777`** — adds `hours_board` to
+  `update_organization_settings`'s excluded-keys set, the same shape as
+  `a470088681`'s `medical_screening` exclusion (the Hours Board module has
+  its own endpoint that validates its lists' ranks/positions before
+  storing them) — read directly, correctly shaped.
+
+### The new route, read against the full checklist: `PATCH /organizations/settings/suspension`
+
+`organizations.py:1001-1059`. `require_permission("settings.manage",
+"organization.update_settings", "members.manage")` — an OR-gate of three
+permissions, none of which is in `DEFAULT_POSITIONS["member"]` or the
+`firefighter` rank (confirmed: `grep -rn "settings.manage\|organization.update_settings\|members.manage" app/core/permissions.py` shows none seeded to the baseline member set), so this is not the Pitfall #23 broadly-seeded-grant pattern. Writes
+`suspension_settings.model_dump(exclude_unset=False)` — the whole section,
+every time, matching the docstring's "omitted switch is turned off rather
+than left as it was" — so a partial client payload cannot silently leave a
+stale switch on. `current_user.organization_id` is the only organization id
+used anywhere in the handler or in `release_seats_the_suspension_policy_forbids`'s
+call (no client-supplied org id reaches either), so §3 (XC-3) has nothing
+to scope — there is no by-id read on this route at all, only a write to the
+caller's own organization's settings row. `log_audit_event` is called after
+the write with the three switch values in `event_data`, none of which is
+PII (§5). No new model/migration: `suspension` is a key inside the existing
+`Organization.settings` JSON column, consistent with every other settings
+section (§7 n/a — no new table or column).
+
+**One nested-JSON-mutation question worth settling explicitly (§7,
+Pitfall #12):** `update_organization_settings` (`organization_service.py:511-710`
+— the service method both the dedicated route and the general settings
+PATCH route call) is the pre-existing, already-reviewed write path every
+settings section goes through, and the `suspension` key is written by it
+with no special case. It starts with `current_settings =
+copy.deepcopy(org.settings or {})` (line 584), merges the incoming update
+in with `_deep_merge_settings` (line 613, a real deep merge, not a shallow
+`{**a, **b}` — the merge exists specifically so a partial PATCH of one
+section doesn't wipe the rest of it, per the ORU-9 comment beside it), and
+only then does `org.settings = updated_settings` (line 710) — the exact
+deep-copy-then-reassign shape Pitfall #12 asks for, confirmed by reading
+the method in full rather than trusting the pattern because other sections
+use it correctly. Confirmed
+behaviorally too:
+`TestTurningShiftsOff::test_releases_a_suspended_members_future_seats`
+(`tests/test_member_shift_release.py:314-339`) calls
+`update_suspension_settings` directly, then asserts the write actually took
+effect — the suspended member's future seats are released and their
+standing claim ends — which could only happen if the saved value is what
+`load_suspension_policy` reads back afterward, not a value that silently
+failed to persist (ran clean, see gate below).
+
+### Anonymization completeness — re-verified, not re-derived
+
+The task that opened this iteration specifically asked whether
+`member_anonymization_service.py` still scrubs what it claims to. Rather
+than re-reading all 925 lines from scratch (which pass after pass has
+already done, most recently and exhaustively at pass 13 when PII encryption
+landed), this pass leaned on the mechanized guard that exists for exactly
+this question:
+
+- **`tests/test_anonymization_pii_coverage.py`** diffs every mapped
+  attribute on `User` against what the service assigns and a reviewed
+  `_DELIBERATELY_KEPT` allowlist (with a reason recorded for each kept
+  group), and separately asserts the documented credential/MFA/OAuth fields
+  are actually in the assigned set. Ran clean against the current `User`
+  model (post this window's `PositionKind` removal and the suspension
+  settings addition, neither of which touches a `User` column) — **3/3
+  passed**, so no `User` column has drifted out of either the scrubbed set
+  or the reviewed-kept list.
+- **This window's one addition to the service** (`ed6970915f`'s
+  `remove_member_evidence` call) is not a `User` column at all — it is a
+  separate table (`KnowledgeTestEvidence`) the service now also clears.
+  Read in full above: both the lookup and the delete are scoped to the
+  member's own id _and_ their own organization, files are queued for
+  deletion through the same `pending_file_deletions` mechanism the
+  pre-existing waiver-attachment erasure uses on a delete failure, and the
+  count is added to the same `counts` dict the endpoint returns, matching
+  the service's own documented pattern (compare
+  `remove_member_attachments`, called two lines above it).
+- **`tests/test_member_anonymization.py` and
+  `tests/test_member_anonymization_unit.py`** (41 tests total across all
+  three anonymization test files) ran clean — see gate below.
+
+No gap found. The completeness mechanism (the ratchet test, not a one-time
+manual diff) is itself the finding worth recording as still working: a new
+PII-bearing column or table added to `User` without updating the service
+fails this test immediately, rather than waiting for a future review pass
+to notice by eye.
+
+### Re-enumeration (AST, not inherited from pass 21's count)
+
+`users.py` 36 / `organizations.py` 31 (**up from 30** — the new
+`update_suspension_settings` route) / `member_status.py` 17 /
+`member_leaves.py` 7 / `leave_requests.py` 20 — **111 routes total**, up
+from 110. Every route decorator's function carries a `Depends(` reference,
+confirmed by a fresh AST walk over all five files (not trusted from pass
+21's note). `scripts/check_route_permissions.py --strict`: **366** routes
+checked app-wide against `APPLICATION_PAGES.md`, 0 errors, 0 warnings — the
+new backend route needed no new entry because it has no dedicated frontend
+route of its own (it is a settings-screen save action, matching how the
+other `PATCH /settings/*` sub-routes are already registered).
+
+**Permissionless-route baseline, re-counted directly:** **43** entries
+across these five files in `tests/permissionless_route_baseline.txt`
+(member_leaves 2, organizations 7, users **17**, member_status 1,
+leave_requests 16). Pass 21 recorded "42" / "users 16" — one short; a fresh
+`grep -c` against the current file finds 17 `users.py` entries, and the
+file's own `git log -p` shows no `users.py` line added or removed in this
+window, so pass 21's count itself undercounted rather than something
+changing. Corrected here; not a security finding (the test file is the
+actual guard, and it was already complete — only the prose note was off by
+one). Spot-re-read two of the less-obvious entries directly rather than
+trusting the "self-scoped by construction" label from memory:
+`get_user_with_roles` and `get_user_consents` both take a `user_id` path
+parameter but filter `User.organization_id == str(current_user.organization_id)`
+before returning anything, and both gate cross-member access behind an
+explicit permission check in the handler body (`users.view`/`members.view`/
+`members.manage` for the former, `users.edit`/`members.manage` for the
+latter) when the caller is not asking about themselves — correctly shaped,
+not a bare sign-in gate.
+
+**Standing items re-confirmed unchanged by reading, not by inheriting the
+note:**
+
+- **USR-5** (LOW/MED, unbounded lists; accepted) — `get_archived_members`
+  (`member_status.py:1194`) still a bare `.scalars().all()`, gated on
+  `members.manage`, no row cap. Unchanged.
+- **USR-8** (MED, `GET /users` full-record exposure; accepted) —
+  `list_users` (`users.py:188-196`) still gated
+  `require_permission("users.view", "members.view", "members.manage")`, no
+  row cap. Unchanged.
+- **Pitfall #32 (account-status gating)** — `grep -rn "== UserStatus.ACTIVE"`
+  across every scope file: 0 hits (this window's `9e3de2742f` commit, above,
+  is a correct _fix_ of this exact pattern, not a new violation).
+- **`validate_migrations.py --strict`** — the two-head fork pass 21 flagged
+  (PR #5103) is resolved: a single head, `c4e19a7d3b58`, 920 revisions,
+  confirmed by running the validator directly (see gate below). Nothing
+  left for this pass to escalate.
+- **ORU-1, USR-11, USR-12, USR-13, USR-14, USR-15** — unchanged, outside
+  this window's diff.
+
+**0 fixed by this review** (every commit in the real delta was already
+correct when it landed, or already fixed by its own PR's review before
+reaching `main`) **, 0 new findings.**
+
+### Completion gate (pass 22)
+
+| Check                                                                                                                              | Result                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (CI pin 7.4.1, confirmed via `flake8 --version`)                                                     | ✅ 0 violations                                                                                                    |
+| `black --check app/ tests/ alembic/` (CI pin 26.10.1, confirmed via `black --version`)                                             | ✅ 4073 files unchanged                                                                                            |
+| `isort --check-only app/ tests/ alembic/` (CI pin 9.0.2, confirmed via `isort --version`)                                          | ✅ clean                                                                                                           |
+| `validate_migrations.py --strict`                                                                                                  | ✅ single head (`c4e19a7d3b58`), 920 revisions — pass 21's two-head fork is resolved                               |
+| `generate_schema_docs.py --check`                                                                                                  | ✅ up to date                                                                                                      |
+| `check_route_permissions.py --strict` (repo root)                                                                                  | ✅ 366 routes, 0 errors, 0 warnings                                                                                |
+| `pytest tests/ -q -k "user or organization or member_status or member_leave or leave_request or anonymization or membership_tier"` | ✅ 1303 passed, 2 pre-existing environment-only skips (`py_vapid`, Docker Buildx Bake unavailable), 0 failed, 284s |
+| `npm ci` (worktree's own `node_modules`)                                                                                           | ✅ 679 packages installed                                                                                          |
+| `npm run typecheck`                                                                                                                | ✅ 0 errors                                                                                                        |
+| `npm run lint`                                                                                                                     | ✅ 0 errors, 0 warnings (`--max-warnings 10`)                                                                      |
 
 ---
 
