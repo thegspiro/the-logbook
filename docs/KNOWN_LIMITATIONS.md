@@ -3478,7 +3478,9 @@ Left as they are, and worth knowing:
       roster with the first reminder only, so their copy does not list a
       later volunteer. A volunteer who takes a seat less than an hour
       before the sheet starts is not reminded at all, on the first reminder
-      or a later one: the signup confirmation is all they get. The hour is
+      or a later one: the signup confirmation is all they get. A department
+      that has switched assignment notices off sends no confirmation, so
+      there the last-hour volunteer is still reminded. The hour is
       measured from when the seat was taken, so a seat picked up through a
       swap or an offer, which keeps the time the seat was first filled, can
       still be reminded inside it. A duty shift is unchanged: it is

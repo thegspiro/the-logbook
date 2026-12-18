@@ -452,6 +452,29 @@ class TestTheReminder:
 
         assert await _notices(db_session, org_id, "shift_reminder") == []
 
+    async def test_a_last_hour_signup_is_reminded_where_confirmations_are_off(
+        self, db_session: AsyncSession
+    ):
+        # The cut-off assumes the signup confirmation told them. With
+        # assignment notices switched off nothing did.
+        org_id = await _insert_org(db_session)
+        await db_session.execute(
+            text("UPDATE organizations SET settings = :settings WHERE id = :id"),
+            {
+                "id": org_id,
+                "settings": json.dumps(
+                    {"scheduling_assignment": {"notify_on_assignment": False}}
+                ),
+            },
+        )
+        shift_id, user_id = await _sheet(db_session, org_id, with_event=False)
+        await _signed_up(db_session, shift_id, user_id, minutes_before_start=45)
+
+        await run_shift_reminders(db_session)
+
+        (notice,) = await _notices(db_session, org_id, "shift_reminder")
+        assert str(notice.recipient_id) == user_id
+
     async def test_a_late_volunteer_the_event_reminded_is_not_reminded_by_the_sheet(
         self, db_session: AsyncSession
     ):

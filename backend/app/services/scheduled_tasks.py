@@ -3421,11 +3421,20 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             reminded |= await _reminded_by_sheet(
                                 db, shift, org_id, [r["user_id"] for r in roster]
                             )
-                            reminded |= {
-                                str(a.user_id)
-                                for a in assignments
-                                if _signed_up_too_late(a, shift)
-                            }
+                            # The cut-off rests on the signup confirmation
+                            # having just told them. A department that has
+                            # switched assignment notices off sent none, so
+                            # its late volunteers are still reminded.
+                            if (
+                                (org.settings or {})
+                                .get("scheduling_assignment", {})
+                                .get("notify_on_assignment", True)
+                            ):
+                                reminded |= {
+                                    str(a.user_id)
+                                    for a in assignments
+                                    if _signed_up_too_late(a, shift)
+                                }
                         recipients = [r for r in roster if r["user_id"] not in reminded]
                         if not recipients:
                             # Not stamped, for the reason given above: a
