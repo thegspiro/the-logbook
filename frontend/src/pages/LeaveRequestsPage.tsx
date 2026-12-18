@@ -54,7 +54,7 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  [LeaveRequestStatus.PENDING]: 'Waiting',
+  [LeaveRequestStatus.PENDING]: 'Pending',
   [LeaveRequestStatus.APPROVED]: 'Approved',
   [LeaveRequestStatus.DENIED]: 'Denied',
   [LeaveRequestStatus.WITHDRAWN]: 'Withdrawn',

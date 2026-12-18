@@ -727,7 +727,7 @@ const EquipmentRequestsPage: React.FC = () => {
                   className="btn-primary btn-md flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <XCircle className="h-4 w-4" />
-                  Decline
+                  Deny
                 </button>
                 <button
                   onClick={() => {

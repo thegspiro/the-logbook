@@ -214,6 +214,25 @@ describe('AdminHoursClockInPage outcomes (pass 8)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The server could not record that.');
   });
 
+  it('shows the history status label after clocking out', async () => {
+    const user = userEvent.setup();
+    getActiveSession.mockResolvedValue({ ...TRUCK_CHECK_SESSION, id: 'entry-radio', categoryId: 'cat-radio' });
+    clockOutByCategory.mockResolvedValue({
+      id: 'entry-radio',
+      categoryId: 'cat-radio',
+      categoryName: 'Radio room',
+      clockInAt: '2026-11-06T09:00:00Z',
+      clockOutAt: '2026-11-06T10:00:00Z',
+      durationMinutes: 60,
+      status: 'pending',
+      message: 'Clocked out',
+    });
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Clock Out' }));
+    expect(await screen.findByText('Pending review')).toBeInTheDocument();
+  });
+
   it('announces a refused clock-out', async () => {
     const user = userEvent.setup();
     getActiveSession.mockResolvedValue({ ...TRUCK_CHECK_SESSION, id: 'entry-radio', categoryId: 'cat-radio' });

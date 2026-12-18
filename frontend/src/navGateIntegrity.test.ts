@@ -85,8 +85,8 @@ const OPERATIONS_SURFACES = ['components/layout/operationsNavigation.ts'] as con
  * Admin, so its window picks up `inventory.manage`. Anchoring on the label and
  * stopping at the first closing brace keeps the assertion about one row.
  */
-const navEntry = (source: string, label: string): string => {
-  const start = source.indexOf(`label: '${label}',`);
+const navEntry = (source: string, label: string, from = 0): string => {
+  const start = source.indexOf(`label: '${label}',`, from);
   expect(start, `no '${label}' entry`).toBeGreaterThan(-1);
   return source.slice(start, source.indexOf('}', start));
 };
@@ -307,7 +307,11 @@ describe('navigation gates match the routes they target', () => {
     // Administration; /store/admin still redirects there, but a nav row should
     // point at the page rather than at a hop.
     for (const surface of NAV_SURFACES) {
-      const entry = navEntry(read(surface), 'Store Admin');
+      const entry = navEntry(
+        read(surface),
+        'Department Store',
+        read(surface).indexOf("label: 'Inventory Administration'")
+      );
       expect(entry, `${surface}: Store Admin targets the wrong path`).toContain("path: '/inventory/admin/store'");
       expect(entry, `${surface}: Store Admin is not gated on storefront.manage`).toContain(
         "permission: 'storefront.manage'"
