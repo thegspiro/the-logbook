@@ -8820,13 +8820,15 @@ class FinanceService:
             "total_waived": total_waived,
             "collection_rate": round(float(collection_rate), 2),
             "members_paid": sum(1 for d in all_dues if d.status == DuesStatus.PAID),
-            "members_overdue": sum(
-                1
-                for d in all_dues
-                if effective_dues_status(
-                    d.status, d.due_date, d.amount_paid, d.amount_due, now
-                )
-                == DuesStatus.OVERDUE
+            "members_overdue": len(
+                {
+                    d.user_id
+                    for d in all_dues
+                    if effective_dues_status(
+                        d.status, d.due_date, d.amount_paid, d.amount_due, now
+                    )
+                    == DuesStatus.OVERDUE
+                }
             ),
             "members_waived": sum(1 for d in all_dues if d.status == DuesStatus.WAIVED),
         }

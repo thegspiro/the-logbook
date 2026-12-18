@@ -38,13 +38,13 @@ async def _org(db):
     return org_id
 
 
-async def _member(db, org_id, first, deleted=False, hire=None):
+async def _member(db, org_id, first, deleted=False, hire=None, status="active"):
     uid = str(uuid.uuid4())
     await db.execute(
         text(
             "INSERT INTO users (id, organization_id, username, first_name, last_name, "
             "email, password_hash, status, deleted_at, hire_date, created_at) VALUES "
-            "(:id, :org, :un, :f, 'M', :em, 'x', 'active', :del, :hire, :ca)"
+            "(:id, :org, :un, :f, 'M', :em, 'x', :status, :del, :hire, :ca)"
         ),
         {
             "id": uid,
@@ -52,6 +52,7 @@ async def _member(db, org_id, first, deleted=False, hire=None):
             "un": f"u-{uid[:8]}",
             "f": first,
             "em": f"{uid[:8]}@example.com",
+            "status": status,
             "del": datetime(2026, 3, 1, tzinfo=timezone.utc) if deleted else None,
             "hire": hire,
             "ca": datetime(2026, 1, 15, tzinfo=timezone.utc),
@@ -288,6 +289,26 @@ class TestRoster:
         report = await ReportsService(db_session).generate_report(org, "member_roster")
 
         assert [m["joined_date"] for m in report["members"]] == ["2004-03-01"]
+
+    async def test_active_filter_matches_the_active_tally(self, db_session):
+        org = await _org(db_session)
+        active = await _member(db_session, org, "Active")
+        probationary = await _member(
+            db_session, org, "Probationary", status="probationary"
+        )
+        await _member(db_session, org, "Suspended", status="suspended")
+        reports = ReportsService(db_session)
+
+        unfiltered = await reports.generate_report(org, "member_roster")
+        filtered = await reports.generate_report(
+            org, "member_roster", filters={"status": "active"}
+        )
+
+        assert filtered["total_members"] == unfiltered["active_members"] == 2
+        assert {member["id"] for member in filtered["members"]} == {
+            active,
+            probationary,
+        }
 
 
 class TestPipelineFilter:
