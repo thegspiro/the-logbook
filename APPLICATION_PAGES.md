@@ -290,7 +290,7 @@ Member Management lists every member except the archived and dropped (voluntary 
 | `/apparatus`          | Apparatus List   | `apparatus.view` **OR** `apparatus.manage`   |
 | `/apparatus/new`      | Add Apparatus    | `apparatus.create` **OR** `apparatus.manage` |
 | `/apparatus/:id`      | Apparatus Detail | `apparatus.view` **OR** `apparatus.manage`   |
-| `/apparatus/:id/edit` | Edit Apparatus   | `apparatus.edit` **OR** `apparatus.manage`   |
+| `/apparatus/:id/edit` | Edit Apparatus   | `apparatus.manage` **OR** (`apparatus.view` **AND** `apparatus.edit`) |
 | `/apparatus-basic`    | Apparatus Basic  | Authenticated                                |
 
 > `/apparatus-basic` is a lightweight alternative used when the full Apparatus module is disabled.
@@ -1454,8 +1454,8 @@ switched on under Settings → Modules.
 
 | URL                                         | Page                                                             | Permission                       |
 | ------------------------------------------- | ---------------------------------------------------------------- | -------------------------------- |
-| `/integrations`                             | Integrations                                                     | `settings.manage`                |
-| `/integrations/:integrationId`              | Integration detail — health, last error, run history, Retry Sync | `settings.manage`                |
+| `/integrations`                             | Integrations                                                     | `integrations.manage` **OR** `integrations.mcp_keys` |
+| `/integrations/:integrationId`              | Integration detail — health, last error, run history, Retry Sync | `integrations.manage`             |
 | `/integrations/historical-import`           | Historical Data Import — upload a previous system's export       | `integrations.historical_import` |
 | `/integrations/historical-import/:importId` | Historical Data Import — columns, sorting, shift batches, log    | `integrations.historical_import` |
 | `/claude/authorize`                         | Connect Claude (consent)                                         | Authenticated                    |

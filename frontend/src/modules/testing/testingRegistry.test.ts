@@ -40,6 +40,7 @@ interface DeclaredRoute {
   file: string;
   permission?: string;
   anyPermission?: string;
+  additionalAnyPermission?: string;
   role?: string;
   module?: string;
 }
@@ -66,7 +67,9 @@ const declaredRoutes = (): DeclaredRoute[] => {
       const scope = nextRoute > -1 ? window.slice(0, nextRoute + 1) : window;
       const capture = (pattern: RegExp): string | undefined => scope.match(pattern)?.[1];
       const permission = capture(/requiredPermission="([^"]+)"/);
-      const anyPermission = capture(/requiredAnyPermission=\{([^}]*)\}/);
+      const [anyPermission, additionalAnyPermission] = [...scope.matchAll(/requiredAnyPermission=\{([^}]*)\}/g)].map(
+        (match) => match[1]
+      );
       const role = capture(/requiredRole="([^"]+)"/);
       const module = capture(/requiredModule="([^"]+)"/);
       seen.set(declared, {
@@ -74,6 +77,7 @@ const declaredRoutes = (): DeclaredRoute[] => {
         file: path.relative(SRC, file),
         ...(permission !== undefined ? { permission } : {}),
         ...(anyPermission !== undefined ? { anyPermission } : {}),
+        ...(additionalAnyPermission !== undefined ? { additionalAnyPermission } : {}),
         ...(role !== undefined ? { role } : {}),
         ...(module !== undefined ? { module } : {}),
       });
@@ -124,6 +128,10 @@ describe('testing registry', () => {
       }
       if ((route.role ?? undefined) !== (page.role ?? undefined)) {
         wrong.push(`${route.path}: route role ${route.role ?? 'none'}, registry says ${page.role ?? 'none'}`);
+      }
+      const additional = [...(route.additionalAnyPermission ?? '').matchAll(/'([^']+)'/g)].map((match) => match[1]);
+      if (additional.join(',') !== (page.additionalAnyPermission ?? []).join(',')) {
+        wrong.push(`${route.path}: additional any-of gate does not match`);
       }
 
       if (!route.anyPermission) {

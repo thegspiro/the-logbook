@@ -40,10 +40,10 @@ interface QuickAddSheetProps {
 
 export const QuickAddSheet: React.FC<QuickAddSheetProps> = ({ isOpen, onClose, onSelected }) => {
   const navigate = useNavigate();
-  const { isModuleOn } = useEnabledModules();
+  const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
   const checkPermission = useAuthStore((state) => state.checkPermission);
 
-  const actions = availableQuickAddActions(isModuleOn, checkPermission);
+  const actions = availableQuickAddActions((module) => !modulesLoading && isModuleOn(module), checkPermission);
 
   const handleSelect = (action: QuickAddAction) => {
     onSelected();

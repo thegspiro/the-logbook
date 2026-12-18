@@ -1796,8 +1796,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     expectText: '203.0.113.48',
   },
-  // Both are settings.manage-gated, so they cost no extra sign-in between them.
-  { path: '/integrations', maxSmallTargets: 0, maxTinyText: 0, permissions: ['settings.manage'] },
+  { path: '/integrations', maxSmallTargets: 0, maxTinyText: 0, permissions: ['integrations.manage'] },
   {
     path: '/claude/connections',
     maxSmallTargets: 0,

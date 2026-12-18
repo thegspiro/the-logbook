@@ -34,7 +34,14 @@ import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice'
 export default function FacilityDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { canManage, canCreate, canEdit, canDelete, canMaintenance, canViewSensitive } = useFacilitiesAccess();
+  const {
+    canManage,
+    canCreateSubresources: canCreate,
+    canEdit,
+    canDelete,
+    canMaintenance,
+    canViewSensitive,
+  } = useFacilitiesAccess();
   const {
     selectedFacility,
     isLoadingDetail,

@@ -66,6 +66,32 @@ import { TopNavigation } from './TopNavigation';
 import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
 import { NFC_ID_CARDS_INTEGRATION } from '../../modules/membership/constants/idCards';
 
+describe('Integrations navigation', () => {
+  it.each([
+    ['integrations.manage', true],
+    ['integrations.mcp_keys', true],
+    ['settings.manage', false],
+  ] as const)('offers Integrations consistently for %s', async (grant, visible) => {
+    mockCheckPermission.mockImplementation((permission: string) => permission === grant);
+    const user = userEvent.setup();
+    const { unmount } = renderWithRouter(
+      <SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />
+    );
+    await user.click(screen.getByRole('button', { name: 'Forms & Comms' }));
+    expect(Boolean(screen.queryByRole('button', { name: 'Integrations' }))).toBe(visible);
+    unmount();
+
+    renderWithRouter(<TopNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(OPEN_MOBILE_NAV_EVENT));
+    });
+    const trigger = screen.getAllByRole('button', { name: 'Admin' })[0];
+    expect(trigger).toBeDefined();
+    await user.click(trigger as HTMLElement);
+    expect(Boolean(screen.queryByRole('link', { name: 'Integrations' }))).toBe(visible);
+  });
+});
+
 describe('the checklist officer can find the console they administer', () => {
   beforeEach(() => {
     mockCheckPermission.mockReset();

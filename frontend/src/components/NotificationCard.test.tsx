@@ -6,6 +6,14 @@ import { useLocation } from 'react-router';
 import NotificationCard from './NotificationCard';
 import type { NotificationLogRecord } from '../services/adminServices';
 
+let inventoryOn = true;
+vi.mock('../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({
+    isLoading: false,
+    isModuleOn: (module: string) => module === 'inventory' && inventoryOn,
+  }),
+}));
+
 function makeNotification(overrides: Partial<NotificationLogRecord> = {}): NotificationLogRecord {
   return {
     id: 'notif-1',
@@ -40,8 +48,33 @@ async function expand(user: ReturnType<typeof userEvent.setup>) {
 describe('NotificationCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    inventoryOn = true;
     window.history.pushState({}, '', '/notifications');
   });
+
+  it.each(['shift_reminder', 'shift_validation'])(
+    'offers the %s checklist only with Inventory on',
+    async (category) => {
+      const user = userEvent.setup();
+      const notification = makeNotification({
+        category,
+        action_url: '/scheduling/checkin?shift=1',
+        metadata: { shift_end_time: new Date().toISOString() },
+      });
+      const { unmount } = renderWithRouter(
+        <NotificationCard notification={notification} onMarkRead={vi.fn()} onTogglePin={vi.fn()} />
+      );
+      await expand(user);
+      expect(screen.getByRole('button', { name: 'Start Checklist' })).toBeInTheDocument();
+      unmount();
+
+      inventoryOn = false;
+      renderWithRouter(<NotificationCard notification={notification} onMarkRead={vi.fn()} onTogglePin={vi.fn()} />);
+      await expand(user);
+      expect(screen.getByRole('button', { name: 'View Shift' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Start Checklist' })).not.toBeInTheDocument();
+    }
+  );
 
   describe('category label', () => {
     it('maps a notification-log category onto its display group', async () => {
