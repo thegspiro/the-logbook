@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-220 videos, 0 with a link.
+221 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -694,3 +694,6 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `16-training-03-links.mp4`: Linking a Session to a Program
   - Placed in [02-training.md](../docs/training/02-training.md) › Linking a Session to What It Counts Toward
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Sessions & Attendance Credit
+- `16-training-04-evaluations.mp4`: Member Performance Evaluations
+  - Placed in [02-training.md](../docs/training/02-training.md) › Member Performance Evaluations
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › 1. Build the forms

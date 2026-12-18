@@ -7366,6 +7366,9 @@ the **Member Records (All Members)** PDF for the quarter from **Training Admin
 
 ## Member Performance Evaluations
 
+<!-- video: 16-training-04-evaluations.mp4 -->
+<!-- /video -->
+
 _Added 2026-11-02._ A periodic, signed review of a member (a probationary
 review, an annual review) that is separate from the per-shift **Shift
 Evaluations** above. The department builds the form once, drafts one evaluation

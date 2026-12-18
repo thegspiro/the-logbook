@@ -224,7 +224,7 @@
     },
     {
       "file": "docs/training/16-integrations.md",
-      "heading": "## Claude (MCP) — asking questions of your Logbook"
+      "heading": "## Claude (MCP) \u2014 asking questions of your Logbook"
     }
   ],
   "03-admin-14-brute-force": [
@@ -959,7 +959,7 @@
   "13g-unpaid-rule": [
     {
       "file": "docs/training/18-storefront.md",
-      "heading": "### Unpaid orders — your department's rule"
+      "heading": "### Unpaid orders \u2014 your department's rule"
     },
     {
       "file": "docs/STOREFRONT_MODULE.md",
@@ -1119,7 +1119,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "## Who Sees a Result — Disclosure Settings"
+      "heading": "## Who Sees a Result \u2014 Disclosure Settings"
     }
   ],
   "15-skills-06-release": [
@@ -1135,7 +1135,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "## Withdrawing a Result — Void, Cancel, Delete"
+      "heading": "## Withdrawing a Result \u2014 Void, Cancel, Delete"
     }
   ],
   "15-skills-08-practice": [
@@ -1185,7 +1185,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "## Withdrawing a Result — Void, Cancel, Delete"
+      "heading": "## Withdrawing a Result \u2014 Void, Cancel, Delete"
     }
   ],
   "15c-deliver-in-person": [
@@ -1195,7 +1195,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "### When they see it — Release"
+      "heading": "### When they see it \u2014 Release"
     }
   ],
   "15d-scores-only": [
@@ -1205,7 +1205,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "### What the member sees — Results disclosure"
+      "heading": "### What the member sees \u2014 Results disclosure"
     }
   ],
   "15e-autosave": [
@@ -1358,6 +1358,16 @@
     {
       "file": "docs/training/02-training.md",
       "heading": "### Linking a Session to What It Counts Toward"
+    }
+  ],
+  "16-training-04-evaluations": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Member Performance Evaluations"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "### 1. Build the forms"
     }
   ],
   "6-member-02-dashboard": [
@@ -1535,7 +1545,7 @@
   "8am-org-chart": [
     {
       "file": "wiki/Module-Governance-Org-Chart.md",
-      "heading": "# Governance — Organizational Chart"
+      "heading": "# Governance \u2014 Organizational Chart"
     },
     {
       "file": "docs/training/08-admin-reports.md",
@@ -1655,7 +1665,7 @@
     },
     {
       "file": "docs/training/07-documents-forms.md",
-      "heading": "#### Which emails are required — Member Emails & Texts"
+      "heading": "#### Which emails are required \u2014 Member Emails & Texts"
     }
   ],
   "8az-compliance-box": [
@@ -1905,7 +1915,7 @@
   "8g-two-factor": [
     {
       "file": "docs/MFA.md",
-      "heading": "### Enrollment (My Account → Security)"
+      "heading": "### Enrollment (My Account \u2192 Security)"
     },
     {
       "file": "docs/training/00-getting-started.md",
@@ -2035,7 +2045,7 @@
     },
     {
       "file": "docs/training/02-training.md",
-      "heading": "### Freshness Window — \"taken within the last N days\""
+      "heading": "### Freshness Window \u2014 \"taken within the last N days\""
     }
   ],
   "8z-course-ids": [

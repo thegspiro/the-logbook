@@ -246,6 +246,16 @@ self-evaluation is in, the page lines it up beside the evaluator's ratings and
 marks where you're far apart."_ The period tools (grades by evaluator, signed
 PDFs, review history) belong to the Chief's script, Script 04.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `16-training-04-evaluations`, with
+two wording changes to match the app. **Graded by section** is not a switch:
+it is an option of the builder's **Overall rating** list, beside "Calculated
+from item weights (percentage)", "Chosen by the evaluator" and "No overall
+rating". And the Annual Member Evaluation starter's workflow is
+self-evaluation, evaluator and **Member acknowledgement**; calibration and
+approval are steps you add on **Workflow & deadlines**, so the narration says
+so rather than listing calibration as a default step. The regrade beat is shown
+in the builder's Preview, where the evaluator's controls are live.]**
+
 **[TRANSITION: Compliance and reporting]**
 
 ---
