@@ -1,9 +1,271 @@
 # Security Review — Auth & Session Lifecycle
 
-**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19), #4916 (pass 20), this PR (pass 21)
+**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup), 2026-12-18 (pass 22, watchdog pickup) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19), #4916 (pass 20), #5070 (pass 21, corrected here the same way), this PR (pass 22)
 
 Passes are recorded in this one file rather than a new `AUTH<n>-01-*.md` per
 lap, matching what passes 2 and 3 already did here. Newest pass first.
+
+---
+
+## Pass 22 (2026-12-18, watchdog pickup) — 0 fixed (2 stale-doc corrections), 0 new findings; 5 of 18 tracked files carry a real delta, all independently-landed work verified already correct
+
+Step 0: `gh api repos/thegspiro/the-logbook/pulls?state=open` re-checked at this
+iteration's start, again immediately before pushing, and again immediately
+before opening this pass's own PR — zero `claude/security-review-*` heads each
+time. PR #5421 (Feature 00, Cross-cutting baseline, pass 23) had merged into
+`main` as `a29e6eb34`, opening this lap's row 01 as the next `⬜`; flipped to
+`🔄`. This iteration ran in its own isolated git worktree as a background
+fork, dispatched by the parent watchdog session (itself a scheduled check-in,
+since `session_011T1ZyyLrD5HagusgK9uDw2` remained unreachable via `ListAgents`
+— "No reachable agents" — consistent with every prior pickup in this log).
+
+**Baseline:** `ade6d296c763` (pass 21's own head, PR #5070's merge). **Head:**
+`a29e6eb34` (PR #5421's merge, `origin/main` at the start of this iteration).
+2137 commits between baseline and head (1584 non-merge) — a full rotation lap
+elsewhere in the tree, plus Feature 00's own pass 23. The worktree's clone was
+shallow; unshallowed (`git fetch --unshallow`) before trusting the range.
+
+Diffed each of this feature's 18 tracked files individually: **13 are
+byte-identical** to pass 21 — `mfa_service.py`, `passkey_service.py`,
+`consent_service.py`, `core/security.py`, `core/stepup_throttle.py` (tracked
+via the standing-items check, not the original 18), `models/passkey.py`,
+`schemas/auth.py`, `services/authService.ts`, `services/apiClient.ts`,
+`utils/passkeys.ts`, `utils/stepUp.ts`, `PasskeySettingsCard.tsx`,
+`StepUpContext.tsx`, `stores/authStore.ts` (that is 14 names for 13 files —
+`core/stepup_throttle.py` is the extra, standing-items-only entry; the
+original-18 count is unaffected). Five carry a real diff: `endpoints/auth.py`,
+`auth_service.py`, `oauth_service.py`, `core/suspicious_ip.py`,
+`api/dependencies.py`.
+
+### Route inventory — re-enumerated by AST, not assumed unchanged
+
+**38 routes**, unchanged from pass 21 — confirmed by an independent AST walk
+(decorator-by-decorator, not a diff read) run fresh this pass; the full list
+matches pass 21's verbatim. No route added, removed or moved into this
+feature's router.
+
+### Delta #1 — a department may let a suspended member keep signing in, on a reduced, read-mostly basis (owner decision 2026-12-16, PR #5328)
+
+```diff
+- if not user.is_active:
++ if not await may_sign_in(db, user):
+```
+
+at `login`, `_pending_mfa_user` (`auth.py`), `refresh_access_token`,
+`get_user_from_token` (`auth_service.py`), `get_current_active_user`
+(`dependencies.py`), and `_link_existing_user` (`oauth_service.py`) — every
+place this feature's files used to gate on the boolean `is_active`, now gated
+on `app/services/suspension_policy.py::may_sign_in`. That module itself is
+Feature 07 (Users & organizations)'s own addition (per
+`SEC-00-cross-cutting-baseline.md` pass 23's note, "itself an extension of
+Feature 07's member-status concept") and not re-audited here; this feature's
+slice is the sign-in/session gate's _consumption_ of it, read in full:
+
+- `may_sign_in`: `user.is_active` (hybrid property — `status in
+ACTIVE_ACCOUNT_STATUSES and not deleted_at`, already Pitfall-#32-compliant,
+  confirmed unchanged in `models/user.py`) always passes; a non-suspended,
+  non-active status (terminated, archived, retired, on-leave) always fails;
+  only `SUSPENDED` consults the organization's stored
+  `settings["suspension"]["may_sign_in"]` switch, read through
+  `SuspensionPolicy.from_settings` which fails _closed_ to `False` on any
+  non-`True` or malformed value — so a department that never opens the screen,
+  or whose JSON is malformed, gets exactly today's behaviour (suspended
+  members cannot sign in), not an open door.
+- **`get_current_user` itself calls `may_sign_in` on every request, not only
+  at login** — via `get_user_from_token` (`auth_service.py:1047`), which is on
+  the path every authenticated request takes. A member deactivated, archived
+  or terminated mid-session is rejected (401) on their very next request, not
+  merely refused a fresh login; a still-valid access token held past that
+  point is worthless. `deleted_at IS NULL` is enforced one query earlier
+  (`auth_service.py:1041`), so a deleted account can't even reach `may_sign_in`.
+  This closes exactly the gap a looser design (checking `is_active` only in
+  `login`) would have left open.
+- **The reduction is single-sourced, not duplicated.** `_collect_user_permissions`
+  — the one function essentially every permission check in the backend calls
+  (120+ call sites across `users.py`, `inventory.py`, `training.py`,
+  `minutes.py`, `equipment_check.py`, `roles.py`, `organizations.py`, and this
+  feature's own `auth.py`) — now returns `SUSPENDED_MEMBER_PERMISSIONS` (six
+  view-only grants plus `scheduling.swap`) whenever `is_suspended(user)`,
+  before it ever looks at positions or rank. Because every caller funnels
+  through this one function (the Pitfall #29 pattern), the reduction applies
+  uniformly everywhere permissions are checked, with no second place that
+  could drift from it.
+- **A write-side allowlist, not a denylist, for a signed-in suspended
+  member.** `get_current_user` (`dependencies.py:556-566`) refuses any
+  non-`GET`/`HEAD`/`OPTIONS` request from a suspended member unless
+  `suspended_write_allowed` names it — an unidentifiable handler (no
+  `__module__`/`__qualname__`) is refused, not given the benefit of the
+  doubt. Read `SUSPENDED_WRITE_ENDPOINTS` (named by function, not URL
+  template — deliberately, since a request's route object reports only its
+  own router-local template) against the three permission-gated endpoints
+  this feature itself owns that a suspended member could otherwise reach:
+  `PUT /mfa/policy` and `GET /mfa/policy` require `settings.manage` /
+  `organization.update_settings`; `POST`/`DELETE /session/kiosk` require
+  `security.kiosk_session` — none of the six `SUSPENDED_MEMBER_PERMISSIONS`
+  satisfy either, so both stay refused at the permission-dependency layer
+  even though the whole `auth` module is allowed through
+  `suspended_write_allowed`'s module-level exception (self-service: sign
+  out, change password, manage one's own MFA/passkeys — `change-password`,
+  `logout`, `mfa/setup`, `mfa/disable`, `mfa/verify-setup`,
+  `mfa/recovery-codes`, `passkeys/register`, `passkeys/{id}` DELETE,
+  `passkeys/recovery-codes`, `step-up`). Two independent gates, confirmed to
+  actually be independent for this feature's two admin-only routes rather
+  than merely documented as such.
+- **The ceiling that must survive a suspension does, by using the other
+  function.** `evaluate_mfa_requirement` (`dependencies.py`) and
+  `users.py`'s `_enforce_account_reset_ceiling` both read
+  `retained_user_permissions` (positions/rank, computed the same way minus
+  the suspension reduction) rather than `_collect_user_permissions` — a
+  suspended officer's own MFA requirement, and the privilege ceiling that
+  stops a weaker member-manager from resetting their credentials, are judged
+  on what the officer will hold again once reinstated, not on the reduced set
+  a currently-open sign-in exposes. `users.py` is Feature 07's file and not
+  re-reviewed in full here, but this specific call (`users.py:1420`, with its
+  comment stating the reasoning verbatim) is exactly the risk this feature's
+  own `dependencies.py` change would create if it were missed, so it was
+  checked directly rather than assumed correct.
+
+No finding. The design is fail-closed at every layer checked (an unreadable
+switch, an unidentifiable handler, and a non-`SUSPENDED` inactive status all
+deny by default) and the one place a wrong choice between the two permission
+functions would be a privilege-escalation path uses the correct one.
+
+### Delta #2 — the MFA grace-period start is now a locked, idempotent, per-commit-staged write instead of an unconditional one (PR, three commits: "Start the MFA grace clock in the request's own transaction", "Scope the grace start's queries to the member's organization", "Deliver and log only the grace starts the outermost commit carried")
+
+```diff
+- user.mfa_grace_started_at = now
+- await db.flush()
+- started = now
+- await _announce_mfa_grace(db, user)
++ started = await _start_mfa_grace(db, user, now)
+```
+
+Read `_start_mfa_grace`, `_stage_grace_notice` and the new
+`after_commit`/`after_soft_rollback` session-event listeners in full.
+Previously, every one of the several requests an SPA's load fires concurrently
+for a freshly-privileged member would each unconditionally stamp
+`mfa_grace_started_at` and send the one-time notice — not a security hole
+(the member was always going to get the grace period either way), but a
+guaranteed multi-send of an email meant to go out once. The replacement:
+
+- **The start is a conditional `UPDATE ... WHERE mfa_grace_started_at IS
+NULL`**, org-scoped as well as id-scoped. Only the request whose `UPDATE`
+  actually matches a row (`rowcount` truthy) stages the notice; every other
+  concurrent request takes a **locking** re-read (`.with_for_update(read=True)`)
+  of the column — a plain read would answer from this transaction's own
+  REPEATABLE-READ snapshot taken before the winner committed, which is
+  exactly Pitfall #27's "the count itself must be a locking read" shape
+  applied to a start-once flag instead of a capacity count.
+- **The notice is staged on the session, keyed to the active
+  (sub)transaction, and only delivered by an `after_commit` listener** — so a
+  request that starts the clock but then fails before its own commit (a later
+  error, a client disconnect) takes the notice back with it via
+  `after_soft_rollback`, rather than sending a notice for a start that never
+  actually persisted. The savepoint-release case (an inner `flush()` that
+  succeeds inside an outer transaction) correctly reparents the staged notice
+  to the parent transaction rather than dropping or double-delivering it.
+- **Accepted, documented one-way failure mode:** a process crash between the
+  `after_commit` listener firing and the fire-and-forget `deliver_security_notice`
+  task actually sending loses that one notice permanently — the clock has
+  already started, so nothing re-triggers it. The comment states this
+  explicitly and argues it is the correct side to fail on (Pitfall #36: "at
+  most once" for a non-critical notice, versus "at least once" risking a
+  flood) because the in-app grace banner, not the email, is what actually
+  blocks continued MFA-free access once the grace period expires — re-derived
+  from `evaluate_mfa_requirement` on every request regardless of whether the
+  email arrived. Verified: `grace_expired`/`grace_ends_at` read the
+  **persisted** `mfa_grace_started_at`, never anything held only in memory on
+  the (possibly-crashed) request that started it.
+- **`now = max(now, _as_utc(started))`** in `evaluate_mfa_requirement`: the
+  request that _reads back_ a start another request committed may sample its
+  own clock slightly earlier than the value it reads (ordinary clock/commit
+  skew, not a security property) — taking the max keeps `grace_expired` from
+  ever computing a negative elapsed time, which would silently extend the
+  grace window rather than shorten it. Checked the direction of the
+  asymmetry: a `now` slightly _behind_ `started` is the only case this can
+  produce (a `now` well ahead is just normal elapsed time), and clamping it
+  up is the conservative direction.
+
+No finding — this closes a real multi-send bug (not security) while tightening,
+not loosening, the mfa grace mechanism's correctness. The `asyncio.Task`
+registered in a module-level `set()` (`_grace_notice_tasks`) to hold a strong
+reference until done, with `add_done_callback` discarding it, is the standard
+fire-and-forget-without-losing-the-task pattern and is bounded by construction
+(entries are always removed on completion), not an unbounded Pitfall #9 cache.
+
+### Delta #3 — `core/suspicious_ip.py`'s own docstring now names the current sign-in-attempt limits; no logic changed
+
+Confirmed by the diff itself (a comment-only change, re-read against the
+function bodies to be sure nothing beside the comment moved): `check_rate_limit`
+is described as "5 a minute for one account from one address, 30 a minute for
+the address as a whole," which was already the enforced behaviour in
+`security_middleware.py`'s `rate_limit_login` — the docstring was stale, not
+the code. No finding; this is itself a doc-accuracy fix landed outside this
+rotation, not one this pass needed to make.
+
+### Out of this feature's scope, cross-referenced rather than re-reviewed
+
+`core/permissions.py`'s new `pick_duty_holders` (exposed through this
+feature's `dependencies.py` as `duty_holders`, landed by "Send officer email to
+the people who own the duty, not the IT wildcard," #5281) is a pure in-memory
+filter over an already-assembled candidate list — no query, no org-scoping
+concern of its own, and not an authorization check (it decides who receives a
+notification, not who may act). It has no rotation-row review yet; flagged for
+Feature 02 (Permissions & roles), which owns `core/permissions.py`, to pick up
+on its own pass rather than reviewed in depth here.
+
+### Standing items — reconfirmed, none newly open
+
+- **AUTH-24** (OAuth/OIDC carries `state` but no `nonce`) — remains **OPEN,
+  FLAGGED**. `oauth_service.py`'s only delta this pass is the `may_sign_in`
+  import/call in `_link_existing_user` (Delta #1); nothing touching `state`,
+  `nonce`, or the per-provider callback verification changed. Confirmed
+  directly: still no `nonce` anywhere in `oauth_service.py` or `auth.py`. Its
+  `docs/KNOWN_LIMITATIONS.md` row described the `state` compare as
+  `secrets.compare_digest`, stale since pass 21's own `text_equals` migration
+  (delta landed in a prior pass, not caught in the KNOWN_LIMITATIONS row at
+  the time) — corrected in this pass's own commit.
+- **AUTH-23** (step-up has no account-tied lockout) — remains **✅ Resolved**
+  per the 2026-11-01 owner decision. Re-confirmed: `core/stepup_throttle.py`
+  is byte-identical to pass 21, still imported and called from `auth.py`.
+- **CLAUDE.md "Attack Protection" fail-open/fail-closed directions** —
+  re-traced: `suspicious_ip.py`'s logic (not just its docstring) is
+  byte-identical to pass 21 — `clear_auth_failures` still fires only on full
+  authentication, and clearing still never lifts an active block.
+- **MFA recovery codes / passkey challenge compares** — `mfa_service.py` and
+  `passkey_service.py` are byte-identical to pass 21 (the `text_equals`
+  migration that touched them landed in pass 21's own baseline, already
+  verified there); no new change to re-verify this pass.
+- **Alembic chain** — single head, `7ae174f4c2a9` (919 revisions, up from 872
+  at pass 21), confirmed via `validate_migrations.py --strict`. No migration
+  under this feature's own tables this pass.
+
+**0 fixed (2 stale-doc corrections: this file's `auth_service.py` docstring,
+and the AUTH-24 row in `KNOWN_LIMITATIONS.md`), 0 new findings.**
+
+### Completion gate (pass 22)
+
+| Check                                                                                                                                                                    | Result                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (invoked via `python3 -m flake8` to use the version actually on `sys.path`)                                                                | ✅ 0 violations                                                            |
+| `black --check app/ tests/ alembic/`                                                                                                                                     | ✅ clean, 4067 files unchanged                                             |
+| `isort --check-only app/ tests/ alembic/`                                                                                                                                | ✅ clean                                                                   |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                        | ✅ single head `7ae174f4c2a9` (919 revisions)                              |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                        | ✅ 365 routes, 0 errors, 0 warnings                                        |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                     | ✅ 2525 handlers, 0 errors, 0 warnings                                     |
+| Scoped backend tests (`-k "auth or mfa or oauth or webauthn or passkey or session or login or consent or suspicious_ip or stepup or lockout or password or suspension"`) | ✅ 1846 passed, 1 pre-existing environment-only skip (`py_vapid`), 199.25s |
+| `cd frontend && npm run typecheck`                                                                                                                                       | ✅ 0 errors                                                                |
+| `cd frontend && npm run lint`                                                                                                                                            | ✅ 0 errors, 0 warnings                                                    |
+
+No guard test added this pass: every real delta was independently-landed work
+(PR #5328's suspension policy ships its own backend tests; the MFA-grace
+refactor's three commits ship expanded cases alongside the locking change)
+with its own coverage; nothing this pass fixed needs a new one. The worktree
+had no `node_modules` at all — a fresh `npm ci` from the repo root populated
+it before either frontend check ran.
+
+Rotation row 01 moves to `✅` (pending this PR's merge). Next feature: 02
+(Permissions & roles) — ⬜, once this PR merges.
 
 ---
 

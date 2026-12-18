@@ -17,6 +17,80 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **This pass's own PR, not yet open at the time of this edit — see below.**
+PR #5421 (Feature 00, Cross-cutting baseline, pass 23) merged into `main` as
+`a29e6eb34` — confirmed via a fresh `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` run at this
+iteration's start returning zero `claude/security-review-*` heads. Row 00
+flipped from `✅ (pending this PR's merge)` to plain `✅`.
+
+**Correction to the note below:** the prior watchdog tend's "needs a
+maintainer's direct merge" was superseded, not acted on as written — the user
+(`thegspiro`) armed GitHub's native auto-merge on PR #5421 directly (`gh api`
+confirmed `auto_merge` set, `merge_method: "merge"`), and GitHub merged it once
+`CI Success` finished, with no direct-merge call from any session. The
+`pull_request.closed` (`outcome: "merged"`) event was the confirmation.
+
+**Watchdog pickup:** this iteration ran in an isolated git worktree as a
+background fork, dispatched by the parent watchdog session (itself a
+scheduled check-in, since `session_011T1ZyyLrD5HagusgK9uDw2` remained
+unreachable via `ListAgents` — "No reachable agents" — consistent with every
+prior pickup in this log). Row 01 (Auth & session lifecycle) was confirmed
+the next `⬜` row on a freshly fetched `origin/main` (`a29e6eb34`, already the
+worktree's head after `git fetch --unshallow`) and flipped to `🔄`, now
+`✅ (pending this PR's merge)`.
+
+This iteration worked **01 (Auth & session lifecycle), pass 22**. Baseline:
+`ade6d296c763` (pass 21's own head, PR #5070's merge). Head: `a29e6eb34`
+(PR #5421's merge). 2137 commits between them (1584 non-merge) — a full
+rotation lap elsewhere in the tree, plus Feature 00's own pass 23. Diffed each
+of the 18 tracked files individually: 13 byte-identical to pass 21; 5 carry a
+real diff (`endpoints/auth.py`, `auth_service.py`, `oauth_service.py`,
+`core/suspicious_ip.py`, `api/dependencies.py`), all independently-landed work
+— a department-level "let a suspended member keep signing in, reduced and
+read-mostly" switch (owner decision 2026-12-16, PR #5328) consumed correctly
+at every call site this feature owns (`may_sign_in` gates every
+authenticated request, not only login; the permission reduction is
+single-sourced through `_collect_user_permissions`, so it applies uniformly
+everywhere permissions are checked; the two admin-only routes this feature
+owns — `PUT /mfa/policy`, `POST/DELETE /session/kiosk` — stay refused to a
+signed-in suspended member behind their own permission gate even though the
+whole `auth` module is allowed through for self-service; the privilege-reset
+ceiling in `users.py` correctly reads _retained_, not reduced, permissions so
+a suspended officer's credentials don't become a weaker manager's target),
+plus a correctness-only (non-security) tightening of the MFA grace-period
+start to a locked, idempotent, per-commit-staged write. 38 routes, unchanged
+by AST re-enumeration. 0 fixed, 2 stale-doc corrections (a docstring in
+`auth_service.py`; the AUTH-24 row in `KNOWN_LIMITATIONS.md`, which still
+named `secrets.compare_digest` after pass 21's own `text_equals` migration),
+0 new findings. AUTH-24 (OAuth lacks a `nonce`) re-confirmed open and
+unchanged. Full write-up:
+[`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md)'s **Pass 22** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`;
+`validate_migrations.py --strict` (919 revisions, single head `7ae174f4c2a9`);
+`check_route_permissions.py --strict` (365 routes, 0 errors/warnings);
+`check_endpoint_permissions.py --strict` (2525 handlers, 0 errors/warnings);
+scoped tests (`-k "auth or mfa or oauth or webauthn or passkey or session or
+login or consent or suspicious_ip or stepup or lockout or password or
+suspension"`, 1846 passed, 1 pre-existing skip); frontend typecheck and lint
+both clean (the worktree had no `node_modules` — a fresh `npm ci` from the
+repo root populated it before either ran).
+
+**Next feature:** 02 (Permissions & roles) — ⬜, once this PR merges.
+
+**PR (this pass, pass 22):** not yet open at the time of this edit — opened
+immediately after this commit, in a second commit on the same branch per
+Step 8. The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+found no other open `claude/security-review-*` PR.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 00, Cross-cutting
+baseline, pass 23, PR #5421, merged — including its watchdog CI/review tend),
+preserved for history</summary>
+
+**This pass's own PR, not yet open at the time of this edit — see below.**
 PR #5417 (Feature 34, Frontend shared, pass 21) merged into `main` as
 `7bec5cb55` — confirmed via a fresh `gh api
 "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` run at this
@@ -103,7 +177,9 @@ same action through a different mechanism: **PR #5421 is fully green and
 needs a maintainer's direct merge** — recorded here and reported to the
 user rather than retried. (Remote checked fresh immediately before this
 edit for a possible parallel-watchdog push, per the collision observed on
-PR #5413's equivalent tend; none was found this time.)
+PR #5413's equivalent tend; none was found this time.) **Superseded by the
+correction above: the user armed native auto-merge directly instead, and it
+merged that way.**
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 34, Frontend shared, pass
@@ -4346,8 +4422,8 @@ this iteration's commit" rule.
 
 | #   | Feature                   | Prefix | Principal code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Status                       |
 | --- | ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
-| 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅ (pending this PR's merge) |
-| 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ⬜                           |
+| 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅                           |
+| 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`, `app/api/dependencies.py` (suspended-sign-in consumption, pass 22), `core/suspicious_ip.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ✅ (pending this PR's merge) |
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ⬜                           |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (99 unauth routes — corrected pass 21 from 97, two new public History Stations routes; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                                                                                                                                                                                                                                                                                                                                                                     | ⬜                           |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜                           |
