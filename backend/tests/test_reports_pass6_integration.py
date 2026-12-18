@@ -517,6 +517,9 @@ class TestInventoryStatus:
         assert row["assigned_quantity"] == 1
         assert row["total_quantity"] == 7
         assert report["total_value"] == 60
+        summary = await inventory.get_inventory_summary(org)
+        assert summary["total_items"] == row["available_quantity"]
+        assert summary["total_value"] == report["total_value"]
 
 
 async def test_member_summary_uses_live_overdue_state(db_session):

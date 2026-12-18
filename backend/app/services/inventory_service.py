@@ -39,7 +39,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import load_only, selectinload
 from sqlalchemy.sql import Select
 
 from app.core.audit import log_audit_event
@@ -5957,13 +5957,29 @@ class InventoryService:
                 )
             )
 
-        # Total items (sum quantities so pool items with quantity > 1 are counted correctly)
-        total_result = await self.db.execute(
-            select(func.coalesce(func.sum(InventoryItem.quantity), 0)).where(
-                *item_filters
+        stock_result = await self.db.scalars(
+            select(InventoryItem)
+            .options(
+                load_only(
+                    InventoryItem.id,
+                    InventoryItem.quantity,
+                    InventoryItem.apparatus_only,
+                    InventoryItem.current_value,
+                )
             )
+            .where(*item_filters)
         )
-        total_items = total_result.scalar()
+        stock_items = list(stock_result.all())
+        ready_stock = await self.ready_on_hand(str(organization_id), stock_items)
+        total_items = sum(units for units, _ in ready_stock.values())
+        total_value = sum(
+            (
+                item.current_value * ready_stock[item.id][0]
+                for item in stock_items
+                if item.current_value is not None
+            ),
+            Decimal("0.00"),
+        )
 
         # Items by status
         status_result = await self.db.execute(
@@ -6037,16 +6053,6 @@ class InventoryService:
             )
         )
         non_medical_items = non_medical_result.scalar() or 0
-
-        # Total value (multiply per-unit value by quantity for accurate totals)
-        value_result = await self.db.execute(
-            select(
-                func.coalesce(
-                    func.sum(InventoryItem.current_value * InventoryItem.quantity), 0
-                )
-            ).where(*item_filters)
-        )
-        total_value = value_result.scalar() or Decimal("0.00")
 
         # Active checkouts
         checkout_result = await self.db.execute(
