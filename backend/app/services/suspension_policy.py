@@ -137,10 +137,11 @@ _FINANCE = "app.api.v1.endpoints.finance"
 _REIMBURSEMENT = "app.api.v1.endpoints.reimbursement_requests"
 SUSPENDED_FINANCE_MODULES = frozenset({_FINANCE, _REIMBURSEMENT})
 
-#: The finance reads that show a ``finance.request`` holder only the requests
-#: they raised, and the files attached to them.
+#: The finance reads that show the member only their own records: the
+#: requests they raised, the files attached to them, and their own dues.
 SUSPENDED_FINANCE_READS = frozenset(
     {
+        f"{_FINANCE}.list_my_dues_endpoint",
         f"{_FINANCE}.list_purchase_requests",
         f"{_FINANCE}.get_purchase_request",
         f"{_FINANCE}.download_purchase_request_receipt",

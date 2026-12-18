@@ -225,6 +225,12 @@ class TestPermissionsWhileSuspended:
             assert path in paths.values()
             assert path not in opened
 
+    def test_a_suspended_member_still_reads_their_own_dues(self):
+        """/my-dues needs only a sign-in and shows the caller's own dues."""
+        from app.api.v1.endpoints import finance
+
+        assert suspended_request_allowed("GET", finance.list_my_dues_endpoint)
+
     def test_reads_elsewhere_are_unaffected(self):
         from app.api.v1.endpoints import documents
 
