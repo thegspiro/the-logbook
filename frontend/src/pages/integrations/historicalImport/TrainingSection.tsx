@@ -30,6 +30,7 @@ import { HistoricalUndoStep } from '../../../modules/integrations/types/historic
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import StepUndo from './StepUndo';
+import { announceStepChanged } from './stepChanged';
 import MembersToDecide from './MembersToDecide';
 
 interface TrainingSectionProps {
@@ -128,6 +129,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
     await run(async () => {
       setPreview(await historicalImportService.commitTraining(importId));
       toast.success('Training records imported');
+      announceStepChanged();
     }, 'Could not import the training records');
   };
 

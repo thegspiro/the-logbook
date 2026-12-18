@@ -32,6 +32,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import MembersToDecide from './MembersToDecide';
 import StaffingLeftovers from './StaffingLeftovers';
 import StepUndo from './StepUndo';
+import { announceStepChanged } from './stepChanged';
 
 const PAGE_SIZE = 25;
 
@@ -148,6 +149,7 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId }) =
     await run(async () => {
       setPreview(await historicalImportService.commitStaffing(importId));
       toast.success('Roster written');
+      announceStepChanged();
     }, 'Could not write the roster');
   };
 

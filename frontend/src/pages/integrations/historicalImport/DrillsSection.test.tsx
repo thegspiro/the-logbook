@@ -7,12 +7,14 @@ import type { DrillPreview, HistoricalImportDetail } from '../../../modules/inte
 const mockPreview = vi.fn();
 const mockSettings = vi.fn();
 const mockCommit = vi.fn();
+const mockUndoPreview = vi.fn();
 
 vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
   historicalImportService: {
     getDrillPreview: (...a: unknown[]) => mockPreview(...a) as unknown,
     updateTrainingSettings: (...a: unknown[]) => mockSettings(...a) as unknown,
     commitDrills: (...a: unknown[]) => mockCommit(...a) as unknown,
+    getUndoPreview: (...a: unknown[]) => mockUndoPreview(...a) as unknown,
   },
 }));
 
@@ -21,6 +23,13 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import DrillsSection from './DrillsSection';
+
+const undoView = (committed: boolean) => ({
+  steps: {
+    drills: { committed, blocked_by: [], removable: 12, kept_total: 0, kept: [], already_gone: 0 },
+  },
+  members_created: 0,
+});
 
 const detail: HistoricalImportDetail = {
   import: {
@@ -88,7 +97,8 @@ const openSection = async (section: HistoricalImportDetail = detail) => {
 
 describe('DrillsSection', () => {
   beforeEach(() => {
-    for (const mock of [mockPreview, mockSettings, mockCommit]) mock.mockReset();
+    for (const mock of [mockPreview, mockSettings, mockCommit, mockUndoPreview]) mock.mockReset();
+    mockUndoPreview.mockResolvedValue(undoView(false));
     mockPreview.mockResolvedValue(preview());
     mockSettings.mockResolvedValue(undefined);
     mockCommit.mockResolvedValue(
@@ -157,5 +167,20 @@ describe('DrillsSection', () => {
 
     await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1'));
     expect(await screen.findByText(/212 drills created, 1,105 attendance records attached/)).toBeInTheDocument();
+  });
+
+  it('offers the undo as soon as the drills are created', async () => {
+    mockPreview.mockResolvedValue(
+      preview({ can_commit: true, settings: { ...preview().settings, drill_requirement_ids: ['req-active'] } })
+    );
+    const user = await openSection();
+    expect(screen.queryByRole('button', { name: 'Undo this step' })).not.toBeInTheDocument();
+    mockUndoPreview.mockResolvedValue(undoView(true));
+
+    await user.click(screen.getByRole('button', { name: 'Create drills' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Create drills' }));
+
+    expect(await screen.findByRole('button', { name: 'Undo this step' })).toBeEnabled();
   });
 });

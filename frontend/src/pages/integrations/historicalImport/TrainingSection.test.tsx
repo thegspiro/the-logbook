@@ -9,6 +9,7 @@ const mockSettings = vi.fn();
 const mockAccept = vi.fn();
 const mockCommit = vi.fn();
 const mockMembers = vi.fn();
+const mockUndoPreview = vi.fn();
 
 vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
   historicalImportService: {
@@ -17,6 +18,7 @@ vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
     acceptSuggestedCourses: (...a: unknown[]) => mockAccept(...a) as unknown,
     commitTraining: (...a: unknown[]) => mockCommit(...a) as unknown,
     updateMembers: (...a: unknown[]) => mockMembers(...a) as unknown,
+    getUndoPreview: (...a: unknown[]) => mockUndoPreview(...a) as unknown,
   },
 }));
 
@@ -25,6 +27,13 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import TrainingSection from './TrainingSection';
+
+const undoView = (committed: boolean) => ({
+  steps: {
+    training: { committed, blocked_by: [], removable: 12, kept_total: 0, kept: [], already_gone: 0 },
+  },
+  members_created: 0,
+});
 
 const detail: HistoricalImportDetail = {
   import: {
@@ -103,7 +112,9 @@ const openSection = async () => {
 
 describe('TrainingSection', () => {
   beforeEach(() => {
-    for (const mock of [mockPreview, mockSettings, mockAccept, mockCommit, mockMembers]) mock.mockReset();
+    for (const mock of [mockPreview, mockSettings, mockAccept, mockCommit, mockMembers, mockUndoPreview])
+      mock.mockReset();
+    mockUndoPreview.mockResolvedValue(undoView(false));
     mockPreview.mockResolvedValue(preview());
     mockSettings.mockResolvedValue(preview());
     mockAccept.mockResolvedValue(9);
@@ -175,5 +186,23 @@ describe('TrainingSection', () => {
 
     await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1'));
     expect(await screen.findByText(/Imported 29,610 training records/)).toBeInTheDocument();
+  });
+
+  it('offers the undo as soon as the records are imported', async () => {
+    mockPreview.mockResolvedValue(
+      preview({
+        can_commit: true,
+        settings: { ...preview().settings, unmatched_provider_action: 'import' },
+      })
+    );
+    const user = await openSection();
+    expect(screen.queryByRole('button', { name: 'Undo this step' })).not.toBeInTheDocument();
+    mockUndoPreview.mockResolvedValue(undoView(true));
+
+    await user.click(screen.getByRole('button', { name: 'Import training records' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Import records' }));
+
+    expect(await screen.findByRole('button', { name: 'Undo this step' })).toBeEnabled();
   });
 });

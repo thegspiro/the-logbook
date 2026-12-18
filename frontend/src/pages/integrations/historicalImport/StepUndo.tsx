@@ -18,10 +18,7 @@ import type {
 } from '../../../modules/integrations/types/historicalImport';
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
-
-/** Fired after any step is undone, so the other steps' controls re-read
- * whether they are still blocked. */
-const UNDONE_EVENT = 'historical-import-step-undone';
+import { announceStepChanged, onStepChanged } from './stepChanged';
 
 const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
@@ -54,9 +51,7 @@ const StepUndo: React.FC<StepUndoProps> = ({ importId, step, noun, onUndone }) =
 
   useEffect(() => {
     void load();
-    const reload = () => void load();
-    window.addEventListener(UNDONE_EVENT, reload);
-    return () => window.removeEventListener(UNDONE_EVENT, reload);
+    return onStepChanged(() => void load());
   }, [load]);
 
   if (!preview?.committed) {
@@ -103,7 +98,7 @@ const StepUndo: React.FC<StepUndoProps> = ({ importId, step, noun, onUndone }) =
         }`
       );
       setPreview(result.preview.steps[step] ?? null);
-      window.dispatchEvent(new Event(UNDONE_EVENT));
+      announceStepChanged();
       onUndone();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not undo this step'));
