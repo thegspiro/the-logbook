@@ -85,12 +85,13 @@ the two settings/news admin pages.
 
 **Next feature:** 04 (Storefront & payments) — ⬜, once this PR merges.
 
-**PR (this pass, pass 22):** TBD — filled in by this pass's own second
-commit. The race guard (`gh api
+**PR (this pass, pass 22):**
+[#5434](https://github.com/thegspiro/the-logbook/pull/5434)
+(`claude/security-review-public-surface-webhooks`). The race guard (`gh api
 "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
-`claude/security-review-` heads) will be re-run immediately before pushing
-and again immediately before opening the PR, and found no other open
-`claude/security-review-*` PR at the start of this iteration.
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 02, Permissions & roles,
@@ -4898,8 +4899,10 @@ populated it before either ran); the three new surfaces' own dedicated test
 files read and run, plus 50 passing targeted frontend tests.
 
 Row 03 → `✅ (pending this PR's merge)`. Next feature: 04 (Storefront &
-payments). PR (this pass): recorded in this branch's second commit once
-opened, subscribed for CI/review events.
+payments). PR (this pass):
+[#5434](https://github.com/thegspiro/the-logbook/pull/5434)
+(`claude/security-review-public-surface-webhooks`), subscribed for
+CI/review events.
 
 ### 2026-12-18 — Feature 01 (Auth & session lifecycle, pass 22) merged (PR #5429); Feature 02 (Permissions & roles, pass 22): 0 fixed, 0 new findings; the suspended-sign-in switch re-verified sound from the permission-mechanism side, and a new `scheduling.assign_outreach` seeded grant verified sound
 
