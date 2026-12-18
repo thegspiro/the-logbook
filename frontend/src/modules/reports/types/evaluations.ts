@@ -356,6 +356,8 @@ export interface GradeResult {
   override_level: number | null;
   override_label: string | null;
   reason: string | null;
+  /** The evaluator chose the calculated grade by name, so nothing changed. */
+  confirmed?: boolean | undefined;
   level: number | null;
   label: string | null;
 }

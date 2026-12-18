@@ -270,7 +270,10 @@ keep the old figure until **Update figures**. See `docs/UPGRADING.md`.
   stays if later ratings change the calculated grade, when you are asked why.
   Choose the "(calculated)" entry to go back to following the calculation.
   The record and PDF show an evaluator's grade only when it differs from the
-  calculated one.
+  calculated one. _(2026-12-18)_ A grade you picked by name at the calculated
+  level is marked **Confirmed by the evaluator** on the finished record and
+  its PDF, so a reader can tell a grade a person decided from one only the
+  ratings produced.
 - **Calculated from item weights** — the older single percentage, where the
   lowest level of each item is 0% and the highest 100%, so "Meets
   expectations" on a five-level scale counts as 50%. Forms built with it keep
@@ -350,7 +353,8 @@ _(2026-12-05)_ A **goal review** item in the preview follows the member too.
 With a member chosen it shows the goals that member's last finalized review on
 this form set, as a new evaluation would copy them, or "There are no goals
 from an earlier review on this form" when there is none, as on a member's
-first review. The PDF prints the same. Sample figures keep one example goal.
+first review. The PDF prints the same. _(2026-12-18)_ On the form that item
+sits in a shaded, dashed box marked **Not asked on this review**. Sample figures keep one example goal.
 A form that has not been saved has no earlier reviews, so it shows no goals
 for any member.
 

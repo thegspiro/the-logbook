@@ -845,6 +845,8 @@ class EvaluationDocumentService:
         grade_rows: List[Tuple[str, str, str]] = []
         if grades is not None:
             overall = describe_calculated(grades["overall"])
+            if grades["overall"].get("confirmed"):
+                overall = f"{overall} ({_CONFIRMED})"
             if grades["overall"]["override_level"] is not None:
                 overall_override = {
                     "label": grades["overall"]["override_label"],
@@ -1016,6 +1018,11 @@ def _iso_day(value: Any) -> str:
         return str(value)
 
 
+#: Printed beside a grade the evaluator chose by name at its calculated
+#: level. The same words GradePanel shows on the finished record.
+_CONFIRMED = "confirmed by the evaluator"
+
+
 def _standing(grade: Dict[str, Any]) -> str:
     """A section's grade for the summary table: the one that stands, and the
     calculated one beside it when the evaluator changed it."""
@@ -1024,6 +1031,8 @@ def _standing(grade: Dict[str, Any]) -> str:
             f"{grade['override_label']} (evaluator's grade; calculated "
             f"{describe_calculated(grade)})"
         )
+    if grade.get("confirmed"):
+        return f"{describe_calculated(grade)} ({_CONFIRMED})"
     return describe_calculated(grade)
 
 
@@ -1035,6 +1044,8 @@ def _grade_lines(grade: Optional[Dict[str, Any]]) -> Optional[Dict[str, str]]:
     if grade["override_level"] is not None:
         lines["override"] = grade["override_label"]
         lines["reason"] = grade["reason"] or ""
+    elif grade.get("confirmed"):
+        lines["confirmed"] = _CONFIRMED
     return lines
 
 
