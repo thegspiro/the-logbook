@@ -3474,9 +3474,7 @@ Left as they are, and worth knowing:
       by the next run of the job (it runs every 30 minutes), once. This
       covers a self sign-up, a member an officer adds, and a seat picked up
       through a swap or an offer. Nobody already reminded is messaged again
-      when somebody joins, and the addresses copied on reminders get the
-      roster with the first reminder only, so their copy does not list a
-      later volunteer. A volunteer who takes a seat less than an hour
+      when somebody joins. A volunteer who takes a seat less than an hour
       before the sheet starts is not reminded at all, on the first reminder
       or a later one: the signup confirmation is all they get. A department
       that has switched assignment notices off sends no confirmation, so
@@ -3485,6 +3483,17 @@ Left as they are, and worth knowing:
       swap or an offer, which keeps the time the seat was first filled, can
       still be reminded inside it. A duty shift is unchanged: it is
       reminded once, and a member added afterwards is not.
+    - **The roster copy for late volunteers (owner decisions,
+      2026-12-18).** The addresses copied on reminders get the roster with
+      the sheet's first reminder. When a later run of the job finds a
+      volunteer their last copy did not list, they are sent the full roster
+      again, once per run however many joined. That includes a volunteer who
+      joined in the last hour and gets no reminder: the copy is how the
+      department keeps its headcount. They are not told when a volunteer
+      leaves. A sheet whose first reminder sent no copy (nobody copied at
+      the time, emails off, or every volunteer already reminded by the
+      event) gets no follow-up either. A duty shift's copy is still sent
+      once.
     - The two notices are separate email preferences ("Event changes and
       cancellations", "Shift notices"). A volunteer who turned off the
       event one gets the event's bell entry and no email for it.

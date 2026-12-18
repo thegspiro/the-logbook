@@ -17,6 +17,9 @@ Owner decisions, 2026-12-07. Pinned:
   on the next run, once, and nobody already reminded is messaged again
   (owner decisions, 2026-12-14);
 * a volunteer who signs up within an hour of the start is not reminded;
+* the addresses copied on reminders get the full roster again when a
+  volunteer joins after their last copy, last-hour volunteers included,
+  and are not told when one leaves (owner decisions, 2026-12-18);
 * a duty shift is still reminded once, whoever is on it at the time;
 * a duty shift's reminder, cancellation and assignment notices are unchanged;
 * a signup on a sheet is confirmed by role and event;
@@ -297,6 +300,31 @@ async def _second_volunteer(db: AsyncSession, org_id: str, shift_id: str) -> str
     return user_id
 
 
+CHIEF = "chief@example.org"
+
+
+async def _copy_the_chief(db: AsyncSession, org_id: str) -> None:
+    await db.execute(
+        text("UPDATE organizations SET settings = :settings WHERE id = :id"),
+        {
+            "id": org_id,
+            "settings": json.dumps({"shift_reminders": {"cc_emails": [CHIEF]}}),
+        },
+    )
+
+
+def _copies(send: AsyncMock) -> list[dict]:
+    return [c.kwargs for c in send.await_args_list if c.kwargs["to_emails"] == [CHIEF]]
+
+
+async def _last_name(db: AsyncSession, user_id: str) -> str:
+    name = await db.scalar(
+        text("SELECT last_name FROM users WHERE id = :id"), {"id": user_id}
+    )
+    assert name
+    return str(name)
+
+
 @pytest.mark.integration
 class TestTheReminder:
     async def test_a_volunteer_the_event_reminded_is_not_reminded_again(
@@ -490,31 +518,88 @@ class TestTheReminder:
         notices = await _notices(db_session, org_id, "shift_reminder")
         assert [str(notice.recipient_id) for notice in notices] == [early]
 
-    async def test_the_copied_address_is_not_sent_the_roster_again(
+    async def test_the_copied_address_gets_the_full_roster_again_for_a_late_volunteer(
         self, db_session: AsyncSession
     ):
         org_id = await _insert_org(db_session)
-        await db_session.execute(
-            text("UPDATE organizations SET settings = :settings WHERE id = :id"),
-            {
-                "id": org_id,
-                "settings": json.dumps(
-                    {"shift_reminders": {"cc_emails": ["chief@example.org"]}}
-                ),
-            },
-        )
+        await _copy_the_chief(db_session, org_id)
+        shift_id, early = await _sheet(db_session, org_id, with_event=False)
+
+        send = AsyncMock(return_value=(1, 0))
+        with patch.object(EmailService, "send_email", send):
+            await run_shift_reminders(db_session)
+            late = await _second_volunteer(db_session, org_id, shift_id)
+            await run_shift_reminders(db_session)
+            # Nobody has joined since: a third run sends the copy nothing.
+            await run_shift_reminders(db_session)
+
+        copies = _copies(send)
+        assert len(copies) == 2
+        for user_id in (early, late):
+            assert await _last_name(db_session, user_id) in copies[1]["html_body"]
+        # Two volunteers, one reminder each, beside the two copies.
+        assert len(send.await_args_list) == 4
+
+    async def test_the_copied_address_hears_of_a_last_hour_volunteer(
+        self, db_session: AsyncSession
+    ):
+        # The volunteer gets no reminder; the copy still gets the headcount.
+        org_id = await _insert_org(db_session)
+        await _copy_the_chief(db_session, org_id)
         shift_id, _ = await _sheet(db_session, org_id, with_event=False)
 
         send = AsyncMock(return_value=(1, 0))
         with patch.object(EmailService, "send_email", send):
             await run_shift_reminders(db_session)
-            await _second_volunteer(db_session, org_id, shift_id)
+            late = await _second_volunteer(db_session, org_id, shift_id)
+            await _signed_up(db_session, shift_id, late, minutes_before_start=40)
+            await run_shift_reminders(db_session)
             await run_shift_reminders(db_session)
 
-        recipients = [call.kwargs["to_emails"] for call in send.await_args_list]
-        # Two volunteers, one email each, and one roster for the copy.
-        assert len(recipients) == 3
-        assert recipients.count(["chief@example.org"]) == 1
+        copies = _copies(send)
+        assert len(copies) == 2
+        assert await _last_name(db_session, late) in copies[1]["html_body"]
+        # One reminder, to the first volunteer, and none to the late one.
+        assert len(send.await_args_list) == 3
+        assert len(await _notices(db_session, org_id, "shift_reminder")) == 1
+
+    async def test_the_copied_address_is_not_told_when_a_volunteer_leaves(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _insert_org(db_session)
+        await _copy_the_chief(db_session, org_id)
+        shift_id, _ = await _sheet(db_session, org_id, with_event=False)
+        late = await _second_volunteer(db_session, org_id, shift_id)
+
+        send = AsyncMock(return_value=(1, 0))
+        with patch.object(EmailService, "send_email", send):
+            await run_shift_reminders(db_session)
+            await db_session.execute(
+                text(
+                    "UPDATE shift_assignments SET assignment_status = 'cancelled' "
+                    "WHERE shift_id = :shift AND user_id = :user"
+                ),
+                {"shift": shift_id, "user": late},
+            )
+            await run_shift_reminders(db_session)
+
+        assert len(_copies(send)) == 1
+
+    async def test_a_duty_shifts_copy_is_sent_once(self, db_session: AsyncSession):
+        org_id = await _insert_org(db_session)
+        await _copy_the_chief(db_session, org_id)
+        shift_id, _ = await _duty_shift(db_session, org_id)
+
+        send = AsyncMock(return_value=(1, 0))
+        with patch.object(EmailService, "send_email", send):
+            await run_shift_reminders(db_session)
+            late = await _insert_user(db_session, org_id=org_id)
+            await _insert_assignment(
+                db_session, org_id=org_id, shift_id=shift_id, user_id=late
+            )
+            await run_shift_reminders(db_session)
+
+        assert len(_copies(send)) == 1
 
     async def test_a_late_addition_to_a_duty_shift_is_not_reminded(
         self, db_session: AsyncSession
