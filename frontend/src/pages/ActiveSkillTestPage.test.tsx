@@ -318,7 +318,7 @@ describe('ActiveSkillTestPage', () => {
         return Promise.resolve(undefined);
       });
       renderWithRouter(<ActiveSkillTestPage />);
-      await user.click(screen.getByRole('button', { name: 'Save', exact: true }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
       await waitFor(() =>
         expect(mockToastSuccess).toHaveBeenCalledWith('Saved on this device — it will be sent when you are back online')
       );
