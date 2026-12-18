@@ -139,7 +139,7 @@ test('capture 03-admin-20-microsoft-365', async ({ page }) => {
   const retiring = main.getByText('An App Password is Basic authentication.', { exact: false });
   const tenant = main.getByLabel('Directory (tenant) ID');
   const client = main.getByLabel('Application (client) ID');
-  const secret = main.getByRole('textbox', { name: 'Client secret' });
+  const secret = main.getByLabel('Client secret', { exact: true });
   const testButton = main.getByRole('button', { name: 'Test Connection', exact: true });
 
   await recordShots(page, '03-admin-20-microsoft-365', async (shot) => {

@@ -418,10 +418,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // assign form is opened with the training option in view).
   const [trainingPrograms, setTrainingPrograms] = useState<{ id: string; name: string }[]>([]);
 
-  // Bulk assignment state — maps position name to selected user_id
-  // Keyed by the open seat's index in openPositions, not by its position:
-  // a crew with two open firefighter seats would otherwise share one entry,
-  // so choosing a member for either set both and only one was assigned.
+  // Bulk assignment state: selected user_id per seat, keyed by the seat's
+  // index in the whole crew board. Not by position, or two open firefighter
+  // seats would share one entry; and not by its place among the open seats,
+  // or removing an earlier crew member while the form is open would slide a
+  // choice onto a different position's row.
   const [bulkAssignments, setBulkAssignments] = useState<Record<number, string>>({});
 
   const apparatusPositions = useMemo(() => shift.apparatus_positions ?? [], [shift.apparatus_positions]);
@@ -986,10 +987,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   };
 
   const handleBulkAssign = async () => {
-    const entries = Object.entries(bulkAssignments).flatMap(([seat, userId]) => {
-      const position = openPositions[Number(seat)];
-      return position && userId ? [[position, userId] as const] : [];
-    });
+    const entries = bulkSelections;
     if (entries.length === 0) {
       toast.error('Select at least one member');
       return;
@@ -1428,6 +1426,16 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     () => crewBoard?.filter((s) => !s.assignment).map((s) => s.position) || [],
     [crewBoard]
   );
+  const openSeats = useMemo(
+    () => crewBoard?.flatMap((s, seat) => (s.assignment ? [] : [{ seat, position: s.position }])) ?? [],
+    [crewBoard]
+  );
+  // Only choices on seats still open count; one whose seat was filled in the
+  // meantime is neither shown nor sent.
+  const bulkSelections = openSeats.flatMap(({ seat, position }) => {
+    const userId = bulkAssignments[seat];
+    return userId ? [[position, userId] as const] : [];
+  });
 
   // Seats are open but none of them are theirs to take. Say so once, under the
   // board — a board of open seats with every button quietly missing reads as a
@@ -3053,11 +3061,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       </h4>
                       <p className="text-theme-text-muted text-xs">Select a member for each open position.</p>
                       <div className="space-y-2">
-                        {openPositions.map((pos, seat) => {
+                        {openSeats.map(({ seat, position: pos }, row) => {
                           // Two open seats of one position are numbered, so each
                           // row and its select can be told apart.
                           const sameKind = openPositions.filter((p) => p === pos).length;
-                          const ordinal = openPositions.slice(0, seat + 1).filter((p) => p === pos).length;
+                          const ordinal = openPositions.slice(0, row + 1).filter((p) => p === pos).length;
                           const label = sameKind > 1 ? `${positionLabel(pos)} ${ordinal}` : positionLabel(pos);
                           return (
                             <div key={seat} className="flex items-center gap-2">
@@ -3094,12 +3102,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           onClick={() => {
                             void handleBulkAssign();
                           }}
-                          disabled={pending.bulkAssigning || Object.values(bulkAssignments).every((v) => !v)}
+                          disabled={pending.bulkAssigning || bulkSelections.length === 0}
                           className="rounded-lg bg-violet-700 px-3 py-1.5 text-sm text-white hover:bg-violet-800 disabled:opacity-50"
                         >
-                          {pending.bulkAssigning
-                            ? 'Assigning...'
-                            : `Assign ${Object.values(bulkAssignments).filter(Boolean).length} Members`}
+                          {pending.bulkAssigning ? 'Assigning...' : `Assign ${bulkSelections.length} Members`}
                         </button>
                       </div>
                     </div>

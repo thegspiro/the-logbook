@@ -46,6 +46,7 @@ vi.mock('../../modules/scheduling/services/api', () => ({
     deleteShift: vi.fn().mockResolvedValue(undefined),
     withdrawSignup: vi.fn().mockResolvedValue({}),
     createAssignment: vi.fn().mockResolvedValue({}),
+    deleteAssignment: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
@@ -1999,6 +2000,32 @@ describe('ShiftDetailPanel — filling two open seats of the same position', () 
     await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(2));
     expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-a', position: 'firefighter' });
     expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-b', position: 'firefighter' });
+  });
+
+  it('keeps a choice on its seat when an earlier seat opens', async () => {
+    grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
+    const mockAssignments = vi.mocked(schedulingService.getShiftAssignments);
+    mockAssignments.mockReset();
+    mockAssignments.mockResolvedValueOnce([
+      { id: 'd-1', user_id: 'member-d', user_name: 'Drew Pike', position: 'driver', status: 'assigned' },
+    ] as never);
+    mockAssignments.mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={twoFirefighters as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /Fill All Open \(2\)/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Member for Firefighter 1' }), 'member-a');
+
+    // Removing the driver opens a seat ahead of the one already chosen.
+    await user.click(screen.getByRole('button', { name: /Remove assignment/ }));
+    await user.click(screen.getByRole('button', { name: 'Confirm removal' }));
+    await screen.findByRole('combobox', { name: 'Member for Driver/Operator' });
+    expect(screen.getByRole('combobox', { name: 'Member for Driver/Operator' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Member for Firefighter 1' })).toHaveValue('member-a');
+
+    await user.click(screen.getByRole('button', { name: 'Assign 1 Members' }));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+    expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-a', position: 'firefighter' });
   });
 
   it('lists the position once in the assign form', async () => {
